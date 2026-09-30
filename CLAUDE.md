@@ -5,7 +5,7 @@ A Kuwaiti trade-document and customs platform, modelled on a study of CargoX (`r
 ## Main goal (the north star — read `research/05_NORTH_STAR.md`)
 Become **Kuwait's consolidated trade and customs platform** by the ~2030 decision on the MicroClear customs contract: the national trade single window, with customs processing inside it or directly behind it. Grow inward from the edges nobody owns: **documents → data → flow → core**.
 
-1. **Documents:** a free, email- and WhatsApp-native **Broker Desk** for customs brokers, covering all modes and origins. Nobody else changes behaviour, and brokers still file in MicroClear.
+1. **Documents:** a free, email- and WhatsApp-native **Broker Desk** for customs brokers, covering all modes and origins. Nobody else changes behaviour, and brokers still file in MicroClear. Alongside it, **Sila for Customs**: free, zero-integration tools for officers (scan-to-verify QR, check report inside the declaration, shipment look-up, heads-up notices, monthly integrity brief).
 2. **Data:** a customs pre-arrival screening and verification pilot. The decision stays in MicroClear.
 3. **Flow:** the port community system Kuwait lacks (delivery orders, release, gate appointments), eBL interoperability, banks, corridor plug-ins.
 4. **Core:** the national trade single window.

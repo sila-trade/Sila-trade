@@ -52,6 +52,18 @@ Why it's easy to swallow:
 - **Customs** gets cleaner declarations without changing any system.
 - **We** get the documents of Kuwait's imports flowing through Sila, which is the foundation for every later stage.
 
+### The customs track in stage 1: "Sila for Customs", free and zero-integration
+
+CargoX's customs functions (authority accounts that receive filings, the government-branded "Egypt Smart Trade" tenant, direct declarations into Abu Dhabi Customs, pre-load data to the UAE's national advance information centre, NAFEZA validating documents inside CargoX) all came with a government agreement (notes 04, 09). We can't wait for one, so stage 1 gives customs value with **no contract, no IT change and no cost**:
+
+1. **Scan to verify.** Every Sila-prepared document carries a QR code and fingerprint. Any officer scans it with a phone and sees whether it's genuine and unaltered, who signed (Mobile ID), when, and whether the issuer is verified.
+2. **Check report inside the declaration.** The broker uploads a one-page Sila check summary with the documents (MicroClear already takes uploads): weights and packages, HS codes, values, sanctions. Officers see our checks without us touching their system.
+3. **Free customs accounts.** Officers look up any Sila-prepared shipment by declaration or B/L number and see the verified pack. Posts can opt in to heads-up notices of tomorrow's arrivals for shipments the trader agreed to share.
+4. **Monthly integrity brief** for KGAC's risk unit (aggregate, anonymised): discrepancy rates by lane and product, suspicious issuers, duplicate invoices, typical values by HS code.
+5. **Offered as crisis support** during the Hormuz disruption, to clear rerouted land traffic faster. Goodwill without a tender.
+
+The result: officers using Sila, a relationship with the risk unit, and evidence in customs' own words. That is what becomes the stage-2 pilot.
+
 ---
 
 ## 3. The stages
@@ -59,7 +71,7 @@ Why it's easy to swallow:
 | Stage | What we offer | Who adopts | What we ask of government | Gate to the next stage |
 |---|---|---|---|---|
 | **0. Foundations** (months 0–3) | Company set-up, Kuwait hosting, security baseline, 5–10 brokerages as design partners | Design-partner brokers | Nothing | Broker Desk MVP in daily use at design partners |
-| **1. Documents: Broker Desk** (months 3–12) | Email/WhatsApp intake, AI reading, shipment files, cross-checks, copy-ready declarations, evidence packs, public verify page, electronic delivery orders with willing shipping agents | Brokers first; shipping agents; importers passively | Nothing | A meaningful share of Kuwait's monthly declarations prepared in Sila; measured drop in rejections and preparation time |
+| **1. Documents: Broker Desk + Sila for Customs** (months 3–12) | Email/WhatsApp intake, AI reading, shipment files, cross-checks, copy-ready declarations, evidence packs, electronic delivery orders with willing shipping agents. For customs: scan-to-verify QR, check report inside the declaration, free customs accounts with shipment look-up and opt-in heads-up notices, monthly integrity brief | Brokers first; shipping agents; importers passively; customs officers and the risk unit | Nothing (free accounts; no contract, no IT change) | A meaningful share of Kuwait's monthly declarations prepared in Sila; measured drop in rejections and preparation time; officers actively verifying; the risk unit asks for a pilot |
 | **2. Data: pre-arrival desk** (months 9–24) | With the trader's consent, brokers share pre-arrival packs with customs. Customs gets a pre-arrival screening and verification desk (our government workspace) for all modes: see shipments before arrival, screen risk, request information, plan inspections. Other agencies (food authority and others) see their shipments. Issuers join: MOCI certificates of origin and KCCI legalisations verified at the source. | KGAC risk unit, other agencies, issuers | A memorandum of understanding and a pilot. **We give customs data; the decision stays in MicroClear.** Incentive for traders: faster, green-lane release on pilot lanes | Signed pilot; published release-time improvement; customs asks for more lanes |
 | **3. Flow: port community system** (months 18–36) | What KPA lacks: delivery orders, container release, terminal status, gate appointments, trucking. Payments via licensed providers. eBLs received from any carrier platform (DCSA/PINT), bank presentation. Corridor plug-ins: Saudi (ZATCA), UAE, GCC customs link, Iraq. A sanctioned direct data channel with MicroClear/GCS | KPA, terminals, carriers, shipping agents, banks, forwarders (CargoWise connector) | KPA partnership or designation; data-exchange agreement with KGAC/GCS | Sila is how Kuwait's trade community exchanges documents and status |
 | **4. Core: consolidation** (the ~2030 decision) | The national trade single window: one front door for all trade and all agencies, with the declaration, risk, duty and release engine inside it (built by us, or a partner's engine behind our window) | Government | A long-term concession or public-private partnership (the model GCS has) | — |
@@ -115,6 +127,6 @@ Revenue must never be the thing that blocks adoption. It follows value:
 ## 8. What changes in the product now
 
 1. **Next module to build: Sila Broker Desk**, a fourth workspace. It covers email/WhatsApp intake, AI extraction, shipment files, cross-checks, the copy-ready declaration sheet and evidence packs.
-2. **The government workspace becomes the stage-2 pre-arrival screening and verification desk.** Decisions there record the MicroClear declaration reference, so it's clear the legal decision is made in MicroClear.
+2. **The government workspace follows the stages.** Stage 1: the free customs account (scan to verify, shipment look-up, heads-up notices, integrity brief). Stage 2: the pre-arrival screening and verification desk, whose decisions record the MicroClear declaration reference, so it's clear the legal decision is made in MicroClear.
 3. **The company workspace stays** for importers and exporters who want more: envelopes, eBLs, pre-clearance status.
 4. **Port community system modules** (delivery orders, release, gate appointments) come after the pilot.
