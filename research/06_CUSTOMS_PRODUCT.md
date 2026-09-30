@@ -74,6 +74,31 @@ So the strategy does not rest on brokers. **What makes Sila hard to replace:**
 
 ---
 
+## 4b. Declarations through Sila
+
+**Today:** declarations are filed by licensed Kuwaiti customs brokers. KGAC's guidance says customs procedures go "through the customs broker" (note 14 §1.3); trade.gov says "only local agents may clear goods" (note 13 §6.3). KPA's guidance mentions clearing "yourself or through a certified broker" (note 14 §2.3). Whether companies may self-file is **unconfirmed; ask KGAC.** MicroClear has no public channel, so Sila cannot file on its own today.
+
+**Three ways to file through Sila:**
+1. **Sila as a licensed brokerage (possible now).** Licensed Kuwaiti brokers on staff, or a small brokerage acquired. Importers work end-to-end in Sila; our brokers file in MicroClear with most of the work automated (the Flexport pattern: a software company that holds the licences). Importers already pay brokerage fees, so this captures existing spend rather than asking for new money. It makes other brokers competitors, which fits the view that brokers are a channel, not the foundation (§4a).
+2. **A direct declaration channel under the customs deal**, as CargoX has with Abu Dhabi Customs. Precedent in Kuwait: **express couriers already file through "direct automated system linkage" into MicroClear (since at least 2018)**, and shipping agents exchange data through GCS's integration channels (note 14 §1.4). The technology exists; the deal grants the permission.
+3. **Self-filing for accredited trusted traders (longer term)**, if KGAC's rules allow or are changed.
+
+**Design rule:** the declaration is **created inside Sila from verified data** (the declaration data model is ours). Both the **filer** (our brokers, partner brokers, later the importer) and the **channel** (a copy-ready sheet now, the direct channel after the deal) are pluggable. We depend on no single party, and are ready the day the deal lands.
+
+---
+
+## 4c. How CargoX works with customs (the templates)
+
+| Where | Model | How it works |
+|---|---|---|
+| **Egypt** | Legal mandate; CargoX is the designated channel for exporters | Customs Law 207 made advance cargo information mandatory. NAFEZA (the single window, run by MTS) issues the ACID and pushes it into the exporter's CargoX inbox; the exporter sends signed documents through CargoX; NAFEZA validates the invoice live. **The declaration itself is filed by the importer/broker in NAFEZA.** The exporter pays about $175 per shipment. (note 04 §3) |
+| **Abu Dhabi** | Partnership; CargoX is a declaration front end | Since Oct 2024, UAE companies link their ADC customs registration number (matched with VAT), request a filing number from ADC, upload the declaration details (CDD) and documents, then sign and submit. ADC processes and routes to other authorities for approval; duties are paid from the company's ADC facility account; customs documents return into CargoX. Clearing agents can file on behalf of companies; a foreign exporter can be assigned to upload documents. **Here CargoX does the declarations.** (note 04 §2.3) |
+| **UAE federal** | Pre-load security data | Carriers and forwarders send maritime pre-load cargo information to the national advance information centre (ICP) before loading. Live since Jul 2025, mandatory from 1 Oct 2026. (note 04 §2.4) |
+
+**The common pattern:** a formal agreement with the authority; CargoX plugs into the authority's own system; identity is bound with the authority's identifiers; payments run through the authority's mechanism; the authority has its own accounts on the platform. CargoX never replaces a customs system; it is the channel into it. **For Kuwait, Abu Dhabi is the template for the customs deal, and Egypt is the template for onboarding the sending side.**
+
+---
+
 ## 5. The deal shape
 
 - **Incentive before mandate.** Launch a trusted pre-arrival lane that clears compliant shipments faster. Consider a requirement later, once the lane has proved itself.
