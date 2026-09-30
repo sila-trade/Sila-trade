@@ -94,14 +94,14 @@ export default function CompanyDashboard() {
       />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        <Link href="/company/inbox" className="block"><Stat icon="inbox" label={ar ? "بانتظار قبولكم" : "Awaiting your acceptance"} value={fmtNum(awaiting.length, lang)} tone={awaiting.length ? "warn" : "ok"}
+        <Link href="/company/inbox" className="block h-full [&>div]:h-full"><Stat icon="inbox" label={ar ? "بانتظار قبولكم" : "Awaiting your acceptance"} value={fmtNum(awaiting.length, lang)} tone={awaiting.length ? "warn" : "ok"}
           hint={awaiting.length ? (ar ? "مظاريف واردة تحتاج قراراً" : "Incoming envelopes need a decision") : (ar ? "لا شيء معلّق" : "Nothing pending")} /></Link>
-        <Link href="/company/ebl" className="block"><Stat icon="ebl" label={ar ? "بوالص في حيازتكم" : "eBLs you hold"} value={fmtNum(held.length, lang)} tone="mark"
+        <Link href="/company/ebl" className="block h-full [&>div]:h-full"><Stat icon="ebl" label={ar ? "بوالص في حيازتكم" : "eBLs you hold"} value={fmtNum(held.length, lang)} tone="mark"
           hint={ar ? "قابلة للنقل أو التظهير أو التسليم" : "Transferable, endorsable, surrenderable"} /></Link>
-        <Link href="/company/filings" className="block"><Stat icon="filings" label={ar ? "بيانات جمركية مفتوحة" : "Open customs filings"} value={fmtNum(openFilings.length, lang)} tone={rfi.length ? "warn" : "info"}
+        <Link href="/company/filings" className="block h-full [&>div]:h-full"><Stat icon="filings" label={ar ? "بيانات جمركية مفتوحة" : "Open customs filings"} value={fmtNum(openFilings.length, lang)} tone={rfi.length ? "warn" : "info"}
           hint={rfi.length ? (ar ? `${fmtNum(rfi.length, lang)} بانتظار ردكم` : `${fmtNum(rfi.length, lang)} awaiting your response`) : (ar ? "لا توجد طلبات معلّقة" : "No open requests")} /></Link>
-        <Link href="/company/billing" className="block"><Stat icon="billing" label={ar ? "رصيد الوحدات" : "Units balance"} value={fmtNum(s.units, lang)} tone={s.units < 100 ? "bad" : "ok"}
-          hint={<span className="ltr">≈ {fmtKwd(s.units * KWD_PER_UNIT, lang)}</span>} /></Link>
+        <Link href="/company/sent" className="block h-full [&>div]:h-full"><Stat icon="documents" label={ar ? "مستندات متبادلة" : "Documents exchanged"} value={fmtNum(s.envelopes.filter((e) => e.status !== "draft").reduce((n, e) => n + e.docs.length, 0), lang)}
+          hint={ar ? `عبر ${fmtNum(s.envelopes.filter((e) => e.status !== "draft").length, lang)} مظاريف موقّعة` : `across ${fmtNum(s.envelopes.filter((e) => e.status !== "draft").length, lang)} signed envelopes`} /></Link>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

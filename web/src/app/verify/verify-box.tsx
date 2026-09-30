@@ -57,7 +57,6 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
   const [result, setResult] = useState<Result | null>(null);
   const [drag, setDrag] = useState(false);
   const [viewer, setViewer] = useState(false);
-  const [copied, setCopied] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const ran = useRef(false);
@@ -110,7 +109,6 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const copy = (v: string) => { navigator.clipboard?.writeText(v).catch(() => {}); setCopied(v); setTimeout(() => setCopied(""), 1400); };
   const reset = () => { setPhase("idle"); setResult(null); setQ(""); setStep(0); };
 
   const samples = SAMPLES.map((n) => index.find((r) => r.doc.number === n)).filter(Boolean) as Rec[];
@@ -196,7 +194,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
 
       <div ref={resultRef} className="scroll-mt-6">
         {phase === "done" && result?.kind === "found" && (
-          <Certificate r={result} onView={() => setViewer(true)} onDownload={() => download(result.rec.doc)} onReset={reset} copy={copy} copied={copied} />
+          <Certificate r={result} onView={() => setViewer(true)} onDownload={() => download(result.rec.doc)} onReset={reset} />
         )}
         {phase === "done" && result?.kind === "none" && (
           <Card className="rise mt-6 overflow-hidden">
@@ -234,147 +232,157 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
       {result?.kind === "found" && <DocViewer doc={result.rec.doc} open={viewer} onClose={() => setViewer(false)} />}
     </>
   );
+}
 
-  function Certificate({ r, onView, onDownload, onReset, copy, copied }: { r: Extract<Result, { kind: "found" }>; onView: () => void; onDownload: () => void; onReset: () => void; copy: (v: string) => void; copied: string }) {
-    const { doc, envelope, filing, ebl } = r.rec;
-    const info = resolveDoc(s, doc);
-    const fp = fakeHash(doc.number);
-    const cls = DOC_CLASS[doc.cls];
-    const nm = (id?: string): Bi => (id && s.companies[id]?.name) || { en: "—", ar: "—" };
+function Row({ k, children, mono }: { k: string; children: React.ReactNode; mono?: boolean }) {
+  return (
+    <div className="grid gap-1 border-b border-line px-5 py-3.5 sm:grid-cols-[11rem_1fr] sm:gap-4 sm:px-7">
+      <dt className="eyebrow pt-0.5 text-faint">{k}</dt>
+      <dd className={cx("min-w-0 text-[13px] text-fg", mono && "ltr break-all text-start font-mono text-[12px]")}>{children}</dd>
+    </div>
+  );
+}
+function CopyBtn({ v, copied, copy }: { v: string; copied: string; copy: (v: string) => void }) {
+  const { lang } = useT();
+  return (
+    <button type="button" onClick={() => copy(v)} className="ms-2 inline-flex translate-y-0.5 text-faint hover:text-fg" aria-label={lang === "ar" ? "نسخ" : "Copy"}>
+      {copied === v ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
+    </button>
+  );
+}
 
-    // The ledger event that registered this document.
-    const reg = envelope?.events[0]
-      ? { seq: envelope.events[0].seq, at: envelope.events[0].at, hash: envelope.events[0].hash, anchored: envelope.events[0].anchored, where: envelope.id }
-      : filing
-        ? { seq: 1, at: filing.submitted, hash: fakeHash(filing.id + doc.number), anchored: Date.now() - new Date(filing.submitted).getTime() > 10 * 60000, where: filing.id }
-        : { seq: 1, at: ebl?.history[0]?.at ?? r.at, hash: fakeHash(doc.number + "issue"), anchored: true, where: ebl?.blNo ?? doc.number };
-    const batch = `AB-${reg.at.slice(0, 10).replace(/-/g, "")}-${reg.at.slice(11, 13)}${Number(reg.at.slice(14, 16)) < 30 ? "A" : "B"}`;
-    const tsa = (sec: number) => new Date(new Date(reg.at).getTime() + 4 * 60000 + sec * 1000).toISOString();
-    const vc = `VC-${fp.slice(0, 4).toUpperCase()}-${r.at.slice(11, 19).replace(/:/g, "")}`;
+function Certificate({ r, onView, onDownload, onReset }: { r: Extract<Result, { kind: "found" }>; onView: () => void; onDownload: () => void; onReset: () => void }) {
+  const { L, lang } = useT();
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const s = useStore();
+  const [copied, setCopied] = useState("");
+  const copy = (v: string) => { navigator.clipboard?.writeText(v).catch(() => {}); setCopied(v); setTimeout(() => setCopied(""), 1400); };
+  const { doc, envelope, filing, ebl } = r.rec;
+  const info = resolveDoc(s, doc);
+  const fp = fakeHash(doc.number);
+  const cls = DOC_CLASS[doc.cls];
+  const nm = (id?: string): Bi => (id && s.companies[id]?.name) || { en: "—", ar: "—" };
 
-    const Row = ({ k, children, mono }: { k: string; children: React.ReactNode; mono?: boolean }) => (
-      <div className="grid gap-1 border-b border-line px-5 py-3.5 sm:grid-cols-[11rem_1fr] sm:gap-4 sm:px-7">
-        <dt className="eyebrow pt-0.5 text-faint">{k}</dt>
-        <dd className={cx("min-w-0 text-[13px] text-fg", mono && "ltr break-all text-start font-mono text-[12px]")}>{children}</dd>
+  // The ledger event that registered this document.
+  const reg = envelope?.events[0]
+    ? { seq: envelope.events[0].seq, at: envelope.events[0].at, hash: envelope.events[0].hash, anchored: envelope.events[0].anchored, where: envelope.id }
+    : filing
+      ? { seq: 1, at: filing.submitted, hash: fakeHash(filing.id + doc.number), anchored: new Date(r.at).getTime() - new Date(filing.submitted).getTime() > 10 * 60000, where: filing.id }
+      : { seq: 1, at: ebl?.history[0]?.at ?? r.at, hash: fakeHash(doc.number + "issue"), anchored: true, where: ebl?.blNo ?? doc.number };
+  const batch = `AB-${reg.at.slice(0, 10).replace(/-/g, "")}-${reg.at.slice(11, 13)}${Number(reg.at.slice(14, 16)) < 30 ? "A" : "B"}`;
+  const tsa = (sec: number) => new Date(new Date(reg.at).getTime() + 4 * 60000 + sec * 1000).toISOString();
+  const vc = `VC-${fp.slice(0, 4).toUpperCase()}-${r.at.slice(11, 19).replace(/:/g, "")}`;
+
+  return (
+    <Card className="rise mt-6 overflow-hidden">
+      <div className="relative flex flex-col gap-6 border-b border-line bg-[linear-gradient(135deg,rgb(255_255_255/0.85),rgb(197_217_241/0.45))] p-6 sm:flex-row sm:items-center sm:p-8">
+        <Icon3D name="verify" className="size-20 shrink-0 sm:size-24" />
+        <div className="min-w-0 flex-1">
+          <div className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-1 text-faint">
+            <span>{tx("Certificate of verification", "شهادة تحقق")}</span>
+            <span className="ltr font-mono tracking-normal">{vc}</span>
+          </div>
+          <h2 className="display mt-3 text-[32px] uppercase text-navy-800 sm:text-[38px]">
+            {lang === "ar" ? <>مستند <em>أصيل</em></> : <>Authentic <em>document</em></>}
+          </h2>
+          <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-muted">
+            {r.via === "file"
+              ? tx("This file is byte-for-byte identical to the rendition registered on Sila.", "هذا الملف مطابق تماماً للنسخة المسجّلة على صلة.")
+              : tx("This document is registered on Sila and has not been altered since it was recorded.", "هذا المستند مسجّل على صلة ولم يُعدَّل منذ تسجيله.")}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Badge tone="ok">{tx("Authentic", "أصيل")}</Badge>
+            <Badge tone={cls.tone}>{L(cls.label)}</Badge>
+            {info.issuerFailed && <Badge tone="bad">{tx("Issuer signature not recognised", "توقيع الجهة المصدرة غير معروف")}</Badge>}
+          </div>
+        </div>
+        <div className="hidden shrink-0 flex-col items-center gap-1 sm:flex">
+          <HashGlyph value={fp} className="size-24 rounded-md border border-line" />
+          <span className="ltr font-mono text-[10px] text-faint">{fp.slice(0, 8)}</span>
+        </div>
       </div>
-    );
-    const CopyBtn = ({ v }: { v: string }) => (
-      <button type="button" onClick={() => copy(v)} className="ms-2 inline-flex translate-y-0.5 text-faint hover:text-fg" aria-label={tx("Copy", "نسخ")}>
-        {copied === v ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
-      </button>
-    );
 
-    return (
-      <Card className="rise mt-6 overflow-hidden">
-        <div className="relative flex flex-col gap-6 border-b border-line bg-[linear-gradient(135deg,rgb(255_255_255/0.85),rgb(197_217_241/0.45))] p-6 sm:flex-row sm:items-center sm:p-8">
-          <Icon3D name="verify" className="size-20 shrink-0 sm:size-24" />
-          <div className="min-w-0 flex-1">
-            <div className="eyebrow flex flex-wrap items-center gap-x-3 gap-y-1 text-faint">
-              <span>{tx("Certificate of verification", "شهادة تحقق")}</span>
-              <span className="ltr font-mono tracking-normal">{vc}</span>
-            </div>
-            <h2 className="display mt-3 text-[32px] uppercase text-navy-800 sm:text-[38px]">
-              {lang === "ar" ? <>مستند <em>أصيل</em></> : <>Authentic <em>document</em></>}
-            </h2>
-            <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-muted">
-              {r.via === "file"
-                ? tx("This file is byte-for-byte identical to the rendition registered on Sila.", "هذا الملف مطابق تماماً للنسخة المسجّلة على صلة.")
-                : tx("This document is registered on Sila and has not been altered since it was recorded.", "هذا المستند مسجّل على صلة ولم يُعدَّل منذ تسجيله.")}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Badge tone="ok">{tx("Authentic", "أصيل")}</Badge>
-              <Badge tone={cls.tone}>{L(cls.label)}</Badge>
-              {info.issuerFailed && <Badge tone="bad">{tx("Issuer signature not recognised", "توقيع الجهة المصدرة غير معروف")}</Badge>}
-            </div>
-          </div>
-          <div className="hidden shrink-0 flex-col items-center gap-1 sm:flex">
-            <HashGlyph value={fp} className="size-24 rounded-md border border-line" />
-            <span className="ltr font-mono text-[10px] text-faint">{fp.slice(0, 8)}</span>
-          </div>
-        </div>
-
-        <dl>
-          <Row k={tx("Document type", "نوع المستند")}>{L(doc.name)} <span className="ltr ms-1 rounded bg-surface-2 px-1.5 font-mono text-[10.5px] font-semibold text-muted">{doc.code}</span></Row>
-          <Row k={tx("Document number", "رقم المستند")} mono>{doc.number}<CopyBtn v={doc.number} /></Row>
-          <Row k={tx("Issuer", "الجهة المصدرة")}>
-            <div className="font-semibold">{L(info.issuer)}</div>
-            <div className="text-[12px] text-muted">{L(info.issuerAddr)}</div>
+      <dl>
+        <Row k={tx("Document type", "نوع المستند")}>{L(doc.name)} <span className="ltr ms-1 rounded bg-surface-2 px-1.5 font-mono text-[10.5px] font-semibold text-muted">{doc.code}</span></Row>
+        <Row k={tx("Document number", "رقم المستند")} mono>{doc.number}<CopyBtn v={doc.number} copied={copied} copy={copy} /></Row>
+        <Row k={tx("Issuer", "الجهة المصدرة")}>
+          <div className="font-semibold">{L(info.issuer)}</div>
+          <div className="text-[12px] text-muted">{L(info.issuerAddr)}</div>
+        </Row>
+        <Row k={tx("Document class", "فئة المستند")}>
+          {L(cls.label)} · <span className="text-muted">{doc.cls === "full"
+            ? tx("transferable title — exactly one holder at a time", "ملكية قابلة للنقل — حائز واحد فقط في كل مرة")
+            : doc.cls === "partial" ? tx("authenticity record — issuer and content are sealed", "سجل أصالة — الجهة المصدرة والمحتوى مختومان")
+            : tx("standard document — content fingerprint only", "مستند عادي — بصمة المحتوى فقط")}</span>
+        </Row>
+        <Row k={tx("Record fingerprint", "بصمة السجل")} mono>sha256 {fp}<CopyBtn v={fp} copied={copied} copy={copy} /></Row>
+        {r.via === "file" && (
+          <Row k={tx("Your file", "ملفك")} mono>
+            {r.fileName}<br />sha256 {r.fileHash}
+            <span className="ms-2 inline-flex items-center gap-1 font-sans text-[11.5px] font-semibold text-ok"><CircleCheck className="size-3.5" />{tx("matches", "مطابق")}</span>
           </Row>
-          <Row k={tx("Document class", "فئة المستند")}>
-            {L(cls.label)} · <span className="text-muted">{doc.cls === "full"
-              ? tx("transferable title — exactly one holder at a time", "ملكية قابلة للنقل — حائز واحد فقط في كل مرة")
-              : doc.cls === "partial" ? tx("authenticity record — issuer and content are sealed", "سجل أصالة — الجهة المصدرة والمحتوى مختومان")
-              : tx("standard document — content fingerprint only", "مستند عادي — بصمة المحتوى فقط")}</span>
-          </Row>
-          <Row k={tx("Record fingerprint", "بصمة السجل")} mono>sha256 {fp}<CopyBtn v={fp} /></Row>
-          {r.via === "file" && (
-            <Row k={tx("Your file", "ملفك")} mono>
-              {r.fileName}<br />sha256 {r.fileHash}
-              <span className="ms-2 inline-flex items-center gap-1 font-sans text-[11.5px] font-semibold text-ok"><CircleCheck className="size-3.5" />{tx("matches", "مطابق")}</span>
-            </Row>
-          )}
-          <Row k={tx("Anchored ledger record", "سجل الأدلة المثبّت")}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="ltr font-mono text-[12px]">#{String(reg.seq).padStart(2, "0")} · {short(reg.hash)}</span>
-              {reg.anchored
-                ? <span className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-600"><Anchor className="size-3.5" />{tx("Anchored", "مثبّت")} · <span className="ltr font-mono text-[11px]">{batch}</span></span>
-                : <span className="inline-flex items-center gap-1 text-[12px] font-medium text-warn"><Clock3 className="size-3.5" />{tx("Awaiting next anchor batch", "بانتظار دفعة التثبيت التالية")}</span>}
-            </div>
-            <div className="mt-1 text-[12px] text-muted">{tx("Recorded", "سُجّل")} {fmtDate(reg.at, lang, true)}</div>
-          </Row>
-          <Row k={tx("Time-stamp authorities", "جهات الختم الزمني")}>
-            <ul className="space-y-1.5">
-              {[
-                { n: tx("Sila Time-Stamp Authority · Kuwait", "جهة الختم الزمني لصلة · الكويت"), id: "KW-TSA-01", s: 1 },
-                { n: tx("Qualified trust service provider · EU (demo)", "مزود خدمة ثقة معتمد · الاتحاد الأوروبي (تجريبي)"), id: "EU-QTSP-07", s: 2 },
-              ].map((x) => (
-                <li key={x.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                  {reg.anchored ? <CircleCheck className="size-3.5 text-ok" /> : <Clock3 className="size-3.5 text-warn" />}
-                  <span className="font-medium">{x.n}</span>
-                  <span className="ltr font-mono text-[11px] text-faint">{x.id} · RFC 3161 · {reg.anchored ? fmtDate(tsa(x.s), lang, true) : "—"}</span>
-                </li>
-              ))}
-            </ul>
-          </Row>
-          {filing && (
-            <Row k={tx("Presented to", "مقدَّم إلى")}>
-              {tx("Kuwait Customs · pre-arrival filing", "الجمارك الكويتية · بيان مسبق")} <span className="ltr font-mono text-[12px] text-muted">{filing.id}</span>
-            </Row>
-          )}
-          {ebl && (
-            <>
-              <Row k={tx("Title status", "حالة الملكية")}>
-                <Badge tone={EBL_STATE[ebl.state].tone}>{L(EBL_STATE[ebl.state].label)}</Badge>
-                <span className="ms-2 text-[12px] text-muted">{ebl.endorsement === "TO_ORDER" ? tx("to order · negotiable", "لأمر · قابلة للتداول") : ebl.endorsement === "STRAIGHT" ? tx("straight · named consignee", "اسمية · مرسل إليه محدد") : tx("bearer", "لحاملها")}</span>
-              </Row>
-              <Row k={tx("Current holder", "الحائز الحالي")}><span className="font-semibold">{L(nm(ebl.holder))}</span></Row>
-              <Row k={tx("Carriage", "النقل")}>
-                {L(nm(ebl.carrier))} · <span className="ltr">{ebl.vessel}</span>
-                <div className="mt-0.5 text-[12px] text-muted">{L(ebl.pol)} <ArrowRight className="inline size-3 rtl:-scale-x-100" /> {L(ebl.pod)} · <span className="ltr font-mono">{ebl.containers.join(", ")}</span></div>
-              </Row>
-            </>
-          )}
-        </dl>
-
-        {ebl && (
-          <div className="border-b border-line">
-            <div className="eyebrow px-5 pt-5 text-faint sm:px-7">{tx("Chain of title", "سلسلة الملكية")} · {ebl.history.length}</div>
-            <Timeline className="sm:px-7" items={ebl.history.map((h, i) => ({
-              at: h.at, title: h.action, actor: nm(h.actor), kind: i === 0 ? "issue" : "transfer",
-            }))} />
-          </div>
         )}
+        <Row k={tx("Anchored ledger record", "سجل الأدلة المثبّت")}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="ltr font-mono text-[12px]">#{String(reg.seq).padStart(2, "0")} · {short(reg.hash)}</span>
+            {reg.anchored
+              ? <span className="inline-flex items-center gap-1 text-[12px] font-medium text-sea-600"><Anchor className="size-3.5" />{tx("Anchored", "مثبّت")} · <span className="ltr font-mono text-[11px]">{batch}</span></span>
+              : <span className="inline-flex items-center gap-1 text-[12px] font-medium text-warn"><Clock3 className="size-3.5" />{tx("Awaiting next anchor batch", "بانتظار دفعة التثبيت التالية")}</span>}
+          </div>
+          <div className="mt-1 text-[12px] text-muted">{tx("Recorded", "سُجّل")} {fmtDate(reg.at, lang, true)}</div>
+        </Row>
+        <Row k={tx("Time-stamp authorities", "جهات الختم الزمني")}>
+          <ul className="space-y-1.5">
+            {[
+              { n: tx("Sila Time-Stamp Authority · Kuwait", "جهة الختم الزمني لصلة · الكويت"), id: "KW-TSA-01", s: 1 },
+              { n: tx("Qualified trust service provider · EU (demo)", "مزود خدمة ثقة معتمد · الاتحاد الأوروبي (تجريبي)"), id: "EU-QTSP-07", s: 2 },
+            ].map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                {reg.anchored ? <CircleCheck className="size-3.5 text-ok" /> : <Clock3 className="size-3.5 text-warn" />}
+                <span className="font-medium">{x.n}</span>
+                <span className="ltr font-mono text-[11px] text-faint">{x.id} · RFC 3161 · {reg.anchored ? fmtDate(tsa(x.s), lang, true) : "—"}</span>
+              </li>
+            ))}
+          </ul>
+        </Row>
+        {filing && (
+          <Row k={tx("Presented to", "مقدَّم إلى")}>
+            {tx("Kuwait Customs · pre-arrival filing", "الجمارك الكويتية · بيان مسبق")} <span className="ltr font-mono text-[12px] text-muted">{filing.id}</span>
+          </Row>
+        )}
+        {ebl && (
+          <>
+            <Row k={tx("Title status", "حالة الملكية")}>
+              <Badge tone={EBL_STATE[ebl.state].tone}>{L(EBL_STATE[ebl.state].label)}</Badge>
+              <span className="ms-2 text-[12px] text-muted">{ebl.endorsement === "TO_ORDER" ? tx("to order · negotiable", "لأمر · قابلة للتداول") : ebl.endorsement === "STRAIGHT" ? tx("straight · named consignee", "اسمية · مرسل إليه محدد") : tx("bearer", "لحاملها")}</span>
+            </Row>
+            <Row k={tx("Current holder", "الحائز الحالي")}><span className="font-semibold">{L(nm(ebl.holder))}</span></Row>
+            <Row k={tx("Carriage", "النقل")}>
+              {L(nm(ebl.carrier))} · <span className="ltr">{ebl.vessel}</span>
+              <div className="mt-0.5 text-[12px] text-muted">{L(ebl.pol)} <ArrowRight className="inline size-3 rtl:-scale-x-100" /> {L(ebl.pod)} · <span className="ltr font-mono">{ebl.containers.join(", ")}</span></div>
+            </Row>
+          </>
+        )}
+      </dl>
 
-        <div className="flex flex-wrap items-center gap-2 px-5 py-4 sm:px-7">
-          <button onClick={onView} className={btn.primary}><Eye className="size-4" />{tx("View registered rendition", "عرض النسخة المسجّلة")}</button>
-          <button onClick={onDownload} className={btn.secondary}><Download className="size-4" />{tx("Download registered copy", "تنزيل النسخة المسجّلة")}</button>
-          <button onClick={() => window.print()} className={btn.ghost}><Printer className="size-4" />{tx("Print certificate", "طباعة الشهادة")}</button>
-          <button onClick={onReset} className={cx(btn.ghost, "ms-auto")}><RotateCcw className="size-4" />{tx("Verify another", "تحقق من مستند آخر")}</button>
+      {ebl && (
+        <div className="border-b border-line">
+          <div className="eyebrow px-5 pt-5 text-faint sm:px-7">{tx("Chain of title", "سلسلة الملكية")} · {ebl.history.length}</div>
+          <Timeline className="sm:px-7" items={ebl.history.map((h, i) => ({
+            at: h.at, title: h.action, actor: nm(h.actor), kind: i === 0 ? "issue" : "transfer",
+          }))} />
         </div>
-        <div className="border-t border-line bg-white/40 px-5 py-3 text-[11px] text-faint sm:px-7">
-          {tx("Checked", "تم الفحص")} {fmtDate(r.at, lang, true)} · {tx("This certificate reflects the ledger at the time of checking.", "تعكس هذه الشهادة حالة السجل وقت الفحص.")}
-        </div>
-      </Card>
-    );
-  }
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 px-5 py-4 sm:px-7">
+        <button onClick={onView} className={btn.primary}><Eye className="size-4" />{tx("View registered rendition", "عرض النسخة المسجّلة")}</button>
+        <button onClick={onDownload} className={btn.secondary}><Download className="size-4" />{tx("Download registered copy", "تنزيل النسخة المسجّلة")}</button>
+        <button onClick={() => window.print()} className={btn.ghost}><Printer className="size-4" />{tx("Print certificate", "طباعة الشهادة")}</button>
+        <button onClick={onReset} className={cx(btn.ghost, "ms-auto")}><RotateCcw className="size-4" />{tx("Verify another", "تحقق من مستند آخر")}</button>
+      </div>
+      <div className="border-t border-line bg-white/40 px-5 py-3 text-[11px] text-faint sm:px-7">
+        {tx("Checked", "تم الفحص")} {fmtDate(r.at, lang, true)} · {tx("This certificate reflects the ledger at the time of checking.", "تعكس هذه الشهادة حالة السجل وقت الفحص.")}
+      </div>
+    </Card>
+  );
 }

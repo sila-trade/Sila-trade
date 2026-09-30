@@ -78,6 +78,7 @@ function Composer() {
 
   const [to, setTo] = useState<string>(preTo && preTo !== "me" && s.companies[preTo] ? preTo : "");
   const [find, setFind] = useState("");
+  const [picking, setPicking] = useState(false);
   const [subject, setSubject] = useState(fwdEnv ? `${ar ? "إعادة توجيه" : "Fwd"}: ${L(fwdEnv.subject)}` : "");
   const [message, setMessage] = useState("");
   const [rows, setRows] = useState<Row[]>(() => initialRows(s, fwd));
@@ -153,6 +154,17 @@ function Composer() {
         <div className="min-w-0 space-y-6">
           {/* 01 recipient */}
           <Step n="01" title={ar ? "المستلم" : "Recipient"} sub={ar ? "يمكن الإرسال فقط إلى جهات الاتصال المتصلة. لا يوجد دليل عام." : "You can only send to connected contacts. There is no public directory."}>
+            {recipient && !picking ? (
+              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-sea-400 bg-accent-soft p-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-white/80 text-[20px]"><Flag cc={recipient.country} /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-semibold text-fg">{L(recipient.name)}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{L(recipient.kind)} · {L(COUNTRY[recipient.country] ?? { en: recipient.country, ar: recipient.country })}{recipient.cr ? <> · <span className="ltr font-mono">{recipient.cr}</span></> : null}</div>
+                  <div className="mt-2">{recipient.verified ? <Badge tone="ok">{ar ? "موثّقة" : "Verified"}</Badge> : <Badge tone="warn">{ar ? "قيد التحقق" : "Verification pending"}</Badge>}</div>
+                </div>
+                <button onClick={() => setPicking(true)} className={btn.secondary}>{ar ? "تغيير" : "Change"}</button>
+              </div>
+            ) : (<>
             <div className="relative mb-3">
               <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
               <input value={find} onChange={(e) => setFind(e.target.value)} className={cx(field, "ps-10")} placeholder={ar ? "ابحث عن شركة…" : "Search companies…"} />
@@ -160,7 +172,7 @@ function Composer() {
             <div className="grid max-h-[340px] gap-2 overflow-y-auto pe-1 sm:grid-cols-2">
               {shown.map((c) => (
                 <label key={c.id} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition", to === c.id ? "border-sea-400 bg-accent-soft ring-4 ring-sea-400/10" : "border-line bg-white/50 hover:border-line-strong")}>
-                  <input type="radio" name="to" checked={to === c.id} onChange={() => setTo(c.id)} className="mt-1 accent-[#0e2a4f]" />
+                  <input type="radio" name="to" checked={to === c.id} onChange={() => { setTo(c.id); setPicking(false); setFind(""); }} className="mt-1 accent-[#0e2a4f]" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2"><Flag cc={c.country} /><span className="truncate text-[13px] font-semibold text-fg">{L(c.name)}</span></span>
                     <span className="mt-0.5 block truncate text-[11.5px] text-muted">{L(c.kind)} · {L(COUNTRY[c.country] ?? { en: c.country, ar: c.country })}</span>
@@ -170,6 +182,7 @@ function Composer() {
               ))}
               {shown.length === 0 && <p className="col-span-full py-6 text-center text-[13px] text-muted">{ar ? "لا توجد شركات مطابقة." : "No matching companies."}</p>}
             </div>
+            </>)}
             {recipient && !recipient.verified && (
               <p className="mt-3 rounded-xl border border-warn/25 bg-warn-soft px-3.5 py-2.5 text-[12.5px] text-warn">
                 {ar ? "هذه الشركة لم يكتمل التحقق منها بعد. ستصلها المستندات، لكن ستظهر للمستلم علامة تحذير عند فحص الجمارك." : "This company has not completed verification. It will receive the documents, but customs checks will flag the counterparty as unverified."}

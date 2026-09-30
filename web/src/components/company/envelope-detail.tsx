@@ -289,8 +289,8 @@ export function EnvelopeDetail({ id, justSent = false }: { id: string; justSent?
             {!isDraft && env.status !== "awaiting" && (
               <Link href={`/company/envelopes/new/?fwd=${env.id}`} className={btn.secondary}><Forward className="size-4 rtl:-scale-x-100" />{ar ? "إعادة توجيه" : "Forward"}</Link>
             )}
-            <Link href="/verify/" className={btn.secondary}><ShieldCheck className="size-4" />{ar ? "التحقق" : "Verify"}</Link>
-            <button onClick={() => window.print()} className={btn.ghost}><Printer className="size-4" />{ar ? "طباعة الأدلة" : "Print evidence"}</button>
+            {!isDraft && <Link href="/verify/" className={btn.secondary}><ShieldCheck className="size-4" />{ar ? "التحقق" : "Verify"}</Link>}
+            {!isDraft && <button onClick={() => window.print()} className={btn.ghost}><Printer className="size-4" />{ar ? "طباعة الأدلة" : "Print evidence"}</button>}
           </div>
         </div>
       </div>

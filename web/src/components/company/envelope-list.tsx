@@ -132,7 +132,7 @@ export function EnvelopeList({ folder }: { folder: Folder }) {
             sub={inFolder.length === 0 ? undefined : ar ? "جرّب كلمة بحث أخرى أو امسح عامل التصفية." : "Try another search term or clear the filter."} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px]">
+            <table className="w-full min-w-[820px]">
               <thead className="border-b border-line">
                 <tr>
                   <Th className="ps-5">{ar ? "الموضوع" : "Subject"}</Th>
@@ -154,7 +154,7 @@ export function EnvelopeList({ folder }: { folder: Folder }) {
                       <Td className="ps-5">
                         <div className="flex items-start gap-2.5">
                           <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", unread ? "bg-warn" : "bg-transparent")} />
-                          <div className="min-w-0 max-w-[420px]">
+                          <div className="min-w-0 max-w-[340px] xl:max-w-[400px]">
                             <Link href={href} onClick={(ev) => ev.stopPropagation()} className={cx("block truncate text-fg hover:text-accent-text", unread ? "font-semibold" : "font-medium")}>{L(e.subject)}</Link>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
                               <span className="ltr me-1 font-mono text-[11px] text-faint">{e.id}</span>
@@ -170,7 +170,7 @@ export function EnvelopeList({ folder }: { folder: Folder }) {
                           <div className="flex items-center gap-2.5">
                             <Flag cc={c.country} />
                             <div className="min-w-0">
-                              <div className="max-w-[220px] truncate font-medium text-fg">{L(c.name)}</div>
+                              <div className="max-w-[200px] truncate font-medium text-fg">{L(c.name)}</div>
                               <div className="text-[11.5px] text-muted">
                                 {folder === "archive" && <span className="me-1">{e.from === "me" ? (ar ? "صادر ·" : "Outgoing ·") : (ar ? "وارد ·" : "Incoming ·")}</span>}
                                 {c.verified ? (ar ? "موثّقة" : "Verified") : <span className="text-warn">{ar ? "قيد التحقق" : "Verification pending"}</span>}
@@ -181,12 +181,12 @@ export function EnvelopeList({ folder }: { folder: Folder }) {
                       </Td>
                       <Td>
                         <span className="inline-flex items-center gap-1.5 tabular-nums text-muted"><Paperclip className="size-3.5" />{fmtNum(e.docs.length, lang)}</span>
-                        {title > 0 && <span className="ms-2 text-[11.5px] text-mark">{ar ? `${fmtNum(title, lang)} ملكية` : `${fmtNum(title, lang)} title`}</span>}
+                        {title > 0 && <div className="mt-0.5 text-[11px] text-mark">{ar ? `${fmtNum(title, lang)} مستند ملكية` : `${fmtNum(title, lang)} title doc`}</div>}
                       </Td>
                       <Td><Badge tone={st.tone}>{L(st.label)}</Badge></Td>
                       <Td className="pe-5 text-end">
                         <span className="inline-flex items-center gap-2 whitespace-nowrap text-[12.5px] text-muted">
-                          {fmtDate(e.date, lang, true)}
+                          {fmtDate(e.date, lang)}
                           <ArrowUpRight className="size-3.5 text-faint opacity-0 transition group-hover:opacity-100 rtl:-scale-x-100" />
                         </span>
                       </Td>
