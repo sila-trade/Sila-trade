@@ -518,7 +518,7 @@ export function EnvelopeDetail({ id, justSent = false }: { id: string; justSent?
       </Modal>
 
       {sf && (
-        <SignDrawer open={!!signing} onClose={() => setSigning(null)} onSigned={onSigned} title={sf.title} fields={sf.fields} confirmLabel={sf.confirm} />
+        <SignDrawer open={!!signing} onClose={() => setSigning(null)} onSigned={onSigned} title={sf.title} fields={sf.fields} confirmLabel={sf.confirm} tone={signing === "return" ? "danger" : "company"} />
       )}
     </>
   );
