@@ -141,7 +141,7 @@ function RfiBody({ f, onClose, onDone }: Base) {
       </div>
       <div className="mt-5">
         <label className={label} htmlFor="rfi-msg">{tx("Message to the filer", "الرسالة إلى مقدم البيان")}</label>
-        <textarea id="rfi-msg" value={message} onChange={(e) => { setMessage(e.target.value); setTpl(null); }} rows={5} className={field}
+        <textarea dir="auto" id="rfi-msg" value={message} onChange={(e) => { setMessage(e.target.value); setTpl(null); }} rows={5} className={field}
           placeholder={tx("State precisely what is missing or inconsistent, and what the filer must provide.", "حدّد بدقة ما هو ناقص أو غير متطابق وما يجب على مقدم البيان تقديمه.")} />
         <div className="mt-1.5 flex justify-between text-[11px] text-faint">
           <span>{valid ? "" : tx("At least 10 characters.", "10 أحرف على الأقل.")}</span>
@@ -264,7 +264,7 @@ function ResultBody({ f, onClose, onDone }: Base) {
       <div className="mt-5">
         <label className={label} htmlFor="insp-note">{tx("Inspector's note", "ملاحظة الفاحص")}{result === "discrepancy" && <span className="text-bad"> *</span>}</label>
         <div className="mb-2 flex flex-wrap gap-2">{quick.map((q) => <Chip key={q} active={note === q} onClick={() => setNote(q)}>{q}</Chip>)}</div>
-        <textarea id="insp-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={field}
+        <textarea dir="auto" id="insp-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={field}
           placeholder={result === "clear" ? tx("Optional", "اختياري") : tx("Required — what did the inspection find?", "مطلوب — ماذا وجد الفحص؟")} />
       </div>
     </Modal>
@@ -334,7 +334,7 @@ function DecisionBody({ f, type, onClose, onContinue, concerns }: { f: Filing; t
         {accept ? tx("Decision note (optional)", "ملاحظة القرار (اختياري)") : <>{tx("Reason for rejection", "سبب الرفض")}<span className="text-bad"> *</span></>}
       </label>
       <div className="mb-2 flex flex-wrap gap-2">{quick.map((q) => <Chip key={q} active={note === q} onClick={() => setNote(q)}>{q}</Chip>)}</div>
-      <textarea id="dec-note" value={note} onChange={(e) => setNote(e.target.value)} rows={4} className={field}
+      <textarea dir="auto" id="dec-note" value={note} onChange={(e) => setNote(e.target.value)} rows={4} className={field}
         placeholder={accept ? tx("Shown to the importer and broker with the release.", "يظهر للمستورد والمخلّص مع الإفراج.") : tx("Required. The filer sees this reason and must address it to refile.", "مطلوب. يرى مقدم البيان هذا السبب ويجب معالجته لإعادة التقديم.")} />
       {!accept && (
         <div className="mt-1.5 flex justify-between text-[11px] text-faint">

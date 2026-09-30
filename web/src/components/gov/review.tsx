@@ -167,7 +167,7 @@ export function GovReview({ id }: { id: string }) {
               : <span className="grid size-9 shrink-0 place-items-center rounded-full border border-dashed border-line-strong text-faint"><UserMinus className="size-4" /></span>}
             <div className="min-w-0 flex-1">
               <div className="eyebrow text-faint">{tx("Assignment", "الإسناد")}</div>
-              <div className="truncate text-[13px] font-semibold">
+              <div className="text-[13px] font-semibold sm:truncate">
                 {f.assignee ? <>{f.assignee === OFFICER && lang === "ar" ? "ن. المطيري" : f.assignee}{mine && <span className="font-normal text-muted"> · {tx("you", "أنت")}</span>}</> : tx("Unassigned · shared queue", "غير مسند · القائمة المشتركة")}
               </div>
             </div>
@@ -179,7 +179,7 @@ export function GovReview({ id }: { id: string }) {
 
       {/* ---------------------------------------------------------------- consignment facts */}
       <Card className="rise mb-6 overflow-hidden">
-        <dl className="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-px bg-line lg:grid-cols-4">
           <Fact k={tx("Transport", "النقل")}>
             <span className="inline-flex items-center gap-2"><ModeIcon className="size-4 text-sea-500" />{L(MODE[f.mode])} · {L(TRANSPORT_DOC[f.mode].short)}</span>
             <Sub mono>{f.transportRef}</Sub>
@@ -189,18 +189,18 @@ export function GovReview({ id }: { id: string }) {
             <Sub mono>{PORT_CODE[f.port.en] ? `${PORT_CODE[f.port.en]} · ` : ""}{portCoords(f.port)}</Sub>
           </Fact>
           <Fact k={t("eta")}>
-            <span className="ltr">{fmtDate(f.eta, lang)}</span>
+            <span>{fmtDate(f.eta, lang)}</span>
             <Sub>{relDays(f.eta, lang)}</Sub>
           </Fact>
           <Fact k={tx("Submitted", "تاريخ التقديم")}>
-            <span className="ltr">{fmtDate(f.submitted, lang, true)}</span>
+            <span>{fmtDate(f.submitted, lang, true)}</span>
             <Sub>{lang === "ar" ? `منذ ${elapsed(f.submitted, lang)}` : `${elapsed(f.submitted, lang)} ago`}</Sub>
           </Fact>
-          <Fact k={t("importer")}>
+          <Fact k={t("importer")} wide>
             <span className="inline-flex items-center gap-2">{importer && <Flag cc={importer.country} />}<span className="min-w-0">{name(importer, f.importer)}</span></span>
             <Sub mono>{importer?.cr ?? "—"}</Sub>
           </Fact>
-          <Fact k={t("exporter")}>
+          <Fact k={t("exporter")} wide>
             <span className="inline-flex items-center gap-2">
               {exporter && <Flag cc={exporter.country} />}<span className="min-w-0">{name(exporter, f.exporter)}</span>
               {exporter?.verified && <BadgeCheck className="size-4 shrink-0 text-ok" aria-label={tx("Verified", "موثّق")} />}
@@ -289,6 +289,20 @@ export function GovReview({ id }: { id: string }) {
               </div>
             )}
 
+            {decided && f.decision ? (
+              <div className="space-y-3 p-5">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-solid/80 px-3.5 py-3">
+                  <div className="min-w-0">
+                    <div className="eyebrow text-faint">{tx("Decision on record", "القرار المسجّل")}</div>
+                    <div className="ltr mt-1 truncate font-mono text-[12px] font-semibold">{decisionRef(f, f.decision.type)}</div>
+                  </div>
+                  <Badge tone={f.decision.type === "accepted" ? "ok" : "bad"}>{f.decision.type === "accepted" ? tx("Cleared", "مُفرج") : tx("Rejected", "مرفوض")}</Badge>
+                </div>
+                {next
+                  ? <Link href={`/gov/filing/?id=${next.id}`} className={cx(btn.primary, "w-full")}>{tx("Next in queue", "التالي في القائمة")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+                  : <Link href="/gov/queue/" className={cx(btn.secondary, "w-full")}>{tx("Back to the queue", "العودة للقائمة")}</Link>}
+              </div>
+            ) : (
             <div className="space-y-2 p-5">
               <Action icon={MessageSquareWarning} disabled={!canAct || rfiOpen || inspPending} onClick={() => setDialog("rfi")}
                 why={canAct ? (rfiOpen ? tx("A request is already open — waiting for the filer.", "يوجد طلب مفتوح — بانتظار مقدم البيان.") : inspPending ? tx("Record the inspection result first.", "سجّل نتيجة الفحص أولاً.") : undefined) : undefined}>
@@ -314,6 +328,7 @@ export function GovReview({ id }: { id: string }) {
               </button>
               <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-faint"><Gavel className="size-3.5" />{tx("Decisions are signed and recorded in the evidence ledger.", "تُوقَّع القرارات وتُسجَّل في سجل الأدلة.")}</p>
             </div>
+            )}
 
             <div className="border-t border-line px-5 py-4">
               <div className="eyebrow mb-3 text-faint">{tx("Readiness", "الجاهزية")}</div>
@@ -390,9 +405,9 @@ function QueueNav({ idx, total, prev, next }: { idx: number; total: number; prev
   );
 }
 
-function Fact({ k, children }: { k: string; children: React.ReactNode }) {
+function Fact({ k, children, wide }: { k: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="min-w-0 bg-surface-solid/90 px-5 py-4">
+    <div className={cx("min-w-0 bg-surface-solid/90 px-4 py-4 sm:px-5", wide && "max-sm:col-span-2")}>
       <dt className="eyebrow text-faint">{k}</dt>
       <dd className="mt-2 flex min-w-0 flex-col text-[13.5px] font-semibold leading-snug text-fg">{children}</dd>
     </div>

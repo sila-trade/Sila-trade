@@ -361,16 +361,16 @@ export function RfiPanel({ f }: { f: Filing }) {
         action={resp ? <Badge tone="ok">{tx("Response received", "تم استلام الرد")}</Badge> : <Badge tone="warn">{tx("Awaiting response", "بانتظار الرد")} · <span className="ltr">{elapsed(r.at, lang)}</span></Badge>} />
       <div className="space-y-4 p-5">
         <Message who={tx(`Kuwait Customs · ${OFFICER}`, "الإدارة العامة للجمارك · ن. المطيري")} at={r.at} tone="warn" icon="request">
-          <p className="whitespace-pre-line">{r.message}</p>
+          <p dir="auto" className="whitespace-pre-line text-start">{r.message}</p>
           {r.requested.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {r.requested.map((c) => <span key={c} className="rounded-md border border-line bg-surface-solid px-2 py-0.5 text-[11.5px]"><span className="ltr me-1 font-mono text-faint">{c}</span>{L(docLabel(c, f.mode))}</span>)}
+              {r.requested.map((c) => <span key={c} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-solid px-2 py-0.5 text-[11.5px]"><span className="ltr font-mono text-faint">{c}</span>{L(docLabel(c, f.mode))}</span>)}
             </div>
           )}
         </Message>
         {resp ? (
           <Message who={`${L(filer)} · ${tx("filer", "مقدم البيان")}`} at={resp.at} tone="ok" icon="response">
-            <p className="whitespace-pre-line">{resp.message || tx("(no message)", "(بدون رسالة)")}</p>
+            <p dir="auto" className="whitespace-pre-line text-start">{resp.message || tx("(no message)", "(بدون رسالة)")}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {resp.docs.map((c) => (
                 <span key={c} className="inline-flex items-center gap-1.5 rounded-md border border-sea-300 bg-info-soft px-2 py-0.5 text-[11.5px]">
@@ -404,7 +404,7 @@ function Message({ who, at, tone, icon, children }: { who: string; at: string; t
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <span className="text-[12.5px] font-semibold">{who}</span>
-          <time className="ltr font-mono text-[11px] text-faint">{fmtDate(at, lang, true)}</time>
+          <time dateTime={at} className="font-mono text-[11px] text-faint">{fmtDate(at, lang, true)}</time>
         </div>
         <div className="mt-1.5 rounded-2xl rounded-ss-sm border border-line bg-surface-solid/80 px-4 py-3 text-[13px] leading-relaxed">{children}</div>
       </div>
@@ -437,8 +437,8 @@ export function InspectionPanel({ f, canAct, onRecord }: { f: Filing; canAct: bo
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-mark-soft text-mark"><Ic className="size-6" strokeWidth={1.6} /></span>
         <dl className="grid min-w-0 flex-1 gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">
           <div><dt className="text-[11.5px] text-muted">{tx("Location", "الموقع")}</dt><dd className="font-medium">{L(placeLabel(i.location))}</dd></div>
-          <div><dt className="text-[11.5px] text-muted">{tx("Referred", "تاريخ الإحالة")}</dt><dd className="ltr font-mono text-[12px]">{fmtDate(i.at, lang, true)}</dd></div>
-          {resultEv?.note && <div className="sm:col-span-2"><dt className="text-[11.5px] text-muted">{tx("Inspector's note", "ملاحظة الفاحص")}</dt><dd>{resultEv.note}</dd></div>}
+          <div><dt className="text-[11.5px] text-muted">{tx("Referred", "تاريخ الإحالة")}</dt><dd className="font-mono text-[12px]">{fmtDate(i.at, lang, true)}</dd></div>
+          {resultEv?.note && <div className="sm:col-span-2"><dt className="text-[11.5px] text-muted">{tx("Inspector's note", "ملاحظة الفاحص")}</dt><dd dir="auto" className="text-start">{resultEv.note}</dd></div>}
         </dl>
         {pending && canAct && (
           <button type="button" onClick={onRecord} className={cx(btn.primary, "shrink-0")}><ClipboardCheck className="size-4" />{tx("Record result", "تسجيل النتيجة")}</button>
@@ -472,7 +472,7 @@ export function DecisionBanner({ f, next }: { f: Filing; next?: React.ReactNode 
               : (lang === "ar" ? <>تم <em>رفض</em> البيان</> : <>Filing <em>rejected</em></>)}
           </h2>
           {d.note && (
-            <blockquote className="mt-4 max-w-2xl border-s-2 border-line-strong ps-4 text-[14px] leading-relaxed text-fg/85">{d.note}</blockquote>
+            <blockquote className="mt-4 max-w-2xl border-s-2 border-line-strong ps-4 text-[14px] leading-relaxed text-fg/85"><span dir="auto" className="block text-start">{d.note}</span></blockquote>
           )}
           <p className="mt-4 text-[12.5px] text-muted">
             {ok ? tx("The importer and the broker were notified. The release is recorded against the transport document.", "تم إشعار المستورد والمخلّص. سُجّل الإفراج على مستند النقل.")
@@ -483,7 +483,7 @@ export function DecisionBanner({ f, next }: { f: Filing; next?: React.ReactNode 
         <dl className="w-full shrink-0 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface-solid/80 text-[12.5px] lg:w-[340px]">
           <Row k={tx("Decision reference", "مرجع القرار")}><span className="ltr font-mono text-[12px] font-semibold">{ref}</span></Row>
           <Row k={tx("Signed by", "وقّعه")}>{lang === "ar" ? `${d.officer === OFFICER ? "ن. المطيري" : d.officer} · مراجِعة جمركية` : `${d.officer} · customs reviewer`}</Row>
-          <Row k={tx("Signed at", "وقت التوقيع")}><span className="ltr font-mono text-[12px]">{fmtDate(d.at, lang, true)}</span></Row>
+          <Row k={tx("Signed at", "وقت التوقيع")}><span className="font-mono text-[12px]">{fmtDate(d.at, lang, true)}</span></Row>
           <Row k={tx("Outcome", "النتيجة")}><Badge tone={ok ? "ok" : "bad"}>{ok ? tx("Accepted · cleared", "مقبول · مُفرج") : tx("Rejected", "مرفوض")}</Badge></Row>
           <Row k={tx("Decision digest", "بصمة القرار")}><CopyText value={digest} display={`sha256 ${short(digest)}`} label={tx("Copy digest", "نسخ البصمة")} /></Row>
         </dl>
@@ -518,7 +518,7 @@ export function NotesPanel({ f }: { f: Filing }) {
       <CardHeader eyebrow={tx("Customs only", "للجمارك فقط")} title={tx("Internal notes", "ملاحظات داخلية")}
         action={<span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted"><Lock className="size-3.5" />{tx("Not visible to the filer", "لا يراها مقدم البيان")}</span>} />
       <div className="p-5">
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} className={field}
+        <textarea dir="auto" value={text} onChange={(e) => setText(e.target.value)} rows={3} className={field}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) add(); }}
           placeholder={tx("Add a note for colleagues — findings, calls with the broker, context for the decision…", "أضف ملاحظة للزملاء — نتائج، مكالمات مع المخلّص، سياق للقرار…")} />
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -531,9 +531,9 @@ export function NotesPanel({ f }: { f: Filing }) {
               <li key={`${n.at}-${i}`} className="rounded-2xl border border-line bg-surface-solid/70 px-4 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[11.5px]">
                   <span className="font-semibold text-fg">{lang === "ar" ? "ن. المطيري" : OFFICER}</span>
-                  <time className="ltr font-mono text-faint">{fmtDate(n.at, lang, true)}</time>
+                  <time dateTime={n.at} className="font-mono text-faint">{fmtDate(n.at, lang, true)}</time>
                 </div>
-                <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed">{n.note}</p>
+                <p dir="auto" className="mt-1.5 whitespace-pre-line text-start text-[13px] leading-relaxed">{n.note}</p>
               </li>
             ))}
           </ul>
