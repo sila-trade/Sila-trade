@@ -75,27 +75,30 @@ export function ModeGlyph({ mode, className }: { mode: Filing["mode"]; className
   );
 }
 
-/** The officer's duty line: who is signed in, shift, Kuwait time, station coordinates. */
-export function DutyStrip({ now, extra }: { now: number; extra?: React.ReactNode }) {
-  const { lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  const Item = ({ k, v, className }: { k: string; v: React.ReactNode; className?: string }) => (
-    <div className={cx("flex items-baseline gap-2", className)}>
+function DutyItem({ k, v }: { k: string; v: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-2">
       <span className="eyebrow text-faint">{k}</span>
       <span className="text-[12.5px] font-medium text-fg">{v}</span>
     </div>
   );
+}
+
+/** The officer's duty line: who is signed in, shift, Kuwait time, station coordinates. */
+export function DutyStrip({ now, extra }: { now: number; extra?: React.ReactNode }) {
+  const { lang } = useT();
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   return (
     <div className="glass rise mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl px-5 py-3">
       <span className="relative flex size-2">
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok/50" />
         <span className="relative inline-flex size-2 rounded-full bg-ok" />
       </span>
-      <Item k={tx("On duty", "المناوب")} v={lang === "ar" ? "ن. المطيري · مراجِعة جمركية" : `${OFFICER} · customs reviewer`} />
+      <DutyItem k={tx("On duty", "المناوب")} v={lang === "ar" ? "ن. المطيري · مراجِعة جمركية" : `${OFFICER} · customs reviewer`} />
       <span className="hidden h-4 w-px bg-line sm:block" />
-      <Item k={tx("Shift", "الوردية")} v={<span className="ltr tabular-nums">07:00–15:00</span>} />
+      <DutyItem k={tx("Shift", "الوردية")} v={<span className="ltr tabular-nums">07:00–15:00</span>} />
       <span className="hidden h-4 w-px bg-line sm:block" />
-      <Item k={tx("Kuwait time", "توقيت الكويت")} v={<span className="ltr tabular-nums">{fmtClock(now, lang)} AST</span>} />
+      <DutyItem k={tx("Kuwait time", "توقيت الكويت")} v={<span className="ltr tabular-nums">{fmtClock(now, lang)} AST</span>} />
       {extra}
       <span className="ltr ms-auto hidden font-mono text-[11px] tracking-wider text-faint lg:block">29.3759° N · 47.9774° E</span>
     </div>
