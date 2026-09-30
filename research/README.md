@@ -1,0 +1,40 @@
+# CargoX study → Kuwait platform
+
+Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied so we can build a similar platform for Kuwait.
+
+## Read in this order
+
+| # | Document | What it answers |
+|---|---|---|
+| 01 | [CargoX functional spec](01_CARGOX_FUNCTIONAL_SPEC.md) | Every module CargoX has and how each one works: onboarding/KYB, login, keys, roles, contacts, documents and envelopes, eBL, bank API, Egypt/UAE filings, AI, notifications, billing mechanics, API, white-label |
+| 02 | [How CargoX is built](02_CARGOX_ARCHITECTURE.md) | Reconstructed architecture: front-ends, Django backend, data stores, the Polygon NFT + meta-transaction relay layer, integrations, infrastructure. What to copy and what to avoid. |
+| 03 | [Target architecture for Kuwait](03_TARGET_ARCHITECTURE_KUWAIT.md) | Our design: the title-registry decision, modules, data model, signing (passkeys + PACI Mobile ID), core flows, Kuwait integrations, security, hosting, stack |
+| 04 | [Build roadmap](04_ROADMAP.md) | Phases 0–4, epics and features, team, timeline, CargoX parity checklist, risks, KPIs, decisions needed |
+
+## Summary in eight points
+
+1. **CargoX is one engine with specialisations on top.** Documents go into an "envelope", which is sealed, signed with the user's key and delivered to a connected company's inbox. eBLs, customs filings and bank flows are all variations on this engine.
+2. **Under the "blockchain" label it is a centralised Django SaaS.** It runs on AWS Frankfurt behind Cloudflare. Each document is recorded as an NFT on Polygon; users sign hashes and CargoX relays them without users paying fees. Files are encrypted in a private IPFS cluster, and identity, pricing and workflow are all off-chain.
+3. **Their scale came from Egypt's customs mandate, not from eBL demand.** Advance Cargo Information through NAFEZA has been compulsory since Oct 2021, and it produces about 99% of the roughly 16–20k documents a day. UAE MPCI and Abu Dhabi Customs are the next government products.
+4. **The eBL is a complete DCSA 3.0 implementation:** 15 states, title tracked separately from possession, endorsements, surrender/amend/switch-to-paper, carrier APIs and PINT interoperability with other platforms. Real volume is still small: about 50 eBL issuances a day.
+5. **Legal validity rests on a contractual rulebook** (English law, P&I-club approved) plus functional equivalence under the UN model law (MLETR) and the UK Electronic Trade Documents Act. It does not come from the blockchain itself.
+6. **Kuwait: DL 148/2025 now lets electronic records and registers meet writing requirements**, but Kuwait has no model-law regime yet. Negotiable eBLs therefore need the rulebook approach until the law changes. Law 20/2014 gives PACI Mobile ID's protected signature full legal weight, and NCSC rules push hosting into Kuwait.
+7. **Recommended design:** a sovereign registry-first platform. Every change is a signed command recorded in a hash-chained evidence ledger, which is periodically anchored to a public chain with a time-stamp. There are no per-document tokens and no token economics. It is DCSA/PINT-native, supports Arabic and English, and filings are built as plug-ins.
+8. **Recommended order:**
+   1. the document-transfer core (MVP);
+   2. **Kuwait Customs pre-arrival filing** as the adoption wedge;
+   3. eBL with carrier and PINT interoperability;
+   4. banks, GCC corridors and white-label government tenants.
+
+## Evidence base
+
+- `notes/`: detailed research notes (01–13), each with citations.
+  - 01–06: site, legal, help centre, blog.
+  - 07: API and data model, with 07b as the full schema dump.
+  - 08–10: app code analysis.
+  - 11: CargoX's technology and operations from external sources, including on-chain.
+  - 12: eBL legal and standards landscape and competitors.
+  - 13: Kuwait legal and regulatory environment.
+  - A planned note 14 on the Kuwait integration landscape was not completed. Those items are marked **[verify]** in 03 and scheduled as Phase 0 discovery in 04.
+  - The planned adversarial verification passes were stopped before any finished, so every note is a single research pass. Some facts in notes 07 and 11 were checked directly: signature test vectors, on-chain transactions and live endpoints. Treat other numbers as indicative.
+- `corpus/`: the downloaded public sources: site pages, help articles, developer docs, OpenAPI spec and price list. The client JS bundles are kept out of git.
