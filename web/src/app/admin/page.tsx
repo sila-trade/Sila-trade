@@ -160,7 +160,7 @@ export default function AdminHome() {
         </div>
       </Card>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* anchoring */}
         <Card>
           <CardHeader eyebrow={tx("Evidence ledger", "سجل الأدلة")} title={tx("Anchoring batches", "دفعات التثبيت")}
@@ -215,7 +215,7 @@ export default function AdminHome() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader eyebrow={tx("Connections", "الروابط")} title={tx("Integrations", "التكاملات")} sub={tx("External systems and their current stage.", "الأنظمة الخارجية ومرحلتها الحالية.")} />
           <ul className="divide-y divide-line">

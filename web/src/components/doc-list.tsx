@@ -76,9 +76,9 @@ export function DocList({ docs, context, highlight }: { docs: Doc[]; context?: D
                     )}
                   </div>
                   <div className="ltr mt-0.5 truncate text-start font-mono text-[11.5px] text-muted">{d.number} · {d.sizeKb} KB</div>
-                  <Badge tone={cls.tone} className="mt-1.5 sm:hidden">{L(cls.label)}</Badge>
+                  <span className="mt-1.5 block sm:hidden"><Badge tone={cls.tone}>{L(cls.label)}</Badge></span>
                 </div>
-                <Badge tone={cls.tone} className="hidden sm:inline-flex">{L(cls.label)}</Badge>
+                <span className="hidden shrink-0 sm:block"><Badge tone={cls.tone}>{L(cls.label)}</Badge></span>
                 <span className="hidden items-center gap-1.5 text-[12px] font-semibold text-accent-text opacity-60 transition group-hover:opacity-100 md:inline-flex">
                   <Eye className="size-3.5" />{lang === "ar" ? "عرض" : "View"}
                 </span>

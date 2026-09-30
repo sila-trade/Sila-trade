@@ -232,6 +232,7 @@ export default function Tenants() {
                 { i: Lock, k: tx("Isolation", "العزل"), v: L(cur.isolation) },
                 { i: KeyRound, k: tx("Sign-in", "الدخول"), v: L(cur.sso) },
                 { i: Globe2, k: tx("Retention", "الاحتفاظ"), v: L(cur.retention) },
+                { i: Download, k: tx("Audit log", "سجل التدقيق"), v: tx(`${auditLog(s, cur.id).length} events available for export`, `${auditLog(s, cur.id).length} حدثاً متاحاً للتصدير`) },
               ].map((r) => (
                 <div key={r.k} className="flex gap-3 bg-surface-solid px-4 py-3">
                   <r.i className="mt-0.5 size-4 shrink-0 text-sea-500" />

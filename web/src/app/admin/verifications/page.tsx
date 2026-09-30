@@ -32,16 +32,24 @@ const REGISTRY: Record<string, Bi> = {
 };
 const ON_FILE_SIGNATORY: Record<string, string> = { riyadh: "Faisal Al-Qahtani", mumbai: "Rohan Mehta", izmir: "Mehmet Yılmaz" };
 
-type Result = "pass" | "warn" | "pending" | "info";
+type Result = "pass" | "warn" | "pending" | "info" | "fail";
 const RES: Record<Result, { icon: LucideIcon; cls: string; label: Bi }> = {
   pass: { icon: CircleCheck, cls: "text-ok", label: { en: "Pass", ar: "ناجح" } },
   warn: { icon: TriangleAlert, cls: "text-warn", label: { en: "Review", ar: "مراجعة" } },
   pending: { icon: Clock3, cls: "text-faint", label: { en: "Pending", ar: "بالانتظار" } },
   info: { icon: Info, cls: "text-info", label: { en: "Change", ar: "تعديل" } },
+  fail: { icon: ShieldX, cls: "text-bad", label: { en: "Fail", ar: "فشل" } },
 };
 
 /** Registry, bank, screening and signatory checks for a case (derived from its evidence). */
 function caseChecks(v: Verification): { key: string; label: Bi; result: Result; detail: Bi }[] {
+  const raw = rawChecks(v);
+  // A decision settles the items that needed a person.
+  if (v.state === "approved") return raw.map((c) => c.result === "pass" ? c : { ...c, result: "pass", detail: { en: `${c.detail.en} Confirmed by Sila operations.`, ar: `${c.detail.ar} تم التأكيد من عمليات صلة.` } });
+  if (v.state === "rejected") return raw.map((c) => c.result === "warn" ? { ...c, result: "fail" } : c);
+  return raw;
+}
+function rawChecks(v: Verification): { key: string; label: Bi; result: Result; detail: Bi }[] {
   const ev = v.evidence.map((e) => e.en.toLowerCase());
   const bank = ev.find((e) => e.includes("bank"));
   const sig = v.evidence.find((e) => e.en.startsWith("Authorised signatory:"));
@@ -139,7 +147,7 @@ export default function Verifications() {
         ]} />
       </div>
 
-      <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
+      <div className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
         {/* queue */}
         <Card>
           <CardHeader eyebrow={tx("Cases", "الحالات")} title={tab === "pending" ? tx("Pending review", "بانتظار المراجعة") : tab === "queued" ? tx("Queued", "في الانتظار") : tx("Decided", "تم البت")} sub={tx(`${list.length} case(s)`, `${list.length} حالة`)} />
@@ -163,7 +171,7 @@ export default function Verifications() {
                         <span>{fmtDate(v.submitted, lang, true)}</span>
                         <span className="size-[3px] rounded-full bg-faint/60" />
                         <span>{tx(`${v.evidence.length} evidence`, `${v.evidence.length} أدلة`)}</span>
-                        {v.decidedAt && <><span className="size-[3px] rounded-full bg-faint/60" /><span>{tx("decided", "حُسمت")} {fmtDate(v.decidedAt, lang)}</span></>}
+                        {v.decidedAt && <><span className="size-[3px] rounded-full bg-faint/60" /><span>{tx("decided", "حُسمت")} {fmtDate(v.decidedAt, lang, true)}</span></>}
                       </div>
                     </button>
                   </li>
@@ -205,7 +213,7 @@ export default function Verifications() {
                 </div>
               </Card>
 
-              <div className="grid items-start gap-6 xl:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
                 <Card>
                   <CardHeader eyebrow={tx("Uploaded", "مرفوعة")} title={tx("Evidence", "الأدلة")} sub={tx("Sealed on upload; fingerprints are in the ledger.", "مختومة عند الرفع؛ البصمات في السجل.")} />
                   <ul className="divide-y divide-line">

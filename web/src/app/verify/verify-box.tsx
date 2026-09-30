@@ -120,7 +120,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
   return (
     <>
       <Card className="rise overflow-hidden">
-        <div className="grid lg:grid-cols-[1.25fr_1fr]">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           {/* by number or fingerprint */}
           <form className="p-5 sm:p-7" onSubmit={(e) => { e.preventDefault(); void runQuery(q); }}>
             <div className="eyebrow text-faint">{tx("By number or fingerprint", "بالرقم أو البصمة")}</div>

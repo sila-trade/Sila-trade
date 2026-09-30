@@ -679,7 +679,7 @@ export function DocViewer({ doc, open, onClose, context }: { doc: Doc | null; op
             </div>
             <div className="ltr truncate text-start font-mono text-[11px] text-muted">{doc.number} · {doc.sizeKb} KB · PDF/A-3</div>
           </div>
-          <Badge tone={cls.tone} className="hidden sm:inline-flex">{L(cls.label)}</Badge>
+          <span className="hidden sm:block"><Badge tone={cls.tone}>{L(cls.label)}</Badge></span>
           <div className="flex items-center gap-0.5">
             <button type="button" className={iconBtn} onClick={() => { navigator.clipboard?.writeText(r.hash).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }}>
               {copied ? <Check className="size-4 text-ok" /> : <Copy className="size-4" />}<span className="hidden md:inline">{copied ? tx("Copied", "تم النسخ") : tx("Fingerprint", "البصمة")}</span>
