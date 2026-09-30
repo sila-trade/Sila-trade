@@ -47,7 +47,7 @@ const norm = (v: string) => v.trim().toUpperCase().replace(/^AWB\s+/, "").replac
 const SAMPLES = ["ASLU-NGB-2609-4471", "NE-INV-26-0931", "CCPIT-330200-26-118", "WLF-DO-26-5530", "176-44820913"];
 
 export function VerifyBox({ initial = "" }: { initial?: string }) {
-  const { L, lang } = useT();
+  const { lang } = useT();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const s = useStore();
   const index = useMemo(() => buildIndex(s), [s]);

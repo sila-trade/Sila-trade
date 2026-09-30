@@ -142,7 +142,7 @@ export default function Workspaces() {
                   <div className="mt-6 grid grid-cols-2 gap-2">
                     {o.pulse(st).map((p) => (
                       <div key={p.label.en} className="rounded-2xl border border-line bg-white/55 px-3.5 py-3">
-                        <div className="display text-[26px] leading-none tabular-nums text-navy-800">{p.n}</div>
+                        <div className="display text-[26px] leading-none lining-nums tabular-nums text-navy-800">{p.n}</div>
                         <div className="mt-1 text-[11px] text-muted">{L(p.label)}</div>
                       </div>
                     ))}

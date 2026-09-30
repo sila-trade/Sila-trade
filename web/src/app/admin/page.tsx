@@ -199,7 +199,7 @@ export default function AdminHome() {
               <li key={x.label.en} className="px-5 py-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-[13px] font-medium">{L(x.label)}</span>
-                  <span className="display text-[22px] leading-none tabular-nums text-navy-800">{x.n}</span>
+                  <span className="display text-[22px] leading-none lining-nums tabular-nums text-navy-800">{x.n}</span>
                 </div>
                 <div className="mt-2 flex items-center gap-3">
                   <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">

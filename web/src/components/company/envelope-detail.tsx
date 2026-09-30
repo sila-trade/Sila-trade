@@ -421,7 +421,7 @@ export function EnvelopeDetail({ id, justSent = false }: { id: string; justSent?
                 [ar ? "الاتجاه" : "Direction", incoming ? (ar ? "وارد" : "Incoming") : (ar ? "صادر" : "Outgoing")],
                 [isDraft ? (ar ? "آخر تعديل" : "Last edited") : incoming ? (ar ? "تاريخ الاستلام" : "Received") : (ar ? "تاريخ الإرسال" : "Sent"), fmtDate(env.date, lang, true)],
                 [t("documents"), <span key="d" className="tabular-nums">{fmtNum(env.docs.length, lang)}{titleDocs.length ? <span className="text-muted"> · {fmtNum(titleDocs.length, lang)} {ar ? "ملكية" : "title"}</span> : null}</span>],
-                [ar ? "الرسوم" : "Charge", incoming ? (ar ? "يدفعها المرسل" : "Paid by sender") : <span key="p" className="tabular-nums">{fmtNum(env.price, lang)} {t("units")}</span>],
+                [ar ? "الرسوم" : "Charge", incoming ? (ar ? "يدفعها المرسل" : "Paid by sender") : <span key="p" className="tabular-nums">{fmtNum(isDraft ? env.price : Math.max(env.price, q.total), lang)} {t("units")}{titleDocs.some((d) => d.code === "EBL") && !isDraft ? <span className="block text-[11px] font-normal text-faint">{ar ? "يشمل نقل البوليصة" : "incl. eBL transfer"}</span> : null}</span>],
                 [ar ? "رأس السلسلة" : "Ledger head", head ? <span key="h" className="ltr font-mono text-[11.5px]">#{head.seq} {short(head.hash)}</span> : <span key="h" className="text-faint">{ar ? "لم يُوقّع بعد" : "Not yet signed"}</span>],
                 [ar ? "البصمة" : "Fingerprint", <span key="f" className="ltr font-mono text-[11.5px]">{short(fingerprint)}</span>],
               ].map(([k, v], i) => (

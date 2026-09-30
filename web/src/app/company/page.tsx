@@ -143,7 +143,7 @@ export default function CompanyDashboard() {
               <div>
                 <div className="eyebrow text-faint">{ar ? "الوحدات المتاحة" : "Units available"}</div>
                 <div className="display mt-2 text-[46px] leading-none tabular-nums">{fmtNum(s.units, lang)}</div>
-                <div className="ltr mt-2 text-[12px] text-muted">≈ {fmtKwd(s.units * KWD_PER_UNIT, lang)} · 1 unit = KWD 0.300</div>
+                <div className="mt-2 text-[12px] text-muted"><span className="ltr">≈ {fmtKwd(s.units * KWD_PER_UNIT, lang)}</span> · {ar ? "الوحدة = 0.300 د.ك" : "1 unit = KWD 0.300"}</div>
               </div>
               <Icon3D name="billing" className="size-16 shrink-0" />
             </div>

@@ -163,7 +163,7 @@ export function resolveDoc(s: State, doc: Doc, ctx: DocContext = {}): ResolvedDo
     weightKg, packages,
     transportRef: ctx.transportRef ?? filing?.transportRef ?? ebl?.blNo ?? (family === "bl" ? doc.number : "—"),
     from: ctx.from ?? ebl?.pol ?? (exporterId ? PORT[exporterId] : undefined) ?? DASH,
-    to: ctx.to ?? filing?.port ?? ebl?.pod ?? b("Shuwaikh, KW", "الشويخ، الكويت"),
+    to: ctx.to ?? (family === "bl" ? ebl?.pod : undefined) ?? filing?.port ?? ebl?.pod ?? b("Shuwaikh, KW", "الشويخ، الكويت"),
     vessel: ctx.vessel ?? ebl?.vessel ?? `ASL Gulf Pearl / 0${20 + (hex(h, 50) % 70)}E`,
     containers, date,
     origin: (exporterId && COUNTRY[s.companies[exporterId]?.country ?? ""]) || DASH,
@@ -291,24 +291,41 @@ function Party({ name, addr }: { name: Bi; addr?: Bi }) {
 function Grid({ children, cols = 2 }: { children: React.ReactNode; cols?: 2 | 3 }) {
   return <div className={cx("grid grid-cols-1 border-s border-t border-line-strong", cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>{children}</div>;
 }
-function Table({ head, rows, foot }: { head: (Bi | string)[]; rows: React.ReactNode[][]; foot?: React.ReactNode[] }) {
+function Table({ head, rows, foot, left = 1 }: { head: (Bi | string)[]; rows: React.ReactNode[][]; foot?: React.ReactNode[]; left?: number }) {
   const { L } = useT();
   return (
     <div className="overflow-x-auto border-x border-b border-line-strong">
       <table className="w-full min-w-[560px] text-[12px]">
         <thead className="bg-ice-50">
-          <tr>{head.map((x, i) => <th key={i} className={cx("eyebrow border-y border-line-strong px-3 py-2.5 font-medium text-faint", i === 0 ? "text-start" : "text-end")}>{typeof x === "string" ? x : L(x)}</th>)}</tr>
+          <tr>{head.map((x, i) => <th key={i} className={cx("eyebrow border-y border-line-strong px-3 py-2.5 font-medium text-faint", i < left ? "text-start" : "text-end")}>{typeof x === "string" ? x : L(x)}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {rows.map((row, i) => <tr key={i}>{row.map((c, j) => <td key={j} className={cx("px-3 py-2.5 align-top", j === 0 ? "text-start" : "text-end tabular-nums")}>{c}</td>)}</tr>)}
+          {rows.map((row, i) => <tr key={i}>{row.map((c, j) => <td key={j} className={cx("px-3 py-2.5 align-top", j < left ? "text-start" : "text-end tabular-nums")}>{c}</td>)}</tr>)}
         </tbody>
-        {foot && <tfoot className="border-t-2 border-line-strong font-semibold"><tr>{foot.map((c, j) => <td key={j} className={cx("px-3 py-2.5", j === 0 ? "text-start" : "text-end tabular-nums")}>{c}</td>)}</tr></tfoot>}
+        {foot && <tfoot className="border-t-2 border-line-strong font-semibold"><tr>{foot.map((c, j) => <td key={j} className={cx("px-3 py-2.5", j < left ? "text-start" : "text-end tabular-nums")}>{c}</td>)}</tr></tfoot>}
       </table>
     </div>
   );
 }
 function Clause({ children }: { children: React.ReactNode }) {
   return <p className="mt-5 text-[11.5px] leading-relaxed text-muted">{children}</p>;
+}
+
+/** Goods lines: HS codes split the totals in fixed, hash-derived proportions (last line takes the remainder). */
+function splitLines(codes: string[], r: ResolvedDoc, h: string, goodsValue: number) {
+  const w = codes.map((_, i) => 3 + (hex(h, i, 1) % 5));
+  const sum = w.reduce((a, x) => a + x, 0);
+  const out: { hs: string; desc: Bi; packages: number; kg: number; net: number; value: number; cbm: number }[] = [];
+  let accP = 0, accK = 0, accV = 0;
+  for (let i = 0; i < codes.length; i++) {
+    const last = i === codes.length - 1;
+    const p = last ? r.packages - accP : Math.round((r.packages * w[i]) / sum);
+    const k = last ? r.weightKg - accK : Math.round((r.weightKg * w[i]) / sum);
+    const v = last ? goodsValue - accV : Math.round((goodsValue * w[i]) / sum);
+    accP += p; accK += k; accV += v;
+    out.push({ hs: codes[i], desc: HS[codes[i]] ?? r.goods, packages: p, kg: k, net: Math.round(k * 0.955), value: v, cbm: Math.round(p * (0.08 + (hex(h, 20 + i, 1) % 6) / 40) * 10) / 10 });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the paper
@@ -322,22 +339,11 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
   const d = (iso: string) => fmtDate(iso, lang);
   const n = (v: number) => fmtNum(v, lang);
 
-  // Goods lines: HS codes split the totals in fixed, hash-derived proportions.
   const codes = r.hs.length ? r.hs : [""];
   const goodsValue = Math.round(r.valueKwd * 0.92);
   const freight = Math.round(r.valueKwd * 0.06);
   const insurance = r.valueKwd - goodsValue - freight;
-  const w = codes.map((_, i) => 3 + (hex(h, i, 1) % 5));
-  const sum = w.reduce((a, x) => a + x, 0);
-  let accP = 0, accK = 0, accV = 0;
-  const lines = codes.map((c, i) => {
-    const last = i === codes.length - 1;
-    const p = last ? r.packages - accP : Math.round((r.packages * w[i]) / sum);
-    const k = last ? r.weightKg - accK : Math.round((r.weightKg * w[i]) / sum);
-    const v = last ? goodsValue - accV : Math.round((goodsValue * w[i]) / sum);
-    accP += p; accK += k; accV += v;
-    return { hs: c, desc: HS[c] ?? r.goods, packages: p, kg: k, net: Math.round(k * 0.955), value: v, cbm: Math.round(p * (0.08 + (hex(h, 20 + i, 1) % 6) / 40) * 10) / 10 };
-  });
+  const lines = splitLines(codes, r, h, goodsValue);
   const totalCbm = Math.round(lines.reduce((a, l) => a + l.cbm, 0) * 10) / 10;
   const kind = pkgKind(codes[0]);
   const incoterm = r.mode === "sea" ? "CIF" : r.mode === "air" ? "CIP" : "DAP";
@@ -366,6 +372,7 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
         </Grid>
         <div className="mt-5" />
         <Table
+          left={3}
           head={[LB.container, LB.marks, LB.desc, LB.pkgs, LB.gross]}
           rows={(perCont.length ? perCont : [{ c: "—", seal: "", packages: r.packages, kg: r.weightKg }]).map((x, i) => [
             <span key="c" className="ltr block font-mono">{x.c}{x.seal && <span className="block text-[10.5px] text-faint">{x.seal}</span>}</span>,
@@ -405,6 +412,7 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
         </Grid>
         <div className="mt-5" />
         <Table
+          left={2}
           head={["#", LB.desc, LB.hs, LB.qty, LB.unitPrice, LB.amount]}
           rows={lines.map((l, i) => [
             <span key="i" className="ltr font-mono text-faint">{String(i + 1).padStart(2, "0")}</span>,
@@ -420,7 +428,7 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
             {([[LB.goodsValue, goodsValue], [LB.freightC, freight], [LB.insurance, insurance]] as const).map(([k, v]) => (
               <div key={k.en} className="flex justify-between gap-4 border-b border-line px-3 py-2"><dt className="text-muted">{L(k)}</dt><dd className="tabular-nums">{fmtKwd(v, lang)}</dd></div>
             ))}
-            <div className="flex items-baseline justify-between gap-4 bg-ice-50 px-3 py-3"><dt className="eyebrow text-faint">{L(LB.total)} · <span className="ltr">{incoterm}</span></dt><dd className="display text-[22px] tabular-nums">{fmtKwd(r.valueKwd, lang)}</dd></div>
+            <div className="flex items-baseline justify-between gap-4 bg-ice-50 px-3 py-3"><dt className="eyebrow text-faint">{L(LB.total)} · <span className="ltr">{incoterm}</span></dt><dd className="display text-[22px] lining-nums tabular-nums">{fmtKwd(r.valueKwd, lang)}</dd></div>
           </dl>
         </div>
         <Clause>{tx(`We certify that this invoice shows the actual price of the goods described, that all particulars are true and correct, and that the goods are of ${r.origin.en} origin.`, `نشهد بأن هذه الفاتورة تبين السعر الفعلي للبضائع الموصوفة، وأن جميع البيانات صحيحة، وأن منشأ البضائع ${r.origin.ar}.`)}</Clause>
@@ -439,6 +447,7 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
         </Grid>
         <div className="mt-5" />
         <Table
+          left={2}
           head={["#", LB.desc, LB.hs, LB.pkgs, LB.net, LB.gross, LB.meas]}
           rows={lines.map((l, i) => [
             <span key="i" className="ltr font-mono text-faint">{String(i + 1).padStart(2, "0")}</span>,
@@ -465,6 +474,7 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
         </Grid>
         <div className="mt-5" />
         <Table
+          left={2}
           head={["7", LB.desc, LB.hs, LB.pkgs, LB.gross]}
           rows={lines.map((l, i) => [
             <span key="i" className="ltr font-mono text-faint">{String(i + 1).padStart(2, "0")}</span>,
@@ -514,6 +524,7 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
         </Grid>
         <div className="mt-5" />
         <Table
+          left={2}
           head={["6–9", LB.desc, LB.hs, LB.pkgs, LB.gross]}
           rows={lines.map((l, i) => [
             <span key="m" className="ltr font-mono text-[11px]">{i === 0 ? marks : "〃"}</span>,
@@ -541,10 +552,11 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
         </Grid>
         <div className="mt-5" />
         <Table
+          left={2}
           head={[LB.container, LB.desc, LB.pkgs, LB.gross]}
           rows={(perCont.length ? perCont : [{ c: "—", seal: "", packages: r.packages, kg: r.weightKg }]).map((x) => [
             <span key="c" className="ltr block font-mono">{x.c}{x.seal && <span className="block text-[10.5px] text-faint">{x.seal}</span>}</span>,
-            <span key="d" className="block text-end">{L(r.goods)}</span>,
+            <span key="d" className="block">{L(r.goods)}</span>,
             n(x.packages), n(x.kg),
           ])}
         />
@@ -657,8 +669,8 @@ export function DocViewer({ doc, open, onClose, context }: { doc: Doc | null; op
 
       <div className="relative z-10 border-b border-line bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[980px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
-          <Icon3D name="document" className="size-9 shrink-0" />
-          <div className="min-w-0 flex-1">
+          <Icon3D name="document" className="hidden size-9 shrink-0 sm:block" />
+          <div className="min-w-[12rem] flex-1">
             <div className="flex min-w-0 items-center gap-2">
               <span className="ltr shrink-0 rounded-md border border-line bg-surface-solid px-1.5 py-px font-mono text-[10.5px] font-semibold text-muted">{doc.code}</span>
               <span className="truncate text-[13.5px] font-semibold">{L(doc.name)}</span>

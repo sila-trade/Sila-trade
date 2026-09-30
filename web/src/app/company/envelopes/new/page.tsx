@@ -242,11 +242,11 @@ function Composer() {
               </div>
             ) : (
               <div className="mt-5 overflow-x-auto rounded-xl border border-line">
-                <table className="w-full min-w-[620px] text-[13px]">
+                <table className="w-full min-w-[680px] text-[13px]">
                   <thead className="border-b border-line bg-surface-2">
                     <tr>
                       <th className="eyebrow px-3 py-2.5 text-start font-medium text-faint">{t("type")}</th>
-                      <th className="eyebrow px-3 py-2.5 text-start font-medium text-faint">{ar ? "رقم المستند" : "Document number"}</th>
+                      <th className="eyebrow w-[38%] px-3 py-2.5 text-start font-medium text-faint">{ar ? "رقم المستند" : "Document number"}</th>
                       <th className="eyebrow px-3 py-2.5 text-start font-medium text-faint">{ar ? "الفئة" : "Class"}</th>
                       <th className="eyebrow px-3 py-2.5 text-end font-medium text-faint">{t("units")}</th>
                       <th className="w-10" />
@@ -262,17 +262,17 @@ function Composer() {
                           <td className="px-3 py-2.5">
                             <div className="flex items-center gap-2">
                               <span className={cx("ltr rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold", p.cls === "full" ? "bg-mark-soft text-mark" : "bg-surface-2 text-muted")}>{p.code}</span>
-                              <span className="truncate text-fg">{L(p.name)}</span>
+                              <span className="text-[12.5px] leading-snug text-fg">{L(p.name)}</span>
                             </div>
                           </td>
                           <td className="px-3 py-2">
                             {r.code === "ebl" ? (
-                              <select value={r.number} onChange={(e) => patch(r.key, { number: e.target.value })} className={cx(field, "ltr py-2 font-mono text-[12.5px]")}>
+                              <select value={r.number} onChange={(e) => patch(r.key, { number: e.target.value })} className={cx(field, "ltr min-w-[210px] py-2 font-mono text-[12.5px]")}>
                                 {heldEbls.filter((b) => b.blNo === r.number || !usedBl.has(b.blNo)).map((b) => <option key={b.blNo} value={b.blNo}>{b.blNo}</option>)}
                               </select>
                             ) : (
                               <input value={r.number} onChange={(e) => patch(r.key, { number: e.target.value })} aria-invalid={bad}
-                                className={cx(field, "ltr py-2 font-mono text-[12.5px]", bad && "border-bad/50")} />
+                                className={cx(field, "ltr min-w-[210px] py-2 font-mono text-[12.5px]", bad && "border-bad/50")} />
                             )}
                           </td>
                           <td className="px-3 py-2.5"><Badge tone={DOC_CLASS[p.cls].tone}>{L(DOC_CLASS[p.cls].label)}</Badge></td>

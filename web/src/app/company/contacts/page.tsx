@@ -119,7 +119,7 @@ export default function Contacts() {
                   <div><dt className="eyebrow text-faint">{ar ? "آخر تبادل" : "Last"}</dt><dd className="mt-1.5 text-[12px] font-medium text-fg">{st.last ? fmtDate(st.last, lang) : "—"}</dd></div>
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-2 text-[11.5px] text-faint">
-                  <span className="ltr font-mono">{c.cr ?? `ID ${c.id.toUpperCase()}`}</span>
+                  {c.cr ? <span className="ltr font-mono">{c.cr}</span> : <span>{ar ? `سجل ${L(COUNTRY[c.country] ?? { en: c.country, ar: c.country })}` : `${L(COUNTRY[c.country] ?? { en: c.country, ar: c.country })} registry`}</span>}
                   <span>{ar ? "اتصال متبادل" : "Mutual connection"}</span>
                 </div>
                 {!c.verified && (
