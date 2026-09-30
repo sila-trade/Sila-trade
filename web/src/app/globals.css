@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-arabic: "IBM Plex Sans Arabic", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Company workspace: teal */
+  --color-brand-50: #ecf8f5;
+  --color-brand-100: #d0eee6;
+  --color-brand-200: #a3dccd;
+  --color-brand-500: #139a7f;
+  --color-brand-600: #0e7c66;
+  --color-brand-700: #0a5e4e;
+  --color-brand-900: #06322a;
+
+  /* Government workspace: navy + sand */
+  --color-gov-50: #eef3f9;
+  --color-gov-100: #d9e3f0;
+  --color-gov-500: #2f5d8f;
+  --color-gov-600: #234a75;
+  --color-gov-700: #1a3a5d;
+  --color-gov-800: #132b45;
+  --color-gov-900: #0c1d30;
+  --color-sand-100: #f5ecdc;
+  --color-sand-400: #c9a66b;
+  --color-sand-600: #9c7a3f;
+
+  --color-ink: #0f1f29;
+  --color-muted: #5b6b75;
+  --color-line: #e3e8eb;
+  --color-canvas: #f5f7f8;
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-arabic);
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+/* Hash values and ids stay left-to-right inside Arabic text */
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Block-level LTR values (ids, hashes) still align with the page in Arabic */
+[dir="rtl"] .ltr {
+  text-align: right;
+}
+
+.font-mono {
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}

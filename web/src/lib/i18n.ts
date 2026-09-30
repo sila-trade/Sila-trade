@@ -1,0 +1,159 @@
+export type Lang = "en" | "ar";
+export type Bi = { en: string; ar: string };
+
+export const DICT = {
+  // auth
+  signIn: { en: "Sign in", ar: "تسجيل الدخول" },
+  signInTitle: { en: "Sign in to your workspace", ar: "سجّل الدخول إلى مساحة عملك" },
+  signInSub: {
+    en: "Companies, customs officers and platform staff use the same secure sign-in.",
+    ar: "تستخدم الشركات وموظفو الجمارك وفريق المنصة نفس تسجيل الدخول الآمن.",
+  },
+  username: { en: "Username", ar: "اسم المستخدم" },
+  password: { en: "Password", ar: "كلمة المرور" },
+  showPassword: { en: "Show password", ar: "إظهار كلمة المرور" },
+  hidePassword: { en: "Hide password", ar: "إخفاء كلمة المرور" },
+  badCredentials: { en: "The username or password is incorrect.", ar: "اسم المستخدم أو كلمة المرور غير صحيحة." },
+  loginDisabled: {
+    en: "Sign-in is not configured on this server.",
+    ar: "لم يتم إعداد تسجيل الدخول على هذا الخادم.",
+  },
+  or: { en: "or", ar: "أو" },
+  mobileId: { en: "Sign in with Kuwait Mobile ID", ar: "الدخول عبر هويتي (Kuwait Mobile ID)" },
+  passkey: { en: "Use a passkey", ar: "استخدام مفتاح المرور" },
+  comingSoon: { en: "Available after integration with PACI", ar: "متاح بعد الربط مع الهيئة العامة للمعلومات المدنية" },
+  passkeySoon: { en: "Passkeys are enabled per account", ar: "تُفعَّل مفاتيح المرور لكل حساب" },
+  verifyDoc: { en: "Verify a document", ar: "التحقق من مستند" },
+  prototype: { en: "Prototype · sample data", ar: "نموذج أولي · بيانات تجريبية" },
+  signOut: { en: "Sign out", ar: "تسجيل الخروج" },
+  language: { en: "العربية", ar: "English" },
+
+  // workspace chooser
+  chooseWs: { en: "Choose a workspace", ar: "اختر مساحة العمل" },
+  chooseWsSub: {
+    en: "In production each account opens its own workspace automatically. This demo account can open all three.",
+    ar: "في النظام الفعلي يفتح كل حساب مساحة عمله تلقائياً. هذا الحساب التجريبي يستطيع فتح المساحات الثلاث.",
+  },
+  wsCompany: { en: "Company workspace", ar: "مساحة الشركات" },
+  wsCompanyDesc: {
+    en: "Exporters, importers, forwarders, carriers and banks: send, receive and sign trade documents, hold eBLs, file with customs.",
+    ar: "المصدّرون والمستوردون ووكلاء الشحن والناقلون والبنوك: إرسال واستلام وتوقيع المستندات، حيازة بوالص الشحن الإلكترونية، والتقديم للجمارك.",
+  },
+  wsGov: { en: "Government workspace", ar: "مساحة الجهات الحكومية" },
+  wsGovDesc: {
+    en: "Customs and other agencies: review pre-arrival filings, request information, verify documents and companies, monitor trade.",
+    ar: "الجمارك والجهات الأخرى: مراجعة البيانات المسبقة، طلب المعلومات، التحقق من المستندات والشركات، ومتابعة التجارة.",
+  },
+  wsAdmin: { en: "Platform operator", ar: "مشغّل المنصة" },
+  wsAdminDesc: {
+    en: "Back office: company verification, tenants, integrations, system health.",
+    ar: "المكتب الخلفي: التحقق من الشركات، الجهات المستضيفة، التكاملات، وحالة النظام.",
+  },
+  open: { en: "Open", ar: "فتح" },
+  switchWs: { en: "Switch workspace", ar: "تبديل مساحة العمل" },
+
+  // company nav
+  navDashboard: { en: "Dashboard", ar: "لوحة المعلومات" },
+  navEnvelopes: { en: "Envelopes", ar: "المظاريف" },
+  navInbox: { en: "Inbox", ar: "الوارد" },
+  navDrafts: { en: "Drafts", ar: "المسودات" },
+  navSent: { en: "Sent", ar: "المرسل" },
+  navArchive: { en: "Archive", ar: "الأرشيف" },
+  navEbl: { en: "Bills of lading", ar: "بوالص الشحن" },
+  navFilings: { en: "Customs filings", ar: "البيانات الجمركية" },
+  navContacts: { en: "Contacts", ar: "جهات الاتصال" },
+  navCompany: { en: "Company & users", ar: "الشركة والمستخدمون" },
+  navBilling: { en: "Billing", ar: "الفوترة" },
+  navApi: { en: "API & integrations", ar: "الواجهات والتكاملات" },
+
+  // gov nav
+  navOverview: { en: "Overview", ar: "نظرة عامة" },
+  navQueue: { en: "Review queue", ar: "قائمة المراجعة" },
+  navAllFilings: { en: "All filings", ar: "جميع البيانات" },
+  navCompanies: { en: "Registered companies", ar: "الشركات المسجلة" },
+  navStats: { en: "Trade statistics", ar: "إحصاءات التجارة" },
+  navVerify: { en: "Document verification", ar: "التحقق من المستندات" },
+
+  // admin nav
+  navVerifications: { en: "Company verification", ar: "التحقق من الشركات" },
+  navTenants: { en: "Tenants", ar: "الجهات المستضيفة" },
+  navHealth: { en: "System health", ar: "حالة النظام" },
+
+  // common
+  search: { en: "Search", ar: "بحث" },
+  searchPh: { en: "Search documents, B/L numbers, companies…", ar: "ابحث عن مستندات، أرقام بوالص، شركات…" },
+  newEnvelope: { en: "New envelope", ar: "مظروف جديد" },
+  newFiling: { en: "New filing", ar: "بيان جديد" },
+  viewAll: { en: "View all", ar: "عرض الكل" },
+  status: { en: "Status", ar: "الحالة" },
+  date: { en: "Date", ar: "التاريخ" },
+  from: { en: "From", ar: "من" },
+  to: { en: "To", ar: "إلى" },
+  documents: { en: "Documents", ar: "المستندات" },
+  actions: { en: "Actions", ar: "الإجراءات" },
+  type: { en: "Type", ar: "النوع" },
+  reference: { en: "Reference", ar: "المرجع" },
+  cancel: { en: "Cancel", ar: "إلغاء" },
+  back: { en: "Back", ar: "رجوع" },
+  next: { en: "Next", ar: "التالي" },
+  close: { en: "Close", ar: "إغلاق" },
+  download: { en: "Download PDF", ar: "تنزيل PDF" },
+  message: { en: "Message", ar: "الرسالة" },
+  activity: { en: "Recent activity", ar: "آخر النشاطات" },
+  tasks: { en: "Needs your action", ar: "بانتظار إجراء منك" },
+  chainOfCustody: { en: "Chain of custody", ar: "سلسلة الحيازة" },
+  evidence: { en: "Evidence", ar: "الأدلة" },
+  anchored: { en: "Anchored & time-stamped", ar: "مثبّت ومختوم زمنياً" },
+  pendingAnchor: { en: "Awaiting next anchor batch", ar: "بانتظار دفعة التثبيت التالية" },
+  holder: { en: "Holder", ar: "الحائز" },
+  parties: { en: "Parties", ar: "الأطراف" },
+  shipper: { en: "Shipper", ar: "الشاحن" },
+  consignee: { en: "Consignee", ar: "المرسل إليه" },
+  carrier: { en: "Carrier", ar: "الناقل" },
+  vessel: { en: "Vessel / voyage", ar: "السفينة / الرحلة" },
+  route: { en: "Route", ar: "المسار" },
+  units: { en: "units", ar: "وحدة" },
+
+  // signing
+  signAndSend: { en: "Sign & transfer", ar: "توقيع ونقل" },
+  signTitle: { en: "Review and sign", ar: "المراجعة والتوقيع" },
+  signIntro: {
+    en: "You are signing exactly the details below. The transfer is final once signed.",
+    ar: "أنت توقّع على التفاصيل أدناه تماماً. يصبح النقل نهائياً بعد التوقيع.",
+  },
+  signWith: { en: "Sign with", ar: "التوقيع بواسطة" },
+  signingPasskey: { en: "Passkey on this device", ar: "مفتاح المرور على هذا الجهاز" },
+  signingMobileId: { en: "Kuwait Mobile ID (protected signature)", ar: "هويتي (توقيع محمي)" },
+  confirmFinal: {
+    en: "I understand that this action is final and will be recorded in the evidence ledger.",
+    ar: "أفهم أن هذا الإجراء نهائي وسيُسجَّل في سجل الأدلة.",
+  },
+  sign: { en: "Sign", ar: "توقيع" },
+  signing: { en: "Waiting for signature…", ar: "بانتظار التوقيع…" },
+  signed: { en: "Signed and recorded", ar: "تم التوقيع والتسجيل" },
+  price: { en: "Price", ar: "السعر" },
+  whoPays: { en: "Who pays", ar: "من يدفع" },
+  iPay: { en: "We pay", ar: "ندفع نحن" },
+  recipientPays: { en: "Recipient pays", ar: "يدفع المستلم" },
+
+  // gov
+  decision: { en: "Decision", ar: "القرار" },
+  accept: { en: "Accept", ar: "قبول" },
+  requestInfo: { en: "Request information", ar: "طلب معلومات" },
+  reject: { en: "Reject", ar: "رفض" },
+  risk: { en: "Risk", ar: "المخاطر" },
+  checks: { en: "Automated checks", ar: "الفحوصات الآلية" },
+  importer: { en: "Importer", ar: "المستورد" },
+  exporter: { en: "Exporter", ar: "المصدّر" },
+  eta: { en: "ETA", ar: "موعد الوصول" },
+  port: { en: "Port of entry", ar: "منفذ الدخول" },
+  hs: { en: "HS codes", ar: "رموز النظام المنسق" },
+  value: { en: "Declared value", ar: "القيمة المصرح بها" },
+  officerNote: { en: "Note to the filer (optional)", ar: "ملاحظة لمقدم البيان (اختياري)" },
+} satisfies Record<string, Bi>;
+
+export type DictKey = keyof typeof DICT;
+
+export function tr(lang: Lang, key: DictKey): string {
+  return DICT[key][lang];
+}
