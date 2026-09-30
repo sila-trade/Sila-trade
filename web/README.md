@@ -13,20 +13,20 @@ Next.js 16 (App Router) + React 19 + Tailwind CSS 4. Arabic/English with full RT
 | `/admin/*` | platform operator | system health & integrations, company verification reviews, tenants |
 | `/verify` | public | check a document by file fingerprint or reference |
 
-## Configuration (environment variables)
+## Configuration
 
-| Variable | Purpose |
+Built as a **static site** (`output: "export"`): plain files served from a CDN, always on, no server.
+
+| Variable (build time) | Purpose |
 |---|---|
-| `DEMO_USERNAME`, `DEMO_PASSWORD` | the single demo account (compared on the server; never sent to the browser) |
-| `SESSION_SECRET` | 32+ random characters used to sign the session cookie |
+| `NEXT_PUBLIC_DEMO_HASH` | SHA-256 hex of `username:password` for the demo account; the login screen compares against it in the browser |
 
-Local development: put the three variables in `web/.env.local` (git-ignored), then `npm install && npm run dev`.
+Local development: put the variable in `web/.env.local` (git-ignored), then `npm install && npm run dev`. `npm run build` writes the site to `web/out/`.
 
 ## Structure
 
-- `src/proxy.ts` — route guard (Next 16 "proxy", formerly middleware)
-- `src/lib/session.ts` — HMAC-signed, httpOnly session cookie
-- `src/lib/actions.ts` — server actions: login, logout, workspace, language
+- `src/lib/auth.ts` — demo login, session and workspace choice (browser storage)
+- `src/components/guard.tsx` — sends visitors to login or the workspace chooser
 - `src/lib/i18n.ts` — English/Arabic dictionary; `src/lib/mock.ts` — sample data
 - `src/components/shell.tsx` — per-workspace navigation and chrome
 - `src/components/sign-drawer.tsx` — the human-readable signing step used by every signed action

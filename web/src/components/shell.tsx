@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   Archive, BarChart3, Building2, ClipboardCheck, CreditCard, FileStack, FileText, Gauge, Inbox, KeyRound,
   Landmark, Layers, LogOut, Menu, PencilLine, Plug, ScanSearch, Search, Send, Server, Ship, Users, X, ArrowLeftRight,
 } from "lucide-react";
-import { logout } from "@/lib/actions";
+import { logout } from "@/lib/auth";
 import type { DictKey } from "@/lib/i18n";
 import { BRAND } from "@/lib/brand";
 import { useT } from "./i18n-provider";
@@ -76,7 +76,8 @@ const TENANT: Record<Ws, { en: string; ar: string; sub: { en: string; ar: string
 
 export function Shell({ ws, user, children }: { ws: Ws; user: string; children: React.ReactNode }) {
   const { t, lang } = useT();
-  const path = usePathname();
+  const path = usePathname().replace(/\/$/, "") || "/";
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const dark = ws !== "company";
 
@@ -165,11 +166,9 @@ export function Shell({ ws, user, children }: { ws: Ws; user: string; children: 
               </span>
               <span className="text-sm font-medium">{user}</span>
             </div>
-            <form action={logout}>
-              <button className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-black/5" aria-label={t("signOut")}>
-                <LogOut className="size-4 rtl:rotate-180" />
-              </button>
-            </form>
+            <button onClick={() => { logout(); router.replace("/login/"); }} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-black/5" aria-label={t("signOut")}>
+              <LogOut className="size-4 rtl:rotate-180" />
+            </button>
           </div>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">{children}</main>

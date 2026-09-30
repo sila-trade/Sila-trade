@@ -7,7 +7,6 @@ import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
 import "./globals.css";
 import { I18nProvider } from "@/components/i18n-provider";
-import { getLang } from "@/lib/lang-server";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -16,12 +15,17 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const lang = await getLang();
+// Applies the saved language direction before first paint, so Arabic users don't see a flash of LTR.
+const setDir = `try{if(localStorage.getItem("lang")==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl"}}catch(e){}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className="h-full antialiased">
+    <html lang="en" dir="ltr" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: setDir }} />
+      </head>
       <body className="min-h-full">
-        <I18nProvider lang={lang}>{children}</I18nProvider>
+        <I18nProvider>{children}</I18nProvider>
       </body>
     </html>
   );

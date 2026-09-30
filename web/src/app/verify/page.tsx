@@ -1,15 +1,16 @@
+"use client";
 import Link from "next/link";
-import { getLang } from "@/lib/lang-server";
+import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { VerifyBox } from "./verify-box";
 
-export default async function Verify() {
-  const lang = await getLang();
+export default function Verify() {
+  const { lang } = useT();
   return (
     <main className="min-h-screen bg-canvas">
       <header className="flex items-center justify-between border-b border-line bg-white px-5 py-4 sm:px-10">
-        <Link href="/login"><Logo lang={lang} /></Link>
+        <Link href="/login/"><Logo lang={lang} /></Link>
         <LangToggle className="text-muted" />
       </header>
       <div className="mx-auto max-w-2xl px-5 py-12">

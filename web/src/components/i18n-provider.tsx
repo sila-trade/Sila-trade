@@ -1,21 +1,41 @@
 "use client";
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
 import { DICT, type Bi, type DictKey, type Lang } from "@/lib/i18n";
 
-const Ctx = createContext<Lang>("en");
+const KEY = "lang";
+const EVT = "sanad-lang";
+const read = (): Lang => {
+  try { return localStorage.getItem(KEY) === "ar" ? "ar" : "en"; } catch { return "en"; }
+};
+const subscribe = (cb: () => void) => {
+  window.addEventListener(EVT, cb);
+  window.addEventListener("storage", cb);
+  return () => { window.removeEventListener(EVT, cb); window.removeEventListener("storage", cb); };
+};
 
-export function I18nProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
-  return <Ctx.Provider value={lang}>{children}</Ctx.Provider>;
+const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "en", setLang: () => {} });
+
+export function I18nProvider({ children }: { children: React.ReactNode }) {
+  const lang = useSyncExternalStore(subscribe, read, () => "en" as Lang);
+  const setLang = useCallback((l: Lang) => {
+    try { localStorage.setItem(KEY, l); } catch { /* storage blocked */ }
+    window.dispatchEvent(new Event(EVT));
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }, [lang]);
+  return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>;
 }
 
 export function useLang() {
-  return useContext(Ctx);
+  return useContext(Ctx).lang;
 }
 
 /** t("key") for UI strings, L({en, ar}) for bilingual data. */
 export function useT() {
-  const lang = useContext(Ctx);
+  const { lang, setLang } = useContext(Ctx);
   const t = (k: DictKey) => DICT[k][lang];
   const L = (b: Bi) => b[lang];
-  return { t, L, lang };
+  return { t, L, lang, setLang };
 }

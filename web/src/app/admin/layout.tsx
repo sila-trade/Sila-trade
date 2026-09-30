@@ -1,10 +1,5 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
-import { Shell } from "@/components/shell";
+import { WorkspaceGuard } from "@/components/guard";
 
-export default async function Layout({ children }: { children: React.ReactNode }) {
-  const s = await getSession();
-  if (!s) redirect("/login");
-  if (s.ws !== "admin") redirect("/workspaces");
-  return <Shell ws="admin" user={s.user}>{children}</Shell>;
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <WorkspaceGuard ws="admin">{children}</WorkspaceGuard>;
 }

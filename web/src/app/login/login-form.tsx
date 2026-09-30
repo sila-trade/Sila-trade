@@ -1,29 +1,46 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Fingerprint, Loader2, Smartphone, AlertCircle } from "lucide-react";
-import { login, type LoginState } from "@/lib/actions";
+import { login, loginConfigured } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx } from "@/components/ui";
 
 export function LoginForm() {
   const { t } = useT();
-  const [state, action, pending] = useActionState<LoginState, FormData>(login, {});
+  const router = useRouter();
+  const [error, setError] = useState<"bad" | "disabled" | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!loginConfigured) return setError("disabled");
+    const f = new FormData(e.currentTarget);
+    setPending(true);
+    const ok = await login(String(f.get("username") ?? "").trim(), String(f.get("password") ?? ""));
+    if (ok) router.push("/workspaces/");
+    else {
+      await new Promise((r) => setTimeout(r, 400));
+      setError("bad");
+      setPending(false);
+    }
+  };
   const [show, setShow] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
   return (
     <div className="w-full">
-      <form action={action} className="space-y-4" noValidate>
-        {state.error && (
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        {error && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            {state.error === "bad" ? t("badCredentials") : t("loginDisabled")}
+            {error === "bad" ? t("badCredentials") : t("loginDisabled")}
           </div>
         )}
         <div>
           <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink">{t("username")}</label>
           <input
-            id="username" name="username" autoComplete="username" required autoFocus defaultValue={state.username}
+            id="username" name="username" autoComplete="username" required autoFocus
             className="block w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
           />
         </div>

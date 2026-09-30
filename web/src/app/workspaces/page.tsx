@@ -1,9 +1,10 @@
-import { redirect } from "next/navigation";
+"use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Building2, Landmark, Server, ArrowRight } from "lucide-react";
-import { getSession } from "@/lib/session";
-import { chooseWorkspace, logout } from "@/lib/actions";
-import { getLang } from "@/lib/lang-server";
+import { chooseWorkspace, logout, useSession } from "@/lib/auth";
 import { tr, type DictKey } from "@/lib/i18n";
+import { useLang } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { cx } from "@/components/ui";
@@ -14,17 +15,25 @@ const OPTIONS: { ws: "company" | "gov" | "admin"; title: DictKey; desc: DictKey;
   { ws: "admin", title: "wsAdmin", desc: "wsAdminDesc", icon: Server, tone: "from-slate-600 to-slate-800", examples: { en: "Demo: platform operations", ar: "تجريبي: عمليات المنصة" } },
 ];
 
-export default async function Workspaces() {
-  const s = await getSession();
-  if (!s) redirect("/login");
-  const lang = await getLang();
+export default function Workspaces() {
+  const s = useSession();
+  const lang = useLang();
+  const router = useRouter();
+  useEffect(() => {
+    if (s === null) router.replace("/login/");
+  }, [s, router]);
+  if (!s) return <main className="min-h-screen bg-canvas" />;
+  const open = (ws: "company" | "gov" | "admin") => {
+    chooseWorkspace(ws);
+    router.push(`/${ws}/`);
+  };
   return (
     <main className="min-h-screen bg-canvas">
       <header className="flex items-center justify-between border-b border-line bg-white px-5 py-4 sm:px-10">
         <Logo lang={lang} />
         <div className="flex items-center gap-2">
           <LangToggle className="text-muted" />
-          <form action={logout}><button className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-black/5">{tr(lang, "signOut")}</button></form>
+          <button onClick={() => { logout(); router.replace("/login/"); }} className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-black/5">{tr(lang, "signOut")}</button>
         </div>
       </header>
       <div className="mx-auto max-w-5xl px-5 py-12 sm:px-10">
@@ -34,8 +43,8 @@ export default async function Workspaces() {
           {OPTIONS.map((o) => {
             const Icon = o.icon;
             return (
-              <form key={o.ws} action={chooseWorkspace.bind(null, o.ws)} className="group">
-                <button className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-line bg-white text-start shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <div key={o.ws} className="group">
+                <button onClick={() => open(o.ws)} className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-line bg-white text-start shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                   <div className={cx("flex h-24 items-end bg-gradient-to-br p-5", o.tone)}>
                     <span className="grid size-11 place-items-center rounded-xl bg-white/15 text-white ring-1 ring-white/25"><Icon className="size-5" /></span>
                   </div>
@@ -48,7 +57,7 @@ export default async function Workspaces() {
                     </div>
                   </div>
                 </button>
-              </form>
+              </div>
             );
           })}
         </div>
