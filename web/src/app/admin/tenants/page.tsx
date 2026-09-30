@@ -148,10 +148,10 @@ export default function Tenants() {
       />
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat label={tx("Tenants", "الجهات")} value={TENANTS.length} icon="tenants" hint={tx(`${active} active`, `${active} نشطة`)} />
-        <Stat label={tx("Users", "المستخدمون")} value={fmtNum(totalUsers, lang)} icon="contacts" hint={tx("Across all tenants", "عبر كل الجهات")} />
-        <Stat label={tx("Government", "حكومية")} value={TENANTS.filter((t) => t.kind === "government").length} icon="filings" hint={tx("1 pilot · 2 planned", "1 تجريبي · 2 مخطط")} />
-        <Stat label={tx("Data residency", "إقامة البيانات")} value="100%" icon="compass" tone="ok" hint={tx("Hosted in Kuwait", "مستضافة في الكويت")} />
+        <Stat label={tx("Tenants", "الجهات")} value={<span className="lining-nums">{TENANTS.length}</span>} icon="tenants" hint={tx(`${active} active`, `${active} نشطة`)} />
+        <Stat label={tx("Users", "المستخدمون")} value={<span className="lining-nums">{fmtNum(totalUsers, lang)}</span>} icon="contacts" hint={tx("Across all tenants", "عبر كل الجهات")} />
+        <Stat label={tx("Government", "حكومية")} value={<span className="lining-nums">{TENANTS.filter((t) => t.kind === "government").length}</span>} icon="filings" hint={tx("1 pilot · 2 planned", "1 تجريبي · 2 مخطط")} />
+        <Stat label={tx("Data residency", "إقامة البيانات")} value={<span className="lining-nums">100%</span>} icon="compass" tone="ok" hint={tx("Hosted in Kuwait", "مستضافة في الكويت")} />
       </div>
 
       <div className="mt-6">

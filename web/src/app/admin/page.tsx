@@ -43,6 +43,8 @@ const subscribeClock = (cb: () => void) => {
 };
 const useNow = () => useSyncExternalStore(subscribeClock, () => (clock ||= Date.now()), () => 0) || null;
 const hx = (h: string, i: number, n = 2) => parseInt(h.slice(i, i + n), 16);
+// fakeHash output starts with the seed's first characters; mixing the reversed seed in front spreads similar ids.
+const mix = (seed: string) => fakeHash(seed.split("").reverse().join("") + seed);
 
 function queues(s: State): { label: Bi; n: number; hint: Bi }[] {
   return [
@@ -72,7 +74,7 @@ export default function AdminHome() {
   };
 
   const svc = useMemo(() => SERVICES.map((x) => {
-    const h = fakeHash(x.key + tick);
+    const h = mix(`${x.key}:${tick}`);
     const p95 = Math.round(x.p95 * (0.9 + (hx(h, 0) % 20) / 100));
     const bars = Array.from({ length: 30 }, (_, i) => {
       const v = hx(h, (i * 2) % 60);
@@ -95,7 +97,7 @@ export default function AdminHome() {
     const d = new Date(t);
     const p = (n: number) => String(n).padStart(2, "0");
     const id = `AB-${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
-    const h = fakeHash(id);
+    const h = mix(id);
     return { id, at: new Date(t + 38000).toISOString(), events: 900 + (hx(h, 0, 3) % 700), root: h, lag: 30 + (hx(h, 4) % 40) };
   }) : [];
 
@@ -119,10 +121,10 @@ export default function AdminHome() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={tx("Availability · 30 days", "التوافر · 30 يوماً")} value="99.97%" hint={tx(`${ok} of ${svc.length} services operational`, `${ok} من ${svc.length} خدمات تعمل`)} tone="ok" icon="health" />
-        <Stat label={tx("API latency p95", "زمن الاستجابة p95")} value={<span className="ltr">{svc[0].p95}<span className="text-[20px] text-muted"> ms</span></span>} hint={tx("Target < 300 ms", "الهدف < 300 مللي ثانية")} icon="api" />
-        <Stat label={tx("Next anchor batch", "دفعة التثبيت التالية")} value={<span className="ltr">{now ? mmss : "—"}</span>} hint={tx(`${pendingEvents} events waiting`, `${pendingEvents} أحداث بالانتظار`)} tone={pendingEvents ? "warn" : "ok"} icon="archive" />
-        <Stat label={tx("Webhook delivery", "تسليم الويب هوك")} value="99.6%" hint={tx("Retries with back-off · 24 h", "إعادة المحاولة · 24 ساعة")} icon="stats" />
+        <Stat label={tx("Availability · 30 days", "التوافر · 30 يوماً")} value={<span className="lining-nums">99.97%</span>} hint={tx(`${ok} of ${svc.length} services operational`, `${ok} من ${svc.length} خدمات تعمل`)} tone="ok" icon="health" />
+        <Stat label={tx("API latency p95", "زمن الاستجابة p95")} value={<span className="ltr lining-nums">{svc[0].p95}<span className="text-[20px] text-muted"> ms</span></span>} hint={tx("Target < 300 ms", "الهدف < 300 مللي ثانية")} icon="api" />
+        <Stat label={tx("Next anchor batch", "دفعة التثبيت التالية")} value={<span className="ltr lining-nums">{now ? mmss : "—"}</span>} hint={tx(`${pendingEvents} events waiting`, `${pendingEvents} أحداث بالانتظار`)} tone={pendingEvents ? "warn" : "ok"} icon="archive" />
+        <Stat label={tx("Webhook delivery", "تسليم الويب هوك")} value={<span className="lining-nums">99.6%</span>} hint={tx("Retries with back-off · 24 h", "إعادة المحاولة · 24 ساعة")} icon="stats" />
       </div>
 
       {/* services */}
@@ -179,11 +181,11 @@ export default function AdminHome() {
                 </tr>
                 {batches.map((b) => (
                   <tr key={b.id}>
-                    <Td><div className="ltr font-mono text-[12px] font-semibold">{b.id}</div><div className="text-[11px] text-faint">{fmtDate(b.at, lang, true)}</div></Td>
+                    <Td><div className="ltr whitespace-nowrap font-mono text-[12px] font-semibold">{b.id}</div><div className="whitespace-nowrap text-[11px] text-faint">{fmtDate(b.at, lang, true)}</div></Td>
                     <Td className="tabular-nums">{fmtNum(b.events, lang)}</Td>
-                    <Td><span className="ltr font-mono text-[11.5px] text-muted">{short(b.root)}</span></Td>
-                    <Td><span className="ltr font-mono text-[11px] text-muted">KW-TSA-01 · EU-QTSP-07</span></Td>
-                    <Td><span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ok"><CircleCheck className="size-3.5" />{tx("Anchored", "مثبّتة")} <span className="ltr font-mono text-[11px] text-faint">+{b.lag}s</span></span></Td>
+                    <Td><span className="ltr whitespace-nowrap font-mono text-[11.5px] text-muted">{short(b.root)}</span></Td>
+                    <Td><span className="ltr whitespace-nowrap font-mono text-[11px] text-muted" title="KW-TSA-01 · EU-QTSP-07">KW · EU</span></Td>
+                    <Td><span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-ok"><CircleCheck className="size-3.5" />{tx("Anchored", "مثبّتة")} <span className="ltr font-mono text-[11px] text-faint">+{b.lag}s</span></span></Td>
                   </tr>
                 ))}
               </tbody>

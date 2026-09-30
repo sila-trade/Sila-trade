@@ -89,7 +89,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
             {lang === "ar" ? <>المراجعة <em>والتوقيع</em></> : <>Review <em>&amp; sign</em></>}
           </h2>
           <p className="mt-2 text-[13.5px] font-semibold leading-snug text-fg">{title}</p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t("signIntro")}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{tx("You are signing exactly the details below. Once signed, the action is final and recorded in the evidence ledger.", "أنت توقّع على التفاصيل أدناه تماماً. بعد التوقيع يصبح الإجراء نهائياً ويُسجَّل في سجل الأدلة.")}</p>
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">

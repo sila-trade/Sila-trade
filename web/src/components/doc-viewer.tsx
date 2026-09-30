@@ -25,7 +25,7 @@ type Family = "bl" | "inv" | "pl" | "coo" | "awb" | "cmr" | "edo" | "other";
 type Mode = "sea" | "air" | "land";
 
 export type ResolvedDoc = {
-  family: Family; mode: Mode; hash: string;
+  family: Family; mode: Mode; hash: string; shipKey: string;
   issuer: Bi; issuerId?: string; issuerAddr: Bi; issuerReg: string; signatory: Bi;
   exporter: Bi; exporterAddr: Bi; importer: Bi; importerAddr: Bi; shipper: Bi; consignee: Bi; carrier: Bi;
   goods: Bi; hs: string[]; valueKwd: number; weightKg: number; packages: number; transportRef: string;
@@ -147,7 +147,7 @@ export function resolveDoc(s: State, doc: Doc, ctx: DocContext = {}): ResolvedDo
   const issuerFailed = family === "coo" && coo?.result === "fail" && coo.override !== "confirmed" && !revised;
 
   return {
-    family, mode, hash: h, issuer, issuerId, issuerAddr,
+    family, mode, hash: h, shipKey: filing?.id ?? ebl?.blNo ?? env?.id ?? doc.number, issuer, issuerId, issuerAddr,
     issuerReg: (issuerId && s.companies[issuerId]?.cr) || `Reg. ${h.slice(40, 46).toUpperCase()}-${hex(h, 46, 3) % 900 + 100}`,
     signatory: (issuerId && SIGNATORY[issuerId]) || b("Certifying officer", "الموظف المختص بالتصديق"),
     exporter: ctx.exporter ?? nm(exporterId) ?? DASH,
@@ -312,7 +312,9 @@ function Clause({ children }: { children: React.ReactNode }) {
 }
 
 /** Goods lines: HS codes split the totals in fixed, hash-derived proportions (last line takes the remainder). */
-function splitLines(codes: string[], r: ResolvedDoc, h: string, goodsValue: number) {
+function splitLines(codes: string[], r: ResolvedDoc, goodsValue: number) {
+  // Seeded by the shipment, so the invoice, packing list and certificate of the same consignment agree line by line.
+  const h = fakeHash(r.shipKey.split("").reverse().join("") + r.shipKey);
   const w = codes.map((_, i) => 3 + (hex(h, i, 1) % 5));
   const sum = w.reduce((a, x) => a + x, 0);
   const out: { hs: string; desc: Bi; packages: number; kg: number; net: number; value: number; cbm: number }[] = [];
@@ -343,7 +345,7 @@ function Paper({ doc, r }: { doc: Doc; r: ResolvedDoc }) {
   const goodsValue = Math.round(r.valueKwd * 0.92);
   const freight = Math.round(r.valueKwd * 0.06);
   const insurance = r.valueKwd - goodsValue - freight;
-  const lines = splitLines(codes, r, h, goodsValue);
+  const lines = splitLines(codes, r, goodsValue);
   const totalCbm = Math.round(lines.reduce((a, l) => a + l.cbm, 0) * 10) / 10;
   const kind = pkgKind(codes[0]);
   const incoterm = r.mode === "sea" ? "CIF" : r.mode === "air" ? "CIP" : "DAP";

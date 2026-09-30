@@ -125,10 +125,10 @@ export default function Verifications() {
       />
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Stat label={tx("Pending review", "بانتظار المراجعة")} value={counts.pending} icon="queue" tone={counts.pending ? "warn" : "ok"} hint={counts.pending ? tx("Needs a decision", "بحاجة لقرار") : tx("Queue clear", "القائمة فارغة")} />
-        <Stat label={tx("Queued", "في الانتظار")} value={counts.queued} icon="inbox" hint={tx("Awaiting evidence", "بانتظار الأدلة")} />
-        <Stat label={tx("Approved", "تمت الموافقة")} value={approved} icon="verify" tone="ok" hint={tx("This session", "هذه الجلسة")} />
-        <Stat label={tx("Rejected", "مرفوض")} value={rejected} icon="company" tone={rejected ? "bad" : undefined} hint={tx("Median decision 3 h 20 m", "متوسط القرار 3 س 20 د")} />
+        <Stat label={tx("Pending review", "بانتظار المراجعة")} value={<span className="lining-nums">{counts.pending}</span>} icon="queue" tone={counts.pending ? "warn" : "ok"} hint={counts.pending ? tx("Needs a decision", "بحاجة لقرار") : tx("Queue clear", "القائمة فارغة")} />
+        <Stat label={tx("Queued", "في الانتظار")} value={<span className="lining-nums">{counts.queued}</span>} icon="inbox" hint={tx("Awaiting evidence", "بانتظار الأدلة")} />
+        <Stat label={tx("Approved", "تمت الموافقة")} value={<span className="lining-nums">{approved}</span>} icon="verify" tone="ok" hint={tx("This session", "هذه الجلسة")} />
+        <Stat label={tx("Rejected", "مرفوض")} value={<span className="lining-nums">{rejected}</span>} icon="company" tone={rejected ? "bad" : undefined} hint={tx("Median decision 3 h 20 m", "متوسط القرار 3 س 20 د")} />
       </div>
 
       <div className="mt-6">
@@ -205,7 +205,7 @@ export default function Verifications() {
                 </div>
               </Card>
 
-              <div className="grid gap-6 xl:grid-cols-2">
+              <div className="grid items-start gap-6 xl:grid-cols-2">
                 <Card>
                   <CardHeader eyebrow={tx("Uploaded", "مرفوعة")} title={tx("Evidence", "الأدلة")} sub={tx("Sealed on upload; fingerprints are in the ledger.", "مختومة عند الرفع؛ البصمات في السجل.")} />
                   <ul className="divide-y divide-line">
