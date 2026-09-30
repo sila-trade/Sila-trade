@@ -311,7 +311,7 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
         <Card className="rise mb-6 overflow-hidden border-ok/25">
           <div className="flex flex-wrap items-center gap-4 bg-ok-soft/60 px-5 py-4">
             <Icon3D name={responded ? "sent" : "verify"} className="size-12 shrink-0" />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_16rem]">
               <div className="flex items-center gap-2 text-[14px] font-semibold text-ok"><CheckCircle2 className="size-4" />
                 {responded ? tx("Response signed and sent to customs", "تم توقيع الرد وإرساله للجمارك") : tx("Filing signed and submitted", "تم توقيع البيان وتقديمه")}
               </div>
@@ -336,7 +336,7 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
         <Card className={cx("rise mb-6 overflow-hidden", TONE_BORDER[f.decision.type === "accepted" ? "ok" : "bad"])}>
           <div className={cx("flex flex-wrap items-start gap-5 px-6 py-6", f.decision.type === "accepted" ? "bg-ok-soft/50" : "bg-bad-soft/50")}>
             <Icon3D name={f.decision.type === "accepted" ? "verify" : "filings"} className="size-16 shrink-0" />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_16rem]">
               <div className={cx("eyebrow", f.decision.type === "accepted" ? "text-ok" : "text-bad")}>{t("decision")} · {tx("Kuwait Customs", "الإدارة العامة للجمارك")}</div>
               <h2 className="display mt-2 text-[28px] uppercase text-navy-800 sm:text-[32px]">
                 {f.decision.type === "accepted"
@@ -378,7 +378,7 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
             <span className={cx("grid size-10 shrink-0 place-items-center rounded-full bg-white shadow-sm", TONE_TX[banner.tone])}>
               {f.status === "inspection" ? <ScanSearch className="size-[18px]" /> : <Clock3 className="size-[18px]" />}
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_16rem]">
               <div className={cx("eyebrow", TONE_TX[banner.tone])}>{banner.eyebrow}</div>
               <div className="mt-1 text-[14px] font-semibold text-fg">{banner.title}</div>
               <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{banner.body}</p>
@@ -394,12 +394,12 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
             <Card className="rise overflow-hidden border-warn/40 shadow-[0_18px_50px_-30px_rgb(168_106_18/0.55)]">
               <div className="flex flex-wrap items-start gap-4 border-b border-line bg-warn-soft/60 px-5 py-4">
                 <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-warn shadow-sm"><MessageSquareWarning className="size-5" /></span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_14rem]">
                   <div className="eyebrow text-warn">{t("tasks")} · {tx("Customs request", "طلب الجمارك")}</div>
                   <div className="mt-1 text-[15px] font-semibold text-fg">{tx("Kuwait Customs requested information", "الجمارك تطلب معلومات")}</div>
                   <p className="mt-0.5 text-[12.5px] text-muted">{officerName(f.assignee, lang)} · {tx("customs reviewer", "مراجِعة جمركية")} · {fmtDate(openRfi.at, lang, true)}</p>
                 </div>
-                <Badge tone="warn">{L(FILING_STATUS.rfi.label)}</Badge>
+                <span className="hidden sm:block"><Badge tone="warn">{L(FILING_STATUS.rfi.label)}</Badge></span>
               </div>
               <div className="space-y-5 px-5 py-5">
                 <blockquote className="rounded-xl border border-warn/25 border-s-[3px] border-s-warn/60 bg-white/75 px-5 py-4">

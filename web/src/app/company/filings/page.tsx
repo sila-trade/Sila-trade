@@ -64,7 +64,7 @@ export default function Filings() {
         <Card key={f.id} className="rise mb-6 overflow-hidden border-warn/35">
           <div className="flex flex-wrap items-center gap-4 bg-warn-soft/50 px-5 py-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-warn shadow-sm"><MessageSquareWarning className="size-[18px]" /></span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_16rem]">
               <div className="eyebrow text-warn">{t("tasks")} · <span className="ltr font-mono tracking-wider">{f.id}</span></div>
               <div className="mt-1 text-[14px] font-semibold text-fg">{tx("Customs requested information", "الجمارك تطلب معلومات")} — {L(f.goods)}</div>
               <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted">{f.rfi?.message}</p>
@@ -114,7 +114,7 @@ export default function Filings() {
                   return (
                     <tr key={f.id} onClick={() => router.push(href)} className={cx("group cursor-pointer transition hover:bg-white/60", needsAction(f) && "bg-warn-soft/30")}>
                       <Td>
-                        <Link href={href} onClick={(e) => e.stopPropagation()} className="ltr block text-start font-mono text-[12.5px] font-semibold text-fg hover:text-accent-text">{f.id}</Link>
+                        <Link href={href} onClick={(e) => e.stopPropagation()} className="ltr block whitespace-nowrap text-start font-mono text-[12.5px] font-semibold text-fg hover:text-accent-text">{f.id}</Link>
                         <span className="mt-0.5 block max-w-[15rem] truncate text-[12px] text-muted">{L(f.goods)}</span>
                       </Td>
                       <Td>

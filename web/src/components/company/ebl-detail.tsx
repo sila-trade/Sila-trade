@@ -226,7 +226,7 @@ export function EblDetail({ no }: { no: string }) {
   const lowBalance = fee > 0 && s.units < fee;
   const fp = fakeHash(`${b.blNo}|${b.history.length}|${b.holder}|${b.state}`);
   const toKuwait = /KW/.test(b.pod.en);
-  const transfers = b.history.filter((h) => /transfer|endors/i.test(h.action.en)).length;
+  const transfers = b.history.filter((h) => /transfer|endors|^accepted/i.test(h.action.en)).length;
   const since = [...b.history].reverse().find((h) => h.to === b.holder || (b.holder === "me" && h.actor === "me" && /accepted/i.test(h.action.en)))?.at ?? b.issued;
   const myLast = [...b.history].reverse().find((h) => h.actor === "me");
 
@@ -387,7 +387,7 @@ export function EblDetail({ no }: { no: string }) {
         <Card className="rise mb-6 overflow-hidden border-ok/25">
           <div className="flex flex-wrap items-center gap-4 bg-ok-soft/60 px-5 py-4">
             <Icon3D name="verify" className="size-12 shrink-0" />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_16rem]">
               <div className="flex items-center gap-2 text-[14px] font-semibold text-ok"><CheckCircle2 className="size-4" />{doneMsg.title}</div>
               <p className="mt-0.5 text-[13px] text-muted">{doneMsg.body}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-muted">
@@ -439,7 +439,7 @@ export function EblDetail({ no }: { no: string }) {
             {lock && (
               <div className={cx("flex flex-wrap items-start gap-4 border-b border-line px-5 py-4", TONE_BG[lock.tone])}>
                 <Icon3D name={lock.icon} className="size-12 shrink-0" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_16rem]">
                   <div className={cx("text-[14px] font-semibold", TONE_TX[lock.tone])}>{lock.title}</div>
                   <p className="mt-1 text-[13px] leading-relaxed text-muted">{lock.body}</p>
                 </div>

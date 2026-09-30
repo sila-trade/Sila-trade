@@ -61,7 +61,7 @@ export default function EblRegister() {
           <Card key={b.blNo} className="rise mb-6 overflow-hidden border-warn/30">
             <div className="flex flex-wrap items-center gap-4 bg-warn-soft/50 px-5 py-4">
               <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-white text-warn shadow-sm"><Inbox className="size-[18px]" /></span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_16rem]">
                 <div className="eyebrow text-warn">{t("tasks")}</div>
                 <div className="mt-1 text-[14px] font-semibold text-fg">
                   {ar ? <>أرسل {L(nameOf(s, env.from))} البوليصة <span className="ltr font-mono">{b.blNo}</span> لقبولكم</> : <>{L(nameOf(s, env.from))} sent <span className="ltr font-mono">{b.blNo}</span> for your acceptance</>}

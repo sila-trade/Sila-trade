@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import {
-  Check, CircleCheck, CircleX, ClipboardCheck, Copy, Flag, Lock, PackageSearch, Reply, ScanLine, FileSearch, ShieldCheck,
+  Check, CircleCheck, ClipboardCheck, Copy, Flag, Lock, PackageSearch, Reply, ScanLine, FileSearch, ShieldCheck,
   StickyNote, TriangleAlert, Undo2,
 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
@@ -96,32 +96,34 @@ export function RiskPanel({ f }: { f: Filing }) {
   const { L, tx } = useTx();
   const tone = RISK_BAND(f.riskScore);
   return (
-    <Card className="flex flex-col">
+    <Card>
       <CardHeader eyebrow={tx("Risk engine", "محرك المخاطر")} title={tx("Risk assessment", "تقييم المخاطر")}
         action={<Badge tone={RISK[f.risk].tone}>{L(RISK[f.risk].label)}</Badge>} />
-      <div className="px-5 pb-2 pt-5">
-        <Gauge score={f.riskScore} />
-        <div className="ltr mt-1 flex justify-between px-3 font-mono text-[9.5px] uppercase tracking-[0.2em] text-faint">
-          <span>{tx("Low", "منخفض")}</span><span>{tx("Medium", "متوسط")}</span><span>{tx("High", "مرتفع")}</span>
+      <div className="grid md:grid-cols-[280px_minmax(0,1fr)]">
+        <div className="px-5 pb-4 pt-5 md:border-e md:border-line">
+          <Gauge score={f.riskScore} />
+          <div className="ltr mt-1 flex justify-between px-2 font-mono text-[9.5px] uppercase tracking-[0.2em] text-faint">
+            <span>{tx("Low", "منخفض")}</span><span>{tx("Medium", "متوسط")}</span><span>{tx("High", "مرتفع")}</span>
+          </div>
         </div>
-      </div>
-      <div className="px-5 pb-5">
-        <p className={cx("mt-3 rounded-xl border px-3.5 py-2.5 text-[12.5px] leading-relaxed",
-          tone === "bad" ? "border-bad/25 bg-bad-soft text-bad" : tone === "warn" ? "border-warn/25 bg-warn-soft text-warn" : "border-ok/25 bg-ok-soft text-ok")}>
-          {L(recommendation(f.riskScore))}
-        </p>
-        <div className="eyebrow mb-2.5 mt-5 text-faint">{tx("Contributing factors", "العوامل المؤثرة")}</div>
-        <ul className="space-y-2">
-          {f.riskFactors.map((r, i) => (
-            <li key={i} className="flex items-start gap-2.5 text-[13px] leading-snug">
-              <span className={cx("mt-[7px] size-1.5 shrink-0 rounded-full", TONE_BG[tone])} />
-              {L(r)}
-            </li>
-          ))}
-          {!f.riskFactors.length && <li className="text-[13px] text-muted">—</li>}
-        </ul>
-        <div className="mt-5 border-t border-line pt-3 text-[11px] leading-relaxed text-faint">
-          {tx("Sila risk engine · trade-lane history, party verification, commodity watch lists, document consistency.", "محرك مخاطر صلة · تاريخ المسار التجاري، التحقق من الأطراف، قوائم مراقبة السلع، تطابق المستندات.")}
+        <div className="flex flex-col px-5 pb-5 pt-1 md:pt-5">
+          <p className={cx("rounded-xl border px-3.5 py-2.5 text-[12.5px] leading-relaxed",
+            tone === "bad" ? "border-bad/25 bg-bad-soft text-bad" : tone === "warn" ? "border-warn/25 bg-warn-soft text-warn" : "border-ok/25 bg-ok-soft text-ok")}>
+            {L(recommendation(f.riskScore))}
+          </p>
+          <div className="eyebrow mb-2.5 mt-5 text-faint">{tx("Contributing factors", "العوامل المؤثرة")}</div>
+          <ul className="space-y-2">
+            {f.riskFactors.map((r, i) => (
+              <li key={i} className="flex items-start gap-2.5 text-[13px] leading-snug">
+                <span className={cx("mt-[7px] size-1.5 shrink-0 rounded-full", TONE_BG[tone])} />
+                {L(r)}
+              </li>
+            ))}
+            {!f.riskFactors.length && <li className="text-[13px] text-muted">—</li>}
+          </ul>
+          <div className="mt-auto pt-5 text-[11px] leading-relaxed text-faint">
+            {tx("Sila risk engine · trade-lane history, party verification, commodity watch lists, document consistency.", "محرك مخاطر صلة · تاريخ المسار التجاري، التحقق من الأطراف، قوائم مراقبة السلع، تطابق المستندات.")}
+          </div>
         </div>
       </div>
     </Card>
@@ -154,9 +156,9 @@ export function ChecksPanel({ f, canAct, lockReason }: { f: Filing; canAct: bool
       <CardHeader eyebrow={tx("Automated checks", "الفحوصات الآلية")} title={tx("Checks & officer review", "الفحوصات ومراجعة الموظف")}
         sub={tx("Run by Sila when the filing arrived. Confirm a result you have verified yourself, or flag it as a finding for the decision.", "أجرتها صلة عند وصول البيان. أكّد النتيجة التي تحققت منها بنفسك، أو ميّزها كملاحظة للقرار.")}
         action={<span className="ltr hidden font-mono text-[11px] text-faint sm:block">{f.checks.length} / {f.checks.length}</span>} />
-      <div className="grid grid-cols-2 border-b border-line sm:grid-cols-4">
-        {summary.map((x, i) => (
-          <div key={x.label} className={cx("px-5 py-3.5", i % 2 === 1 && "border-s border-line", i >= 2 && "max-sm:border-t sm:border-s")}>
+      <div className="grid grid-cols-2 gap-px border-b border-line bg-line sm:grid-cols-4">
+        {summary.map((x) => (
+          <div key={x.label} className="bg-surface-solid/85 px-5 py-3.5">
             <div className="eyebrow text-faint">{x.label}</div>
             <div className="mt-1.5 flex items-center gap-2">
               <span className="display text-[28px] leading-none tabular-nums">{x.n}</span>
@@ -449,7 +451,7 @@ export function InspectionPanel({ f, canAct, onRecord }: { f: Filing; canAct: bo
 // ------------------------------------------------------------------ signed decision
 
 export function DecisionBanner({ f, next }: { f: Filing; next?: React.ReactNode }) {
-  const { L, lang, tx } = useTx();
+  const { lang, tx } = useTx();
   const d = f.decision;
   if (!d) return null;
   const ok = d.type === "accepted";
