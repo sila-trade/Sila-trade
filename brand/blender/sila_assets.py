@@ -894,7 +894,7 @@ def mat_sea(dots=True, base="#0b2a5c", rough=0.1, scale=2.2, radius=0.04, streng
     nt.links.new(b.outputs[0], out.inputs["Surface"])
     return m
 
-def sea_plane(z=-1.25, mat=None, y=14, spatial=60, res=18):
+def sea_plane(z=-1.25, mat=None, y=14, spatial=60, res=18, alignment=0.6, direction=20.0):
     bpy.ops.mesh.primitive_plane_add(size=2, location=(0, y, z))
     o = bpy.context.active_object
     try:
@@ -907,8 +907,8 @@ def sea_plane(z=-1.25, mat=None, y=14, spatial=60, res=18):
         oc.wave_scale = 0.35
         oc.choppiness = 0.9
         oc.wind_velocity = 7.0
-        oc.wave_alignment = 0.6
-        oc.wave_direction = math.radians(20)
+        oc.wave_alignment = alignment
+        oc.wave_direction = math.radians(direction)
         oc.time = 3.0
         oc.random_seed = 7
     except Exception as e:  # build without the ocean simulator: fall back to noise displacement
@@ -1388,7 +1388,7 @@ if WHAT == "variants":
     render_variant("var-c-turned", -12, 4, depth=0.4, r=0.06)
 
 # ================================================================ hero animation: the picked SILA-on-sea backdrop, moving
-def build_hero_v1():
+def build_hero_v1(alignment=0.6, direction=20.0, ocean_res=18):
     """Exactly the scene that was picked (first SILA render): glass SILA on the digital sea."""
     s = reset()
     s.cycles.max_bounces = 24
@@ -1402,7 +1402,7 @@ def build_hero_v1():
     col.objects.link(word)
     word.rotation_euler = (math.radians(90), 0, math.radians(-8))
     word.location = (-1.2, 0.9, -1.33)
-    sea = sea_plane(-1.35, mat_sea())
+    sea = sea_plane(-1.35, mat_sea(), res=ocean_res, alignment=alignment, direction=direction)
     gradient_backdrop([(0.0, "#f4f8fd"), (0.3, "#d3e2f4"), (0.62, "#5d88c2"), (1.0, "#0c2b5a")], centre=(-16, 10), radius=44.0)
     for L in (area("Key", (-4, -5, 6), size=5, power=900),
               strip("RimL", (-2.5, 4.5, 2.6), (-1.2, 0.9, -0.5), length=8, width=0.3, power=1300, color=(0.85, 0.92, 1)),
@@ -1458,10 +1458,15 @@ def encode_mp4(frame_paths, out, w, h, fps, crf="MEDIUM", container="MPEG4", cod
         bpy.ops.render.render(animation=True, scene=sc.name)
     print("ENCODED", out)
 
-def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM"):
-    """Seamless loop: render loop+fade frames, crossfade the tail over the head, encode MP4 + poster."""
+RENDER_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../renders"))
+
+def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM", alignment=0.6, direction=20.0, ocean_res=18):
+    """Seamless loop: render loop+fade frames, crossfade the tail over the head, encode MP4 + poster.
+    Raw frames stay in brand/renders/<name>-work (kept for the future film cut, never shipped)."""
     import numpy as np
-    s, sea = build_hero_v1()
+    s, sea = build_hero_v1(alignment, direction, ocean_res)
+    s.cycles.use_adaptive_sampling = True
+    s.cycles.adaptive_threshold = 0.02
     s.render.fps = 24
     total = loop_frames + fade
     s.frame_start, s.frame_end = 1, total
@@ -1472,7 +1477,7 @@ def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf=
     s.render.image_settings.media_type = "IMAGE"
     s.render.image_settings.file_format = "PNG"
     s.render.image_settings.color_mode = "RGB"
-    work = os.path.join(outdir, f"{name}-work")
+    work = os.path.join(RENDER_ROOT, f"{name}-work")
     raw, loop = os.path.join(work, "raw"), os.path.join(work, "loop")
     os.makedirs(raw, exist_ok=True)
     os.makedirs(loop, exist_ok=True)
@@ -1518,4 +1523,5 @@ if WHAT == "hero-anim":
     xs = argv[4:]
     render_hero_anim(SIZE, int(SIZE * 0.5625), SAMPLES, int(xs[0]) if xs else 72, int(xs[1]) if len(xs) > 1 else 24,
                      float(xs[2]) if len(xs) > 2 else 0.6, os.path.abspath(OUTDIR), xs[3] if len(xs) > 3 else "hero-sea",
-                     xs[4] if len(xs) > 4 else "MEDIUM")
+                     xs[4] if len(xs) > 4 else "MEDIUM", float(xs[5]) if len(xs) > 5 else 0.6,
+                     float(xs[6]) if len(xs) > 6 else 20.0, int(xs[7]) if len(xs) > 7 else 18)
