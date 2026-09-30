@@ -212,6 +212,8 @@ def dump_spec(letter, fname, origin, w):
                 if 'properties' in sch:  # inline multipart schemas (ninja)
                     for fname2, fp in sch['properties'].items():
                         w(f'  - inline field `{fname2}`: {render_type(fp)}{" (required)" if fname2 in sch.get("required", []) else ""} {esc(constraints(fp))}')
+                for exn, exv in (v.get('examples') or {}).items():
+                    w(f'  - request example `{exn}` ({ct}): {esc(exv.get("summary") or "")} — `{esc(json.dumps(exv.get("value"), ensure_ascii=False))}`')
         else:
             w('- requestBody: none declared')
         w('- responses:')
@@ -304,5 +306,155 @@ w('')
 for letter, fname, origin in SPECS:
     if os.path.exists(BASE + fname):
         dump_spec(letter, fname, origin, w)
+
+
+# ---------------------------------------------------------------------------------------------
+# Part D — Postman collections published on developer.cargox.digital (platform v3, examples, eBL)
+# ---------------------------------------------------------------------------------------------
+POSTMAN = [
+    ('D1', 'postman_CargoX-Platform-API.postman_collection.json',
+     'https://developer.cargox.digital/assets/files/CargoX-Platform-API.postman_collection-*.json (linked from /api-overview)'),
+    ('D2', 'postman_CargoX_Integration_Examples.postman_collection.json',
+     'https://developer.cargox.digital/assets/files/CargoX Integration Examples.postman_collection-*.json (linked from /postman-guide/getting-started)'),
+    ('D3', 'postman_CargoX_EBL_APIs.postman_collection.json',
+     'https://developer.cargox.digital/assets/files/CargoX EBL APIs.postman_collection-*.json (linked from /ebl)'),
+]
+SECRET_KEYS = ('client_secret', 'password', 'private_key', 'BASICTOKEN', 'BEARERTOKEN', 'integrator_password',
+               'user1_ethereum_private_key', 'remote_signing_access_token', 'signature', 'client_id')
+
+
+def pm_desc(x):
+    return (x.get('content') if isinstance(x, dict) else x) or ''
+
+
+def dump_postman(letter, fname, origin, w):
+    d = json.load(open(BASE + fname))
+    items = []
+
+    def walk(its, path):
+        for it in its:
+            if 'item' in it:
+                walk(it['item'], path + [it['name']])
+            else:
+                items.append((path, it))
+    walk(d.get('item', []), [])
+    w(f'## {letter}. `{fname}` — "{d["info"].get("name")}"')
+    w('')
+    w(f'- Source: {origin}; {len(items)} requests.')
+    auth = d.get('auth') or {}
+    if auth:
+        kv = {x.get('key'): x.get('value') for x in auth.get(auth.get('type'), []) if isinstance(x, dict)}
+        kv = {k: ('<redacted>' if k in ('clientSecret', 'clientId', 'token') else v) for k, v in kv.items()}
+        w(f'- Collection auth: type `{auth.get("type")}` {esc(json.dumps(kv))}')
+    if d.get('variable'):
+        w('- Collection variables (values of secrets redacted): ' + ', '.join(
+            f'`{v["key"]}`' + ('' if v['key'] in SECRET_KEYS else f'=`{esc(str(v.get("value"))[:60])}`') for v in d['variable']))
+    w('')
+    w('| # | folder | method | URL (path; `{{baseUrl}}`=/api/v3/) | name | description (verbatim, truncated 400) | body fields / keys | documented response codes |')
+    w('|---|---|---|---|---|---|---|---|')
+    for i, (path, it) in enumerate(items, 1):
+        r = it['request']
+        u = r.get('url')
+        raw = (u.get('raw') if isinstance(u, dict) else u) or ''
+        raw = raw.replace('{{baseUrl}}', '/api/v3/').replace('/api/v3//', '/api/v3/')
+        b = r.get('body') or {}
+        keys = []
+        if b.get('mode') == 'raw' and b.get('raw'):
+            try:
+                j = json.loads(b['raw'])
+                keys = list(j.keys()) if isinstance(j, dict) else ['[list of ' + (', '.join(j[0].keys()) if j and isinstance(j[0], dict) else '?') + ']']
+            except Exception:
+                keys = ['(raw) ' + esc(b['raw'])[:120]]
+        for mm in ('formdata', 'urlencoded'):
+            keys += [x.get('key') + ('(file)' if x.get('type') == 'file' else '') for x in (b.get(mm) or [])]
+        codes = [str(x.get('code')) for x in it.get('response', []) if x.get('code')]
+        w(f'| {letter}.{i} | {esc("/".join(path))} | {r.get("method")} | `{esc(raw.split("?")[0])}` | {esc(it["name"])} | '
+          f'{esc(pm_desc(r.get("description")))[:400]} | {esc(", ".join(dict.fromkeys(keys)))[:300]} | {", ".join(dict.fromkeys(codes))} |')
+    w('')
+    # path-identifier tables (only D1 has them)
+    seen = {}
+    for _, it in items:
+        u = it['request'].get('url')
+        if isinstance(u, dict):
+            for v in u.get('variable') or []:
+                ds = pm_desc(v.get('description'))
+                if '`' in ds and v.get('key') not in seen:
+                    seen[v.get('key')] = ds
+    if seen:
+        w(f'### {letter} path-identifier forms (verbatim from variable descriptions)')
+        w('')
+        for k, ds in seen.items():
+            forms = re.findall(r'\|\s*`([^`]+)`\s*\|\s*([^|]+)\|', ds)
+            w(f'- `:{k}` → ' + '; '.join(f'`{a}` ({esc(b2)})' for a, b2 in forms))
+        w('')
+    # long field descriptions (e.g. workflow actions)
+    longs = []
+    for _, it in items:
+        b = it['request'].get('body') or {}
+        for mm in ('formdata', 'urlencoded'):
+            for x in b.get(mm) or []:
+                ds = pm_desc(x.get('description'))
+                if len(ds) > 400:
+                    longs.append((it['name'], x.get('key'), ds))
+    if longs:
+        w(f'### {letter} long parameter descriptions (verbatim)')
+        w('')
+        for n, k, ds in longs:
+            w(f'- **{esc(n)}** / `{k}`: {esc(ds)}')
+        w('')
+
+
+w('# Part D — Postman collections (developer.cargox.digital downloads)')
+w('')
+w('Machine-generated from `corpus/api/postman_*.json`. Request bodies in D1 are auto-generated placeholder data '
+  '(lorem ipsum); only field *names* are meaningful. Secret values are redacted.')
+w('')
+for letter, fname, origin in POSTMAN:
+    if os.path.exists(BASE + fname):
+        dump_postman(letter, fname, origin, w)
+
+
+# ---------------------------------------------------------------------------------------------
+# Part E — enums of the generated TypeScript API client embedded in the main web app bundle
+# ---------------------------------------------------------------------------------------------
+BUNDLE = '/home/user/CargoX/research/corpus/bundles/documents-app/app.d1a54b45.js.pretty'
+if os.path.exists(BUNDLE):
+    src = open(BUNDLE, encoding='utf-8', errors='replace').read().split('\n')
+    pat = re.compile(r't\.([A-Z][A-Za-z0-9_]*) = void 0, t\.\1 = \{\s*$')
+    rows = []
+    for i, line in enumerate(src):
+        m = pat.search(line)
+        if not m:
+            continue
+        name = m.group(1)
+        vals = []
+        j = i + 1
+        while j < len(src) and not src[j].strip().startswith('}'):
+            mm = re.match(r'\s*("(?:[^"\\]|\\.)*"|[A-Za-z0-9_$]+)\s*:\s*(.+?),?\s*$', src[j])
+            if mm:
+                k = mm.group(1).strip('"')
+                v = mm.group(2).rstrip(',').strip()
+                v = v.strip('"')
+                if v in ('!0',):
+                    v = 'true'
+                if v in ('!1',):
+                    v = 'false'
+                vals.append((k, v))
+            j += 1
+        rows.append((name, i + 1, vals))
+    w('# Part E — enums of the generated API client inside the main web app (cargox.digital v1.288.0)')
+    w('')
+    w(f'Parsed from `corpus/bundles/documents-app/app.d1a54b45.js.pretty` (pattern `t.X = void 0, t.X = {{...}}`, '
+      f'i.e. Orval/openapi-generator style TS enums compiled to CommonJS). {len(rows)} enums. These mirror server-side '
+      'Django choices, including ones not present in the public OpenAPI specs. Format: `KEY=value` when key≠value, '
+      'else just `value`.')
+    w('')
+    w('| enum | line | # | values |')
+    w('|---|---|---|---|')
+    for name, ln, vals in sorted(rows, key=lambda r: r[0].lower()):
+        vv = ', '.join(f'`{v}`' if k == v else f'`{k}={v}`' for k, v in vals)
+        w(f'| `{name}` | L{ln} | {len(vals)} | {esc(vv)} |')
+    w('')
+
 open(OUT, 'w').write('\n'.join(L) + '\n')
 print('wrote', OUT, len(L), 'lines')
