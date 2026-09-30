@@ -11,6 +11,7 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 03 | [Target architecture for Kuwait](03_TARGET_ARCHITECTURE_KUWAIT.md) | Our design: the title-registry decision, modules, data model, signing (passkeys + PACI Mobile ID), core flows, Kuwait integrations, security, hosting, stack |
 | 04 | [Build roadmap](04_ROADMAP.md) | Phases 0–4, epics and features, team, timeline, CargoX parity checklist, risks, KPIs, decisions needed |
 | 05 | [North star](05_NORTH_STAR.md) | **Our main goal:** become Kuwait's consolidated trade and customs platform by the ~2030 MicroClear decision. The easy-to-swallow start (free Broker Desk), the stages, money, stakeholders, principles |
+| 06 | [Customs product](06_CUSTOMS_PRODUCT.md) | The Kuwait Pre-Arrival Programme run on Sila: customs' problems, how it works, value for every party in the chain, deal shape, product names |
 
 ## Summary in eight points
 

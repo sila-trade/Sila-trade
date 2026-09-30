@@ -2,6 +2,8 @@
 
 Decided 2026-09-30. This is Sila's main goal, commercially and otherwise. Every product, partnership and hiring decision is tested against it. Documents 03 (architecture) and 04 (roadmap) serve this goal; where they differ, this document wins.
 
+> **Update (2026-09-30):** customs deals are attainable, so stage 2 runs alongside stage 1 as the **Kuwait Pre-Arrival Programme, run on Sila**. The product, its value for the whole chain and the deal shape are in [`06_CUSTOMS_PRODUCT.md`](06_CUSTOMS_PRODUCT.md).
+
 ---
 
 ## 1. The goal
