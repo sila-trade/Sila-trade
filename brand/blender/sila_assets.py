@@ -1460,12 +1460,29 @@ def encode_mp4(frame_paths, out, w, h, fps, crf="MEDIUM", container="MPEG4", cod
     sc.render.ffmpeg.constant_rate_factor = crf
     sc.render.ffmpeg.gopsize = fps
     sc.render.ffmpeg.audio_codec = "NONE"
-    sc.render.filepath = out
+    root, ext = os.path.splitext(out)
+    tmp = f"{root}.part{ext}"             # keeps the .mp4/.webm ending, so Blender adds no frame range to the name
+    sc.render.filepath = tmp
     with bpy.context.temp_override(scene=sc):
         bpy.ops.render.render(animation=True, scene=sc.name)
+    # Blender only logs a failed video write and carries on, so check: a missing film must fail the job, not pass it
+    if not os.path.exists(tmp) or os.path.getsize(tmp) == 0:
+        raise RuntimeError(f"encode wrote nothing: {tmp}")
+    os.replace(tmp, out)                  # the site's media folder never holds a half-written film
     print("ENCODED", out)
 
-RENDER_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../renders"))
+RENDER_ROOT = os.environ.get("SILA_RENDER_ROOT") or os.path.abspath(os.path.join(os.path.dirname(__file__), "../renders"))
+
+def png_complete(p):
+    """True when a PNG has its signature and ends with the IEND chunk (a crash can leave a cut-off file)."""
+    try:
+        with open(p, "rb") as f:
+            if f.read(8) != b"\x89PNG\r\n\x1a\n":
+                return False
+            f.seek(-12, os.SEEK_END)
+            return f.read(12) == b"\x00\x00\x00\x00IEND\xaeB`\x82"
+    except OSError:
+        return False
 
 def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM", alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape"):
     """Seamless loop: render loop+fade frames, crossfade the tail over the head, encode MP4 + poster.
@@ -1489,22 +1506,25 @@ def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf=
     os.makedirs(raw, exist_ok=True)
     os.makedirs(loop, exist_ok=True)
     import time
-    for stale in os.listdir(raw):         # a frame interrupted mid-write never counts as done
-        if stale.endswith(".part.png"):
-            os.remove(os.path.join(raw, stale))
+    for stale in os.listdir(raw):         # a frame interrupted mid-write (or cut off by a crash) never counts as done
+        p = os.path.join(raw, stale)
+        if stale.endswith(".part.png") or (stale.endswith(".png") and not png_complete(p)):
+            os.remove(p)
     bake_ocean(sea, total, speed, os.path.join(work, "ocean-cache"))
     done = sum(1 for fr in range(1, total + 1) if os.path.exists(os.path.join(raw, f"{fr:04d}.png")))
     print(f"RESUME {done}/{total} frames already on disk", flush=True)
     times = []
     for fr in range(1, total + 1):
         path = os.path.join(raw, f"{fr:04d}.png")
-        if os.path.exists(path) and os.path.getsize(path) > 0:   # resumable: finished frames are kept
+        if os.path.exists(path):          # resumable: finished (and checked above) frames are kept
             continue
         t0 = time.time()
         s.frame_set(fr)
         tmp = path[:-4] + ".part.png"
         s.render.filepath = tmp
         bpy.ops.render.render(write_still=True)
+        with open(tmp, "rb") as fh:
+            os.fsync(fh.fileno())         # the frame's bytes reach the disk before its final name does
         os.replace(tmp, path)             # atomic: saved after every frame
         times.append(time.time() - t0)
         left = sum(1 for k in range(fr + 1, total + 1) if not os.path.exists(os.path.join(raw, f"{k:04d}.png")))
@@ -1534,10 +1554,14 @@ def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf=
     poster.pixels[0]  # force the pixel buffer to load before saving
     s.render.image_settings.file_format = "JPEG"
     s.render.image_settings.quality = 88
-    poster.save_render(os.path.join(outdir, f"{name}-poster.jpg"), scene=s)
+    poster_path = os.path.join(outdir, f"{name}-poster.jpg")
+    poster.save_render(poster_path[:-4] + ".part.jpg", scene=s)
+    os.replace(poster_path[:-4] + ".part.jpg", poster_path)
     encode_mp4(paths, os.path.join(outdir, f"{name}.mp4"), w, h, 24, crf)
     encode_mp4(paths, os.path.join(outdir, f"{name}.webm"), w, h, 24, crf, container="WEBM", codec="WEBM")
     print("ANIM DONE", flush=True)
+    if os.environ.get("FARM_DONE_FILE"):  # the render farm (brand/blender/farm) counts the job done even if its supervisor died
+        open(os.environ["FARM_DONE_FILE"], "a").close()
 
 if WHAT == "hero-anim":
     # args: <outdir> hero-anim <width> <samples> <loop_frames> <fade> <speed> <name> <crf>
