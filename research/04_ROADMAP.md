@@ -2,6 +2,8 @@
 
 This roadmap builds the architecture in `03_TARGET_ARCHITECTURE_KUWAIT.md`, reaching feature parity with the CargoX functions listed in `01_CARGOX_FUNCTIONAL_SPEC.md`.
 
+> **North star (2026-09-30):** Sila's main goal is to become Kuwait's consolidated trade and customs platform by the ~2030 MicroClear decision, starting with a free, email-native **Broker Desk** for all modes and origins. See [`05_NORTH_STAR.md`](05_NORTH_STAR.md). Where this roadmap differs, 05 wins.
+
 Durations and team sizes are **planning estimates** for discussion, not commitments. Government-dependent milestones (KGAC, PACI) are gated by those authorities, so they are shown as dependencies rather than fixed dates.
 
 ---
@@ -212,12 +214,12 @@ Each epic lists the features to build, with the matching CargoX functional-spec 
 
 ## 4. Phase 2 — Government wedge: pre-clearance for Kuwait Customs (months 6–13)
 
-What changed after the Kuwait integration research (note 14):
-- KGAC has **no public API**, and only licensed Kuwaiti brokers can file declarations.
-- Pre-clearance exists **only for land imports**.
-- Since the Strait of Hormuz disruption (28 Feb 2026), imports have shifted **overland through Saudi Arabia**.
+What changed after the Kuwait integration research (note 14) and the north-star decision (05):
+- KGAC has **no public API**, and only licensed Kuwaiti brokers can file declarations, in every mode.
+- Pre-clearance exists **only for land imports**, and imports shifted overland through Saudi Arabia after the Strait of Hormuz disruption (28 Feb 2026). **This is one lane, not the strategy.**
+- Asking exporters and importers to sign up and pay before they see value is too big an ask.
 
-So the wedge starts with signed **broker packs** for land imports, which need no KGAC dependency, and adds a Saudi plug-in early. A direct KGAC channel is negotiated in parallel.
+So the wedge is the **Sila Broker Desk** (05 §2): free for brokers, email- and WhatsApp-native, covering sea, air and land imports from every origin. Nobody else changes behaviour. The broker still files in MicroClear. Pre-arrival sharing with customs follows as a pilot (05 stage 2), and corridor plug-ins (Saudi, UAE, GCC link, Iraq) come after.
 
 ### E13. Filings engine [spec §9]
 - A country/authority plug-in framework (`/kw/kgac/...`, later `/ae/...`, `/sa/...`) with:
@@ -227,7 +229,7 @@ So the wedge starts with signed **broker packs** for land imports, which need no
 - Envelope *specialisation* for filings: a fixed authority recipient inbox, required document set, live validation hooks, "sender pays" rules, and no recall after sending (Egypt ACI pattern).
 
 ### E14. Kuwait Customs adapter, in three stages (architecture 03 §6.3)
-1. **Broker pack (MVP).** A signed, validated pre-declaration pack keyed on KGAC's existing identifiers (manifest number, BL/CMR, delivery order number, importer commercial registration and import licence, broker licence). It lands in the broker's inbox with structured data, documents, a verification link, and a print/export view for entry into MicroClear. Land (truck/CMR) variant first.
+1. **Broker Desk (MVP, 05 §2).** Documents arrive by email or WhatsApp as today; Sila classifies and reads them, groups them into a shipment file keyed on KGAC's existing identifiers (manifest number, BL/AWB/CMR, delivery order number, importer commercial registration and import licence, broker licence), runs cross-checks, and produces a copy-ready declaration sheet in MicroClear field order plus a signed evidence pack with a verification link. All modes from the start.
 2. **Shipping-agent link.** Electronic delivery orders and arrival data exchanged with the 14 approved shipping agents, who key them into MicroClear.
 3. **Direct government channel**, negotiated with KGAC and GCS: EDIFACT (CUSDEC/CUSRES), XML/REST or SFTP behind one adapter interface, built and tested against a **simulator** first, as CargoX did for Egypt.
 - No screen-scraping or RPA against KGAC portals.
@@ -360,7 +362,7 @@ So the wedge starts with signed **broker packs** for land imports, which need no
 ## 10. Decisions needed from you
 
 1. **Legal home and governance.** A private company, a public-private partnership with a government entity (Egypt's model: NAFEZA is run by MTS, 80% government-owned), or a private operator licensed or designated by KGAC or MOCI.
-2. **Launch wedge.** Broker packs for Kuwait import pre-clearance, land first, with a Saudi corridor plug-in (recommended; no KGAC dependency to start). Or eBL and document transfer first for a forwarder/carrier consortium.
+2. **Launch wedge.** Decided 2026-09-30: the free, email-native **Broker Desk** for all modes and origins (05 §2). Corridor plug-ins, including Saudi, come later.
 3. **Public anchoring.** On (recommended for trust and verifiability) or off (government-only tenants).
 4. **Hosting.** No hyperscaler region is live in Kuwait yet. Choose between CITRA-licensed local clouds (Ooredoo, LEAN Services, Huawei Cloud) or a hyperscaler on-premises extension (AWS Outposts, Azure Stack HCI).
 5. **Build vs partner for components.** KYB provider, payment provider, AI document extraction, TSA/HSM.

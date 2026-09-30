@@ -10,6 +10,7 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 02 | [How CargoX is built](02_CARGOX_ARCHITECTURE.md) | Reconstructed architecture: front-ends, Django backend, data stores, the Polygon NFT + meta-transaction relay layer, integrations, infrastructure. What to copy and what to avoid. |
 | 03 | [Target architecture for Kuwait](03_TARGET_ARCHITECTURE_KUWAIT.md) | Our design: the title-registry decision, modules, data model, signing (passkeys + PACI Mobile ID), core flows, Kuwait integrations, security, hosting, stack |
 | 04 | [Build roadmap](04_ROADMAP.md) | Phases 0–4, epics and features, team, timeline, CargoX parity checklist, risks, KPIs, decisions needed |
+| 05 | [North star](05_NORTH_STAR.md) | **Our main goal:** become Kuwait's consolidated trade and customs platform by the ~2030 MicroClear decision. The easy-to-swallow start (free Broker Desk), the stages, money, stakeholders, principles |
 
 ## Summary in eight points
 
@@ -20,11 +21,11 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 5. **Legal validity rests on a contractual rulebook** (English law, P&I-club approved) plus functional equivalence under the UN model law (MLETR) and the UK Electronic Trade Documents Act. It does not come from the blockchain itself.
 6. **Kuwait: DL 148/2025 now lets electronic records and registers meet writing requirements**, but Kuwait has no model-law regime yet. Negotiable eBLs therefore need the rulebook approach until the law changes. Law 20/2014 gives PACI Mobile ID's protected signature full legal weight, and NCSC rules push hosting into Kuwait.
 7. **Recommended design:** a sovereign registry-first platform. Every change is a signed command recorded in a hash-chained evidence ledger, which is periodically anchored to a public chain with a time-stamp. There are no per-document tokens and no token economics. It is DCSA/PINT-native, supports Arabic and English, and filings are built as plug-ins.
-8. **Recommended order:**
-   1. the document-transfer core (MVP);
-   2. **signed pre-clearance "broker packs" for Kuwait imports** as the adoption wedge, starting with land imports plus a Saudi corridor plug-in. KGAC has no public API and only licensed brokers file declarations, and since the Strait of Hormuz disruption imports run mostly overland via Saudi Arabia (note 14);
-   3. eBL with carrier and PINT interoperability;
-   4. banks, GCC corridors and white-label government tenants.
+8. **Main goal and order (05):** become Kuwait's consolidated trade and customs platform by the ~2030 MicroClear decision, growing inward from the edges nobody owns:
+   1. **documents:** a free, email-native **Broker Desk** for every mode and origin; nobody else changes behaviour, and brokers still file in MicroClear;
+   2. **data:** a customs pre-arrival screening and verification pilot fed by broker-shared packs;
+   3. **flow:** the port community system Kuwait lacks (delivery orders, release, gate appointments), eBL interoperability, banks, corridor plug-ins;
+   4. **core:** the national trade single window at the 2030 decision.
 
 ## Evidence base
 
