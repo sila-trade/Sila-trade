@@ -13,6 +13,6 @@ export function WorkspaceGuard({ ws, children }: { ws: Workspace; children: Reac
     if (!s) router.replace("/login/");
     else if (s.ws !== ws) router.replace("/workspaces/");
   }, [s, ws, router]);
-  if (!ok) return <div className="min-h-screen bg-canvas" />;
+  if (!ok) return <div className="min-h-screen bg-ice" />;
   return <Shell ws={ws} user={s.user}>{children}</Shell>;
 }

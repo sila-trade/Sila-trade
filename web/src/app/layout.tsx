@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/500-italic.css";
+import "@fontsource/cormorant-garamond/600.css";
+import "@fontsource/cormorant-garamond/600-italic.css";
+import "@fontsource/amiri/400.css";
+import "@fontsource/amiri/700.css";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
@@ -11,7 +17,7 @@ import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: `${BRAND.name.en} — ${BRAND.tagline.en}`,
-  description: "Prototype of a Kuwait platform for electronic trade documents, eBLs and customs filings.",
+  description: "Sila — the link between trade and trust. Electronic trade documents, bills of lading and customs pre-clearance.",
   robots: { index: false, follow: false },
 };
 

@@ -9,5 +9,5 @@ export default function Home() {
   useEffect(() => {
     if (s !== undefined) router.replace(homeFor(s));
   }, [s, router]);
-  return <div className="min-h-screen bg-canvas" />;
+  return <div className="min-h-screen bg-ice" />;
 }

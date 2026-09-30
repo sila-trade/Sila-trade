@@ -3,3 +3,4 @@ research/corpus/bundles/
 .workflows/
 brand/node_modules/
 __pycache__/
+web/public/media/*-work/
