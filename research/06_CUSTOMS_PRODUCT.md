@@ -37,20 +37,40 @@ Customs already requires supporting documents to be uploaded electronically (Cus
 
 ---
 
-## 4. Value across the chain
+## 4. Value for each actor
 
-| Who | What they get |
-|---|---|
-| **Customs (KGAC)** | Risk targeting before arrival; fewer inspections of clean cargo and a higher hit rate; protected duty revenue; fraud and trade-laundering detection; faster crisis response; a modernisation path that feeds MicroClear instead of fighting it; data hosted in Kuwait |
-| **Other agencies** (food, health, environment, industry…) | See their regulated goods early; permits issued before arrival |
-| **Customs brokers** | Pre-filled declarations; fewer rejections; their licensed role protected |
-| **Importers** | Predictable release dates; less demurrage and truck waiting; green-lane status |
-| **Foreign exporters and forwarders** | One simple way to send documents to Kuwait; fewer queries; faster payment against letters of credit |
-| **Shipping agents and carriers** | Electronic delivery orders; fewer counter visits; data entered once |
-| **Ports, terminals, land borders** | Arrivals known in advance for yard and gate planning; shorter truck queues at Nuwaiseeb and Salmi |
-| **Banks** | Verified documents for trade finance; less fraud |
-| **MOCI and KCCI** | Certificates of origin and legalisations become verifiable; forgeries stop working |
-| **The state** | Supply-chain resilience; alignment with WTO and WCO pre-arrival standards; a stronger case in FATF follow-up; national trade data kept in Kuwait |
+Each actor must see its own gain in the first meeting, in its own numbers. No party is asked to pay before its gain exists.
+
+| Actor | Pain today | With Sila | Gain they can measure | What they do or pay |
+|---|---|---|---|---|
+| **Customs (KGAC)** | Documents only at declaration time; unverifiable scans; crisis surges; nothing to target with | Verified packs days before arrival; lanes decided early; integrity analytics | Release time; inspection hit rate; duty recovered; share of shipments pre-cleared | Accredit the programme and open a fast lane. Pays nothing, or a service fee |
+| **Other agencies** (food, health, environment, industry…) | See regulated goods only when declared; permits cause delays | Their shipments flagged pre-arrival; permits issued before arrival | Permit turnaround; goods held for permits | Join the desk; nothing to build |
+| **Importers** | Unpredictable release; demurrage; trucks waiting; surprise queries | Fast lane; arrival date known; queries resolved before arrival | Days to release; demurrage and detention fees; truck waiting hours | Ask suppliers to use Sila; a small per-shipment fee once the fast lane saves them more |
+| **Foreign exporters** | Every destination wants something different; documents rejected; paid late on letters of credit | One simple way to send to Kuwait (even by email); problems caught before shipping | Rejections; queries; days to get paid | Verify once. Free or low cost |
+| **Forwarders** (foreign and Kuwaiti) | Re-keying for every client and border; chasing documents | Upload once (or via CargoWise); status visible to everyone | Hours per shipment; claims | Connect their system |
+| **Customs brokers** | Retyping; rejections; chasing documents on WhatsApp | Pre-filled declarations; complete files; fewer rejections | Minutes per declaration; rejection rate; clients per staff member | Use the Desk, free. Their role stays |
+| **Shipping agents and carriers** | Counter queues for delivery orders; paper bills of lading plus Civil ID copies | Electronic delivery orders; release data received automatically | Counter visits; release disputes | Issue delivery orders in Sila |
+| **Terminals and KPA** | Arrivals and release status unknown until late; congested yards and gates | Arrivals and release status known in advance | Yard dwell time; gate turn time | Share arrival data; later, gate slots |
+| **Land transport and borders** | Trucks queue at Nuwaiseeb and Salmi | Pre-cleared trucks go straight through | Truck hours at the border | Nothing new |
+| **Banks** | Document fraud; the same goods financed twice; slow letter-of-credit checks | Verified documents with their full history | Fraud losses; checking time | Pay per verification |
+| **MOCI and KCCI** (issuers) | Their certificates get forged | Every certificate verifiable by QR | Forgeries caught | Issue into Sila, or link their register |
+| **The state** | Fragile trade under stress; trade-based money laundering; a 2030 decision coming | A resilient, Kuwait-hosted trade backbone | Clearance time; revenue; FATF progress | Sponsor the programme |
+
+---
+
+## 4a. Brokers are a channel, not the foundation
+
+- **As users, brokers are easy to lose.** Switching tools costs them little, and many are small offices with their own habits.
+- **As an actor, they are legally protected for now** (only licensed Kuwaiti brokers file declarations), but one broker is easily swapped for another, and automation could squeeze them over time.
+
+So the strategy does not rest on brokers. **What makes Sila hard to replace:**
+1. **Customs accreditation.** The programme accepts packs from accredited channels, and Sila is the first. This is the moat CargoX has in Egypt, where it is the designated channel for the sending side.
+2. **The sending-side network.** Exporters and forwarders worldwide, each verified once on Sila.
+3. **Documents verified at the source.** Direct links with MOCI, KCCI, carriers, airlines and foreign chambers.
+4. **The record.** Years of verified shipments feed customs' value benchmarks and trader risk profiles, which improve the longer they run.
+5. **Trusted-trader status.** Importers earn fast-lane status from their Sila history, and won't walk away from it.
+
+**Brokers must still win**, or they will resist a programme they fear cuts them out. The declaration stays theirs, they get pre-filled data, and their clients get faster clearance.
 
 ---
 
