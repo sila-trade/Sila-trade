@@ -402,8 +402,8 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
                 <Badge tone="warn">{L(FILING_STATUS.rfi.label)}</Badge>
               </div>
               <div className="space-y-5 px-5 py-5">
-                <blockquote className="relative rounded-xl border border-warn/25 bg-white/75 px-5 py-4">
-                  <span aria-hidden className="display absolute -top-3 start-4 bg-transparent text-[40px] leading-none text-warn/40">“</span>
+                <blockquote className="rounded-xl border border-warn/25 border-s-[3px] border-s-warn/60 bg-white/75 px-5 py-4">
+                  <div className="eyebrow mb-1.5 text-faint">{tx("Message from the reviewer", "رسالة المراجِع")}</div>
                   <p className="text-[14px] leading-relaxed text-fg">{openRfi.message}</p>
                 </blockquote>
 
@@ -463,10 +463,12 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
                   )}
                   {extraOptions.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <select value={extra} onChange={(e) => setExtra(e.target.value as DocKey | "")} className={cx(field, "w-auto min-w-[13rem] py-2")} aria-label={tx("Add another document", "إضافة مستند آخر")}>
-                        <option value="">{tx("Add another document…", "إضافة مستند آخر…")}</option>
-                        {extraOptions.map((k) => <option key={k} value={k}>{L(docName(k))} ({docCode(k)})</option>)}
-                      </select>
+                      <div className="min-w-0 flex-1 sm:max-w-xs">
+                        <select value={extra} onChange={(e) => setExtra(e.target.value as DocKey | "")} className={cx(field, "py-2")} aria-label={tx("Add another document", "إضافة مستند آخر")}>
+                          <option value="">{tx("Add another document…", "إضافة مستند آخر…")}</option>
+                          {extraOptions.map((k) => <option key={k} value={k}>{L(docName(k))} ({docCode(k)})</option>)}
+                        </select>
+                      </div>
                       <button type="button" disabled={!extra} onClick={() => { if (extra) { attach(extra, false); setExtra(""); } }} className={btn.secondary}><Plus className="size-4" />{tx("Attach", "إرفاق")}</button>
                     </div>
                   )}
@@ -550,7 +552,7 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
           {/* goods */}
           <Card>
             <CardHeader eyebrow={tx("Goods", "البضاعة")} title={L(f.goods)} sub={tx("As declared on the commercial invoice and cross-checked against the packing list and transport document.", "كما صُرّح بها في الفاتورة التجارية ومطابقتها مع قائمة التعبئة ومستند النقل.")}
-              action={<span className="text-end"><span className="eyebrow block text-faint">{t("value")}</span><span className="display ltr block text-[22px] tabular-nums text-fg">{fmtKwd(f.valueKwd, lang)}</span></span>} />
+              action={<span className="shrink-0 text-end"><span className="eyebrow block whitespace-nowrap text-faint">{t("value")}</span><span className="display ltr block text-[22px] tabular-nums text-fg">{fmtKwd(f.valueKwd, lang)}</span></span>} />
             <div className="px-5 py-4">
               <div className="eyebrow mb-2 text-faint">{t("hs")}</div>
               <ul className="divide-y divide-line rounded-xl border border-line bg-white/50">
@@ -562,7 +564,7 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
                 ))}
               </ul>
             </div>
-            <div className="overflow-x-auto border-t border-line">
+            <div className="relative overflow-x-auto border-t border-line">
               <table className="w-full min-w-[480px] text-[13px]">
                 <thead>
                   <tr className="border-b border-line">
@@ -579,8 +581,8 @@ export function FilingDetail({ id, justFiled = false }: { id: string; justFiled?
                       {(["invoice", "packing", "transport"] as const).map((c, i) => {
                         const off = r.m[c] !== r.m.invoice;
                         return (
-                          <td key={c} className={cx("ltr py-3 text-end tabular-nums", i === 2 ? "px-5" : "px-4", off ? "font-semibold text-warn" : "text-fg")}>
-                            {off && <TriangleAlert className="me-1 inline size-3.5 align-[-2px]" />}{fmtNum(r.m[c], lang)}{r.unit && ` ${r.unit}`}
+                          <td key={c} className={cx("py-3 text-end", i === 2 ? "px-5" : "px-4", off ? "font-semibold text-warn" : "text-fg")}>
+                            <span className="ltr inline-flex items-center gap-1 tabular-nums">{off && <TriangleAlert className="size-3.5" />}{fmtNum(r.m[c], lang)}{r.unit && ` ${r.unit}`}</span>
                           </td>
                         );
                       })}

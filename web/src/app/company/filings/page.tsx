@@ -91,15 +91,15 @@ export default function Filings() {
         {list.length === 0 ? (
           <Empty icon="filings" title={needle ? tx("No matches", "لا توجد نتائج") : EMPTY[tab].title} sub={needle ? tx("Try another filing ID, HS code or exporter.", "جرّب رقم بيان أو رمزاً أو مصدّراً آخر.") : EMPTY[tab].sub} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px]">
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[1080px]">
               <thead className="border-b border-line">
                 <tr>
                   <Th>{tx("Filing", "البيان")}</Th>
                   <Th>{t("exporter")}</Th>
                   <Th>{t("port")}</Th>
                   <Th>{t("eta")}</Th>
-                  <Th className="text-end">{t("value")}</Th>
+                  <Th>{t("value")}</Th>
                   <Th>{t("risk")}</Th>
                   <Th>{t("status")}</Th>
                   <Th className="w-8"><span className="sr-only">{tx("Open", "فتح")}</span></Th>
@@ -129,14 +129,14 @@ export default function Filings() {
                       <Td>
                         <span className="flex items-center gap-2">
                           <Icon className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
-                          <span className="min-w-0">
+                          <span className="min-w-0 whitespace-nowrap">
                             <span className="block">{L(f.port)}</span>
                             <span className="block text-[11px] text-faint">{L(MODE[f.mode])} · <span className="ltr font-mono">{f.transportRef}</span></span>
                           </span>
                         </span>
                       </Td>
                       <Td className="whitespace-nowrap">{fmtDate(f.eta, lang)}</Td>
-                      <Td className="ltr whitespace-nowrap text-end tabular-nums">{fmtKwd(f.valueKwd, lang)}</Td>
+                      <Td className="whitespace-nowrap"><span className="ltr inline-block tabular-nums">{fmtKwd(f.valueKwd, lang)}</span></Td>
                       <Td><span className="flex items-center gap-2"><Badge tone={RISK[f.risk].tone}>{L(RISK[f.risk].label)}</Badge><span className="ltr text-[11.5px] tabular-nums text-faint">{f.riskScore}</span></span></Td>
                       <Td>
                         <Badge tone={st.tone}>{L(st.label)}</Badge>
