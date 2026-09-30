@@ -22,7 +22,7 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 7. **Recommended design:** a sovereign registry-first platform. Every change is a signed command recorded in a hash-chained evidence ledger, which is periodically anchored to a public chain with a time-stamp. There are no per-document tokens and no token economics. It is DCSA/PINT-native, supports Arabic and English, and filings are built as plug-ins.
 8. **Recommended order:**
    1. the document-transfer core (MVP);
-   2. **Kuwait Customs pre-arrival filing** as the adoption wedge;
+   2. **signed pre-clearance "broker packs" for Kuwait imports** as the adoption wedge, starting with land imports plus a Saudi corridor plug-in. KGAC has no public API and only licensed brokers file declarations, and since the Strait of Hormuz disruption imports run mostly overland via Saudi Arabia (note 14);
    3. eBL with carrier and PINT interoperability;
    4. banks, GCC corridors and white-label government tenants.
 
@@ -35,6 +35,6 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
   - 11: CargoX's technology and operations from external sources, including on-chain.
   - 12: eBL legal and standards landscape and competitors.
   - 13: Kuwait legal and regulatory environment.
-  - A planned note 14 on the Kuwait integration landscape was not completed. Those items are marked **[verify]** in 03 and scheduled as Phase 0 discovery in 04.
+  - 14: Kuwait integration landscape: customs (KGAC/MicroClear), ports, PACI Mobile ID, MOCI/KCCI, payments, banks, carriers, hosting and time-stamping. Its findings are folded into 03 §6.3, §8–9 and the 04 roadmap.
   - The planned adversarial verification passes were stopped before any finished, so every note is a single research pass. Some facts in notes 07 and 11 were checked directly: signature test vectors, on-chain transactions and live endpoints. Treat other numbers as indicative.
 - `corpus/`: the downloaded public sources: site pages, help articles, developer docs, OpenAPI spec and price list. The client JS bundles are kept out of git.

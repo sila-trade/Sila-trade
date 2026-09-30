@@ -5,7 +5,7 @@ This is a design proposal, built on:
 - Kuwait's legal and regulatory environment (note 13);
 - the eBL standards and competitor landscape (note 12).
 
-Everything here is a recommendation, not a CargoX fact. Items marked **[verify]** need confirming with the authority or vendor before we commit to them.
+Everything here is a recommendation, not a CargoX fact. The Kuwait integration and hosting facts in §6.3, §8 and §9 come from note 14. What still needs direct engagement with authorities and vendors is listed in its "Open questions / gaps" section.
 
 ---
 
@@ -153,7 +153,7 @@ What changes relative to CargoX:
 
 | Signer | Credential | Legal / evidential weight | Use |
 |---|---|---|---|
-| Kuwaiti natural person (citizen now, residents later) | **PACI Kuwait Mobile ID digital signature** (in-app activation since 9 Jul 2026 for citizens) **[verify SDK access and terms with PACI]** | "Protected electronic signature" under Law 20/2014 (Arts 18–19): full weight of a handwritten signature | Issue, endorse, surrender, filing submission, legal-representative acts |
+| Kuwaiti citizens (in-app activation since 9 Jul 2026) and residents (after kiosk enrolment); non-residents cannot use it | **PACI Kuwait Mobile ID remote signature**: PACI signs the document hash after the user approves in the app, and verification goes through PACI's APIs. Stored as opaque PACI evidence (`PACI_REMOTE`), not as a PDF-embedded signature, because PACI's root is not in public trust stores. Needs PACI's written permission and SDK; fees and format not public (note 14 §3). | "Protected electronic signature" under Law 20/2014 (Arts 18–19): full weight of a handwritten signature | Issue, endorse, surrender, filing submission, legal-representative acts |
 | Any user, including foreign parties | **WebAuthn passkey** (P-256, device-bound, phishing-resistant), with the signature over canonical JSON bound to the user | Simple electronic signature, plus the rulebook and KYB-linked identity | Everyday transfers, approvals |
 | Integrator systems | Per-company API signing key (ES256 JWS). Private keys are held by the integrator, or in our HSM under the "remote signing" model. | Contract plus consent | Machine-to-machine issuance and transfers |
 | The platform itself | **Organisation seal in an HSM** | Platform attestation | DCSA JWS (PINT, ISS/SUR responses), anchoring transactions, PDF sealing |
@@ -216,27 +216,43 @@ sequenceDiagram
 
 When the counterparty is on another platform, the same actions travel as **PINT 3.0 envelopes**: `receiver-validation` → `envelopes` → `additional-documents` → `finish-transfer`. The transfer is recorded in the chosen **CTR**, and the receiving platform returns a signed `EnvelopeTransferFinishedResponse`.
 
-### 6.3 Pre-arrival cargo filing to Kuwait Customs (the government wedge)
+### 6.3 Pre-clearance filing for Kuwait Customs (the government wedge)
+
+**Reality check (note 14 §1):**
+- KGAC's system, MicroClear, has **no public API**. Third parties use web portals; machine channels exist only for shipping agents, ports, couriers and the GCC.
+- Only a **licensed Kuwaiti broker** can file a declaration.
+- Pre-clearance exists **only for land imports** (Instruction 24/2026).
+- In 2026 imports shifted overland through Saudi Arabia because of the Strait of Hormuz disruption.
+
+So the wedge is a **signed, validated "broker pack"** that the broker submits into MicroClear, delivered in three stages:
+1. the broker pack;
+2. a link with shipping agents for delivery orders and arrival data;
+3. a direct government channel, negotiated with KGAC and its system operator GCS.
+
+The land variant (truck/CMR) comes first.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant IM as Kuwaiti importer
-  participant KG as KGAC (customs system)
+  participant IM as Kuwaiti importer / broker
   participant P as Platform
   participant EX as Foreign exporter / forwarder
-  IM->>KG: register expected shipment (or via Platform) → pre-arrival ID [verify: ID scheme to be defined with KGAC]
-  KG-->>P: notification (pre-arrival ID, importer, exporter ref)
-  P-->>EX: "Filing requested" envelope (invite if not on platform; KYB required)
-  EX->>P: compose filing envelope: BL/AWB copy, invoice (PDF + structured), packing list, CoO
-  P->>P: validate (schema, HS codes, totals; AI extraction/cross-check), price, sign
-  P->>KG: submit structured data + documents (API/EDI) ; ledger event
-  KG-->>P: acknowledgement / risk result / RFI
-  P-->>EX: status; RFI answered as new signed submission
-  IM->>KG: declaration references pre-arrival ID → faster clearance
+  participant BR as Licensed Kuwaiti broker
+  participant KG as KGAC (MicroClear)
+  IM->>P: create filing request referencing BL / CMR / MRN / expected DO, importer CR + import licence
+  P-->>EX: "Documents requested" envelope (invite if not on platform; KYB required)
+  EX->>P: invoice (PDF + structured), packing list, CoO, BL/CMR copy — signed
+  P->>P: validate (schema, HS codes, totals; AI cross-check), price, seal the pack (ledger event)
+  P-->>BR: broker pack in inbox (structured data + documents + verification link)
+  BR->>KG: declaration + uploads in MicroClear (stage 1: manual/upload; stage 3: direct channel)
+  KG-->>BR: release / inspection / query
+  BR->>P: status update or RFI → P routes to exporter as a signed request
 ```
 
-This is modelled on Egypt's ACI, which is CargoX's volume engine. Kuwait currently has no ACI-style requirement, but Customs Instruction 24/2026 already introduced electronic pre-clearance for land imports, and Saudi ZATCA has had a mandatory advance manifest since Oct 2025 (note 13). The filings engine is written as **country/authority plug-ins**, like CargoX's `/[country]/[authority]` framework, so that GCC corridors (UAE MPCI-style, Saudi) can be added later.
+- **Identifiers.** Filings reuse KGAC's existing identifiers (manifest number, BL/CMR, delivery order number, commercial registration, import licence, broker licence) plus our own filing UUID. We don't invent a new identifier scheme.
+- **Data model.** The canonical customs model follows the **WCO Data Model**. Transports sit behind one interface: EDIFACT CUSDEC/CUSRES/CUSCAR, XML/REST or SFTP.
+- **No screen-scraping or RPA against KGAC portals.**
+- **Plug-ins.** The filings engine is written as **country/authority plug-ins**, like CargoX's `/[country]/[authority]` framework. A **Saudi ZATCA plug-in** comes early, because Kuwait-bound cargo now often enters through Saudi ports and the Saudi–Kuwait land pre-arrival link is due by the end of 2026. UAE comes later.
 
 ---
 
@@ -254,28 +270,34 @@ This is modelled on Egypt's ACI, which is CargoX's volume engine. Kuwait current
 
 ## 8. Integrations for Kuwait (adapters)
 
-| Adapter | Purpose | Notes / [verify] |
-|---|---|---|
-| **KGAC customs** | Pre-arrival filing, manifest/declaration linkage, status and RFIs | KGAC runs a GCS/MicroClear system under a 25-year BOT from 2005 (to about 2030). Over 90% of declarations are electronic, and the GCC customs link went live in Jan 2026. **[verify interface: API, EDI or portal; the data model and ID scheme must be agreed with KGAC]** |
-| **PACI Kuwait Mobile ID** | Authentication and protected signatures | Needs PACI permission and the SDK. PACI's published service-provider list already includes MOCI, KCCI, Sahel and banks. **[verify onboarding terms]** |
-| **MOCI** | KYB: commercial registration and licence, UBO data (MD 4/2023 as amended); certificate-of-origin portal | Registry data access method **[verify]** |
-| **KCCI** | Signature authentication and legalisation of commercial documents | Possible digital legalisation stamp flow **[verify]** |
-| **Payments** | Buying units and subscriptions via **KNET**, cards and bank transfer | Use a **CBK-registered payment service provider** or a bank, so the platform itself never holds customer funds (CBK e-payment instructions, Resolution 45/471 of 2023) |
-| **Banks** | Document presentation, eUCP, pledges, trade finance | SWIFT MT7xx / ISO 20022 through the bank's gateway, or a bank-facing API modelled on CargoX's BDT "cases" |
-| **Carriers** | eBL issuance and surrender | DCSA EBL_ISS / EBL_SUR 3.0, and the DCSA SI/TD APIs later |
-| **Other eBL platforms** | Interoperability | DCSA PINT 3.0 + CTR + **Standard Annex v2** (the legal bridge that works in jurisdictions without enabling law) |
-| **Ports (KPA) / port community** | Delivery orders, release | Later phase **[verify KPA systems]** |
-| **AI** | OCR, extraction, cross-document consistency checks | Host in Kuwait or use an NCSC-approved provider. No customer data used for training without consent. |
-| **Anchoring** | Public-chain anchor + RFC 3161 TSA | TSA from a licensed Kuwaiti "authentication services provider" if one exists; no public register of licensed providers was found **[verify]** |
+Updated from note 14 (Kuwait integration landscape, sources dated to 30 Sep 2026).
 
-*(Note: the planned research note 14 on the Kuwait integration landscape was not completed, so the [verify] items above are the integration discovery work for Phase 0 of the roadmap.)*
+| Adapter | Purpose | Findings and design |
+|---|---|---|
+| **KGAC customs** | Pre-clearance packs, status, queries | MicroClear, operated by GCS (now part of "Makhazen") under a build-operate-transfer contract to about Feb 2030. **Portal-only for third parties**; closed machine channels exist for shipping agents, ports, couriers and the GCC. Declarations are filed only by licensed brokers; manifests, BLs and delivery orders by shipping agents. The sea manifest is due 36 h *after* the ship enters port, and there is no advance sea manifest. Land pre-clearance under Instr. 24/2026. **Three stages:** broker pack (MVP) → shipping-agent link → negotiated direct government channel (see §6.3). |
+| **GCC / Saudi ZATCA** | Corridor filings | GCC customs link live since Jan 2026 (central platform built by Malomatia). Saudi–Kuwait land pre-arrival link due end-2026. Hormuz disruption pushes Kuwait imports overland through Saudi entry points. **Early plug-in.** |
+| **PACI Kuwait Mobile ID** | Authentication and protected signatures | Needs PACI's written permission and SDK. QR/push login. Remote signing of a document hash, verified through PACI's APIs. Residents must enrol at a kiosk; no organisation seals. Store PACI's signed response as opaque evidence and pin PACI's root certificates in our verification service. |
+| **MOCI** | KYB | Login-only portals, **no API**. Smart-licence barcode is machine-checkable. The e-certificate of origin (`eco.moci.gov.kw`) is an *inbound document type*, not an integration. KYB = licence barcode + uploaded commercial registration extract + a commercial KYB data provider (KCCI-sourced) + UBO self-declaration. |
+| **KCCI** | Who may sign for a company | Signature-authentication register, with Mobile ID-based delegation since 2021. Add **authorised-signatory evidence** to KYB (`SIGNATORY_AUTHORITY` linked to the signing credential). No digital legalisation stamp exists yet. |
+| **Payments** | Units and subscriptions | Central Bank registers checked: **Tap, Hesabe, UPayments** (large e-payment providers), **MyFatoorah** (large e-money provider), **KNET** (payment-system operator). KNET online is redirect-only and KWD-only. Use a `PaymentProvider` abstraction: KNET for one-off purchases, cards or invoice-plus-transfer for subscriptions. We never hold customer funds. |
+| **Banks** | Presentation, pledges, trade finance | No public trade APIs; LC and guarantee work runs on bank portals (Burgan, KFH); no eUCP or eBL acceptance found. Banks start as **platform participants** (inbox and UI) receiving sealed presentation packs. NBK, KFH and Burgan are the pilot candidates. SWIFT/ISO 20022 connectivity comes later. |
+| **Carriers** | eBL issuance and surrender; delivery orders | Every DCSA member except PIL, plus COSCO/OOCL, serves Kuwait, though direct calls are reduced in 2026. **Reach carriers first through other eBL platforms via DCSA PINT** (WaveBL, IQAX, CargoX, Bolero), then direct EBL_ISS/SUR. Add the **electronic delivery order** as a first-class document type (possession only, addressed to a consignee or broker, bound to a Civil ID or authorised person). |
+| **Other eBL platforms** | Interoperability | DCSA PINT 3.0 + CTR + **Standard Annex v2** (the legal bridge that works in jurisdictions without enabling law) |
+| **Forwarders** | Data in and out of forwarders' own systems | DSV, which took over Agility's forwarding business, runs CargoWise. Build a **CargoWise eAdaptor connector** in Phase 2. |
+| **Ports (KPA)** | Delivery orders, release, gate | No port community system and no delivery-order or gate e-services. Shuaiba terminal run by GCS; Shuwaikh getting a CyberLogitec terminal system (Sep 2026). KPA plans an e-signature platform tender in FY2026-27. Later phase: terminal EDIFACT (CODECO/COARRI). |
+| **AI** | OCR, extraction, cross-document consistency checks | Host in Kuwait or use an NCSC-approved provider. No customer data used for training without consent. |
+| **Anchoring and time-stamping** | Public-chain anchor + RFC 3161 time-stamps | **No licensed Kuwaiti time-stamping or certification provider exists.** Use two independent RFC 3161 time-stamp services (at least one eIDAS-qualified) plus the public anchor, and ask PACI whether it can offer time-stamps and seals. |
 
 ---
 
 ## 9. Security, compliance and hosting
 
 - **Hosting.**
-  - In Kuwait: a local data centre, or a hyperscaler region in Kuwait. Google announced one in 2023 and Microsoft/Azure with CAIT in 2025. **[verify general availability]** Alternatively, an approved cloud under NCSC External Circular 1/2026.
+  - **As of 30 Sep 2026 no hyperscaler region is live in Kuwait.** Google has a land lease (Dec 2024); Azure's region is only announced (Mar 2025).
+  - Primary hosting: the Kuwaiti data centre of a **CITRA-licensed cloud provider** (confirmed: Ooredoo, LEAN Services, Huawei Cloud; Zain, stc and Gulfnet unconfirmed), or a hyperscaler on-premises extension CITRA permits (AWS Outposts, Azure Stack HCI). The provider's CITRA licence is a hard procurement requirement.
+  - The NCSC's Circular 1/2026 allows approved clouds (Google, Microsoft) through a 24-hour approval for emergency relocation. Prepare that run-book.
+  - Backups outside Kuwait only after NCSC data-classification approval.
+  - **Physical-risk resilience:** the 2026 regional strikes are a live risk, so plan two in-country sites and immutable off-site backups.
   - Multi-zone Kubernetes with managed PostgreSQL (synchronous replica plus point-in-time recovery).
   - A DR site in a second location, with DR rehearsals like CargoX's.
 - **Frameworks:**
