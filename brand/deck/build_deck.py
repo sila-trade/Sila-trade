@@ -103,6 +103,8 @@ class Deck:
         out, total = [], len(self.slides)
         for i, s in enumerate(self.slides, 1):
             bg = s["bg"]
+            if bg.endswith(".jpg") and not os.path.exists(os.path.join(HERE, IMG, bg)):
+                bg = "pale"  # hero not rendered yet: plain gradient so the content still reads
             cls = bg if bg in ("light", "pale", "blue") else ""
             back = f'<img class="hero" src="{IMG}/{bg}" alt="">' if bg.endswith(".jpg") else ""
             chrome = ""
