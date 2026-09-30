@@ -1,33 +1,188 @@
 "use client";
+// Pure HTML/CSS charts for the customs desk: one hue (sea), thin marks with 4px rounded data ends,
+// hairline grid, a hover/focus tooltip on every mark, and a table view for each.
+import type { Tone } from "@/lib/labels";
 import { useT } from "@/components/i18n-provider";
+import { Td, Th, cx } from "@/components/ui";
 
-export function DailyBars({ data }: { data: number[] }) {
+function niceMax(v: number) {
+  if (v <= 0) return 1;
+  const p = 10 ** Math.floor(Math.log10(v));
+  const n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+const fmt = (n: number, lang: "en" | "ar") => new Intl.NumberFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB").format(n);
+
+function Tip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-navy-900 px-2.5 py-1.5 text-[11px] leading-tight text-white shadow-lg group-hover:block group-focus-visible:block">
+      {children}
+    </span>
+  );
+}
+
+/** Column chart for a daily series. The last column (today) carries the accent. */
+export function DailyBars({ data, labels, tips, height = 168, avg = false, accentLast = true }: {
+  data: number[];
+  labels?: string[];
+  tips?: string[];
+  height?: number;
+  avg?: boolean;
+  accentLast?: boolean;
+}) {
   const { lang } = useT();
-  const max = Math.max(...data);
+  const top = niceMax(Math.max(...data, 1));
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((r) => r * top);
+  const mean = data.reduce((a, c) => a + c, 0) / Math.max(1, data.length);
+  const every = data.length > 10 ? Math.ceil(data.length / 7) : 1;
   return (
     <div>
-      <div className="flex h-40 items-end gap-1.5">
-        {data.map((v, i) => (
-          <div key={i} className="group relative flex-1">
-            <div className="rounded-t bg-gov-500/85 transition group-hover:bg-gov-600" style={{ height: `${(v / max) * 150}px` }} />
-            <span className="pointer-events-none absolute -top-6 start-1/2 hidden -translate-x-1/2 rounded bg-gov-900 px-1.5 py-0.5 text-[10px] text-white group-hover:block rtl:translate-x-1/2">{v}</span>
+      <div className="flex gap-3">
+        <div className="relative w-9 shrink-0 text-end" style={{ height }} aria-hidden>
+          {ticks.map((v) => (
+            <span key={v} className="absolute end-0 translate-y-1/2 font-mono text-[10px] tabular-nums text-faint" style={{ bottom: `${(v / top) * 100}%` }}>{fmt(v, lang)}</span>
+          ))}
+        </div>
+        <div className="relative flex-1" style={{ height }}>
+          {ticks.map((v) => (
+            <span key={v} className={cx("absolute inset-x-0 h-px", v === 0 ? "bg-line-strong" : "bg-line")} style={{ bottom: `${(v / top) * 100}%` }} aria-hidden />
+          ))}
+          {avg && (
+            <div className="absolute inset-x-0 z-[1] h-px bg-sea-600/70" style={{ bottom: `${(mean / top) * 100}%` }} aria-hidden>
+              <span className="absolute -top-5 end-0 rounded bg-white/80 px-1.5 text-[10px] font-medium text-sea-600">
+                {lang === "ar" ? "المتوسط" : "avg"} {fmt(Math.round(mean), lang)}
+              </span>
+            </div>
+          )}
+          <div className="absolute inset-0 flex items-end gap-[2px]">
+            {data.map((v, i) => {
+              const last = accentLast && i === data.length - 1;
+              return (
+                <div key={i} tabIndex={0} className="group relative flex h-full flex-1 items-end justify-center outline-none" aria-label={`${labels?.[i] ?? i + 1}: ${v}`}>
+                  <div className={cx("relative w-full max-w-6 rounded-t-[4px] transition", last ? "bg-navy-700" : "bg-sea-400/80 group-hover:bg-sea-600 group-focus-visible:bg-sea-600")}
+                    style={{ height: `${Math.max(1, (v / top) * 100)}%` }}>
+                    <Tip>
+                      <span className="block text-white/70">{tips?.[i] ?? labels?.[i]}</span>
+                      <span className="font-semibold tabular-nums">{fmt(v, lang)}</span>
+                    </Tip>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        ))}
+        </div>
       </div>
-      <div className="mt-2 flex justify-between text-[11px] text-muted"><span>{lang === "ar" ? "قبل 14 يوماً" : "14 days ago"}</span><span>{lang === "ar" ? "اليوم" : "Today"}</span></div>
+      <div className="mt-2 flex gap-3" aria-hidden>
+        <span className="w-9 shrink-0" />
+        <div className="flex flex-1 gap-[2px]">
+          {data.map((_, i) => (
+            <span key={i} className={cx("flex-1 truncate text-center text-[10.5px] text-faint", i === data.length - 1 && "font-semibold text-muted")}>
+              {labels ? ((data.length - 1 - i) % every === 0 ? labels[i] : "") : ""}
+            </span>
+          ))}
+        </div>
+      </div>
+      {!labels && (
+        <div className="mt-2 flex justify-between text-[11px] text-muted"><span>{lang === "ar" ? `قبل ${data.length} يوماً` : `${data.length} days ago`}</span><span>{lang === "ar" ? "اليوم" : "Today"}</span></div>
+      )}
     </div>
   );
 }
 
-export function ShareRows({ rows }: { rows: { label: string; share: number }[] }) {
+export type ShareRow = { key?: string; label: React.ReactNode; share: number; value?: React.ReactNode; lead?: React.ReactNode; sub?: React.ReactNode };
+/** Ranked horizontal bars. Lengths are relative to the largest row; the value sits at the tip. */
+export function ShareRows({ rows, suffix = "%" }: { rows: ShareRow[]; suffix?: string }) {
+  const max = Math.max(...rows.map((r) => r.share), 1);
   return (
-    <ul className="space-y-3">
-      {rows.map((r) => (
-        <li key={r.label}>
-          <div className="mb-1 flex justify-between text-sm"><span>{r.label}</span><span className="tabular-nums text-muted">{r.share}%</span></div>
-          <div className="h-2 rounded-full bg-gov-50"><div className="h-2 rounded-full bg-gov-500" style={{ width: `${r.share}%` }} /></div>
+    <ul className="space-y-4">
+      {rows.map((r, i) => (
+        <li key={r.key ?? (typeof r.label === "string" ? r.label : i)}>
+          <div className="mb-1.5 flex items-center gap-2.5 text-[13px]">
+            {r.lead}
+            <span className="min-w-0 flex-1 truncate">{r.label}</span>
+            {r.sub && <span className="shrink-0 text-[11.5px] text-muted">{r.sub}</span>}
+            <span className="w-14 shrink-0 text-end font-medium tabular-nums text-fg">{r.value ?? `${r.share}${suffix}`}</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-sea-200/35">
+            <div className="h-1.5 rounded-full bg-sea-500" style={{ width: `${Math.max(1.5, (r.share / max) * 100)}%` }} />
+          </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+export type Column = { label: string; value: number; display?: string; tip?: React.ReactNode; accent?: boolean };
+/** Ordinal columns (a histogram over bands). Values sit on the caps. */
+export function Columns({ items, height = 150, footer }: { items: Column[]; height?: number; footer?: (i: number) => React.ReactNode }) {
+  const max = Math.max(...items.map((c) => c.value), 1);
+  return (
+    <div>
+      <div className="relative flex items-end gap-2 border-b border-line-strong" style={{ height }}>
+        {[0.5, 1].map((r) => <span key={r} className="absolute inset-x-0 h-px bg-line" style={{ bottom: `${r * 100}%` }} aria-hidden />)}
+        {items.map((c) => (
+          <div key={c.label} tabIndex={0} className="group relative flex h-full flex-1 flex-col items-center justify-end outline-none" aria-label={`${c.label}: ${c.display ?? c.value}`}>
+            <span className="mb-1 text-[11px] font-medium tabular-nums text-muted">{c.display ?? c.value}</span>
+            <div className={cx("relative w-full max-w-6 rounded-t-[4px] transition", c.accent ? "bg-navy-700" : "bg-sea-400/80 group-hover:bg-sea-600 group-focus-visible:bg-sea-600")}
+              style={{ height: `${c.value ? Math.max(2, (c.value / max) * (height - 24)) : 0}px` }}>
+              {c.tip && <Tip>{c.tip}</Tip>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        {items.map((c, i) => (
+          <div key={c.label} className="flex-1 text-center">
+            <div className="text-[11px] text-muted">{c.label}</div>
+            {footer?.(i)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const FILL: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", info: "bg-info", mark: "bg-mark", neutral: "bg-sea-300" };
+export type Part = { key: string; label: string; value: number; tone: Tone };
+/** Part-to-whole bar for status-like categories (risk lanes, outcomes), with a legend. */
+export function StackBar({ parts, format }: { parts: Part[]; format?: (n: number) => string }) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  const pct = (v: number) => (total ? Math.round((v / total) * 100) : 0);
+  return (
+    <div>
+      <div className="flex h-3 gap-[2px] overflow-hidden rounded-full bg-sea-200/30">
+        {parts.filter((p) => p.value > 0).map((p) => (
+          <div key={p.key} title={`${p.label}: ${format ? format(p.value) : p.value} (${pct(p.value)}%)`} className={cx("h-full first:rounded-s-full last:rounded-e-full", FILL[p.tone])} style={{ width: `${(p.value / total) * 100}%` }}>
+            <span className="sr-only">{p.label}</span>
+          </div>
+        ))}
+      </div>
+      <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+        {parts.map((p) => (
+          <li key={p.key} className="flex items-center gap-2.5 text-[13px]">
+            <span className={cx("size-2 shrink-0 rounded-full", FILL[p.tone])} />
+            <span className="min-w-0 flex-1 truncate text-muted">{p.label}</span>
+            <span className="font-medium tabular-nums text-fg">{format ? format(p.value) : p.value}</span>
+            <span className="w-9 text-end text-[11.5px] tabular-nums text-faint">{pct(p.value)}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The table view behind a chart. */
+export function MiniTable({ head, rows }: { head: string[]; rows: (React.ReactNode)[][] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[320px]">
+        <thead className="border-b border-line"><tr>{head.map((h, i) => <Th key={h} className={i ? "text-end" : undefined}>{h}</Th>)}</tr></thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((r, i) => (
+            <tr key={i}>{r.map((c, j) => <Td key={j} className={cx("py-2.5 text-[13px]", j ? "text-end tabular-nums" : undefined)}>{c}</Td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
