@@ -11,7 +11,7 @@ import { Dots } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
 // Backdrop: the glass SILA wordmark on the digital sea, rendered in Blender (brand/blender/sila_assets.py → hero-anim).
-const HERO = { mp4: "/media/hero-sea-preview.mp4", webm: "/media/hero-sea-preview.webm", poster: "/media/hero-sea-preview-poster.jpg" };
+const HERO = { mp4: "/media/hero-sea-long-preview.mp4", webm: "/media/hero-sea-long-preview.webm", poster: "/media/hero-sea-long-preview-poster.jpg" };
 
 const FACTS = [
   { en: "eBL · DCSA 3.0", ar: "بوليصة إلكترونية · DCSA 3.0" },
