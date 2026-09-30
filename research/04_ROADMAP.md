@@ -40,8 +40,9 @@ gantt
   Public API v1 + sandbox                       :p1d, 5, 3
   Private beta with anchor customers            :milestone, m1, 8, 0
   section Phase 2 — Government wedge
-  Filings engine + KGAC pre-arrival adapter     :p2a, 6, 5
-  Pilot with KGAC (gated)                       :p2b, 10, 3
+  Filings engine + broker pack (land first)     :p2a, 6, 4
+  Saudi ZATCA plug-in + CargoWise connector     :p2c, 8, 4
+  KGAC/GCS direct channel pilot (gated)         :p2b, 11, 3
   section Phase 3 — eBL & interoperability
   Document Creator (DCSA 3.0, BIMCO)            :p3a, 8, 4
   eBL state machine, endorsements, surrender    :p3b, 9, 4
@@ -57,7 +58,7 @@ gantt
 |---|---|---|---|
 | 0. Foundations | 0–3 | Company, legal wrapper, design validated, integration paths known | Rulebook v1 drafted; agreements in principle with KGAC, PACI and MOCI (or a fallback plan for each); architecture decision record signed off; security baseline |
 | 1. Core platform (MVP) | 2–8 | Companies can register, pass KYB, connect, and exchange signed, verifiable documents | 5–10 anchor companies live; external pen test passed; RPO/RTO tested |
-| 2. Government wedge | 6–13 (gated) | Pre-arrival cargo filing for Kuwait Customs in pilot | KGAC pilot on at least one lane; exporter onboarding flow proven |
+| 2. Government wedge | 6–13 | Signed pre-clearance "broker packs" for Kuwait imports (land first), a Saudi corridor plug-in, and a KGAC direct-channel pilot | Broker packs used by 3+ licensed brokers on at least one land lane; exporter onboarding proven; KGAC/GCS channel agreed in principle |
 | 3. eBL + interoperability | 8–16 | Carrier-issued and platform-created eBLs, transferable, and interoperable with other platforms | One live carrier integration; one live PINT transfer; IG P&I listing application filed |
 | 4. Scale & ecosystem | 14–24 | Banks, corridors, white-label government tenants, AI | Two banks live; one GCC corridor pilot; ISO 27001 certified |
 
@@ -76,9 +77,11 @@ gantt
   - liability caps and insurance.
 - Pre-negotiate the **DCSA Standard Annex v2** / multilateral interoperability agreement (MSPIA) accession, and plan the independent reliability audit for **IG P&I deemed approval**.
 - Stakeholder programme:
-  - **KGAC**: pre-arrival pilot scope, data model, identifier scheme;
-  - **PACI**: Mobile ID integration permission;
-  - **MOCI**: registry access and e-CoO;
+  - **KGAC and GCS (Makhazen)**, which operates MicroClear until about 2030: pilot scope and terms for a direct government channel (none exists publicly today);
+  - **licensed customs brokers and shipping agents**: the MVP route into MicroClear;
+  - **PACI**: apply for Mobile ID service-provider status; ask about fees, signature format, organisation seals and time-stamping;
+  - **KCCI**: authorised-signatory data (Mobile ID-based delegation);
+  - **MOCI**: registry access (no API today; use licence barcodes plus a commercial KYB data provider meanwhile);
   - a **CBK-registered payment provider**;
   - 2–3 anchor forwarders or importers, one carrier, one bank.
 - Policy track: support an MLETR-style decree-law and amendments to Maritime Commercial Law Arts 176–178. Position the platform as a candidate **designated electronic register / Control Tracking Registry** under DL 148/2025.
@@ -153,7 +156,7 @@ Each epic lists the features to build, with the matching CargoX functional-spec 
   - class `full | partial | none`;
   - hop limit, retention, required business id;
   - release-agent rules, allowed actions, price, category, colour.
-- Initial catalogue: invoice, packing list, certificate of origin, BL copy, AWB copy, sea waybill, delivery order, warehouse receipt, plus free "other".
+- Initial catalogue: invoice, packing list, certificate of origin (including MOCI e-certificates), BL copy, AWB copy, CMR (road) consignment note, sea waybill, **electronic delivery order** (possession only, addressed to a consignee or broker and bound to a Civil ID or authorised person), warehouse receipt, plus free "other".
 - Watermarked copies. Deterministic, sealed PDFs of audit logs.
 
 ### E6. Envelopes / transfer engine [spec §6.2]
@@ -207,7 +210,14 @@ Each epic lists the features to build, with the matching CargoX functional-spec 
 
 ---
 
-## 4. Phase 2 — Government wedge: Kuwait Customs pre-arrival filing (months 6–13, gated by KGAC)
+## 4. Phase 2 — Government wedge: pre-clearance for Kuwait Customs (months 6–13)
+
+What changed after the Kuwait integration research (note 14):
+- KGAC has **no public API**, and only licensed Kuwaiti brokers can file declarations.
+- Pre-clearance exists **only for land imports**.
+- Since the Strait of Hormuz disruption (28 Feb 2026), imports have shifted **overland through Saudi Arabia**.
+
+So the wedge starts with signed **broker packs** for land imports, which need no KGAC dependency, and adds a Saudi plug-in early. A direct KGAC channel is negotiated in parallel.
 
 ### E13. Filings engine [spec §9]
 - A country/authority plug-in framework (`/kw/kgac/...`, later `/ae/...`, `/sa/...`) with:
@@ -216,14 +226,15 @@ Each epic lists the features to build, with the matching CargoX functional-spec 
   - search.
 - Envelope *specialisation* for filings: a fixed authority recipient inbox, required document set, live validation hooks, "sender pays" rules, and no recall after sending (Egypt ACI pattern).
 
-### E14. KGAC pre-arrival adapter
-- Agree the flow with KGAC (see architecture 03 §6.3):
-  - the pre-arrival identifier;
-  - importer registration;
-  - exporter notification;
-  - structured invoice data;
-  - acknowledgements, risk results and RFIs.
-- Integrate through KGAC's API or EDI **[verify interface to the GCS/MicroClear system]**, with a **simulator/mock** so we can build before access exists. CargoX built an ACI simulator for the same reason.
+### E14. Kuwait Customs adapter, in three stages (architecture 03 §6.3)
+1. **Broker pack (MVP).** A signed, validated pre-declaration pack keyed on KGAC's existing identifiers (manifest number, BL/CMR, delivery order number, importer commercial registration and import licence, broker licence). It lands in the broker's inbox with structured data, documents, a verification link, and a print/export view for entry into MicroClear. Land (truck/CMR) variant first.
+2. **Shipping-agent link.** Electronic delivery orders and arrival data exchanged with the 14 approved shipping agents, who key them into MicroClear.
+3. **Direct government channel**, negotiated with KGAC and GCS: EDIFACT (CUSDEC/CUSRES), XML/REST or SFTP behind one adapter interface, built and tested against a **simulator** first, as CargoX did for Egypt.
+- No screen-scraping or RPA against KGAC portals.
+
+### E14b. Corridor and forwarder connectors
+- **Saudi ZATCA plug-in** for cargo entering through Saudi ports and the Saudi–Kuwait land pre-arrival link (due end-2026).
+- **CargoWise eAdaptor connector.** DSV, which took over Agility's forwarding business, runs CargoWise.
 
 ### E15. Exporter onboarding at scale
 - Self-service foreign-company onboarding in multiple languages (Arabic, English, Chinese, Hindi, Turkish; match Kuwait's top trading partners).
@@ -262,7 +273,7 @@ Each epic lists the features to build, with the matching CargoX functional-spec 
 - DCSA **EBL_ISS 3.0** issuance endpoint (JWS-verified IssuanceManifest) and responses.
 - **EBL_SUR** surrender requests and responses.
 - Carrier verification of shippers; carrier-portal deep links.
-- Target first: a carrier with strong Kuwait volume that has already implemented DCSA 3.0 **[verify which carriers serving Kuwait have]**.
+- Every DCSA member except PIL, plus COSCO/OOCL, serves Kuwait (note 14 §7). Reach them first through other eBL platforms over PINT (E21), then add direct issuance for the carrier with the most Kuwait volume once it offers DCSA 3.0 APIs.
 
 ### E21. Interoperability
 - **DCSA PINT 3.0**: receiver validation, envelopes, additional documents, finish transfer, signed responses, `BENV` handling.
@@ -326,8 +337,9 @@ Each epic lists the features to build, with the matching CargoX functional-spec 
 |---|---|---|
 | No government mandate or incentive for pre-arrival filing | Slow adoption; this is the CargoX lesson | Co-design with KGAC; start with incentives (green lane, faster release); pilot one lane; publish KPIs such as release time |
 | Kuwaiti law doesn't recognise negotiable eBLs | eBLs limited to contractual/English-law regime | Rulebook with selectable law + switch-to-paper; DCSA Annex v2; policy track for an MLETR decree-law |
-| PACI Mobile ID access delayed, or citizens only | Weaker signatures for expatriate staff and foreign parties | Passkeys as the universal base; Mobile ID where available; revisit when residents are enabled |
-| KGAC system constraints (BOT operator, running to about 2030) | Integration effort and dependency on the operator | Early technical workshops; adapter + simulator; EDI fallback |
+| PACI Mobile ID: permission needed; residents must enrol at a kiosk; non-residents excluded; PACI root not publicly trusted | Weaker signatures for some staff and all foreign parties | Passkeys as the universal base; Mobile ID where available, stored as PACI-verified evidence; KCCI signatory data links people to companies |
+| KGAC has no public API; only licensed brokers file declarations (note 14) | No direct integration at launch | Broker-pack route needs no KGAC dependency; negotiate a direct channel with KGAC and GCS in parallel; simulator first |
+| Regional disruption: Strait of Hormuz closed since 28 Feb 2026, Kuwait served mainly overland via Saudi Arabia | Sea lanes thin; physical risk to data centres | Land and Saudi-corridor first; two in-country hosting sites; emergency relocation run-book under NCSC Circular 1/2026 |
 | Data classification: government data abroad | Can't host outside Kuwait | Hosting in Kuwait from day one; hashes only for any public anchoring |
 | Competitors (CargoX already in the GCC, IQAX, WaveBL, ICE, Bolero) | Price pressure (CargoX: free eBLs until end of 2026) | Win on the local government integration, Arabic UX, sovereignty and interoperability, not on eBL price |
 | Key loss / recovery disputes | Legal and operational exposure | Dual-control recovery written into the rulebook; HSM custody option for enterprises; insurance |
@@ -348,7 +360,7 @@ Each epic lists the features to build, with the matching CargoX functional-spec 
 ## 10. Decisions needed from you
 
 1. **Legal home and governance.** A private company, a public-private partnership with a government entity (Egypt's model: NAFEZA is run by MTS, 80% government-owned), or a private operator licensed or designated by KGAC or MOCI.
-2. **Launch wedge.** Kuwait Customs pre-arrival filing (recommended; depends on KGAC), or eBL and document transfer first for a forwarder/carrier consortium.
+2. **Launch wedge.** Broker packs for Kuwait import pre-clearance, land first, with a Saudi corridor plug-in (recommended; no KGAC dependency to start). Or eBL and document transfer first for a forwarder/carrier consortium.
 3. **Public anchoring.** On (recommended for trust and verifiability) or off (government-only tenants).
-4. **Hosting.** A local data centre, or a hyperscaler region in Kuwait **[verify availability]**.
+4. **Hosting.** No hyperscaler region is live in Kuwait yet. Choose between CITRA-licensed local clouds (Ooredoo, LEAN Services, Huawei Cloud) or a hyperscaler on-premises extension (AWS Outposts, Azure Stack HCI).
 5. **Build vs partner for components.** KYB provider, payment provider, AI document extraction, TSA/HSM.
