@@ -252,14 +252,14 @@ def m_archive(M):
     handle = box((0.5, 0.06, 0.1), (0, -0.62, -0.05), mat=M["metal"], bevel=0.02)
     return [body, lid, handle]
 
-def m_containers(M):
+def m_containers(M, ridge="frost"):
     out = []
     spots = [(-0.5, 0, -0.35, "crystal"), (0.5, 0, -0.35, "navy"), (0, 0, 0.3, "crystal")]
     for x, y, z, m in spots:
         c = box((0.95, 1.7, 0.6), (x, y, z), mat=M[m], bevel=0.04)
         out.append(c)
         for k in range(5):  # corrugation ridges
-            out.append(box((0.97, 0.05, 0.5), (x, y - 0.6 + k * 0.3, z), mat=M["frost"], bevel=0.012))
+            out.append(box((0.97, 0.05, 0.5), (x, y - 0.6 + k * 0.3, z), mat=M[ridge], bevel=0.012))
     return out
 
 def m_seal(M):
@@ -1388,7 +1388,7 @@ if WHAT == "variants":
     render_variant("var-c-turned", -12, 4, depth=0.4, r=0.06)
 
 # ================================================================ hero animation: the picked SILA-on-sea backdrop, moving
-def build_hero_v1(alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape"):
+def build_hero_v1(alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape", word_on=True):
     """Exactly the scene that was picked (first SILA render): glass SILA on the digital sea."""
     s = reset()
     s.cycles.max_bounces = 24
@@ -1400,6 +1400,8 @@ def build_hero_v1(alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, 
     word = glass_word("SILA", glass)
     s.collection.objects.unlink(word)
     col.objects.link(word)
+    if not word_on:  # a sea-only plate (for backgrounds behind text)
+        word.hide_render = True
     word.rotation_euler = (math.radians(90), 0, math.radians(-8))
     word.location = (-1.2, 0.9, -1.33 + lift)
     sea = sea_plane(-1.35, mat_sea(), res=ocean_res, alignment=alignment, direction=direction, wave_scale=wave_scale)
@@ -1567,3 +1569,125 @@ if WHAT == "hero-check":
         s.render.filepath = f"{OUTDIR}/check-{fr:04d}.png"
         bpy.ops.render.render(write_still=True)
         print("SAVED", s.render.filepath, flush=True)
+
+if WHAT == "hero-plate":
+    # <outdir> hero-plate <width> <samples>: the hero sea without the wordmark, one still
+    s, sea = build_hero_v1(0.85, -127, 20, 0.24, 0.08, "landscape", word_on=False)
+    sea.modifiers["Ocean"].time = 6.0
+    s.render.resolution_x, s.render.resolution_y = SIZE, int(SIZE * 0.5625)
+    s.cycles.samples = SAMPLES
+    s.render.image_settings.file_format = "JPEG"
+    s.render.image_settings.quality = 88
+    s.render.image_settings.color_mode = "RGB"
+    s.render.filepath = f"{OUTDIR}/sea-plate.jpg"
+    bpy.ops.render.render(write_still=True)
+    print("SAVED", s.render.filepath, flush=True)
+
+# ================================================================ deck heroes: big glass objects in the blue gradient world
+def m_hourglass_lathe(M):
+    """A smooth turned-glass hourglass (lathe profile), blue sand, crystal caps and three thin rods."""
+    prof = [(0.06, 0.0), (0.12, 0.05), (0.3, 0.2), (0.55, 0.45), (0.72, 0.72), (0.78, 0.95), (0.74, 1.12), (0.62, 1.2)]
+    prof = [(r, -z) for r, z in reversed(prof[1:])] + prof
+    bm = bmesh.new()
+    vs = [bm.verts.new((r, 0, z)) for r, z in prof]
+    es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
+    bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=128, use_duplicate=False)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    me = bpy.data.meshes.new("hg")
+    bm.to_mesh(me)
+    bm.free()
+    g = bpy.data.objects.new("hg", me)
+    bpy.context.scene.collection.objects.link(g)
+    sol = g.modifiers.new("Wall", "SOLIDIFY"); sol.thickness = 0.035
+    sub = g.modifiers.new("Smooth", "SUBSURF"); sub.levels = sub.render_levels = 2
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(M["crystal"])
+    top = cyl(0.95, 0.14, (0, 0, 1.3), mat=M["navy"], bevel=0.05)
+    bot = cyl(0.95, 0.14, (0, 0, -1.3), mat=M["navy"], bevel=0.05)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.6, radius2=0.03, depth=0.42, location=(0, 0, -1.0), vertices=96)
+    sand = finish(bpy.context.active_object, M["navy"], 0)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.03, radius2=0.5, depth=0.28, location=(0, 0, 0.62), vertices=96)
+    sand2 = finish(bpy.context.active_object, M["navy"], 0)
+    stream = cyl(0.012, 0.9, (0, 0, -0.35), mat=M["navy"], bevel=0, verts=16)
+    rods = [cyl(0.03, 2.6, (0.88 * math.cos(a), 0.88 * math.sin(a), 0), mat=M["crystal"], bevel=0, verts=24) for a in (math.radians(40), math.radians(160), math.radians(280))]
+    return [g, top, bot, sand, sand2, stream] + rods
+
+def m_emblem(M):
+    return [cut_crescent(M["crystal"], depth=0.5, r=0.05, n=720), cut_crescent(M["crystal"], depth=0.5, r=0.05, n=720, rot=math.pi)]
+
+HEROES = {"hourglass": m_hourglass_lathe, "globe": m_globe, "shield": m_shield, "containers": lambda M: m_containers(M, "navy"),
+          "seal": m_seal, "emblem": m_emblem}
+
+HERO_POSE = {  # (x offset in frame, rotation xyz degrees, zoom)
+    "hourglass": (1.35, (6, -16, 20), 1.95), "globe": (1.7, (14, 0, -30), 1.6), "shield": (1.65, (6, 0, -24), 1.5),
+    "containers": (1.5, (18, 0, -34), 1.6), "seal": (1.7, (14, 0, -20), 1.55), "emblem": (1.65, (90, 0, -6), 1.5),
+}
+
+def render_deck_hero(name, w, side="right", out=None):
+    s = reset()
+    s.view_settings.view_transform = "Standard"
+    s.view_settings.look = "None"
+    s.cycles.max_bounces = 20
+    s.cycles.transmission_bounces = 20
+    world(0.6, rot=1.1)
+    M = {"crystal": mat_crystal("Crystal", tint=(0.42, 0.62, 0.96), density=0.7), "navy": mat_crystal("Navy", tint=(0.12, 0.3, 0.78), density=1.6),
+         "frost": mat_frost(), "metal": mat_metal()}
+    col = bpy.data.collections.new("Hero")
+    s.collection.children.link(col)
+    root = bpy.data.objects.new("root", None)
+    s.collection.objects.link(root)
+    objs = HEROES[name](M)
+    for o in objs:
+        o.parent = root
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+        col.objects.link(o)
+    x, rot, zoom = HERO_POSE[name]
+    root.rotation_euler = tuple(math.radians(a) for a in rot)
+    normalise(root, objs, extent=2.35 * zoom)
+    root.location.x += x if side == "right" else -x
+    # the slide's world: ice at the upper left deepening to royal blue and navy at the far corner
+    emissive_plane(80, (0, 12, 0), (math.radians(90), 0, 0),
+                   [(0.0, "#e9f0fa"), (0.3, "#bcd0ee"), (0.58, "#6f96d2"), (0.8, "#2d5ca7"), (1.0, "#0d2c63")],
+                   centre=(-9 if side == "right" else 9, 7), radius=30.0)
+    for L in (area("Key", (-3.5, -5, 5), size=5, power=700),
+              strip("RimL", (x - 2.4, 3.5, 2.5), (x, 0, 0), length=7, width=0.35, power=1300, color=(0.88, 0.94, 1)),
+              strip("RimR", (x + 2.6, 3.0, 0.5), (x, 0, 0), length=7, width=0.35, power=1000, color=(0.6, 0.76, 1)),
+              area("Fill", (4, -6, -1), size=6, power=220, color=(0.78, 0.86, 1))):
+        L.light_linking.receiver_collection = col
+        L.data.use_shadow = False
+    camera((0, -8.2, 0.4), (0, 0, 0), lens=48)
+    s.render.film_transparent = False
+    s.cycles.samples = SAMPLES
+    s.render.resolution_x, s.render.resolution_y = w, int(w * 0.5625)
+    s.render.image_settings.file_format = "JPEG"
+    s.render.image_settings.quality = 90
+    s.render.image_settings.color_mode = "RGB"
+    s.render.filepath = out or f"{OUTDIR}/hero-{name}-{side}.jpg"
+    bpy.ops.render.render(write_still=True)
+    print("SAVED", s.render.filepath, flush=True)
+
+def render_cover_sea(w):
+    """The approved SILA-on-sea scene, camera moved so the word sits in the right third (text goes left)."""
+    s, sea = build_hero_v1(0.85, -127, 20, 0.24, 0.08, "landscape")
+    sea.modifiers["Ocean"].time = 6.0
+    camera((-3.6, -12.5, 1.6), (-2.7, 0, 0.2), lens=58)
+    s.render.resolution_x, s.render.resolution_y = w, int(w * 0.5625)
+    s.cycles.samples = SAMPLES
+    s.render.image_settings.file_format = "JPEG"
+    s.render.image_settings.quality = 90
+    s.render.image_settings.color_mode = "RGB"
+    s.render.filepath = f"{OUTDIR}/cover-sea.jpg"
+    bpy.ops.render.render(write_still=True)
+    print("SAVED", s.render.filepath, flush=True)
+
+if WHAT == "deck-heroes":
+    # <outdir> deck-heroes <width> <samples> [names csv]
+    names = argv[4].split(",") if len(argv) > 4 else list(HEROES) + ["cover"]
+    for n in names:
+        if n == "cover":
+            render_cover_sea(SIZE)
+        else:
+            side = "left" if n in ("hourglass", "containers") else "right"
+            render_deck_hero(n, SIZE, side)
