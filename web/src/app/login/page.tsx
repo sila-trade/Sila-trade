@@ -63,17 +63,17 @@ export default function LoginPage() {
       {/* sign-in card */}
       {/* portrait: a sheet rising under the wordmark · landscape: a column on the right */}
       <section className="relative z-10 mx-auto w-full max-w-md px-4 pb-8 portrait:pt-[40svh]
-        landscape:absolute landscape:inset-y-0 landscape:end-0 landscape:mx-0 landscape:flex landscape:w-[min(500px,52vw)] landscape:max-w-none landscape:flex-col landscape:justify-center landscape:overflow-y-auto landscape:px-6 landscape:pt-20 landscape:lg:px-12">
-        <div className="rise w-full rounded-[28px] border border-white/70 bg-white/80 p-6 shadow-[0_30px_80px_-30px_rgb(6_18_42/0.55)] backdrop-blur-2xl sm:p-8">
+        landscape:absolute landscape:inset-y-0 landscape:end-0 landscape:mx-0 landscape:flex landscape:w-[min(500px,52vw)] landscape:max-w-none landscape:flex-col landscape:[justify-content:safe_center] landscape:overflow-y-auto landscape:px-6 landscape:pt-20 landscape:lg:px-12">
+        <div className="rise w-full rounded-[28px] border border-white/70 bg-white/80 p-6 shadow-[0_30px_80px_-30px_rgb(6_18_42/0.55)] backdrop-blur-2xl sm:p-8 [@media(max-height:520px)]:p-5">
           <div className="flex items-center gap-4 text-faint">
             <span className="eyebrow">{lang === "ar" ? "تسجيل دخول آمن" : "Secure sign-in"}</span>
             <span className="h-px flex-1 bg-line" />
             <Dots n={4} />
           </div>
-          <h1 className="display mt-5 text-[32px] uppercase text-navy-800">
+          <h1 className="display mt-5 text-[32px] uppercase text-navy-800 [@media(max-height:520px)]:mt-3 [@media(max-height:520px)]:text-[24px]">
             {lang === "ar" ? <>ادخل إلى <em>مساحة عملك</em></> : <>Sign in to <br /><em>your workspace</em></>}
           </h1>
-          <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{t("signInSub")}</p>
+          <p className="mt-3 text-[13.5px] leading-relaxed text-muted [@media(max-height:520px)]:hidden">{t("signInSub")}</p>
           <div className="mt-6"><LoginForm /></div>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-[12px]">
             <Link href="/verify/" className="inline-flex items-center gap-1 font-semibold text-accent-text hover:text-navy-800">
