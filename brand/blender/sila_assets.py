@@ -1481,20 +1481,34 @@ def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf=
     raw, loop = os.path.join(work, "raw"), os.path.join(work, "loop")
     os.makedirs(raw, exist_ok=True)
     os.makedirs(loop, exist_ok=True)
+    import time
+    for stale in os.listdir(raw):         # a frame interrupted mid-write never counts as done
+        if stale.endswith(".part.png"):
+            os.remove(os.path.join(raw, stale))
     bake_ocean(sea, total, speed, os.path.join(work, "ocean-cache"))
+    done = sum(1 for fr in range(1, total + 1) if os.path.exists(os.path.join(raw, f"{fr:04d}.png")))
+    print(f"RESUME {done}/{total} frames already on disk", flush=True)
+    times = []
     for fr in range(1, total + 1):
         path = os.path.join(raw, f"{fr:04d}.png")
-        if os.path.exists(path):          # resumable: frames already on disk are kept
+        if os.path.exists(path) and os.path.getsize(path) > 0:   # resumable: finished frames are kept
             continue
+        t0 = time.time()
         s.frame_set(fr)
-        s.render.filepath = path
+        tmp = path[:-4] + ".part.png"
+        s.render.filepath = tmp
         bpy.ops.render.render(write_still=True)
-        print(f"FRAME {fr}/{total}", flush=True)
+        os.replace(tmp, path)             # atomic: saved after every frame
+        times.append(time.time() - t0)
+        left = sum(1 for k in range(fr + 1, total + 1) if not os.path.exists(os.path.join(raw, f"{k:04d}.png")))
+        avg = sum(times[-10:]) / len(times[-10:])
+        print(f"FRAME {fr}/{total} {times[-1]:.1f}s  left {left}  eta {left * avg / 3600:.2f}h", flush=True)
     def load(p):
         im = bpy.data.images.load(p)
-        a = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)
+        a = np.empty(w * h * 4, dtype=np.float32)
+        im.pixels.foreach_get(a)
         bpy.data.images.remove(im)
-        return a
+        return a.reshape(h, w, 4)
     paths = []
     for t in range(loop_frames):
         a = load(os.path.join(raw, f"{t + 1:04d}.png"))
