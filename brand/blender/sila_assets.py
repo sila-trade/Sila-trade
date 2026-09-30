@@ -1388,7 +1388,7 @@ if WHAT == "variants":
     render_variant("var-c-turned", -12, 4, depth=0.4, r=0.06)
 
 # ================================================================ hero animation: the picked SILA-on-sea backdrop, moving
-def build_hero_v1(alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0):
+def build_hero_v1(alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape"):
     """Exactly the scene that was picked (first SILA render): glass SILA on the digital sea."""
     s = reset()
     s.cycles.max_bounces = 24
@@ -1410,7 +1410,12 @@ def build_hero_v1(alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, 
         L.light_linking.receiver_collection = col
         L.data.use_shadow = False
     area("Sky", (-2, 2, 9), size=14, power=900, color=(0.86, 0.92, 1))
-    camera((0, -12.5, 1.6), (0.2, 0, -0.35), lens=40)
+    if orient == "portrait":
+        # phones: SILA centred across the width in the upper-middle, sky above, a long run of sea below
+        # (the sign-in sheet sits over the sea)
+        camera((-1.2, -13.5, 0.76), (-1.2, 0, -3.16), lens=44)
+    else:
+        camera((0, -12.5, 1.6), (0.2, 0, -0.35), lens=40)
     return s, sea
 
 def bake_ocean(sea, frames, speed, cache):
@@ -1460,11 +1465,11 @@ def encode_mp4(frame_paths, out, w, h, fps, crf="MEDIUM", container="MPEG4", cod
 
 RENDER_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../renders"))
 
-def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM", alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0):
+def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM", alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape"):
     """Seamless loop: render loop+fade frames, crossfade the tail over the head, encode MP4 + poster.
     Raw frames stay in brand/renders/<name>-work (kept for the future film cut, never shipped)."""
     import numpy as np
-    s, sea = build_hero_v1(alignment, direction, ocean_res, wave_scale, lift)
+    s, sea = build_hero_v1(alignment, direction, ocean_res, wave_scale, lift, orient)
     s.cycles.use_adaptive_sampling = True
     s.cycles.adaptive_threshold = 0.02
     s.render.fps = 24
@@ -1535,23 +1540,27 @@ def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf=
 if WHAT == "hero-anim":
     # args: <outdir> hero-anim <width> <samples> <loop_frames> <fade> <speed> <name> <crf>
     xs = argv[4:]
-    render_hero_anim(SIZE, int(SIZE * 0.5625), SAMPLES, int(xs[0]) if xs else 72, int(xs[1]) if len(xs) > 1 else 24,
+    _portrait = len(xs) > 10 and xs[10] == "portrait"
+    _w, _h = (int(SIZE * 0.5625), SIZE) if _portrait else (SIZE, int(SIZE * 0.5625))
+    render_hero_anim(_w, _h, SAMPLES, int(xs[0]) if xs else 72, int(xs[1]) if len(xs) > 1 else 24,
                      float(xs[2]) if len(xs) > 2 else 0.6, os.path.abspath(OUTDIR), xs[3] if len(xs) > 3 else "hero-sea",
                      xs[4] if len(xs) > 4 else "MEDIUM", float(xs[5]) if len(xs) > 5 else 0.6,
                      float(xs[6]) if len(xs) > 6 else 20.0, int(xs[7]) if len(xs) > 7 else 18,
-                     float(xs[8]) if len(xs) > 8 else 0.35, float(xs[9]) if len(xs) > 9 else 0.0)
+                     float(xs[8]) if len(xs) > 8 else 0.35, float(xs[9]) if len(xs) > 9 else 0.0,
+                     "portrait" if _portrait else "landscape")
 
 if WHAT == "hero-check":
     # quick stills spread across the loop: <outdir> hero-check <width> <samples> <frames,csv> <speed> <align> <dir> <res> <wave_scale> <lift>
     xs = argv[4:]
     frames = [int(f) for f in xs[0].split(",")]
-    s, sea = build_hero_v1(float(xs[2]), float(xs[3]), int(xs[4]), float(xs[5]), float(xs[6]))
+    orient = xs[7] if len(xs) > 7 else "landscape"
+    s, sea = build_hero_v1(float(xs[2]), float(xs[3]), int(xs[4]), float(xs[5]), float(xs[6]), orient)
     oc = sea.modifiers["Ocean"]
     fc = oc.driver_add("time")
     fc.driver.type = "SCRIPTED"
     fc.driver.expression = f"3.0 + frame / 24 * {float(xs[1])}"
     s.render.fps = 24
-    s.render.resolution_x, s.render.resolution_y = SIZE, int(SIZE * 0.5625)
+    s.render.resolution_x, s.render.resolution_y = (int(SIZE * 0.5625), SIZE) if orient == "portrait" else (SIZE, int(SIZE * 0.5625))
     s.cycles.samples = SAMPLES
     for fr in frames:
         s.frame_set(fr)

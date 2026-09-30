@@ -8,10 +8,13 @@ import { homeFor, useSession } from "@/lib/auth";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { Dots } from "@/components/ui";
+import { HeroVideo, type HeroSources } from "@/components/hero-video";
 import { LoginForm } from "./login-form";
 
-// Backdrop: the glass SILA wordmark on the digital sea, rendered in Blender (brand/blender/sila_assets.py → hero-anim).
-const HERO = { mp4: "/media/hero-sea-long-preview.mp4", webm: "/media/hero-sea-long-preview.webm", poster: "/media/hero-sea-long-preview-poster.jpg" };
+// Backdrop: the glass SILA wordmark on the digital sea, rendered in Blender (brand/blender/sila_assets.py → hero-anim),
+// as two art-directed masters: landscape for laptops, portrait for phones.
+const master = (name: string) => ({ mp4: `/media/${name}.mp4`, webm: `/media/${name}.webm`, poster: `/media/${name}-poster.jpg` });
+const HERO: HeroSources = { landscape: master("hero-sea-landscape-preview"), portrait: master("hero-sea-portrait-preview") };
 
 const FACTS = [
   { en: "eBL · DCSA 3.0", ar: "بوليصة إلكترونية · DCSA 3.0" },
@@ -28,16 +31,10 @@ export default function LoginPage() {
   }, [s, router]);
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-ice text-fg">
-      {/* moving sea */}
-      <div className="relative h-[46vh] w-full overflow-hidden lg:absolute lg:inset-0 lg:h-full">
-        <video className="absolute inset-0 h-full w-full object-cover object-[30%_55%]" autoPlay muted loop playsInline poster={HERO.poster} aria-hidden>
-          <source src={HERO.mp4} type="video/mp4" />
-          <source src={HERO.webm} type="video/webm" />
-        </video>
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/45 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-bg to-transparent lg:hidden" />
-      </div>
+    <main className="relative min-h-[100svh] overflow-x-hidden bg-ice text-fg">
+      {/* moving sea: fills the screen in both orientations and stays put while the card scrolls */}
+      <HeroVideo sources={HERO} className="fixed inset-0" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-40 bg-gradient-to-b from-white/45 to-transparent" />
 
       {/* top rule: brand, section label, progress dots, language */}
       <header className="absolute inset-x-0 top-0 z-20 px-5 pt-5 sm:px-10 sm:pt-7">
@@ -51,7 +48,7 @@ export default function LoginPage() {
       </header>
 
       {/* tagline over the water, bottom left */}
-      <div className="pointer-events-none absolute bottom-10 start-10 z-10 hidden max-w-xl lg:block">
+      <div className="pointer-events-none fixed bottom-10 start-10 z-10 hidden max-w-xl landscape:lg:block">
         <div className="eyebrow mb-3 text-navy-800/70">{lang === "ar" ? "تأسست في الكويت" : "Est. Kuwait · 2026"}</div>
         <p className="display text-[38px] uppercase text-navy-800 xl:text-[44px]">
           {lang === "ar" ? <>الصلة بين <em>التجارة والثقة</em></> : <>The link between <br /><em>trade and trust</em></>}
@@ -64,8 +61,10 @@ export default function LoginPage() {
       </div>
 
       {/* sign-in card */}
-      <section className="relative z-10 px-4 pb-10 lg:absolute lg:inset-y-0 lg:end-0 lg:flex lg:w-[500px] lg:flex-col lg:justify-center lg:px-12 lg:pb-0 lg:pt-20">
-        <div className="rise -mt-16 w-full rounded-[28px] border border-white/70 bg-white/80 p-7 shadow-[0_30px_80px_-30px_rgb(6_18_42/0.55)] backdrop-blur-2xl sm:p-8 lg:mt-0">
+      {/* portrait: a sheet rising under the wordmark · landscape: a column on the right */}
+      <section className="relative z-10 mx-auto w-full max-w-md px-4 pb-8 portrait:pt-[40svh]
+        landscape:absolute landscape:inset-y-0 landscape:end-0 landscape:mx-0 landscape:flex landscape:w-[min(500px,52vw)] landscape:max-w-none landscape:flex-col landscape:justify-center landscape:overflow-y-auto landscape:px-6 landscape:pt-20 landscape:lg:px-12">
+        <div className="rise w-full rounded-[28px] border border-white/70 bg-white/80 p-6 shadow-[0_30px_80px_-30px_rgb(6_18_42/0.55)] backdrop-blur-2xl sm:p-8">
           <div className="flex items-center gap-4 text-faint">
             <span className="eyebrow">{lang === "ar" ? "تسجيل دخول آمن" : "Secure sign-in"}</span>
             <span className="h-px flex-1 bg-line" />
@@ -83,7 +82,7 @@ export default function LoginPage() {
             <span className="ltr font-mono text-[11px] tracking-wider text-faint">29.3759° N · 47.9774° E</span>
           </div>
         </div>
-        <p className="mt-4 text-center text-[11.5px] text-white/80 max-lg:text-muted">{t("prototype")}</p>
+        <p className="mt-4 text-center text-[11.5px] text-white/85">{t("prototype")}</p>
       </section>
     </main>
   );
