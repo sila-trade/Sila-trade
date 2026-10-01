@@ -12,6 +12,10 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 04 | [Build roadmap](04_ROADMAP.md) | Phases 0–4, epics and features, team, timeline, CargoX parity checklist, risks, KPIs, decisions needed |
 | 05 | [North star](05_NORTH_STAR.md) | **Our main goal:** become Kuwait's consolidated trade and customs platform by the ~2030 MicroClear decision. The easy-to-swallow start (free Broker Desk), the stages, money, stakeholders, principles |
 | 06 | [Customs product](06_CUSTOMS_PRODUCT.md) | The Kuwait Pre-Arrival Programme run on Sila: customs' problems, how it works, value for every party in the chain, deal shape, product names |
+| 07 | [Platform](07_PLATFORM.md) | The platform's structure, users, customs roles and workflows |
+| 08 | [CargoX parity](08_CARGOX_PARITY.md) | What CargoX does, where Sila stands, what we build and what we leave |
+| 09 | [Financial potential](09_FINANCIAL_POTENTIAL.md) | The money model for Kuwait: scenarios, gates and funding |
+| 10 | [Customs additions](10_CUSTOMS_ADDITIONS.md) | What to add once we have a relationship with customs, against CargoX's government offering, and in what order |
 
 ## Summary in eight points
 
