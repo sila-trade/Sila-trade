@@ -21,14 +21,14 @@ export default function Importers() {
         </>}
         visual={<ShipmentsPreview size="lg" />} />
 
-      <Section tone="white" title={tx("What changes for you", "ما الذي يتغير بالنسبة لك")} sub={tx("No more chasing papers over e-mail and no surprises at declaration. You see the shipment the way customs will, before it arrives.", "لا مطاردة للأوراق عبر البريد ولا مفاجآت عند البيان. ترى الشحنة كما ستراها الجمارك، قبل وصولها.")}
+      <Section tone="white" title={tx("What Sila does for importers", "ما تقدّمه صلة للمستوردين")} sub={tx("Documents are requested, received and checked in one file, so the declaration holds no surprises. You see the shipment as customs will, before it arrives.", "تُطلب المستندات وتُستلم وتُفحص في ملف واحد، فلا مفاجآت عند البيان. وترى الشحنة كما ستراها الجمارك، قبل وصولها.")}
         action={<More href="/platform/shipment-files/">{tx("How the file and checklist work", "كيف يعمل الملف والقائمة")}</More>}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={TimerReset} title={tx("Fewer holds at the port", "احتجاز أقل في الميناء")}>{tx("Document problems are found when each document is submitted, not when your broker files.", "تُكتشف مشكلات المستندات عند تقديم كل مستند، لا عند تقديم مخلّصك البيان.")}</Card>
           <Card icon={LayoutList} title={tx("One view of every shipment", "رؤية واحدة لكل شحناتك")}>{tx("Sea, air and land, every file with its stage and what it's waiting for.", "بحراً وجواً وبراً، كل ملف بمرحلته وما ينتظره.")}</Card>
           <Card icon={BriefcaseBusiness} title={tx("Your broker in the same file", "مخلّصك في الملف نفسه")}>{tx("Appoint your customs broker once; they work from the file you see, with a sheet ready for MicroClear.", "عيّن مخلّصك مرة واحدة، فيعمل من الملف الذي تراه بورقة جاهزة لمايكروكلير.")}</Card>
-          <Card icon={FolderLock} title={tx("Papers kept once", "أوراقك محفوظة مرة واحدة")}>{tx("Commercial registration, import licence and authorised signatory, verified once and added to every later file.", "السجل التجاري ورخصة الاستيراد والمفوض بالتوقيع، تُوثَّق مرة وتُضاف إلى كل ملف لاحق.")}</Card>
-          <Card icon={Anchor} title={tx("See that title is yours", "ترى أن الملكية لك")}>{tx("When your supplier endorses an eBL to you, the file shows it, and you surrender it for the delivery order from there.", "حين يظهّر المورد البوليصة الإلكترونية إليك يُظهر الملف ذلك، وتسلّمها من هناك مقابل إذن التسليم.")}</Card>
+          <Card icon={FolderLock} title={tx("Company papers, verified once", "أوراق الشركة موثّقة مرة واحدة")}>{tx("Commercial registration, import licence and authorised signatory, verified once and added to every later file.", "السجل التجاري ورخصة الاستيراد والمفوض بالتوقيع، تُوثَّق مرة وتُضاف إلى كل ملف لاحق.")}</Card>
+          <Card icon={Anchor} title={tx("Title in the file", "الملكية في الملف")}>{tx("When your supplier endorses an eBL to you, the file shows it, and you surrender it for the delivery order from there.", "حين يظهّر المورد البوليصة الإلكترونية إليك يُظهر الملف ذلك، وتسلّمها من هناك مقابل إذن التسليم.")}</Card>
           <Card icon={ShieldCheck} title={tx("Share with customs on your terms", "شارك مع الجمارك بشروطك")}>{tx("One customs post, while the file is open, with every view logged.", "منفذ جمركي واحد، طوال فترة فتح الملف، مع تسجيل كل اطلاع.")}</Card>
         </div>
       </Section>

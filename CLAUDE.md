@@ -10,7 +10,7 @@ Become **Kuwait's consolidated trade and customs platform** by the ~2030 decisio
 3. **Flow:** the port community system Kuwait lacks (delivery orders, release, gate appointments), eBL interoperability, banks, corridor plug-ins.
 4. **Core:** the national trade single window.
 
-**Positioning:** Sila is a global trade-document platform: any route, any country. Kuwait is the first market (the MVP), so the examples, the import checklist and the customs tools stay Kuwaiti and the copy speaks to the Kuwaiti audience we sell to, but never frame the brand or the product as Kuwait-only ("Kuwait's trade documents", "Built for Kuwait"). The public site never talks market strategy: no "first market", "starting in Kuwait", "other countries follow" or "live first in". Kuwait appears only as plain product fact (its ports, import rules, customs tools, the examples).
+**Positioning:** Sila is a global trade-document platform: any route, any country. Kuwait is the first market (the MVP), so the examples, the import checklist and the customs tools stay Kuwaiti and the copy speaks to the Kuwaiti audience we sell to, but never frame the brand or the product as Kuwait-only ("Kuwait's trade documents", "Built for Kuwait"). The public site never talks market strategy: no "first market", "starting in Kuwait", "other countries follow" or "live first in". Kuwait appears only as plain product fact (its ports, import rules, customs tools, the examples). The home page, the header and the footer name no country at all.
 
 Every product, design and engineering decision should move us toward that goal. The principles:
 - give value before asking anyone to change or pay;
@@ -27,6 +27,8 @@ Every product, design and engineering decision should move us toward that goal. 
 
 ## Design
 A working product, not a slide deck. One light "ice" theme everywhere; never dark screens.
+- Website copy is professional and measured, at ameen-ae.com's length: a headline, a two-to-three-sentence paragraph, then statements of a heading and a short paragraph. No casual phrasing, no invented stories about example companies, no whitepaper length.
+- Use cases are jobs, grouped by user (importers, exporters, forwarders, brokers, customs, banks), never by cargo, route or mode.
 - Type: one sans family (Inter; IBM Plex Sans Arabic for Arabic). Headings are sentence case and semibold: no serif or calligraphic display faces, no all-caps, no italics for emphasis.
 - No decorative labels: no letter-spaced eyebrow tags above titles, numbered "(01)" markers, progress dots, rules or coordinates. A card has one title (plus an optional count and a one-line description).
 - Badges only for real status (checked, overdue, released). Everything else is plain text.

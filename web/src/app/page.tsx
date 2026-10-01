@@ -1,15 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { HeroVideo, ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
-import { ArrowLink, CaseCard, CaseFeature } from "@/components/site/use-case";
+import { Rail } from "@/components/site/rail";
+import { ArrowLink, RoleGrid } from "@/components/site/use-case";
 import { SignInLink, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
 import { PRICING } from "@/lib/site";
-import { caseBySlug } from "@/lib/use-cases";
 
 
 /** The reading surface below the film: a shade lighter than the app's ice, like paper. */
@@ -17,8 +16,8 @@ const PAPER = "bg-[#f7f9fc]";
 
 /**
  * The public home page, built like a website rather than an app (after ameen-ae.com): the sea film full screen,
- * four statements in one reading column, a real view of the product, Kuwait's ports and borders, then use cases with photographs,
- * and the film again to close.
+ * four statements in one reading column, a real view of the product, the use cases by user, and the film again to close.
+ * The home page names no country: Kuwait appears on the pages where it is product fact.
  */
 export default function Home() {
   const { L, lang } = useT();
@@ -27,28 +26,25 @@ export default function Home() {
   const story = [
     {
       title: tx("One file for every shipment", "ملف واحد لكل شحنة"),
-      body: tx("Today a shipment's documents travel as e-mail attachments and phone photos, are retyped at every step, and reach customs as scans at the last moment. On Sila the importer opens one file, and Sila lists what the destination requires for its origin, mode and goods. The supplier, the forwarder and the broker submit straight into it.",
-        "تنتقل مستندات الشحنة اليوم مرفقات بريد وصوراً من الهاتف، وتُعاد كتابتها في كل خطوة، وتصل إلى الجمارك صوراً في اللحظة الأخيرة. وفي صلة يفتح المستورد ملفاً واحداً، وتعرض صلة ما يطلبه بلد الوصول حسب منشأ الشحنة ووسيلة نقلها وبضاعتها. ويقدّم المورد ووكيل الشحن والمخلّص مستنداتهم فيه مباشرة."),
+      body: tx("Sila gives each shipment a single file, with the documents its destination requires for the origin, mode of transport and goods, and the party responsible for each. Suppliers, forwarders and brokers submit directly into the file, so nothing travels as an e-mail attachment or a photograph, and nothing is retyped.",
+        "تمنح صلة كل شحنة ملفاً واحداً، فيه المستندات التي يتطلبها بلد الوصول حسب المنشأ ووسيلة النقل والبضاعة، والجهة المسؤولة عن كل منها. ويقدّم الموردون ووكلاء الشحن والمخلّصون مستنداتهم في الملف مباشرة، فلا ينتقل شيء مرفقاً ببريد أو صورةً، ولا يُعاد كتابة شيء."),
     },
     {
-      title: tx("Checked as soon as it is submitted", "يُفحص فور تقديمه"),
-      body: tx("Every document is read and cross-checked against the rest of the file the moment it is submitted: weights and packages, HS codes, totals, the consignee, an invoice number already used on another file. A mismatch goes back to whoever sent it, while there is still time to put it right.",
-        "يُقرأ كل مستند ويُطابق مع بقية الملف لحظة تقديمه: الأوزان والطرود، ورموز النظام المنسق، والمجاميع، والمرسل إليه، ورقم فاتورة استُخدم في ملف آخر. ويعود أي اختلاف إلى من أرسل المستند، والوقت ما زال متاحاً لتصحيحه."),
+      title: tx("Checked on submission", "يُفحص فور تقديمه"),
+      body: tx("Every document is read and tested against the rest of the file as it is submitted: weights and packages, tariff codes, totals, the consignee, and invoice numbers already used elsewhere. A discrepancy goes back to the party that issued the document while there is still time to correct it.",
+        "يُقرأ كل مستند ويُطابق مع بقية الملف فور تقديمه: الأوزان والطرود، ورموز التعرفة، والمجاميع، والمرسل إليه، وأرقام الفواتير المستخدمة في ملفات أخرى. ويعود أي اختلاف إلى الجهة التي أصدرت المستند والوقت ما زال متاحاً لتصحيحه."),
     },
     {
       title: tx("Ready for customs", "جاهز للجمارك"),
-      body: tx("The licensed broker files the declaration from a checked sheet instead of retyping scans; in Kuwait, that means MicroClear, Kuwait Customs' clearance system. With the importer's consent, the customs post can open the file before the goods arrive. The decision always stays with customs.",
-        "يقدّم المخلّص المرخّص البيان من ورقة مفحوصة بدلاً من إعادة كتابة الصور، وفي الكويت يعني ذلك نظام مايكروكلير للتخليص الجمركي. وبموافقة المستورد يستطيع المنفذ الجمركي فتح الملف قبل وصول البضاعة. ويبقى القرار دائماً للجمارك."),
+      body: tx("The licensed broker prepares the declaration from checked data rather than retyping scans, and remains the declarant in the customs system. With the importer's consent, the customs post reviews the file before the goods arrive. The decision always remains with customs.",
+        "يُعدّ المخلّص المرخّص البيان من بيانات مفحوصة بدلاً من إعادة كتابة الصور، ويبقى مقدّم البيان في النظام الجمركي. وبموافقة المستورد يراجع المنفذ الجمركي الملف قبل وصول البضاعة، ويبقى القرار دائماً للجمارك."),
     },
     {
-      title: tx("For everyone on the shipment", "لكل أطراف الشحنة"),
-      body: tx("Importers and exporters, forwarders and shipping agents, customs brokers, customs authorities and the banks that finance trade work from the same signed record, by sea, air and land. Sila is free for licensed customs brokers and for customs officers.",
-        "يعمل المستوردون والمصدّرون، ووكلاء الشحن والوكلاء الملاحيون، والمخلّصون الجمركيون، والجهات الجمركية، والبنوك التي تموّل التجارة، من السجل الموقّع نفسه، بحراً وجواً وبراً. وصلة مجانية للمخلّصين الجمركيين المرخّصين ولموظفي الجمارك."),
+      title: tx("One record for every party", "سجل واحد لكل الأطراف"),
+      body: tx("Importers and exporters, forwarders and shipping agents, customs brokers, customs authorities and banks work from the same signed record, by sea, air and land. Sila is free for licensed customs brokers and for customs officers.",
+        "يعمل المستوردون والمصدّرون، ووكلاء الشحن والوكلاء الملاحيون، والمخلّصون الجمركيون، والجهات الجمركية، والبنوك، من السجل الموقّع نفسه، بحراً وجواً وبراً. وصلة مجانية للمخلّصين الجمركيين المرخّصين ولموظفي الجمارك."),
     },
   ];
-
-  /** the sea container large, then the rest by mode and party */
-  const [first, ...rest] = ["container-ningbo-shuwaikh", "truck-riyadh-nuwaiseeb", "air-mumbai-kuwait", "steel-izmir-shuaiba", "brokerage-desk", "customs-post-shuwaikh", "bank-verifies-invoice"].map((k) => caseBySlug(k)!);
 
   return (
     <SitePage overlay>
@@ -82,47 +78,29 @@ export default function Home() {
           <figure className="reveal mt-4 sm:ms-16">
             <div className="rounded-[18px] bg-[linear-gradient(155deg,#16406f_0%,#0d2a4d_55%,#0a1f3b_100%)] p-2.5 shadow-float sm:p-4">
               <Photo name={lang === "ar" ? "app-file-ar" : "app-file"} sizes="(min-width: 1240px) 1100px, (min-width: 640px) 92vw, 200vw"
-                alt={tx("The shipment file SF-26-0412 in Sila: the Kuwait import checklist, who owes each document, the declaration and the share with customs",
-                  "ملف الشحنة SF-26-0412 في صلة: قائمة المستندات المطلوبة، ومن عليه كل مستند، والبيان، والمشاركة مع الجمارك")}
+                alt={tx("A shipment file in Sila: the submission checklist, who owes each document and by when, and reminders to the parties that owe them",
+                  "ملف شحنة في صلة: قائمة المستندات، ومن عليه كل مستند ومتى، والتذكيرات للأطراف المسؤولة")}
                 className="block aspect-[4/5] overflow-hidden rounded-[10px] sm:aspect-auto" imgClassName="object-[28%_0%] rtl:object-[72%_0%] sm:h-auto" />
             </div>
             <figcaption className="mt-4 max-w-2xl text-small text-muted">
-              {tx("The shipment file for LED lamps from Ningbo to Shuwaikh Port: the Kuwait import checklist, who owes each document and by when, and the file shared with customs before the ship arrives.",
-                "ملف شحنة مصابيح LED من نينغبو إلى ميناء الشويخ: قائمة المستندات المطلوبة، ومن عليه كل مستند ومتى، والملف مشارك مع الجمارك قبل وصول السفينة.")}
+              {tx("A shipment file in Sila: the documents the shipment requires, who owes each one and by when, and reminders to the parties that owe them.",
+                "ملف شحنة في صلة: المستندات التي تتطلبها الشحنة، ومن عليه كل مستند ومتى، والتذكيرات للأطراف المسؤولة.")}
             </figcaption>
           </figure>
         </div>
       </section>
 
-      {/* Kuwait */}
-      <section className="relative isolate overflow-hidden">
-        <div className="relative h-[46vh] min-h-[300px] sm:h-[64vh] sm:min-h-[440px] sm:max-h-[760px]">
-          <Photo name="kuwait" alt={tx("The Kuwait City skyline under a blue sky", "أفق مدينة الكويت تحت سماء زرقاء")} className="absolute inset-0 -z-10 block" imgClassName="object-[50%_70%]" />
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0)_18%)] sm:bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0)_18%,rgb(6_18_42/0.08)_38%,rgb(6_18_42/0.78)_100%)]" />
-          <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,rgb(6_18_42/0.62)_0%,rgb(6_18_42/0.35)_42%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_12%,#000_50%)] sm:block rtl:bg-[linear-gradient(270deg,rgb(6_18_42/0.62)_0%,rgb(6_18_42/0.35)_42%,transparent_70%)]" />
-          <div className="mx-auto hidden h-full max-w-[1240px] items-end px-5 pb-16 sm:flex sm:px-8 [text-shadow:0_1px_18px_rgb(6_18_42/0.35)]">
-            <KuwaitText className="text-white" muted="text-white/85" />
-          </div>
-        </div>
-        <div className={cx("px-5 pb-4 pt-10 sm:hidden", PAPER)}>
-          <KuwaitText className="text-fg" muted="text-muted" />
-        </div>
-      </section>
-
-      {/* Use cases */}
+      {/* Use cases, by user */}
       <section className={PAPER}>
         <div className="mx-auto max-w-[1240px] px-5 py-20 sm:px-8 sm:py-28">
-          <div className="reveal max-w-3xl">
-            <h2 className="story-h text-fg">{tx("Use cases", "حالات الاستخدام")}</h2>
-            <p className="story-p mt-4 text-muted">{tx("How Sila is used, shipment by shipment, by sea, air and land.", "كيف تُستخدم صلة، شحنة بشحنة، بحراً وجواً وبراً.")}</p>
+          <div className="reveal mb-14 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 lg:mb-16">
+            <div className="max-w-3xl">
+              <h2 className="story-h text-fg">{tx("Use cases", "حالات الاستخدام")}</h2>
+              <p className="story-p mt-4 text-muted">{tx("Every party on a shipment works from the same file, each for a different job.", "تعمل كل أطراف الشحنة من الملف نفسه، كلٌّ لمهمة مختلفة.")}</p>
+            </div>
+            <ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink>
           </div>
-
-          <div className="mt-14 lg:mt-16"><CaseFeature u={first} /></div>
-
-          <div className="mt-20 grid grid-cols-1 gap-x-8 gap-y-16 sm:grid-cols-2 lg:mt-24 lg:grid-cols-3 lg:gap-x-10">
-            {rest.map((u) => <CaseCard key={u.slug} u={u} />)}
-          </div>
-          <div className="reveal mt-16 flex justify-center"><ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink></div>
+          <RoleGrid />
         </div>
       </section>
 
@@ -141,48 +119,5 @@ export default function Home() {
         </div>
       </section>
     </SitePage>
-  );
-}
-
-function KuwaitText({ className, muted }: { className: string; muted: string }) {
-  const tx = useTx();
-  return (
-    <div className={cx("reveal max-w-2xl", className)}>
-      <h2 className="story-h">{tx("Ready for Kuwait's ports and borders", "جاهزة لموانئ الكويت ومنافذها")}</h2>
-      <p className={cx("story-p mt-4", muted)}>
-        {tx("Shuwaikh and Shuaiba ports, Kuwait International Airport and the land borders. Kuwait's import rules and the tools for Kuwait Customs are built in, in Arabic and English, and MicroClear stays exactly as it is.",
-          "ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية. قواعد الاستيراد في الكويت وأدوات الجمارك الكويتية مدمجة، بالعربية والإنجليزية، ويبقى نظام مايكروكلير كما هو تماماً.")}
-      </p>
-    </div>
-  );
-}
-
-/** The statements on a thin rail; a statement's dot fills once it has been read into view. */
-function Rail({ items }: { items: { title: React.ReactNode; body: React.ReactNode }[] }) {
-  const refs = useRef<(HTMLElement | null)[]>([]);
-  const [seen, setSeen] = useState(0);
-  useEffect(() => {
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) setSeen((n) => Math.max(n, Number((e.target as HTMLElement).dataset.i) + 1));
-    }, { rootMargin: "0px 0px -35% 0px" });
-    refs.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div className="relative ps-8 sm:ps-16">
-      <span aria-hidden className="absolute bottom-6 start-[5px] top-3 w-px bg-[rgb(6_18_42/0.14)] sm:start-[21px]" />
-      {items.map((it, i) => (
-        <div key={i}>
-          {i > 0 && <div aria-hidden className="rule-fade my-14 max-w-[44rem] sm:my-20" />}
-          <article ref={(el) => { refs.current[i] = el; }} data-i={i} className="reveal relative max-w-[44rem]">
-            <span aria-hidden className={cx("absolute -start-8 top-[0.55em] size-[11px] rounded-full border transition-colors duration-500 sm:-start-[49px]",
-              i < seen ? "border-sea-600 bg-sea-600" : "border-[rgb(6_18_42/0.25)] bg-[#f7f9fc]")} />
-            <h2 className="story-h text-fg">{it.title}</h2>
-            <p className="story-p mt-5 text-fg/75">{it.body}</p>
-          </article>
-        </div>
-      ))}
-      <div className="h-16 sm:h-24" />
-    </div>
   );
 }

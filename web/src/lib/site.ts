@@ -1,22 +1,18 @@
 import {
-  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, Code2, Factory, FileCheck2, FileStack, Handshake, Info, Landmark,
-  LayoutGrid, ListChecks, type LucideIcon, Mail, Map, Plane, ScanSearch, ShieldCheck, Ship, Truck,
+  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, Code2, FileCheck2, FileStack, Handshake, Info, Landmark,
+  ListChecks, type LucideIcon, Mail, Map, ScanSearch, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Bi } from "./i18n";
-import { USE_CASES, caseHref } from "./use-cases";
+import { caseHref, ROLE, ROLES, USE_CASES } from "./use-cases";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type NavItem = { href: string; icon: LucideIcon; title: Bi; desc: Bi; group?: Bi };
-export type NavMenu = { key: string; title: Bi; items: NavItem[] };
+/** `compact` shows titles only, in three columns; `more` is a link under the items ("All use cases"). */
+export type NavMenu = { key: string; title: Bi; items: NavItem[]; compact?: boolean; more?: { href: string; title: Bi } };
 
 const FILE = b("The shipment file", "ملف الشحنة");
 const TRUST = b("Trust and connections", "الثقة والربط");
-
-const CASE_ICON: Record<string, LucideIcon> = {
-  "container-ningbo-shuwaikh": Ship, "steel-izmir-shuaiba": Factory, "air-mumbai-kuwait": Plane, "truck-riyadh-nuwaiseeb": Truck,
-  "brokerage-desk": BriefcaseBusiness, "customs-post-shuwaikh": Landmark, "bank-verifies-invoice": Handshake,
-};
 
 /**
  * The public site's menus. Platform pages explain each mechanic once; Solutions pages say what changes for one
@@ -40,19 +36,19 @@ export const SITE_NAV: NavMenu[] = [
       { href: "/solutions/importers/", icon: Building2, title: b("Importers", "المستوردون"), desc: b("Every shipment complete before it lands", "كل شحنة مكتملة قبل وصولها") },
       { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("Get your documents right the first time", "مستنداتك صحيحة من المرة الأولى") },
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents for every client, by sea, air and land", "مستندات النقل لكل عميل، بحراً وجواً وبراً") },
-      { href: "/solutions/government/", icon: Landmark, title: b("Kuwait Customs and government", "الجمارك والجهات الحكومية"), desc: b("The file, ready before the goods land", "الملف جاهز قبل وصول البضائع") },
+      { href: "/solutions/government/", icon: Landmark, title: b("Customs authorities", "الجهات الجمركية"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة") },
       { href: "/solutions/banks/", icon: Handshake, title: b("Banks and trade finance", "البنوك والتمويل التجاري"), desc: b("Verify trade documents today; letters of credit later", "تحقق من المستندات اليوم، والاعتمادات لاحقاً") },
     ],
   },
   {
-    key: "use-cases", title: b("Use cases", "حالات الاستخدام"), items: [
-      ...USE_CASES.map((u) => ({ href: caseHref(u), icon: CASE_ICON[u.slug] ?? FileStack, title: u.menu, desc: u.line })),
-      { href: "/use-cases/", icon: LayoutGrid, title: b("All use cases", "كل حالات الاستخدام"), desc: b("Seven shipments, by sea, air and land", "سبع شحنات بحراً وجواً وبراً") },
-    ],
+    key: "use-cases", title: b("Use cases", "حالات الاستخدام"), compact: true,
+    more: { href: "/use-cases/", title: b("All use cases", "كل حالات الاستخدام") },
+    items: ROLES.flatMap((r) => USE_CASES.filter((u) => u.roles[0] === r)
+      .map((u) => ({ group: ROLE[r].name, href: caseHref(u), icon: u.icon, title: u.menu, desc: u.line }))),
   },
   {
     key: "resources", title: b("Resources", "المراجع"), items: [
-      { href: "/resources/kuwait-import-requirements/", icon: ListChecks, title: b("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت"), desc: b("What Kuwait asks for, by origin, mode and goods", "ما تطلبه الكويت حسب المنشأ ووسيلة النقل والبضاعة") },
+      { href: "/resources/kuwait-import-requirements/", icon: ListChecks, title: b("Import requirements", "متطلبات الاستيراد"), desc: b("Required documents by origin, mode of transport and goods", "المستندات المطلوبة حسب المنشأ ووسيلة النقل والبضاعة") },
       { href: "/documents/", icon: BookOpen, title: b("Document library", "مكتبة المستندات"), desc: b("85 document types, in eight families", "85 نوعاً من المستندات في ثماني فئات") },
       { href: "/resources/faq/", icon: CircleHelp, title: b("Questions and answers", "أسئلة وأجوبة"), desc: b("Straight answers for every party on the file", "أجوبة واضحة لكل أطراف الملف") },
     ],

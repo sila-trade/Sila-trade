@@ -239,7 +239,7 @@ export function RequestPreview({ size = "md" }: { size?: "md" | "lg" }) {
     [tx("Bill of lading", "بوليصة الشحن"), tx("Upload a scan, or transfer the eBL", "ارفع نسخة أو انقل البوليصة الإلكترونية"), false],
   ];
   return (
-    <Frame size={size} label={tx("Example document request sent to a supplier", "مثال على طلب مستندات أُرسل إلى مورد")} title={tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")}
+    <Frame size={size} label={tx("Example document request sent to a supplier", "مثال على طلب مستندات أُرسل إلى مورد")} title={tx("Documents requested from you", "المستندات المطلوبة منك")}
       foot={tx("A secure link to this one request. The documents stay inside Sila; the e-mail only carried the link.", "رابط آمن لهذا الطلب فقط. تبقى المستندات داخل صلة، والبريد حمل الرابط فقط.")}>
       <div className="border-b border-line px-5 py-3 text-micro text-muted">{tx("For Gulf Horizon Trading · SF-26-0412 · LED lamps", "إلى الأفق الخليجي للتجارة · SF-26-0412 · مصابيح LED")}</div>
       <ul className="divide-y divide-line">
@@ -369,6 +369,48 @@ export function AuditPreview({ size = "md" }: { size?: "md" | "lg" }) {
           </li>
         ))}
       </ol>
+    </Frame>
+  );
+}
+
+/** The customs post's monthly integrity brief: aggregates only. */
+export function BriefPreview({ size = "md" }: { size?: "md" | "lg" }) {
+  const tx = useTx();
+  const stats: [string, string][] = [
+    [tx("Files shared", "ملفات مشاركة"), "64"],
+    [tx("Reviewed before arrival", "روجعت قبل الوصول"), "92%"],
+    [tx("Average notice", "متوسط الإشعار المسبق"), tx("11 days", "11 يوماً")],
+    [tx("Fixed before filing", "صُحّحت قبل البيان"), "23"],
+  ];
+  const types: [string, number][] = [
+    [tx("Weights or packages disagree", "اختلاف الأوزان أو الطرود"), 9],
+    [tx("Invalid HS code", "رمز نظام منسق غير صالح"), 6],
+    [tx("Invoice doesn't add up", "حسابات الفاتورة غير صحيحة"), 3],
+    [tx("Consignee isn't the licence holder", "المرسل إليه ليس صاحب الرخصة"), 2],
+    [tx("Invoice reused on another file", "فاتورة مستخدمة في ملف آخر"), 2],
+    [tx("Sender not yet verified", "مرسل غير موثّق بعد"), 1],
+  ];
+  return (
+    <Frame size={size} label={tx("Example monthly integrity brief for a customs post", "مثال على موجز السلامة الشهري لمنفذ جمركي")}
+      title={tx("Integrity brief · September", "موجز السلامة · سبتمبر")}
+      foot={tx("Aggregates only. Each problem went back to the party that owed the document.", "بيانات مجمّعة فقط، وأُعيدت كل مشكلة إلى الجهة المسؤولة عن المستند.")}>
+      <dl className="grid grid-cols-2 border-b border-line">
+        {stats.map(([k, v], i) => (
+          <div key={k} className={cx("px-5 py-3", i % 2 === 0 && "border-e border-line", i < 2 && "border-b border-line")}>
+            <dt className="text-micro text-muted">{k}</dt>
+            <dd className="ltr mt-0.5 text-[18px] font-semibold tabular-nums text-fg rtl:text-end">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="space-y-2.5 px-5 py-4">
+        {types.map(([k, n]) => (
+          <li key={k} className="grid grid-cols-[minmax(0,1fr)_7rem_1.5rem] items-center gap-3 text-[13px]">
+            <span className="truncate text-fg">{k}</span>
+            <span className="h-1.5 overflow-hidden rounded-full bg-ice-100"><span className="block h-full rounded-full bg-sea-600" style={{ width: `${(n / 9) * 100}%` }} /></span>
+            <span className="text-end tabular-nums text-muted">{n}</span>
+          </li>
+        ))}
+      </ul>
     </Frame>
   );
 }

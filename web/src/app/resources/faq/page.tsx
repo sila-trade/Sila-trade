@@ -19,7 +19,7 @@ export default function FaqPage() {
     <SitePage>
       <PageHero
         title={tx("Questions and answers", "أسئلة وأجوبة")}
-        sub={tx("Straight answers about Sila for every party on a shipment file: what it does, what it doesn't, who sees what, and what it costs.", "أجوبة واضحة عن صلة لكل أطراف ملف الشحنة: ما تفعله وما لا تفعله، ومن يرى ماذا، وكم تكلف.")} />
+        sub={tx("Answers about Sila for every party on a shipment file: what it does, what it doesn't, who sees what, and what it costs.", "أجوبة واضحة عن صلة لكل أطراف ملف الشحنة: ما تفعله وما لا تفعله، ومن يرى ماذا، وكم تكلف.")} />
 
       <Section tone="white">
         <SiteTabs label={tx("Questions by audience", "الأسئلة حسب الفئة")} items={tabs.map(([a, label]) => {

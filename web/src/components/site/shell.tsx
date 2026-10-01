@@ -27,7 +27,12 @@ function MenuBody({ m, path }: { m: NavMenu; path: string | null }) {
   const groups = m.items.some((it) => it.group)
     ? [...new Set(m.items.map((it) => L(it.group!)))].map((g) => ({ g, items: m.items.filter((it) => L(it.group!) === g) }))
     : null;
-  const item = (it: NavMenu["items"][number]) => (
+  const item = (it: NavMenu["items"][number]) => m.compact ? (
+    <Link key={it.href} href={it.href} aria-current={onPage(path, m.items, it.href) ? "page" : undefined}
+      className={cx("flex items-center gap-2.5 rounded-lg px-3 py-2 text-small font-medium text-fg transition hover:bg-ice-50", onPage(path, m.items, it.href) && "bg-ice-50")}>
+      <it.icon className="size-4 shrink-0 text-sea-600" strokeWidth={1.75} />{L(it.title)}
+    </Link>
+  ) : (
     <Link key={it.href} href={it.href} aria-current={onPage(path, m.items, it.href) ? "page" : undefined}
       className={cx("group flex items-start gap-3 rounded-xl p-3 transition hover:bg-ice-50", onPage(path, m.items, it.href) && "bg-ice-50")}>
       <IconTile icon={it.icon} size="sm" />
@@ -37,16 +42,24 @@ function MenuBody({ m, path }: { m: NavMenu; path: string | null }) {
       </span>
     </Link>
   );
+  const more = m.more && (
+    <Link href={m.more.href} className="mt-1 flex items-center justify-between gap-3 rounded-xl border-t border-line px-3 pb-1.5 pt-3 text-small font-medium text-accent-text hover:text-navy-800">
+      {L(m.more.title)}<ArrowRight className="size-4 rtl:-scale-x-100" />
+    </Link>
+  );
   if (groups) {
     return (
-      <div className="grid grid-cols-2 gap-x-2">
-        {groups.map(({ g, items }) => (
-          <div key={g}>
-            <div className="px-3 pb-1 pt-2 text-caption font-semibold text-faint">{g}</div>
-            {items.map(item)}
-          </div>
-        ))}
-      </div>
+      <>
+        <div className={cx("grid gap-x-2", m.compact ? "grid-cols-3 gap-y-2" : "grid-cols-2")}>
+          {groups.map(({ g, items }) => (
+            <div key={g}>
+              <div className="px-3 pb-1 pt-2 text-caption font-semibold text-faint">{g}</div>
+              {items.map(item)}
+            </div>
+          ))}
+        </div>
+        {more}
+      </>
     );
   }
   return <div className={cx("grid gap-x-2", m.items.length > 3 ? "grid-cols-2" : "grid-cols-1")}>{m.items.map(item)}</div>;
@@ -102,7 +115,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
               </button>
               {open === m.key && (
                 <div className="absolute start-0 top-full pt-2">
-                  <div className={cx("rise rounded-2xl border border-line bg-white p-2 shadow-float", m.items.length > 3 ? "w-[640px]" : "w-[360px]")}>
+                  <div className={cx("rise rounded-2xl border border-line bg-white p-2 shadow-float", m.compact ? "w-[660px]" : m.items.length > 3 ? "w-[640px]" : "w-[360px]")}>
                     <MenuBody m={m} path={path} />
                   </div>
                 </div>
@@ -142,6 +155,9 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                           </Link>
                         </li>
                       ))}
+                      {m.more && (
+                        <li><Link href={m.more.href} className="flex min-h-12 items-center gap-3 rounded-lg px-2 text-[15px] font-medium text-accent-text">{L(m.more.title)}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></li>
+                      )}
                     </ul>
                   )}
                 </div>
@@ -173,7 +189,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
-          <p className="mt-4 text-small text-muted">{tx("Trade documents in one file: the import checklist, document checks, the declaration sheet and a file you can share with customs before arrival.", "مستندات التجارة في ملف واحد: قائمة المستندات المطلوبة وفحصها وورقة البيان وملف يمكنك مشاركته مع الجمارك قبل الوصول.")}</p>
+          <p className="mt-4 text-small text-muted">{tx("The shared file for every shipment: required documents, checks on submission, declaration data and review by customs before arrival.", "الملف المشترك لكل شحنة: المستندات المطلوبة، والفحص فور التقديم، وبيانات البيان، والمراجعة الجمركية قبل الوصول.")}</p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
           <div className="mt-4"><LangToggle className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
         </div>
@@ -182,6 +198,7 @@ export function SiteFooter() {
             <div className="text-small font-semibold text-fg">{L(m.title)}</div>
             <ul className="mt-3 space-y-0.5">
               {m.items.map((it) => <li key={it.href}><Link href={it.href} className="block py-1.5 text-small text-muted hover:text-fg">{L(it.title)}</Link></li>)}
+              {m.more && <li><Link href={m.more.href} className="block py-1.5 text-small font-medium text-fg hover:text-accent-text">{L(m.more.title)}</Link></li>}
             </ul>
           </div>
         ))}
@@ -189,7 +206,7 @@ export function SiteFooter() {
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 text-caption text-faint sm:px-8">
           <span>© 2026 Sila · صلة</span>
-          <span>{tx("The customs decision always stays with Kuwait Customs, in MicroClear.", "يبقى القرار الجمركي دائماً للإدارة العامة للجمارك، في نظام مايكروكلير.")}</span>
+          <span>{tx("Customs decisions always remain with the customs authority.", "يبقى القرار الجمركي دائماً للجهة الجمركية.")}</span>
           <SignInLink variant="text" className="text-caption font-medium text-muted hover:text-fg" />
         </div>
       </div>
@@ -209,7 +226,7 @@ export function SitePage({ children, overlay = false }: { children: React.ReactN
 }
 
 /** Breadcrumb for inner pages: Sila / menu / this page. */
-function Crumb({ here }: { here?: React.ReactNode }) {
+export function Crumb({ here }: { here?: React.ReactNode }) {
   const { L } = useT();
   const tx = useTx();
   const path = usePathname();

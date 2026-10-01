@@ -11,7 +11,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const u = caseBySlug((await params).slug);
-  return u ? { title: u.title.en, description: u.short.en } : {};
+  return u ? { title: u.title.en, description: u.line.en } : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
