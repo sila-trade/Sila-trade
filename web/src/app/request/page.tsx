@@ -111,7 +111,7 @@ function Inner() {
         )}
       </Card>
       <p className="mt-6 text-center text-[11.5px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
-      <SubmitModal s={s} itemKey={key} me={me} via="link" onClose={() => setKey(null)} />
+      <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via="link" onClose={() => setKey(null)} />
     </>,
   );
 }

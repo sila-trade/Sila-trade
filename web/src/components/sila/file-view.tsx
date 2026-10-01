@@ -182,7 +182,7 @@ export function FileView({ s, me, actions }: { s: Shipment; me: Me; actions?: Re
           <DocumentsCard s={s} me={me} onView={setViewDoc} />
         </div>
       </div>
-      <SubmitModal s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
+      <SubmitModal key={submitKey ?? "none"} s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
       <DocModal docId={viewDoc} st={me.st} onClose={() => setViewDoc(null)} />
       <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}
         footer={<>

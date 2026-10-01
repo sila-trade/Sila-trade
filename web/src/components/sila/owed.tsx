@@ -48,7 +48,7 @@ export function Owed({ me, limit }: { me: Me; limit?: number }) {
         </ul>
       )}
       {limit && rows.length > limit && <div className="border-t border-line px-5 py-3 text-[12.5px] text-muted">{tx(`+${rows.length - limit} more on your shipments`, `+${rows.length - limit} أخرى في شحناتك`)}</div>}
-      {sel && <SubmitModal s={me.st.shipments.find((x) => x.id === sel.s.id)!} itemKey={sel.key} me={me} onClose={() => setSel(null)} />}
+      {sel && <SubmitModal key={sel.s.id + sel.key} s={me.st.shipments.find((x) => x.id === sel.s.id)!} itemKey={sel.key} me={me} onClose={() => setSel(null)} />}
     </Card>
   );
 }
