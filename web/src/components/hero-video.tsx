@@ -32,8 +32,8 @@ export function pick(c: Cut): Promise<string> {
 }
 
 /**
- * The film as a full-bleed background. The still paints first; the video fades in once it is actually playing,
- * so nothing flashes or stutters while it loads. It pauses when scrolled out of view, and stays a still for
+ * The film as a full-bleed background. The still paints first and the video starts over it with the same still as its
+ * poster, so nothing flashes; the video is never hidden while it starts, because Safari will not autoplay hidden video. It pauses when scrolled out of view, and stays a still for
  * reduced motion or data saver.
  */
 export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%", phone: "50% 50%" } }: {
@@ -44,7 +44,6 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
   const [shape, setShape] = useState<Shape | null>(null);
   const [still, setStill] = useState(false);
   const [src, setSrc] = useState<string | null>(null);
-  const [playing, setPlaying] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
   // files that failed to play here; the other format is tried once, then the still stays
@@ -72,7 +71,7 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
   useEffect(() => {
     if (!shape || still) return;
     let live = true;
-    const load = () => { setPlaying(false); setSrc(null); tried.current.clear(); pick(reel[shape]).then((u) => { if (live) setSrc(u); }); };
+    const load = () => { setSrc(null); tried.current.clear(); pick(reel[shape]).then((u) => { if (live) setSrc(u); }); };
     load();
     return () => { live = false; };
   }, [shape, still, reel]);
@@ -95,9 +94,8 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
       </picture>
       {shape && !still && src && (
         <video ref={vid} key={src} src={src} poster={c.poster} muted loop playsInline autoPlay preload="auto"
-          onPlaying={() => setPlaying(true)}
           onError={() => { if (!tried.current.has(src === c.h264 ? c.av1 : c.h264)) { tried.current.add(src); setSrc(src === c.h264 ? c.av1 : c.h264); } }}
-          className={cx("absolute inset-0 h-full w-full object-cover transition-opacity duration-700", playing ? "opacity-100" : "opacity-0")}
+          className="absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: focus[shape] }} />
       )}
     </div>

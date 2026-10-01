@@ -47,7 +47,6 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
   const [phase, setPhase] = useState<Phase>("intro");
   const [shape, setShape] = useState<Shape | null>(null);
   const [src, setSrc] = useState<string | null>(null);
-  const [pictured, setPictured] = useState(false);
   const vid = useRef<HTMLVideoElement>(null);
   const done = useRef(false);
   const ended = useRef(false);
@@ -133,6 +132,9 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
   useEffect(() => {
     const v = vid.current;
     if (!v || !src || done.current) return;
+    // Safari plays muted video without a tap only when it is muted and on screen: never hide it while it starts
+    v.muted = true;
+    v.setAttribute("muted", "");
     v.defaultPlaybackRate = BASE_RATE;
     v.playbackRate = rate.current;
     v.play().catch((e: DOMException) => { if (e?.name === "NotAllowedError") blocked.current = true; });
@@ -149,16 +151,16 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
           <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
         </picture>
         {src && (
-          <video ref={vid} key={src} src={src} muted playsInline preload="auto"
-            onLoadedData={() => setPictured(true)}
+          <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay playsInline preload="auto"
             onPlay={(e) => { e.currentTarget.playbackRate = rate.current; }}
+            onCanPlay={(e) => { const v = e.currentTarget; if (v.paused && !done.current && !ended.current && !blocked.current) v.play().catch(() => {}); }}
             onEnded={() => { ended.current = true; hold.current = window.setTimeout(settle, HOLD_AFTER / (rate.current / BASE_RATE)); }}
             onError={() => {
               const other = src === c.h264 ? c.av1 : c.h264;
               tried.current.add(src);
-              if (!tried.current.has(other) && !done.current) { setPictured(false); setSrc(other); } else settle();
+              if (!tried.current.has(other) && !done.current) setSrc(other); else settle();
             }}
-            className={cx("absolute inset-0 h-full w-full object-cover transition-opacity ease-out", pictured && intro ? "opacity-100 duration-500" : "opacity-0 duration-700")}
+            className={cx("absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out", intro ? "opacity-100" : "opacity-0")}
             style={{ objectPosition: pos }} />
         )}
         {veil}
