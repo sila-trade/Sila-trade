@@ -1,24 +1,22 @@
 "use client";
-import Link from "next/link";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpRight, Fingerprint, Lock, Stamp } from "lucide-react";
+import { Fingerprint, Lock, Stamp } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { Logo } from "@/components/logo";
-import { LangToggle } from "@/components/lang-toggle";
+import { SitePage } from "@/components/site/shell";
 import { VerifyBox } from "./verify-box";
 
-// Public verification service: no sign-in, outside the workspace shell.
+// Public verification service: no sign-in, on the public site.
 export default function Verify() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-ice" />}>
+    <Suspense fallback={<div className="min-h-screen bg-ice" />}>
       <Inner />
     </Suspense>
   );
 }
 
 function Inner() {
-  const { lang, t } = useT();
+  const { lang } = useT();
   const sp = useSearchParams();
   const q = sp.get("q") ?? sp.get("fp") ?? "";
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
@@ -30,23 +28,11 @@ function Inner() {
   ];
 
   return (
-    <main className="min-h-screen bg-ice text-fg">
-      <header className="border-b border-line bg-white/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-[60px] max-w-[1100px] items-center gap-3 px-4 sm:px-8">
-          <Link href="/login/" aria-label="Sila"><Logo lang={lang} size="sm" /></Link>
-          <div className="ms-auto flex items-center gap-1">
-            <LangToggle className="rounded-lg text-muted hover:bg-surface-2" />
-            <Link href="/login/" className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
-              {t("signIn")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-[1100px] px-4 pb-16 pt-10 sm:px-8">
+    <SitePage>
+      <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-12 sm:px-8 lg:pt-16">
         <div className="rise max-w-2xl">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{tx("Verify a document", "التحقق من مستند")}</h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-muted">
+          <h1 className="title text-[32px] text-fg sm:text-[44px]">{tx("Verify a document", "التحقق من مستند")}</h1>
+          <p className="mt-4 text-[16.5px] leading-relaxed text-muted">
             {tx(
               "Enter a document number or its SHA-256 fingerprint, or drop the file, to confirm that it is registered on Sila, who issued it and that it has not been changed since. No sign-in needed.",
               "أدخل رقم المستند أو بصمته SHA-256، أو أسقط الملف، للتأكد من أنه مسجّل على صلة، ومن أصدره، وأنه لم يتغير منذ تسجيله. لا يلزم تسجيل الدخول.",
@@ -70,6 +56,6 @@ function Inner() {
         </section>
 
       </div>
-    </main>
+    </SitePage>
   );
 }

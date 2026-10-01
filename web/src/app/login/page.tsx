@@ -31,7 +31,7 @@ export default function LoginPage() {
 
       <header className="absolute inset-x-0 top-0 z-20 px-5 pt-5 sm:px-10 sm:pt-6">
         <div className="flex items-center gap-5">
-          <Logo lang={lang} size="sm" />
+          <Link href="/" aria-label="Sila"><Logo lang={lang} size="sm" /></Link>
           <LangToggle className="ms-auto rounded-lg bg-white/60 text-navy-800 backdrop-blur-md hover:bg-white/85" />
         </div>
       </header>
@@ -55,9 +55,12 @@ export default function LoginPage() {
           <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted [@media(max-height:520px)]:hidden">{t("signInSub")}</p>
           <div className="mt-6"><LoginForm /></div>
           <div className="mt-6 border-t border-line pt-4 text-[13px]">
-            <Link href="/verify/" className="inline-flex items-center gap-1 font-medium text-accent-text hover:text-navy-800">
-              {t("verifyDoc")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
-            </Link>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Link href="/verify/" className="inline-flex items-center gap-1 font-medium text-accent-text hover:text-navy-800">
+                {t("verifyDoc")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
+              </Link>
+              <Link href="/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "عن صلة" : "About Sila"}</Link>
+            </div>
           </div>
         </div>
       </section>
