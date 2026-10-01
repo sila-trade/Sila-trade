@@ -328,7 +328,7 @@ export function appointBroker(a: Actor, broker: string, shareWithCustoms: boolea
     const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
     if (m) Object.assign(m, { state: "active", from: now(), until: st.docs[docId].validUntil, shareWithCustoms, doc: docId });
     else st.mandates.push({ id, importer: a.org, broker, state: "active", from: now(), until: st.docs[docId].validUntil!, shareWithCustoms, doc: docId });
-    notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers shared", "تفويض موقّع؛ أوراق الشركة مشاركة"), "/broker/clients/");
+    notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers shared", "تفويض موقّع؛ أوراق الشركة مشاركة"), `/broker/clients/?id=${a.org}`);
     audit(st, a, "trade", b(`Appointed ${orgName(st, broker).en} as customs broker`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً`));
   });
 }

@@ -21,7 +21,8 @@ import { Logo } from "./logo";
 import { postsOf } from "./sila/customs";
 import { cx } from "./ui";
 
-type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me) => number; exact?: boolean; show?: (me: Me) => boolean };
+/** `also`: other paths this item stands for (a client's profile belongs to the desk) */
+type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
 type Group = { title?: Bi; items: Item[] };
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -47,11 +48,10 @@ const NAV: Record<Ws, Group[]> = {
   ],
   broker: [
     { items: [
-      { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id && (stage(s) === "ready" || stage(s) === "problems")).length },
+      { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id && (stage(s) === "ready" || stage(s) === "problems")).length },
       { href: "/broker/questions", label: b("Customs questions", "أسئلة الجمارك"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
     ] },
     { title: b("Office", "المكتب"), items: [
-      { href: "/broker/clients", label: b("Clients", "العملاء"), icon: Users },
       { href: "/broker/team", label: b("Team", "الفريق"), icon: UsersRound },
     ] },
   ],
@@ -186,7 +186,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const { L, lang } = useT();
   const path = usePathname().replace(/\/$/, "") || "/";
   const [open, setOpen] = useState(false);
-  const isActive = (it: Item) => (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
+  const isActive = (it: Item) => (it.also ?? []).some((p) => path === p || path.startsWith(p + "/"))
+    || (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
   const sub = me.ws === "trade" && me.org.profile ? { importer: b("Importer · verified", "مستورد · موثّق"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? (postsOf(me).length > 1 ? b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المنافذ") : b(`${POSTS[postsOf(me)[0]].name.en} customs`, `جمارك ${POSTS[postsOf(me)[0]].name.ar}`))
