@@ -17,8 +17,8 @@ const master = (name: string) => ({ mp4: `/media/${name}.mp4`, webm: `/media/${n
 const HERO: HeroSources = { landscape: master("hero-sea-landscape-preview"), portrait: master("hero-sea-portrait-preview") };
 
 const FACTS = [
-  { en: "eBL · DCSA 3.0", ar: "بوليصة إلكترونية · DCSA 3.0" },
-  { en: "Kuwait Customs pre-clearance", ar: "التخليص المسبق · الجمارك" },
+  { en: "Kuwait's submission checklist", ar: "قائمة التقديم الكويتية" },
+  { en: "Pre-arrival lane with Kuwait Customs", ar: "مسار ما قبل الوصول مع الجمارك" },
   { en: "Hosted in Kuwait", ar: "مستضاف في الكويت" },
 ];
 

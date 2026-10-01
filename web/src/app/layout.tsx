@@ -17,7 +17,7 @@ import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: `${BRAND.name.en} — ${BRAND.tagline.en}`,
-  description: "Sila — the link between trade and trust. Electronic trade documents, bills of lading and customs pre-clearance.",
+  description: "Sila — the link between trade and trust. One shipment file per import, with Kuwait's submission checklist, checked documents and a pre-arrival lane with Kuwait Customs.",
   robots: { index: false, follow: false },
 };
 

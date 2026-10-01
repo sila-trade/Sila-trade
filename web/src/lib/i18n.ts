@@ -6,8 +6,8 @@ export const DICT = {
   signIn: { en: "Sign in", ar: "تسجيل الدخول" },
   signInTitle: { en: "Sign in to your workspace", ar: "سجّل الدخول إلى مساحة عملك" },
   signInSub: {
-    en: "Companies, customs officers and platform staff use the same secure sign-in.",
-    ar: "تستخدم الشركات وموظفو الجمارك وفريق المنصة نفس تسجيل الدخول الآمن.",
+    en: "Trading companies, customs brokers, customs officers and Sila staff use the same secure sign-in.",
+    ar: "تستخدم الشركات التجارية والمخلّصون الجمركيون وموظفو الجمارك وفريق صلة نفس تسجيل الدخول الآمن.",
   },
   username: { en: "Username", ar: "اسم المستخدم" },
   password: { en: "Password", ar: "كلمة المرور" },
@@ -31,13 +31,13 @@ export const DICT = {
   // workspace chooser
   chooseWs: { en: "Choose a workspace", ar: "اختر مساحة العمل" },
   chooseWsSub: {
-    en: "In production each account opens its own workspace automatically. This demo account can open all three.",
-    ar: "في النظام الفعلي يفتح كل حساب مساحة عمله تلقائياً. هذا الحساب التجريبي يستطيع فتح المساحات الثلاث.",
+    en: "In production each account opens its own workspace automatically. This demo account can open all four.",
+    ar: "في النظام الفعلي يفتح كل حساب مساحة عمله تلقائياً. هذا الحساب التجريبي يستطيع فتح المساحات الأربع.",
   },
   wsCompany: { en: "Company workspace", ar: "مساحة الشركات" },
   wsCompanyDesc: {
-    en: "Exporters, importers, forwarders, carriers and banks: send, receive and sign trade documents, hold eBLs, file with customs.",
-    ar: "المصدّرون والمستوردون ووكلاء الشحن والناقلون والبنوك: إرسال واستلام وتوقيع المستندات، حيازة بوالص الشحن الإلكترونية، والتقديم للجمارك.",
+    en: "Importers, exporters and forwarders: open shipments, submit documents into the file, keep company papers.",
+    ar: "المستوردون والمصدّرون ووكلاء الشحن: فتح الشحنات وتقديم المستندات إلى الملف وحفظ أوراق الشركة.",
   },
   wsGov: { en: "Government workspace", ar: "مساحة الجهات الحكومية" },
   wsGovDesc: {
