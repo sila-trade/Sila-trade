@@ -99,22 +99,25 @@ One file = one import consignment. It is keyed on the numbers Kuwait already use
 
 **Stages of a file:** Collecting documents → Problems to fix → Ready to declare → Declared → Released → Closed. The stage is computed from the checklist, checks and declaration, never set by hand (as CargoX computes envelope state from flags, 01 §6.2).
 
-### 5.2 The submission checklist
-When a file opens, Sila builds its checklist from **Kuwait's document rules**, a catalogue maintained in the Sila admin workspace. The rules depend on mode, origin and goods. The standard set, from note 13 §6.3 and note 14 §1.2–1.3:
+### 5.2 The submission checklist: a baseline plus layers
+When a file opens, Sila builds its checklist from **Kuwait's document rules**, a catalogue kept in the Sila admin workspace. Kuwait already works this way: the customs system holds the restrictions for each HS code, together with the agency that must approve (WTO notification, note 13 §6.2 [K45]). The checklist is built in four layers, and each item shows the layer it came from.
 
-| Document | Usually submitted by | Due | Rule |
+| Layer | When | Documents (usual owner, deadline) | Source |
 |---|---|---|---|
-| Commercial invoice: detailed, with HS codes, quantities and weights, legalised | Exporter | Before shipping | Always (note 13 §6.3 [K46]; note 14 §1.3 [I8]) |
-| Packing list | Exporter | Before shipping | Always |
-| Certificate of origin, legalised | Exporter | Before shipping | Always; GCC-origin goods use the GCC certificate (note 13 §6.2) |
-| Bill of lading / air waybill / road consignment note, naming the Kuwaiti licence holder as consignee | Forwarder or exporter | Before arrival | Always; by mode (note 13 §6.3 [K46]) |
-| Delivery order | Importer or broker (from the shipping agent) | Before declaration | Sea and air (note 14 §1.3 [I5]) |
-| Import licence | Importer, from company papers | Before declaration | Always; filled automatically from the vault (note 14 §1.2 [I4]) |
-| Commercial registration | Importer, from company papers | Before declaration | Always; auto |
-| Signature authentication (KCCI) | Importer, from company papers | Before declaration | Always; auto (note 14 §1.3 [I8]) |
-| Broker appointment | Importer → broker | Before declaration | Always; the client mandate (note 13 §6.3 [K46]) |
-| Certificate of conformity or permit | Exporter or importer | Before declaration | Only when the HS code is controlled (note 13 §6.2 [K45]); shown as a document, no agency workspace |
-| Land pre-clearance reference | Broker | Before arrival at the border | Land only (Instruction 24/2026, note 13 §6.2 [K41]) |
+| **Baseline** | Every import | Commercial invoice: detailed, with 12-digit HS codes, quantities and weights, legalised (exporter, before shipping) · Packing list (exporter, before shipping) · Import licence, commercial registration, signature authentication (importer, from company papers, automatic) · Broker appointment: letter of representation and end-user letter (importer, signed once) | note 13 §6.3 [K46]; note 14 §1.2–1.3 |
+| **Origin** | Non-GCC / GCC | Legalised certificate of origin / GCC certificate of origin (exporter, before shipping) | note 13 §6.2–6.3 |
+| **Transport** | Sea | Bill of lading naming the Kuwaiti licence holder (exporter or forwarder, before arrival) · Delivery order (broker, before declaration) | note 13 §6.3; note 14 §1.3 [I5] |
+| | Air | Air waybill (forwarder, before arrival) · Delivery order (broker, before declaration) | note 13 §6.1 |
+| | Land | Road consignment note (exporter, before arrival) · Pre-clearance reference (broker, before arrival; Instruction 24/2026) | note 13 §6.1–6.2 |
+| **Goods type** (from the HS codes) | Food and drink | PAFN food release (broker) · Health certificate (exporter) | note 13 §6.4 |
+| | Meat and poultry | As food, plus a halal certificate (exporter) | PAFN halal guide [K64] |
+| | Plants, seeds, live animals | Phytosanitary or veterinary certificate (exporter) · PAAF permit (broker) | note 13 §6.4 |
+| | Medicines and medical devices | Ministry of Health clearance (broker) | note 13 §6.4 |
+| | Electrical goods, tyres, toys, building materials | KUCAS certificate of conformity (importer); digital since Dec 2024 | note 14 §1.3 [I35] |
+| | Radio and telecom equipment | CITRA type approval (importer) | note 13 §6.4 |
+| | Chemicals | MOCI chemical import licence (importer) · Safety data sheet (exporter) | note 14 §4.1 |
+
+The agency documents are **checklist items, not agency workspaces**. The HS-to-goods mapping is indicative; KGAC's own per-HS configuration is the authority, and in the pilot KGAC approves the rules for its lane. This build covers **imports**. Export, re-export and transit get their own baselines later (for example, the MOCI certificate of Kuwaiti origin for exports).
 
 **States of an item:** To be submitted → Submitted → Checked → Accepted by the broker; or Needs correction (back to the owner with the reason). An item is **overdue** when its deadline passes, measured against the ETA and the declaration date. Items from company papers fill themselves, and turn red when the paper expires (import licences last one year, note 13 §6.3).
 
@@ -302,7 +305,7 @@ Air at the airport is the alternative, with short cycles that are easy to measur
 
 The demo uses a sea shipment because that is where Kuwait's advance-data gap is largest; the mechanism is the same on whichever lane KGAC picks for the pilot.
 
-1. **Trading company (importer):** Gulf Horizon Trading registers LED lamps from Ningbo by sea to Shuwaikh. Sila builds the checklist (8 items) and the importer appoints Al-Mirqab Customs Brokerage and requests the supplier's documents.
+1. **Trading company (importer):** Gulf Horizon Trading registers LED lamps from Ningbo by sea to Shuwaikh. Sila builds the checklist: the baseline, plus sea transport, non-GCC origin and electrical goods (which adds the KUCAS conformity certificate) and the importer appoints Al-Mirqab Customs Brokerage and requests the supplier's documents.
 2. **Trading company (exporter):** Ningbo Everbright opens the request and uploads the invoice, packing list and certificate of origin. Two checks fail: the weights don't agree with the packing list, and an HS code has 10 digits instead of 12. The exporter fixes both **before shipping**.
 3. **Broker:** the forwarder's BL copy arrives, then the delivery order. The file moves to **Ready to declare**. The clerk opens the declaration sheet, pre-filled; the licensed broker approves it, keys it into MicroClear, records the declaration number, and shares the pack with customs.
 4. **Customs (officer, pilot post):** three days before arrival the file appears in the pre-arrival queue; the officer reviews it, asks the broker one question about the CoO (the answer comes back with the document, inside Sila) and marks it reviewed. At declaration, the officer types the number and sees the exporter's invoice values next to the pack.

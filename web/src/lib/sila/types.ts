@@ -1,0 +1,258 @@
+import type { Bi } from "../i18n";
+
+// The Sila data model (research/07_PLATFORM.md). One shipment file per import; documents are submitted into
+// its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
+
+export type Ws = "trade" | "broker" | "customs" | "admin";
+export type OrgKind = "trading" | "broker" | "customs" | "operator";
+export type Profile = "importer" | "exporter" | "forwarder";
+export type Mode = "sea" | "air" | "land";
+export type Milestone = "before_shipping" | "before_arrival" | "before_declaration";
+export type Verify = "verified" | "pending" | "unverified";
+
+export type Org = {
+  id: string;
+  kind: OrgKind;
+  name: Bi;
+  short: Bi;
+  country: string;
+  city: Bi;
+  profile?: Profile;
+  verified: Verify;
+  member: boolean; // false: reached only by request links so far
+  email: string;
+  ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string };
+};
+
+export type Person = { id: string; org: string; name: Bi; role: Bi; roleKey: string; email: string };
+
+export type DocType =
+  | "INV" | "PL" | "COO" | "BL" | "AWB" | "CMR" | "DO" | "PRE" // shipment documents
+  | "IL" | "CR" | "SIG" | "MANDATE" // company papers and the broker appointment
+  | "FOOD" | "HEALTH" | "HALAL" | "PHYTO" | "PAAF" | "MOH" | "COC" | "TYPE" | "CHEM" | "SDS" // goods-type documents
+  | "OTHER";
+
+/** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
+export type Goods = "general" | "food" | "meat" | "agri" | "medical" | "regulated" | "radio" | "chemicals";
+export type Layer = "baseline" | "mode" | "origin" | "goods";
+
+export type Line = {
+  desc: Bi;
+  hs: string; // 12-digit GCC tariff code
+  qty: number;
+  unit: string;
+  unitPrice: number;
+  value: number;
+  netKg: number;
+  grossKg: number;
+  packages: number;
+  origin: string;
+};
+
+export type Doc = {
+  id: string;
+  type: DocType;
+  number: string;
+  shipment?: string;
+  issuer: string; // org that issued it (for papers: the issuing authority's holder org)
+  submittedBy: string; // org that submitted it into Sila
+  person: string; // person id who signed and sent
+  at: string;
+  version: number;
+  supersedes?: string;
+  fingerprint: string;
+  source: "member" | "link" | "papers";
+  // what Sila read from the document
+  date: string;
+  currency?: string;
+  incoterm?: string;
+  lines?: Line[];
+  total?: number;
+  packages?: number;
+  grossKg?: number;
+  netKg?: number;
+  consignee?: string; // org id named as consignee on the transport document
+  holder?: string; // licence holder org id (IL)
+  validUntil?: string;
+  vessel?: string;
+  voyage?: string;
+  flight?: string;
+  plate?: string;
+  container?: string;
+  pol?: Bi;
+  pod?: Bi;
+  legalised?: boolean;
+  issuingBody?: Bi; // chamber, ministry, carrier, agent
+  note?: Bi;
+  lowConfidence?: { field: string; read: string; confidence: number }; // sent to the review queue
+};
+
+export type ItemState = "to_submit" | "in_review" | "checked" | "needs_correction";
+
+export type ChecklistItem = {
+  key: string;
+  type: DocType;
+  label: Bi;
+  owner: string; // org id responsible
+  due: Milestone;
+  dueAt: string;
+  state: ItemState;
+  doc?: string;
+  rule?: string; // rule id it came from
+  layer?: Layer; // which layer of the rules added it
+  addedBy: "rules" | "broker" | "customs";
+  reason?: Bi; // why it needs correction, or the customs question
+  question?: string; // customs question id that created it
+  fromPapers?: boolean;
+};
+
+export type CheckState = "pass" | "warn" | "fail" | "pending";
+export type Check = { key: string; label: Bi; state: CheckState; detail: Bi; docs: string[] };
+
+export type DeclState = "not_ready" | "draft" | "approved" | "filed" | "audited" | "released";
+export type Declaration = {
+  state: DeclState;
+  preparedBy?: string;
+  preparedAt?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  tempNo?: string;
+  filedAt?: string;
+  finalNo?: string;
+  outcome?: Bi;
+  auditedAt?: string;
+  releasedAt?: string;
+};
+
+export type Question = {
+  id: string;
+  by: string; // person id (officer)
+  at: string;
+  text: Bi;
+  type?: DocType; // the document it is about
+  state: "open" | "answered";
+  answer?: { text: Bi; by: string; at: string; doc?: string };
+};
+
+export type CustomsSide = {
+  shared: boolean;
+  sharedAt?: string;
+  sharedBy?: string;
+  reviewed?: { by: string; at: string };
+  questions: Question[];
+  notes: { by: string; at: string; text: Bi }[];
+  views: { by: string; at: string }[];
+};
+
+export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean };
+
+export type Request = {
+  id: string;
+  shipment: string;
+  from: string; // org
+  to: string; // org
+  keys: string[];
+  at: string;
+  token: string;
+  via: "sila" | "link";
+  state: "open" | "done";
+};
+
+export type Shipment = {
+  id: string;
+  goods: Bi;
+  category: Goods;
+  mode: Mode;
+  origin: { country: string; place: Bi };
+  post: string; // arrival post id
+  etd: string;
+  eta: string;
+  importer: string;
+  exporter: string;
+  forwarder?: string;
+  broker?: string;
+  currency: string;
+  incoterm: string;
+  lines: Line[]; // the true goods (seed only; documents carry what was read)
+  refs: { bl?: string; awb?: string; cmr?: string; invoice: string; do?: string; container?: string; plate?: string; pre?: string };
+  checklist: ChecklistItem[];
+  docs: string[];
+  checks: Check[];
+  declaration: Declaration;
+  customs: CustomsSide;
+  events: LedgerEvent[];
+  createdAt: string;
+  createdBy: string;
+  demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
+};
+
+export type Stage = "collecting" | "problems" | "ready" | "declared" | "released";
+
+export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string };
+
+export type Mandate = {
+  id: string;
+  importer: string;
+  broker: string;
+  state: "active" | "pending" | "ended";
+  from: string;
+  until: string;
+  shareWithCustoms: boolean; // importer's consent for files on the pilot lane
+  doc?: string;
+};
+
+export type Verification = {
+  id: string;
+  org: string;
+  at: string;
+  state: "pending_review" | "verified" | "rejected";
+  evidence: { label: Bi; ok: boolean | null; note: Bi }[];
+  note?: string;
+  decidedAt?: string;
+  decidedBy?: string;
+};
+
+export type Review = {
+  id: string;
+  shipment: string;
+  doc: string;
+  field: string;
+  read: string;
+  confidence: number;
+  at: string;
+  state: "open" | "confirmed" | "corrected";
+  value?: string;
+};
+
+export type Rule = {
+  id: string;
+  layer: Layer;
+  type: DocType;
+  owner: Profile | "broker";
+  due: Milestone;
+  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc"; goods?: Goods[] };
+  source: Bi;
+  note: Bi;
+  active: boolean;
+};
+
+export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean };
+
+export type AuditEntry = { at: string; who: Bi; what: Bi; ws: Ws };
+
+export type State = {
+  v: number;
+  seededAt: string;
+  orgs: Record<string, Org>;
+  people: Record<string, Person>;
+  docs: Record<string, Doc>;
+  shipments: Shipment[];
+  papers: Paper[];
+  mandates: Mandate[];
+  requests: Request[];
+  verifications: Verification[];
+  reviews: Review[];
+  rules: Rule[];
+  notices: Notice[];
+  audit: AuditEntry[];
+};
