@@ -5,6 +5,7 @@ import { hash as fakeHash } from "@/lib/sila/engine";
 import type { LedgerEvent } from "@/lib/sila/types";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
+import { useNow } from "./sila/bits";
 import { cx } from "./ui";
 
 // Evidence ledger / chain of custody. Each event carries the hash of its predecessor, so the list
@@ -39,6 +40,9 @@ function CopyHash({ value, label }: { value: string; label: string }) {
 
 export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
   const { t, L, lang } = useT();
+  // Batches close every half hour; an event is sealed once its batch has closed.
+  const now = useNow();
+  const sealed = (e: LedgerEvent) => e.anchored || now - new Date(e.at).getTime() > 30 * 60 * 1000;
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const [phase, setPhase] = useState<"idle" | "checking" | "ok" | "broken">("idle");
   const [cursor, setCursor] = useState(-1);
@@ -62,7 +66,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
     );
   }
 
-  const anchored = events.filter((e) => e.anchored).length;
+  const anchored = events.filter(sealed).length;
   const pending = events.length - anchored;
   const firstSeq = events[0].seq;
   const root = fakeHash(events.map((e) => e.hash).join(""));
@@ -137,7 +141,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
                   "ltr relative z-[1] grid size-[31px] shrink-0 place-items-center rounded-full border font-mono text-[11px] font-semibold tabular-nums transition",
                   active ? "scale-110 border-sea-400 bg-sea-200/60 text-navy-800 ring-4 ring-sea-300/30"
                     : verified ? "border-ok/40 bg-ok-soft text-ok"
-                    : e.anchored ? "border-sea-300 bg-surface-solid text-navy-700" : "border-warn/40 bg-warn-soft text-warn",
+                    : sealed(e) ? "border-sea-300 bg-surface-solid text-navy-700" : "border-warn/40 bg-warn-soft text-warn",
                 )}
               >
                 {verified ? <Check className="size-3.5" /> : String(e.seq).padStart(2, "0")}
@@ -157,7 +161,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
                   )}
                 </div>
                 <div className="mt-2 text-[11.5px]">
-                  {e.anchored ? (
+                  {sealed(e) ? (
                     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sea-600">
                       <span className="inline-flex items-center gap-1 font-medium"><Anchor className="size-3" />{t("anchored")}</span>
                       <span className="ltr font-mono text-[10.5px] text-faint">{batchOf(e.at)} · KW-TSA · EU-QTSP</span>
