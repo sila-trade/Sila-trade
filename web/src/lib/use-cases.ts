@@ -17,9 +17,11 @@ export type UseCase = {
   title: Bi;
   /** a shorter title for menus and the footer */
   menu: Bi;
+  /** the page's headline: the value, in a few words */
+  headline: Bi;
   /** one sentence, for cards and menus */
   line: Bi;
-  /** the page's opening paragraph */
+  /** the page's opening lines: what it does for you, in one or two short sentences */
   intro: Bi;
   /** three statements, a heading and a short paragraph each; the product view follows the first */
   points: [Bi, Bi][];
@@ -43,9 +45,10 @@ export const USE_CASES: UseCase[] = [
     slug: "supplier-document-collection", roles: ["importers"], icon: ClipboardList, preview: "file",
     title: b("Supplier document collection", "جمع مستندات الموردين"),
     menu: b("Supplier documents", "مستندات الموردين"),
+    headline: b("Every document your shipment needs, on time", "كل مستند تحتاجه شحنتك، في موعده"),
     line: b("Every document a shipment requires, requested from the party that issues it, with an owner and a deadline for each.", "كل مستند تتطلبه الشحنة، يُطلب من الجهة التي تصدره، ولكل مستند جهة مسؤولة وموعد."),
-    intro: b("Sila turns each shipment into a list of the documents it requires, set by its origin, mode of transport and goods, and assigns each one to the supplier, forwarder or carrier that issues it. Requests go out from the shipment file and documents come back into it, signed and checked.",
-      "تحوّل صلة كل شحنة إلى قائمة بالمستندات التي تتطلبها، وفق منشئها ووسيلة نقلها وبضاعتها، وتُسند كل مستند إلى المورد أو وكيل الشحن أو الناقل الذي يصدره. تخرج الطلبات من ملف الشحنة، وتعود المستندات إليه موقّعة ومفحوصة."),
+    intro: b("Sila lists the documents each shipment needs and asks each supplier and forwarder for theirs. They come back into one file, signed and checked, and you see at a glance what is still missing.",
+      "تحدد صلة المستندات التي تحتاجها كل شحنة، وتطلب من كل مورد ووكيل شحن ما عليه. وتعود إلى ملف واحد موقّعة ومفحوصة، وترى بنظرة واحدة ما زال ناقصاً."),
     points: [
       [b("What the shipment requires", "ما تتطلبه الشحنة"),
         b("The checklist comes from the import rules for the goods, not from memory or an earlier e-mail: commercial and transport documents, certificates of origin and any permits the goods need. Each item names the party that owes it and when it is due, before sailing or before arrival.",
@@ -63,9 +66,10 @@ export const USE_CASES: UseCase[] = [
     slug: "pre-arrival-document-checks", roles: ["importers", "brokers"], icon: FileCheck2, preview: "checks",
     title: b("Pre-arrival document checks", "فحص المستندات قبل الوصول"),
     menu: b("Document checks", "فحص المستندات"),
+    headline: b("Catch document errors before the goods arrive", "اكتشف أخطاء المستندات قبل وصول البضاعة"),
     line: b("Each document compared with the rest of the file as it is submitted, so discrepancies can be corrected before the goods arrive.", "يُقارن كل مستند ببقية الملف فور تقديمه، فيمكن تصحيح الاختلافات قبل وصول البضاعة."),
-    intro: b("Sila compares every document with the rest of the shipment file as it is submitted, and flags what doesn't match. The party that issued the document sees the figures that conflict while there is still time to correct it. The broker stays responsible for the declaration.",
-      "تقارن صلة كل مستند ببقية ملف الشحنة فور تقديمه، وتنبّه إلى ما لا يتطابق. وترى الجهة التي أصدرت المستند الأرقام المتعارضة والوقت ما زال متاحاً لتصحيحه. ويبقى المخلّص مسؤولاً عن البيان."),
+    intro: b("Every document is checked against the rest of the file the moment it is submitted. A weight, total or number that doesn't match goes straight back to whoever issued it, while there is still time to fix it.",
+      "يُطابَق كل مستند مع بقية الملف لحظة تقديمه، فيعود أي وزن أو مبلغ أو رقم غير مطابق فوراً إلى من أصدره، ما دام في الوقت متسع لتصحيحه."),
     points: [
       [b("Six checks on every document", "ستة فحوصات على كل مستند"),
         b("Weights and package counts across the invoice, packing list and transport document; tariff codes against the destination's format; invoice arithmetic; the consignee against the import licence holder; invoice numbers already used on another file; and whether the issuer is a verified company.",
@@ -83,9 +87,10 @@ export const USE_CASES: UseCase[] = [
     slug: "export-document-submission", roles: ["exporters"], icon: Send, preview: "request",
     title: b("Export document submission", "تقديم مستندات التصدير"),
     menu: b("Export documents", "مستندات التصدير"),
+    headline: b("One request, everything the destination needs", "طلب واحد بكل ما تحتاجه دولة الوصول"),
     line: b("One request per shipment that sets out what the destination requires, with each document signed and checked as it is submitted.", "طلب واحد لكل شحنة يحدد ما يتطلبه بلد الوصول، ويُوقَّع كل مستند ويُفحص فور تقديمه."),
-    intro: b("Exporters receive a single request for each shipment, listing the documents the destination requires, what each must contain, who must sign or legalise it, and when it is due. Documents are submitted, signed and checked in one place, while the goods are still at origin.",
-      "يتلقى المصدّر طلباً واحداً لكل شحنة، يعرض المستندات التي يتطلبها بلد الوصول، وما يجب أن يتضمنه كل منها، ومن يوقّعه أو يصدّقه، وموعد استحقاقه. وتُقدَّم المستندات وتُوقَّع وتُفحص في مكان واحد، والبضاعة ما زالت في بلد المنشأ."),
+    intro: b("Your buyer's request sets out exactly what the destination requires for this shipment, and each document is checked as you submit it. No back-and-forth after the goods have sailed.",
+      "يحدد طلب المشتري بالضبط ما تشترطه دولة الوصول لهذه الشحنة، ويُفحص كل مستند لحظة تقديمه، فلا مراسلات ذهاباً وإياباً بعد إبحار البضاعة."),
     points: [
       [b("Requirements, not guesswork", "متطلبات لا تخمين"),
         b("The request is built from the destination's rules for the goods, so certificates and permits that depend on the product are listed from the start. Each item states its required content, its signatory or legalisation, and its deadline relative to sailing.",
@@ -103,9 +108,10 @@ export const USE_CASES: UseCase[] = [
     slug: "transport-documents", roles: ["logistics"], icon: Container, preview: "shipments-forwarder",
     title: b("Transport document management", "إدارة مستندات النقل"),
     menu: b("Transport documents", "مستندات النقل"),
+    headline: b("Submit it once, and every party has it", "قدّمه مرة واحدة، فيصل إلى كل الأطراف"),
     line: b("Bills of lading, air waybills and road consignment notes submitted once, into the shipment file every party works from.", "بوالص الشحن البحري والجوي وسندات النقل البري تُقدَّم مرة واحدة، في ملف الشحنة الذي تعمل منه كل الأطراف."),
-    intro: b("Forwarders and shipping agents submit each transport document once, into the shipment it belongs to. It is checked against the commercial documents on arrival, and the importer, the broker and, where the file is shared, customs see it without a separate e-mail.",
-      "يقدّم وكلاء الشحن والوكلاء الملاحيون كل مستند نقل مرة واحدة، في الشحنة التي ينتمي إليها. ويُطابق مع المستندات التجارية فور وصوله، ويراه المستورد والمخلّص، والجمارك حين يكون الملف مشاركاً، دون بريد منفصل."),
+    intro: b("Upload each bill of lading, air waybill or road consignment note once, into the shipment it belongs to. The importer and the broker see it there, checked against the commercial documents, with no further e-mails.",
+      "ارفع كل بوليصة شحن بحري أو جوي أو سند نقل بري مرة واحدة في شحنتها، فيراه المستورد والمخلّص هناك مفحوصاً مقابل المستندات التجارية، دون رسائل إضافية."),
     points: [
       [b("Every client in one view", "كل العملاء في عرض واحد"),
         b("A forwarder sees every shipment it handles across its clients, by stage and next action, by sea, air and land. The documents it owes are listed on each file, with the deadline that applies to that mode of transport.",
@@ -123,16 +129,17 @@ export const USE_CASES: UseCase[] = [
     slug: "client-file-management", roles: ["brokers"], icon: BriefcaseBusiness, preview: "desk",
     title: b("Client file management", "إدارة ملفات العملاء"),
     menu: b("Client files", "ملفات العملاء"),
+    headline: b("Every client file on one desk, the urgent ones first", "كل ملفات عملائك في مكتب واحد، والعاجل أولاً"),
     line: b("Every client's open shipments on one desk, with what each file is waiting for and which party owes it.", "كل الشحنات المفتوحة لكل عميل في مكتب واحد، مع ما ينتظره كل ملف والجهة المسؤولة عنه."),
-    intro: b("Clients appoint the brokerage once, and every shipment file they open arrives on its desk. Files are grouped by client, and the documents still outstanding are listed by the party that owes them, so the team works on what is ready and follows up only what is late.",
-      "يفوّض العميل مكتب التخليص مرة واحدة، فيصل كل ملف شحنة يفتحه إلى مكتبه. وتُجمع الملفات حسب العميل، وتُدرج المستندات المتبقية حسب الجهة المسؤولة عنها، فيعمل الفريق على ما هو جاهز ولا يتابع إلا ما تأخر."),
+    intro: b("See each client's shipments in one place, what every file is waiting for and who owes it. Your team works on what is ready and follows up only what is late.",
+      "ترى شحنات كل عميل في مكان واحد، وما ينتظره كل ملف ومن عليه. فيعمل فريقك على الجاهز ولا يتابع إلا المتأخر."),
     points: [
       [b("Appointed electronically", "تفويض إلكتروني"),
         b("The client's appointment of the brokerage is a signed electronic record that replaces the paper letter of representation. It covers every file the client opens until it is withdrawn, and customs can see which brokerage acts for whom.",
           "تفويض العميل لمكتب التخليص سجل إلكتروني موقّع يحل محل خطاب التفويض الورقي. ويشمل كل ملف يفتحه العميل إلى أن يُسحب، وتستطيع الجمارك معرفة أي مكتب يمثّل أي عميل.")],
       [b("Work in order of priority", "العمل حسب الأولوية"),
-        b("Each client's files are sorted with problems first, then documents the brokerage itself owes, then files ready to declare. Documents owed by suppliers and forwarders are requested and reminded from the file, not chased by phone.",
-          "تُرتّب ملفات كل عميل بحيث تأتي المشكلات أولاً، ثم المستندات المطلوبة من المكتب نفسه، ثم الملفات الجاهزة للبيان. وتُطلب المستندات المستحقة على الموردين ووكلاء الشحن ويُذكَّر بها من الملف، لا بالهاتف.")],
+        b("Each client's files are sorted with problems first, then documents the brokerage itself owes, then files ready to declare. Documents owed by suppliers and forwarders are requested and reminded from the file, and questions go to the client as messages in the file, not by phone.",
+          "تُرتّب ملفات كل عميل بحيث تأتي المشكلات أولاً، ثم المستندات المطلوبة من المكتب نفسه، ثم الملفات الجاهزة للبيان. وتُطلب المستندات المستحقة على الموردين ووكلاء الشحن ويُذكَّر بها من الملف، وتذهب الأسئلة إلى العميل رسائلَ في الملف، لا بالهاتف.")],
       [b("One team, clear roles", "فريق واحد وأدوار واضحة"),
         b("Clerks and licensed brokers work on the same client files, each within their role: clerks prepare, the licensed broker approves and signs. Every action is recorded against the person who took it.",
           "يعمل الموظفون والمخلّصون المرخّصون على ملفات العملاء نفسها، كلٌّ ضمن دوره: يُعدّ الموظفون، ويعتمد المخلّص المرخّص ويوقّع. ويُسجَّل كل إجراء باسم من قام به.")],
@@ -143,9 +150,10 @@ export const USE_CASES: UseCase[] = [
     slug: "declaration-preparation", roles: ["brokers"], icon: FileOutput, preview: "declaration",
     title: b("Declaration preparation", "إعداد البيان الجمركي"),
     menu: b("Declaration preparation", "إعداد البيان"),
+    headline: b("A ready declaration sheet, every value checked", "ورقة بيان جاهزة، وكل قيمة مفحوصة"),
     line: b("The customs declaration prepared from checked documents, in the customs system's order, and approved by the licensed broker.", "يُعدّ البيان الجمركي من مستندات مفحوصة، بترتيب النظام الجمركي، ويعتمده المخلّص المرخّص."),
-    intro: b("When a file is ready to declare, Sila sets out every declaration value from checked documents, in the order the broker keys them into the customs system. A clerk prepares the sheet, the licensed broker approves it, and the declaration and release numbers are recorded in the file.",
-      "حين يصبح الملف جاهزاً للبيان تعرض صلة كل قيم البيان من مستندات مفحوصة، بالترتيب الذي يدخلها به المخلّص في النظام الجمركي. يُعدّ الموظف الورقة، ويعتمدها المخلّص المرخّص، ويُسجَّل رقما البيان والإفراج في الملف."),
+    intro: b("When a file is ready, Sila lays out each declaration value from the checked documents, in the order you key them into the customs system. A clerk prepares it and the licensed broker approves it.",
+      "حين يجهز الملف تعرض صلة كل قيمة في البيان من المستندات المفحوصة، بترتيب إدخالها في النظام الجمركي. يُعدّها الموظف ويعتمدها المخلّص المرخّص."),
     points: [
       [b("Values with their source", "قيم مع مصدرها"),
         b("Each value on the sheet links to the document and line it came from, with a copy action beside it. The broker keys values that have already been checked, rather than retyping them from scans and photographs.",
@@ -163,9 +171,10 @@ export const USE_CASES: UseCase[] = [
     slug: "pre-arrival-review", roles: ["customs"], icon: CalendarClock, preview: "customs",
     title: b("Pre-arrival review", "المراجعة قبل الوصول"),
     menu: b("Pre-arrival review", "المراجعة قبل الوصول"),
+    headline: b("See the documents before the goods arrive", "اطّلع على المستندات قبل وصول البضاعة"),
     line: b("Shipment files shared with a customs post, listed by arrival date with the checks already run, before the goods arrive.", "ملفات الشحنات المشارَكة مع المنفذ الجمركي، مرتبة حسب تاريخ الوصول والفحوصات منجزة، قبل وصول البضاعة."),
-    intro: b("With the importer's consent, a shipment file is shared with the customs post where the goods will arrive. Officers see shared files by arrival date with the checks already run, put questions inside the file and receive the answers on record. The decision remains in the customs system.",
-      "بموافقة المستورد يُشارك ملف الشحنة مع المنفذ الجمركي الذي ستصل إليه البضاعة. ويرى الموظفون الملفات المشارَكة حسب تاريخ الوصول والفحوصات منجزة، ويطرحون أسئلتهم داخل الملف وتعود الإجابات مسجّلة. ويبقى القرار في النظام الجمركي."),
+    intro: b("With the importer's consent, the shipment file reaches your post before arrival, with the checks already run. Officers ask their questions inside the file, and the decision stays in your customs system.",
+      "بموافقة المستورد يصل ملف الشحنة إلى منفذك قبل الوصول والفحوصات منجزة. ويطرح الموظفون أسئلتهم داخل الملف، ويبقى القرار في نظامك الجمركي."),
     points: [
       [b("Notice measured in days", "إشعار يُقاس بالأيام"),
         b("Documents reach the post as they are submitted, often weeks before arrival, rather than as scans attached to the declaration. Officers can review a shipment while there is still time to ask about it.",
@@ -183,9 +192,10 @@ export const USE_CASES: UseCase[] = [
     slug: "integrity-monitoring", roles: ["customs"], icon: ChartColumn, preview: "brief",
     title: b("Integrity monitoring", "رصد سلامة البيانات"),
     menu: b("Integrity monitoring", "رصد سلامة البيانات"),
+    headline: b("A monthly picture of what was caught before declaration", "صورة شهرية لما اكتُشف قبل البيان"),
     line: b("A monthly brief for each customs post: the discrepancies, reused invoices and unverified senders caught before declarations were filed.", "موجز شهري لكل منفذ جمركي: الاختلافات والفواتير المكررة والمرسلون غير الموثّقين الذين اكتُشفوا قبل تقديم البيانات."),
-    intro: b("Every document on a shared file is checked as it arrives, and each problem goes back to the trader who owes the correction. The integrity brief summarises those problems for the head of the post each month, by type, origin and stage, from aggregates only.",
-      "يُفحص كل مستند في ملف مشارك فور وصوله، وتعود كل مشكلة إلى التاجر المسؤول عن تصحيحها. ويلخّص موجز السلامة هذه المشكلات لرئيس المنفذ كل شهر، حسب النوع والمنشأ والمرحلة، من بيانات مجمّعة فقط."),
+    intro: b("Each month the head of the post gets a brief of the problems caught on shared files: mismatches, reused invoices and unverified senders, by type, origin and stage. Totals only, never file details.",
+      "يتلقى رئيس المنفذ كل شهر تقريراً بالمشكلات المكتشفة في الملفات المشاركة: عدم التطابق والفواتير المكررة والمرسلون غير الموثّقين، حسب النوع والمنشأ والمرحلة. أرقام مجمّعة فقط، دون تفاصيل الملفات."),
     points: [
       [b("Problems fixed before filing", "مشكلات تُصحَّح قبل البيان"),
         b("Weights that disagree, invalid tariff codes, invoices that do not add up or have been used on another file: each is corrected by the trader before the declaration reaches customs, not found by an officer afterwards.",
@@ -203,9 +213,10 @@ export const USE_CASES: UseCase[] = [
     slug: "document-verification", roles: ["customs"], icon: ScanSearch, preview: "verify",
     title: b("Document verification", "التحقق من المستندات"),
     menu: b("Document verification", "التحقق من المستندات"),
+    headline: b("Prove any document is genuine in seconds", "أثبت أصالة أي مستند في ثوانٍ"),
     line: b("Any Sila document confirmed by its number, QR code or file: who issued it, when, and whether it has changed since.", "تأكيد أي مستند في صلة برقمه أو رمزه أو ملفه: من أصدره، ومتى، وهل تغيّر منذ ذلك."),
-    intro: b("Every document signed in Sila carries a fingerprint and a QR code. Anyone holding a copy, whether a bank, a customs officer or a buyer, can verify it on Sila Verify in seconds, without an account.",
-      "يحمل كل مستند موقّع في صلة بصمة رقمية ورمز استجابة سريعة. ويستطيع كل من يحمل نسخة، بنكاً كان أو موظف جمارك أو مشترياً، التحقق منه عبر صفحة التحقق في صلة خلال ثوانٍ، دون حساب."),
+    intro: b("Anyone holding a Sila document, whether a bank, an officer or a buyer, can check who issued it, when, and whether it has changed since. Scan the QR code or drop in the file, with no account.",
+      "يستطيع أي حامل لمستند من صلة، بنكاً كان أو موظفاً جمركياً أو مشترياً، التحقق ممن أصدره ومتى وهل تغيّر منذ ذلك الحين. امسح رمز QR أو أفلت الملف، دون حساب."),
     points: [
       [b("Who stands behind it", "من يقف وراءه"),
         b("The document number shows whether it is registered on Sila, the company that submitted it, whether Sila has verified that company, and who signed it and when. For an eBL, it also shows who holds title now.",

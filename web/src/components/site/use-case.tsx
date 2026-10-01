@@ -104,7 +104,7 @@ export function UseCaseView({ slug }: { slug: string }) {
           <Crumb />
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start lg:gap-16">
             <div className="rise max-w-2xl">
-              <h1 className="hx-1 text-fg">{L(u.title)}</h1>
+              <h1 className="hx-1 text-fg">{L(u.headline)}</h1>
               <p className="mt-5 text-lead text-muted">{L(u.intro)}</p>
               <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
                 <Link href={contactFor(lead)} className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
