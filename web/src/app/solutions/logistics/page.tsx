@@ -38,7 +38,7 @@ export default function Logistics() {
     {
       id: "carriers", label: tx("Carriers", "الناقلون"),
       job: tx("Your eBLs, with the shipment's other documents", "بوالصك الإلكترونية مع بقية مستندات الشحنة"),
-      ticks: [tx("eBLs issued on your platform, kept in the file with who holds them and each handover", "البوالص الإلكترونية الصادرة على منصتك، محفوظة في الملف مع من يحملها وكل انتقال"), tx("Switch to paper when someone can't accept an eBL, with the switch recorded", "التحويل إلى الورق عندما يتعذر على طرف قبول البوليصة، مع تسجيل التحويل"), tx("A direct connection over the DCSA standard comes later", "يأتي الربط المباشر وفق معيار DCSA لاحقاً")],
+      ticks: [tx("eBLs issued on your platform, kept in the file with who holds them and each handover", "البوالص الإلكترونية الصادرة على منصتك، محفوظة في الملف مع من يحملها وكل انتقال"), tx("Switch to paper when someone can't accept an eBL, with the switch recorded", "التحويل إلى الورق عندما يتعذر على طرف قبول البوليصة، مع تسجيل التحويل"), tx("Sending eBLs from your platform straight into the file comes later", "إرسال البوالص الإلكترونية من منصتك مباشرة إلى الملف يأتي لاحقاً")],
       panel: modes(tx("Master eBL, to order or to a named consignee; sea waybill", "البوليصة الرئيسية الإلكترونية لأمر أو لمرسل إليه مسمّى؛ والبوليصة البحرية غير القابلة للتداول"), tx("Master air waybill", "بوليصة الشحن الجوي الرئيسية"), tx("FIATA multimodal bill for routes through Saudi and UAE ports", "بوليصة فياتا متعددة الوسائط للطرق عبر الموانئ السعودية والإماراتية")),
     },
   ];
@@ -87,7 +87,7 @@ export default function Logistics() {
           next={[
             { title: tx("Delivery orders from shipping agents", "أذونات التسليم من الوكلاء الملاحيين"), body: tx("Shipping agents issue delivery orders straight into the file.", "يصدر الوكلاء الملاحيون أذونات التسليم مباشرة في الملف."), when: tx("Later stage · release and finance", "مرحلة لاحقة · الإفراج والتمويل") },
             { title: tx("Container release and gate appointments", "الإفراج عن الحاويات ومواعيد البوابات"), body: tx("Release status from terminals, and truck appointments at the gate, shared with everyone on the file.", "حالة الإفراج من المحطات ومواعيد الشاحنات عند البوابة، مشتركة مع كل أطراف الملف."), when: tx("Later stage · release and finance", "مرحلة لاحقة · الإفراج والتمويل") },
-            { title: tx("Forwarding system connectors", "الربط مع أنظمة وكلاء الشحن"), body: tx("Submit from CargoWise and similar systems instead of uploading.", "التقديم من CargoWise وأنظمة مماثلة بدلاً من الرفع."), when: tx("Next stage · with the API", "المرحلة التالية · مع الواجهة البرمجية") },
+            { title: tx("Submit from your forwarding system", "التقديم من نظام الشحن لديك"), body: tx("Send documents from CargoWise and similar systems instead of uploading them.", "أرسل المستندات من CargoWise وأنظمة مماثلة بدلاً من رفعها."), when: tx("Next stage", "المرحلة التالية") },
           ]} />
         <div className="mt-16 max-w-3xl">
           <h3 className="hx-3 text-fg">{tx("Questions forwarders and agents ask", "أسئلة يطرحها وكلاء الشحن والوكلاء الملاحيون")}</h3>

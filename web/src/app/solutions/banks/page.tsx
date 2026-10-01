@@ -41,7 +41,7 @@ export default function Banks() {
             { title: tx("Reused-invoice flags", "التنبيه إلى الفواتير المكررة"), body: tx("Raised in the file when an invoice number is already in use.", "يظهر في الملف حين يكون رقم الفاتورة مستخدماً.") },
           ]}
           next={[
-            { title: tx("Verification by API", "التحقق عبر الواجهة البرمجية"), body: tx("Check documents from your trade-finance system.", "تحقق من المستندات من نظام التمويل التجاري لديك."), when: tx("Next stage", "المرحلة التالية") },
+            { title: tx("Verification from your own system", "التحقق من نظامك"), body: tx("Check documents from your trade-finance system, without opening Sila.", "تحقق من المستندات من نظام التمويل التجاري لديك، دون فتح صلة."), when: tx("Next stage", "المرحلة التالية") },
             { title: tx("Presentation under letters of credit", "التقديم بموجب الاعتمادات"), body: tx("The exporter presents the documents from the file to the nominated bank, which checks them against the credit.", "يقدّم المصدّر المستندات من الملف إلى البنك المسمّى، فيطابقها البنك مع الاعتماد."), when: tx("Later stage · with banks", "مرحلة لاحقة · مع البنوك") },
             { title: tx("eBLs as collateral", "البوالص الإلكترونية ضماناً"), body: tx("The bank holds the bill of lading while it finances the goods, and passes it on once paid.", "يحتفظ البنك بالبوليصة أثناء تمويل البضاعة، وينقلها بعد السداد."), when: tx("Later stage · with banks", "مرحلة لاحقة · مع البنوك") },
           ]} />

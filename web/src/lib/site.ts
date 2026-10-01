@@ -1,5 +1,5 @@
 import {
-  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, Code2, FileCheck2, FileStack, Handshake, Info, Landmark,
+  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Handshake, Info, Landmark,
   ListChecks, type LucideIcon, Mail, Map, ScanSearch, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Bi } from "./i18n";
@@ -12,7 +12,7 @@ export type NavItem = { href: string; icon: LucideIcon; title: Bi; desc: Bi; gro
 export type NavMenu = { key: string; title: Bi; items: NavItem[]; compact?: boolean; more?: { href: string; title: Bi } };
 
 const FILE = b("The shipment file", "ملف الشحنة");
-const TRUST = b("Trust and connections", "الثقة والربط");
+const TRUST = b("Trust", "الثقة");
 
 /**
  * The public site's menus. Platform pages explain each mechanic once; Solutions pages say what changes for one
@@ -27,7 +27,6 @@ export const SITE_NAV: NavMenu[] = [
       { group: FILE, href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "بوالص الشحن الإلكترونية"), desc: b("From the shipping line to the delivery order", "من الخط الملاحي إلى إذن التسليم") },
       { group: TRUST, href: "/verify/", icon: ScanSearch, title: b("Verify a document", "التحقق من مستند"), desc: b("Anyone can verify a Sila document, free", "يمكن لأي شخص التحقق من مستند صلة مجاناً") },
       { group: TRUST, href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة"), desc: b("Who sent it, what changed, and who sees it", "من أرسله، وما الذي تغيّر، ومن يراه") },
-      { group: TRUST, href: "/platform/api/", icon: Code2, title: b("API and integrations", "الواجهات البرمجية والربط"), desc: b("Browser and e-mail today; API next", "المتصفح والبريد اليوم، والواجهة البرمجية قريباً") },
     ],
   },
   {
@@ -71,19 +70,18 @@ export const RELATED: Record<string, string[]> = {
   "/platform/checks/": ["/platform/shipment-files/", "/solutions/brokers/", "/solutions/government/"],
   "/platform/ebl/": ["/solutions/logistics/", "/solutions/importers/", "/solutions/banks/"],
   "/verify/": ["/solutions/banks/", "/solutions/government/", "/platform/security/"],
-  "/platform/security/": ["/solutions/government/", "/platform/api/", "/about/"],
-  "/platform/api/": ["/roadmap/", "/solutions/logistics/", "/solutions/banks/"],
+  "/platform/security/": ["/verify/", "/solutions/government/", "/about/"],
   "/solutions/brokers/": ["/platform/checks/", "/platform/shipment-files/", "/solutions/government/"],
   "/solutions/importers/": ["/platform/shipment-files/", "/solutions/brokers/", "/resources/kuwait-import-requirements/"],
   "/solutions/exporters/": ["/resources/kuwait-import-requirements/", "/documents/", "/platform/ebl/"],
-  "/solutions/logistics/": ["/platform/ebl/", "/platform/api/", "/roadmap/"],
+  "/solutions/logistics/": ["/platform/ebl/", "/solutions/brokers/", "/roadmap/"],
   "/solutions/government/": ["/verify/", "/platform/checks/", "/platform/security/"],
   "/solutions/banks/": ["/verify/", "/platform/ebl/", "/roadmap/"],
   "/resources/kuwait-import-requirements/": ["/platform/shipment-files/", "/documents/", "/solutions/exporters/"],
   "/documents/": ["/resources/kuwait-import-requirements/", "/platform/ebl/", "/verify/"],
   "/resources/faq/": ["/platform/security/", "/verify/", "/contact/"],
   "/about/": ["/roadmap/", "/contact/"],
-  "/roadmap/": ["/about/", "/solutions/government/", "/platform/api/"],
+  "/roadmap/": ["/about/", "/solutions/government/", "/contact/"],
 };
 
 /** The one pricing sentence used everywhere until a pricing page exists. */
@@ -118,7 +116,7 @@ export const ROADMAP: Stage[] = [
       b("A pre-arrival screening desk for Kuwait Customs, for all modes", "مكتب للتقييم المسبق للمخاطر لدى الجمارك، لكل وسائل النقل"),
       b("The other border agencies see their regulated shipments early and issue permits before arrival", "ترى الجهات الحدودية الأخرى شحناتها المنظمة مبكراً وتصدر التصاريح قبل الوصول"),
       b("Certificates of origin and legalisations verified with the issuers", "شهادات المنشأ والتصديقات يُتحقق منها لدى الجهات المُصدِرة"),
-      b("An open API and webhooks for brokers', traders' and banks' systems, with verification by API and connectors for forwarding systems", "واجهة برمجية مفتوحة وإشعارات برمجية (Webhooks) لأنظمة المخلّصين والتجار والبنوك، مع التحقق عبر الواجهة البرمجية والربط مع أنظمة وكلاء الشحن"),
+      b("Connections to the systems brokers, traders, forwarders and banks already use", "الربط مع الأنظمة التي يستخدمها المخلّصون والتجار ووكلاء الشحن والبنوك"),
       b("Structured invoices and packing lists, alongside the PDF", "فواتير وقوائم تعبئة مهيكلة إلى جانب ملف PDF"),
       b("eBL amendments and telex release, requested inside the file", "تعديلات البوليصة الإلكترونية والإفراج بالتلكس، تُطلب داخل الملف"),
       b("Read-only status of eBLs held on carrier platforms outside Sila, by bill of lading number", "حالة البوالص الإلكترونية المحفوظة لدى منصات الناقلين خارج صلة، للاطلاع برقم البوليصة"),
@@ -132,7 +130,7 @@ export const ROADMAP: Stage[] = [
     promise: b("One shared record from delivery order to the port gate, for agents, terminals, hauliers and customs.", "سجل مشترك واحد من إذن التسليم حتى بوابة الميناء، للوكلاء والمحطات والناقلين البريين والجمارك."),
     items: [
       b("Delivery orders, container release, terminal status and gate appointments", "أذونات التسليم والإفراج عن الحاويات وحالة المحطات ومواعيد البوابات"),
-      b("eBLs moving between carrier platforms over the DCSA standard", "انتقال البوالص الإلكترونية بين منصات الناقلين وفق معيار DCSA"),
+      b("eBLs moving between shipping lines' platforms", "انتقال البوالص الإلكترونية بين منصات الخطوط الملاحية"),
       b("Banks: presentation under letters of credit, and eBLs as collateral", "البنوك: تقديم المستندات بموجب الاعتمادات، والبوالص الإلكترونية ضماناً"),
       b("Corridors with Saudi Arabia, the UAE and the GCC customs link", "الممرات مع السعودية والإمارات والربط الجمركي الخليجي"),
       b("An approved data connection with MicroClear, if Kuwait Customs wants one", "قناة بيانات معتمدة مع مايكروكلير، إن رغبت الإدارة العامة للجمارك"),
