@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { Anchor, ArrowRight, FileCheck2, FileOutput, FileStack, Landmark, ScanSearch, Send, ShieldCheck } from "lucide-react";
-import { HeroVideo, ReelStill } from "@/components/hero-video";
+import { FilmHero } from "@/components/film-intro";
+import { ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
 import { ArrowLink, RoleGrid } from "@/components/site/use-case";
@@ -14,7 +15,7 @@ import { PRICING } from "@/lib/site";
 const PAPER = "bg-[#f7f9fc]";
 
 /**
- * The public home page, built like a website rather than an app: the sea film full screen, what Sila is in one paragraph
+ * The public home page, built like a website rather than an app: the sea film opening the page full screen, what Sila is in one paragraph
  * and four facts, what the platform does in one line per capability, a real view of the product, the use cases by user,
  * and the film again to close.
  * The home page names no country: Kuwait appears on the pages where it is product fact.
@@ -53,16 +54,17 @@ export default function Home() {
 
   return (
     <SitePage overlay>
-      {/* The sea film, full screen. Its glass "SILA" sits left of centre, so on a wide screen the words stand on the
-          open sea to the right, and on a tall one beneath the letters. */}
-      <section className="relative isolate flex h-[100svh] min-h-[620px] flex-col overflow-hidden">
-        <HeroVideo className="absolute inset-0 -z-10" focus={{ desk: "50% 55%", phone: "50% 50%" }} />
-        <div className="absolute inset-0 -z-10 portrait:hidden bg-[linear-gradient(90deg,transparent_42%,rgb(8_28_56/0.3)_66%,rgb(8_28_56/0.5)_100%)]" />
-        <div className="absolute inset-x-0 top-0 -z-10 h-28 portrait:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.8),transparent)]" />
-        <div className="absolute inset-0 -z-10 landscape:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.1)_0%,rgb(247_249_252/0.3)_42%,rgb(247_249_252/0.92)_70%,#f7f9fc_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-[linear-gradient(180deg,transparent,#f7f9fc)]" />
+      {/* The sea film opens the page full screen, then settles into the hero (components/film-intro). Its glass "SILA"
+          sits left of centre, so on a wide screen the words stand on the open sea to the right, and on a tall one beneath. */}
+      <FilmHero className="flex h-[100svh] min-h-[620px] flex-col" focus={{ desk: "50% 55%", phone: "50% 50%" }}
+        veil={<div className="absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgb(247_249_252/0.8),transparent)]" />}
+        shade={<>
+          <div className="absolute inset-0 portrait:hidden bg-[linear-gradient(90deg,transparent_42%,rgb(8_28_56/0.3)_66%,rgb(8_28_56/0.5)_100%)]" />
+          <div className="absolute inset-0 landscape:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.1)_0%,rgb(247_249_252/0.3)_42%,rgb(247_249_252/0.92)_70%,#f7f9fc_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-[linear-gradient(180deg,transparent,#f7f9fc)]" />
+        </>}>
         <div className="mx-auto flex w-full max-w-[1240px] flex-1 px-5 pb-16 pt-28 sm:px-8 portrait:items-end portrait:sm:pb-24 landscape:items-center landscape:justify-end rtl:landscape:justify-start">
-          <div className="rise max-w-[36rem] landscape:w-[40%] landscape:min-w-[24rem]">
+          <div className="max-w-[36rem] landscape:w-[40%] landscape:min-w-[24rem]">
             <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("Every trade document, in one file.", "كل مستندات التجارة في ملف واحد.")}</h1>
             <p className="mt-6 text-[18px] leading-relaxed text-fg/75 landscape:text-white/90 sm:text-[20px]">
               {tx("One shared file for every shipment, where every document is submitted, checked and ready for customs before the goods arrive.",
@@ -74,7 +76,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </FilmHero>
 
       {/* What Sila is, then what the platform does */}
       <section id="platform" className={cx("scroll-mt-16", PAPER)}>

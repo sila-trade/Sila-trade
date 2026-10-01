@@ -6,20 +6,20 @@ import { cx } from "./ui";
 type Cut = { h264: string; av1: string; poster: string; w: number; h: number };
 /** The film in two art-directed cuts: 16:9 for laptops, 9:16 for phones (brand/film/encode_reel.py). */
 export type Reel = { desk: Cut; phone: Cut };
-type Shape = keyof Reel;
+export type Shape = keyof Reel;
 
 const cut = (name: string, w: number, h: number): Cut => ({ h264: `/media/reel/${name}.mp4`, av1: `/media/reel/${name}.av1.mp4`, poster: `/media/reel/${name}.jpg`, w, h });
 /** The sea film behind the home page and sign-in. */
 export const SEA_REEL: Reel = { desk: cut("sea-desk", 1920, 1080), phone: cut("sea-phone", 540, 960) };
 
-const PORTRAIT = "(max-aspect-ratio: 1/1)";
+export const PORTRAIT = "(max-aspect-ratio: 1/1)";
 const AV1 = 'video/mp4; codecs="av01.0.08M.08"';
 
 /**
  * AV1 only where the device says it decodes it smoothly and efficiently (hardware), as ameen-ae.com does;
  * everywhere else H.264, which every browser plays. Answers within 600 ms either way.
  */
-function pick(c: Cut): Promise<string> {
+export function pick(c: Cut): Promise<string> {
   const probe = document.createElement("video");
   const mc = (navigator as Navigator & { mediaCapabilities?: { decodingInfo: (cfg: object) => Promise<{ supported: boolean; smooth: boolean; powerEfficient: boolean }> } }).mediaCapabilities;
   if (!probe.canPlayType(AV1) || !mc) return Promise.resolve(c.h264);
