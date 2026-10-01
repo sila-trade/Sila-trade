@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PORTRAIT, pick, SEA_REEL, type Reel, type Shape } from "./hero-video";
+import { FilmPicture, PORTRAIT, pick, SEA_REEL, type Reel, type Shape, useFilmMode } from "./hero-video";
 import { cx } from "./ui";
 
 /** seconds of film, at its own speed, before the hero comes in by itself */
 const INTRO = 5.5;
-/** if the film hasn't moved by now, the browser refused it (iOS Low Power Mode): play it as an image instead */
+/** if the video hasn't moved by now, the browser refused it: the hero comes in on the still */
 const START_WAIT = 2000;
 /** whatever happens, the hero is in by now */
 const CEILING = 11000;
@@ -26,9 +26,9 @@ type Phase = "intro" | "leaving" | "settled";
  * The home page's opening. On arrival the film fills the whole screen, header included, and plays by itself at its own
  * speed while the page holds still. After INTRO seconds of film the header, the shading and the hero's words come in over
  * it in one movement, the film carries on behind them, and the page scrolls. Nothing needs pressing; a scroll or a swipe
- * during the film just brings the hero in sooner. Where the browser refuses to autoplay video (iOS Low Power Mode) the same
- * file plays as an image, which Safari animates regardless. With reduced motion or data saver, or a link to a section
- * further down, the hero opens settled.
+ * during the film just brings the hero in sooner. Safari plays the film as an image (FilmPicture), which it does even in
+ * Low Power Mode, where it refuses any <video>; other browsers play the <video>. With reduced motion or data saver, or a
+ * link to a section further down, the hero opens settled.
  */
 export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, className }: {
   reel?: Reel;
@@ -43,9 +43,10 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
   const [phase, setPhase] = useState<Phase>("intro");
   const [shape, setShape] = useState<Shape | null>(null);
   const [src, setSrc] = useState<string | null>(null);
-  /** the film as an animated image, for browsers that refuse to autoplay video */
-  const [asImage, setAsImage] = useState(false);
   const box = useRef<HTMLElement>(null);
+  const anim = useRef<HTMLImageElement>(null);
+  const mode = useFilmMode(anim);
+  const still = useRef(false);
   const vid = useRef<HTMLVideoElement>(null);
   const begun = useRef(false);
   const lastMove = useRef(0);
@@ -65,21 +66,33 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
     window.setTimeout(release, SETTLE_LOCK);
   }, []);
   const open = useCallback(() => { begun.current = true; setPhase("settled"); }, []);
-  /** autoplay refused: Safari still plays the file as an image */
-  const refused = useCallback(() => { vid.current?.pause(); setAsImage(true); }, []);
+  /** the video refused or failed: the hero comes in on the still */
+  const refused = useCallback(() => { vid.current?.pause(); setSrc(null); window.setTimeout(begin, 1200); }, [begin]);
 
   // the cut follows the screen's shape; reduced motion, data saver and deep links open settled
   useEffect(() => {
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
       || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
     const s: Shape = matchMedia(PORTRAIT).matches ? "phone" : "desk";
     const init = () => {
       setShape(s);
-      if (still || location.hash.length > 1) open();
-      if (!still) pick(reel[s]).then(setSrc);
+      still.current = calm;
+      if (calm || location.hash.length > 1) open();
     };
     init();
-  }, [reel, open]);
+  }, [open]);
+
+  // Safari plays the film as an image: the hero comes in INTRO seconds after it starts. Elsewhere, the <video>.
+  useEffect(() => {
+    if (!shape || !mode || still.current) return;
+    if (mode === "video") { pick(reel[shape]).then(setSrc); return; }
+    const img = anim.current;
+    if (!img) return;
+    let t = 0;
+    const go = () => { clearTimeout(t); t = window.setTimeout(begin, INTRO * 1000); };
+    if (img.complete) go(); else img.addEventListener("load", go, { once: true });
+    return () => { clearTimeout(t); img.removeEventListener("load", go); };
+  }, [shape, mode, reel, begin]);
 
   // until the hero is in, the page holds still; a scroll or swipe brings it in sooner
   const held = phase !== "settled";
@@ -115,20 +128,17 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
   // start the chosen file; if it hasn't moved shortly after, autoplay was refused
   useEffect(() => {
     const v = vid.current;
-    if (!v || !src || asImage) return;
+    if (!v || !src) return;
     v.muted = true;
     v.setAttribute("muted", "");
     v.play().catch((e: DOMException) => { if (e?.name === "NotAllowedError") refused(); });
     const check = setTimeout(() => { if (v.paused || v.currentTime < 0.05) refused(); }, START_WAIT);
     return () => clearTimeout(check);
-  }, [src, asImage, refused]);
-
-  // as an image the film can't be timed by its clock: count from when it starts
-  const imageStarted = useCallback(() => { window.setTimeout(begin, INTRO * 1000); }, [begin]);
+  }, [src, refused]);
 
   // once the page scrolls, the film plays only while the hero is on screen
   useEffect(() => {
-    if (phase !== "settled" || !box.current || asImage) return;
+    if (phase !== "settled" || !box.current) return;
     const io = new IntersectionObserver(([en]) => {
       const v = vid.current;
       if (!v) return;
@@ -136,7 +146,7 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
     });
     io.observe(box.current);
     return () => io.disconnect();
-  }, [phase, src, asImage]);
+  }, [phase, src]);
 
   const c = shape ? reel[shape] : reel.desk;
   const pos = shape ? focus[shape] : undefined;
@@ -152,7 +162,8 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
           <source media={PORTRAIT} srcSet={reel.phone.poster} />
           <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
         </picture>
-        {src && !asImage && (
+        <FilmPicture reel={reel} pos={pos} imgRef={anim} />
+        {src && (
           <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto" disablePictureInPicture
             onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= INTRO) begin(); }}
             onError={() => {
@@ -162,11 +173,6 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
             }}
             className="film-video absolute inset-0 h-full w-full object-cover"
             style={{ objectPosition: pos }} />
-        )}
-        {asImage && (
-          // Safari plays an MP4 in an <img> like an animated image, even when it refuses video; elsewhere it fails and the still stays
-          <img src={c.h264} alt="" onLoad={imageStarted} onError={() => { setAsImage(false); setSrc(null); window.setTimeout(begin, 1500); }}
-            className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
         )}
         <div className={cx("transition-opacity", intro ? "opacity-0" : "opacity-100")} style={ease}>{veil}</div>
       </div>
