@@ -6,23 +6,23 @@ import { RequestPreview, VerifyPreview } from "@/components/site/previews";
 import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { btnLg } from "@/components/ui";
 
-/** Solutions: exporters and suppliers abroad. Answering a Kuwait request right the first time. */
+/** Solutions: exporters and suppliers. Answering a buyer's request right the first time (buyers in Kuwait today). */
 export default function Exporters() {
   const tx = useTx();
   return (
     <SitePage>
       <PageHero
-        title={tx("Get Kuwait's documents right the first time", "أرسل مستندات شحنتك إلى الكويت صحيحة من المرة الأولى")}
-        sub={tx("Your buyer in Kuwait asks for documents through Sila. You see exactly what this shipment needs, upload or transfer each document, and know straight away if a document doesn't match the rest of the file or Kuwait's rules.", "يطلب مشتريك في الكويت المستندات عبر صلة. ترى بالضبط ما تحتاجه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان مستند لا يطابق بقية الملف أو قواعد الكويت.")}
+        title={tx("Get your documents right the first time", "أرسل مستنداتك صحيحة من المرة الأولى")}
+        sub={tx("Your buyer asks for the documents through Sila. You see exactly what the destination requires for this shipment, upload or transfer each document, and know straight away if one doesn't match the rest of the file or the destination's rules. Buyers in Kuwait use Sila today.", "يطلب مشتريك المستندات عبر صلة. ترى بالضبط ما يطلبه بلد الوصول لهذه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان مستند لا يطابق بقية الملف أو قواعد بلد الوصول. ويستخدم المشترون في الكويت صلة اليوم.")}
         actions={<>
           <Link href="/resources/kuwait-import-requirements/" className={btnLg.primary}>{tx("See what Kuwait requires", "اطّلع على ما تطلبه الكويت")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/contact/#exporters" className={btnLg.secondary}>{tx("Talk to us", "تواصل معنا")}</Link>
         </>}
         visual={<RequestPreview size="lg" />}>
-        <div className="mt-8"><Callout icon={Mail} title={tx("Got a request from a buyer in Kuwait?", "وصلك طلب من مشترٍ في الكويت؟")}>{tx("Open the link in the e-mail and submit. No account needed.", "افتح الرابط في البريد وقدّم مستنداتك، دون حاجة إلى حساب.")}</Callout></div>
+        <div className="mt-8"><Callout icon={Mail} title={tx("Got a request through Sila?", "وصلك طلب عبر صلة؟")}>{tx("Open the link in the e-mail and submit. No account needed.", "افتح الرابط في البريد وقدّم مستنداتك، دون حاجة إلى حساب.")}</Callout></div>
       </PageHero>
 
-      <Section tone="white" title={tx("Answering a request from Kuwait", "الرد على طلب من الكويت")} sub={tx("Every destination wants something different. For each request from Kuwait, Sila tells you which documents, with which details, signed or legalised by whom, and checks them before you ship.", "لكل وجهة متطلباتها. ومع كل طلب من الكويت تخبرك صلة بالمستندات المطلوبة وتفاصيلها ومن يوقّعها أو يصدّقها، وتفحصها قبل الشحن.")}
+      <Section tone="white" title={tx("Answering a buyer's request", "الرد على طلب المشتري")} sub={tx("Every destination wants something different. For each request, Sila tells you which documents the destination requires, with which details, signed or legalised by whom, and checks them before you ship.", "لكل وجهة متطلباتها. ومع كل طلب تخبرك صلة بالمستندات التي يطلبها بلد الوصول وتفاصيلها ومن يوقّعها أو يصدّقها، وتفحصها قبل الشحن.")}
         action={<More href="/resources/kuwait-import-requirements/">{tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت")}</More>}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Link2} title={tx("No account to start", "دون حساب للبدء")}>{tx("Your first request arrives as a secure link to that one request. Submit inside Sila; join when you're ready, and later requests arrive in your Sila inbox.", "يصلك أول طلب برابط آمن لهذا الطلب وحده. قدّم داخل صلة، وانضم متى شئت لتصل الطلبات اللاحقة إلى صندوقك فيها.")}</Card>

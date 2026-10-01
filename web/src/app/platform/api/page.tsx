@@ -25,7 +25,7 @@ export default function Api() {
           ]} />
         <div className="mt-8">
           <Callout icon={Workflow} title={tx("Alongside MicroClear", "إلى جانب مايكروكلير")}>
-          {tx("Sila prepares the declaration data from checked documents; the licensed broker keys it into MicroClear, Kuwait Customs' clearance system, and records the numbers back in the file. Sila works alongside the systems Kuwait already runs, and the declaration process does not change for customs or brokers.", "تُعدّ صلة بيانات البيان من مستندات مفحوصة، ويُدخلها المخلّص المرخّص في نظام مايكروكلير للتخليص الجمركي ويسجّل الأرقام في الملف. وتعمل صلة إلى جانب الأنظمة القائمة في الكويت، ولا تتغير إجراءات البيان للجمارك أو المخلّصين.")}
+          {tx("Sila prepares the declaration data from checked documents; the licensed broker keys it into MicroClear, Kuwait Customs' clearance system, and records the numbers back in the file. Sila works alongside the systems customs already runs, and the declaration process does not change for customs or brokers.", "تُعدّ صلة بيانات البيان من مستندات مفحوصة، ويُدخلها المخلّص المرخّص في نظام مايكروكلير للتخليص الجمركي ويسجّل الأرقام في الملف. وتعمل صلة إلى جانب الأنظمة الجمركية القائمة، ولا تتغير إجراءات البيان للجمارك أو المخلّصين.")}
         </Callout>
         </div>
       </Section>

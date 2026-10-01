@@ -23,7 +23,7 @@ export default function Contact() {
   const topics: Topic[] = [
     { id: "brokers", icon: BriefcaseBusiness, title: tx("Customs brokers", "المخلّصون الجمركيون"), desc: tx("Register your brokerage on Sila, free.", "سجّل مكتب التخليص في صلة مجاناً."), subject: tx("Sila: brokerage", "صلة: مكتب تخليص") },
     { id: "importers", icon: Building2, title: tx("Importers", "المستوردون"), desc: tx("Open files for your next shipments.", "افتح ملفات لشحناتك القادمة."), subject: tx("Sila: importer", "صلة: مستورد") },
-    { id: "exporters", icon: Ship, title: tx("Exporters and suppliers", "المصدّرون والموردون"), desc: tx("Send your documents to Kuwait through Sila.", "أرسل مستنداتك إلى الكويت عبر صلة."), subject: tx("Sila: exporter", "صلة: مصدّر") },
+    { id: "exporters", icon: Ship, title: tx("Exporters and suppliers", "المصدّرون والموردون"), desc: tx("Send your documents to your buyers through Sila.", "أرسل مستنداتك إلى مشتريك عبر صلة."), subject: tx("Sila: exporter", "صلة: مصدّر") },
     { id: "logistics", icon: Truck, title: tx("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: tx("Transport documents, eBLs and delivery orders.", "مستندات النقل والبوالص الإلكترونية وأذونات التسليم."), subject: tx("Sila: logistics", "صلة: نقل وشحن") },
     { id: "government", icon: Landmark, title: tx("Kuwait Customs and government", "الجمارك والجهات الحكومية"), desc: tx("A briefing for your customs post or agency.", "إحاطة لمنفذك الجمركي أو جهتك."), subject: tx("Sila: briefing", "صلة: إحاطة") },
     { id: "banks", icon: Handshake, title: tx("Banks and trade finance", "البنوك والتمويل التجاري"), desc: tx("Verification today; letters of credit with us later.", "التحقق اليوم، والاعتمادات معنا لاحقاً."), subject: tx("Sila: bank", "صلة: بنك") },

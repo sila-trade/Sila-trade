@@ -10,6 +10,8 @@ Become **Kuwait's consolidated trade and customs platform** by the ~2030 decisio
 3. **Flow:** the port community system Kuwait lacks (delivery orders, release, gate appointments), eBL interoperability, banks, corridor plug-ins.
 4. **Core:** the national trade single window.
 
+**Positioning:** Sila is a global trade-document platform: any route, any country. Kuwait is the first market (the MVP), so the examples, the import checklist and the customs tools stay Kuwaiti and the copy speaks to the Kuwaiti audience we sell to, but never frame the brand or the product as Kuwait-only ("Kuwait's trade documents", "Built for Kuwait").
+
 Every product, design and engineering decision should move us toward that goal. The principles:
 - give value before asking anyone to change or pay;
 - complement incumbent systems until asked to replace them;

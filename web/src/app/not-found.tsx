@@ -19,7 +19,7 @@ export default function NotFound() {
       <Section tone="white">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card icon={ScanSearch} href="/verify/" title={tx("Verify a document", "التحقق من مستند")}>{tx("Anyone can verify a Sila document, free", "يمكن لأي شخص التحقق من مستند صلة مجاناً")}</Card>
-          <Card icon={FileStack} href="/platform/shipment-files/" title={tx("Shipment files", "ملفات الشحنات")}>{tx("One file per import, with the Kuwait import checklist", "ملف لكل شحنة مستوردة مع قائمة المستندات المطلوبة")}</Card>
+          <Card icon={FileStack} href="/platform/shipment-files/" title={tx("Shipment files", "ملفات الشحنات")}>{tx("One file per shipment, with its import checklist", "ملف لكل شحنة مع قائمة مستنداتها المطلوبة")}</Card>
           <Card icon={ListChecks} href="/resources/kuwait-import-requirements/" title={tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت")}>{tx("What Kuwait asks for, by origin, mode and goods", "ما تطلبه الكويت حسب المنشأ ووسيلة النقل والبضاعة")}</Card>
         </div>
       </Section>

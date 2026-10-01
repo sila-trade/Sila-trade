@@ -19,7 +19,7 @@ const TRUST = b("Trust and connections", "الثقة والربط");
 export const SITE_NAV: NavMenu[] = [
   {
     key: "platform", title: b("Platform", "المنصة"), items: [
-      { group: FILE, href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات"), desc: b("One file per import, with the Kuwait import checklist", "ملف لكل شحنة مستوردة مع قائمة المستندات المطلوبة") },
+      { group: FILE, href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات"), desc: b("One file per shipment, with its import checklist", "ملف لكل شحنة مع قائمة مستنداتها المطلوبة") },
       { group: FILE, href: "/platform/checks/", icon: FileCheck2, title: b("Document checks", "فحص المستندات"), desc: b("Every document checked as soon as it is submitted", "يُفحص كل مستند فور تقديمه") },
       { group: FILE, href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "بوالص الشحن الإلكترونية"), desc: b("From the carrier's eBL to the delivery order", "من البوليصة الإلكترونية إلى إذن التسليم") },
       { group: TRUST, href: "/verify/", icon: ScanSearch, title: b("Verify a document", "التحقق من مستند"), desc: b("Anyone can verify a Sila document, free", "يمكن لأي شخص التحقق من مستند صلة مجاناً") },
@@ -31,7 +31,7 @@ export const SITE_NAV: NavMenu[] = [
     key: "solutions", title: b("Solutions", "الحلول"), items: [
       { href: "/solutions/brokers/", icon: BriefcaseBusiness, title: b("Customs brokers", "المخلّصون الجمركيون"), desc: b("Your clients' documents, checked; a sheet for MicroClear", "مستندات عملائك مفحوصة، وورقة بيان لمايكروكلير") },
       { href: "/solutions/importers/", icon: Building2, title: b("Importers", "المستوردون"), desc: b("Every shipment complete before it lands", "كل شحنة مكتملة قبل وصولها") },
-      { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("Get Kuwait's documents right the first time", "مستندات الكويت صحيحة من المرة الأولى") },
+      { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("Get your documents right the first time", "مستنداتك صحيحة من المرة الأولى") },
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents for every client, by sea, air and land", "مستندات النقل لكل عميل، بحراً وجواً وبراً") },
       { href: "/solutions/government/", icon: Landmark, title: b("Kuwait Customs and government", "الجمارك والجهات الحكومية"), desc: b("The file, ready before the goods land", "الملف جاهز قبل وصول البضائع") },
       { href: "/solutions/banks/", icon: Handshake, title: b("Banks and trade finance", "البنوك والتمويل التجاري"), desc: b("Verify trade documents today; letters of credit later", "تحقق من المستندات اليوم، والاعتمادات لاحقاً") },
@@ -91,9 +91,9 @@ export type Stage = { key: string; name: Bi; when: Bi; live?: boolean; promise: 
 export const ROADMAP: Stage[] = [
   {
     key: "documents", live: true, name: b("Shipment documents", "مستندات الشحنات"), when: b("Available", "متاح"),
-    promise: b("Every import gets one shipment file, with the Kuwait import checklist and documents checked as soon as they are submitted.", "لكل شحنة مستوردة ملف واحد بقائمة المستندات المطلوبة، ومستندات تُفحص فور تقديمها."),
+    promise: b("Every shipment gets one file, with its import checklist and documents checked as soon as they are submitted. Live in Kuwait, our first market.", "لكل شحنة ملف واحد بقائمة مستنداتها المطلوبة، ومستندات تُفحص فور تقديمها. متاحة في الكويت، سوقنا الأولى."),
     items: [
-      b("Shipment files with the Kuwait import checklist, for every mode and origin", "ملفات شحنات بقائمة المستندات المطلوبة، لكل وسيلة نقل ولكل منشأ"),
+      b("Shipment files with the import checklist, Kuwait's rules first, for every mode and origin", "ملفات شحنات بقائمة المستندات المطلوبة، لكل وسيلة نقل ولكل منشأ"),
       b("Documents submitted through Sila by every party; e-mail only carries notices and links", "تقديم المستندات عبر صلة من كل الأطراف، والبريد يحمل الإشعارات والروابط فقط"),
       b("Six document checks: weights, HS codes, arithmetic, licence, reused invoices, senders", "ستة فحوصات: الأوزان ورموز النظام المنسق والحسابات والرخصة والفواتير المكررة والمرسلون"),
       b("A library of 85 document types, and eBL holder, endorsement and surrender in the file", "مكتبة من 85 نوعاً من المستندات، وحامل البوليصة الإلكترونية وتظهيرها وتسليمها في الملف"),
@@ -127,17 +127,18 @@ export const ROADMAP: Stage[] = [
       b("Banks: presentation under letters of credit, and eBLs as collateral", "البنوك: تقديم المستندات بموجب الاعتمادات، والبوالص الإلكترونية ضماناً"),
       b("Corridors with Saudi Arabia, the UAE and the GCC customs link", "الممرات مع السعودية والإمارات والربط الجمركي الخليجي"),
       b("An approved data connection with MicroClear, if Kuwait Customs wants one", "قناة بيانات معتمدة مع مايكروكلير، إن رغبت الإدارة العامة للجمارك"),
+      b("Import checklists for more destination countries, starting with the GCC", "قوائم المستندات المطلوبة لبلدان وصول أخرى، بدءاً بدول الخليج"),
     ],
     who: b("Shipping agents, terminals, carriers, banks and hauliers", "الوكلاء الملاحيون والمحطات والناقلون والبنوك والنقل البري"),
   },
   {
     key: "core", name: b("One front door", "باب واحد للتجارة"), when: b("Our aim", "هدفنا"),
-    promise: b("One place for every trader and agency to file, check and follow a shipment, alongside the systems Kuwait already runs.", "مكان واحد لكل تاجر وكل جهة لتقديم الشحنة وفحصها ومتابعتها، إلى جانب الأنظمة التي تعمل بها الكويت."),
+    promise: b("One place for every trader and agency to file, check and follow a shipment, alongside the systems each country already runs, starting with Kuwait.", "مكان واحد لكل تاجر وكل جهة لتقديم الشحنة وفحصها ومتابعتها، إلى جانب الأنظمة التي يعمل بها كل بلد، بدءاً بالكويت."),
     items: [
       b("Every agency's permits and certificates in one place", "تصاريح كل الجهات وشهاداتها في مكان واحد"),
       b("One record of each shipment, from the exporter's invoice to release", "سجل واحد لكل شحنة، من فاتورة المصدّر حتى الإفراج"),
-      b("Trade data held and governed in Kuwait", "بيانات التجارة محفوظة ومحكومة في الكويت"),
+      b("Trade data held and governed in the country it belongs to", "بيانات التجارة محفوظة ومحكومة في بلدها"),
     ],
-    who: b("Traders and agencies across Kuwait", "التجار والجهات في أنحاء الكويت"),
+    who: b("Traders and agencies in Kuwait first, then other markets", "التجار والجهات في الكويت أولاً، ثم أسواق أخرى"),
   },
 ];

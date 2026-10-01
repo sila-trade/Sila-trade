@@ -21,15 +21,15 @@ export default function ShipmentFiles() {
   return (
     <SitePage>
       <PageHero
-        title={tx("One file per import, with the Kuwait import checklist", "ملف لكل شحنة مستوردة، مع قائمة المستندات المطلوبة")}
-        sub={tx("The importer opens a shipment and Sila lists every document Kuwait needs for it: who provides each one, and by when. Every party submits into the same file.", "يفتح المستورد الشحنة فتعرض صلة كل مستند تحتاجه الكويت لها: من يقدّم كل مستند ومتى. ويقدّم كل طرف مستنداته في الملف نفسه.")}
+        title={tx("One file per shipment, with its import checklist", "ملف لكل شحنة، مع قائمة مستنداتها المطلوبة")}
+        sub={tx("The importer opens a shipment and Sila lists every document the destination requires for it: who provides each one, and by when. Every party submits into the same file. Kuwait's import rules are live today; other countries follow.", "يفتح المستورد الشحنة فتعرض صلة كل مستند يطلبه بلد الوصول لها: من يقدّم كل مستند ومتى. ويقدّم كل طرف مستنداته في الملف نفسه. قواعد الاستيراد في الكويت متاحة اليوم، وتتبعها بلدان أخرى.")}
         visual={<FilePreview size="lg" />}>
         <p className="mt-6 max-w-xl text-caption text-faint">{tx("Built from published guidance on Kuwait's import requirements. Kuwait Customs' own requirements in MicroClear remain the authority.", "مبنية من الإرشادات المنشورة حول متطلبات الاستيراد إلى الكويت، وتبقى متطلبات الإدارة العامة للجمارك في مايكروكلير هي المرجع.")}</p>
       </PageHero>
 
       <Section tone="white" title={tx("What's in a shipment file", "محتويات ملف الشحنة")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card icon={ListChecks} title={tx("The Kuwait import checklist", "قائمة المستندات المطلوبة")}>{tx("Built for this shipment's origin, mode and goods. Each item has an owner, a due point and a state.", "تُبنى حسب منشأ الشحنة ووسيلة نقلها وبضاعتها. لكل بند مسؤول وموعد وحالة.")}</Card>
+          <Card icon={ListChecks} title={tx("The import checklist", "قائمة المستندات المطلوبة")}>{tx("Built from the destination's rules for this shipment's origin, mode and goods. Each item has an owner, a due point and a state.", "تُبنى من قواعد بلد الوصول حسب منشأ الشحنة ووسيلة نقلها وبضاعتها. لكل بند مسؤول وموعد وحالة.")}</Card>
           <Card icon={FolderOpen} title={tx("Company papers, once", "أوراق الشركة مرة واحدة")}>{tx("Commercial registration, import licence and signature authentication are kept once and added to every file. Sila warns before anything expires.", "يُحفظ السجل التجاري ورخصة الاستيراد واعتماد التوقيع مرة واحدة ويُضاف إلى كل ملف، وتنبهك صلة قبل انتهاء أي منها.")}</Card>
           <Card icon={Link2} title={tx("Suppliers without an account", "موردون دون حساب")}>{tx("A supplier who isn't on Sila yet gets a secure link to that one request and submits inside Sila. E-mail only carries the link.", "يتلقى المورد غير المسجل رابطاً آمناً لهذا الطلب وحده ويقدّم داخل صلة. البريد يحمل الرابط فقط.")}</Card>
           <Card icon={BellRing} title={tx("Reminders from the file", "تذكيرات من الملف")}>{tx("Remind any party of what they still owe in one click. No e-mail chains, no chasing by phone.", "ذكّر أي طرف بما عليه بنقرة واحدة، دون سلاسل بريد أو ملاحقة بالهاتف.")}</Card>

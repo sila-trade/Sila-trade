@@ -17,7 +17,7 @@ const PAPER = "bg-[#f7f9fc]";
 
 /**
  * The public home page, built like a website rather than an app (after ameen-ae.com): the sea film full screen,
- * four statements in one reading column, a real view of the product, Kuwait, then use cases with photographs,
+ * four statements in one reading column, a real view of the product, Kuwait as the first market, then use cases with photographs,
  * and the film again to close.
  */
 export default function Home() {
@@ -27,8 +27,8 @@ export default function Home() {
   const story = [
     {
       title: tx("One file for every shipment", "ملف واحد لكل شحنة"),
-      body: tx("Today a shipment's documents travel as e-mail attachments and phone photos, are retyped at every step, and reach customs as scans at the last moment. On Sila the importer opens one file, and Sila lists what Kuwait requires for its origin, mode and goods. The supplier, the forwarder and the broker submit straight into it.",
-        "تنتقل مستندات الشحنة اليوم مرفقات بريد وصوراً من الهاتف، وتُعاد كتابتها في كل خطوة، وتصل إلى الجمارك صوراً في اللحظة الأخيرة. وفي صلة يفتح المستورد ملفاً واحداً، وتعرض صلة ما تطلبه الكويت حسب منشأ الشحنة ووسيلة نقلها وبضاعتها. ويقدّم المورد ووكيل الشحن والمخلّص مستنداتهم فيه مباشرة."),
+      body: tx("Today a shipment's documents travel as e-mail attachments and phone photos, are retyped at every step, and reach customs as scans at the last moment. On Sila the importer opens one file, and Sila lists what the destination requires for its origin, mode and goods, starting with Kuwait's import rules. The supplier, the forwarder and the broker submit straight into it.",
+        "تنتقل مستندات الشحنة اليوم مرفقات بريد وصوراً من الهاتف، وتُعاد كتابتها في كل خطوة، وتصل إلى الجمارك صوراً في اللحظة الأخيرة. وفي صلة يفتح المستورد ملفاً واحداً، وتعرض صلة ما يطلبه بلد الوصول حسب منشأ الشحنة ووسيلة نقلها وبضاعتها، بدءاً بقواعد الاستيراد في الكويت. ويقدّم المورد ووكيل الشحن والمخلّص مستنداتهم فيه مباشرة."),
     },
     {
       title: tx("Checked as soon as it is submitted", "يُفحص فور تقديمه"),
@@ -36,14 +36,14 @@ export default function Home() {
         "يُقرأ كل مستند ويُطابق مع بقية الملف لحظة تقديمه: الأوزان والطرود، ورموز النظام المنسق، والمجاميع، والمرسل إليه، ورقم فاتورة استُخدم في ملف آخر. ويعود أي اختلاف إلى من أرسل المستند، والوقت ما زال متاحاً لتصحيحه."),
     },
     {
-      title: tx("Ready for MicroClear, and for customs", "جاهز لمايكروكلير وللجمارك"),
-      body: tx("The licensed broker files in MicroClear, Kuwait Customs' clearance system, from a checked declaration sheet instead of retyping scans. With the importer's consent, the customs post can open the file before the goods arrive. The decision stays with Kuwait Customs.",
-        "يقدّم المخلّص المرخّص البيان في نظام مايكروكلير للتخليص الجمركي من ورقة بيان مفحوصة بدلاً من إعادة كتابة الصور. وبموافقة المستورد يستطيع المنفذ الجمركي فتح الملف قبل وصول البضاعة. ويبقى القرار للإدارة العامة للجمارك."),
+      title: tx("Ready for customs", "جاهز للجمارك"),
+      body: tx("The licensed broker files the declaration from a checked sheet instead of retyping scans; in Kuwait, that means MicroClear, Kuwait Customs' clearance system. With the importer's consent, the customs post can open the file before the goods arrive. The decision always stays with customs.",
+        "يقدّم المخلّص المرخّص البيان من ورقة مفحوصة بدلاً من إعادة كتابة الصور، وفي الكويت يعني ذلك نظام مايكروكلير للتخليص الجمركي. وبموافقة المستورد يستطيع المنفذ الجمركي فتح الملف قبل وصول البضاعة. ويبقى القرار دائماً للجمارك."),
     },
     {
       title: tx("For everyone on the shipment", "لكل أطراف الشحنة"),
-      body: tx("Importers and exporters, forwarders and shipping agents, customs brokers, Kuwait Customs and the banks that finance trade work from the same signed record, by sea, air and land. Sila is free for licensed customs brokers and for customs officers.",
-        "يعمل المستوردون والمصدّرون، ووكلاء الشحن والوكلاء الملاحيون، والمخلّصون الجمركيون، والإدارة العامة للجمارك، والبنوك التي تموّل التجارة، من السجل الموقّع نفسه، بحراً وجواً وبراً. وصلة مجانية للمخلّصين الجمركيين المرخّصين ولموظفي الجمارك."),
+      body: tx("Importers and exporters, forwarders and shipping agents, customs brokers, customs authorities and the banks that finance trade work from the same signed record, by sea, air and land. Sila is free for licensed customs brokers and for customs officers.",
+        "يعمل المستوردون والمصدّرون، ووكلاء الشحن والوكلاء الملاحيون، والمخلّصون الجمركيون، والجهات الجمركية، والبنوك التي تموّل التجارة، من السجل الموقّع نفسه، بحراً وجواً وبراً. وصلة مجانية للمخلّصين الجمركيين المرخّصين ولموظفي الجمارك."),
     },
   ];
 
@@ -104,10 +104,10 @@ export default function Home() {
         <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-[linear-gradient(180deg,transparent,#f7f9fc)]" />
         <div className="mx-auto flex w-full max-w-[1240px] flex-1 px-5 pb-16 pt-28 sm:px-8 portrait:items-end portrait:sm:pb-24 landscape:items-center landscape:justify-end rtl:landscape:justify-start">
           <div className="rise max-w-[36rem] landscape:w-[40%] landscape:min-w-[24rem]">
-            <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("Kuwait's trade documents, in one file.", "مستندات التجارة الكويتية في ملف واحد.")}</h1>
+            <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("Every trade document, in one file.", "كل مستندات التجارة في ملف واحد.")}</h1>
             <p className="mt-6 text-[18px] leading-relaxed text-fg/75 landscape:text-white/90 sm:text-[20px]">
-              {tx("One shared file for every shipment into Kuwait, where every document is submitted, checked and ready for customs before the goods arrive.",
-                "ملف مشترك واحد لكل شحنة إلى الكويت، يُقدَّم فيه كل مستند ويُفحص ويصبح جاهزاً للجمارك قبل وصول البضاعة.")}
+              {tx("One shared file for every shipment, where every document is submitted, checked and ready for customs before the goods arrive. Live first in Kuwait.",
+                "ملف مشترك واحد لكل شحنة، يُقدَّم فيه كل مستند ويُفحص ويصبح جاهزاً للجمارك قبل وصول البضاعة. نبدأ من الكويت.")}
             </p>
             <div className="mt-9 grid gap-3 sm:flex">
               <Link href="/contact/" className={cx(btnLg.primary, "landscape:bg-white landscape:text-navy-800 landscape:hover:bg-ice-50")}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
@@ -140,8 +140,9 @@ export default function Home() {
       <section className="relative isolate overflow-hidden">
         <div className="relative h-[46vh] min-h-[300px] sm:h-[64vh] sm:min-h-[440px] sm:max-h-[760px]">
           <Photo name="kuwait" alt={tx("The Kuwait City skyline under a blue sky", "أفق مدينة الكويت تحت سماء زرقاء")} className="absolute inset-0 -z-10 block" imgClassName="object-[50%_70%]" />
-          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0)_18%)] sm:bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0)_18%,rgb(247_249_252/0)_45%,rgb(6_18_42/0.62)_100%)]" />
-          <div className="mx-auto hidden h-full max-w-[1240px] items-end px-5 pb-16 sm:flex sm:px-8">
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0)_18%)] sm:bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0)_18%,rgb(6_18_42/0.08)_38%,rgb(6_18_42/0.78)_100%)]" />
+          <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,rgb(6_18_42/0.62)_0%,rgb(6_18_42/0.35)_42%,transparent_70%)] [mask-image:linear-gradient(180deg,transparent_12%,#000_50%)] sm:block rtl:bg-[linear-gradient(270deg,rgb(6_18_42/0.62)_0%,rgb(6_18_42/0.35)_42%,transparent_70%)]" />
+          <div className="mx-auto hidden h-full max-w-[1240px] items-end px-5 pb-16 sm:flex sm:px-8 [text-shadow:0_1px_18px_rgb(6_18_42/0.35)]">
             <KuwaitText className="text-white" muted="text-white/85" />
           </div>
         </div>
@@ -209,10 +210,10 @@ function KuwaitText({ className, muted }: { className: string; muted: string }) 
   const tx = useTx();
   return (
     <div className={cx("reveal max-w-2xl", className)}>
-      <h2 className="story-h">{tx("Built for Kuwait", "صُمّمت للكويت")}</h2>
+      <h2 className="story-h">{tx("Starting in Kuwait", "نبدأ من الكويت")}</h2>
       <p className={cx("story-p mt-4", muted)}>
-        {tx("Shuwaikh and Shuaiba ports, Kuwait International Airport and the land borders, in Arabic and English. Kuwait Customs' requirements and MicroClear stay exactly as they are.",
-          "ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية، بالعربية والإنجليزية. وتبقى متطلبات الإدارة العامة للجمارك ونظام مايكروكلير كما هي تماماً.")}
+        {tx("Sila works on any route, between any countries. Kuwait is our first market: Shuwaikh and Shuaiba ports, Kuwait International Airport and the land borders, with Kuwait's import rules and the Kuwait Customs tools built in, in Arabic and English. MicroClear stays exactly as it is.",
+          "تعمل صلة على أي مسار وبين أي بلدين، والكويت سوقنا الأولى: ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية، مع قواعد الاستيراد في الكويت وأدوات الجمارك الكويتية، بالعربية والإنجليزية. ويبقى نظام مايكروكلير كما هو تماماً.")}
       </p>
     </div>
   );

@@ -33,7 +33,7 @@ export default function Documents() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Every document a shipment to Kuwait may need", "كل مستند قد تحتاجه شحنة إلى الكويت")}
+        title={tx("Every document a shipment may need", "كل مستند قد تحتاجه شحنة")}
         sub={tx(`${LIBRARY.length} document types in eight families, paper or electronic, from any origin and for every mode. Each one comes into a shipment file signed by its sender, showing whether that company is verified, and anyone can verify it.`, `${LIBRARY.length} نوعاً من المستندات في ثماني فئات، ورقية أو إلكترونية، من أي منشأ ولكل وسائل النقل. يصل كل منها إلى ملف الشحنة موقّعاً من مرسله مع بيان هل شركته موثّقة، ويمكن لأي شخص التحقق منه.`)} />
 
       <Section tone="white" title={tx("Three ways Sila handles a document", "ثلاث طرق تتعامل بها صلة مع المستند")}>
