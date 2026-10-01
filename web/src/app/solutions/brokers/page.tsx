@@ -7,21 +7,21 @@ import { Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, Ti
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
-/** Solutions: customs brokers. Clients' documents checked, and a declaration sheet ready to key in. */
+/** Solutions: customs brokers. Leads with the value: faster declarations from documents checked before filing. */
 export default function Brokers() {
   const tx = useTx();
   return (
     <SitePage>
       <PageHero
-        title={tx("Your clients' documents in one file, with mismatches flagged early", "مستندات عملائك في ملف واحد، مع التنبيه المبكر إلى التعارضات")}
-        sub={tx("Suppliers and forwarders submit your clients' documents into one file. Sila flags mismatches and lays out the declaration in the order you key it. You still file it yourself, as the declarant.", "يقدّم الموردون ووكلاء الشحن مستندات عملائك في ملف واحد، وتنبّه صلة إلى التعارضات وترتّب البيان بترتيب إدخالك. وتبقى أنت مقدّم البيان كما اليوم.")}
+        title={tx("Declare faster, with every value already checked", "قدّم بياناتك أسرع، وكل قيمة فيها مفحوصة مسبقاً")}
+        sub={tx("Your clients, suppliers and forwarders submit into one file per shipment, checked as each document arrives. No chasing, no retyping, and errors are fixed before you file, not after.", "يقدّم عملاؤك والموردون ووكلاء الشحن مستنداتهم في ملف واحد لكل شحنة، ويُفحص كل مستند فور وصوله. لا ملاحقة ولا إعادة كتابة، وتُصحَّح الأخطاء قبل تقديم البيان لا بعده.")}
         actions={<>
           <Link href="/contact/#brokers" className={btnLg.primary}>{tx("Register your brokerage", "سجّل مكتب التخليص")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <a href="#sheet" className={btnLg.secondary}>{tx("See the declaration sheet", "اطّلع على ورقة البيان")}</a>
         </>}
         visual={<DeskPreview size="lg" />} />
 
-      <Section tone="white" title={tx("The broker desk", "مكتب المخلّص")} sub={tx("Client documents arrive in the file rather than over WhatsApp and e-mail, values are copied rather than retyped, and problems are found before the declaration is filed.", "تصل مستندات العملاء إلى الملف بدلاً من واتساب والبريد، وتُنسخ القيم بدلاً من إعادة كتابتها، وتُكتشف المشكلات قبل تقديم البيان.")}>
+      <Section tone="white" title={tx("The broker desk", "مكتب المخلّص")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Inbox} title={tx("Client files by stage", "ملفات العملاء حسب المرحلة")}>{tx("Collecting, problems, ready to declare, declared. See which files need you today and which wait on someone else.", "جمع المستندات، مشكلات، جاهز للبيان، تم البيان. ترى الملفات التي تحتاجك اليوم وتلك التي تنتظر غيرك.")}</Card>
           <Card icon={ClipboardList} title={tx("Requests from the checklist", "الطلبات من القائمة")}>{tx("Each document has an owner and a due point. Requests go out from the file and documents come back into it; reminders go by e-mail, documents never do.", "لكل مستند مسؤول وموعد. تخرج الطلبات من الملف وتعود المستندات إليه، والتذكيرات بالبريد أما المستندات فلا.")}</Card>
