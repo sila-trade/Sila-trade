@@ -2,7 +2,7 @@ import {
   Anchor, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, ScanSearch, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Bi } from "./i18n";
-import { FILMS, filmHref } from "./films";
+import { caseHref, ROLE, ROLES, USE_CASES } from "./use-cases";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -38,9 +38,10 @@ export const SITE_NAV: NavMenu[] = [
     ],
   },
   {
-    key: "use-cases", title: b("Use cases", "حالات الاستخدام"),
+    key: "use-cases", title: b("Use cases", "حالات الاستخدام"), compact: true,
     more: { href: "/use-cases/", title: b("All use cases", "كل حالات الاستخدام") },
-    items: FILMS.map((f) => ({ href: filmHref(f), icon: f.icon, title: f.menu, desc: f.desc })),
+    items: ROLES.flatMap((r) => USE_CASES.filter((u) => u.roles[0] === r)
+      .map((u) => ({ group: ROLE[r].name, href: caseHref(u), icon: u.icon, title: u.menu, desc: u.line }))),
   },
   {
     key: "company", title: b("Company", "الشركة"), items: [

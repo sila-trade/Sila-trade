@@ -1,19 +1,29 @@
 "use client";
 import Link from "next/link";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { FilmPlayer, FilmStill } from "@/components/site/film";
-import { Crumb, CtaBand, Section, SitePage, useTx } from "@/components/site/shell";
+import { Photo } from "@/components/site/photo";
+import {
+  BriefPreview, ChecksPreview, CustomsPreview, DeclarationPreview, DeskPreview, FilePreview, RequestPreview, ShipmentsPreview, VerifyPreview,
+} from "@/components/site/previews";
+import { Card, Crumb, CtaBand, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
-import { FILMS, filmBySlug, filmHref, filmsFor, OLD_SLUGS, ROLE, type Film, type Role } from "@/lib/films";
+import { caseBySlug, caseHref, casesFor, ROLE, ROLES, type PreviewKey, type Role, type UseCase } from "@/lib/use-cases";
 
 /** The reading surface of the website pages: a shade lighter than the app's ice, like paper. */
 const PAPER = "bg-[#f7f9fc]";
 
-/** The chapter each film's card shows as its poster. */
-const POSTER: Record<string, number> = { "import-to-release": 2, "customs-before-arrival": 0, "ebl-to-delivery": 1, "verify-a-document": 1 };
+const PREVIEW: Record<PreviewKey, () => React.ReactNode> = {
+  file: () => <FilePreview size="lg" />,
+  checks: () => <ChecksPreview size="lg" />,
+  request: () => <RequestPreview size="lg" />,
+  "shipments-forwarder": () => <ShipmentsPreview view="forwarder" size="lg" />,
+  desk: () => <DeskPreview size="lg" />,
+  declaration: () => <DeclarationPreview size="lg" />,
+  customs: () => <CustomsPreview size="lg" />,
+  brief: () => <BriefPreview size="lg" />,
+  verify: () => <VerifyPreview size="lg" />,
+};
 
 /** The contact topic for a user: the last part of its solutions page. */
 const contactFor = (r: Role) => `/contact/#${ROLE[r].href.split("/").filter(Boolean).pop()}`;
@@ -27,44 +37,122 @@ export function ArrowLink({ href, children, className }: { href: string; childre
   );
 }
 
-/** A film as a card: a still from it, its title and its one line. */
-export function FilmCard({ film, className }: { film: Film; className?: string }) {
+/** One use case as a title, its sentence and a link. */
+function CaseItem({ u, className }: { u: UseCase; className?: string }) {
   const { L } = useT();
   const tx = useTx();
   return (
-    <Link href={filmHref(film)} className={cx("group block", className)}>
-      <div aria-hidden className="pointer-events-none relative h-[280px] overflow-hidden rounded-[18px] bg-[linear-gradient(160deg,#dfe9f6_0%,#eef3fa_55%,#f6f9fd_100%)] px-4 pt-5 sm:h-[300px] sm:px-6 sm:pt-6">
-        <div className="mx-auto max-w-[520px] transition duration-500 group-hover:-translate-y-1"><FilmStill film={film} chapter={POSTER[film.slug] ?? 0} /></div>
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(180deg,transparent,#eef3fa)]" />
-        <span className="absolute bottom-4 start-4 inline-flex items-center gap-2 rounded-full bg-navy-900/85 px-3.5 py-2 text-[12.5px] font-medium text-white backdrop-blur sm:start-6">
-          <Play className="size-3.5 fill-current" />{tx(`${film.chapters.length} steps`, `${film.chapters.length} خطوات`)}
-        </span>
-      </div>
-      <h3 className="mt-5 text-[21px] font-semibold leading-snug tracking-[-0.015em] text-fg group-hover:underline">{L(film.title)}</h3>
-      <p className="mt-2 text-body text-muted">{L(film.line)}</p>
-    </Link>
+    <article className={cx("flex flex-col", className)}>
+      <h3 className="text-[21px] font-semibold leading-snug tracking-[-0.015em] text-fg"><Link href={caseHref(u)} className="hover:underline">{L(u.title)}</Link></h3>
+      <p className="mt-2.5 text-body text-muted">{L(u.line)}</p>
+      <ArrowLink href={caseHref(u)} className="mt-4">{tx("Learn more", "اعرف المزيد")}</ArrowLink>
+    </article>
   );
 }
 
-/** A film with its title, for a page section (solutions pages, the home page). */
-export function FilmSection({ film, title, tone, more = true }: { film: Film; title?: string; tone?: "white"; more?: boolean }) {
+/** Users and their use cases as photo cards, for the home page: the user's photograph and name, and its use cases as links. */
+export function RoleGrid() {
+  const { L } = useT();
+  return (
+    <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-10">
+      {ROLES.map((r) => (
+        <article key={r} className="reveal flex flex-col">
+          <Link href={`/use-cases/#${r}`} className="group block overflow-hidden rounded-[14px]" tabIndex={-1} aria-hidden>
+            <Photo name={ROLE[r].photo} alt="" sizes="(min-width: 1024px) 380px, (min-width: 640px) 46vw, 92vw" className="block aspect-[4/3]" imgClassName="transition duration-700 group-hover:scale-[1.04]" />
+          </Link>
+          <h3 className="mt-6 text-[21px] font-semibold leading-snug tracking-[-0.015em] text-fg">{L(ROLE[r].name)}</h3>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {casesFor(r).map((u) => (
+              <li key={u.slug}>
+                <Link href={caseHref(u)} className="group flex min-h-11 items-center justify-between gap-3 py-2.5 text-body text-fg/80 hover:text-fg">
+                  {L(u.title)}<ArrowRight className="size-4 shrink-0 text-faint transition group-hover:text-fg rtl:-scale-x-100" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/** A user's use cases, for the end of its solutions page. */
+export function RoleCases({ role }: { role: Role }) {
   const { L } = useT();
   const tx = useTx();
+  const items = casesFor(role);
+  if (!items.length) return null;
   return (
-    <Section tone={tone} title={title ?? L(film.title)} sub={L(film.line)}
-      action={more ? <ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink> : undefined}>
-      <FilmPlayer film={film} />
+    <Section title={tx("Use cases", "حالات الاستخدام")} action={<ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink>}>
+      <div className={cx("grid gap-4", items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
+        {items.map((u) => <Card key={u.slug} href={caseHref(u)} icon={u.icon} title={L(u.title)}>{L(u.line)}</Card>)}
+      </div>
     </Section>
   );
 }
 
-/** On a solutions page: the workflow that matters most to that user, played. */
-export function RoleCases({ role, tone }: { role: Role; tone?: "white" }) {
-  return <FilmSection film={filmsFor(role)[0]} tone={tone} />;
+/** One use case: what it is beside the product, then its three points side by side, then related use cases. */
+export function UseCaseView({ slug }: { slug: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const u = caseBySlug(slug)!;
+  const [lead, ...others] = u.roles;
+  return (
+    <SitePage>
+      <div className={PAPER}>
+        <section className="mx-auto max-w-[1240px] px-5 pb-16 pt-10 sm:px-8 lg:pb-20 lg:pt-14">
+          <Crumb />
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start lg:gap-16">
+            <div className="rise max-w-2xl">
+              <h1 className="hx-1 text-fg">{L(u.headline)}</h1>
+              <p className="mt-5 text-lead text-muted">{L(u.intro)}</p>
+              <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
+                <Link href={contactFor(lead)} className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+                <Link href={ROLE[lead].href} className={btnLg.secondary}>{L(ROLE[lead].for)}</Link>
+              </div>
+              {others.length > 0 && (
+                <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+                  {others.map((r) => <ArrowLink key={r} href={ROLE[r].href}>{L(ROLE[r].for)}</ArrowLink>)}
+                </div>
+              )}
+            </div>
+            <div className="rise min-w-0 [animation-delay:120ms]">{PREVIEW[u.preview]()}</div>
+          </div>
+        </section>
+
+        <section className="border-t border-line bg-white">
+          <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-x-10 gap-y-12 px-5 py-14 sm:px-8 sm:py-20 md:grid-cols-3">
+            {u.points.map(([t, p]) => (
+              <div key={t.en} className="reveal border-t border-fg/15 pt-5">
+                <h2 className="text-[21px] font-semibold leading-snug tracking-[-0.015em] text-fg">{L(t)}</h2>
+                <p className="mt-3 text-body text-muted">{L(p)}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="border-t border-line">
+          <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+              <h2 className="hx-2 text-fg">{tx("Related use cases", "حالات استخدام ذات صلة")}</h2>
+              <ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink>
+            </div>
+            <div className="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-3">
+              {u.related.map((s) => caseBySlug(s)!).map((r) => <CaseItem key={r.slug} u={r} className="reveal border-t border-fg/15 pt-6" />)}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={tx("Tell us how your shipments move today, and we'll set up your first file with you.", "أخبرنا كيف تنتقل شحناتك اليوم، ونجهّز معك ملفك الأول.")}
+        primary={{ href: contactFor(lead), label: tx("Talk to us", "تواصل معنا") }} secondary={{ href: "/verify/", label: tx("Verify a document", "تحقق من مستند") }} />
+    </SitePage>
+  );
 }
 
-/** Every film, as cards. */
+/** Every use case, by user: the user's photograph beside its use cases. */
 export function UseCaseIndex() {
+  const { L } = useT();
   const tx = useTx();
   return (
     <SitePage>
@@ -72,65 +160,30 @@ export function UseCaseIndex() {
         <section className="mx-auto max-w-[1240px] px-5 pb-4 pt-10 sm:px-8 lg:pt-14">
           <Crumb here={tx("Use cases", "حالات الاستخدام")} />
           <div className="rise max-w-[48rem]">
-            <h1 className="hx-1 text-fg">{tx("See it work", "شاهدها تعمل")}</h1>
-            <p className="mt-5 text-lead text-muted">{tx("Four workflows, step by step, on the product's own screens.", "أربعة مسارات عمل، خطوة بخطوة، على شاشات المنصة نفسها.")}</p>
+            <h1 className="hx-1 text-fg">{tx("Use cases", "حالات الاستخدام")}</h1>
+            <p className="mt-5 text-lead text-muted">
+              {tx("Everyone on a shipment works from the same file: the importer and its suppliers, the forwarder and the shipping agent, the customs broker and the customs authority. Each uses it for a different job.",
+                "يعمل كل أطراف الشحنة من الملف نفسه: المستورد ومورّدوه، ووكيل الشحن والوكيل الملاحي، والمخلّص الجمركي والجهة الجمركية. ويستخدمه كل منهم لمهمة مختلفة.")}
+            </p>
           </div>
         </section>
-        <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-x-10 gap-y-14 px-5 pb-20 pt-10 sm:px-8 sm:pb-28 md:grid-cols-2">
-          {FILMS.map((f) => <FilmCard key={f.slug} film={f} className="reveal" />)}
+
+        <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-12 sm:px-8 sm:pb-28">
+          {ROLES.map((r) => (
+            <section key={r} id={r} className="reveal grid scroll-mt-24 grid-cols-1 gap-8 border-t border-line pt-12 [&+section]:mt-16 lg:grid-cols-[5fr_7fr] lg:gap-14">
+              <Photo name={ROLE[r].photo} alt={L(ROLE[r].alt)} sizes="(min-width: 1024px) 480px, 92vw" className="block aspect-[4/3] self-start overflow-hidden rounded-[18px]" />
+              <div>
+                <h2 className="hx-2 text-fg">{L(ROLE[r].name)}</h2>
+                <div className="mt-8 space-y-10">
+                  {casesFor(r).map((u) => <CaseItem key={u.slug} u={u} />)}
+                </div>
+                <ArrowLink href={ROLE[r].href} className="mt-10">{L(ROLE[r].for)}</ArrowLink>
+              </div>
+            </section>
+          ))}
         </div>
       </div>
       <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={tx("Tell us how your shipments move today, and we'll set up your first file with you.", "أخبرنا كيف تنتقل شحناتك اليوم، ونجهّز معك ملفك الأول.")} />
-    </SitePage>
-  );
-}
-
-/** An old use-case address: straight on to the film that replaced it. */
-function Moved({ to }: { to: Film }) {
-  const router = useRouter();
-  const { L } = useT();
-  useEffect(() => { router.replace(filmHref(to)); }, [router, to]);
-  return <SitePage><div className="mx-auto max-w-[1240px] px-5 py-24 sm:px-8"><Link href={filmHref(to)} className="text-accent-text underline">{L(to.title)}</Link></div></SitePage>;
-}
-
-/** One film: its title and line, the film, who it is for, and the other films. */
-export function UseCaseView({ slug }: { slug: string }) {
-  const { L } = useT();
-  const tx = useTx();
-  const old = OLD_SLUGS[slug];
-  const film = filmBySlug(old ?? slug)!;
-  if (old) return <Moved to={film} />;
-  const [lead, ...others] = film.roles;
-  return (
-    <SitePage>
-      <div className={PAPER}>
-        <section className="mx-auto max-w-[1240px] px-5 pb-14 pt-10 sm:px-8 lg:pb-20 lg:pt-14">
-          <Crumb />
-          <div className="rise max-w-[48rem]">
-            <h1 className="hx-1 text-fg">{L(film.title)}</h1>
-            <p className="mt-5 text-lead text-muted">{L(film.line)}</p>
-          </div>
-          <FilmPlayer film={film} className="rise mt-10 [animation-delay:120ms] lg:mt-14" />
-          <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-8">
-            <Link href={contactFor(lead)} className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-            {[lead, ...others].map((r) => <ArrowLink key={r} href={ROLE[r].href}>{L(ROLE[r].for)}</ArrowLink>)}
-          </div>
-        </section>
-
-        <section className="border-t border-line bg-white">
-          <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20">
-            <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-              <h2 className="hx-2 text-fg">{tx("More workflows", "مسارات أخرى")}</h2>
-              <ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink>
-            </div>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-3">
-              {FILMS.filter((f) => f.slug !== film.slug).map((f) => <FilmCard key={f.slug} film={f} className="reveal" />)}
-            </div>
-          </div>
-        </section>
-      </div>
-      <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={tx("Tell us how your shipments move today, and we'll set up your first file with you.", "أخبرنا كيف تنتقل شحناتك اليوم، ونجهّز معك ملفك الأول.")}
-        primary={{ href: contactFor(lead), label: tx("Talk to us", "تواصل معنا") }} secondary={{ href: "/verify/", label: tx("Verify a document", "تحقق من مستند") }} />
     </SitePage>
   );
 }

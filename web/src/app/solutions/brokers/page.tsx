@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Archive, ArrowRight, ClipboardList, FileOutput, History, Inbox, MessageSquareText, PenLine, Undo2, Users } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
 import { DeclarationPreview, DeskPreview } from "@/components/site/previews";
-import { Card, CtaBand, PageHero, Related, Section, SitePage, Split, Ticks, useTx } from "@/components/site/shell";
+import { Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
@@ -47,12 +47,20 @@ export default function Brokers() {
         </Split>
       </Section>
 
-      <RoleCases role="brokers" tone="white" />
-
-      <Section title={tx("Questions brokers ask", "أسئلة يطرحها المخلّصون")}>
-        <div className="max-w-3xl"><FaqList audience="brokers" /></div>
+      <Section tone="white" title={tx("From appointment to declaration", "من التعيين إلى البيان")}>
+        <Stepper items={[
+          { title: tx("Appointed", "التعيين"), body: tx("Your client appoints you once, and each file they open comes to your desk.", "يفوّضك عميلك مرة واحدة، ويصل إلى مكتبك كل ملف يفتحه.") },
+          { title: tx("Documents come in", "تصل المستندات"), body: tx("From the supplier, the forwarder and your client, each checked as it is submitted.", "من المورد ووكيل الشحن وعميلك، وكل منها يُفحص فور تقديمه.") },
+          { title: tx("Prepare and approve", "الإعداد والاعتماد"), body: tx("A clerk prepares the sheet; the licensed broker approves and signs it.", "يُعدّ أحد موظفي المكتب الورقة، ويعتمدها المخلّص المرخّص ويوقّعها.") },
+          { title: tx("File and record", "التقديم والتسجيل"), body: tx("Key it into the customs system and record the declaration number in the file.", "أدخلها في نظام الجمارك وسجّل رقم البيان في الملف.") },
+        ]} />
+        <div className="mt-16 max-w-3xl">
+          <h3 className="hx-3 text-fg">{tx("Questions brokers ask", "أسئلة يطرحها المخلّصون")}</h3>
+          <div className="mt-5"><FaqList audience="brokers" /></div>
+        </div>
       </Section>
 
+      <RoleCases role="brokers" />
       <Related />
       <CtaBand title={tx("Bring your client files into Sila", "انقل ملفات عملائك إلى صلة")} sub={tx("Start with a single client file. Your clients need to change nothing to begin.", "ابدأ بملف عميل واحد، ولا يحتاج عملاؤك إلى تغيير أي شيء للبدء.")}
         primary={{ href: "/contact/#brokers", label: tx("Register your brokerage", "سجّل مكتب التخليص") }} />

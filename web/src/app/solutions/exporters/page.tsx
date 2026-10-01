@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Anchor, ArrowRight, BadgeCheck, FileSearch, Link2, ListChecks, Mail, Stamp } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
 import { RequestPreview, VerifyPreview } from "@/components/site/previews";
-import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, Split, Ticks, useTx } from "@/components/site/shell";
+import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
@@ -17,7 +17,7 @@ export default function Exporters() {
         sub={tx("Your buyer asks for the documents through Sila. You see exactly what the destination requires for this shipment, upload or transfer each document, and know straight away if one doesn't match the rest of the file or the destination's rules.", "يطلب مشتريك المستندات عبر صلة. ترى بالضبط ما يطلبه بلد الوصول لهذه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان مستند لا يطابق بقية الملف أو قواعد بلد الوصول.")}
         actions={<>
           <Link href="/contact/#exporters" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-          <Link href="/use-cases/import-to-release/" className={btnLg.secondary}>{tx("See it step by step", "شاهدها خطوة بخطوة")}</Link>
+          <Link href="/use-cases/export-document-submission/" className={btnLg.secondary}>{tx("How requests work", "كيف تعمل الطلبات")}</Link>
         </>}
         visual={<RequestPreview size="lg" />}>
         <div className="mt-8"><Callout icon={Mail} title={tx("Responding to a request", "الرد على طلب")}>{tx("Open the secure link in the e-mail and submit your documents. No account is needed.", "افتح الرابط الآمن في البريد وقدّم مستنداتك، دون حاجة إلى حساب.")}</Callout></div>
@@ -39,7 +39,14 @@ export default function Exporters() {
         </div>
       </Section>
 
-      <RoleCases role="exporters" />
+      <Section title={tx("From request to submission", "من الطلب إلى التقديم")}>
+        <Stepper items={[
+          { title: tx("Open the request", "افتح الطلب"), body: tx("From the link or your Sila inbox: the shipment, your buyer, and the documents asked of you.", "من الرابط أو صندوقك في صلة: الشحنة ومشتريك والمستندات المطلوبة منك.") },
+          { title: tx("Upload, then confirm what Sila read", "ارفع، ثم أكّد ما قرأته صلة"), body: tx("PDFs or scans; the eBL is passed on directly. Check the numbers Sila read before you sign.", "ملفات PDF أو صور، وتُنقل البوليصة الإلكترونية مباشرة. وراجع الأرقام التي قرأتها صلة قبل التوقيع.") },
+          { title: tx("Sign", "وقّع"), body: tx("Your authorised signatory signs, and the document gets a fingerprint, so any later change shows.", "يوقّع المفوض بالتوقيع لديك، ويُمنح المستند بصمة رقمية فيظهر أي تعديل لاحق.") },
+          { title: tx("See the checks", "اطّلع على الفحوصات"), body: tx("If something needs correcting, submit a new version to the same request.", "إن احتاج شيء إلى تصحيح فقدّم نسخة جديدة للطلب نفسه.") },
+        ]} />
+      </Section>
 
       <Section tone="white">
         <Split as="h2" flip title={tx("Fewer discrepancies at payment", "اختلافات أقل عند الدفع")} visual={<VerifyPreview size="lg" />}>
@@ -56,6 +63,7 @@ export default function Exporters() {
         </div>
       </Section>
 
+      <RoleCases role="exporters" />
       <Related />
       <CtaBand title={tx("Prepare your next shipment", "جهّز شحنتك القادمة")} sub={tx("Ask your buyer to request your documents through Sila, or talk to us about your shipments.", "اطلب من مشتريك أن يطلب مستنداتك عبر صلة، أو تحدث إلينا عن شحناتك.")}
         primary={{ href: "/contact/#exporters", label: tx("Talk to us", "تواصل معنا") }} />
