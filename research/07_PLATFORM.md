@@ -25,7 +25,7 @@ CargoX works like **an email system only verified companies can use**:
 | ADC filing: named parties, required and allowed documents per party, a progress bar (note 10 §3.4.4) | Yes | **Submission checklist** for every shipment, built from Kuwait's document rules, with an owner and a deadline per item |
 | Clearing agent picks its client; delegation limited to ACI (note 10 §3.4.3; note 09 §3.7) | Yes | **Client mandate** (importer appoints broker) replaces the paper letter of representation (note 13 §6.3) |
 | Maker/checker: "create/seal" separate from "transfer" (note 03 §4.2) | Yes | Broker staff prepare; the licensed broker approves |
-| Authority account: one flag hiding commercial menus, three buttons (Issue ACI, Reject, Accomplish) (bundle; note 09 §3.1) | Yes, as the customs workspace | **Customs roles** (officer, supervisor, risk analyst, administrator); CargoX has none |
+| Authority account: one flag hiding commercial menus, three buttons (Issue ACI, Reject, Accomplish) (bundle; note 09 §3.1) | Yes, as the customs workspace | **Customs roles** (officer, head); CargoX has none |
 | Invite a non-member by e-mail; they must register first (note 03 §4.5) | Yes | **Request link:** a secure link to that one request in Sila, so a supplier can submit before registering, then finish a pre-filled sign-up |
 | Checks are paid extras; "CargoX does not prescribe nor check the content" (note 04 §3.1) | No | **Free checks on every document**, the core broker value |
 | Audit log with block-explorer links; no public verify page (02 §4; note 03 §5.13) | Audit log, yes | **Public Sila Verify:** scan a QR or drop a file, then see the issuer, signer, time and whether it changed |
@@ -42,7 +42,7 @@ CargoX works like **an email system only verified companies can use**:
 |---|---|---|---|
 | 1 | **Trading company** | Kuwaiti importers; foreign exporters and suppliers; forwarders acting for either side | Open shipments, submit their documents to the checklist, keep company papers, appoint a broker, see status |
 | 2 | **Broker** | Licensed Kuwaiti customs brokerages: the licensed broker and their staff | Run client files to "ready to declare", key the declaration into MicroClear from Sila's sheet, share the pack with customs, answer customs queries |
-| 3 | **Customs** | Kuwait General Administration of Customs (KGAC), with four roles (§4) | Look up and verify the pack behind any declaration, see shared shipments before arrival, query the broker, read the integrity brief |
+| 3 | **Customs** | Kuwait General Administration of Customs (KGAC), with two roles: officer and head (§4) | Look up and verify the pack behind any declaration, see shared shipments before arrival, query the broker, read the integrity brief |
 | 4 | **Sila admin** | Our operations team | Verify companies and brokers, maintain Kuwait's document rules, review uncertain document reads, onboard customs, watch adoption and health |
 
 Plus one public page, **Sila Verify**: anyone can check a document by QR, number or file, with no account.
@@ -54,23 +54,23 @@ Plus one public page, **Sila Verify**: anyone can check a document by QR, number
 |---|---|
 | Trading company | Admin · Preparer (uploads, fills) · Signatory (signs and sends; the KCCI-authenticated signatory for Kuwaiti companies) · Viewer |
 | Broker | Admin · Clerk (prepares files, requests documents) · Licensed broker (approves declaration data, shares with customs) · Viewer |
-| Customs | Officer · Supervisor · Risk analyst · Customs administrator (§4) |
+| Customs | Officer · Head (§4) |
 | Sila admin | Reviewer (KYB and reads) · Rules editor · Support · Super-admin |
 
 Rules copied from CargoX: you can only grant roles you hold, and adding a user needs a declaration of authorisation (note 09 §3.6.2).
 
 ---
 
-## 4. Inside customs: four roles
+## 4. Inside customs: two roles
 
-Each role has evidence behind it in KGAC's own documents or MicroClear's modules (research on note 14 §1.1–1.3). We confirm the Arabic job titles with KGAC.
+The work customs actually distributes (auditing a declaration, inspecting goods) is assigned **in MicroClear**, where each declaration lands in an auditor's inbox (note 14 §1.3 [I5]). Sila doesn't duplicate that. So in stage 1 customs needs only two roles: the people who use the documents, and the people who run the post. We confirm the Arabic titles with KGAC.
 
-| Role | Maps to | Opens Sila to | How often | Sees | Can do |
+| Role | Who | Opens Sila to | How often | Sees | Can do |
 |---|---|---|---|---|---|
-| **Officer** (موظف جمركي) | Declaration auditors, inspectors and gate officers at one post (note 14 §1.3 [I5]) | Look up the pack behind a declaration, BL/AWB/CMR, container or plate number; scan a document QR at inspection (phone); see shared arrivals at their post | Many times a shift | Shipments shared with customs at their post; any QR-verified document | View and download; **query the broker**; flag to risk; record the MicroClear outcome as a note |
-| **Supervisor** (رئيس المركز / المناوبة) | Customs centre or shift heads (inferred); with national scope, leadership | Arrivals board for the post; open queries and their age; officers' workload; the post's numbers | Daily at shift start | Everything shared for their post(s); post statistics | Assign and escalate queries; turn on arrival notices for the post; add officers to the post |
-| **Risk analyst** (محلل المخاطر) | Risk and targeting, valuation, intelligence, post-clearance audit (MicroClear risk, price valuation and RILO modules; 2026 "smart targeting" agenda; note 14 §1.1 [I1][I12]) | Search across all shared shipments; the monthly integrity brief; watchlists that alert posts; evidence packs for cases | Weekly; daily in stage 2 | All shared shipments nationally; aggregate statistics | Create watchlists and flags; request information (via the broker); export evidence |
-| **Customs administrator** (مسؤول النظام) | KGAC e-services and IT liaison | Add officers, assign roles and posts, see the access log, set sharing rules | Monthly | Users, settings, access log; **no shipment content** | User administration; audit export |
+| **Officer** (موظف جمركي) | Declaration auditors, inspectors and gate officers at a post (note 14 §1.3 [I5]) | Look up the documents behind a declaration, BL/AWB/CMR, container or plate number; scan a document's QR at inspection (phone); see shared shipments due at their post | Many times a shift | Shipments shared with customs at their post; any QR-verified document | View and download; **ask the broker a question** inside Sila; note the MicroClear outcome |
+| **Head** (رئيس المركز) | The head of a post; at headquarters, leadership | The post's numbers (or the nation's, at headquarters) and the monthly integrity brief; add officers and control access | Weekly | Their post's (or all) shared shipments and statistics; the access log | Add and remove officers; set the post's arrival notices; export the access log |
+
+**Why no supervisor or risk analyst now:** a supervisor would have nothing to assign in Sila, and an analyst's extras (national search, watchlists) have nothing to act on until shipments are screened before arrival. **The risk analyst joins in stage 2** with the pre-arrival programme, when risk staff review shared files before the goods land. Partner agencies (food, health, standards) can join then too, seeing only the HS codes that concern them.
 
 Rules for every role:
 - **Customs sees only what traders share.** A shipment becomes visible when the broker shares it with customs, with the importer's consent given in the mandate. A QR scan needs no sharing, but only shows that one document.
@@ -78,7 +78,6 @@ Rules for every role:
 - **No legal decision in Sila.** No role approves, assesses duty, assigns a legal lane or releases goods. Those stay in MicroClear. Sila records the MicroClear reference and outcome (05; 06 §3).
 - **Informational until KGAC says otherwise.** A government body must consent to dealing electronically (Law 20/2014 Art. 4). Formal acceptance of Sila packs needs a KGAC instruction (note 13 §2.4, §2.7). This is the stage-2 ask.
 
-Partner agencies (food, health, standards) are **not in the MVP**. In stage 2 they can join as a fifth role that sees only shipments whose HS codes concern them.
 
 ---
 
@@ -182,17 +181,16 @@ E-mail carries **only** notifications and links. Every document lives in Sila fr
 **Workflow (officer).** A declaration lands in MicroClear → the officer types its number, or scans the QR on the attached check report → sees the verified pack: each document as submitted, who sent it, whether it changed, the checks, the licensed broker → if something's wrong, queries the broker inside Sila → records the MicroClear outcome as a note. At inspection, the inspector scans a document QR on the phone and compares it with the goods.
 
 **Screens (by role).**
-1. **Home:** officer: look-up and scan, today's shared arrivals at my post, my open queries. Supervisor: arrivals board, open queries by age, workload, post numbers. Analyst: national search, watchlist hits, the latest integrity brief. Administrator: officers, posts, access log.
+1. **Home:** officer: look-up and scan, shared shipments due at my post, my open questions. Head: the post's numbers, the latest integrity brief, officers.
 2. **Look-up / scan:** one search box (declaration, BL/AWB/CMR, container, plate, document number) and a camera scan on phones.
 3. **Pack:** the verified pack (read-only), checks, provenance, broker, MicroClear reference, query thread, view log.
 4. **Arrivals:** shared shipments due at the post in the next days, with their checklist completeness.
-5. **Queries:** all queries, their state and age.
-6. **Integrity brief** (analyst, supervisor): discrepancy rates, duplicate invoices, unverified issuers, values by HS code and origin, as aggregates.
-7. **Watchlist** (analyst): flagged companies or patterns; hits alert the post.
-8. **Officers & access** (administrator).
+5. **Questions:** the questions sent to brokers, their answers and age.
+6. **Integrity brief** (head): discrepancies caught, duplicate invoices, unverified issuers, share of declarations with a Sila pack, as aggregates.
+7. **Officers & access** (head).
 
 ### 6.5 Sila admin
-**Workflow.** Verify each new company (CR via MOCI, import licence) and brokerage (broker licence against KGAC's list, note 14 §1.3 [I8][I9]) → onboard the customs organisation and its administrator → maintain the document rules → clear uncertain reads → watch adoption and health.
+**Workflow.** Verify each new company (CR via MOCI, import licence) and brokerage (broker licence against KGAC's list, note 14 §1.3 [I8][I9]) → onboard the customs organisation and its first head → maintain the document rules → clear uncertain reads → watch adoption and health.
 
 **Screens.**
 1. **Overview:** verification queue, review queue, adoption (files per day, share of files ready before arrival, documents submitted directly by exporters), health.
@@ -212,7 +210,7 @@ E-mail carries **only** notifications and links. Every document lives in Sila fr
 | **Exporter / forwarder** | One way to send to Kuwait; problems caught before shipping, not at the border | Verified once for every Kuwaiti buyer; past documents to reuse | Their Kuwaiti buyers already see their documents verified |
 | **Broker** | Files that complete themselves; the declaration sheet; fewer rejections and amendments (KD 10 each after manifest filing, note 14 §1.3 [I47]) | Client papers, HS history per client and product, a searchable archive for record-keeping | Mandates bring clients in; clients bring their suppliers |
 | **Customs officer** | The fastest way to see the real, checked documents behind a declaration | — (value grows with coverage) | Queries pull answers back through Sila |
-| **Customs leadership and risk** | The brief: numbers Kuwait doesn't have today | Months of verified history and benchmarks | Ask brokers to share more → more files on Sila |
+| **Customs head** | The brief: numbers Kuwait doesn't have today | Months of verified history | Asks brokers to share more → more files on Sila |
 
 The core habit: **the checklist.** Each party opens Sila because the checklist tells them what they owe and confirms when it's done.
 
@@ -224,7 +222,7 @@ The core habit: **the checklist.** Each party opens Sila because the checklist t
 | CargoX government function | What it gives the authority | Kuwait's gap | Sila's version | Stage |
 |---|---|---|---|---|
 | **Egypt ACI:** exporters send verified documents to customs before shipping; the invoice is validated live (01 §9.1) | Advance, verified data; foreign exporters identified | Sea and air data arrives only after arrival: the sea manifest is due 36 h after entering port (note 14 §1.3 [I11]); pre-arrival exists only for land (Instr. 24/2026) | Shared shipment files are complete days before arrival, with verified senders. **Voluntary first, without a mandate** | 1 (shared files) → 2 (pre-arrival programme) |
-| **Authority account** receiving filings (01 §9.4) | An inbox | Officers get unverifiable scans uploaded with the declaration (06 §1) | The customs workspace: look-up, verified packs, checks, queries, four roles | 1 |
+| **Authority account** receiving filings (01 §9.4) | An inbox | Officers get unverifiable scans uploaded with the declaration (06 §1) | The customs workspace: look-up, verified packs, checks, questions to brokers, officer and head roles | 1 |
 | **Abu Dhabi declaration front end:** traders file through CargoX; the authority processes and returns documents (01 §9.2) | Clean declaration data from the source | Brokers re-key into MicroClear; no public API (note 14 §1.4) | Declaration data built from checked documents; copy-ready now; a direct channel once agreed (couriers already have one, note 14 §1.3 [I10]) | 1 (sheet) → 2–3 (channel) |
 | **UAE pre-load data** (01 §9.3) | Security screening before loading | No Kuwaiti rule | Not now | — |
 | **Corridors:** neutral exchange between authorities (01 §9.4) | Data sharing without direct integration | Saudi–Kuwait pre-arrival link due by end-2026; GCC link live (note 14 §1.5) | A corridor plug-in later | 3 |
@@ -255,7 +253,7 @@ The core habit: **the checklist.** Each party opens Sila because the checklist t
 | Stage | The platform adds | Gate to the next stage |
 |---|---|---|
 | **1. Documents** (this build) | Shipment files, checklist, checks, declaration sheet; trading company, broker, customs and admin workspaces; Verify | A meaningful share of a post's monthly declarations prepared in Sila, and officers using the look-up daily |
-| **2. Data** | Pre-arrival programme: KGAC accredits shared files; suggested lanes; agency role; valuation benchmarks; a data channel with KGAC/GCS | KGAC instruction recognising Sila packs; pilot KPIs met (06 §5) |
+| **2. Data** | Pre-arrival programme: KGAC accredits shared files; **risk analyst role** screens them before arrival; suggested lanes; agency role; valuation benchmarks; a data channel with KGAC/GCS | KGAC instruction recognising Sila packs; pilot KPIs met (06 §5) |
 | **3. Flow** | Electronic delivery orders (shipping agents join as trading companies with a logistics role), terminal and gate data, eBL, banks, Saudi/GCC corridor plug-ins | Agents and terminals live; the port community gap filled (05) |
 | **4. Core** | Declarations filed through Sila under the deal (the Abu Dhabi pattern); national single window | The ~2030 MicroClear decision |
 
@@ -274,7 +272,7 @@ The core habit: **the checklist.** Each party opens Sila because the checklist t
 - client mandates;
 - company papers;
 - share with customs;
-- customs look-up and scan, pack view, arrivals, queries, integrity brief, watchlist, officers and access;
+- customs (officer and head): look-up and scan, pack view, arrivals, questions to brokers, integrity brief, officers and access;
 - admin verification, rules, review queue, organisations, audit;
 - public Verify;
 - notifications (in-app and e-mail links only).
@@ -297,7 +295,7 @@ The core habit: **the checklist.** Each party opens Sila because the checklist t
 2. **Trading company (exporter):** Ningbo Everbright opens the request and uploads the invoice, packing list and certificate of origin. Two checks fail: the weights don't agree with the packing list, and an HS code has 10 digits instead of 12. The exporter fixes both **before shipping**.
 3. **Broker:** the forwarder's BL copy arrives, then the delivery order. The file moves to **Ready to declare**. The clerk opens the declaration sheet, pre-filled; the licensed broker approves it, keys it into MicroClear, records the declaration number, and shares the pack with customs.
 4. **Customs (officer, Shuwaikh):** types the declaration number and sees the verified pack, checks and provenance. One question about the CoO goes to the broker as a query; the answer comes back with the document, inside Sila.
-5. **Customs (supervisor and analyst):** the arrivals board shows tomorrow's shared shipments and their completeness. The brief shows a duplicate invoice caught on another file this month.
+5. **Customs (head):** the post's numbers show how many declarations came with a Sila pack and what was caught before filing; the brief shows a duplicate invoice caught on another file this month.
 6. **Sila admin:** the new supplier's verification is approved; the document rules show where the 8 checklist items came from.
 7. **Verify:** anyone scans the QR on the check report and sees it's genuine.
 
