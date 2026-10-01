@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { BellRing, Eye, FileUp, Info, RotateCcw, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, GOODS, LAYER, MILESTONE, MILESTONES } from "@/lib/sila/catalog";
@@ -6,7 +7,7 @@ import { isOpen, isOverdue } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx } from "../ui";
+import { Badge, btn, Card, cx, Tabs } from "../ui";
 import { ItemBadge, OrgLine, Progress, rel, useNow, useTx } from "./bits";
 
 type Props = {
@@ -17,12 +18,15 @@ type Props = {
   onRemind?: (owner: string, keys: string[]) => void;
   onView: (docId: string) => void;
   readOnly?: boolean;
+  /** "open" starts on the documents still needed, with a switch to every item. */
+  initial?: "open" | "all";
 };
 
 /** The submission checklist: Kuwait's rules for this shipment, who owes each document, by when, and its state (07 §5.2). */
-export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, readOnly }: Props) {
+export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, readOnly, initial = "all" }: Props) {
   const { L, lang } = useT();
   const tx = useTx();
+  const [view, setView] = useState<"open" | "all">(initial);
   const rules = me.st.rules;
   const open = s.checklist.filter(isOpen);
   const byOwner = new Map<string, string[]>();
@@ -54,8 +58,14 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, readOnl
         )}
       </div>
 
+      {(() => { const done = s.checklist.length - open.length; return done > 0 && open.length > 0 && (
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5">
+          <Tabs value={view} onChange={setView} items={[{ value: "open", label: tx("Still needed", "ما زال مطلوباً"), count: open.length }, { value: "all", label: tx("All", "الكل"), count: s.checklist.length }]} />
+          {view === "open" && <span className="text-[12px] text-faint">{tx(`${done} done`, `${done} مكتملة`)}</span>}
+        </div>
+      ); })()}
       {MILESTONES.map((m) => {
-        const items = s.checklist.filter((i) => i.due === m);
+        const items = s.checklist.filter((i) => i.due === m && (view === "all" || !open.length || isOpen(i)));
         if (!items.length) return null;
         return (
           <section key={m}>

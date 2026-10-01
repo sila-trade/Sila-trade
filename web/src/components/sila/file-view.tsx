@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowUpRight, Check, Eye, FileSignature, Link2, Plus, ShieldCheck, ShieldOff } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowUpRight, Check, Eye, FileSignature, Link2, Plus, ShieldCheck, ShieldOff } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -11,6 +11,7 @@ import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Modal } from "../ui";
 import { DocIcon, OrgLine, Parties, RouteLine, StageBadge, StageSteps, rel, useTx } from "./bits";
+import { isOpen } from "@/lib/sila/engine";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -18,26 +19,29 @@ import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
 
-export function FileHeader({ s, me, actions }: { s: Shipment; me: Me; actions?: React.ReactNode }) {
+/** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
+export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
   const { L } = useT();
   const tx = useTx();
   return (
-    <div className="rise mb-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="rise mb-5">
+      {back && <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="title text-[22px] text-fg sm:text-[26px]">{L(s.goods)}</h1>
-            <StageBadge s={s} />
-          </div>
-          <div className="mt-1.5"><RouteLine s={s} /></div>
-          <div className="mt-1 text-[12.5px] text-faint">{L(GOODS[s.category].name)} · {s.incoterm} · {tx("Invoice", "الفاتورة")} <span className="ltr font-mono">{s.refs.invoice}</span>{(s.refs.bl || s.refs.awb || s.refs.cmr) && <> · <span className="ltr font-mono">{s.refs.bl ?? s.refs.awb ?? s.refs.cmr}</span></>}</div>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]">{L(s.goods)}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5"><StageBadge s={s} /><RouteLine s={s} compact /><span className="text-[12.5px] text-faint">{tx("arrives", "الوصول")} <ArrivesRel iso={s.eta} /></span></div>
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <Card className="mt-5 space-y-4 px-5 py-4"><StageSteps s={s} /><div className="border-t border-line pt-4"><Parties s={s} st={me.st} /></div></Card>
+      <div className="mt-5"><StageSteps s={s} /></div>
     </div>
   );
+}
+
+function ArrivesRel({ iso }: { iso: string }) {
+  const { lang } = useT();
+  return <>{fmtDate(iso, lang)} ({rel(iso, lang)})</>;
 }
 
 export function DocumentsCard({ s, me, onView }: { s: Shipment; me: Me; onView: (id: string) => void }) {
@@ -147,36 +151,130 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** The whole file for a trading company or a broker. */
-export function FileView({ s, me, actions }: { s: Shipment; me: Me; actions?: React.ReactNode }) {
+type TabId = "checklist" | "documents" | "checks" | "customs" | "details";
+const TAB_IDS: TabId[] = ["checklist", "documents", "checks", "customs", "details"];
+
+/** Parties, the shipment's references and the full history: the reference side of a file. */
+function DetailsTab({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const refs: [React.ReactNode, React.ReactNode][] = [
+    [tx("Goods type", "نوع البضاعة"), L(GOODS[s.category].name)],
+    [tx("Incoterm", "شرط التسليم"), s.incoterm],
+    [tx("Invoice", "الفاتورة"), <span key="i" className="ltr font-mono">{s.refs.invoice}</span>],
+    ...(s.refs.bl ? [[tx("Bill of lading", "بوليصة الشحن"), <span key="b" className="ltr font-mono">{s.refs.bl}</span>] as [React.ReactNode, React.ReactNode]] : []),
+    ...(s.refs.awb ? [[tx("Air waybill", "بوليصة الشحن الجوي"), <span key="a" className="ltr font-mono">{s.refs.awb}</span>] as [React.ReactNode, React.ReactNode]] : []),
+    ...(s.refs.cmr ? [[tx("Road consignment note", "سند النقل البري"), <span key="c" className="ltr font-mono">{s.refs.cmr}</span>] as [React.ReactNode, React.ReactNode]] : []),
+    ...(s.refs.container ? [[tx("Container", "الحاوية"), <span key="k" className="ltr font-mono">{s.refs.container}</span>] as [React.ReactNode, React.ReactNode]] : []),
+    ...(s.refs.plate ? [[tx("Truck plate", "لوحة الشاحنة"), <span key="p" className="ltr font-mono">{s.refs.plate}</span>] as [React.ReactNode, React.ReactNode]] : []),
+    ...(s.refs.pre ? [[tx("Pre-clearance reference", "مرجع التخليص المسبق"), <span key="r" className="ltr font-mono">{s.refs.pre}</span>] as [React.ReactNode, React.ReactNode]] : []),
+    ...(s.refs.do ? [[tx("Delivery order", "إذن التسليم"), <span key="d" className="ltr font-mono">{s.refs.do}</span>] as [React.ReactNode, React.ReactNode]] : []),
+  ];
+  return (
+    <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <Card className="order-2 min-w-0 xl:order-1">
+        <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
+        <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
+      </Card>
+      <div className="order-1 space-y-6 xl:order-2">
+        <Card>
+          <CardHeader title={tx("Parties", "الأطراف")} />
+          <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
+        </Card>
+        <Card>
+          <CardHeader title={tx("References", "المراجع")} />
+          <dl className="divide-y divide-line text-[12.5px]">
+            {refs.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
+          </dl>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The whole file for a trading company or a broker, in five tabs: what is still needed, what has been
+ * submitted, what the checks found, customs and the declaration, and the file's details and history.
+ */
+export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
   const tx = useTx();
   const { L } = useT();
+  const [tab, setTab] = useState<TabId>(() => {
+    const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
+    return (TAB_IDS as string[]).includes(h) ? (h as TabId) : "checklist";
+  });
+  const bar = useRef<HTMLDivElement>(null);
+  // A link to #documents, #customs… while the file is open switches the tab too.
+  useEffect(() => {
+    const onHash = () => { const h = window.location.hash.slice(1); if ((TAB_IDS as string[]).includes(h)) setTab(h as TabId); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [submitKey, setSubmitKey] = useState<string | null>(null);
   const [viewDoc, setViewDoc] = useState<string | null>(null);
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const returning = s.checklist.find((i) => i.key === returnKey);
+
+  const open = s.checklist.filter(isOpen);
+  const mine = open.filter((i) => i.owner === me.org.id).length;
+  const fails = s.checks.filter((c) => c.state === "fail").length;
+  const openQs = s.customs.questions.filter((q) => q.state === "open").length;
+  const tabs: { id: TabId; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
+    { id: "checklist", label: tx("Checklist", "القائمة"), count: open.length || undefined, tone: mine ? "warn" : undefined },
+    { id: "documents", label: tx("Documents", "المستندات"), count: s.docs.length || undefined },
+    { id: "checks", label: tx("Checks", "الفحوصات"), count: fails || undefined, tone: fails ? "bad" : undefined },
+    { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
+    { id: "details", label: tx("Details", "التفاصيل") },
+  ];
+  const go = (t: TabId) => {
+    setTab(t);
+    history.replaceState(null, "", `#${t}`);
+    const top = bar.current ? bar.current.getBoundingClientRect().top + window.scrollY - 61 : 0;
+    if (window.scrollY > top) window.scrollTo({ top });
+  };
+
   return (
     <>
-      <FileHeader s={s} me={me} actions={actions} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-        <div className="min-w-0 space-y-6">
-          <Checklist s={s} me={me} onSubmit={setSubmitKey} onView={setViewDoc} onReturn={me.ws === "broker" ? setReturnKey : undefined}
-            onRemind={(owner, keys) => requestItems(me.actor, s.id, owner, keys)} />
-          <Checks s={s} st={me.st} onView={setViewDoc} />
-          {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
-          <Card>
-            <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
-            <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
-          </Card>
-        </div>
-        <div className="space-y-6">
-          <DeclarationCard s={s} me={me} />
-          <CustomsCard s={s} me={me} />
-          <RequestsCard s={s} me={me} />
-          <DocumentsCard s={s} me={me} onView={setViewDoc} />
+      <FileHeader s={s} back={back} actions={actions} />
+      <div ref={bar} className="sticky top-[61px] z-10 -mx-4 mb-6 border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8">
+        <div role="tablist" aria-label={tx("Shipment file", "ملف الشحنة")} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
+          {tabs.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go(t.id)}
+              className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",
+                tab === t.id ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
+              {t.label}
+              {t.count !== undefined && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[11.5px] font-semibold tabular-nums",
+                t.tone === "bad" ? "bg-bad-soft text-bad" : t.tone === "warn" ? "bg-warn-soft text-warn" : t.tone === "mark" ? "bg-mark-soft text-mark" : "bg-surface-2 text-muted")}>{t.count}</span>}
+            </button>
+          ))}
         </div>
       </div>
+
+      <div role="tabpanel" className="min-w-0">
+        {tab === "checklist" && (
+          <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onReturn={me.ws === "broker" ? setReturnKey : undefined}
+            onRemind={(owner, keys) => requestItems(me.actor, s.id, owner, keys)} />
+        )}
+        {tab === "documents" && (
+          <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+            <div className="min-w-0"><DocumentsCard s={s} me={me} onView={setViewDoc} /></div>
+            <div className="space-y-6"><RequestsCard s={s} me={me} /></div>
+          </div>
+        )}
+        {tab === "checks" && <Checks s={s} st={me.st} onView={setViewDoc} />}
+        {tab === "customs" && (
+          <div className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-2">
+              <DeclarationCard s={s} me={me} />
+              <CustomsCard s={s} me={me} />
+            </div>
+            {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
+          </div>
+        )}
+        {tab === "details" && <DetailsTab s={s} me={me} />}
+      </div>
+
       <SubmitModal key={submitKey ?? "none"} s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}

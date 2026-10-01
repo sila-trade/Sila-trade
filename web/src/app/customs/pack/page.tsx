@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCheck, ClipboardList, Eye } from "lucide-react";
+import { CheckCheck, ClipboardList, Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { useTx } from "@/components/sila/bits";
@@ -39,7 +38,7 @@ function Inner() {
   const before = ["collecting", "problems", "ready"].includes(stage(s));
   return (
     <>
-      <FileHeader s={s} me={me} actions={<Link href="/customs/" className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back", "رجوع")}</Link>} />
+      <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Home", "الرئيسية") }} />
       <PackSummary s={s} />
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
