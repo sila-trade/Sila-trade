@@ -200,7 +200,7 @@ export default function Home() {
               <Link href="/solutions/government/" className={btnLg.secondary}>{tx("Sila for Customs", "صلة للجمارك")}</Link>
             </div>
           </div>
-          <div className="min-w-0"><CustomsPreview post="nuwaiseeb" size="lg" /></div>
+          <div className="min-w-0 max-sm:hidden"><CustomsPreview post="nuwaiseeb" size="lg" /></div>
         </div>
       </Section>
 
