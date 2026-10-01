@@ -9,9 +9,8 @@ export default function Ebl() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Electronic bills of lading", "بوالص الشحن الإلكترونية")}
-        sub={tx("The bill of lading is the document the buyer needs to collect goods from the ship. On paper it travels by courier and can arrive after the ship. An electronic bill of lading (eBL) is the same document in digital form: it moves in seconds, and only one company holds it at a time.",
-          "بوليصة الشحن هي المستند الذي يحتاجه المشتري لاستلام البضاعة من السفينة. وعلى الورق تُرسل بالبريد السريع وقد تصل بعد السفينة. أما بوليصة الشحن الإلكترونية فهي المستند نفسه بصيغة رقمية: تنتقل في ثوانٍ، ولا تحملها إلا شركة واحدة في كل مرة.")}
+        title={tx("Collect your goods without waiting for paper", "استلم بضاعتك دون انتظار الأوراق")}
+        sub={tx("The bill of lading is the document the buyer needs to collect the goods. On paper it travels by courier and can arrive after the ship. As an electronic bill of lading it moves in seconds, only one company holds it at a time, and the shipment file shows every handover through to the delivery order.", "بوليصة الشحن هي المستند الذي يحتاجه المشتري لاستلام البضاعة. وعلى الورق تُرسل بالبريد السريع وقد تصل بعد السفينة. أما البوليصة الإلكترونية فتنتقل في ثوانٍ، ولا تحملها إلا شركة واحدة في كل مرة، ويُظهر ملف الشحنة كل انتقال حتى إذن التسليم.")}
         visual={<EblPreview size="lg" />} />
 
       <Section tone="white" title={tx("How it works", "كيف تعمل")}>

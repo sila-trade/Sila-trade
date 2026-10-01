@@ -45,7 +45,7 @@ export default function Logistics() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Transport documents in the shipment file", "مستندات النقل في ملف الشحنة نفسه")}
+        title={tx("Submit transport documents once, for every party", "قدّم مستندات النقل مرة واحدة لكل الأطراف")}
         sub={tx("Submit bills of lading, air waybills and road consignment notes once, into the file every party works from. Who holds the eBL, each handover and the delivery order are kept there too.", "قدّم بوالص الشحن والبوالص الجوية وسندات النقل البري مرة واحدة، في الملف الذي تعمل منه كل الأطراف. ويُحفظ فيه أيضاً من يحمل البوليصة الإلكترونية وكل انتقال وإذن التسليم.")}
         actions={<>
           <Link href="/contact/#logistics" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>

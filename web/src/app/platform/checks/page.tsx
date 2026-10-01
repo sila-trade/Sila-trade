@@ -13,9 +13,8 @@ export default function Checks() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Mismatches flagged as documents arrive", "تنبيه إلى التعارضات فور وصول المستندات")}
-        sub={tx("When a document is added to a shipment file, Sila compares it with the other documents in the file and flags what doesn't match: a weight that differs, a total that doesn't add up, an invoice number already used. Whoever provided the document can correct it early. The broker stays responsible for the declaration, and customs for the decision.",
-          "عند إضافة مستند إلى ملف الشحنة تقارنه صلة بالمستندات الأخرى في الملف وتنبّه إلى ما لا يتطابق: وزن مختلف، أو مجموع غير صحيح، أو رقم فاتورة استُخدم من قبل. ويستطيع من قدّم المستند تصحيحه مبكراً. ويبقى المخلّص مسؤولاً عن البيان، والجمارك عن القرار.")}
+        title={tx("Fix document errors before they hold up a shipment", "صحّح أخطاء المستندات قبل أن تؤخّر الشحنة")}
+        sub={tx("When a document is added to a file, Sila compares it with the others and flags what doesn't match: a weight that differs, a total that doesn't add up, an invoice number already used. Whoever provided it can correct it while there is still time. The broker stays responsible for the declaration, and customs for the decision.", "عند إضافة مستند إلى الملف تقارنه صلة بالمستندات الأخرى وتنبّه إلى ما لا يتطابق: وزن مختلف، أو مجموع غير صحيح، أو رقم فاتورة استُخدم من قبل. ويستطيع من قدّمه تصحيحه ما دام في الوقت متسع. ويبقى المخلّص مسؤولاً عن البيان، والجمارك عن القرار.")}
         visual={<ChecksPreview size="lg" />} />
 
       <Section tone="white" title={tx("What Sila flags", "ما تنبّه إليه صلة")} sub={tx("Six cross-checks on every file.", "ست مطابقات على كل ملف.")}>

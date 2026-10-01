@@ -9,8 +9,8 @@ export default function ShipmentFiles() {
   return (
     <SitePage>
       <PageHero
-        title={tx("One file per shipment, with its import checklist", "ملف لكل شحنة، مع قائمة مستنداتها المطلوبة")}
-        sub={tx("The importer opens a shipment and Sila lists every document the destination requires for it: who provides each one, and by when. Every party submits into the same file.", "يفتح المستورد الشحنة فتعرض صلة كل مستند يطلبه بلد الوصول لها: من يقدّم كل مستند ومتى. ويقدّم كل طرف مستنداته في الملف نفسه.")}
+        title={tx("Document collection, without the chasing", "جمع المستندات دون عناء الملاحقة")}
+        sub={tx("Open a shipment and Sila lists every document it requires, who provides each one and by when. Requests and reminders go out from the file, every party submits into it, and you can always see what is still missing.", "افتح شحنة فتعرض صلة كل مستند تتطلبه، ومن يقدّمه، وموعده. وتخرج الطلبات والتذكيرات من الملف، ويقدّم كل طرف مستنداته فيه، فترى دائماً ما ينقص.")}
         visual={<FilePreview size="lg" />} />
 
       <Section tone="white" title={tx("What's in a shipment file", "محتويات ملف الشحنة")}>

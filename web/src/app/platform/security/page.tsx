@@ -34,9 +34,8 @@ export default function Security() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Security and trust", "الأمان والثقة")}
-        sub={tx("Three things protect every shipment file: each document is signed by the company that sent it, nothing can be changed without it showing, and each party sees only what it is meant to see.",
-          "ثلاثة أمور تحمي كل ملف شحنة: كل مستند موقّع من الشركة التي أرسلته، ولا يمكن تغيير شيء دون أن يظهر، ولا يرى كل طرف إلا ما يخصّه.")}
+        title={tx("Share trade documents with confidence", "شارك مستندات التجارة بثقة")}
+        sub={tx("Every document is signed by the company that sent it, nothing can be changed without it showing, and each party sees only what it is meant to see.", "كل مستند موقّع من الشركة التي أرسلته، ولا يمكن تغيير شيء دون أن يظهر، ولا يرى كل طرف إلا ما يخصّه.")}
         visual={<AuditPreview size="lg" />} />
 
       <Section tone="white">

@@ -13,7 +13,7 @@ export default function Importers() {
   return (
     <SitePage>
       <PageHero
-        title={tx("All your shipment documents in one file", "كل مستندات شحنتك في ملف واحد")}
+        title={tx("Clear your imports without document surprises", "خلّص وارداتك دون مفاجآت في المستندات")}
         sub={tx("Open a file for each shipment and Sila lists the documents it needs. Your supplier, forwarder and broker add theirs to the same file, and anything missing or mismatched shows before the goods arrive.", "افتح ملفاً لكل شحنة فتعرض صلة المستندات التي تحتاجها. ويضيف المورد ووكيل الشحن والمخلّص مستنداتهم إلى الملف نفسه، فيظهر الناقص أو غير المطابق قبل وصول البضاعة.")}
         actions={<>
           <Link href="/contact/#importers" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>

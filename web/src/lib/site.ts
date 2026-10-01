@@ -21,7 +21,7 @@ const TRUST = b("Trust", "الثقة");
 export const SITE_NAV: NavMenu[] = [
   {
     key: "platform", title: b("Platform", "المنصة"), items: [
-      { group: FILE, href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات"), desc: b("One file per shipment, with its import checklist", "ملف لكل شحنة مع قائمة مستنداتها المطلوبة") },
+      { group: FILE, href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات"), desc: b("Every document collected, without the chasing", "كل المستندات تُجمع دون عناء الملاحقة") },
       { group: FILE, href: "/platform/checks/", icon: FileCheck2, title: b("Document checks", "فحص المستندات"), desc: b("Mismatches between documents flagged as they arrive", "التنبيه إلى التعارضات بين المستندات فور وصولها") },
       { group: FILE, href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "بوالص الشحن الإلكترونية"), desc: b("From the shipping line to the delivery order", "من الخط الملاحي إلى إذن التسليم") },
       { group: TRUST, href: "/verify/", icon: ScanSearch, title: b("Verify a document", "التحقق من مستند"), desc: b("Anyone can verify a Sila document", "يمكن لأي شخص التحقق من مستند صلة") },
