@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import { DOC, GCC, PAPER_TYPES, RULES } from "./catalog";
+import { DOC, GCC, GOODS, PAPER_TYPES, RULES } from "./catalog";
 import type { Check, ChecklistItem, Doc, DocType, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -27,8 +27,9 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">) {
   return addDays(s.eta, 1);
 }
 
-export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category">) {
+export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { incoterm?: string }) {
   if (!r.active) return false;
+  if (r.when.incoterms && !r.when.incoterms.some((t) => (s.incoterm ?? "").toUpperCase().startsWith(t))) return false;
   if (r.when.modes && !r.when.modes.includes(s.mode)) return false;
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
   if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country)) return false;
@@ -255,7 +256,7 @@ export function readDocument(
   opts: { flaws?: string[]; number?: string; issuer?: string; source?: Doc["source"]; extra?: Partial<Doc> } = {},
 ): Doc {
   const flaws = opts.flaws ?? [];
-  const lines: Line[] = s.lines.map((l, i) => (flaws.includes("hs") && i === 0 ? { ...l, hs: l.hs.slice(0, 10) } : l));
+  const lines: Line[] = linesOf(s).map((l, i) => (flaws.includes("hs") && i === 0 ? { ...l, hs: l.hs.slice(0, 10) } : l));
   const total = sumBy(lines, "value");
   const packages = sumBy(lines, "packages");
   const gross = sumBy(lines, "grossKg");
@@ -277,6 +278,18 @@ export function readDocument(
 }
 
 const VESSEL = ["COSCO Shipping Taurus", "MSC Aurora", "Al Murabba", "Maersk Kensington"];
+
+/**
+ * The goods on a file. Opened without them (the importer doesn't have the invoice yet), they come from the
+ * supplier's invoice; in the prototype, from a stand-in line built from the description and the type of goods.
+ */
+export function linesOf(s: Shipment): Line[] {
+  if (s.lines.length) return s.lines;
+  const h = parseInt(hash(s.id).slice(0, 6), 16);
+  const hs = (GOODS[s.category].hs[0] ?? "940330").padEnd(12, "0").slice(0, 12);
+  const packages = 40 + (h % 160), qty = packages * 10, unitPrice = 8 + (h % 40);
+  return [{ desc: s.goods, hs, qty, unit: "pcs", unitPrice, value: qty * unitPrice, netKg: packages * 22, grossKg: packages * 25, packages, origin: s.origin.country }];
+}
 const CHAMBER: Record<string, Bi> = {
   CN: b("CCPIT Ningbo (China Council for the Promotion of International Trade)", "المجلس الصيني لتنمية التجارة الدولية، نينغبو"),
   IN: b("Federation of Indian Export Organisations", "اتحاد منظمات التصدير الهندية"),
@@ -291,8 +304,8 @@ const CHAMBER: Record<string, Bi> = {
 export function docNumber(s: Shipment, type: DocType) {
   const k = s.id.slice(-4);
   switch (type) {
-    case "INV": return s.refs.invoice;
-    case "PL": return s.refs.invoice.replace("INV", "PL");
+    case "INV": return s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`;
+    case "PL": return (s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`).replace("INV", "PL");
     case "COO": return `CO-${s.origin.country}-26-${hash(s.id + "co").slice(0, 6).toUpperCase()}`;
     case "BL": case "EBL": return s.refs.bl ?? `BL${k}`;
     case "AWB": return s.refs.awb ?? `229-${k}`;

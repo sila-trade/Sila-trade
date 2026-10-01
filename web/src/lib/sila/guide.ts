@@ -84,6 +84,12 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     who: b("The shipping agent, once the freight and local charges are paid and it receives the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading in Sila.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية واستلامه أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية في صلة."),
     when: b("When the goods arrive.", "عند وصول البضاعة."),
   },
+  INSCERT: {
+    what: b("Proof the goods are insured while they travel. On CIF and CIP terms the seller arranges it for you.", "إثبات تأمين البضاعة أثناء نقلها، ويرتّبه البائع لك في شرطي CIF وCIP."),
+    shows: [b("The goods, voyage and the insured value (at least 110% of the invoice)", "البضاعة والرحلة والقيمة المؤمَّنة (110% من الفاتورة على الأقل)"), b("You, or your order, as the party to be paid in a claim", "أنت أو من تحدده مستفيداً من التعويض")],
+    who: b("The supplier's insurer, through the supplier.", "شركة التأمين لدى المورد، عبر المورد."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
   IL: {
     what: b("The importer's licence from the Ministry of Commerce and Industry. Valid one year and covers many shipments.", "رخصة المستورد من وزارة التجارة والصناعة، صالحة سنة وتغطي شحنات كثيرة."),
     who: b("The Ministry of Commerce and Industry.", "وزارة التجارة والصناعة."),

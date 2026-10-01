@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
-import type { CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Profile, Rule, Stage } from "./types";
+import type { CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Payment, Profile, Rule, Stage } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -76,7 +76,16 @@ export const LAYER: Record<Layer, Bi> = {
   mode: b("Transport", "النقل"),
   origin: b("Origin", "المنشأ"),
   goods: b("Goods type", "نوع البضاعة"),
+  terms: b("Terms of sale", "شروط البيع"),
 };
+
+/** How the importer pays, in plain words, and what it means for the original documents. */
+export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
+  { k: "advance", name: b("Paid in advance", "دفع مقدّم"), hint: b("The supplier sends the originals to you once paid.", "يرسل المورد الأصول إليك بعد الدفع.") },
+  { k: "open", name: b("Pay later (open account)", "الدفع لاحقاً (حساب مفتوح)"), hint: b("The supplier sends the originals to you with the goods.", "يرسل المورد الأصول إليك مع البضاعة.") },
+  { k: "cad", name: b("Cash against documents", "الدفع مقابل المستندات"), hint: b("The originals go through the banks; you pay your bank to collect them.", "تمر الأصول عبر البنوك، وتدفع لبنكك لاستلامها.") },
+  { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays against the documents; they reach you through the bank.", "يدفع بنكك مقابل المستندات، وتصلك عبره.") },
+];
 
 /** Goods types: which HS chapters usually fall in them (indicative; KGAC's per-HS configuration is the authority). */
 export const GOODS: Record<Goods, { name: Bi; hs: string[]; agency?: Bi }> = {
@@ -130,16 +139,19 @@ export const RULES: Rule[] = [
   { id: "O-COO-GCC", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules (note 13 §6.2 [K43])", "قواعد الاتحاد الجمركي الخليجي (ملاحظة 13 §6.2)"),
     note: b("GCC certificate of origin, for duty-free entry", "شهادة المنشأ الخليجية للإعفاء من الرسوم") },
   // transport mode
-  { id: "M-BL", layer: "mode", type: "BL", owner: "exporter", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.trade,
+  { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.trade,
     note: b("Shows the number of originals and the on-board note; the Kuwaiti licence holder named as consignee", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن؛ صاحب الرخصة الكويتي مرسلاً إليه") },
   { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39, note 13 §6.1)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
-  { id: "M-CMR", layer: "mode", type: "CMR", owner: "exporter", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36, note 13 §6.1)", "بيان الحمولة البري عند الوصول (المادة 36)"),
+  { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36, note 13 §6.1)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
   { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instruction 24/2026, land pre-clearance (note 13 §6.2)", "التعميم الجمركي رقم 24 لسنة 2026 للتخليص المسبق البري (ملاحظة 13 §6.2)"),
     note: b("Filed in MicroClear before the truck reaches the border; lapses after 30 days", "يُقدَّم في مايكروكلير قبل وصول الشاحنة؛ يسقط بعد 30 يوماً") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "broker", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
     note: b("Issued by the shipping agent after arrival; the declaration is made against it", "يصدره الوكيل الملاحي بعد الوصول؛ يُقدَّم البيان مقابله") },
+  // terms of sale: the seller insures the goods
+  { id: "T-INS", layer: "terms", type: "INSCERT", owner: "exporter", due: "before_shipping", when: { incoterms: ["CIF", "CIP"] }, active: true, source: b("Incoterms 2020, CIF and CIP: the seller insures the goods in transit", "مصطلحات التجارة الدولية 2020، CIF وCIP: يؤمّن البائع البضاعة أثناء النقل"),
+    note: b("The seller's cargo insurance, at least 110% of the invoice value", "تأمين البائع على البضاعة، بما لا يقل عن 110% من قيمة الفاتورة") },
   // goods type
   { id: "G-FOOD", layer: "goods", type: "FOOD", owner: "broker", due: "before_declaration", when: { goods: ["food", "meat"] }, active: true, source: S.oga,
     note: b("PAFN food import and release procedure", "إجراء استيراد وإفراج الأغذية لدى الهيئة") },

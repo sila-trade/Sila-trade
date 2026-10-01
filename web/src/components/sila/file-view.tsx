@@ -1,17 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Check, Eye, FileSignature, Link2, Plus, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Eye, FileSignature, Link2, Plus, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DECL_STATE, DOC, GOODS, POSTS } from "@/lib/sila/catalog";
+import { DECL_STATE, DOC, GOODS, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { requestItems, restoreFile, returnItem, setShared, unreadFor } from "@/lib/sila/store";
-import type { Shipment } from "@/lib/sila/types";
+import { requestItems, restoreFile, returnItem, setShared, unreadFor, updateDates } from "@/lib/sila/store";
+import type { DocType, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } from "../ui";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
-import { isOpen } from "@/lib/sila/engine";
+import { addDays, DAY, isOpen } from "@/lib/sila/engine";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -201,18 +201,24 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
+  // a reference shows once the document that carries it is in the file, not before
+  const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
+  const pay = PAYMENTS.find((p) => p.k === s.payment);
+  const [dates, setDates] = useState(false);
+  const canDate = [s.importer, s.exporter, s.forwarder, s.broker].includes(me.org.id) && s.declaration.state !== "released";
   const rows: [React.ReactNode, React.ReactNode][] = ([
     [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
     [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],
     [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
     [tx("Terms", "شرط التسليم"), s.incoterm],
-    [tx("Invoice", "الفاتورة"), mono(s.refs.invoice)],
-    [tx("Bill of lading", "بوليصة الشحن"), mono(s.refs.bl)],
-    [tx("Air waybill", "بوليصة الشحن الجوي"), mono(s.refs.awb)],
-    [tx("Road consignment note", "سند النقل البري"), mono(s.refs.cmr)],
-    [tx("Containers", "الحاويات"), mono(s.refs.container)],
-    [tx("Truck plate", "لوحة الشاحنة"), mono(s.refs.plate)],
-    [tx("Delivery order", "إذن التسليم"), mono(s.refs.do)],
+    [tx("Payment", "الدفع"), pay && L(pay.name)],
+    [tx("Invoice", "الفاتورة"), sent("INV") && mono(s.refs.invoice)],
+    [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
+    [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
+    [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
+    [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
+    [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
+    [tx("Delivery order", "إذن التسليم"), sent("DO") && mono(s.refs.do)],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">
@@ -221,12 +227,42 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
       </Card>
       <Card>
-        <CardHeader title={tx("Key facts", "أهم المعلومات")} />
+        <CardHeader title={tx("Key facts", "أهم المعلومات")}
+          action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{tx("Change dates", "غيّر المواعيد")}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
       </Card>
+      {dates && <DatesModal s={s} me={me} onClose={() => setDates(false)} />}
     </div>
+  );
+}
+
+/** The day in Kuwait, for a date field. */
+const kwDate = (iso: string) => new Date(new Date(iso).getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
+
+/** New sailing or arrival dates: the deadlines that hang off them move with them. */
+function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+  const tx = useTx();
+  const [etd, setEtd] = useState(kwDate(s.etd));
+  const [eta, setEta] = useState(kwDate(s.eta));
+  const shift = (iso: string, day: string) => addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDate(iso)).getTime()) / DAY));
+  const ok = !!etd && !!eta && eta >= etd;
+  const shipped = s.checklist.some((i) => ["BL", "EBL", "AWB", "CMR"].includes(i.type) && !!i.doc);
+  return (
+    <Modal open onClose={onClose} title={tx("Change dates", "غيّر المواعيد")}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
+        <button disabled={!ok} onClick={() => { updateDates(me.actor, s.id, shift(s.etd, etd), shift(s.eta, eta)); onClose(); }} className={btn.primary}>{tx("Save the new dates", "احفظ المواعيد الجديدة")}</button>
+      </>}>
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div><label className={label}>{shipped ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")}</label><input type="date" value={etd} onChange={(e) => setEtd(e.target.value)} className={field} /></div>
+          <div><label className={label}>{tx("Arrives around", "تصل نحو")}</label><input type="date" min={etd} value={eta} onChange={(e) => setEta(e.target.value)} className={field} /></div>
+        </div>
+        <p className="text-[13px] leading-relaxed text-muted">{tx("The deadlines for each document move with the dates, and everyone on the file is told.", "تتحرك مواعيد المستندات مع التواريخ، ويُبلَّغ كل أطراف الملف.")}</p>
+      </div>
+    </Modal>
   );
 }
 

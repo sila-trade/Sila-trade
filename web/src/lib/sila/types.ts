@@ -50,7 +50,9 @@ export type DocType = (typeof DOC_TYPES)[number];
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
 export type Goods = "general" | "food" | "meat" | "agri" | "medical" | "regulated" | "radio" | "chemicals";
-export type Layer = "baseline" | "mode" | "origin" | "goods";
+export type Layer = "baseline" | "mode" | "origin" | "goods" | "terms";
+/** How the importer pays the supplier: decides where the original documents go. */
+export type Payment = "advance" | "open" | "cad" | "lc";
 
 export type Line = {
   desc: Bi;
@@ -203,7 +205,8 @@ export type Shipment = {
   currency: string;
   incoterm: string;
   lines: Line[]; // the true goods (seed only; documents carry what was read)
-  refs: { bl?: string; awb?: string; cmr?: string; invoice: string; do?: string; container?: string; plate?: string; pre?: string };
+  refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string };
+  payment?: Payment;
   checklist: ChecklistItem[];
   docs: string[];
   checks: Check[];
@@ -259,7 +262,7 @@ export type Rule = {
   type: DocType;
   owner: Profile | "broker";
   due: Milestone;
-  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc"; goods?: Goods[] };
+  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc"; goods?: Goods[]; incoterms?: string[] };
   source: Bi;
   note: Bi;
   active: boolean;

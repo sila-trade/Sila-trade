@@ -153,12 +153,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const rest = [...new Set(othersNow.filter((i) => i.owner !== owner).map((i) => i.owner))];
     const soon = theirs.some((i) => isDueSoon(i, now));
     const reminded = remindedToday(owner);
+    // the request went out when the file opened: too soon to chase it
+    const justAsked = now - new Date(s.createdAt).getTime() < 12 * 3_600_000;
     const viaLink = !st.orgs[owner]?.member;
-    const canRemind = (isBroker || isImporter) && soon && !reminded;
+    const canRemind = (isBroker || isImporter) && soon && !reminded && !justAsked;
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
-      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? tx("They have a secure link to the request. ", "لديهم رابط آمن للطلب. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
+      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${justAsked ? (viaLink ? tx("The request went to them today as a secure link. ", "أُرسل إليهم الطلب اليوم برابط آمن. ") : tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ")) : viaLink ? tx("They have a secure link to the request. ", "لديهم رابط آمن للطلب. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
     };
   }

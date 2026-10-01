@@ -2,9 +2,9 @@
 import { useSyncExternalStore } from "react";
 import type { Bi } from "../i18n";
 import { DOC, POSTS } from "./catalog";
-import { addEvent, buildChecklist, hash, isOpen, readDocument, recheck, stage, uid } from "./engine";
+import { addEvent, buildChecklist, dueAt, hash, isOpen, readDocument, recheck, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
-import type { ChecklistItem, Doc, DocType, Goods, Line, Message, Mode, Notice, Shipment, State, Ws } from "./types";
+import type { ChecklistItem, Doc, DocType, Goods, Line, Message, Mode, Notice, Payment, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
 // broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
@@ -116,8 +116,8 @@ function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi
 
 export type NewShipment = {
   goods: Bi; category: Goods; mode: Mode; country: string; place: Bi; post: string; etd: string; eta: string;
-  exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice: string; lines: Line[];
-  share: boolean; transportRef?: string;
+  exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
+  share: boolean; transportRef?: string; payment?: Payment;
 };
 
 export function createShipment(a: Actor, d: NewShipment): string {
@@ -128,8 +128,8 @@ export function createShipment(a: Actor, d: NewShipment): string {
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
     const s: Shipment = {
       id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place }, post: d.post, etd: d.etd, eta: d.eta,
-      importer: a.org, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, lines: d.lines,
-      refs: { invoice: d.invoice, ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
+      importer: a.org, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, lines: d.lines ?? [], payment: d.payment,
+      refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
       checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
       events: [], createdAt: now(), createdBy: a.org,
     };
@@ -179,6 +179,8 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
     it.doc = doc.id;
     it.state = "checked";
     it.returnedBy = undefined;
+    // the supplier's invoice fills in what the importer didn't have when it opened the file
+    if (type === "INV") { s.refs.invoice ??= doc.number; if (!s.lines.length && doc.lines) s.lines = doc.lines; }
     if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
     addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? "أُعيد تقديم" : "قُدّمت"} ${DOC[type].name.ar} ووُقّعت`), nameOf(st, a));
     recheck(st, s);
@@ -307,6 +309,28 @@ export function requestItems(a: Actor, shipId: string, to: string, keys: string[
     st.requests.push({ id: uid("REQ"), shipment: shipId, from: a.org, to, keys, at: now(), token: uid("t").toLowerCase(), via: o?.member ? "sila" : "link", state: "open" });
     notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${keys.length} مستند`), b(`${s.id} · ${keys.map((k) => DOC[k as DocType]?.short.en ?? k).join(", ")}`, `${s.id} · ${keys.map((k) => DOC[k as DocType]?.short.ar ?? k).join("، ")}`), fileHref(wsOf(st, to), s.id));
     addEvent(s, now(), b(`Reminder sent to ${orgName(st, to).en}`, `أُرسل تذكير إلى ${orgName(st, to).ar}`), nameOf(st, a));
+  });
+}
+
+/**
+ * New dates for the goods (the supplier confirmed the sailing, the carrier moved the arrival): every deadline that
+ * hangs off them moves too, and everyone on the file hears about it.
+ */
+export function updateDates(a: Actor, shipId: string, etd: string, eta: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    if (s.etd === etd && s.eta === eta) return;
+    const was = { etd: s.etd, eta: s.eta };
+    s.etd = etd; s.eta = eta;
+    for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
+    const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" }).format(new Date(iso));
+    const what = b(
+      [was.etd !== etd && `ships ${day(etd, "en")}`, was.eta !== eta && `arrives ${day(eta, "en")}`].filter(Boolean).join(", "),
+      [was.etd !== etd && `الشحن ${day(etd, "ar")}`, was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean).join("، "),
+    );
+    addEvent(s, now(), b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`), nameOf(st, a));
+    tellParties(st, s, a.org, b(`New dates · ${s.id}`, `مواعيد جديدة · ${s.id}`), what);
+    audit(st, a, wsOf(st, a.org), b(`Changed the dates on ${s.id}`, `غيّر المواعيد في ${s.id}`));
   });
 }
 

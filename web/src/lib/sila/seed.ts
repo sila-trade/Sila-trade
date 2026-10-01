@@ -1,12 +1,12 @@
 import type { Bi } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { addDays, addEvent, buildChecklist, hash, readDocument, recheck } from "./engine";
-import type { DocType, Doc, Line, Mandate, Org, Person, Shipment, State } from "./types";
+import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 9;
+export const VERSION = 10;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -73,14 +73,14 @@ type Sub = { type: DocType; at: number; by?: string; flaws?: string[]; ebl?: { s
 type Def = {
   id: string; goods: Bi; category: Shipment["category"]; mode: Shipment["mode"]; country: string; place: Bi; post: string;
   etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; broker: string;
-  currency: string; incoterm: string; lines: Line[]; refs: Shipment["refs"]; submit: Sub[];
+  currency: string; incoterm: string; payment: Payment; lines: Line[]; refs: Shipment["refs"]; submit: Sub[];
   flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number }; reviewed?: number;
 };
 
 const DEFS: Def[] = [
   // the demo shipment: just opened; the exporter has a request waiting
   { id: "SF-26-0412", goods: b("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة"), category: "regulated", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
-    etd: 3, eta: 19, created: -1, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh",
+    etd: 3, eta: 19, created: -1, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
     lines: [
       line({ desc: b("LED panel lights 600×600 mm, 40 W", "ألواح إنارة LED مقاس 600×600 مم، 40 واط"), hs: "940542100000", qty: 2400, unit: "pcs", unitPrice: 9.8, netKg: 6240, grossKg: 6860, packages: 240, origin: "CN" }),
       line({ desc: b("LED bulbs E27, 12 W", "مصابيح LED قاعدة E27، 12 واط"), hs: "853952000000", qty: 18000, unit: "pcs", unitPrice: 0.92, netKg: 1980, grossKg: 2340, packages: 150, origin: "CN" }),
@@ -89,7 +89,7 @@ const DEFS: Def[] = [
     refs: { invoice: "NEL-INV-2609-118", bl: "PGLU6284410350", container: "PGLU 731204-6, PGLU 731219-4" }, submit: [], flaws: ["hs", "weight"], shared: true },
   // ready to declare: the clerk prepared the declaration, the licensed broker still has to approve
   { id: "SF-26-0398", goods: b("Turmeric and dried chillies", "كركم وفلفل حار مجفف"), category: "food", mode: "air", country: "IN", place: b("Mumbai (BOM), India", "مومباي، الهند"), post: "airport",
-    etd: -3, eta: 1, created: -9, importer: "dhow", exporter: "mumbai", forwarder: "wafra", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait",
+    etd: -3, eta: 1, created: -9, importer: "dhow", exporter: "mumbai", forwarder: "wafra", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait", payment: "open",
     lines: [
       line({ desc: b("Turmeric powder, 25 kg bags", "كركم مطحون، أكياس 25 كغ"), hs: "091030100000", qty: 320, unit: "bags", unitPrice: 61, netKg: 8000, grossKg: 8160, packages: 320, origin: "IN" }),
       line({ desc: b("Dried red chillies, whole", "فلفل أحمر مجفف، كامل"), hs: "090421100000", qty: 180, unit: "bags", unitPrice: 74, netKg: 3600, grossKg: 3690, packages: 180, origin: "IN" }),
@@ -99,7 +99,7 @@ const DEFS: Def[] = [
     decl: { state: "draft", preparedBy: "p-mona", at: 0 }, shared: true },
   // waiting on a supplier who is not on Sila yet: request link sent, items overdue
   { id: "SF-26-0405", goods: b("Hot-rolled steel profiles", "مقاطع حديدية مدرفلة على الساخن"), category: "regulated", mode: "sea", country: "TR", place: b("Aliağa, Izmir, Türkiye", "علي آغا، إزمير، تركيا"), post: "shuaiba",
-    etd: -1, eta: 16, created: -6, importer: "sahara", exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba",
+    etd: -1, eta: 16, created: -6, importer: "sahara", exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba", payment: "lc",
     lines: [
       line({ desc: b("IPE 200 beams, S275JR", "جسور IPE 200 من فولاذ S275JR"), hs: "721633100000", qty: 180, unit: "t", unitPrice: 612, netKg: 180000, grossKg: 180400, packages: 90, origin: "TR" }),
       line({ desc: b("UPN 160 channels", "مجاري UPN 160"), hs: "721631100000", qty: 64, unit: "t", unitPrice: 598, netKg: 64000, grossKg: 64150, packages: 32, origin: "TR" }),
@@ -107,7 +107,7 @@ const DEFS: Def[] = [
     refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true },
   // problems: the road note disagrees with the packing list
   { id: "SF-26-0389", goods: b("Dates and tahini", "تمور وطحينة"), category: "food", mode: "land", country: "SA", place: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), post: "nuwaiseeb",
-    etd: -1, eta: 1, created: -5, importer: "dhow", exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Kuwait",
+    etd: -1, eta: 1, created: -5, importer: "dhow", exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Kuwait", payment: "open",
     lines: [
       line({ desc: b("Khalas dates, 5 kg cartons", "تمور خلاص، كراتين 5 كغ"), hs: "080410000000", qty: 2600, unit: "ctn", unitPrice: 42, netKg: 13000, grossKg: 13780, packages: 2600, origin: "SA" }),
       line({ desc: b("Tahini, 12 × 900 g", "طحينة، 12 × 900 غ"), hs: "200819900000", qty: 700, unit: "ctn", unitPrice: 96, netKg: 7560, grossKg: 8120, packages: 700, origin: "SA" }),
@@ -116,7 +116,7 @@ const DEFS: Def[] = [
     submit: [{ type: "INV", at: -3 }, { type: "PL", at: -3 }, { type: "COO", at: -3 }, { type: "HEALTH", at: -2 }, { type: "CMR", at: -1, flaws: ["cmr-weight"] }, { type: "PRE", at: -1, by: "mirqab" }], shared: true },
   // declared yesterday; customs reviewed it before arrival
   { id: "SF-26-0377", goods: b("Refrigerators and freezers", "ثلاجات ومجمّدات"), category: "regulated", mode: "sea", country: "AE", place: b("Jebel Ali, UAE", "جبل علي، الإمارات"), post: "shuwaikh",
-    etd: -6, eta: -1, created: -14, importer: "gulf", exporter: "jebel", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh",
+    etd: -6, eta: -1, created: -14, importer: "gulf", exporter: "jebel", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
     lines: [
       line({ desc: b("Double-door refrigerators, 520 L", "ثلاجات بابين، 520 لتر"), hs: "841810100000", qty: 140, unit: "pcs", unitPrice: 386, netKg: 11200, grossKg: 12320, packages: 140, origin: "TR" }),
       line({ desc: b("Chest freezers, 300 L", "مجمدات أفقية، 300 لتر"), hs: "841830100000", qty: 90, unit: "pcs", unitPrice: 214, netKg: 3780, grossKg: 4230, packages: 90, origin: "TR" }),
@@ -126,31 +126,31 @@ const DEFS: Def[] = [
     shared: true, reviewed: -3, decl: { state: "filed", tempNo: "TD-26-0884731", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1 } },
   // released last week
   { id: "SF-26-0361", goods: b("Cotton woven fabrics", "أقمشة قطنية منسوجة"), category: "general", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
-    etd: -30, eta: -10, created: -38, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh",
+    etd: -30, eta: -10, created: -38, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
     lines: [line({ desc: b("Cotton poplin, 150 cm, bleached", "قماش بوبلين قطني، 150 سم، مبيّض"), hs: "520821000000", qty: 42000, unit: "m", unitPrice: 1.36, netKg: 6300, grossKg: 6620, packages: 210, origin: "CN" })],
     refs: { invoice: "NEL-INV-2608-097", bl: "COSU6281902277", do: "DO-SWK-26-17204", container: "CSNU 690331-0" },
     submit: [{ type: "INV", at: -32 }, { type: "PL", at: -32 }, { type: "COO", at: -31 }, { type: "BL", at: -30 }, { type: "DO", at: -9, by: "mirqab" }],
     shared: true, reviewed: -12, decl: { state: "released", tempNo: "TD-26-0861150", finalNo: "KWI-26-1144902", preparedBy: "p-mona", approvedBy: "p-khalid", at: -9 } },
   // air, the forwarder still owes the air waybill
   { id: "SF-26-0409", goods: b("Gearbox transmission parts", "أجزاء نقل حركة لعلب التروس"), category: "general", mode: "air", country: "DE", place: b("Hamburg (HAM), Germany", "هامبورغ، ألمانيا"), post: "airport",
-    etd: 1, eta: 2, created: -4, importer: "sahara", exporter: "hansa", forwarder: "wafra", broker: "mirqab", currency: "EUR", incoterm: "FCA Hamburg",
+    etd: 1, eta: 2, created: -4, importer: "sahara", exporter: "hansa", forwarder: "wafra", broker: "mirqab", currency: "EUR", incoterm: "FCA Hamburg", payment: "open",
     lines: [line({ desc: b("Helical gear sets, hardened", "مجموعات تروس حلزونية مقساة"), hs: "848340900000", qty: 48, unit: "sets", unitPrice: 1240, netKg: 1150, grossKg: 1310, packages: 12, origin: "DE" })],
     refs: { invoice: "HA-26-55102", awb: "176-90814455" },
     submit: [{ type: "INV", at: -2 }, { type: "PL", at: -2 }, { type: "COO", at: -1, review: { field: "country of origin", read: "DE", confidence: 71 } }] },
   // other brokers' files that customs sees at Shuwaikh
   { id: "SF-26-0415", goods: b("Passenger car tyres", "إطارات سيارات ركاب"), category: "regulated", mode: "sea", country: "TH", place: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), post: "shuwaikh",
-    etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh",
+    etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh", payment: "cad",
     lines: [line({ desc: b("Radial tyres 205/55 R16", "إطارات شعاعية 205/55 R16"), hs: "401110100000", qty: 3600, unit: "pcs", unitPrice: 31.5, netKg: 30240, grossKg: 30960, packages: 3600, origin: "TH" })],
     refs: { invoice: "STI-EX-26-3318", bl: "ONEYLCB77120", container: "ONEU 552014-8, ONEU 552030-1" },
     submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }], shared: true },
   { id: "SF-26-0353", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
-    etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh",
+    etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC30441", do: "DO-SWK-26-15519", container: "CMAU 300115-9" },
     submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "COC", at: -30, by: "sahara" }, { type: "DO", at: -25, by: "bahar" }],
     shared: true, reviewed: -28, decl: { state: "released", tempNo: "TD-26-0790344", finalNo: "KWI-26-1088120", at: -25 } },
   { id: "SF-26-0416", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
-    etd: -17, eta: 3, created: -21, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh",
+    etd: -17, eta: 3, created: -21, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 7200, unit: "m²", unitPrice: 6.1, netKg: 155200, grossKg: 157100, packages: 300, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC31187", container: "CMAU 301877-2" },
     submit: [{ type: "INV", at: -18 }, { type: "PL", at: -18 }, { type: "COO", at: -17 }, { type: "BL", at: -16 }], shared: true },
@@ -275,7 +275,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   const s: Shipment = {
     id: d.id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place }, post: d.post,
     etd: at(d.etd, 10), eta: at(d.eta, 6), importer: d.importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker,
-    currency: d.currency, incoterm: d.incoterm, lines: d.lines, refs: d.refs, checklist: [], docs: [], checks: [],
+    currency: d.currency, incoterm: d.incoterm, payment: d.payment, lines: d.lines, refs: d.refs, checklist: [], docs: [], checks: [],
     declaration: { state: "not_ready" }, customs: { shared: !!d.shared, questions: [], notes: [], views: [] }, events: [],
     createdAt: at(d.created, 11), createdBy: d.importer, demoFlaws: d.flaws,
   };

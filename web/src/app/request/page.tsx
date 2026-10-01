@@ -69,7 +69,7 @@ function Inner() {
 
       <Card className="mt-6 px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0"><div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id} · {s.refs.invoice}</div><div className="text-[15px] font-semibold">{L(s.goods)}</div></div>
+          <div className="min-w-0"><div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</div><div className="text-[15px] font-semibold">{L(s.goods)}</div></div>
           <div className="text-[12.5px] text-muted">{tx("Buyer", "المشتري")}: <OrgLine org={st.orgs[s.importer]} className="font-medium text-fg" /></div>
         </div>
         <div className="mt-2"><RouteLine s={s} /></div>
