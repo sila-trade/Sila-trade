@@ -58,7 +58,7 @@ export default function CustomsHome() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
-          <CardHeader title={tx("Due at the post", "قادمة إلى المركز")} count={open.length} sub={tx("Sorted by arrival. Review before the goods land; reviewed files are prioritised in MicroClear on the pilot lane.", "مرتبة حسب الوصول. راجعها قبل وصول البضائع؛ تحصل الملفات المراجَعة على أولوية في المايكروكلير.")} action={<Link href="/customs/arrivals/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
+          <CardHeader title={tx("Due at the post", "قادمة إلى المركز")} count={open.length} sub={tx("Sorted by arrival. Review before the goods land; reviewed files get priority in MicroClear.", "مرتبة حسب الوصول. راجعها قبل وصول البضائع؛ تحصل الملفات المراجَعة على أولوية في المايكروكلير.")} action={<Link href="/customs/arrivals/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
           {open.length === 0 ? <Empty icon="filings" title={tx("Nothing due", "لا شيء قادم")} /> : <div className="divide-y divide-line">{open.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div>}
         </Card>
         <div className="space-y-6">

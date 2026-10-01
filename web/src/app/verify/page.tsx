@@ -69,7 +69,6 @@ function Inner() {
           </ol>
         </section>
 
-        <p className="mt-12 border-t border-line pt-5 text-[12px] text-faint">{t("prototype")}</p>
       </div>
     </main>
   );

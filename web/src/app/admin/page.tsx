@@ -31,7 +31,7 @@ export default function AdminHome() {
   return (
     <>
       <PageHeader title={tx("Operations overview", "نظرة عامة")}
-        sub={tx("Trust first: every company verified, every uncertain reading checked by a person. Then adoption: is the checklist becoming the habit?", "الثقة أولاً: كل شركة موثّقة وكل قراءة غير مؤكدة يراجعها شخص. ثم الاستخدام: هل أصبحت القائمة عادة؟")} />
+        sub={tx("Every company on Sila is verified, and every document Sila is unsure about is checked by a person.", "كل شركة على صلة موثّقة، وكل مستند لا تتأكد صلة من قراءته يراجعه شخص.")} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Verifications to review", "توثيقات للمراجعة")} value={st.verifications.filter((v) => v.state === "pending_review").length} hint={tx("companies and brokers", "شركات ومخلّصون")} tone="warn" />
         <Stat label={tx("Uncertain reads", "قراءات غير مؤكدة")} value={st.reviews.filter((r) => r.state === "open").length} hint={tx("target: cleared within 15 min", "الهدف: خلال 15 دقيقة")} />
@@ -41,7 +41,7 @@ export default function AdminHome() {
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx("Files opened per day", "الملفات المفتوحة يومياً")} sub={tx("Sample history for the pilot; the habit metric is files per broker per day and week-4 retention.", "بيانات تجريبية؛ مقياس العادة هو الملفات لكل مخلّص يومياً والاستبقاء في الأسبوع الرابع.")} />
+            <CardHeader title={tx("Files opened per day", "الملفات المفتوحة يومياً")} sub={tx("Shipment files opened on Sila, last 14 days.", "ملفات الشحن المفتوحة على صلة خلال آخر 14 يوماً.")} />
             <div className="px-5 py-5"><DailyBars data={FILES} avg /></div>
           </Card>
           <Card>

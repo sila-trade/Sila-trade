@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BadgeCheck, CircleCheck, FileUp, Lock, Wrench } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CircleCheck, FileUp, Lock, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { ItemBadge, OrgLine, RouteLine, rel, useTx } from "@/components/sila/bits";
@@ -13,6 +13,7 @@ import { DOC, MILESTONE } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { claimAccount, useSila } from "@/lib/sila/store";
+import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 
 /**
@@ -22,6 +23,7 @@ import { useT } from "@/components/i18n-provider";
 function Inner() {
   const token = useSearchParams().get("t") ?? "";
   const st = useSila();
+  const session = useSession();
   const { L, lang } = useT();
   const tx = useTx();
   const [key, setKey] = useState<string | null>(null);
@@ -53,7 +55,12 @@ function Inner() {
   return frame(
     <>
       <div className="rise">
-        <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx("Secure link for", "رابط آمن لـ")} {L(org.short)}</div>
+        {(session?.ws === "trade" || session?.ws === "broker") && (
+          <Link href={`${HOME[session.ws!]}${session.ws === "trade" ? "shipment" : "file"}/?id=${s.id}`} className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2 text-[13px] text-muted hover:text-fg">
+            <ArrowLeft className="size-4 rtl:-scale-x-100" />{tx(`This is the page ${L(org.short)} sees. Back to ${s.id}`, `هذه الصفحة التي يراها ${L(org.short)}. العودة إلى ${s.id}`)}
+          </Link>
+        )}
+        <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{org.member ? tx(`For ${L(org.short)}, also in your Sila inbox`, `لـ ${L(org.short)}، وفي صندوقك في صلة أيضاً`) : tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ ${L(org.short)}`)}</div>
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
           {tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila reads it, checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length} مستندات. ارفع كل مستند هنا: تقرؤه صلة وتطابقه مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
@@ -90,8 +97,8 @@ function Inner() {
         </ul>
       </Card>
 
-      <Card className="mt-6 p-6">
-        {org.member || claimed ? (
+      {!org.member && <Card className="mt-6 p-6">
+        {claimed ? (
           <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Sila is verifying your company. Once verified, every Kuwaiti buyer sees your documents as coming from a verified company.", "تتحقق صلة من شركتك. بعد التوثيق يرى كل المشترين في الكويت مستنداتك صادرة عن شركة موثّقة.")}</p></div></div>
         ) : (
           <>
@@ -105,7 +112,7 @@ function Inner() {
             <button disabled={!name.trim()} onClick={() => { claimAccount(org.id, name); setClaimed(true); }} className={cx(btn.secondary, "mt-4")}>{tx("Create my account", "أنشئ حسابي")}</button>
           </>
         )}
-      </Card>
+      </Card>}
       <p className="mt-6 text-center text-[11.5px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via="link" onClose={() => setKey(null)} />
     </>,

@@ -74,7 +74,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               </button>
               <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile({ name: f.name, size: f.size }); setPhase("reading"); } }} />
               <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
-                <Sparkles className="size-4" />{tx("Use the sample document (prototype)", "استخدم المستند النموذجي (نموذج أولي)")}
+                <Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}
               </button>
             </>
           )}
@@ -83,7 +83,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <span className="relative grid size-16 place-items-center"><span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30" /><ScanText className="relative size-8 text-sea-600" strokeWidth={1.4} /></span>
               <div className="text-[13.5px] font-semibold">{tx("Reading the document…", "جارٍ قراءة المستند…")}</div>
-              <div className="text-[12px] text-muted">{file?.name ?? tx("sample", "نموذج")}</div>
+              <div className="text-[12px] text-muted">{file?.name ?? tx("example", "مثال")}</div>
               <LoaderCircle className="size-4 animate-spin text-faint" />
             </div>
           )}

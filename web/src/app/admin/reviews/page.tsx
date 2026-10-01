@@ -23,9 +23,9 @@ export default function Reviews() {
   return (
     <>
       <PageHeader title={tx("Review queue", "قائمة المراجعة")}
-        sub={tx("One wrong answer in the first week ends the habit, so every uncertain reading is checked by a person, in Arabic and English. The sender sees \"being read\" until then.", "إجابة خاطئة واحدة في الأسبوع الأول تنهي العادة، لذا يراجع شخص كل قراءة غير مؤكدة بالعربية والإنجليزية. يرى المرسل \"قيد القراءة\" حتى ذلك الحين.")} />
+        sub={tx("When Sila is not sure how it read a document, a person checks it, in Arabic and English, usually within 15 minutes. The sender sees \"being read\" until then.", "عندما لا تتأكد صلة من قراءة مستند يراجعه شخص بالعربية والإنجليزية، عادة خلال 15 دقيقة. يرى المرسل \"قيد القراءة\" حتى ذلك الحين.")} />
       <Card>
-        <CardHeader title={tx("To check", "للمراجعة")} count={open.length} sub={tx("Target: cleared within 15 minutes in working hours.", "الهدف: خلال 15 دقيقة في ساعات العمل.")} />
+        <CardHeader title={tx("To check", "للمراجعة")} count={open.length} sub={tx("Cleared within 15 minutes in working hours.", "تُراجع خلال 15 دقيقة في ساعات العمل.")} />
         {open.length === 0 ? <Empty icon="queue" title={tx("Queue is clear", "القائمة فارغة")} /> : (
           <ul className="divide-y divide-line">
             {open.map((r) => {

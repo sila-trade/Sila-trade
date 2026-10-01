@@ -41,7 +41,7 @@ export default function Brief() {
   return (
     <>
       <PageHeader title={tx("Integrity brief", "التقرير الرقابي")}
-        sub={tx("What the pilot lane shows: advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "ما يُظهره مسار التجربة: الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى المايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
+        sub={tx("Advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى المايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${live} this week`, `${live} هذا الأسبوع`)} />
@@ -51,7 +51,7 @@ export default function Brief() {
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("Earlier weeks are sample pilot history; this week is live.", "الأسابيع السابقة بيانات تجريبية؛ هذا الأسبوع حي.")} />
+          <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("Last eight weeks, this week so far.", "آخر ثمانية أسابيع، وهذا الأسبوع حتى الآن.")} />
           <div className="px-5 py-5"><DailyBars data={weekly} labels={labels} /></div>
         </Card>
         <Card>
@@ -74,12 +74,11 @@ export default function Brief() {
         </Card>
       </div>
       <Card className="mt-6 p-6">
-        <h2 className="text-[15px] font-semibold">{tx("For leadership", "للقيادة")}</h2>
+        <h2 className="text-[15px] font-semibold">{tx("This month in brief", "خلاصة الشهر")}</h2>
         <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-fg">
           <li>· {tx(`Shared files reach the post about ${avg} days before arrival; today's sea manifest arrives 36 hours after.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يصل البيان البحري اليوم بعد 36 ساعة من الوصول.`)}</li>
           <li>· {tx(`${totalCaught} document problems were fixed by traders before any declaration reached MicroClear.`, `صحّح التجار ${totalCaught} مشكلة في المستندات قبل وصول أي بيان إلى المايكروكلير.`)}</li>
           <li>· {tx("Every invoice on these files was signed by the verified exporter before shipping, so officers can compare it with the declared value.", "وقّع المصدّر الموثّق كل فاتورة في هذه الملفات قبل الشحن، فيمكن للموظفين مقارنتها بالقيمة المصرّح بها.")}</li>
-          <li>· {tx("Next step for the pilot: make shared files a requirement on this lane, then add a second lane.", "الخطوة التالية: جعل الملفات المشاركة شرطاً على هذا المسار ثم إضافة مسار ثانٍ.")}</li>
         </ul>
       </Card>
     </>

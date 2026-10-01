@@ -65,7 +65,7 @@ function Inner() {
               <span className="absolute bottom-5 text-[12px] text-muted">{tx("Point the camera at the QR on the document", "وجّه الكاميرا إلى رمز QR على المستند")}</span>
             </div>
             <div className="border-t border-line p-4">
-              <div className="subhead mb-2">{tx("Prototype: pick a document to scan", "نموذج أولي: اختر مستنداً لمسحه")}</div>
+              <div className="mb-2 text-[13px] font-semibold">{tx("Point the camera at a Sila QR code, or pick one of today's documents", "وجّه الكاميرا إلى رمز صلة، أو اختر أحد مستندات اليوم")}</div>
               <div className="grid grid-cols-3 gap-2">
                 {samples.map((d) => (
                   <button key={d.id} onClick={() => setScanned(d)} className={cx("flex flex-col items-center gap-1 rounded-xl border p-2 text-[10.5px] text-muted hover:border-sea-400", scanned?.id === d.id ? "border-sea-400 bg-white" : "border-line bg-surface-solid/50")}>

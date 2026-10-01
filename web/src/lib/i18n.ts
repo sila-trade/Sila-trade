@@ -24,7 +24,6 @@ export const DICT = {
   comingSoon: { en: "Available after integration with PACI", ar: "متاح بعد الربط مع الهيئة العامة للمعلومات المدنية" },
   passkeySoon: { en: "Passkeys are enabled per account", ar: "تُفعَّل مفاتيح المرور لكل حساب" },
   verifyDoc: { en: "Verify a document", ar: "التحقق من مستند" },
-  prototype: { en: "Prototype · sample data", ar: "نموذج أولي · بيانات تجريبية" },
   signOut: { en: "Sign out", ar: "تسجيل الخروج" },
   language: { en: "العربية", ar: "English" },
 

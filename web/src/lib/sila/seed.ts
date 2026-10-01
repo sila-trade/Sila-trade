@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Person, Shipment, State } from "
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 6;
+export const VERSION = 7;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -35,7 +35,7 @@ const ORGS: Org[] = [
 ];
 
 const PEOPLE: Person[] = [
-  { id: "p-fatima", org: "gulf", name: b("Fatima Al-Sabah", "فاطمة الصباح"), role: b("Signatory · admin", "مفوضة بالتوقيع · مسؤولة"), roleKey: "signatory", email: "fatima@gulfhorizon.com.kw" },
+  { id: "p-fatima", org: "gulf", name: b("Fatima Al-Mutawa", "فاطمة المطوع"), role: b("Signatory · admin", "مفوضة بالتوقيع · مسؤولة"), roleKey: "signatory", email: "fatima@gulfhorizon.com.kw" },
   { id: "p-yousef", org: "gulf", name: b("Yousef Al-Hajri", "يوسف الهاجري"), role: b("Logistics · preparer", "اللوجستيات · إعداد"), roleKey: "preparer", email: "yousef@gulfhorizon.com.kw" },
   { id: "p-saud", org: "dhow", name: b("Saud Al-Otaibi", "سعود العتيبي"), role: b("Signatory", "مفوض بالتوقيع"), roleKey: "signatory", email: "saud@aldhow.com.kw" },
   { id: "p-hamad", org: "sahara", name: b("Hamad Al-Shammari", "حمد الشمري"), role: b("Signatory", "مفوض بالتوقيع"), roleKey: "signatory", email: "hamad@saharabm.com.kw" },
@@ -246,7 +246,7 @@ export function seed(nowIso = new Date().toISOString()): State {
 
   st.audit = [
     { at: at(0, 8), who: b("Mona Al-Kandari (Al-Mirqab)", "منى الكندري (المرقاب)"), what: b("Prepared the declaration for SF-26-0398", "أعدّت البيان للملف SF-26-0398"), ws: "broker" },
-    { at: at(-1, 11), who: b("Fatima Al-Sabah (Gulf Horizon)", "فاطمة الصباح (الأفق الخليجي)"), what: b("Opened SF-26-0412 and shared it with Kuwait Customs", "فتحت الملف SF-26-0412 وشاركته مع الجمارك"), ws: "trade" },
+    { at: at(-1, 11), who: b("Fatima Al-Mutawa (Gulf Horizon)", "فاطمة المطوع (الأفق الخليجي)"), what: b("Opened SF-26-0412 and shared it with Kuwait Customs", "فتحت الملف SF-26-0412 وشاركته مع الجمارك"), ws: "trade" },
     { at: at(-3, 10), who: b("Noura Al-Mutairi (Kuwait Customs)", "نورة المطيري (الجمارك)"), what: b("Reviewed SF-26-0377 before arrival", "راجعت الملف SF-26-0377 قبل الوصول"), ws: "customs" },
     { at: at(-39), who: b("Mariam Al-Ali (Sila)", "مريم العلي (صلة)"), what: b("Verified Siam Tyre Industry", "وثّقت سيام للإطارات"), ws: "admin" },
   ];

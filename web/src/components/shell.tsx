@@ -123,8 +123,8 @@ function Notifications({ me }: { me: Me }) {
   );
 }
 
-/** Demo convenience: switch between the personas of this workspace without signing out. */
-function Persona({ me }: { me: Me }) {
+/** The account menu: who you are, your team (brokerages), other workspaces, start over, sign out. */
+function Account({ me }: { me: Me }) {
   const { L, lang } = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -134,35 +134,46 @@ function Persona({ me }: { me: Me }) {
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
-  const list = PERSONAS[me.ws];
+  const team = PERSONAS[me.ws];
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const initials = L(me.person.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 hover:bg-surface-2" aria-label={lang === "ar" ? "تغيير المستخدم" : "Switch person"}>
+      <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 hover:bg-surface-2" aria-label={tx("Account", "الحساب")} aria-expanded={open}>
         <span className="grid size-8 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
         <span className="hidden min-w-0 text-start md:block">
           <span className="block max-w-[180px] truncate text-[12.5px] font-semibold leading-tight">{L(me.person.name)}</span>
-          <span className="block max-w-[180px] truncate text-[11px] leading-tight text-muted">{L(me.person.role)}</span>
+          <span className="block max-w-[180px] truncate text-[11.5px] leading-tight text-muted">{L(me.person.role)}</span>
         </span>
-        {list.length > 1 && <ChevronDown className="size-3.5 text-faint" />}
+        <ChevronDown className="size-3.5 text-faint" />
       </button>
-      {open && list.length > 1 && (
-        <div className="rise absolute end-0 top-12 z-40 w-[290px] overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl">
-          <div className="border-b border-line px-4 py-2.5 text-[12.5px] font-medium text-muted">{lang === "ar" ? "عرض بصفة" : "View as"}</div>
-          {list.map((p) => {
-            const person = me.st.people[p.person], org = me.st.orgs[p.org];
-            const active = p.person === me.person.id;
-            return (
-              <button key={p.person} onClick={() => { chooseWorkspace(me.ws, p.org, p.person); setOpen(false); router.push(`/${me.ws}/`); }}
-                className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-surface-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">{L(person.name)}</span>
-                  <span className="block truncate text-[11.5px] text-muted">{L(person.role)} · {L(org.short)}</span>
-                </span>
-                {active && <Check className="size-4 text-sea-500" />}
-              </button>
-            );
-          })}
+      {open && (
+        <div className="rise absolute end-0 top-12 z-40 w-[280px] overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl">
+          <div className="border-b border-line px-4 py-3">
+            <div className="truncate text-[13.5px] font-semibold">{L(me.person.name)}</div>
+            <div className="truncate text-[12px] text-muted">{L(me.person.role)} · {L(me.org.short)}</div>
+          </div>
+          {team.length > 1 && (
+            <div className="border-b border-line py-1">
+              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{tx("Switch to a team member", "التبديل إلى عضو في الفريق")}</div>
+              {team.map((p) => {
+                const person = me.st.people[p.person];
+                const active = p.person === me.person.id;
+                return (
+                  <button key={p.person} onClick={() => { chooseWorkspace(me.ws, p.org, p.person); setOpen(false); router.push(`/${me.ws}/`); }} className={row}>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{L(person.name)}</span><span className="block truncate text-[12px] text-muted">{L(person.role)}</span></span>
+                    {active && <Check className="size-4 text-sea-500" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="py-1">
+            <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{tx("Switch workspace", "تبديل المساحة")}</Link>
+            <button onClick={() => { if (confirm(tx("Restore every file to its starting point?", "إعادة كل الملفات إلى نقطة البداية؟"))) { resetDemo(); setOpen(false); } }} className={row}><RotateCcw className="size-4 text-faint" />{tx("Start over", "البدء من جديد")}</button>
+            <button onClick={() => { logout(); router.replace("/login/"); }} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
+          </div>
         </div>
       )}
     </div>
@@ -172,12 +183,11 @@ function Persona({ me }: { me: Me }) {
 export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const { L, lang } = useT();
   const path = usePathname().replace(/\/$/, "") || "/";
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const isActive = (it: Item) => (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
   const sub = me.ws === "trade" && me.org.profile ? { importer: b("Importer · verified", "مستورد · موثّق"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
-    : me.ws === "customs" ? b("Shuwaikh Port · pilot lane", "ميناء الشويخ · مسار التجربة")
+    : me.ws === "customs" ? b("Shuwaikh Port customs", "جمارك ميناء الشويخ")
     : b("Platform operator", "مشغّل المنصة");
 
   return (
@@ -233,18 +243,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             <div className="ms-auto flex items-center gap-1">
               <Notifications me={me} />
               <LangToggle className="text-muted" />
-              <Link href="/workspaces/" className="hidden items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg md:inline-flex">
-                <ArrowLeftRight className="size-4" />{lang === "ar" ? "تبديل المساحة" : "Switch workspace"}
-              </Link>
-              <button onClick={() => { if (confirm(lang === "ar" ? "إعادة البيانات التجريبية إلى البداية؟" : "Reset all demo data to the start of the story?")) resetDemo(); }}
-                className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" title={lang === "ar" ? "إعادة البيانات التجريبية" : "Reset demo data"}>
-                <RotateCcw className="size-4" />
-              </button>
               <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
-              <Persona me={me} />
-              <button onClick={() => { logout(); router.replace("/login/"); }} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={lang === "ar" ? "تسجيل الخروج" : "Sign out"}>
-                <LogOut className="size-4 rtl:rotate-180" />
-              </button>
+              <Account me={me} />
             </div>
           </div>
         </header>

@@ -370,7 +370,7 @@ export function markReviewed(a: Actor, shipId: string) {
     const s = ship(st, shipId);
     s.customs.reviewed = { by: a.person, at: now() };
     addEvent(s, now(), b("Reviewed by Kuwait Customs before arrival", "راجعته الجمارك قبل الوصول"), b("Kuwait Customs", "الجمارك"));
-    tellParties(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed before arrival; prioritised in MicroClear on the pilot lane", "رُوجع قبل الوصول؛ أولوية في المايكروكلير على مسار التجربة"));
+    tellParties(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed before arrival; priority in MicroClear (green line)", "رُوجع قبل الوصول؛ أولوية في المايكروكلير (المسار الأخضر)"));
     audit(st, a, "customs", b(`Marked ${s.id} reviewed before arrival`, `علّم ${s.id} كمراجَع قبل الوصول`));
   });
 }

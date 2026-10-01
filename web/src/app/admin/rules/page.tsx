@@ -25,7 +25,7 @@ export default function Rules() {
   return (
     <>
       <PageHeader title={tx("Document rules", "قواعد المستندات")}
-        sub={tx("A baseline for every import, then layers for origin, transport and goods type. Kuwait already holds restrictions per HS code with the approving agency; these rules mirror that. Changes apply to new files; KGAC approves the rules for its pilot lane.", "أساس لكل استيراد ثم طبقات للمنشأ والنقل ونوع البضاعة. تحتفظ الكويت بالقيود لكل رمز مع الجهة المعتمدة، وهذه القواعد تعكس ذلك. تسري التغييرات على الملفات الجديدة؛ وتعتمد الجمارك القواعد لمسار التجربة.")} />
+        sub={tx("A baseline for every import, then layers for origin, transport and goods type. Kuwait already holds restrictions per HS code with the approving agency; these rules mirror that. Changes apply to new files.", "أساس لكل استيراد ثم طبقات للمنشأ والنقل ونوع البضاعة. تحتفظ الكويت بالقيود لكل رمز مع الجهة المعتمدة، وهذه القواعد تعكس ذلك. تسري التغييرات على الملفات الجديدة.")} />
       <div className="space-y-6">
         {LAYERS.map((layer) => {
           const rules = st.rules.filter((r) => r.layer === layer);

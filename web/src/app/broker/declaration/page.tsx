@@ -221,7 +221,6 @@ function Inner() {
           </div>
         )}
       </Card>
-      <p className="mt-3 text-[11.5px] text-faint">{tx("Field order follows the MicroClear declaration screens as brokers describe them; to be confirmed line by line with design-partner brokers.", "ترتيب الحقول وفق شاشات البيان في المايكروكلير كما يصفها المخلّصون؛ يُؤكَّد مع المخلّصين الشركاء.")}</p>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" title={tx(`Approve the declaration for ${s.id}`, `اعتماد البيان للملف ${s.id}`)}
         fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Importer", "المستورد"), value: L(imp.name) }, { label: tx("Lines", "البنود"), value: String(lines.length) }, { label: tx("HS codes", "الرموز"), value: lines.map((l) => l.hs).join(", "), mono: true }, { label: tx("Invoice total", "إجمالي الفاتورة"), value: `${inv?.currency ?? ""} ${n(inv?.total ?? 0)}` }]}
         confirmLabel={tx("Approve declaration", "اعتمد البيان")} onSigned={() => approveDeclaration(me.actor, s.id)} />

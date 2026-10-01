@@ -68,11 +68,11 @@ export async function login(user: string, pass: string): Promise<boolean> {
   return ok;
 }
 
-/** The demo account can open any persona; production accounts open their own. */
+/** One person per workspace. A brokerage is a team (licensed broker and clerk), so its members can switch inside. */
 export const PERSONAS: Record<Ws, { org: string; person: string }[]> = {
-  trade: [{ org: "gulf", person: "p-fatima" }, { org: "ningbo", person: "p-chen" }, { org: "wafra", person: "p-bader" }],
+  trade: [{ org: "gulf", person: "p-fatima" }],
   broker: [{ org: "mirqab", person: "p-khalid" }, { org: "mirqab", person: "p-mona" }],
-  customs: [{ org: "kgac", person: "p-noura" }, { org: "kgac", person: "p-fahad" }],
+  customs: [{ org: "kgac", person: "p-fahad" }],
   admin: [{ org: "sila", person: "p-mariam" }],
 };
 

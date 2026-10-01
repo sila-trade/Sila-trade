@@ -53,7 +53,7 @@ function Inner() {
         </div>
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} sub={pilot ? tx("Pilot lane: KGAC prioritises reviewed files in MicroClear (the green line).", "مسار التجربة: تمنح الجمارك أولوية في المايكروكلير للملفات المراجَعة (المسار الأخضر).") : undefined} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
+            <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} sub={pilot ? tx("Reviewed files get priority in MicroClear (the green line).", "تحصل الملفات المراجَعة على أولوية في المايكروكلير (المسار الأخضر).") : undefined} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
             <div className="space-y-3 px-5 py-4 text-[12.5px]">
               {s.customs.reviewed ? (
                 <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>

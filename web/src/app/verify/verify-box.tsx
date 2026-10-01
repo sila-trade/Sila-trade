@@ -61,7 +61,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <span className="text-[12px] text-muted">{tx("Its fingerprint is computed here, in your browser. The file is never uploaded.", "تُحسب بصمته هنا في متصفحك ولا يُرفع الملف أبداً.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("Try a number from the demo: NEL-INV-2608-097, JAD-26-7731 or COSU6281902277.", "جرّب رقماً من العرض: NEL-INV-2608-097 أو JAD-26-7731 أو COSU6281902277.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("For example: NEL-INV-2608-097, JAD-26-7731 or COSU6281902277.", "مثال: NEL-INV-2608-097 أو JAD-26-7731 أو COSU6281902277.")}</p>
       </div>
 
       <div className="glass rounded-xl p-5 sm:p-6">

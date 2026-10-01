@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, Check, Copy, Eye, FileSignature, Link2, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowUpRight, Check, Eye, FileSignature, Link2, ShieldCheck, ShieldOff } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -72,7 +72,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const views = s.customs.views.length;
   return (
     <Card>
-      <CardHeader title={tx("Kuwait Customs", "الجمارك الكويتية")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} is on the pre-arrival pilot lane`, `${L(post.name)} ضمن مسار التجربة قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Kuwait Customs", "الجمارك الكويتية")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} is on the pre-arrival lane`, `${L(post.name)} ضمن مسار ما قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}{post.pilot && <>. {tx("Prioritised in MicroClear (green line).", "أولوية في المايكروكلير (المسار الأخضر).")}</>}</span></div>
@@ -122,7 +122,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   if (!reqs.length) return null;
   return (
     <Card>
-      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Parties not yet on Sila get a secure link to submit inside Sila.", "الأطراف غير المسجلة تحصل على رابط آمن للتقديم داخل صلة.")} />
+      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Each party gets the request in Sila, or by a secure link if they are not on Sila yet.", "يصل الطلب لكل طرف في صلة، أو برابط آمن إن لم يكن مسجلاً بعد.")} />
       <ul className="divide-y divide-line">
         {reqs.map((r) => (
           <li key={r.id} className="space-y-1.5 px-5 py-3 text-[12.5px]">
@@ -130,11 +130,11 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
             <div className="text-muted">{r.keys.map((k) => L(DOC[k as keyof typeof DOC]?.short ?? { en: k, ar: k })).join(" · ")}</div>
             {r.via === "link" && (
               <button onClick={() => { const url = `${location.origin}/request/?t=${r.token}`; navigator.clipboard?.writeText(url).catch(() => {}); setCopied(r.id); setTimeout(() => setCopied(""), 1500); }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 text-[11.5px] text-muted hover:border-line-strong hover:text-fg">
-                {copied === r.id ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{tx("Request link (sent by e-mail)", "رابط الطلب (أُرسل بالبريد)")}<Copy className="size-3 opacity-60" />
+                className="inline-flex items-center gap-1.5 text-[12.5px] text-muted hover:text-fg">
+                {copied === r.id ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{tx("Copy the secure link", "نسخ الرابط الآمن")}
               </button>
             )}
-            {r.via === "link" && <Link href={`/request/?t=${r.token}`} className="ms-2 inline-flex items-center gap-1 text-[11.5px] font-medium text-accent-text">{tx("Open as the supplier", "افتح كالمورد")}<ArrowUpRight className="size-3 rtl:-scale-x-100" /></Link>}
+            <Link href={`/request/?t=${r.token}`} className={cx("inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text", r.via === "link" && "ms-3")}>{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
           </li>
         ))}
       </ul>

@@ -60,7 +60,6 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
-        <p className="mt-4 text-center text-[11.5px] text-white/85">{t("prototype")}</p>
       </section>
     </main>
   );
