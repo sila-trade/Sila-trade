@@ -26,8 +26,10 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
   const tx = useTx();
   const fails = s.checks.filter((c) => c.state === "fail");
   return (
-    <Link href={`/customs/pack/?id=${s.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-surface-2 md:grid-cols-[minmax(0,1fr)_8.5rem_9.5rem_6.5rem]">
-      <div className="col-span-2 min-w-0 md:col-span-1">
+    // Container query: the row goes to four columns only when its own card is wide enough, not the window.
+    <Link href={`/customs/pack/?id=${s.id}`} className="@container block hover:bg-surface-2">
+     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 @3xl:grid-cols-[minmax(0,1fr)_8.5rem_9.5rem_6.5rem]">
+      <div className="col-span-2 min-w-0 @3xl:col-span-1">
         <div className="flex min-w-0 items-center gap-2">
           <span className="ltr shrink-0 font-mono text-[11.5px] text-faint">{s.id}</span>
           <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
@@ -42,9 +44,10 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
         {fails.length ? <Badge tone="bad">{tx(`${fails.length} problem${fails.length > 1 ? "s" : ""}`, `${fails.length} مشكلات`)}</Badge> : <Badge tone="ok">{tx("Checks pass", "التحققات سليمة")}</Badge>}
         {s.customs.reviewed ? <span className="text-[11.5px] text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-[11.5px] text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}
       </div>
-      <div className="col-span-2 text-[12.5px] md:col-span-1 md:text-end">
-        <span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[11.5px] text-muted md:block">{rel(s.eta, lang)}</span>
+      <div className="col-span-2 text-[12.5px] @3xl:col-span-1 @3xl:text-end">
+        <span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[11.5px] text-muted @3xl:block">{rel(s.eta, lang)}</span>
       </div>
+     </div>
     </Link>
   );
 }

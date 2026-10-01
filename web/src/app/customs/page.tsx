@@ -50,7 +50,7 @@ export default function CustomsHome() {
         </form>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} icon="filings" />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} icon="queue" />
         <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avgNotice}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("today: manifest 36 h after arrival", "اليوم: البيان بعد 36 ساعة من الوصول")} icon="stats" />

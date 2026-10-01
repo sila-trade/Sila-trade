@@ -43,7 +43,7 @@ export default function Brief() {
       <PageHeader eyebrow={`${L(POSTS[post].name)} · ${tx("pilot lane · monthly brief", "مسار التجربة · التقرير الشهري")}`} title={lang === "ar" ? <>التقرير <em>الرقابي</em></> : <>Integrity <em>brief</em></>}
         sub={tx("What the pilot lane shows: advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "ما يُظهره مسار التجربة: الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى المايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${live} this week`, `${live} هذا الأسبوع`)} icon="filings" />
         <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} icon="queue" />
         <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs manifest 36 h after arrival", "مقابل البيان بعد 36 ساعة من الوصول")} tone="ok" icon="stats" />

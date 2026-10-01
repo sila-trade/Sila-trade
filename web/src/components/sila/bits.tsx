@@ -98,6 +98,18 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
   );
 }
 
+/** Route on two lines, for table cells: origin, then mode and the Kuwaiti post. */
+export function RouteCell({ s }: { s: Shipment }) {
+  const { L } = useT();
+  const Icon = MODE_ICON[s.mode];
+  return (
+    <div className="min-w-0 space-y-0.5 text-[12px] text-muted">
+      <div className="flex min-w-0 items-center gap-1.5"><Flag cc={s.origin.country} /><span className="truncate">{L(s.origin.place)}</span></div>
+      <div className="flex min-w-0 items-center gap-1.5"><Icon className="size-3.5 shrink-0 text-faint" /><Flag cc="KW" /><span className="truncate">{L(POSTS[s.post].name)}</span></div>
+    </div>
+  );
+}
+
 export function ItemBadge({ it }: { it: ChecklistItem }) {
   const { L } = useT();
   const now = useNow();
@@ -143,14 +155,14 @@ export function countryName(cc: string, L: (b: Bi) => string) {
 }
 
 /** A shipment card used on the homes and the desk. */
-export function ShipmentCard({ s, st, href, extra }: { s: Shipment; st: State; href: string; extra?: React.ReactNode }) {
+export function ShipmentCard({ s, href, extra }: { s: Shipment; href: string; extra?: React.ReactNode }) {
   const { L, lang } = useT();
   return (
     <Link href={href} className="glass group block min-w-0 rounded-2xl p-4 shadow-[0_12px_40px_-28px_rgb(6_18_42/0.35)] transition hover:border-line-strong hover:bg-white/80">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id}</div>
-          <div className="mt-0.5 truncate text-[14px] font-semibold text-fg">{L(s.goods)}</div>
+          <div className="mt-0.5 line-clamp-2 text-[14px] font-semibold leading-snug text-fg">{L(s.goods)}</div>
         </div>
         <StageBadge s={s} />
       </div>
@@ -160,7 +172,6 @@ export function ShipmentCard({ s, st, href, extra }: { s: Shipment; st: State; h
         <span className="shrink-0 text-[11.5px] text-muted">{lang === "ar" ? "الوصول" : "ETA"} {rel(s.eta, lang)}</span>
       </div>
       {extra && <div className="mt-3 border-t border-line pt-3 text-[12px] text-muted">{extra}</div>}
-      <div className="mt-2 hidden text-[11.5px] text-faint">{L(st.orgs[s.importer].short)}</div>
     </Link>
   );
 }

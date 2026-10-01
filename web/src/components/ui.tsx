@@ -84,14 +84,14 @@ const TONE_TEXT: Record<Tone, string> = { ok: "text-ok", warn: "text-warn", bad:
 
 export function Stat({ label, value, hint, icon, tone }: { label: React.ReactNode; value: React.ReactNode; hint?: React.ReactNode; icon?: string; tone?: Tone }) {
   return (
-    <Card className="relative overflow-hidden p-5">
+    <Card className="relative overflow-hidden p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="eyebrow text-faint">{label}</div>
-          <div className="display mt-3 text-[40px] leading-none lining-nums tabular-nums text-fg">{value}</div>
+          <div className="display mt-2.5 text-[32px] leading-none lining-nums tabular-nums text-fg sm:mt-3 sm:text-[40px]">{value}</div>
           {hint && <div className={cx("mt-2 text-xs", tone ? TONE_TEXT[tone] : "text-muted")}>{hint}</div>}
         </div>
-        {icon && <Icon3D name={icon} className="-me-1 -mt-1 size-16 shrink-0" />}
+        {icon && <Icon3D name={icon} className="-me-1 -mt-1 hidden size-16 shrink-0 sm:block" />}
       </div>
     </Card>
   );

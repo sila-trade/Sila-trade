@@ -129,8 +129,8 @@ function Inner() {
             <CardHeader eyebrow={tx("Header", "رأس البيان")} title={tx("In the order you key it", "بترتيب الإدخال")} sub={tx("Each value comes from a checked document (shown on the right). Copy, paste into MicroClear; no retyping.", "كل قيمة من مستند متحقق منه (مبيّن يميناً). انسخ والصق في المايكروكلير دون إعادة كتابة.")} />
             <dl className="divide-y divide-line text-[13px]">
               {header.map((h, i) => (
-                <div key={i} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
-                  <dt className="text-muted">{h.k}</dt>
+                <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
+                  <dt className="col-span-2 text-[12px] text-muted sm:col-span-1 sm:text-[13px]">{h.k}</dt>
                   <dd className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && "ltr text-start font-mono text-[12.5px]")}>{h.v}</dd>
                   <div className="flex items-center gap-1.5">{h.from}<CopyBtn value={h.v} /></div>
                 </div>

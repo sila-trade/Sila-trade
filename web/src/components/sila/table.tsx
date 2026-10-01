@@ -8,7 +8,7 @@ import { stage } from "@/lib/sila/engine";
 import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
-import { OrgLine, Progress, RouteLine, StageBadge, rel, useTx } from "./bits";
+import { OrgLine, Progress, RouteCell, StageBadge, rel, useTx } from "./bits";
 
 /** Searchable list of shipment files with stage tabs. `href` decides where a row opens. */
 export function ShipmentTable({ rows, st, href, party = "importer" }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; party?: "importer" | "exporter" | "broker" }) {
@@ -42,7 +42,7 @@ export function ShipmentTable({ rows, st, href, party = "importer" }: { rows: Sh
                 {filtered.map((s) => (
                   <tr key={s.id} onClick={() => router.push(href(s))} className="cursor-pointer transition hover:bg-surface-2">
                     <Td><div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id}</div><div className="max-w-[220px] truncate font-medium">{L(s.goods)}</div></Td>
-                    <Td><RouteLine s={s} compact /></Td>
+                    <Td className="max-w-[15rem]"><RouteCell s={s} /></Td>
                     <Td><OrgLine org={st.orgs[party === "exporter" || party === "broker" ? s.importer : s.exporter]} className="text-[13px]" /></Td>
                     <Td className="w-40"><Progress s={s} /></Td>
                     <Td><StageBadge s={s} /></Td>

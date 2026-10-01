@@ -28,7 +28,7 @@ export default function Desk() {
     <>
       <PageHeader eyebrow={`${L(me.org.short)} · ${tx("Licence", "رخصة")} ${me.org.ids.brokerLicence ?? ""}`} title={lang === "ar" ? <>ملفات <em>العملاء</em></> : <>Client <em>files</em></>}
         sub={tx(`${files.length} files for ${clients} clients. Documents arrive into each file through Sila and are checked on arrival; you step in when a file is ready, or when something needs fixing.`, `${files.length} ملفات لـ ${clients} عملاء. تصل المستندات إلى كل ملف عبر صلة وتُفحص فور وصولها؛ تتدخل عندما يجهز الملف أو يحتاج شيء إلى تصحيح.`)} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Ready to declare", "جاهز للبيان")} value={by("ready").length} hint={tx("every document in and checked", "كل المستندات مقدّمة ومتحقق منها")} tone="ok" icon="filings" />
         <Stat label={tx("Problems to fix", "مشكلات للتصحيح")} value={by("problems").length} hint={tx("sent back to whoever owes them", "أُعيدت لمن يلتزم بها")} tone={by("problems").length ? "bad" : "ok"} icon="verify" />
         <Stat label={tx("Collecting", "جمع المستندات")} value={by("collecting").length} hint={tx(`${files.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0)} documents outstanding`, `${files.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0)} مستندات منتظرة`)} icon="queue" />

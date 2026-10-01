@@ -19,6 +19,14 @@ export default function TradeHome() {
   const st = me.st;
   const mine = st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder].includes(me.org.id));
   const live = mine.filter((s) => stage(s) !== "released");
+  // Once every document is in, say where the file stands instead of who it waits on.
+  const afterDocs = (s: (typeof st.shipments)[number]) => {
+    const d = s.declaration;
+    if (stage(s) === "ready") return d.state === "approved" ? tx("Every document checked · your broker is filing", "كل المستندات متحقق منها · المخلّص يقدّم البيان") : tx("Every document checked · with your broker to declare", "كل المستندات متحقق منها · لدى المخلّص لتقديم البيان");
+    if (d.state === "filed") return tx(`Declared ${d.tempNo ?? ""} · waiting for the audit; approve the duty payment on KGAC eServices`, `قُدّم البيان ${d.tempNo ?? ""} · بانتظار التدقيق؛ اعتمد دفع الرسوم في الخدمات الإلكترونية للجمارك`);
+    if (d.state === "audited") return tx(`${d.finalNo ?? ""} · ${d.outcome?.en ?? "audited"}`, `${d.finalNo ?? ""} · ${d.outcome?.ar ?? "دُقّق"}`);
+    return tx("Every document checked", "كل المستندات متحقق منها");
+  };
   const importer = me.org.profile === "importer";
   const owed = mine.flatMap((s) => s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)));
   const overdue = owed.filter((i) => isOverdue(i, now)).length;
@@ -34,7 +42,7 @@ export default function TradeHome() {
           : tx("What your Kuwaiti buyers need from you, before you ship. Problems are caught here, not at the border.", "ما يحتاجه مشتروك في الكويت منك قبل الشحن. تُكتشف المشكلات هنا لا على الحدود.")}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Open shipments", "شحنات مفتوحة")} value={live.length} hint={tx(`${mine.length - live.length} released`, `${mine.length - live.length} مُفرج عنها`)} icon="queue" />
         <Stat label={tx("You owe", "عليك")} value={owed.length} hint={overdue ? tx(`${overdue} overdue`, `${overdue} متأخرة`) : tx("none overdue", "لا تأخير")} tone={overdue ? "warn" : "ok"} icon="documents" />
         <Stat label={importer ? tx("Ready or declared", "جاهزة أو مقدّمة") : tx("Buyers", "المشترون")} value={importer ? live.filter((s) => ["ready", "declared"].includes(stage(s))).length : new Set(mine.map((s) => s.importer)).size} hint={importer ? tx("with your broker", "لدى مخلّصك") : tx("in Kuwait", "في الكويت")} icon="filings" />
@@ -53,8 +61,10 @@ export default function TradeHome() {
             </div>
             {live.length === 0 ? <Card><Empty icon="queue" title={tx("No open shipments", "لا شحنات مفتوحة")} /></Card> : (
               <div className="grid gap-4 md:grid-cols-2">
-                {live.map((s) => <ShipmentCard key={s.id} s={s} st={st} href={`/trade/shipment/?id=${s.id}`}
-                  extra={<span className="flex flex-wrap items-center gap-1.5">{tx("Waiting on", "بانتظار")} {[...new Set(s.checklist.filter(isOpen).map((i) => i.owner))].sort((a) => (a === me.org.id ? -1 : 1)).map((o) => o === me.org.id ? <span key={o} className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-navy-800">{tx("you", "أنت")}</span> : <OrgLine key={o} org={st.orgs[o]} className="rounded-full bg-surface-2 px-2 py-0.5" />)}{!s.checklist.some(isOpen) && tx("nobody", "لا أحد")}</span>} />)}
+                {live.map((s) => <ShipmentCard key={s.id} s={s} href={`/trade/shipment/?id=${s.id}`}
+                  extra={s.checklist.some(isOpen)
+                    ? <span className="flex flex-wrap items-center gap-1.5">{tx("Waiting on", "بانتظار")} {[...new Set(s.checklist.filter(isOpen).map((i) => i.owner))].sort((a, b) => Number(b === me.org.id) - Number(a === me.org.id)).map((o) => o === me.org.id ? <span key={o} className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-navy-800">{tx("you", "أنت")}</span> : <OrgLine key={o} org={st.orgs[o]} className="rounded-full bg-surface-2 px-2 py-0.5" />)}</span>
+                    : <span>{afterDocs(s)}</span>} />)}
               </div>
             )}
           </div>

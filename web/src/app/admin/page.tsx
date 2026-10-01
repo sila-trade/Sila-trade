@@ -32,7 +32,7 @@ export default function AdminHome() {
     <>
       <PageHeader eyebrow={tx("Sila operations", "عمليات صلة")} title={lang === "ar" ? <>نظرة <em>عامة</em></> : <>Operations <em>overview</em></>}
         sub={tx("Trust first: every company verified, every uncertain reading checked by a person. Then adoption: is the checklist becoming the habit?", "الثقة أولاً: كل شركة موثّقة وكل قراءة غير مؤكدة يراجعها شخص. ثم الاستخدام: هل أصبحت القائمة عادة؟")} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Verifications to review", "توثيقات للمراجعة")} value={st.verifications.filter((v) => v.state === "pending_review").length} hint={tx("companies and brokers", "شركات ومخلّصون")} tone="warn" icon="verify" />
         <Stat label={tx("Uncertain reads", "قراءات غير مؤكدة")} value={st.reviews.filter((r) => r.state === "open").length} hint={tx("target: cleared within 15 min", "الهدف: خلال 15 دقيقة")} icon="queue" />
         <Stat label={tx("Open shipment files", "ملفات مفتوحة")} value={live.length} hint={tx(`${shared} shared with customs`, `${shared} مشاركة مع الجمارك`)} icon="filings" />
