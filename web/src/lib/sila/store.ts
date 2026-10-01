@@ -66,6 +66,26 @@ export function resetDemo() {
   emit();
 }
 
+/**
+ * Put one file back as it was at the start, so its walk-through can be shown again: the file and its history, its
+ * documents, the requests and reviews on it, and the notices about it. Everything else stays as it is.
+ */
+export function restoreFile(id: string) {
+  update((st) => {
+    const fresh = seed(st.seededAt);
+    const s = fresh.shipments.find((x) => x.id === id);
+    const i = st.shipments.findIndex((x) => x.id === id);
+    if (!s || i < 0) return;
+    st.shipments[i] = s;
+    for (const k of Object.keys(st.docs)) if (st.docs[k].shipment === id) delete st.docs[k];
+    for (const [k, d] of Object.entries(fresh.docs)) if (d.shipment === id) st.docs[k] = d;
+    st.requests = [...st.requests.filter((r) => r.shipment !== id), ...fresh.requests.filter((r) => r.shipment === id)];
+    st.reviews = [...st.reviews.filter((r) => r.shipment !== id), ...fresh.reviews.filter((r) => r.shipment === id)];
+    const about = (n: Notice) => n.href.includes(`id=${id}`);
+    st.notices = [...st.notices.filter((n) => !about(n)), ...fresh.notices.filter(about)].sort((a, b) => b.at.localeCompare(a.at));
+  });
+}
+
 export type Actor = { org: string; person: string };
 
 const ship = (st: State, id: string) => st.shipments.find((s) => s.id === id)!;

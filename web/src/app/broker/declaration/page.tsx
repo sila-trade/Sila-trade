@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, Printer, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, Printer, RotateCcw, ShieldAlert, TriangleAlert } from "lucide-react";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { OrgLine, RouteLine, StageBadge, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
@@ -11,7 +11,7 @@ import { fmtDate, fmtNum } from "@/lib/format";
 import { COUNTRY, DECL_STATE, DOC, MODE, POSTS } from "@/lib/sila/catalog";
 import { docOf, hash, isOpen, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased } from "@/lib/sila/store";
+import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased, restoreFile } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 
@@ -26,14 +26,17 @@ function CopyBtn({ value }: { value: string }) {
 }
 
 /** The declaration sheet: the data for MicroClear, built from the checked documents, with the maker/checker steps. */
+/** each post's prefix on the final declaration number */
+const POST_CODE: Record<string, string> = { shuwaikh: "SHU", shuaiba: "SHB", airport: "KWI", nuwaiseeb: "NUW" };
+
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
   const [sign, setSign] = useState(false);
-  const [temp, setTemp] = useState("");
-  const [final, setFinal] = useState("");
+  const [temp, setTemp] = useState<string | null>(null);
+  const [final, setFinal] = useState<string | null>(null);
   const [outcome, setOutcome] = useState(0);
   if (!me) return null;
   const st = me.st;
@@ -83,6 +86,11 @@ function Inner() {
     { en: "Returned by the auditor for correction", ar: "أعاده المدقق للتصحيح" },
   ];
   const fails = s.checks.filter((c) => c.state === "fail");
+  // the numbers MicroClear gives back, filled in so each step takes one press; the broker can overwrite them
+  const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(0, 7), 16) % 10_000_000).padStart(7, "0");
+  const tempNo = temp ?? `TD-26-${digits("temp")}`;
+  const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
+  const restorable = s.createdAt <= st.seededAt;
   const reportId = `SCR-${s.id.slice(3)}-${hash(s.id + (s.events[s.events.length - 1]?.hash ?? "")).slice(0, 6).toUpperCase()}`;
 
   return (
@@ -113,8 +121,44 @@ function Inner() {
         </ol>
       </Card>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
-        <div className="min-w-0 space-y-6">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_360px] xl:grid-rows-[auto_1fr]">
+        {/* the next step comes first on a phone, so each action and the stage it moves to are on screen together */}
+        <div className="xl:col-start-2 xl:row-start-1">
+          <Card>
+            <CardHeader title={tx("Next step", "الخطوة التالية")} sub={L(DECL_STATE[d.state].label)} />
+            <div className="space-y-3 px-5 py-4 text-[12.5px]">
+              {d.state === "not_ready" && (k === "ready"
+                ? <><p className="text-muted">{tx("Every document is in and checked. A clerk prepares the sheet; the licensed broker approves it.", "كل المستندات مقدّمة ومتحقق منها. يعدّ المعقّب الورقة ويعتمدها المخلّص المرخّص.")}</p>
+                  <button onClick={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</button></>
+                : <p className="text-muted">{tx("Waiting for the checklist.", "بانتظار القائمة.")}</p>)}
+              {d.state === "draft" && (licensed
+                ? <><p className="text-muted">{tx(`Prepared by ${L(st.people[d.preparedBy ?? ""]?.name ?? { en: "", ar: "" })}. Check the sheet, then approve with your signature.`, `أعدّها ${L(st.people[d.preparedBy ?? ""]?.name ?? { en: "", ar: "" })}. راجع الورقة ثم اعتمدها بتوقيعك.`)}</p>
+                  <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}>{tx("Approve and sign", "اعتمد ووقّع")}</button></>
+                : <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx("Waiting for the licensed broker to approve. Only the licensed broker can approve a declaration.", "بانتظار اعتماد المخلّص المرخّص. لا يعتمد البيان إلا المخلّص المرخّص.")}</p>)}
+              {d.state === "approved" && <>
+                <p className="text-muted">{tx("Key the sheet into MicroClear, attach the check report, submit, then record the temporary declaration number here.", "أدخل الورقة في مايكروكلير وأرفق تقرير الفحص وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
+                <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
+                <button disabled={!tempNo.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim())} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
+              </>}
+              {d.state === "filed" && <>
+                <p className="text-muted">{tx("When MicroClear shows the audit result, record it here so the importer and customs see it.", "عند ظهور نتيجة التدقيق في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
+                <div><label className={label}>{tx("Declaration number", "رقم البيان")}</label><input value={finalNo} onChange={(e) => setFinal(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
+                <div><label className={label}>{tx("Outcome", "النتيجة")}</label><select value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
+                <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome])} className={cx(btn.primary, "w-full")}>{tx("Record the outcome", "سجّل النتيجة")}</button>
+              </>}
+              {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}</p><button onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
+              {d.state === "released" && <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Released", "أُفرج عنه")} · {fmtDate(d.releasedAt ?? "", lang)}</p>}
+            </div>
+            {restorable && (
+              <div className="border-t border-line px-5 py-3">
+                <button onClick={() => { if (confirm(tx("Put this file back to its starting point?", "إعادة هذا الملف إلى نقطة البداية؟"))) { restoreFile(s.id); setTemp(null); setFinal(null); setOutcome(0); } }}
+                  className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-muted hover:text-fg"><RotateCcw className="size-3.5" />{tx("Start this file again", "ابدأ هذا الملف من جديد")}</button>
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           {k !== "ready" && d.state === "not_ready" && (
             <Card className="border-warn/30">
               <CardHeader title={tx("Not ready yet", "غير جاهز بعد")} sub={tx("Preparing starts once every checklist item is checked and no check fails.", "يبدأ الإعداد عند التحقق من كل البنود دون فشل أي تحقق.")} action={<TriangleAlert className="size-5 text-warn" />} />
@@ -140,34 +184,7 @@ function Inner() {
 
         </div>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title={tx("Next step", "الخطوة التالية")} sub={L(DECL_STATE[d.state].label)} />
-            <div className="space-y-3 px-5 py-4 text-[12.5px]">
-              {d.state === "not_ready" && (k === "ready"
-                ? <><p className="text-muted">{tx("Every document is in and checked. A clerk prepares the sheet; the licensed broker approves it.", "كل المستندات مقدّمة ومتحقق منها. يعدّ المعقّب الورقة ويعتمدها المخلّص المرخّص.")}</p>
-                  <button onClick={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</button></>
-                : <p className="text-muted">{tx("Waiting for the checklist.", "بانتظار القائمة.")}</p>)}
-              {d.state === "draft" && (licensed
-                ? <><p className="text-muted">{tx(`Prepared by ${L(st.people[d.preparedBy ?? ""]?.name ?? { en: "", ar: "" })}. Check the sheet, then approve with your signature.`, `أعدّها ${L(st.people[d.preparedBy ?? ""]?.name ?? { en: "", ar: "" })}. راجع الورقة ثم اعتمدها بتوقيعك.`)}</p>
-                  <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}>{tx("Approve and sign", "اعتمد ووقّع")}</button></>
-                : <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx("Waiting for the licensed broker to approve. Only the licensed broker can approve a declaration.", "بانتظار اعتماد المخلّص المرخّص. لا يعتمد البيان إلا المخلّص المرخّص.")}</p>)}
-              {d.state === "approved" && <>
-                <p className="text-muted">{tx("Key the sheet into MicroClear, attach the check report, submit, then record the temporary declaration number here.", "أدخل الورقة في مايكروكلير وأرفق تقرير الفحص وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
-                <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={temp} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} placeholder="TD-26-0889214" /></div>
-                <button disabled={!temp.trim()} onClick={() => recordFiled(me.actor, s.id, temp.trim())} className={cx(btn.primary, "w-full")}>{tx("Record the filing", "سجّل التقديم")}</button>
-              </>}
-              {d.state === "filed" && <>
-                <p className="text-muted">{tx("When MicroClear shows the audit result, record it here so the importer and customs see it.", "عند ظهور نتيجة التدقيق في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
-                <div><label className={label}>{tx("Declaration number", "رقم البيان")}</label><input value={final} onChange={(e) => setFinal(e.target.value)} className={cx(field, "ltr font-mono")} placeholder="KWI-26-1151207" /></div>
-                <div><label className={label}>{tx("Outcome", "النتيجة")}</label><select value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
-                <button disabled={!final.trim()} onClick={() => recordAudited(me.actor, s.id, final.trim(), OUTCOMES[outcome])} className={cx(btn.primary, "w-full")}>{tx("Record the outcome", "سجّل النتيجة")}</button>
-              </>}
-              {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}</p><button onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
-              {d.state === "released" && <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Released", "أُفرج عنه")} · {fmtDate(d.releasedAt ?? "", lang)}</p>}
-            </div>
-          </Card>
-
+        <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
             <CardHeader title={tx("Check report", "تقرير الفحص")} sub={<><span className="ltr font-mono text-fg">{reportId}</span> · {tx("Attach this one page to the declaration in MicroClear. Officers scan the QR to see the documents behind it.", "أرفق هذه الصفحة بالبيان في مايكروكلير. يمسح الموظفون الرمز لرؤية المستندات خلفه.")}</>} />
             <div className="flex items-start gap-4 px-5 py-4">

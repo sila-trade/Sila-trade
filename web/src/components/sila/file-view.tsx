@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Check, Eye, FileSignature, Link2, Plus, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Eye, FileSignature, Link2, Plus, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { requestItems, returnItem, setShared } from "@/lib/sila/store";
+import { requestItems, restoreFile, returnItem, setShared } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
@@ -187,6 +187,13 @@ function DetailsTab({ s, me }: { s: Shipment; me: Me }) {
             {refs.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
           </dl>
         </Card>
+        {s.createdAt <= me.st.seededAt && (
+          <Card className="px-5 py-4">
+            <button onClick={() => { if (confirm(tx("Put this file back to its starting point?", "إعادة هذا الملف إلى نقطة البداية؟"))) restoreFile(s.id); }}
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg hover:text-accent-text"><RotateCcw className="size-3.5" />{tx("Start this file again", "ابدأ هذا الملف من جديد")}</button>
+            <p className="mt-1 text-[12px] text-muted">{tx("Puts the file, its documents, requests and history back to where they started, to walk through it again.", "يعيد الملف ومستنداته وطلباته وسجله إلى حيث بدأت، لعرضه من جديد.")}</p>
+          </Card>
+        )}
       </div>
     </div>
   );
