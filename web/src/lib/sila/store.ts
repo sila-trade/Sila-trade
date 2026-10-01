@@ -4,7 +4,7 @@ import type { Bi } from "../i18n";
 import { DOC, POSTS } from "./catalog";
 import { addEvent, buildChecklist, hash, isOpen, readDocument, recheck, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
-import type { ChecklistItem, Doc, DocType, Goods, Line, Mode, Notice, Shipment, State, Ws } from "./types";
+import type { ChecklistItem, Doc, DocType, Goods, Line, Message, Mode, Notice, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
 // broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
@@ -68,7 +68,7 @@ export function resetDemo() {
 
 /**
  * Put one file back as it was at the start, so its walk-through can be shown again: the file and its history, its
- * documents, the requests and reviews on it, and the notices about it. Everything else stays as it is.
+ * documents, the requests, reviews and messages on it, and the notices about it. Everything else stays as it is.
  */
 export function restoreFile(id: string) {
   update((st) => {
@@ -81,6 +81,7 @@ export function restoreFile(id: string) {
     for (const [k, d] of Object.entries(fresh.docs)) if (d.shipment === id) st.docs[k] = d;
     st.requests = [...st.requests.filter((r) => r.shipment !== id), ...fresh.requests.filter((r) => r.shipment === id)];
     st.reviews = [...st.reviews.filter((r) => r.shipment !== id), ...fresh.reviews.filter((r) => r.shipment === id)];
+    st.messages = [...st.messages.filter((m) => m.shipment !== id), ...fresh.messages.filter((m) => m.shipment === id)];
     const about = (n: Notice) => n.href.includes(`id=${id}`);
     st.notices = [...st.notices.filter((n) => !about(n)), ...fresh.notices.filter(about)].sort((a, b) => b.at.localeCompare(a.at));
   });
@@ -557,6 +558,31 @@ export function toggleRule(a: Actor, id: string) {
     audit(st, a, "admin", b(`${r.active ? "Turned on" : "Turned off"} rule ${id} (applies to new files)`, `${r.active ? "فعّل" : "أوقف"} القاعدة ${id} (للملفات الجديدة)`));
   });
 }
+
+// ------------------------------------------------------------------ messages
+
+/** A message to another organisation, about a file (and one of its documents) or in general. Kept, never edited. */
+export function sendMessage(a: Actor, to: string, text: Bi, shipment?: string, type?: DocType) {
+  update((st) => {
+    st.messages.push({ id: uid("M"), from: a.org, by: a.person, to, at: now(), text, shipment, type, read: false });
+  });
+}
+
+/** Mark what `other` sent to `org` as read (only on one file when `shipment` is given). */
+export function readMessages(org: string, other: string, shipment?: string) {
+  const st = load();
+  const unread = (m: Message) => m.to === org && m.from === other && !m.read && (!shipment || m.shipment === shipment);
+  if (!st.messages.some(unread)) return;
+  update((x) => { for (const m of x.messages) if (unread(m)) m.read = true; });
+}
+
+/** Every message between two organisations, oldest first; only one file's when `shipment` is given. */
+export const messagesBetween = (st: State, org: string, other: string, shipment?: string): Message[] =>
+  st.messages.filter((m) => ((m.from === org && m.to === other) || (m.from === other && m.to === org)) && (!shipment || m.shipment === shipment))
+    .sort((x, y) => x.at.localeCompare(y.at));
+
+export const unreadFor = (st: State, org: string, shipment?: string) =>
+  st.messages.filter((m) => m.to === org && !m.read && (!shipment || m.shipment === shipment)).length;
 
 // ------------------------------------------------------------------ notifications
 

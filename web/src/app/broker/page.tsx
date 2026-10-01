@@ -55,10 +55,12 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
   const fix = c.open.filter((s) => stage(s) === "problems").length;
   const owe = c.open.reduce((n, s) => n + s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).length, 0);
   const ready = c.open.filter((s) => stage(s) === "ready").length;
+  const unread = me.st.messages.filter((m) => m.from === c.id && m.to === me.org.id && !m.read).length;
   const needs: [number, string, string][] = [
     [fix, tx("to fix", "للتصحيح"), "text-bad"],
     [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, "مستندات عليك"), "text-warn"],
     [ready, tx("ready to declare", "جاهز للبيان"), "text-ok"],
+    [unread, tx(`new message${unread === 1 ? "" : "s"}`, "رسائل جديدة"), "text-sea-600"],
   ];
   const shown = c.open.slice(0, 3);
   return (

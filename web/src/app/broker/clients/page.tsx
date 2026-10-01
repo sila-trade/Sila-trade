@@ -6,6 +6,7 @@ import { ArrowLeft, ShieldCheck, ShieldOff } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { ClientFiles, clientsOf } from "@/components/sila/client";
+import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -15,7 +16,7 @@ import { useMe } from "@/lib/sila/me";
 
 /**
  * A client's profile: who they are and what they signed, their files with what each still needs (worked from here),
- * and what the broker builds up over time: company papers, usual suppliers, the HS codes chosen before.
+ * the conversation with them, and what the broker builds up over time: company papers, usual suppliers, HS codes.
  */
 function Profile() {
   const id = useSearchParams().get("id") ?? "";
@@ -48,6 +49,7 @@ function Profile() {
     [count("declared"), tx("declared", "مقدّم البيان"), "text-fg"],
   ];
   const selFile = sel ? st.shipments.find((x) => x.id === sel.id) : undefined;
+  const unread = st.messages.filter((x) => x.from === id && x.to === me.org.id && !x.read).length;
 
   return (
     <>
@@ -67,10 +69,20 @@ function Profile() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_360px]">
-        <Card className="min-w-0">
-          <CardHeader title={tx("Files", "الملفات")} count={c.files.length} sub={tx("Each open file, and the documents still needed from each party.", "كل ملف مفتوح، والمستندات التي ما زالت مطلوبة من كل طرف.")} />
-          <ClientFiles me={me} files={c.files} onSubmit={(file, key) => setSel({ id: file, key })} />
-        </Card>
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <CardHeader title={tx("Files", "الملفات")} count={c.files.length} sub={tx("Each open file, and the documents still needed from each party.", "كل ملف مفتوح، والمستندات التي ما زالت مطلوبة من كل طرف.")} />
+            <ClientFiles me={me} files={c.files} onSubmit={(file, key) => setSel({ id: file, key })} />
+          </Card>
+          {org.member && (
+            <div id="messages" className="scroll-mt-20">
+              <Card className="overflow-hidden">
+                <CardHeader title={tx("Messages", "الرسائل")} count={unread || undefined} sub={tx(`Your conversation with ${L(org.short)}, each message tied to its file.`, `محادثتك مع ${L(org.short)}، وكل رسالة مرتبطة بملفها.`)} />
+                <Thread key={id} me={me} other={id} files={c.files} className="h-[460px]" />
+              </Card>
+            </div>
+          )}
+        </div>
 
         <div className="space-y-6">
           {m && (

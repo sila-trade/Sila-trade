@@ -1,10 +1,11 @@
 "use client";
-import { createElement, useEffect } from "react";
+import { createElement, useEffect, useRef } from "react";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
   MessageSquareText, Package, Send, ShieldCheck, Users, X,
 } from "lucide-react";
 import type { Tone } from "@/lib/labels";
+import { useT } from "./i18n-provider";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -132,9 +133,28 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
   items: { value: T; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[];
   barRef?: React.Ref<HTMLDivElement>;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  const { lang } = useT();
+  // the row scrolls sideways on phones: bring the chosen tab into view when it changes (or a link opened it), and again
+  // when the tabs change width (the Arabic font arriving, a count appearing)
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const bring = () => {
+      const tab = el.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (!tab) return;
+      const r = el.getBoundingClientRect(), t = tab.getBoundingClientRect();
+      if (t.left < r.left) el.scrollLeft -= r.left - t.left + 16;
+      else if (t.right > r.right) el.scrollLeft += t.right - r.right + 16;
+    };
+    bring();
+    const ro = new ResizeObserver(bring);
+    for (const c of Array.from(el.children)) ro.observe(c);
+    return () => ro.disconnect();
+  }, [value, lang]);
   return (
     <div ref={barRef} className="sticky top-[61px] z-10 -mx-4 mb-6 border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8">
-      <div role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
+      <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
         {items.map((t) => (
           <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
             className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",

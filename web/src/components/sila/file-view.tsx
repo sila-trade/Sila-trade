@@ -5,16 +5,17 @@ import { ArrowLeft, ArrowUpRight, Check, Eye, FileSignature, Link2, Plus, Rotate
 import { fmtDate } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { requestItems, restoreFile, returnItem, setShared } from "@/lib/sila/store";
+import { requestItems, restoreFile, returnItem, setShared, unreadFor } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Modal, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, TabBar, Tabs } from "../ui";
 import { DocIcon, OrgLine, Parties, RouteLine, StageBadge, StageSteps, rel, useTx } from "./bits";
 import { isOpen } from "@/lib/sila/engine";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
+import { fileContacts, Thread } from "./messages";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
@@ -151,8 +152,30 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-type TabId = "checklist" | "documents" | "checks" | "customs" | "details";
-const TAB_IDS: TabId[] = ["checklist", "documents", "checks", "customs", "details"];
+type TabId = "checklist" | "documents" | "checks" | "messages" | "customs" | "details";
+const TAB_IDS: TabId[] = ["checklist", "documents", "checks", "messages", "customs", "details"];
+
+/** Messages about this file with one of its other parties at a time: the broker's client first, otherwise the broker. */
+function MessagesTab({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const parties = fileContacts(me.st, s, me.org.id);
+  const first = (me.ws === "broker" ? parties.find((o) => o.id === s.importer) : parties.find((o) => o.id === s.broker)) ?? parties[0];
+  const [with_, setWith] = useState(first?.id ?? "");
+  const types = [...new Set(s.checklist.map((i) => i.type))];
+  if (!parties.length) return <Card><Empty icon="inbox" title={tx("No one to message on this file yet", "لا أحد لمراسلته في هذا الملف بعد")} /></Card>;
+  const other = parties.some((o) => o.id === with_) ? with_ : first.id;
+  const unread = (org: string) => me.st.messages.filter((m) => m.shipment === s.id && m.from === org && m.to === me.org.id && !m.read).length;
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+        <Tabs value={other} onChange={setWith} items={parties.map((o) => ({ value: o.id, label: L(o.short), count: unread(o.id) || undefined }))} />
+        <span className="text-[12px] text-muted">{tx("Only you and the party you choose see these messages.", "لا يرى هذه الرسائل إلا أنت والطرف الذي تختاره.")}</span>
+      </div>
+      <Thread key={other} me={me} other={other} shipment={s.id} types={types} className="h-[min(600px,calc(100svh-240px))] min-h-[380px]" />
+    </Card>
+  );
+}
 
 /** Parties, the shipment's references and the full history: the reference side of a file. */
 function DetailsTab({ s, me }: { s: Shipment; me: Me }) {
@@ -200,8 +223,8 @@ function DetailsTab({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /**
- * The whole file for a trading company or a broker, in five tabs: what is still needed, what has been
- * submitted, what the checks found, customs and the declaration, and the file's details and history.
+ * The whole file for a trading company or a broker, in six tabs: what is still needed, what has been submitted,
+ * what the checks found, messages with the other parties, customs and the declaration, and the details and history.
  */
 export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
   const tx = useTx();
@@ -227,10 +250,12 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const mine = open.filter((i) => i.owner === me.org.id).length;
   const fails = s.checks.filter((c) => c.state === "fail").length;
   const openQs = s.customs.questions.filter((q) => q.state === "open").length;
+  const unreadMsgs = unreadFor(me.st, me.org.id, s.id);
   const tabs: { id: TabId; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { id: "checklist", label: tx("Checklist", "القائمة"), count: open.length || undefined, tone: mine ? "warn" : undefined },
     { id: "documents", label: tx("Documents", "المستندات"), count: s.docs.length || undefined },
     { id: "checks", label: tx("Checks", "الفحوصات"), count: fails || undefined, tone: fails ? "bad" : undefined },
+    { id: "messages", label: tx("Messages", "الرسائل"), count: unreadMsgs || undefined },
     { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
     { id: "details", label: tx("Details", "التفاصيل") },
   ];
@@ -259,6 +284,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           </div>
         )}
         {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
+        {tab === "messages" && <MessagesTab s={s} me={me} />}
         {tab === "customs" && (
           <div className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-2">

@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Person, Shipment, State } from "
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 8;
+export const VERSION = 9;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -190,7 +190,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   };
   const st: State = {
     v: VERSION, seededAt: nowIso, orgs: {}, people: {}, docs: {}, shipments: [], papers: [], mandates: [], requests: [],
-    verifications: [], reviews: [], rules: JSON.parse(JSON.stringify(RULES)), notices: [], audit: [],
+    verifications: [], reviews: [], rules: JSON.parse(JSON.stringify(RULES)), notices: [], messages: [], audit: [],
   };
   for (const o of ORGS) st.orgs[o.id] = { ...o };
   for (const p of PEOPLE) st.people[p.id] = { ...p };
@@ -248,6 +248,19 @@ export function seed(nowIso = new Date().toISOString()): State {
     { id: "N8", ws: "customs", org: "kgac", at: at(-2, 9), title: b("Duplicate invoice on a shared file", "فاتورة مكررة في ملف مشارك"), body: b("SF-26-0416 reuses invoice CL-2026-0871 from SF-26-0353", "SF-26-0416 يكرر الفاتورة CL-2026-0871 من SF-26-0353"), href: "/customs/pack/?id=SF-26-0416", read: false },
     { id: "N9", ws: "admin", org: "sila", at: at(-2, 16), title: b("New verification to review", "توثيق جديد للمراجعة"), body: b("Izmir Steel Profiles · invited through a request link", "إزمير للصلب · عبر رابط طلب"), href: "/admin/verifications/", read: false },
   ];
+
+  // conversations between the brokerage and its clients, suppliers and forwarders, each about a file
+  const msg = (id: string, from: string, by: string, to: string, day: number, hour: number, text: Bi, shipment?: string, type?: DocType, read = true) =>
+    st.messages.push({ id, from, by, to, at: at(day, hour), text, shipment, type, read });
+  msg("M-01", "mirqab", "p-mona", "gulf", -1, 12, b("The LED lamps need a KUCAS conformity certificate before arrival. Can you ask Ningbo to apply for it now? It usually takes about a week.", "تحتاج مصابيح LED إلى شهادة مطابقة KUCAS قبل الوصول. هل يمكنكم الطلب من نينغبو التقدم بها الآن؟ تستغرق عادة نحو أسبوع."), "SF-26-0412", "COC");
+  msg("M-02", "gulf", "p-fatima", "mirqab", -1, 13, b("Done. Chen Wei says they will apply this week and submit the invoice and packing list by Thursday.", "تم. يقول تشن وي إنهم سيتقدمون بها هذا الأسبوع ويقدّمون الفاتورة وقائمة التعبئة قبل الخميس."), "SF-26-0412");
+  msg("M-03", "mirqab", "p-khalid", "gulf", 0, 7, b("Filed yesterday in MicroClear as TD-26-0884731. Please approve the duty payment request on KGAC eServices today so we can collect tomorrow.", "قُدّم أمس في مايكروكلير برقم TD-26-0884731. يرجى اعتماد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك اليوم لنستلم غداً."), "SF-26-0377", undefined, false);
+  msg("M-04", "mirqab", "p-mona", "dhow", -1, 14, b("The road consignment note shows 1,240 kg more than the packing list. Is Najd correcting the note, or was more loaded?", "يُظهر سند النقل البري 1,240 كغ أكثر من قائمة التعبئة. هل ستصحح نجد السند أم حُمّلت كمية أكبر؟"), "SF-26-0389", "CMR");
+  msg("M-05", "dhow", "p-saud", "mirqab", 0, 7, b("Najd says the weighbridge figure includes the pallets. They are reissuing the note today with the same weight as the packing list.", "تقول نجد إن وزن الميزان يشمل المنصات، وستعيد إصدار السند اليوم بالوزن نفسه في قائمة التعبئة."), "SF-26-0389", "CMR", false);
+  msg("M-06", "mirqab", "p-khalid", "dhow", -1, 17, b("We will prepare the spices declaration first thing tomorrow. I will approve it once the flight lands and the delivery order is in.", "سنُعدّ بيان التوابل صباح الغد، وسأعتمده بعد هبوط الرحلة ووصول إذن التسليم."), "SF-26-0398");
+  msg("M-07", "sahara", "p-hamad", "mirqab", 0, 7, b("Izmir confirmed they received the request link. Emre will upload the documents tomorrow morning.", "أكدت إزمير استلام رابط الطلب، وسيرفع أمره المستندات صباح الغد."), "SF-26-0405", undefined, false);
+  msg("M-08", "mirqab", "p-mona", "wafra", -2, 15, b("Please submit the air waybill as soon as the booking is confirmed. The gearbox parts fly tomorrow.", "يرجى تقديم بوليصة الشحن الجوي فور تأكيد الحجز، فأجزاء علب التروس تُشحن غداً."), "SF-26-0409", "AWB");
+  msg("M-09", "wafra", "p-bader", "mirqab", -1, 9, b("Booking confirmed. The air waybill goes in as soon as the cargo is accepted at Hamburg.", "تأكد الحجز، وستُقدَّم البوليصة فور قبول البضاعة في هامبورغ."), "SF-26-0409", "AWB");
 
   st.audit = [
     { at: at(0, 8), who: b("Mona Al-Kandari (Al-Mirqab)", "منى الكندري (المرقاب)"), what: b("Prepared the declaration for SF-26-0398", "أعدّت البيان للملف SF-26-0398"), ws: "broker" },

@@ -267,6 +267,22 @@ export type Rule = {
 
 export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean };
 
+/**
+ * A message between two organisations on Sila, usually about one shipment file and sometimes one document in it.
+ * Kept with the record: never edited or deleted. Documents are never sent as messages; they go into the file.
+ */
+export type Message = {
+  id: string;
+  from: string; // org
+  by: string; // person
+  to: string; // org
+  at: string;
+  text: Bi;
+  shipment?: string;
+  type?: DocType; // the document it is about
+  read: boolean; // read by the receiving organisation
+};
+
 export type AuditEntry = { at: string; who: Bi; what: Bi; ws: Ws };
 
 export type State = {
@@ -283,5 +299,6 @@ export type State = {
   reviews: Review[];
   rules: Rule[];
   notices: Notice[];
+  messages: Message[];
   audit: AuditEntry[];
 };

@@ -14,6 +14,17 @@ export function fmtDate(iso: string, lang: Lang, withTime = false) {
   }).format(d);
 }
 
+/** A message's time, as short as it can be: "07:00" today, "30 Sept, 11:23" this year, the full date before that. */
+export function fmtWhen(iso: string, lang: Lang, now = Date.now(), withTime = true) {
+  const day = (t: number | string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(t));
+  const d = new Date(iso);
+  const time = new Intl.DateTimeFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kuwait" }).format(d);
+  if (day(iso) === day(now)) return time;
+  const sameYear = day(iso).slice(0, 4) === day(now).slice(0, 4);
+  const date = new Intl.DateTimeFormat(loc(lang), { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: "Asia/Kuwait" }).format(d);
+  return withTime ? `${date}, ${time}` : date;
+}
+
 export function fmtNum(n: number, lang: Lang) {
   return new Intl.NumberFormat(loc(lang)).format(n);
 }

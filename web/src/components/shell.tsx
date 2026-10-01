@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Archive, ArrowLeftRight, BarChart3, Bell, Building2, CalendarClock, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
-  LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, Package, RotateCcw, ScanSearch, ShieldCheck,
+  LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, RotateCcw, ScanSearch, ShieldCheck,
   UserCog, Users, UsersRound, X,
 } from "lucide-react";
 import { chooseWorkspace, logout, PERSONAS } from "@/lib/auth";
@@ -13,7 +13,7 @@ import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, stage } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
-import { markRead, noticesFor, resetDemo } from "@/lib/sila/store";
+import { markRead, noticesFor, resetDemo, unreadFor } from "@/lib/sila/store";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
@@ -34,6 +34,7 @@ const NAV: Record<Ws, Group[]> = {
     { items: [
       { href: "/trade", label: b("Home", "الرئيسية"), icon: House, exact: true, count: owed },
       { href: "/trade/shipments", label: b("Shipments", "الشحنات"), icon: Package },
+      { href: "/trade/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       { href: "/trade/new", label: b("New shipment", "شحنة جديدة"), icon: FilePlus2, show: importer },
     ] },
     { title: b("Documents", "المستندات"), items: [
@@ -49,6 +50,7 @@ const NAV: Record<Ws, Group[]> = {
   broker: [
     { items: [
       { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id && (stage(s) === "ready" || stage(s) === "problems")).length },
+      { href: "/broker/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       { href: "/broker/questions", label: b("Customs questions", "أسئلة الجمارك"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
     ] },
     { title: b("Office", "المكتب"), items: [

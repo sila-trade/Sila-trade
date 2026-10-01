@@ -28,6 +28,7 @@ CargoX works like **an email system only verified companies can use**:
 | Authority account: one flag hiding commercial menus, three buttons (Issue ACI, Reject, Accomplish) (bundle; note 09 §3.1) | Yes, as the customs workspace | **Customs roles** (officer, head); CargoX has none |
 | Invite a non-member by e-mail; they must register first (note 03 §4.5) | Yes | **Request link:** a secure link to that one request in Sila, so a supplier can submit before registering, then finish a pre-filled sign-up |
 | Checks are paid extras; "CargoX does not prescribe nor check the content" (note 04 §3.1) | No | **Free checks on every document**, the core broker value |
+| A free-text message on each envelope, and an Intercom chat with CargoX support (01 §6.2, §14); no conversation between companies | The message on a sent document, yes | **Messages between parties:** a conversation between two organisations (broker and client, broker and forwarder, importer and supplier), each message tied to a file and optionally one document, kept on the record. Replaces the WhatsApp side channel; documents never travel in it |
 | Audit log with block-explorer links; no public verify page (02 §4; note 03 §5.13) | Audit log, yes | **Public Sila Verify:** scan a QR or drop a file, then see the issuer, signer, time and whether it changed |
 | Declaration details uploaded as a file (note 04 §2.3.2) | No | **Declaration data built from the checked documents**, in MicroClear field order |
 | Units, pay-to-collect, eBL, banks, blockchain keys (01 §7–8, §12) | Not in the MVP | eBL and banks belong to stage 3 (05 §3). Passkeys, and Mobile ID for Kuwaiti signatories (03 §5) |
@@ -146,8 +147,9 @@ Uncertain reads go to people in the Sila admin review queue before the result is
 | Broker → customs | The verified pack and check report | **Share with Kuwait Customs** (with the importer's consent), keyed to the declaration number. The check report is also attached in MicroClear as today (Instruction 50/2003 Art. 17, note 14 §1.3 [I10]) |
 | Customs → broker → owner | Query, then answer with documents | Query thread in the file; the broker forwards it to whoever owes the document |
 | Broker → importer | Declaration status, MicroClear payment request reminder | Status in the file ("approve the duty payment on KGAC eServices", note 14 §1.2 [I4]) |
+| Any party ↔ any party on the file | Questions, instructions, follow-ups | **Messages** between the two organisations, each tied to its file (and a document when it is about one). Private to the pair; visible to the whole team on each side; never edited or deleted. A team inbox (Messages), a Messages tab in each file, and the conversation on the broker's client profile |
 
-E-mail carries **only** notifications and links. Every document lives in Sila from the moment it's submitted.
+E-mail carries **only** notifications and links. Every document lives in Sila from the moment it's submitted, and the talk about it lives next to it: a message can point to a document but never carries one.
 
 ---
 
