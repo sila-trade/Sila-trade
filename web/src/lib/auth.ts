@@ -68,13 +68,9 @@ export async function login(user: string, pass: string): Promise<boolean> {
   return ok;
 }
 
-/**
- * Who can be signed in, per workspace. The trade workspace holds every company on a shipment (the importer, its
- * supplier, the forwarder and the shipping agent), one person each; a brokerage is a team (licensed broker and clerk),
- * so its members can switch inside.
- */
+/** One person per workspace. A brokerage is a team (licensed broker and clerk), so its members can switch inside. */
 export const PERSONAS: Record<Ws, { org: string; person: string }[]> = {
-  trade: [{ org: "gulf", person: "p-fatima" }, { org: "ningbo", person: "p-chen" }, { org: "wafra", person: "p-bader" }, { org: "gma", person: "p-gma" }],
+  trade: [{ org: "gulf", person: "p-fatima" }],
   broker: [{ org: "mirqab", person: "p-khalid" }, { org: "mirqab", person: "p-mona" }],
   customs: [{ org: "kgac", person: "p-fahad" }],
   admin: [{ org: "sila", person: "p-mariam" }],

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Anchor, ArrowRight, BriefcaseBusiness, Building2, Container, Factory, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Building2, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
 import { chooseWorkspace, HOME, logout, useSession } from "@/lib/auth";
 import type { Bi } from "@/lib/i18n";
 import type { Ws } from "@/lib/sila/types";
@@ -12,28 +12,17 @@ import { btn, cx } from "@/components/ui";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-type Option = { ws: Ws; org?: string; title: Bi; who: Bi; desc: Bi; icon: LucideIcon };
+type Option = { ws: Ws; title: Bi; desc: Bi; icon: LucideIcon };
 
-/** Every party to a shipment, each signed in as one company working on the same files. */
-const GROUPS: { title: Bi; options: Option[] }[] = [
-  { title: b("On the shipment", "أطراف الشحنة"), options: [
-    { ws: "trade", org: "gulf", icon: Building2, title: b("Importer", "المستورد"), who: b("Gulf Horizon Trading", "الأفق الخليجي"),
-      desc: b("Open a shipment, get the supplier's documents, approve the duty payment.", "افتح شحنة، واستلم مستندات المورد، واعتمد دفع الرسوم.") },
-    { ws: "trade", org: "ningbo", icon: Factory, title: b("Supplier", "المورد"), who: b("Ningbo Everbright Lighting", "نينغبو إيفربرايت"),
-      desc: b("Send the documents each shipment needs, or make the invoice and packing list in Sila.", "أرسل المستندات التي تحتاجها كل شحنة، أو أنشئ الفاتورة وقائمة التعبئة في صلة.") },
-    { ws: "trade", org: "wafra", icon: Container, title: b("Forwarder", "وكيل الشحن"), who: b("Al-Wafra Logistics", "الوفرة للشحن"),
-      desc: b("Issue the house bill or air waybill with the sailing or flight details.", "أصدر البوليصة الفرعية مع بيانات الرحلة.") },
-    { ws: "trade", org: "gma", icon: Anchor, title: b("Shipping agent", "الوكيل الملاحي"), who: b("Gulf Maritime Agencies", "الخليج للوكالات البحرية"),
-      desc: b("See what's arriving at your port and issue delivery orders into the file.", "تابع ما يصل إلى مينائك وأصدر أذونات التسليم في الملف.") },
-  ] },
-  { title: b("Clearance and oversight", "التخليص والرقابة"), options: [
-    { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "المخلّص الجمركي"), who: b("Al-Mirqab Customs Brokerage", "المرقاب للتخليص الجمركي"),
-      desc: b("Client files that fill themselves, and a declaration sheet ready for the customs system.", "ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة للنظام الجمركي.") },
-    { ws: "customs", icon: Landmark, title: b("Kuwait Customs", "الجمارك الكويتية"), who: b("Shuwaikh Port customs", "جمارك ميناء الشويخ"),
-      desc: b("Shared files before the goods arrive. The decision stays in MicroClear.", "الملفات المشاركة قبل وصول البضاعة، والقرار يبقى في مايكروكلير.") },
-    { ws: "admin", icon: ShieldCheck, title: b("Sila operations", "عمليات صلة"), who: b("Sila", "صلة"),
-      desc: b("Company verification, document rules and support.", "توثيق الشركات وقواعد المستندات والدعم.") },
-  ] },
+const OPTIONS: Option[] = [
+  { ws: "trade", icon: Building2, title: b("Trading company", "شركة تجارية"),
+    desc: b("The importing company. Open a shipment, get every document from the supplier, forwarder and shipping agent by request link, and appoint a broker.", "الشركة المستوردة. افتح شحنة، واستلم كل مستند من المورد ووكيل الشحن والوكيل الملاحي برابط طلب، وفوّض مخلّصاً.") },
+  { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "مخلّص جمركي"),
+    desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة لمايكروكلير.") },
+  { ws: "customs", icon: Landmark, title: b("Kuwait Customs", "الجمارك الكويتية"),
+    desc: b("Officers and the head of a post. Shared files before arrival; the decision stays in MicroClear.", "الموظفون ورئيس المركز. الملفات المشاركة قبل الوصول؛ القرار يبقى في مايكروكلير.") },
+  { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
+    desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },
 ];
 
 export default function Workspaces() {
@@ -46,9 +35,9 @@ export default function Workspaces() {
 
   if (!s) return <main className="min-h-screen bg-ice" />;
 
-  const open = (o: Option) => {
-    chooseWorkspace(o.ws, o.org);
-    router.push(HOME[o.ws]);
+  const open = (ws: Ws) => {
+    chooseWorkspace(ws);
+    router.push(HOME[ws]);
   };
 
   return (
@@ -71,28 +60,22 @@ export default function Workspaces() {
         <div className="rise max-w-2xl">
           <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختر مساحة العمل" : "Choose a workspace"}</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
-            {lang === "ar" ? "يعمل كل أطراف الشحنة على الملف نفسه في صلة، كلٌّ من جهته. افتح أياً منها لتتابع الشحنة من المورد إلى الجمارك." : "Every party to a shipment works on the same file in Sila, each from its own side. Open any of them to follow a shipment from the supplier to customs."}
+            {lang === "ar" ? "كل مساحة عمل للشركة التي تسجّل الدخول. لا يحتاج المورد ووكيل الشحن والوكيل الملاحي إلى مساحة، بل يردّون على الطلبات برابط آمن." : "Each workspace belongs to the company that signs in. Suppliers, forwarders and shipping agents don't need one: they answer requests by secure link."}
           </p>
         </div>
 
-        {GROUPS.map((g) => (
-          <section key={g.title.en} className="mt-8">
-            <h2 className="text-[15px] font-semibold text-fg">{L(g.title)}</h2>
-            <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {g.options.map((o) => (
-                <div key={o.title.en} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", s.ws === o.ws && (!o.org || s.org === o.org) && "border-sea-300")}>
-                  <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><o.icon className="size-5" strokeWidth={1.75} /></span>
-                  <h3 className="mt-4 text-[16px] font-semibold">{L(o.title)}</h3>
-                  <p className="text-[12.5px] text-muted">{L(o.who)}</p>
-                  <p className="mb-5 mt-2 text-[13px] leading-relaxed text-muted">{L(o.desc)}</p>
-                  <button onClick={() => open(o)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
-                    {lang === "ar" ? "فتح" : "Open"}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
+        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {OPTIONS.map((o) => (
+            <section key={o.ws} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", s.ws === o.ws && "border-sea-300")}>
+              <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><o.icon className="size-5" strokeWidth={1.75} /></span>
+              <h2 className="mt-4 text-[16px] font-semibold">{L(o.title)}</h2>
+              <p className="mb-5 mt-1 text-[13px] leading-relaxed text-muted">{L(o.desc)}</p>
+              <button onClick={() => open(o.ws)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
+                {lang === "ar" ? "فتح" : "Open"}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
+              </button>
+            </section>
+          ))}
+        </div>
       </div>
     </main>
   );

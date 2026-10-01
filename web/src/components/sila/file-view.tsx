@@ -327,7 +327,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     { id: "messages", label: tx("Messages", "الرسائل"), count: unreadMsgs || undefined },
     { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
     { id: "history", label: tx("History", "السجل") },
-  ].filter((t) => t.id !== "customs" || me.org.id !== s.agent) as typeof tabs;
+  ];
   const go = (t: TabId, reveal = false) => {
     setTab(t);
     history.replaceState(null, "", `#${t}`);

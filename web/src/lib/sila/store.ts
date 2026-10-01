@@ -279,6 +279,10 @@ export function surrenderEbl(a: Actor, shipId: string, docId: string) {
     doc.ebl.state = "surrendered";
     doc.ebl.holder = to;
     addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, to).en}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${orgName(st, to).ar}`), nameOf(st, a));
+    // the agent gets one request, in Sila or by secure link, to issue the delivery order into the file
+    const dlv = s.checklist.find((i) => i.type === "DO" && isOpen(i) && i.owner === to);
+    if (dlv && !st.requests.some((r) => r.shipment === s.id && r.to === to && r.state === "open" && r.keys.includes(dlv.key)))
+      st.requests.push({ id: uid("REQ"), shipment: s.id, from: a.org, to, keys: [dlv.key], at: t, token: uid("t").toLowerCase(), via: st.orgs[to]?.member ? "sila" : "link", state: "open" });
     tellParties(st, s, a.org, b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة لاستلام البضاعة · ${s.id}`), b(`to ${orgName(st, to).en}`, `إلى ${orgName(st, to).ar}`));
     audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id}`, `سلّم البوليصة الإلكترونية للملف ${s.id}`));
   });
@@ -299,6 +303,7 @@ export function issueDeliveryOrder(a: Actor, shipId: string, opts: { number: str
     it.doc = d.id; it.state = "checked"; it.returnedBy = undefined;
     s.docs.push(d.id);
     s.refs.do = opts.number;
+    closeRequest(st, s, a.org);
     addEvent(s, t, b(`Delivery order ${opts.number} issued into the file`, `صدر إذن التسليم ${opts.number} في الملف`), nameOf(st, a));
     recheck(st, s);
     tellParties(st, s, a.org, b(`Delivery order issued · ${s.id}`, `صدر إذن التسليم · ${s.id}`), b(`${opts.number}, valid to ${opts.validUntil.slice(0, 10)}`, `${opts.number}، صالح حتى ${opts.validUntil.slice(0, 10)}`));

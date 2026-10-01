@@ -111,26 +111,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
 
   // ---- after the documents: the declaration and release
   if (d.state === "released") return { tone: "done", title: tx(`Released on ${fmtDate(d.releasedAt!, "en")}`, `أُفرج عنها في ${fmtDate(d.releasedAt!, "ar")}`), body: tx(`The goods can be collected at ${L(POSTS[s.post].name)}. Everything about this shipment stays in this file.`, `يمكن استلام البضاعة من ${L(POSTS[s.post].name)}، ويبقى كل ما يخص الشحنة في هذا الملف.`) };
-  // ---- the shipping agent: the delivery order
+  // ---- the delivery order, when the shipping agent issues it into the file
   const dlv = s.checklist.find((i) => i.type === "DO");
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const bl = blItem?.doc ? st.docs[blItem.doc] : undefined;
-  if (me.org.id === s.agent && dlv) {
-    if (!isOpen(dlv)) return { tone: "done", title: tx("Delivery order issued", "صدر إذن التسليم"), body: tx(`${s.refs.do ?? ""} is in the file. ${broker} clears the goods against it.`, `${s.refs.do ?? ""} في الملف، ويخلّص ${broker} البضاعة بموجبه.`), primary: message(s.broker) };
-    if (isLater(dlv, s, now)) return {
-      tone: "wait", title: tx(`Arriving ${fmtDate(s.eta, "en")}`, `تصل ${fmtDate(s.eta, "ar")}`),
-      body: `${bl ? (bl.ebl ? tx(`The eBL is in the file, held by ${name(bl.ebl.holder)}. `, `البوليصة الإلكترونية في الملف وتحملها ${name(bl.ebl.holder)}. `) : tx("The bill of lading is in the file. ", "بوليصة الشحن في الملف. ")) : tx("The bill of lading comes into the file when the goods are loaded. ", "تصل البوليصة إلى الملف عند تحميل البضاعة. ")}${tx(`You can issue the delivery order from ${fmtDate(availableFrom(dlv, s)!, "en")}.`, `يمكنك إصدار إذن التسليم من ${fmtDate(availableFrom(dlv, s)!, "ar")}.`)}`,
-      primary: message(s.broker),
-    };
-    if (bl?.ebl?.state === "active") return { tone: "wait", title: tx(`Waiting for ${name(bl.ebl.holder)} to surrender the eBL`, `بانتظار تسليم ${name(bl.ebl.holder)} للبوليصة الإلكترونية`), body: tx("They hold title. Once they surrender it to you, issue the delivery order here.", "الملكية لديهم، وبعد تسليمها لك أصدر إذن التسليم هنا."), primary: message(bl.ebl.holder) };
-    return {
-      tone: "do", title: tx("Issue the delivery order", "أصدر إذن التسليم"),
-      body: bl?.ebl?.state === "surrendered"
-        ? tx(`The eBL was surrendered to you. Issue it once your charges are paid; ${broker} declares against it.`, `سُلّمت لك البوليصة الإلكترونية. أصدره بعد دفع رسومك، ويقدّم ${broker} البيان بموجبه.`)
-        : tx(`Issue it when ${name(s.broker ?? s.importer)} hands in an original bill of lading and your charges are paid. The goods arrive ${fmtDate(s.eta, "en")}.`, `أصدره حين تسلّمك ${name(s.broker ?? s.importer)} أصل بوليصة الشحن وتُدفع رسومك. تصل البضاعة ${fmtDate(s.eta, "ar")}.`),
-      primary: { kind: "submit", key: dlv.key, label: tx("Issue the delivery order", "أصدر إذن التسليم") }, secondary: message(s.broker),
-    };
-  }
   // ---- the importer or broker, when the delivery order is the shipping agent's
   // (after anything that is the viewer's own to send or fix)
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && !!st.orgs[s.agent ?? ""]?.member && isActionable(dlv, s, now) && (isBroker || isImporter) && d.state === "not_ready";

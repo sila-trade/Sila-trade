@@ -169,7 +169,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           )}
           {!readOnly && mine && isOpen(it) && onSubmit && (
             <button onClick={() => onSubmit(it.key)} className={cx(later ? btn.secondary : btn.primary, "px-3 py-1.5")}>
-              <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : it.type === "DO" && me.org.id === s.agent ? tx("Issue", "أصدر") : tx("Submit", "تقديم")}
+              <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
             </button>
           )}
           {!readOnly && me.ws === "broker" && onReturn && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (

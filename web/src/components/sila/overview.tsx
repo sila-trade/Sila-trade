@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { DAY, isActionable, isOverdue, partiesOf, stage } from "@/lib/sila/engine";
+import { DAY, isActionable, isOverdue, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -17,7 +17,7 @@ import { SubmitModal } from "./submit";
 export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
 
 /** The files this organisation is on and that are still moving. */
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).includes(me.org.id) && stage(s) !== "released");
+export const liveFiles = (me: Me) => me.st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(me.org.id) && stage(s) !== "released");
 
 /**
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line
@@ -70,14 +70,14 @@ function whereNow(s: Shipment, now: number, tx: (en: string, ar: string) => stri
 }
 
 /** Every live file by arrival date: where the goods are, and who the file is waiting on. */
-export function Arriving({ me, files, title, by = "eta" }: { me: Me; files: Shipment[]; title?: string; by?: "etd" | "eta" }) {
+export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; title?: string }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const sorted = [...files].sort((a, b) => a[by].localeCompare(b[by]));
+  const sorted = [...files].sort((a, b) => a.eta.localeCompare(b.eta));
   return (
     <Card>
-      <CardHeader title={title ?? tx("Arriving", "الوصول")} count={sorted.length || undefined} sub={by === "etd" ? tx("By ship date. Tap one for its steps and documents.", "حسب موعد الشحن. اضغط على أي منها لترى خطواتها ومستنداتها.") : tx("By arrival date. Tap one for its steps and documents.", "حسب موعد الوصول. اضغط على أي منها لترى خطواتها ومستنداتها.")} />
+      <CardHeader title={title ?? tx("Arriving", "الوصول")} count={sorted.length || undefined} sub={tx("By arrival date. Tap one for its steps and documents.", "حسب موعد الوصول. اضغط على أي منها لترى خطواتها ومستنداتها.")} />
       {sorted.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("Nothing on the way.", "لا شحنات في الطريق.")}</p> : (
         <ul className="divide-y divide-line">
           {sorted.map((s) => {
@@ -87,15 +87,15 @@ export function Arriving({ me, files, title, by = "eta" }: { me: Me; files: Ship
               <li key={s.id}>
                 <Link href={fileLink(me, s.id)} className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-2">
                   <span className="w-14 shrink-0 text-center">
-                    <span className="block text-[17px] font-semibold leading-none tabular-nums text-fg">{new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(s[by]))}</span>
-                    <span className="mt-1 block text-[11.5px] text-muted">{new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { month: "short", timeZone: "Asia/Kuwait" }).format(new Date(s[by]))}</span>
+                    <span className="block text-[17px] font-semibold leading-none tabular-nums text-fg">{new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(s.eta))}</span>
+                    <span className="mt-1 block text-[11.5px] text-muted">{new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { month: "short", timeZone: "Asia/Kuwait" }).format(new Date(s.eta))}</span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold text-fg">{L(s.goods)}</span>
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate">{whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
                     <span className={cx("mt-0.5 block truncate text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{p.title}</span>
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1.5"><StageBadge s={s} /><span className="text-[11.5px] text-faint">{rel(s[by], lang)}</span></span>
+                  <span className="flex shrink-0 flex-col items-end gap-1.5"><StageBadge s={s} /><span className="text-[11.5px] text-faint">{rel(s.eta, lang)}</span></span>
                 </Link>
               </li>
             );
@@ -111,9 +111,7 @@ export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  // the importer and its broker follow every document; the others, the ones they owe
-  const follows = (s: Shipment, i: ChecklistItem) => me.ws === "broker" || me.org.id === s.importer || i.owner === me.org.id;
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => follows(s, i) && isActionable(i, s, now) && new Date(i.dueAt).getTime() - now < 14 * DAY).map((i) => ({ s, i })))
+  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && new Date(i.dueAt).getTime() - now < 14 * DAY).map((i) => ({ s, i })))
     .sort((a, b) => a.i.dueAt.localeCompare(b.i.dueAt));
   return (
     <Card>
