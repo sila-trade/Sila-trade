@@ -88,7 +88,7 @@ Found on the phone walk-through; each is a concrete screen.
 2. **Checklist regrouped** into Your turn / Waiting on others / Later; reminders only for items due within 7 days or overdue; delivery order not "owed" before arrival; desk counts only what's actionable.
 3. **One journey tracker**: Ordered → Documents → Shipped → Arrived → Declared → Released → Collected, with the document state inside each step.
 4. **Guided new shipment** in four short steps (supplier, goods, transport, broker), starting from an optional PO or pro-forma upload; invoice number, HS codes and weights optional and filled later from the supplier's documents.
-5. **First-run setup** per role: importer (verify, papers, broker, first supplier), broker (licence, team, invite clients), exporter (verify, signatory).
+5. **First-run setup** per role: importer (verify, papers, broker, first supplier), broker (licence, team, invite clients), exporter (verify, signatory). *Decided 2026-10-01: built later as a separate demo per user, from scratch. The current demo shows how the finished product works for internal understanding, so it starts with companies already set up.*
 6. **Plain-language pass:** remove layer names and hashes from trader views (keep them in Details for those who look); every document gets "how to get it".
 7. **Playable exporter, forwarder and shipping-agent personas**, so every party's workflow can be shown in a demo.
 
