@@ -1,61 +1,104 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, BriefcaseBusiness, Building2, Code2, Landmark, Mail, ShieldCheck, Ship, Truck } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
-import { IconTile, PageHero, Section, SignInLink, SitePage, useTx } from "@/components/site/shell";
-import { cx } from "@/components/ui";
+import { Mail, Send } from "lucide-react";
+import { PageHero, Section, SignInLink, SitePage, useTx } from "@/components/site/shell";
+import { btnLg, cx, field, label } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-type Topic = { id: string; icon: typeof Mail; title: string; desc: string; subject: string };
+type Role = "broker" | "importer" | "exporter" | "forwarder" | "customs" | "other";
 
-/** Company: contact. One address, a card per audience (with an anchor) so each message arrives with its subject. */
+/** links from the Solutions pages arrive with an anchor: it chooses who is writing */
+const FROM_LINK: Record<string, Role> = { brokers: "broker", importers: "importer", exporters: "exporter", logistics: "forwarder", government: "customs", security: "other" };
+
+/**
+ * Company: contact. A plain form and the address. The site has no server, so sending opens the visitor's e-mail app with
+ * the message written out, addressed to the team.
+ */
 export default function Contact() {
-  const { lang } = useT();
   const tx = useTx();
-  // the card a visitor arrived for is highlighted, also when they came by an in-site link (no :target then)
-  const [hash, setHash] = useState("");
+  const roles: [Role, string][] = [
+    ["broker", tx("Customs broker", "مخلّص جمركي")],
+    ["importer", tx("Importer", "مستورد")],
+    ["exporter", tx("Exporter or supplier", "مصدّر أو مورد")],
+    ["forwarder", tx("Forwarder or shipping agent", "وكيل شحن أو وكيل ملاحي")],
+    ["customs", tx("Customs or government", "جمارك أو جهة حكومية")],
+    ["other", tx("Other", "غير ذلك")],
+  ];
+  const [f, setF] = useState({ name: "", company: "", email: "", role: "" as Role | "", message: "" });
+  const [sent, setSent] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
+
   useEffect(() => {
-    const read = () => setHash(decodeURIComponent(location.hash.slice(1)));
+    const read = () => { const r = FROM_LINK[decodeURIComponent(location.hash.slice(1))]; if (r) setF((v) => ({ ...v, role: r })); };
     read();
     addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);
   }, []);
-  const topics: Topic[] = [
-    { id: "brokers", icon: BriefcaseBusiness, title: tx("Customs brokers", "المخلّصون الجمركيون"), desc: tx("Register your brokerage on Sila, free.", "سجّل مكتب التخليص في صلة مجاناً."), subject: tx("Sila: brokerage", "صلة: مكتب تخليص") },
-    { id: "importers", icon: Building2, title: tx("Importers", "المستوردون"), desc: tx("Open files for your next shipments.", "افتح ملفات لشحناتك القادمة."), subject: tx("Sila: importer", "صلة: مستورد") },
-    { id: "exporters", icon: Ship, title: tx("Exporters and suppliers", "المصدّرون والموردون"), desc: tx("Send your documents to your buyers through Sila.", "أرسل مستنداتك إلى مشتريك عبر صلة."), subject: tx("Sila: exporter", "صلة: مصدّر") },
-    { id: "logistics", icon: Truck, title: tx("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: tx("Transport documents, eBLs and delivery orders.", "مستندات النقل والبوالص الإلكترونية وأذونات التسليم."), subject: tx("Sila: logistics", "صلة: نقل وشحن") },
-    { id: "government", icon: Landmark, title: tx("Kuwait Customs and government", "الجمارك والجهات الحكومية"), desc: tx("A briefing for your customs post or agency.", "إحاطة لمنفذك الجمركي أو جهتك."), subject: tx("Sila: briefing", "صلة: إحاطة") },
-    { id: "partners", icon: Code2, title: tx("Software and integration partners", "شركاء البرمجيات والربط"), desc: tx("Connect your systems to the shipment file.", "اربط أنظمتك بملف الشحنة."), subject: tx("Sila: integration", "صلة: ربط تقني") },
-    { id: "security", icon: ShieldCheck, title: tx("Security and data questions", "أسئلة الأمان والبيانات"), desc: tx("For your security team: signatures, the audit trail and hosting.", "لفريق الأمان لديك: التوقيعات وسجل التدقيق والاستضافة."), subject: tx("Sila: security", "صلة: الأمان") },
-  ];
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const who = roles.find(([r]) => r === f.role)?.[1];
+    const subject = ["Sila", who, f.company.trim()].filter(Boolean).join(" · ");
+    const body = [f.message.trim(), "", f.name.trim(), f.company.trim(), f.email.trim()].filter((l, i) => i < 2 || l).join("\n");
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setSent(true);
+  };
+
+  const input = cx(field, "py-2.5 text-[15px]");
   return (
     <SitePage>
       <PageHero
         title={tx("Talk to the Sila team", "تحدث إلى فريق صلة")}
-        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنت وكيف تنتقل شحناتك اليوم، ونرد بالعربية أو الإنجليزية.")}
-        actions={<a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800"><Mail className="size-5" /><span className="ltr">{CONTACT_EMAIL}</span></a>} />
+        sub={tx("Tell us who you are and how your shipments move today. We reply in Arabic or English.", "أخبرنا من أنت وكيف تنتقل شحناتك اليوم، ونرد بالعربية أو الإنجليزية.")} />
 
       <Section tone="white">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {topics.map((t) => (
-            <a key={t.id} id={t.id} href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.subject)}`} lang={lang}
-              aria-current={hash === t.id ? "true" : undefined}
-              className={cx("group relative scroll-mt-24 rounded-2xl border bg-white p-5 transition hover:border-sea-300 hover:shadow-raised target:border-sea-300 target:shadow-raised sm:p-6", hash === t.id ? "border-sea-300 shadow-raised" : "border-line shadow-card")}>
-              <div className="flex gap-4 sm:block">
-                <IconTile icon={t.icon} />
-                <div className="min-w-0 pe-6 sm:mt-5">
-                  <h2 className="text-title font-semibold text-fg">{t.title}</h2>
-                  <p className="mt-1.5 text-small text-muted">{t.desc}</p>
-                </div>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.5fr_1fr] lg:gap-12">
+          <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-8">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="c-name" className={label}>{tx("Name", "الاسم")}</label>
+                <input id="c-name" required autoComplete="name" value={f.name} onChange={set("name")} className={input} />
               </div>
-              <ArrowUpRight className="absolute end-5 top-5 size-4 text-faint transition group-hover:text-accent-text rtl:-scale-x-100 sm:end-6 sm:top-6" />
-            </a>
-          ))}
-        </div>
-        <div className="mt-8 flex flex-col gap-2 rounded-2xl border border-line bg-ice-50 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-small text-muted">{tx("Already on Sila? Ask from inside your workspace: questions about a file stay with the file, where everyone on it can see the answer.", "تستخدم صلة؟ اسأل من داخل مساحة عملك: الأسئلة عن ملف تبقى معه، حيث يرى الجواب كل أطرافه.")}</p>
-          <SignInLink className="inline-flex shrink-0 items-center gap-1.5 text-small font-semibold text-accent-text hover:text-navy-800" />
+              <div>
+                <label htmlFor="c-company" className={label}>{tx("Company", "الشركة")}</label>
+                <input id="c-company" autoComplete="organization" value={f.company} onChange={set("company")} className={input} />
+              </div>
+              <div>
+                <label htmlFor="c-email" className={label}>{tx("Work e-mail", "البريد الإلكتروني للعمل")}</label>
+                <input id="c-email" type="email" required autoComplete="email" value={f.email} onChange={set("email")} className={cx(input, "ltr")} />
+              </div>
+              <div>
+                <label htmlFor="c-role" className={label}>{tx("You are", "أنت")}</label>
+                <select id="c-role" required value={f.role} onChange={set("role")} className={input}>
+                  <option value="" disabled>{tx("Choose one", "اختر")}</option>
+                  {roles.map(([r, t]) => <option key={r} value={r}>{t}</option>)}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="c-message" className={label}>{tx("Message", "الرسالة")}</label>
+                <textarea id="c-message" required rows={5} value={f.message} onChange={set("message")} className={input}
+                  placeholder={tx("How do your shipments move today, and what would you like Sila to help with?", "كيف تنتقل شحناتك اليوم، وبماذا تريد أن تساعدك صلة؟")} />
+              </div>
+            </div>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+              <button type="submit" className={btnLg.primary}><Send className="size-4 rtl:-scale-x-100" />{tx("Send message", "أرسل الرسالة")}</button>
+              <p className="text-caption text-faint">{sent
+                ? tx(`Your e-mail app should now be open with the message. If it didn't open, write to ${CONTACT_EMAIL}.`, `يُفترض أن يكون تطبيق البريد قد فُتح بالرسالة. وإن لم يُفتح فراسلنا على ${CONTACT_EMAIL}.`)
+                : tx("Opens your e-mail app with the message ready to send.", "يفتح تطبيق البريد لديك والرسالة جاهزة للإرسال.")}</p>
+            </div>
+          </form>
+
+          <div className="space-y-8 lg:pt-2">
+            <div>
+              <h2 className="text-title font-semibold text-fg">{tx("E-mail", "البريد الإلكتروني")}</h2>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="mt-2 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800"><Mail className="size-5" /><span className="ltr">{CONTACT_EMAIL}</span></a>
+            </div>
+            <div>
+              <h2 className="text-title font-semibold text-fg">{tx("Already on Sila?", "تستخدم صلة؟")}</h2>
+              <p className="mt-2 text-small text-muted">{tx("Ask from inside your workspace: questions about a file stay with the file, where everyone on it can see the answer.", "اسأل من داخل مساحة عملك: الأسئلة عن ملف تبقى معه، حيث يرى الجواب كل أطرافه.")}</p>
+              <SignInLink className="mt-3 inline-flex items-center gap-1.5 text-small font-semibold text-accent-text hover:text-navy-800" />
+            </div>
+          </div>
         </div>
       </Section>
     </SitePage>
