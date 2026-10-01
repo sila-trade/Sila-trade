@@ -46,7 +46,7 @@ export default function Brief() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${live} this week`, `${live} هذا الأسبوع`)} />
         <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
-        <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs manifest 36 h after arrival", "مقابل البيان بعد 36 ساعة من الوصول")} tone="ok" />
+        <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs the manifest, due up to 36 h after arrival", "مقابل بيان الحمولة المستحق خلال 36 ساعة من الوصول")} tone="ok" />
         <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("fixed by the trader, not by customs", "صحّحها التاجر لا الجمارك")} tone="warn" />
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
@@ -76,7 +76,7 @@ export default function Brief() {
       <Card className="mt-6 p-6">
         <h2 className="text-[15px] font-semibold">{tx("This month in brief", "خلاصة الشهر")}</h2>
         <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-fg">
-          <li>· {tx(`Shared files reach the post about ${avg} days before arrival; today's sea manifest arrives 36 hours after.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يصل البيان البحري اليوم بعد 36 ساعة من الوصول.`)}</li>
+          <li>· {tx(`Shared files reach the post about ${avg} days before arrival; the sea manifest is due up to 36 hours after arrival.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يُستحق بيان الحمولة البحري خلال 36 ساعة من الوصول.`)}</li>
           <li>· {tx(`${totalCaught} document problems were fixed by traders before any declaration reached MicroClear.`, `صحّح التجار ${totalCaught} مشكلة في المستندات قبل وصول أي بيان إلى المايكروكلير.`)}</li>
           <li>· {tx("Every invoice on these files was signed by the verified exporter before shipping, so officers can compare it with the declared value.", "وقّع المصدّر الموثّق كل فاتورة في هذه الملفات قبل الشحن، فيمكن للموظفين مقارنتها بالقيمة المصرّح بها.")}</li>
         </ul>

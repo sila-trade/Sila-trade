@@ -1,97 +1,105 @@
 "use client";
 import {
-  ArrowRight, Check, CircleCheck, CircleDashed, CircleX, Copy, Eye, FileText, Landmark, MessageSquareText, PackageCheck, ScanSearch, Ship, ShieldCheck, Upload,
+  ArrowDown, ArrowRight, Check, CircleCheck, CircleDashed, CircleX, Copy, Eye, FileText, Landmark, MessageSquareText, Plane,
+  ScanSearch, Ship, ShieldCheck, Truck, Upload,
 } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { Badge, cx } from "../ui";
 
 /**
- * Product previews for the public site: compact, static renderings of real screens, with the same data as the
- * platform (SF-26-0412, LED lamps from Ningbo to Shuwaikh). They show the product; they are not screenshots.
+ * Product previews for the public site: compact, static renderings of real screens, with the platform's own example
+ * data. Every frame is labelled "Example". SF-26-0412 (LED lamps, Ningbo to Shuwaikh) follows one timeline:
+ * 1 Oct the packing list's weight fails · 1–2 Oct shared with customs, one question · 3 Oct corrected, checks pass ·
+ * 21 Oct the eBL is surrendered and the delivery order added · after arrival 450 packages, 10,900 kg are declared.
  */
 function useTx() {
   const { lang } = useT();
   return (en: string, ar: string) => (lang === "ar" ? ar : en);
 }
 
-export function Frame({ title, children, className, foot }: { title: React.ReactNode; children: React.ReactNode; className?: string; foot?: React.ReactNode }) {
+const Id = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <span className={cx("ltr shrink-0 whitespace-nowrap font-medium tabular-nums", className)}>{children}</span>
+);
+
+export function Frame({ title, label, children, className, foot, size = "md" }: { title: React.ReactNode; label?: string; children: React.ReactNode; className?: string; foot?: React.ReactNode; size?: "md" | "lg" }) {
+  const tx = useTx();
   return (
-    <div className={cx("overflow-hidden rounded-2xl border border-line bg-white shadow-[0_40px_90px_-50px_rgb(6_18_42/0.55),0_1px_2px_rgb(6_18_42/0.05)]", className)}>
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-        <div className="min-w-0 truncate text-[13.5px] font-semibold text-fg">{title}</div>
-        <span className="text-[12px] text-faint">Sila</span>
+    <div role="img" aria-label={label} className={cx("overflow-hidden rounded-2xl border border-line bg-white shadow-float", className)}>
+      <div className={cx("flex items-center justify-between gap-3 border-b border-line py-3", size === "lg" ? "px-6" : "px-5")}>
+        <div className={cx("min-w-0 truncate font-semibold text-fg", size === "lg" ? "text-small" : "text-[13.5px]")}>{title}</div>
+        <span className="shrink-0 text-micro text-faint">{tx("Example", "مثال")}</span>
       </div>
       {children}
-      {foot && <div className="border-t border-line bg-ice-50/60 px-5 py-3 text-[12.5px] text-muted">{foot}</div>}
+      {foot && <div className={cx("border-t border-line bg-ice-50/60 py-3 text-caption text-muted", size === "lg" ? "px-6" : "px-5")}>{foot}</div>}
     </div>
   );
 }
 
-const Row = ({ name, who, state, tone, mine }: { name: string; who: string; state: string; tone: "ok" | "neutral" | "bad" | "warn" | "mark"; mine?: boolean }) => (
+const Row = ({ name, who, state, tone, mine }: { name: string; who: string; state: string; tone: "ok" | "neutral" | "bad" | "warn" | "mark" | "info"; mine?: boolean }) => (
   <li className={cx("flex items-center gap-3 px-5 py-3", mine && "bg-sea-300/[0.08]")}>
     <span className="min-w-0 flex-1">
       <span className="block truncate text-[13.5px] font-medium text-fg">{name}</span>
-      <span className="block truncate text-[12px] text-muted">{who}</span>
+      <span className="line-clamp-2 text-micro text-muted sm:line-clamp-1">{who}</span>
     </span>
     <Badge tone={tone}>{state}</Badge>
   </li>
 );
 
-/** The shipment file: stage, checklist with owners, and the customs card. */
-export function FilePreview({ compact = false }: { compact?: boolean }) {
+/** The shipment file on 1 Oct: stage, the Kuwait import checklist with owners, and the share with customs. */
+export function FilePreview({ compact = false, size = "md" }: { compact?: boolean; size?: "md" | "lg" }) {
   const tx = useTx();
+  const stages = [tx("Collecting documents", "جمع المستندات"), tx("Ready to declare", "جاهز للبيان"), tx("Declared", "تم تقديم البيان"), tx("Released", "تم الإفراج")];
   return (
-    <div className="relative">
-      <Frame title={<>{tx("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة")} <span className="ms-1 font-normal text-faint ltr">SF-26-0412</span></>}>
-        <div className="px-5 pt-4">
-          <div className="flex items-center gap-2 text-[12.5px] text-muted"><Ship className="size-4 text-faint" strokeWidth={1.75} />{tx("Ningbo-Zhoushan, China → Shuwaikh Port · arrives in 19 days", "نينغبو-تشوشان، الصين ← ميناء الشويخ · الوصول خلال 19 يوماً")}</div>
-          <div className="mt-3 grid grid-cols-4 gap-2 pb-4">
-            {[tx("Collecting documents", "جمع المستندات"), tx("Ready to declare", "جاهز للبيان"), tx("Declared", "تم تقديم البيان"), tx("Released", "تم الإفراج")].map((x, i) => (
-              <div key={x}><div className={cx("h-1 rounded-full", i === 0 ? "bg-sea-500" : "bg-line-strong")} /><div className={cx("mt-1.5 truncate text-[11.5px]", i === 0 ? "font-semibold text-fg" : "text-faint")}>{x}</div></div>
-            ))}
-          </div>
+    <Frame size={size} label={tx("Example shipment file SF-26-0412 with its checklist", "ملف شحنة مثال SF-26-0412 مع قائمة مستنداته")}
+      title={<>{tx("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة")} <Id className="ms-1 font-normal text-faint">SF-26-0412</Id></>}
+      foot={compact ? undefined : <span className="flex items-start gap-2"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-sea-500" />{tx("Shared with the Shuwaikh Port customs post, 19 days before the ship arrives.", "مشارك مع جمرك ميناء الشويخ قبل وصول السفينة بـ19 يوماً.")}</span>}>
+      <div className="px-5 pt-4">
+        <div className="flex items-center gap-2 text-micro text-muted"><Ship className="size-4 shrink-0 text-faint" strokeWidth={1.75} /><span className="truncate">{tx("Ningbo-Zhoushan, China → Shuwaikh Port · arrives in 19 days", "نينغبو-تشوشان، الصين ← ميناء الشويخ · الوصول خلال 19 يوماً")}</span></div>
+        <div className="mt-3 grid grid-cols-4 gap-2 pb-4">
+          {stages.map((x, i) => (
+            <div key={x}><div className={cx("h-1 rounded-full", i === 0 ? "bg-sea-500" : "bg-line-strong")} /><div className={cx("mt-1.5 truncate text-[11.5px]", i === 0 ? "font-semibold text-fg" : "hidden text-faint sm:block")}>{x}</div></div>
+          ))}
         </div>
-        <div className="flex items-center justify-between border-y border-line bg-surface-2 px-5 py-2 text-[12.5px]"><span className="font-semibold">{tx("Submission checklist", "قائمة التقديم")}</span><span className="text-muted">7 / 10</span></div>
-        <ul className="divide-y divide-line">
-          <Row name={tx("Commercial invoice", "الفاتورة التجارية")} who={tx("Ningbo Everbright Lighting · checked on arrival", "نينغبو إيفربرايت · متحقق منها عند الوصول")} state={tx("Checked", "تم التحقق")} tone="ok" />
-          <Row name={tx("Packing list", "قائمة التعبئة")} who={tx("Ningbo Everbright Lighting · weights differ from the invoice", "نينغبو إيفربرايت · الأوزان تختلف عن الفاتورة")} state={tx("Needs correction", "يحتاج تصحيحاً")} tone="bad" />
-          <Row name={tx("Bill of lading", "بوليصة الشحن")} who={tx("eBL · title held by you", "بوليصة إلكترونية · الملكية لديكم")} state={tx("Checked", "تم التحقق")} tone="ok" />
-          {!compact && <Row name={tx("Certificate of conformity (KUCAS)", "شهادة المطابقة (KUCAS)")} who={tx("You · due in 20 days", "أنتم · الموعد خلال 20 يوماً")} state={tx("To be submitted", "بانتظار التقديم")} tone="neutral" mine />}
-          {!compact && <Row name={tx("Delivery order", "إذن التسليم")} who={tx("Gulf Maritime Agencies · after surrender", "الخليج للوكالات البحرية · بعد التسليم")} state={tx("To be submitted", "بانتظار التقديم")} tone="neutral" />}
-        </ul>
-      </Frame>
-      {!compact && (
-        <div className="absolute -bottom-8 end-4 hidden w-64 rounded-2xl border border-line bg-white p-4 shadow-[0_30px_70px_-40px_rgb(6_18_42/0.6)] sm:block lg:-end-6">
-          <div className="flex items-center gap-2 text-[13px] font-semibold"><ShieldCheck className="size-4 text-sea-500" />{tx("Shared with Kuwait Customs", "مشارك مع الجمارك")}</div>
-          <p className="mt-1 text-[12px] leading-relaxed text-muted">{tx("Shuwaikh Port sees the file 19 days before the ship arrives.", "يرى ميناء الشويخ الملف قبل وصول السفينة بـ 19 يوماً.")}</p>
-        </div>
-      )}
-    </div>
+      </div>
+      <div className="flex items-center justify-between border-y border-line bg-surface-2 px-5 py-2 text-micro"><span className="font-semibold">{tx("Kuwait import checklist", "قائمة المستندات المطلوبة")}</span><span className="text-muted">{tx("7 of 10", "7 من 10")}</span></div>
+      <ul className="divide-y divide-line">
+        <Row name={tx("Commercial invoice", "الفاتورة التجارية")} who={tx("Ningbo Everbright Lighting · checked on submission", "نينغبو إيفربرايت · فُحصت عند تقديمها")} state={tx("Checked", "تم الفحص")} tone="ok" />
+        <Row name={tx("Packing list", "قائمة التعبئة")} who={tx("Ningbo Everbright Lighting · weight differs from the invoice", "نينغبو إيفربرايت · الوزن يختلف عن الفاتورة")} state={tx("Needs correction", "يحتاج تصحيحاً")} tone="bad" />
+        <Row name={tx("Bill of lading", "بوليصة الشحن")} who={tx("eBL · endorsed to you", "بوليصة إلكترونية · مظهّرة إليك")} state={tx("Checked", "تم الفحص")} tone="ok" />
+        {!compact && <Row name={tx("Conformity certificate (KUCAS)", "شهادة المطابقة (KUCAS)")} who={tx("You · due in 20 days", "أنت · الموعد خلال 20 يوماً")} state={tx("To be submitted", "بانتظار التقديم")} tone="neutral" mine />}
+        {!compact && <Row name={tx("Delivery order", "إذن التسليم")} who={tx("Gulf Maritime Agencies · after the eBL is surrendered", "الخليج للوكالات البحرية · بعد تسليم البوليصة")} state={tx("To be submitted", "بانتظار التقديم")} tone="neutral" />}
+      </ul>
+    </Frame>
   );
 }
 
-/** The six checks, one failing. */
-export function ChecksPreview() {
+/** The six checks on SF-26-0412: on 1 Oct the weight fails; by 3 Oct the exporter has corrected it. */
+export function ChecksPreview({ state = "first", size = "md" }: { state?: "first" | "corrected"; size?: "md" | "lg" }) {
   const tx = useTx();
-  const rows: [string, string, "pass" | "fail" | "pending"][] = [
-    [tx("Weights and packages agree", "تطابق الأوزان والطرود"), tx("Invoice 10,900 kg · packing list 10,540 kg", "الفاتورة 10,900 كغ · قائمة التعبئة 10,540 كغ"), "fail"],
-    [tx("HS codes are valid 12-digit GCC codes", "رموز النظام المنسق صحيحة (12 رقماً)"), tx("2 lines, all 12 digits", "بندان، كلها 12 رقماً"), "pass"],
+  const first = state === "first";
+  const rows: [string, React.ReactNode, "pass" | "fail" | "pending"][] = [
+    [tx("Weights and packages agree", "تطابق الأوزان والطرود"),
+      first ? tx("Invoice 10,900 kg · packing list 10,540 kg", "الفاتورة 10,900 كغ · قائمة التعبئة 10,540 كغ") : tx("Invoice and corrected packing list: 450 packages, 10,900 kg", "الفاتورة وقائمة التعبئة المصححة: 450 طرداً، 10,900 كغ"),
+      first ? "fail" : "pass"],
+    [tx("HS codes in the 12-digit GCC format", "الرموز بصيغة التعرفة الخليجية من 12 رقماً"), tx("3 lines, all 12 digits", "3 بنود، كلها من 12 رقماً"), "pass"],
     [tx("Invoice adds up", "حسابات الفاتورة صحيحة"), tx("Lines total USD 48,215", "مجموع البنود 48,215 دولاراً"), "pass"],
-    [tx("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), tx("Gulf Horizon on the eBL; licence IL-2026-118834 valid", "الأفق الخليجي على البوليصة؛ الرخصة سارية"), "pass"],
-    [tx("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), tx("No earlier file carries NEL-INV-2609-118", "لا يحمل أي ملف سابق هذا الرقم"), "pass"],
-    [tx("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), tx("Waiting for the certificate of conformity", "بانتظار شهادة المطابقة"), "pending"],
+    [tx("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), <>{tx("Gulf Horizon on the eBL; licence ", "الأفق الخليجي مرسلاً إليه في البوليصة، والرخصة ")}<Id>IL-2026-118834</Id>{tx(" valid", " سارية")}</>, "pass"],
+    [tx("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), <>{tx("No earlier file carries ", "لا يحمل أي ملف سابق الرقم ")}<Id>NEL-INV-2609-118</Id></>, "pass"],
+    [tx("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), tx("Waiting for the conformity certificate", "بانتظار شهادة المطابقة"), "pending"],
   ];
   const I = { pass: CircleCheck, fail: CircleX, pending: CircleDashed };
   const T = { pass: "text-ok", fail: "text-bad", pending: "text-faint" };
   return (
-    <Frame title={tx("Checks", "التحققات")} foot={tx("Run on every document the moment it arrives. The party who owes the fix is told, inside Sila.", "تُشغَّل على كل مستند لحظة وصوله، ويُبلَّغ الطرف الملتزم بالتصحيح داخل صلة.")}>
+    <Frame size={size} label={tx("Example document checks on SF-26-0412", "مثال على فحوصات مستندات الملف SF-26-0412")}
+      title={<>{tx("Document checks", "فحص المستندات")} <Id className="ms-1 font-normal text-faint">SF-26-0412</Id></>}
+      foot={first ? tx("1 Oct: the packing list's weight doesn't match the invoice. The exporter is told inside Sila.", "1 أكتوبر: وزن قائمة التعبئة لا يطابق الفاتورة، ويُبلَّغ المصدّر داخل صلة.") : tx("3 Oct: corrected by the exporter before shipping. The first version is kept.", "3 أكتوبر: صحّحها المصدّر قبل الشحن، وتبقى النسخة الأولى محفوظة.")}>
       <ul className="divide-y divide-line">
         {rows.map(([t, d, s]) => {
           const Icon = I[s];
           return (
             <li key={t} className="flex items-start gap-3 px-5 py-3">
               <Icon className={cx("mt-0.5 size-[18px] shrink-0", T[s])} strokeWidth={1.8} />
-              <span className="min-w-0"><span className="block text-[13.5px] font-medium">{t}</span><span className={cx("block text-[12.5px]", s === "fail" ? "text-bad" : "text-muted")}>{d}</span></span>
+              <span className="min-w-0"><span className="block text-[13.5px] font-medium">{t}</span><span className={cx("block text-micro", s === "fail" ? "text-bad" : "text-muted")}>{d}</span></span>
             </li>
           );
         })}
@@ -101,24 +109,26 @@ export function ChecksPreview() {
 }
 
 /** The broker's declaration sheet: values in MicroClear order, each from a checked document. */
-export function DeclarationPreview() {
+export function DeclarationPreview({ size = "md" }: { size?: "md" | "lg" }) {
   const tx = useTx();
-  const rows: [string, string, string, boolean?][] = [
+  const rows: [string, React.ReactNode, string][] = [
     [tx("Importer", "المستورد"), tx("Gulf Horizon Trading Co. W.L.L.", "شركة الأفق الخليجي للتجارة"), tx("Company papers", "أوراق الشركة")],
-    [tx("Import licence", "رخصة الاستيراد"), "IL-2026-118834", tx("Import licence", "رخصة الاستيراد"), true],
-    [tx("Transport document", "مستند النقل"), "PGLU6284410350", "eBL", true],
-    [tx("Delivery order", "إذن التسليم"), "DO-SHU-26-0412", tx("Delivery order", "إذن التسليم"), true],
-    [tx("Invoice number", "رقم الفاتورة"), "NEL-INV-2609-118", tx("Invoice", "الفاتورة"), true],
-    [tx("Packages · gross", "الطرود · القائم"), "450 · 10,900 kg", tx("Packing list", "قائمة التعبئة")],
+    [tx("Import licence", "رخصة الاستيراد"), <Id key="il">IL-2026-118834</Id>, tx("Import licence", "رخصة الاستيراد")],
+    [tx("Transport document", "مستند النقل"), <Id key="bl">PGLU6284410350</Id>, tx("eBL", "البوليصة الإلكترونية")],
+    [tx("Delivery order", "إذن التسليم"), <Id key="do">DO-SHU-26-0412</Id>, tx("Delivery order", "إذن التسليم")],
+    [tx("Invoice number", "رقم الفاتورة"), <Id key="inv">NEL-INV-2609-118</Id>, tx("Invoice", "الفاتورة")],
+    [tx("Packages · gross weight", "عدد الطرود · الوزن القائم"), tx("450 · 10,900 kg", "450 طرداً · 10,900 كغ"), tx("Packing list", "قائمة التعبئة")],
   ];
   return (
-    <Frame title={tx("Declaration sheet · SF-26-0412", "ورقة البيان · SF-26-0412")} foot={tx("Prepared by the clerk, approved and signed by the licensed broker, keyed into MicroClear.", "يعدّها المعقّب ويعتمدها المخلّص المرخّص بتوقيعه، ثم تُدخل في المايكروكلير.")}>
+    <Frame size={size} label={tx("Example declaration sheet for SF-26-0412", "مثال على ورقة البيان للملف SF-26-0412")}
+      title={<>{tx("Declaration sheet", "ورقة البيان")} <Id className="ms-1 font-normal text-faint">SF-26-0412</Id></>}
+      foot={tx("Prepared by the clerk, approved and signed by the licensed broker, then keyed into MicroClear.", "يعدّها مُعِدّ البيان ويعتمدها المخلّص المرخّص بتوقيعه، ثم تُدخل في مايكروكلير.")}>
       <dl className="divide-y divide-line">
-        {rows.map(([k, v, from, id]) => (
-          <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_auto] items-center gap-3 px-5 py-2.5 text-[13px]">
+        {rows.map(([k, v, from]) => (
+          <div key={k} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] items-center gap-3 px-5 py-2.5 text-[13px]">
             <dt className="truncate text-muted">{k}</dt>
-            <dd className={cx("min-w-0 truncate font-medium", id && "ltr text-start font-mono text-[12.5px]")}>{v}</dd>
-            <span className="flex items-center gap-2 text-[12px] text-faint"><span className="hidden sm:inline">{from}</span><Copy className="size-3.5" /></span>
+            <dd className="min-w-0 truncate font-medium">{v}</dd>
+            <span className="flex items-center gap-2 text-micro text-faint"><span className="hidden sm:inline">{from}</span><Copy className="size-3.5" /></span>
           </div>
         ))}
       </dl>
@@ -126,22 +136,30 @@ export function DeclarationPreview() {
   );
 }
 
-/** Customs: files due at the post, before the goods land. */
-export function CustomsPreview() {
+/** A customs post's arrivals: files shared before the goods land, by sea at Shuwaikh or by road at Nuwaiseeb. */
+export function CustomsPreview({ post = "shuwaikh", size = "md" }: { post?: "shuwaikh" | "nuwaiseeb"; size?: "md" | "lg" }) {
   const tx = useTx();
-  const rows: [string, string, string, string, "bad" | "ok"][] = [
-    ["SF-26-0416", tx("Porcelain floor tiles", "بلاط أرضيات بورسلين"), tx("Valencia → Shuwaikh · 4 Oct", "فالنسيا ← الشويخ · 4 أكتوبر"), tx("1 problem", "مشكلة واحدة"), "bad"],
-    ["SF-26-0415", tx("Passenger car tyres", "إطارات سيارات ركاب"), tx("Laem Chabang → Shuwaikh · 6 Oct", "لايم تشابانغ ← الشويخ · 6 أكتوبر"), tx("Checks pass", "التحققات سليمة"), "ok"],
-    ["SF-26-0412", tx("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة"), tx("Ningbo → Shuwaikh · 20 Oct", "نينغبو ← الشويخ · 20 أكتوبر"), tx("Checks pass", "التحققات سليمة"), "ok"],
+  const sea = post === "shuwaikh";
+  const rows: [string, string, string, string, "bad" | "ok"][] = sea ? [
+    ["SF-26-0416", tx("Porcelain floor tiles", "بلاط أرضيات بورسلين"), tx("Valencia → Shuwaikh · arrives 4 Oct", "فالنسيا ← الشويخ · الوصول 4 أكتوبر"), tx("1 problem", "مشكلة واحدة"), "bad"],
+    ["SF-26-0415", tx("Passenger car tyres", "إطارات سيارات ركاب"), tx("Laem Chabang → Shuwaikh · arrives 6 Oct", "لايم تشابانغ ← الشويخ · الوصول 6 أكتوبر"), tx("Checks pass", "الفحوصات سليمة"), "ok"],
+    ["SF-26-0412", tx("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة"), tx("Ningbo → Shuwaikh · arrives 20 Oct", "نينغبو ← الشويخ · الوصول 20 أكتوبر"), tx("Checks pass", "الفحوصات سليمة"), "ok"],
+  ] : [
+    ["SF-26-0389", tx("Dates and tahini", "تمور وطحينة"), tx("Riyadh → Nuwaiseeb by truck · today", "الرياض ← النويصيب بالشاحنة · اليوم"), tx("1 problem", "مشكلة واحدة"), "bad"],
+    ["SF-26-0419", tx("Bottled drinking water", "مياه شرب معبأة"), tx("Dammam → Nuwaiseeb by truck · tomorrow", "الدمام ← النويصيب بالشاحنة · غداً"), tx("Checks pass", "الفحوصات سليمة"), "ok"],
+    ["SF-26-0421", tx("Concrete blocks", "طابوق إسمنتي"), tx("Jubail → Nuwaiseeb by truck · 3 Oct", "الجبيل ← النويصيب بالشاحنة · 3 أكتوبر"), tx("Checks pass", "الفحوصات سليمة"), "ok"],
   ];
   return (
-    <Frame title={tx("Due at Shuwaikh Port", "قادمة إلى ميناء الشويخ")} foot={tx("Today the sea manifest reaches customs 36 hours after arrival. These files arrive days before.", "يصل البيان البحري اليوم بعد 36 ساعة من الوصول. هذه الملفات تصل قبل ذلك بأيام.")}>
+    <Frame size={size} label={tx("Example list of shipments due at a customs post", "مثال على الشحنات القادمة إلى منفذ جمركي")}
+      title={sea ? tx("Due at the Shuwaikh Port customs post", "قادمة إلى جمرك ميناء الشويخ") : tx("Due at the Nuwaiseeb border post", "قادمة إلى منفذ النويصيب")}
+      foot={sea ? tx("By law the sea manifest is due within 36 hours after the ship enters port. Shared files can reach the post days before arrival.", "يُستحق بيان الحمولة البحري (المانيفست) قانوناً خلال 36 ساعة من دخول السفينة الميناء، ويمكن أن تصل الملفات المشارَكة قبل الوصول بأيام.")
+        : tx("Land pre-clearance references under Customs Instruction 24/2026 sit in each file.", "مراجع التخليص المسبق البري وفق التعميم الجمركي رقم 24 لسنة 2026 موجودة في كل ملف.")}>
       <ul className="divide-y divide-line">
         {rows.map(([id, g, r, b, t]) => (
           <li key={id} className="flex items-center gap-3 px-5 py-3">
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2"><span className="ltr font-mono text-[11.5px] text-faint">{id}</span><span className="truncate text-[13.5px] font-medium">{g}</span></span>
-              <span className="block truncate text-[12px] text-muted">{r}</span>
+              <span className="flex min-w-0 items-center gap-2"><Id className="hidden text-micro text-faint sm:inline">{id}</Id><span className="line-clamp-1 text-[13.5px] font-medium">{g}</span></span>
+              <span className="block truncate text-micro text-muted"><Id className="me-1.5 sm:hidden">{id}</Id>{r}</span>
             </span>
             <Badge tone={t}>{b}</Badge>
           </li>
@@ -151,46 +169,60 @@ export function CustomsPreview() {
   );
 }
 
-/** An eBL's title history, ending in surrender for delivery. */
-export function EblPreview() {
+/** An eBL's title history: endorsed to the buyer, then surrendered for delivery and the delivery order added. */
+export function EblPreview({ state = "endorsed", size = "md" }: { state?: "endorsed" | "surrendered"; size?: "md" | "lg" }) {
   const tx = useTx();
+  const done = state === "surrendered" ? 4 : 2;
   const steps = [
     [tx("Issued by Pearl Gulf Line to Ningbo Everbright Lighting", "أصدرها خط اللؤلؤ الخليجي إلى نينغبو إيفربرايت"), tx("on board, Ningbo-Zhoushan", "على متن السفينة، نينغبو-تشوشان")],
-    [tx("Endorsed by Ningbo Everbright Lighting to Gulf Horizon Trading", "ظهّرتها نينغبو إيفربرايت إلى الأفق الخليجي"), tx("title passes to the buyer", "تنتقل الملكية إلى المشتري")],
-    [tx("Surrendered for delivery to Gulf Maritime Agencies", "سُلّمت مقابل التسليم إلى الخليج للوكالات البحرية"), tx("the carrier's agent in Kuwait", "وكيل الناقل في الكويت")],
-    [tx("Delivery order issued into the file", "صدر إذن التسليم في الملف"), tx("the broker declares against it", "يقدّم المخلّص البيان على أساسه")],
+    [tx("Endorsed to Gulf Horizon Trading", "ظُهّرت إلى الأفق الخليجي للتجارة"), tx("title passes to the buyer", "تنتقل الملكية إلى المشتري")],
+    [tx("Surrendered to Gulf Maritime Agencies for delivery", "سُلّمت البوليصة إلى الخليج للوكالات البحرية لاستلام البضاعة"), tx("the carrier's agent in Kuwait", "وكيل الناقل في الكويت")],
+    [tx("Delivery order added to the file", "أُضيف إذن التسليم إلى الملف"), tx("the broker declares against it", "يقدّم المخلّص البيان على أساسه")],
   ];
   return (
-    <Frame title={<>{tx("Electronic bill of lading", "بوليصة الشحن الإلكترونية")} <span className="ms-1 font-normal text-faint ltr">PGLU6284410350</span></>}
-      foot={tx("Issued on the carrier's platform and received into Sila over the DCSA eBL standard.", "صدرت على منصة الناقل ووصلت إلى صلة وفق معيار DCSA للبوالص الإلكترونية.")}>
+    <Frame size={size} label={tx("Example electronic bill of lading and its title history", "مثال على بوليصة شحن إلكترونية وسجل ملكيتها")}
+      title={<>{tx("Electronic bill of lading", "بوليصة الشحن الإلكترونية")} <Id className="ms-1 font-normal text-faint">PGLU6284410350</Id></>}
+      foot={tx("Issued on the carrier's eBL platform. The file shows who holds title and every endorsement.", "صدرت على منصة الناقل الإلكترونية، ويُظهر الملف حامل البوليصة وكل تظهير.")}>
       <div className="px-5 py-4">
-        <div className="text-[13px] text-muted">{tx("Title held by", "الملكية لدى")}</div>
-        <div className="text-[16px] font-semibold">{tx("Gulf Horizon Trading", "الأفق الخليجي للتجارة")} <span className="text-[13px] font-normal text-muted">· {tx("to order", "لأمر")}</span></div>
+        <div className="text-micro text-muted">{tx("Current holder", "الحامل الحالي")}</div>
+        <div className="text-[16px] font-semibold">
+          {state === "surrendered" ? tx("Gulf Maritime Agencies", "الخليج للوكالات البحرية") : tx("Gulf Horizon Trading", "الأفق الخليجي للتجارة")}
+          <span className="text-[13px] font-normal text-muted"> · {state === "surrendered" ? tx("surrendered for delivery", "سُلّمت لاستلام البضاعة") : tx("to order", "لأمر")}</span>
+        </div>
         <ol className="mt-4 space-y-3">
           {steps.map(([a, b], i) => (
             <li key={i} className="flex gap-3">
-              <span className={cx("mt-1 grid size-5 shrink-0 place-items-center rounded-full", i < 2 ? "bg-sea-500 text-white" : "border border-line-strong text-faint")}>{i < 2 ? <Check className="size-3" /> : <span className="size-1.5 rounded-full bg-current" />}</span>
-              <span><span className="block text-[13.5px] font-medium">{a}</span><span className="block text-[12px] text-muted">{b}</span></span>
+              <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full", i < done ? "bg-sea-500 text-white" : "border border-line-strong text-faint")}>{i < done ? <Check className="size-3" /> : null}</span>
+              <span><span className={cx("block text-[13.5px] font-medium", i >= done && "text-muted")}>{a}</span><span className="block text-micro text-muted">{b}</span></span>
             </li>
           ))}
         </ol>
-        <div className="mt-5 flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-[13.5px] font-medium text-white"><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم مقابل الإفراج عن البضاعة")}</div>
+        <div className="pointer-events-none mt-5 rounded-lg bg-accent-soft px-4 py-2.5 text-center text-[13px] font-medium text-accent-text">
+          {state === "surrendered" ? tx("Surrendered for delivery, 21 Oct · delivery order DO-SHU-26-0412", "سُلّمت البوليصة لاستلام البضاعة، 21 أكتوبر · إذن التسليم DO-SHU-26-0412") : tx("Ready to surrender for delivery when the ship arrives", "جاهزة للتسليم لاستلام البضاعة عند وصول السفينة")}
+        </div>
       </div>
     </Frame>
   );
 }
 
-/** Public verification of a document. */
-export function VerifyPreview() {
+/** Sila Verify: a document checked by its number. The bank variant shows the invoice is used on one file only. */
+export function VerifyPreview({ variant = "default", size = "md" }: { variant?: "default" | "bank"; size?: "md" | "lg" }) {
   const tx = useTx();
+  const rows: [string, React.ReactNode][] = [
+    [tx("Document", "المستند"), tx("Commercial invoice", "الفاتورة التجارية")],
+    [tx("Submitted by", "قدّمه"), tx("Jebel Ali Distribution", "جبل علي للتوزيع")],
+    [tx("Company verification", "توثيق الشركة"), tx("Verified by Sila", "موثّقة لدى صلة")],
+    [tx("Signed by", "وقّعه"), tx("Rashid Khan, 28 Sep", "راشد خان، 28 سبتمبر")],
+  ];
+  if (variant === "bank") rows.push([tx("Shipment files using this invoice", "ملفات الشحنات التي تستخدم هذه الفاتورة"), "1"]);
   return (
-    <Frame title={tx("Verify a document", "التحقق من مستند")}>
+    <Frame size={size} label={tx("Example verification of a Sila document", "مثال على التحقق من مستند في صلة")} title={tx("Sila Verify", "التحقق من صلة")}>
       <div className="px-5 py-4">
-        <div className="flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-[13px] text-muted"><ScanSearch className="size-4" /><span className="ltr font-mono">JAD-26-7731</span></div>
-        <div className="mt-4 flex items-center gap-2 text-[14px] font-semibold text-ok"><ShieldCheck className="size-5" />{tx("Genuine and unchanged", "أصلي ولم يتغير")}</div>
+        <div className="flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-[13px] text-muted"><ScanSearch className="size-4" /><Id>JAD-26-7731</Id></div>
+        <div className="mt-4 flex items-center gap-2 text-[14px] font-semibold text-ok"><ShieldCheck className="size-5" />{tx("Registered and unchanged", "مسجّل ولم يتغير")}</div>
         <dl className="mt-3 divide-y divide-line rounded-xl border border-line text-[13px]">
-          {[[tx("Document", "المستند"), tx("Commercial invoice", "الفاتورة التجارية")], [tx("Submitted by", "قدّمه"), tx("Jebel Ali Distribution", "جبل علي للتوزيع")], [tx("Company verification", "توثيق الشركة"), tx("Verified by Sila", "موثّقة لدى صلة")], [tx("Signed by", "وقّعه"), "Rashid Khan"]].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>
           ))}
         </dl>
       </div>
@@ -199,7 +231,7 @@ export function VerifyPreview() {
 }
 
 /** What a supplier sees from the request link. */
-export function RequestPreview() {
+export function RequestPreview({ size = "md" }: { size?: "md" | "lg" }) {
   const tx = useTx();
   const rows: [string, string, boolean][] = [
     [tx("Commercial invoice", "الفاتورة التجارية"), tx("12-digit HS codes, quantities and weights", "رموز من 12 رقماً والكميات والأوزان"), true],
@@ -208,12 +240,14 @@ export function RequestPreview() {
     [tx("Bill of lading", "بوليصة الشحن"), tx("Upload a scan, or transfer the eBL", "ارفع نسخة أو انقل البوليصة الإلكترونية"), false],
   ];
   return (
-    <Frame title={tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} foot={tx("A secure link to this one request. The documents stay inside Sila; e-mail only carried the link.", "رابط آمن لهذا الطلب فقط. تبقى المستندات داخل صلة والبريد يحمل الرابط فقط.")}>
+    <Frame size={size} label={tx("Example document request sent to a supplier", "مثال على طلب مستندات أُرسل إلى مورد")} title={tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")}
+      foot={tx("A secure link to this one request. The documents stay inside Sila; the e-mail only carried the link.", "رابط آمن لهذا الطلب فقط. تبقى المستندات داخل صلة، والبريد حمل الرابط فقط.")}>
+      <div className="border-b border-line px-5 py-3 text-micro text-muted">{tx("For Gulf Horizon Trading · SF-26-0412 · LED lamps", "إلى الأفق الخليجي للتجارة · SF-26-0412 · مصابيح LED")}</div>
       <ul className="divide-y divide-line">
         {rows.map(([n, d, done]) => (
           <li key={n} className="flex items-center gap-3 px-5 py-3">
-            <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{n}</span><span className="block truncate text-[12px] text-muted">{d}</span></span>
-            {done ? <CircleCheck className="size-5 text-ok" /> : <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[12.5px] font-medium text-white"><Upload className="size-3.5" />{tx("Upload", "رفع")}</span>}
+            <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{n}</span><span className="block truncate text-micro text-muted">{d}</span></span>
+            {done ? <CircleCheck className="size-5 shrink-0 text-ok" /> : <span className="pointer-events-none inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent-soft px-3 py-1.5 text-micro font-medium text-accent-text"><Upload className="size-3.5" />{tx("Upload", "رفع")}</span>}
           </li>
         ))}
       </ul>
@@ -221,27 +255,29 @@ export function RequestPreview() {
   );
 }
 
-/** The broker's desk: client files by stage. */
-export function DeskPreview() {
+/** The broker desk: client files by stage. */
+export function DeskPreview({ size = "md" }: { size?: "md" | "lg" }) {
   const tx = useTx();
   const cols: [string, string, [string, string, string][]][] = [
-    [tx("Collecting", "جمع المستندات"), "bg-info", [["SF-26-0412", tx("LED lamps", "مصابيح LED"), tx("Waiting for 3 documents", "بانتظار 3 مستندات")]]],
-    [tx("Problems", "مشكلات"), "bg-bad", [["SF-26-0389", tx("Dates and tahini", "تمور وطحينة"), tx("CMR to fix", "النقل البري للتصحيح")]]],
-    [tx("Ready", "جاهز"), "bg-ok", [["SF-26-0398", tx("Turmeric and chillies", "كركم وفلفل"), tx("Approve the declaration", "اعتمد البيان")]]],
+    [tx("Collecting", "جمع المستندات"), "bg-info", [["SF-26-0412", tx("LED lamps", "مصابيح LED"), tx("Waiting for 3 documents", "بانتظار 3 مستندات")], ["SF-26-0405", tx("Steel profiles", "مقاطع حديدية"), tx("Waiting for 2 documents", "بانتظار مستندين")]]],
+    [tx("Problems", "مشكلات"), "bg-bad", [["SF-26-0389", tx("Dates and tahini", "تمور وطحينة"), tx("Road consignment note to correct", "سند النقل البري بحاجة إلى تصحيح")]]],
+    [tx("Ready", "جاهز"), "bg-ok", [["SF-26-0398", tx("Turmeric and chillies", "كركم وفلفل"), tx("Approve the declaration", "اعتمد البيان")], ["SF-26-0409", tx("Gearbox parts", "أجزاء علب التروس"), tx("Prepare the sheet", "أعدّ الورقة")]]],
   ];
   return (
-    <Frame title={tx("Client files · Al-Mirqab Brokerage", "ملفات العملاء · المرقاب للتخليص")}>
-      <div className="grid grid-cols-3 gap-3 p-4">
+    <Frame size={size} label={tx("Example broker desk with client files by stage", "مثال على مكتب المخلّص وملفات العملاء حسب المرحلة")} title={tx("Client files · Al-Mirqab Brokerage", "ملفات العملاء · المرقاب للتخليص")}>
+      <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3 sm:gap-3">
         {cols.map(([t, dot, cards]) => (
           <div key={t} className="min-w-0">
-            <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold"><span className={cx("size-2 rounded-full", dot)} />{t}</div>
-            {cards.map(([id, g, n]) => (
-              <div key={id} className="rounded-xl border border-line p-3">
-                <div className="ltr text-start font-mono text-[11px] text-faint">{id}</div>
-                <div className="mt-0.5 truncate text-[13px] font-medium">{g}</div>
-                <div className="mt-2 border-t border-line pt-2 text-[12px] text-muted">{n}</div>
-              </div>
-            ))}
+            <div className="mb-2 flex items-center gap-1.5 text-micro font-semibold"><span className={cx("size-2 rounded-full", dot)} />{t}<span className="font-normal tabular-nums text-faint">{cards.length}</span></div>
+            <div className="space-y-2">
+              {cards.map(([id, g, n]) => (
+                <div key={id} className="rounded-xl border border-line p-3">
+                  <Id className="block text-start text-[11px] text-faint">{id}</Id>
+                  <div className="mt-0.5 truncate text-[13px] font-medium">{g}</div>
+                  <div className="mt-2 border-t border-line pt-2 text-micro text-muted">{n}</div>
+                </div>
+              ))}
+            </div>
           </div>
         ))}
       </div>
@@ -249,55 +285,24 @@ export function DeskPreview() {
   );
 }
 
-/** The flow of one shipment, from exporter to customs, around the file. */
-export function FlowPreview() {
-  const tx = useTx();
-  const parties: [string, string][] = [
-    [tx("Exporter", "المصدّر"), tx("invoice, packing list, origin, eBL", "الفاتورة وقائمة التعبئة والمنشأ والبوليصة")],
-    [tx("Importer", "المستورد"), tx("opens the file, company papers, permits", "يفتح الملف وأوراق الشركة والتصاريح")],
-    [tx("Shipping agent", "الوكيل الملاحي"), tx("delivery order, after surrender", "إذن التسليم بعد التسليم")],
-  ];
-  return (
-    <div className="grid items-center gap-4 lg:grid-cols-[1fr_auto_1.1fr_auto_1fr]">
-      <div className="space-y-3">
-        {parties.map(([p, d]) => (
-          <div key={p} className="rounded-2xl border border-line bg-white px-4 py-3"><div className="text-[14px] font-semibold">{p}</div><div className="text-[12.5px] text-muted">{d}</div></div>
-        ))}
-      </div>
-      <ArrowRight className="mx-auto hidden size-6 text-sea-400 lg:block rtl:-scale-x-100" />
-      <div className="rounded-3xl border border-sea-300 bg-white p-6 shadow-[0_30px_80px_-50px_rgb(43_92_158/0.7)]">
-        <div className="flex items-center gap-2 text-[15px] font-semibold"><FileText className="size-5 text-sea-600" />{tx("The shipment file", "ملف الشحنة")}</div>
-        <ul className="mt-4 space-y-2 text-[13.5px] text-muted">
-          {[tx("Kuwait's checklist for this shipment", "القائمة الكويتية لهذه الشحنة"), tx("Every document checked on arrival", "كل مستند متحقق منه عند وصوله"), tx("Signed, fingerprinted, versioned", "موقّع ومبصوم وبإصداراته"), tx("One timeline everyone can trust", "سجل زمني واحد يثق به الجميع")].map((x) => (
-            <li key={x} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" />{x}</li>
-          ))}
-        </ul>
-      </div>
-      <ArrowRight className="mx-auto hidden size-6 text-sea-400 lg:block rtl:-scale-x-100" />
-      <div className="space-y-3">
-        <div className="rounded-2xl border border-line bg-white px-4 py-3"><div className="text-[14px] font-semibold">{tx("Customs broker", "المخلّص الجمركي")}</div><div className="text-[12.5px] text-muted">{tx("declaration sheet → MicroClear", "ورقة البيان ← المايكروكلير")}</div></div>
-        <div className="rounded-2xl border border-line bg-white px-4 py-3"><div className="flex items-center gap-1.5 text-[14px] font-semibold"><Landmark className="size-4 text-sea-600" />{tx("Kuwait Customs", "الجمارك الكويتية")}</div><div className="text-[12.5px] text-muted">{tx("the file before arrival; the decision stays in MicroClear", "الملف قبل الوصول؛ القرار في المايكروكلير")}</div></div>
-      </div>
-    </div>
-  );
-}
-
-/** Customs on a shared file: every share, view and question, on the record. */
-export function ShareLogPreview() {
+/** Customs on a shared file: the share, every view and the question, on the record (1–2 Oct). */
+export function ShareLogPreview({ size = "md" }: { size?: "md" | "lg" }) {
   const tx = useTx();
   const rows: [typeof Landmark, string, string][] = [
-    [ShieldCheck, tx("Shared with Shuwaikh Port customs", "شورك مع جمرك ميناء الشويخ"), tx("by Fatima Al-Mutawa · 1 Oct, 10:02", "بواسطة فاطمة المطوع · 1 أكتوبر، 10:02")],
-    [Eye, tx("Opened by Noura Al-Mutairi, officer", "فتحته نورة المطيري، موظفة جمركية"), tx("1 Oct, 13:40", "1 أكتوبر، 13:40")],
-    [MessageSquareText, tx("Question on the certificate of origin", "سؤال عن شهادة المنشأ"), tx("answered by Gulf Horizon with the legalised copy · 2 Oct", "أجابت الأفق الخليجي بالنسخة المصدّقة · 2 أكتوبر")],
-    [CircleCheck, tx("Reviewed before arrival", "روجع قبل الوصول"), tx("checks pass · ship due 20 Oct", "التحققات سليمة · السفينة متوقعة 20 أكتوبر")],
+    [ShieldCheck, tx("Shared with the Shuwaikh Port customs post", "شورك مع جمرك ميناء الشويخ"), tx("by Gulf Horizon Trading · 1 Oct, 10:02", "بواسطة الأفق الخليجي للتجارة · 1 أكتوبر، 10:02")],
+    [Eye, tx("Opened by an officer at the Shuwaikh Port customs post", "فتحه موظف في جمرك ميناء الشويخ"), tx("1 Oct, 13:40", "1 أكتوبر، 13:40")],
+    [MessageSquareText, tx("Question on the certificate of origin", "سؤال عن شهادة المنشأ"), tx("answered with the legalised copy · 2 Oct", "أُجيب بالنسخة المصدّقة · 2 أكتوبر")],
+    [CircleCheck, tx("Reviewed by customs before arrival", "رُوجع من الجمارك قبل الوصول"), tx("ship due 20 Oct", "السفينة متوقعة 20 أكتوبر")],
   ];
   return (
-    <Frame title={<>{tx("Customs on this file", "الجمارك على هذا الملف")} <span className="ms-1 font-normal text-faint ltr">SF-26-0412</span></>} foot={tx("Shared for one post, while the file is open. You can see every view.", "مشارك لمركز واحد طوال فترة فتح الملف، وترى كل اطلاع.")}>
+    <Frame size={size} label={tx("Example log of customs access to a shared file", "مثال على سجل اطلاع الجمارك على ملف مشارك")}
+      title={<>{tx("Customs on this file", "الجمارك على هذا الملف")} <Id className="ms-1 font-normal text-faint">SF-26-0412</Id></>}
+      foot={tx("Shared with one customs post, while the file is open. You see every view.", "مشارك مع منفذ جمركي واحد طوال فترة فتح الملف، وترى كل اطلاع.")}>
       <ol className="divide-y divide-line">
         {rows.map(([Icon, t, d], i) => (
           <li key={i} className="flex items-start gap-3 px-5 py-3">
             <Icon className={cx("mt-0.5 size-[18px] shrink-0", i === 3 ? "text-ok" : "text-sea-600")} strokeWidth={1.75} />
-            <span className="min-w-0"><span className="block text-[13.5px] font-medium">{t}</span><span className="block text-[12.5px] text-muted">{d}</span></span>
+            <span className="min-w-0"><span className="block text-[13.5px] font-medium">{t}</span><span className="block text-micro text-muted">{d}</span></span>
           </li>
         ))}
       </ol>
@@ -305,25 +310,101 @@ export function ShareLogPreview() {
   );
 }
 
-/** Verification by dropping a file: fingerprinted in the browser, matched to the signed version. */
-export function DropPreview() {
+/** A trader's or forwarder's shipments across sea, air and land. */
+export function ShipmentsPreview({ view = "importer", size = "md" }: { view?: "importer" | "forwarder"; size?: "md" | "lg" }) {
   const tx = useTx();
+  const M = { sea: Ship, air: Plane, land: Truck };
+  const rows: ["sea" | "air" | "land", string, string, string, string, "info" | "bad" | "ok" | "mark" | "neutral"][] = view === "importer" ? [
+    ["sea", "SF-26-0412", tx("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة"), tx("Ningbo → Shuwaikh Port", "نينغبو ← ميناء الشويخ"), tx("Collecting", "جمع المستندات"), "info"],
+    ["air", "SF-26-0409", tx("Gearbox transmission parts", "أجزاء نقل حركة لعلب التروس"), tx("Hamburg → Kuwait International Airport", "هامبورغ ← مطار الكويت الدولي"), tx("Ready to declare", "جاهز للبيان"), "ok"],
+    ["land", "SF-26-0389", tx("Dates and tahini", "تمور وطحينة"), tx("Riyadh → Nuwaiseeb by truck", "الرياض ← النويصيب بالشاحنة"), tx("Problem to fix", "مشكلة للتصحيح"), "bad"],
+    ["sea", "SF-26-0377", tx("Refrigerators and freezers", "ثلاجات ومجمّدات"), tx("Jebel Ali → Shuwaikh Port", "جبل علي ← ميناء الشويخ"), tx("Released", "تم الإفراج"), "neutral"],
+  ] : [
+    ["air", "SF-26-0398", tx("Al-Dhow Foodstuff", "الداو للمواد الغذائية"), tx("Air waybill · Mumbai → Kuwait Airport", "بوليصة جوية · مومباي ← مطار الكويت"), tx("Ready to declare", "جاهز للبيان"), "ok"],
+    ["air", "SF-26-0409", tx("Sahara Building Materials", "الصحراء لمواد البناء"), tx("Air waybill · Hamburg → Kuwait Airport", "بوليصة جوية · هامبورغ ← مطار الكويت"), tx("Collecting", "جمع المستندات"), "info"],
+    ["land", "SF-26-0389", tx("Al-Dhow Foodstuff", "الداو للمواد الغذائية"), tx("Road consignment note · Riyadh → Nuwaiseeb", "سند نقل بري · الرياض ← النويصيب"), tx("Problem to fix", "مشكلة للتصحيح"), "bad"],
+    ["sea", "SF-26-0405", tx("Sahara Building Materials", "الصحراء لمواد البناء"), tx("Bill of lading · Aliağa → Shuaiba Port", "بوليصة شحن · علي آغا ← ميناء الشعيبة"), tx("Collecting", "جمع المستندات"), "info"],
+  ];
   return (
-    <Frame title={tx("Check a file you were sent", "تحقق من ملف وصلك")}>
-      <div className="px-5 py-4">
-        <div className="rounded-xl border border-dashed border-line-strong bg-ice-50/60 px-4 py-5 text-center">
-          <FileText className="mx-auto size-6 text-faint" strokeWidth={1.5} />
-          <div className="ltr mt-2 truncate text-[13px] font-medium">invoice-JAD-26-7731.pdf</div>
-          <div className="ltr mt-1 truncate font-mono text-[11.5px] text-faint">sha256 · 3f9a 51c0 e7b2 … 8d14 0c21</div>
-        </div>
-        <div className="mt-4 flex items-start gap-2.5">
-          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ok" />
-          <div>
-            <div className="text-[14px] font-semibold text-ok">{tx("Matches the signed version", "يطابق النسخة الموقّعة")}</div>
-            <div className="text-[12.5px] text-muted">{tx("Commercial invoice from Jebel Ali Distribution, signed 28 Sep. Used on one shipment file only.", "فاتورة تجارية من جبل علي للتوزيع، موقّعة في 28 سبتمبر. مستخدمة في ملف شحنة واحد فقط.")}</div>
-          </div>
-        </div>
-      </div>
+    <Frame size={size} label={tx("Example list of shipment files across sea, air and land", "مثال على ملفات شحنات بحراً وجواً وبراً")}
+      title={view === "importer" ? tx("Your shipments", "شحناتك") : tx("Client files · Al-Wafra Logistics", "ملفات العملاء · الوفرة للخدمات اللوجستية")}>
+      <ul className="divide-y divide-line">
+        {rows.map(([m, id, a, r, st, tone]) => {
+          const I = M[m];
+          return (
+            <li key={id} className="flex items-center gap-3 px-5 py-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted"><I className="size-4" strokeWidth={1.75} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13.5px] font-medium">{a}</span>
+                <span className="block truncate text-micro text-muted"><Id className="me-1.5">{id}</Id>{r}</span>
+              </span>
+              <Badge tone={tone}>{st}</Badge>
+            </li>
+          );
+        })}
+      </ul>
     </Frame>
+  );
+}
+
+/** The file's audit trail: each event hash-chained to the one before. */
+export function AuditPreview({ size = "md" }: { size?: "md" | "lg" }) {
+  const tx = useTx();
+  const rows: [string, string, string][] = [
+    [tx("1 Oct, 09:12", "1 أكتوبر، 09:12"), tx("File opened by Gulf Horizon Trading", "فتحت الأفق الخليجي للتجارة الملف"), "a41f…09c2"],
+    [tx("1 Oct, 09:40", "1 أكتوبر، 09:40"), tx("Commercial invoice signed and submitted by Ningbo Everbright Lighting", "وقّعت نينغبو إيفربرايت الفاتورة التجارية وقدّمتها"), "3f9a…0c21"],
+    [tx("1 Oct, 09:41", "1 أكتوبر، 09:41"), tx("Checks run: packing-list weight differs", "شُغّلت الفحوصات: وزن قائمة التعبئة مختلف"), "7be0…51d4"],
+    [tx("1 Oct, 10:02", "1 أكتوبر، 10:02"), tx("Shared with the Shuwaikh Port customs post", "شورك الملف مع جمرك ميناء الشويخ"), "c2d8…aa17"],
+    [tx("3 Oct, 08:15", "3 أكتوبر، 08:15"), tx("Packing list version 2 submitted; checks pass", "قُدّمت النسخة الثانية من قائمة التعبئة؛ الفحوصات سليمة"), "e915…3b60"],
+  ];
+  return (
+    <Frame size={size} label={tx("Example audit trail of a shipment file", "مثال على سجل تدقيق ملف شحنة")}
+      title={<>{tx("Audit trail", "سجل التدقيق")} <Id className="ms-1 font-normal text-faint">SF-26-0412</Id></>}
+      foot={tx("Each event carries the fingerprint of the one before it, so a change anywhere breaks the chain.", "يحمل كل حدث بصمة الحدث الذي قبله، فأي تغيير في أي موضع يكسر السلسلة.")}>
+      <ol className="divide-y divide-line">
+        {rows.map(([when, what, h]) => (
+          <li key={h} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-0.5 px-5 py-3">
+            <span className="text-[13.5px] font-medium">{what}</span>
+            <span className="ltr row-span-2 self-center font-mono text-[11.5px] text-faint">{h}</span>
+            <span className="text-micro text-muted">{when}</span>
+          </li>
+        ))}
+      </ol>
+    </Frame>
+  );
+}
+
+/** The flow of one shipment, from exporter to customs, around the file (About page). */
+export function FlowPreview() {
+  const tx = useTx();
+  const parties: [string, string][] = [
+    [tx("Exporter", "المصدّر"), tx("invoice, packing list, origin, eBL", "الفاتورة وقائمة التعبئة والمنشأ والبوليصة")],
+    [tx("Importer", "المستورد"), tx("opens the file; company papers, permits", "يفتح الملف؛ أوراق الشركة والتصاريح")],
+    [tx("Forwarder", "وكيل الشحن"), tx("bill of lading, air waybill, road note", "بوليصة الشحن والبوليصة الجوية وسند النقل البري")],
+    [tx("Shipping agent", "الوكيل الملاحي"), tx("delivery order, after the eBL is surrendered", "إذن التسليم بعد تسليم البوليصة")],
+  ];
+  const arrow = <><ArrowDown className="mx-auto size-6 text-sea-400 lg:hidden" /><ArrowRight className="mx-auto hidden size-6 text-sea-400 lg:block rtl:-scale-x-100" /></>;
+  return (
+    <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-[1fr_auto_1.1fr_auto_1fr]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        {parties.map(([p, d]) => (
+          <div key={p} className="rounded-2xl border border-line bg-white px-4 py-3 shadow-card"><div className="text-small font-semibold">{p}</div><div className="text-micro text-muted">{d}</div></div>
+        ))}
+      </div>
+      {arrow}
+      <div className="rounded-2xl border border-sea-300 bg-white p-6 shadow-raised">
+        <div className="flex items-center gap-2 text-[15px] font-semibold"><FileText className="size-5 text-sea-600" />{tx("The shipment file", "ملف الشحنة")}</div>
+        <ul className="mt-4 space-y-2 text-[13.5px] text-muted">
+          {[tx("The Kuwait import checklist for this shipment", "قائمة المستندات المطلوبة لهذه الشحنة"), tx("Every document checked as soon as it is submitted", "كل مستند يُفحص فور تقديمه"), tx("Signed, fingerprinted, every version kept", "موقّع وله بصمة رقمية، ومحفوظ بكل إصداراته"), tx("One timeline every party can trust", "سجل زمني واحد يثق به كل الأطراف")].map((x) => (
+            <li key={x} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" />{x}</li>
+          ))}
+        </ul>
+      </div>
+      {arrow}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-card"><div className="text-small font-semibold">{tx("Customs broker", "المخلّص الجمركي")}</div><div className="text-micro text-muted">{tx("declaration sheet, keyed into MicroClear", "ورقة البيان، تُدخل في مايكروكلير")}</div></div>
+        <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-card"><div className="flex items-center gap-1.5 text-small font-semibold"><Landmark className="size-4 text-sea-600" />{tx("Kuwait Customs", "الجمارك")}</div><div className="text-micro text-muted">{tx("the shared file before arrival; the decision stays in MicroClear", "الملف المشارك قبل الوصول؛ والقرار في مايكروكلير")}</div></div>
+      </div>
+    </div>
   );
 }

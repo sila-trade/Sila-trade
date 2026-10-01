@@ -73,11 +73,11 @@ export default function NewShipment() {
     <>
       <PageHeader title={tx("New shipment", "شحنة جديدة")}
         sub={tx("Tell Sila what's coming. The checklist builds itself from Kuwait's document rules, and your company papers fill in automatically.", "أخبر صلة بما سيصل. تُبنى القائمة من قواعد المستندات الكويتية وتُملأ أوراق شركتك تلقائياً.")} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_420px]">
         <div className="space-y-6">
           <Card className="p-6">
             <h2 className="mb-4 text-[15px] font-semibold">{tx("Supplier", "المورد")}</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className={label}>{tx("Exporter", "المصدّر")}</label>
                 <select value={f.exporter} onChange={(e) => set({ exporter: e.target.value })} className={field}>
@@ -100,7 +100,7 @@ export default function NewShipment() {
 
           <Card className="p-6">
             <h2 className="mb-4 text-[15px] font-semibold">{tx("Goods", "البضائع")}</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><label className={label}>{tx("Description", "الوصف")}</label><input value={f.goods} onChange={(e) => set({ goods: e.target.value })} className={field} placeholder={tx("e.g. LED lamps and fittings", "مثال: مصابيح LED وتركيبات")} /></div>
               <div><label className={label}>{tx("HS codes (12-digit GCC tariff)", "رموز النظام المنسق (12 رقماً)")}</label><input value={f.hs} onChange={(e) => set({ hs: e.target.value })} className={cx(field, "ltr font-mono")} placeholder="940542100000, 853952000000" /></div>
               <div><label className={label}>{tx("Goods type", "نوع البضاعة")}</label>
@@ -122,7 +122,7 @@ export default function NewShipment() {
                 </button>
               ))}
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div><label className={label}>{tx("Arrival post", "منفذ الوصول")}</label><select value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}{p.pilot ? tx(" · pre-arrival lane", " · مسار ما قبل الوصول") : ""}</option>)}</select></div>
               <div><label className={label}>{tx("Incoterm", "شرط التسليم")}</label><select value={f.incoterm} onChange={(e) => set({ incoterm: e.target.value })} className={field}>{["EXW", "FCA", "FOB", "CFR", "CIF", "CPT", "DAP"].map((c) => <option key={c}>{c}</option>)}</select></div>
               <div><label className={label}>{tx("Ships (ETD)", "الشحن (المغادرة)")}</label><input type="date" min={today} value={f.etd} onChange={(e) => set({ etd: e.target.value })} className={field} /></div>
@@ -134,7 +134,7 @@ export default function NewShipment() {
 
           <Card className="p-6">
             <h2 className="mb-4 text-[15px] font-semibold">{tx("Broker and customs", "المخلّص والجمارك")}</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div><label className={label}>{tx("Customs broker", "المخلّص الجمركي")}</label>
                 <select value={broker} onChange={(e) => set({ broker: e.target.value })} className={field}>{brokers.map((m) => <option key={m.broker} value={m.broker}>{L(st.orgs[m.broker].short)}</option>)}{brokers.length === 0 && <option value="">{tx("Appoint a broker in Partners first", "فوّض مخلّصاً من الشركاء أولاً")}</option>}</select></div>
               <label className="flex cursor-pointer items-start gap-3 self-end rounded-xl border border-line bg-surface-solid/50 p-3.5 text-[12.5px] leading-relaxed">

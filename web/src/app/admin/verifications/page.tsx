@@ -29,7 +29,7 @@ export default function Verifications() {
         sub={tx("Kuwaiti companies: commercial registration, import licence and the KCCI-authenticated signatory. Brokers: the licence on KGAC's list. Foreign suppliers: registry extract and signatory, vouched for by the Kuwaiti party who invited them.", "الشركات الكويتية: السجل التجاري ورخصة الاستيراد والمفوض المعتمد من الغرفة. المخلّصون: الرخصة في قائمة الجمارك. الموردون الأجانب: مستخرج السجل والمفوض بتزكية الطرف الكويتي الذي دعاهم.")} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: tx("To review", "للمراجعة"), count: st.verifications.filter((v) => v.state === "pending_review").length }, { value: "done", label: tx("Decided", "تم البت"), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
       {list.length === 0 ? <Card><Empty icon="verify" title={tx("Nothing to review", "لا شيء للمراجعة")} /></Card> : (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {list.map((v) => {
             const o = st.orgs[v.org];
             const inviter = st.requests.find((r) => r.to === v.org);

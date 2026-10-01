@@ -1,41 +1,86 @@
 "use client";
-import { Eye, Fingerprint, History, KeyRound, Server, ShieldCheck, Users, Archive } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
-import { CtaBand, Feature, PageHero, Section, SitePage, Split } from "@/components/site/shell";
+import { Archive, BadgeCheck, Eye, Fingerprint, History, KeyRound, Scale, Server, ShieldCheck, UserCog, Users } from "lucide-react";
+import { AuditPreview, ShareLogPreview } from "@/components/site/previews";
+import { Callout, CtaBand, PageHero, Panel, Related, Section, SitePage, Split, useTx } from "@/components/site/shell";
 
-/** Platform: security, hosting and audit. States what the platform does, never a certificate we don't hold. */
+type Item = [typeof KeyRound, string, string];
+
+/** Platform: security and trust. States what the platform does, and never a certificate Sila doesn't hold. */
 export default function Security() {
-  const { lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = useTx();
+  const groups: { title: string; items: Item[] }[] = [
+    {
+      title: tx("Identity and signatures", "الهوية والتوقيعات"), items: [
+        [KeyRound, tx("Signatures that mean something", "توقيعات ذات قيمة"), tx("Signatories sign with a passkey bound to their own device. Kuwait Mobile ID signing comes once Sila completes PACI's service-provider onboarding.", "يوقّع المفوضون بمفتاح مرور مرتبط بأجهزتهم، ويأتي التوقيع عبر هويتي بعد استكمال الربط مع الهيئة العامة للمعلومات المدنية.")],
+        [BadgeCheck, tx("Every sender verified, or flagged", "كل مرسل موثّق، أو مُعلَّم"), tx("Commercial registration, import licence, broker licence and the authorised signatory, checked by a person. A document from a supplier still being verified is marked as such.", "السجل التجاري ورخصة الاستيراد ورخصة المخلّص والمفوض بالتوقيع، يتحقق منها شخص. ويُعلَّم المستند الوارد من مورد قيد التوثيق بذلك.")],
+        [UserCog, tx("Roles and approvals", "أدوار واعتمادات"), tx("Preparers prepare, signatories sign, licensed brokers approve. You can only grant roles you hold.", "يُعدّ المُعدّون ويوقّع المفوضون ويعتمد المخلّصون المرخّصون، ولا تمنح إلا الأدوار التي تملكها.")],
+      ],
+    },
+    {
+      title: tx("The record", "السجل"), items: [
+        [Fingerprint, tx("Proof a document hasn't changed", "إثبات أن المستند لم يتغير"), tx("Each document is fingerprinted (SHA-256) when it is signed, so anyone can check it hasn't changed since.", "تُحسب لكل مستند بصمة رقمية (SHA-256) عند توقيعه، فيستطيع أي شخص أن يتحقق من أنه لم يتغير.")],
+        [History, tx("A timeline no one can rewrite", "سجل لا يمكن إعادة كتابته"), tx("Every event in a file is hash-chained to the one before, so a change anywhere breaks the chain.", "كل حدث في الملف مرتبط بسابقه بسلسلة تجزئة، فأي تغيير في أي موضع يكسر السلسلة.")],
+        [Archive, tx("Every version kept", "كل الإصدارات محفوظة"), tx("Nothing sent is ever overwritten. Documents are kept for ten years.", "لا يُستبدل أي شيء أُرسل، وتُحفظ المستندات عشر سنوات.")],
+      ],
+    },
+    {
+      title: tx("Who sees what", "من يرى ماذا"), items: [
+        [Users, tx("Each party sees its own files", "يرى كل طرف ملفاته"), tx("Importers, exporters, forwarders and brokers see the files they are part of, and nothing else.", "يرى المستوردون والمصدّرون ووكلاء الشحن والمخلّصون الملفات التي هم طرف فيها فقط.")],
+        [Eye, tx("Access you can see", "اطلاع مكشوف لك"), tx("Customs sees only the files a trader shares, for its own post, and every view is logged in the file.", "لا ترى الجمارك إلا الملفات التي يشاركها التاجر لمنفذها، وكل اطلاع مسجّل في الملف.")],
+        [ShieldCheck, tx("No selling of trade data", "لا بيع لبيانات التجارة"), tx("Sila doesn't sell or share trade data. Our operations team sees only what it needs to verify companies and check uncertain readings.", "لا تبيع صلة بيانات التجارة ولا تشاركها، ولا يرى فريق العمليات إلا ما يلزم لتوثيق الشركات ومراجعة القراءات غير المؤكدة.")],
+      ],
+    },
+    {
+      title: tx("Hosting and data residency", "الاستضافة وإقامة البيانات"), items: [
+        [Server, tx("Kuwait data residency", "إقامة البيانات في الكويت"), tx("Live trade and customs data is held in Kuwait, with a CITRA-licensed cloud provider, before any company goes live on Sila. Ask us about the current set-up.", "تُحفظ بيانات التجارة والجمارك الفعلية في الكويت لدى مزود سحابي مرخّص من هيئة الاتصالات وتقنية المعلومات، قبل أن تبدأ أي شركة العمل على صلة. اسألنا عن الإعداد الحالي.")],
+      ],
+    },
+  ];
   return (
     <SitePage>
-      <PageHero crumb={tx("Security and hosting", "الأمان والاستضافة")}
-        title={tx("Government-grade from the first shipment", "بمستوى حكومي من أول شحنة")}
-        sub={tx("Hosted in Kuwait. Every document signed by a verified company and fingerprinted. Every action recorded, and every customs view visible to the trader.", "مستضافة في الكويت. كل مستند موقّع من شركة موثّقة ومبصوم. كل إجراء مسجّل، وكل اطلاع جمركي مرئي للتاجر.")} />
+      <PageHero
+        title={tx("Every document signed, every action on the record", "كل مستند موقّع، وكل إجراء في السجل")}
+        sub={tx("Every document is signed by a verified company and fingerprinted. Every action is recorded, and every view by customs is visible to the trader.", "كل مستند موقّع من شركة موثّقة وله بصمة رقمية. وكل إجراء مسجّل، وكل اطلاع من الجمارك مكشوف للتاجر.")}
+        visual={<AuditPreview size="lg" />} />
 
       <Section tone="white">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Feature icon={Server} title={tx("Hosted in Kuwait", "مستضافة في الكويت")}>{tx("Data stays in Kuwait, on cloud infrastructure that meets CITRA's rules for hosting.", "تبقى البيانات في الكويت على بنية سحابية تلتزم بقواعد هيئة الاتصالات للاستضافة.")}</Feature>
-          <Feature icon={KeyRound} title={tx("Signatures that mean something", "توقيعات ذات قيمة")}>{tx("Passkeys bound to the device, and Kuwait Mobile ID for Kuwaiti signatories authenticated by the chamber.", "مفاتيح مرور مرتبطة بالجهاز، وهويتي للموقّعين الكويتيين المعتمدين لدى الغرفة.")}</Feature>
-          <Feature icon={Fingerprint} title={tx("Fingerprints, not trust", "بصمات لا مجرد ثقة")}>{tx("Each document is fingerprinted (SHA-256) when signed. Anyone can prove it hasn't changed since.", "يُبصم كل مستند (SHA-256) عند توقيعه، ويمكن لأي أحد إثبات أنه لم يتغير منذ ذلك.")}</Feature>
-          <Feature icon={History} title={tx("A timeline no one can rewrite", "سجل لا يمكن إعادة كتابته")}>{tx("Every event in a file is hash-chained to the one before and sealed in time-stamped batches.", "كل حدث في الملف مسلسل بالتجزئة مع سابقه ومختوم في دفعات مؤرخة.")}</Feature>
-          <Feature icon={Eye} title={tx("Access you can see", "اطلاع تراه")}>{tx("Customs only sees files the trader shares, for its own post, and every view is logged in the file.", "لا ترى الجمارك إلا الملفات التي يشاركها التاجر لمركزها، وكل اطلاع مسجّل في الملف.")}</Feature>
-          <Feature icon={Users} title={tx("Verified companies only", "شركات موثّقة فقط")}>{tx("Commercial registration, import licence, broker licence and the authenticated signatory, checked by a person.", "السجل التجاري ورخصة الاستيراد ورخصة المخلّص والمفوض المعتمد، يتحقق منها شخص.")}</Feature>
-          <Feature icon={ShieldCheck} title={tx("Roles and approvals", "أدوار واعتمادات")}>{tx("Preparers prepare, signatories sign, licensed brokers approve. You can only grant roles you hold.", "يُعدّ المُعدّون ويوقّع المفوضون ويعتمد المخلّصون المرخّصون. لا تمنح إلا الأدوار التي تملكها.")}</Feature>
-          <Feature icon={Archive} title={tx("Every version kept", "كل الإصدارات محفوظة")}>{tx("Nothing sent is ever overwritten. Documents are kept for ten years.", "لا يُستبدل أي شيء أُرسل. تُحفظ المستندات عشر سنوات.")}</Feature>
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          {groups.map((g) => (
+            <Panel key={g.title} title={g.title} count={g.items.length}>
+              <ul className="divide-y divide-line">
+                {g.items.map(([Icon, t, d]) => (
+                  <li key={t} className="flex items-start gap-4 px-5 py-4 sm:px-6">
+                    <Icon className="mt-0.5 size-5 shrink-0 text-sea-600" strokeWidth={1.75} />
+                    <span className="min-w-0"><span className="block text-small font-semibold text-fg">{t}</span><span className="mt-0.5 block text-small text-muted">{d}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ))}
         </div>
       </Section>
 
       <Section>
-        <Split title={tx("Aggregates for oversight, details only where shared", "أرقام مجمّعة للرقابة، والتفاصيل حيث تُشارك فقط")} visual={
-          <div className="rounded-2xl border border-line bg-white p-6 text-[14.5px] leading-relaxed text-muted">
-            {tx("The head of a customs post sees advance notice, problems caught and origins as totals. A file's documents open only for the post it was shared with, and only while it is open.", "يرى رئيس المركز الجمركي الإشعار المسبق والمشكلات المكتشفة والمناشئ كأرقام مجمّعة. ولا تُفتح مستندات الملف إلا للمركز الذي شورك معه وخلال فترة فتحه.")}
-          </div>}>
-          <p>{tx("Sila doesn't sell or share trade data. Each party sees its own files; customs sees what the trader shares; our operations team sees only what it needs to verify companies and check uncertain readings.", "لا تبيع صلة بيانات التجارة ولا تشاركها. يرى كل طرف ملفاته، وترى الجمارك ما يشاركه التاجر، ويرى فريق العمليات ما يلزم فقط لتوثيق الشركات ومراجعة القراءات غير المؤكدة.")}</p>
+        <Split as="h2" title={tx("Totals for oversight, details only where shared", "أرقام مجمّعة للرقابة، والتفاصيل حيث تُشارك فقط")} visual={<ShareLogPreview size="lg" />}>
+          <p>{tx("The head of a customs post sees advance notice, problems caught and origins as totals. A file's documents open only for the post it was shared with, and only while the file is open.", "يرى مدير المنفذ الجمركي الإشعار المسبق والمشكلات المكتشفة والمناشئ أرقاماً مجمّعة. ولا تُفتح مستندات الملف إلا للمنفذ الذي شورك معه، وطوال فترة فتحه فقط.")}</p>
+          <p>{tx("The trader sees every view in the file's own log, with the time and the customs post.", "ويرى التاجر كل اطلاع في سجل الملف نفسه، بوقته واسم المنفذ الجمركي.")}</p>
         </Split>
       </Section>
 
-      <CtaBand title={tx("Questions from your security team?", "أسئلة من فريق الأمان لديك؟")} sub={tx("We'll walk them through hosting, signatures and the audit trail.", "نشرح لهم الاستضافة والتوقيعات وسجل التدقيق.")} />
+      <Section tone="white" title={tx("Legal standing and certification", "السند القانوني والشهادات")}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Callout icon={Scale} title={tx("Electronic records under Kuwaiti law", "السجلات الإلكترونية في القانون الكويتي")}>
+            {tx("Electronic records and signatures are recognised under Law No. 20 of 2014 on electronic transactions, as amended in 2025, including sea waybills and electronic delivery orders. Negotiable eBLs today rely on the issuing platform's rulebook, with paper as the fallback.", "تعترف بالسجلات والتوقيعات الإلكترونية أحكامُ القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية وتعديلاته في 2025، بما فيها البوالص البحرية غير القابلة للتداول وأذونات التسليم الإلكترونية. وتعتمد البوالص القابلة للتداول اليوم على قواعد المنصة المُصدِرة، مع الورق بديلاً.")}
+          </Callout>
+          <Callout icon={ShieldCheck} title={tx("Certification status", "حالة الشهادات")}>
+            {tx("ISO/IEC 27001 certification and an independent security assessment are on our roadmap, to Kuwait's national cybersecurity controls. We'll publish certificates when we hold them.", "شهادة ISO/IEC 27001 وتقييم أمني مستقل وفق الضوابط الوطنية للأمن السيبراني ضمن خريطة طريقنا، وسننشر الشهادات عند حصولنا عليها.")}
+          </Callout>
+        </div>
+      </Section>
+
+      <Related />
+      <CtaBand title={tx("Questions from your security team?", "أسئلة من فريق الأمان لديك؟")} sub={tx("We'll walk them through signatures, the audit trail, access and hosting.", "نشرح لهم التوقيعات وسجل التدقيق والصلاحيات والاستضافة.")}
+        primary={{ href: "/contact/#security", label: tx("Ask our security team", "اسأل فريق الأمان لدينا") }} />
     </SitePage>
   );
 }

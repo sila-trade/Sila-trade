@@ -1,12 +1,11 @@
 "use client";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Fingerprint, Lock, Stamp } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
-import { SitePage } from "@/components/site/shell";
+import { Copy, History, Landmark, ShieldCheck } from "lucide-react";
+import { Card, CtaBand, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 import { VerifyBox } from "./verify-box";
 
-// Public verification service: no sign-in, on the public site.
+// Sila Verify: public verification of a document, no sign-in, on the public site.
 export default function Verify() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-ice" />}>
@@ -16,46 +15,39 @@ export default function Verify() {
 }
 
 function Inner() {
-  const { lang } = useT();
+  const tx = useTx();
   const sp = useSearchParams();
   const q = sp.get("q") ?? sp.get("fp") ?? "";
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-
-  const steps = [
-    { icon: Fingerprint, t: tx("Fingerprint", "البصمة"), d: tx("A SHA-256 fingerprint is computed in your browser. The file itself is never uploaded.", "تُحسب بصمة SHA-256 داخل متصفحك. لا يُرفع الملف نفسه أبداً.") },
-    { icon: Lock, t: tx("Sila record", "سجل صلة"), d: tx("The fingerprint or number is matched against the documents submitted into Sila.", "تُطابق البصمة أو الرقم مع المستندات المقدّمة في صلة.") },
-    { icon: Stamp, t: tx("Result", "النتيجة"), d: tx("Who submitted it, who signed it, when, whether the company is verified, and whether a newer version exists.", "من قدّمه ومن وقّعه ومتى، وهل الشركة موثّقة، وهل توجد نسخة أحدث.") },
-  ];
-
   return (
     <SitePage>
-      <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-12 sm:px-8 lg:pt-16">
-        <div className="rise max-w-2xl">
-          <h1 className="title text-[32px] text-fg sm:text-[44px]">{tx("Verify a document", "التحقق من مستند")}</h1>
-          <p className="mt-4 text-[16.5px] leading-relaxed text-muted">
-            {tx(
-              "Enter a document number or its SHA-256 fingerprint, or drop the file, to confirm that it is registered on Sila, who issued it and that it has not been changed since. No sign-in needed.",
-              "أدخل رقم المستند أو بصمته SHA-256، أو أسقط الملف، للتأكد من أنه مسجّل على صلة، ومن أصدره، وأنه لم يتغير منذ تسجيله. لا يلزم تسجيل الدخول.",
-            )}
-          </p>
+      <PageHero
+        title={tx("Verify a Sila document", "التحقق من مستند صلة")}
+        sub={tx("Enter a document number or its fingerprint to confirm that it is registered on Sila, who submitted and signed it, and that it has not changed since. Sila Verify is free and needs no account.", "أدخل رقم المستند أو بصمته الرقمية للتأكد من أنه مسجّل في صلة، ومن قدّمه ووقّعه، وأنه لم يتغير منذ ذلك. التحقق من صلة مجاني ولا يحتاج إلى حساب.")} />
+
+      <section className="mx-auto -mt-4 max-w-[1240px] px-5 pb-12 sm:px-8 sm:pb-16 lg:pb-20">
+        <VerifyBox initial={q} />
+      </section>
+
+      <Section tone="white" title={tx("How verification works", "كيف يعمل التحقق")}>
+        <Stepper items={[
+          { title: tx("Fingerprint", "البصمة الرقمية"), body: tx("When a file is chosen, its SHA-256 fingerprint is computed in your browser. The file itself is never uploaded.", "عند اختيار ملف تُحسب بصمته SHA-256 داخل متصفحك، ولا يُرفع الملف نفسه أبداً.") },
+          { title: tx("The Sila record", "سجل صلة"), body: tx("The number or fingerprint is matched against the documents submitted into Sila.", "يُطابق الرقم أو البصمة مع المستندات المقدّمة في صلة.") },
+          { title: tx("The result", "النتيجة"), body: tx("Who submitted it, who signed it, when, whether the company is verified, and whether a newer version exists.", "من قدّمه ومن وقّعه ومتى، وهل الشركة موثّقة، وهل توجد نسخة أحدث.") },
+        ]} />
+      </Section>
+
+      <Section title={tx("What a verification tells you", "ما يخبرك به التحقق")}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card icon={ShieldCheck} title={tx("Registered and unchanged", "مسجّل ولم يتغير")}>{tx("The document matches the one signed in Sila, character for character.", "يطابق المستند ما وُقّع في صلة حرفاً بحرف.")}</Card>
+          <Card icon={Landmark} title={tx("Who stands behind it", "من يقف خلفه")}>{tx("The submitting company, whether Sila has verified it, and the person who signed for it.", "الشركة المقدّمة، وهل وثّقتها صلة، والشخص الذي وقّع عنها.")}</Card>
+          <Card icon={History} title={tx("When, and what came after", "متى، وما الذي تلاه")}>{tx("The time of signing, any later version, and for an eBL, who holds title now.", "وقت التوقيع وأي نسخة لاحقة، ومن هو حامل البوليصة الإلكترونية الآن.")}</Card>
+          <Card icon={Copy} title={tx("Used on one shipment", "مستخدم في شحنة واحدة")}>{tx("Inside Sila, an invoice number reused on another shipment file is flagged.", "داخل صلة يُنبَّه إلى رقم فاتورة استُخدم في ملف شحنة آخر.")}</Card>
         </div>
+        <p className="mt-6 max-w-3xl text-caption text-faint">{tx("Sila shows that a document reached Sila from this sender and has not changed since. It does not replace the customs decision.", "تُثبت صلة أن المستند وصلها من هذا المرسل ولم يتغير منذ ذلك، ولا تحل محل القرار الجمركي.")}</p>
+      </Section>
 
-        <div className="mt-8"><VerifyBox initial={q} /></div>
-
-        <section className="mt-12">
-          <h2 className="text-[15px] font-semibold">{tx("How verification works", "كيف يعمل التحقق")}</h2>
-          <ol className="mt-3 grid gap-4 md:grid-cols-3">
-            {steps.map((s, i) => (
-              <li key={i} className="glass rounded-xl p-5">
-                <s.icon className="size-5 text-sea-600" strokeWidth={1.75} />
-                <div className="mt-3 text-[14px] font-semibold">{s.t}</div>
-                <p className="mt-1 text-[13px] leading-relaxed text-muted">{s.d}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-      </div>
+      <Related />
+      <CtaBand title={tx("Checking documents for a bank or an agency?", "تتحقق من المستندات لبنك أو جهة حكومية؟")} sub={tx("Tell us how you check trade documents today, and we'll show you where Sila Verify fits.", "أخبرنا كيف تتحقق من المستندات التجارية اليوم، ونريك أين يناسبك التحقق من صلة.")} />
     </SitePage>
   );
 }

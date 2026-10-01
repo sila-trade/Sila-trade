@@ -28,7 +28,7 @@ export default function Officers() {
     <>
       <PageHeader title={tx("Officers and access", "الموظفون والصلاحيات")}
         sub={tx("Officers see only files traders share, for their own post. Every view is logged, and the trader can see it.", "يرى الموظفون الملفات المشاركة لمركزهم فقط. كل اطلاع مسجّل ويراه التاجر.")} />
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <TeamCard me={me} roles={ROLES} />
         <div className="space-y-6">
           <Card>

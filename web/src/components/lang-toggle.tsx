@@ -10,7 +10,7 @@ export function LangToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => setLang(lang === "ar" ? "en" : "ar")}
       className={cx("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium hover:bg-black/5", className)}
-      aria-label="Switch language"
+      aria-label={lang === "ar" ? "تغيير اللغة" : "Switch language"}
     >
       <Languages className="size-4" />
       <span>{t("language")}</span>

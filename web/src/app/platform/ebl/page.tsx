@@ -1,66 +1,64 @@
 "use client";
-import { ArrowRightLeft, FileSignature, Landmark, Layers, PackageCheck, Ship } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
+import { ArrowRightLeft, FileSignature, Landmark, Layers, PackageCheck, Scale, Ship } from "lucide-react";
 import { EblPreview } from "@/components/site/previews";
-import { CtaBand, Feature, Later, PageHero, Section, SitePage, Split, Steps } from "@/components/site/shell";
+import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, Split, Stepper, TodayNext, useTx } from "@/components/site/shell";
 
 /** Platform: electronic bills of lading, from the carrier to the delivery order (research/08 §2.2). */
 export default function Ebl() {
-  const { lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = useTx();
   return (
     <SitePage>
-      <PageHero crumb={tx("Electronic bills of lading", "بوالص الشحن الإلكترونية")}
-        title={tx("Electronic bills of lading, from the carrier to the delivery order", "بوالص الشحن الإلكترونية، من الناقل إلى إذن التسليم")}
-        sub={tx("An eBL moves into the shipment file like any other document, but with title: one holder at a time, endorsed and transferred, and surrendered to the carrier's agent in Kuwait for the delivery order.", "تدخل البوليصة الإلكترونية ملف الشحنة كأي مستند آخر، لكن بملكية: حائز واحد في كل مرة، تُظهَّر وتُنقل، وتُسلَّم لوكيل الناقل في الكويت مقابل إذن التسليم.")}
-        visual={<EblPreview />} />
-
-      <Section tone="white" title={tx("How an eBL moves in Sila", "كيف تنتقل البوليصة الإلكترونية في صلة")}>
-        <Steps items={[
-          { title: tx("The carrier issues it", "يصدرها الناقل"), body: tx("On its own platform, to the shipper, once the goods are on board.", "على منصته إلى الشاحن بعد تحميل البضائع.") },
-          { title: tx("The exporter transfers it", "ينقلها المصدّر"), body: tx("Into the shipment file instead of a scan, endorsing it to the buyer.", "إلى ملف الشحنة بدلاً من نسخة ممسوحة، مظهّرة إلى المشتري.") },
-          { title: tx("The importer holds title", "تنتقل الملكية للمستورد"), body: tx("Checked like any bill of lading: consignee, weights, packages.", "يُتحقق منها كأي بوليصة: المرسل إليه والأوزان والطرود.") },
-          { title: tx("Surrender for delivery", "التسليم مقابل الإفراج"), body: tx("To the carrier's agent in Kuwait, from the file.", "لوكيل الناقل في الكويت من داخل الملف.") },
-          { title: tx("The delivery order arrives", "يصل إذن التسليم"), body: tx("Issued by the agent into the same file; the broker declares against it.", "يصدره الوكيل في الملف نفسه، ويقدّم المخلّص البيان على أساسه.") },
-        ]} />
-      </Section>
-
-      <Section title={tx("Every kind of bill of lading", "كل أنواع البوالص")}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Feature icon={Ship} title={tx("Master eBL", "البوليصة الرئيسية الإلكترونية")}>{tx("Issued by the ocean carrier, to order or to a named consignee.", "يصدرها الناقل البحري لأمر أو لمرسل إليه مسمّى.")}</Feature>
-          <Feature icon={Layers} title={tx("House bill of lading", "البوليصة الفرعية")}>{tx("Issued by a forwarder or NVOCC for consolidated cargo, paper or electronic.", "يصدرها وكيل الشحن للبضائع المجمّعة، ورقية أو إلكترونية.")}</Feature>
-          <Feature icon={ArrowRightLeft} title={tx("FIATA multimodal bill (FBL)", "بوليصة فياتا متعددة الوسائط")}>{tx("Sea, road, rail and air under one negotiable document, for routes through Saudi and UAE ports.", "البحر والبر والسكك والجو بمستند واحد قابل للتداول، للطرق عبر الموانئ السعودية والإماراتية.")}</Feature>
-          <Feature icon={FileSignature} title={tx("BIMCO bill of lading", "بوليصة بيمكو")}>{tx("The charter-party bill for dry and liquid bulk.", "بوليصة مشارطة الإيجار للبضائع السائبة الجافة والسائلة.")}</Feature>
-          <Feature icon={PackageCheck} title={tx("Sea waybill", "بوليصة غير قابلة للتداول")}>{tx("Non-negotiable: the named consignee collects without an original.", "غير قابلة للتداول: يستلم المرسل إليه المسمّى دون أصل.")}</Feature>
-          <Feature icon={Landmark} title={tx("Paper, when needed", "الورق عند الحاجة")}>{tx("The holder can ask the carrier to switch an eBL to paper originals at any time.", "يمكن للحائز أن يطلب من الناقل تحويل البوليصة إلى أصول ورقية في أي وقت.")}</Feature>
-        </div>
-      </Section>
+      <PageHero
+        title={tx("Electronic bills of lading, through to the delivery order", "بوالص الشحن الإلكترونية حتى إذن التسليم")}
+        sub={tx("An electronic bill of lading (eBL) comes into the shipment file like any other document, but with title: one holder at a time, endorsed to the buyer, and surrendered to the carrier's agent in Kuwait for the delivery order.", "تدخل بوليصة الشحن الإلكترونية ملف الشحنة كأي مستند آخر، لكن بملكية: حامل واحد في كل مرة، تُظهَّر للمشتري، وتُسلَّم لوكيل الناقل في الكويت مقابل إذن التسليم.")}
+        visual={<EblPreview size="lg" />} />
 
       <Section tone="white">
-        <Split title={tx("Standards and the law", "المعايير والقانون")} visual={
-          <div className="space-y-3">
-            {[
-              [tx("DCSA eBL standard", "معيار DCSA"), tx("The data model for issuance and surrender, and the platform interoperability standard that lets an eBL move between approved platforms.", "نموذج البيانات للإصدار والتسليم، ومعيار التشغيل البيني الذي يتيح انتقال البوليصة بين المنصات المعتمدة.")],
-              [tx("MLETR principles", "مبادئ القانون النموذجي"), tx("One holder in control at a time, a reliable record of every transfer, and a change of medium to paper.", "حائز واحد يسيطر في كل مرة، وسجل موثوق لكل نقل، وإمكانية التحويل إلى الورق.")],
-              [tx("Kuwaiti law", "القانون الكويتي"), tx("Electronic records, sea waybills and electronic delivery orders are valid under Law 20/2014 as amended in 2025. Negotiable eBLs run under a rulebook with English law, with paper as the fallback.", "السجلات الإلكترونية والبوالص غير القابلة للتداول وأذونات التسليم الإلكترونية صالحة وفق القانون 20/2014 بتعديلات 2025. وتعمل البوالص القابلة للتداول وفق قواعد تعاقدية بالقانون الإنجليزي مع الورق كبديل.")],
-            ].map(([t, d]) => <div key={t} className="rounded-2xl border border-line bg-white p-5"><div className="text-[15px] font-semibold">{t}</div><p className="mt-1 text-[13.5px] leading-relaxed text-muted">{d}</p></div>)}
-          </div>}>
-          <p>{tx("Kuwait's release chain already runs through the bill of lading: the shipping agent issues the delivery order against it. An eBL in the shipment file makes that step electronic without changing who does what.", "تمر سلسلة الإفراج في الكويت بالبوليصة أصلاً: يصدر الوكيل الملاحي إذن التسليم مقابلها. البوليصة الإلكترونية في ملف الشحنة تجعل هذه الخطوة إلكترونية دون تغيير الأدوار.")}</p>
-          <p>{tx("Sila records who holds title and every step that got it there. Customs and the broker see it; nobody can hold it twice.", "تسجل صلة من يحوز الملكية وكل خطوة أوصلته إليها. يراها المخلّص والجمارك، ولا يمكن لأحد حيازتها مرتين.")}</p>
+        <Split as="h2" title={tx("How an eBL moves in Sila", "كيف تنتقل البوليصة الإلكترونية في صلة")} visual={
+          <Stepper vertical items={[
+            { title: tx("The carrier issues it", "يصدرها الناقل"), body: tx("On its own eBL platform, to the shipper, once the goods are on board.", "على منصته الإلكترونية إلى الشاحن بعد تحميل البضائع.") },
+            { title: tx("The exporter brings it into the file", "يُدخلها المصدّر إلى الملف"), body: tx("Instead of a scan, and endorses it to the buyer.", "بدلاً من نسخة ممسوحة، ويظهّرها للمشتري.") },
+            { title: tx("The importer holds title", "يصبح المستورد حاملها"), body: tx("Checked like any bill of lading: consignee, weights, packages.", "تُفحص كأي بوليصة: المرسل إليه والأوزان والطرود.") },
+            { title: tx("Surrender for delivery", "تسليم البوليصة لاستلام البضاعة"), body: tx("To the carrier's agent in Kuwait, from the file.", "لوكيل الناقل في الكويت، من داخل الملف.") },
+            { title: tx("The delivery order is added", "يُضاف إذن التسليم"), body: tx("Into the same file; the broker declares against it.", "إلى الملف نفسه، ويقدّم المخلّص البيان على أساسه.") },
+          ]} />}>
+          <p>{tx("Kuwait's release chain already runs through the bill of lading: the shipping agent issues the delivery order against it. An eBL in the shipment file makes that step electronic without changing who does what.", "تمر سلسلة الإفراج في الكويت بالبوليصة أصلاً: يصدر الوكيل الملاحي إذن التسليم مقابلها. والبوليصة الإلكترونية في ملف الشحنة تجعل هذه الخطوة إلكترونية دون تغيير الأدوار.")}</p>
+          <p>{tx("Sila shows who holds title and every step that got it there, to the broker and to customs. Every transfer is on the record.", "تُظهر صلة حامل البوليصة وكل خطوة أوصلته إليها، للمخلّص وللجمارك، وكل نقل مسجّل.")}</p>
+          <More href="/solutions/logistics/">{tx("For forwarders and shipping agents", "لوكلاء الشحن والوكلاء الملاحيين")}</More>
         </Split>
       </Section>
 
-      <Section title={tx("Coming next", "القادم")}>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {[
-            [tx("Direct connections with carriers calling Kuwait", "ربط مباشر مع الناقلين المتجهين إلى الكويت"), tx("Issuance and surrender messages straight from the carrier's system.", "رسائل الإصدار والتسليم مباشرة من نظام الناقل.")],
-            [tx("Endorse to a bank", "التظهير لبنك"), tx("For letters of credit and eBLs held as collateral.", "للاعتمادات المستندية والبوالص المرهونة.")],
-            [tx("Amendments and telex release", "التعديلات وإفراج التلكس"), tx("Requested and accepted inside the file.", "تُطلب وتُقبل داخل الملف.")],
-            [tx("Moving eBLs between platforms", "نقل البوالص بين المنصات"), tx("Under the DCSA interoperability standard, so an eBL can come from or go to any approved platform.", "وفق معيار التشغيل البيني لـ DCSA لتأتي البوليصة من أي منصة معتمدة أو تذهب إليها.")],
-          ].map(([t, d]) => <li key={t} className="rounded-2xl border border-line bg-white p-5"><div className="text-[15px] font-semibold">{t}</div><p className="mt-1 text-[13.5px] text-muted">{d}</p><div className="mt-3"><Later>{tx("Coming", "قريباً")}</Later></div></li>)}
-        </ul>
+      <Section title={tx("Every kind of bill of lading", "كل أنواع البوالص")}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card icon={Ship} title={tx("Master eBL", "البوليصة الرئيسية الإلكترونية")}>{tx("Issued by the ocean carrier, to order or to a named consignee.", "يصدرها الناقل البحري لأمر أو لمرسل إليه مسمّى.")}</Card>
+          <Card icon={Layers} title={tx("House bill of lading", "البوليصة الفرعية")}>{tx("Issued by a forwarder or NVOCC for consolidated cargo, paper or electronic.", "يصدرها وكيل الشحن للبضائع المجمّعة، ورقية أو إلكترونية.")}</Card>
+          <Card icon={ArrowRightLeft} title={tx("FIATA multimodal bill (FBL)", "بوليصة فياتا متعددة الوسائط (FBL)")}>{tx("Sea, road and air under one negotiable document, for routes through Saudi and UAE ports.", "البحر والبر والجو بمستند واحد قابل للتداول، للطرق عبر الموانئ السعودية والإماراتية.")}</Card>
+          <Card icon={FileSignature} title={tx("BIMCO bill of lading", "بوليصة بيمكو")}>{tx("The charter-party bill for dry and liquid bulk.", "بوليصة مشارطة الإيجار للبضائع السائبة الجافة والسائلة.")}</Card>
+          <Card icon={PackageCheck} title={tx("Sea waybill", "بوليصة الشحن البحري غير القابلة للتداول")}>{tx("Non-negotiable: the named consignee collects without an original.", "غير قابلة للتداول: يستلم المرسل إليه المسمّى البضاعة دون أصل.")}</Card>
+          <Card icon={Landmark} title={tx("Paper, when needed", "الورق عند الحاجة")}>{tx("The holder can ask the carrier to switch an eBL to paper originals, and the file records why.", "يمكن للحامل أن يطلب من الناقل تحويل البوليصة إلى أصول ورقية، ويسجّل الملف السبب.")}</Card>
+        </div>
+        <div className="mt-8">
+          <Callout icon={Scale} title={tx("Standards and Kuwaiti law", "المعايير والقانون الكويتي")} action={<More href="/platform/security/">{tx("More in Security and trust", "المزيد في الأمان والثقة")}</More>}>
+            {tx("Sea waybills, electronic records and electronic delivery orders are recognised under Law No. 20 of 2014 on electronic transactions, as amended in 2025. Negotiable eBLs today rely on the issuing platform's rulebook, usually under English law, with paper as the fallback. Sila follows the MLETR principles and the DCSA eBL data standard.", "تعترف بالبوالص البحرية غير القابلة للتداول والسجلات الإلكترونية وأذونات التسليم الإلكترونية أحكامُ القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية وتعديلاته في 2025. وتعتمد البوالص القابلة للتداول اليوم على قواعد المنصة المُصدِرة، وغالباً وفق القانون الإنجليزي، مع الورق بديلاً. وتتبع صلة مبادئ قانون الأونسيترال النموذجي للسجلات الإلكترونية القابلة للتحويل (MLETR) ومعيار DCSA للبيانات.")}
+          </Callout>
+        </div>
       </Section>
 
+      <Section tone="white" title={tx("Available today, and coming next", "متاح اليوم، وما يأتي لاحقاً")}>
+        <TodayNext
+          today={[
+            { title: tx("eBL holder and endorsements in the file", "حامل البوليصة وتظهيراتها في الملف"), body: tx("Issued, endorsed to the buyer, and checked like any bill of lading.", "صادرة ومظهّرة للمشتري، وتُفحص كأي بوليصة.") },
+            { title: tx("Surrender for delivery", "التسليم لاستلام البضاعة"), body: tx("From the file to the carrier's agent, with the delivery order added to the same file.", "من الملف إلى وكيل الناقل، مع إضافة إذن التسليم إلى الملف نفسه.") },
+            { title: tx("Switch to paper", "التحويل إلى الورق"), body: tx("When a party can't receive an eBL, with the reason on the record.", "عندما يتعذر على طرف استلام البوليصة الإلكترونية، مع تسجيل السبب.") },
+          ]}
+          next={[
+            { title: tx("Direct connections with carriers calling Kuwait", "ربط مباشر مع الناقلين إلى الكويت"), body: tx("Issuance and surrender messages straight from the carrier's system, over DCSA.", "رسائل الإصدار والتسليم مباشرة من نظام الناقل وفق معيار DCSA."), when: tx("Later stage · as carriers connect", "مرحلة لاحقة · مع ربط الناقلين") },
+            { title: tx("Endorse to a bank", "التظهير لبنك"), body: tx("For letters of credit and eBLs held as collateral.", "للاعتمادات المستندية والبوالص المرهونة."), when: tx("Later stage · with banks", "مرحلة لاحقة · مع البنوك") },
+            { title: tx("Amendments and telex release", "التعديلات والإفراج بالتلكس"), body: tx("Requested and accepted inside the file.", "تُطلب وتُقبل داخل الملف."), when: tx("Next stage", "المرحلة التالية") },
+          ]} />
+      </Section>
+
+      <Related />
       <CtaBand title={tx("Bring your eBLs into the file", "أدخل بوالصك الإلكترونية إلى الملف")} sub={tx("From the carrier to the delivery order, in one place every party trusts.", "من الناقل إلى إذن التسليم، في مكان واحد يثق به الجميع.")} />
     </SitePage>
   );

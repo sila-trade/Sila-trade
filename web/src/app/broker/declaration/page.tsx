@@ -113,7 +113,7 @@ function Inner() {
         </ol>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-6">
           {k !== "ready" && d.state === "not_ready" && (
             <Card className="border-warn/30">
@@ -181,7 +181,7 @@ function Inner() {
 
           <Card className="p-5 text-[12.5px] leading-relaxed text-muted">
             <h2 className="text-[15px] font-semibold text-fg">{tx("Duty", "الرسوم")}</h2>
-            <p className="mt-1">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on KGAC eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في المايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
+            <p className="mt-1">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on Kuwait Customs eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في المايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
           </Card>
         </div>
       </div>

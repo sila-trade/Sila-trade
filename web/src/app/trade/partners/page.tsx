@@ -32,7 +32,7 @@ export default function Partners() {
       <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
         sub={importer ? tx("Appoint your broker once: the appointment replaces the paper letter of representation, shares your company papers and records your consent to share files with customs.", "فوّض مخلّصك مرة: يحل التفويض محل كتاب التمثيل الورقي ويشارك أوراق شركتك ويسجّل موافقتك على مشاركة الملفات مع الجمارك.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           {importer && (
             <Card>

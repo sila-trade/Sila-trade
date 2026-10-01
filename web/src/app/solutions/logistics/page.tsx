@@ -1,68 +1,95 @@
 "use client";
-import Link from "next/link";
-import { Anchor, ArrowRight, Boxes, PackageCheck, Plane, Ship, Truck } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
-import { EblPreview, FlowPreview } from "@/components/site/previews";
-import { CtaBand, Feature, PageHero, Section, SitePage, Split, Steps, TodayNext } from "@/components/site/shell";
-import { btn } from "@/components/ui";
+import { Plane, Ship, Truck } from "lucide-react";
+import { FaqList } from "@/components/site/faq";
+import { EblPreview, ShipmentsPreview } from "@/components/site/previews";
+import { CtaBand, More, PageHero, Panel, Related, Section, SitePage, SiteTabs, Split, Stepper, Ticks, TodayNext, useTx } from "@/components/site/shell";
 
-/** Solutions: forwarders, carriers and shipping agents. Bills of lading, eBLs and delivery orders in the file. */
+/** Solutions: forwarders, shipping agents and carriers. Transport documents in the shipment file, by mode. */
 export default function Logistics() {
-  const { lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = useTx();
+  const modes = (sea: string, air: string, land: string) => (
+    <Panel title={tx("Documents by mode", "المستندات حسب وسيلة النقل")}>
+      <ul className="divide-y divide-line">
+        {([[Ship, tx("Sea", "بحراً"), sea], [Plane, tx("Air", "جواً"), air], [Truck, tx("Land", "براً"), land]] as [typeof Ship, string, string][]).map(([I, m, d]) => (
+          <li key={m} className="flex items-start gap-4 px-5 py-4 sm:px-6">
+            <I className="mt-0.5 size-5 shrink-0 text-sea-600" strokeWidth={1.75} />
+            <span className="min-w-0"><span className="block text-small font-semibold text-fg">{m}</span><span className="block text-small text-muted">{d}</span></span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+  const roles = [
+    {
+      id: "forwarders", label: tx("Forwarders", "وكلاء الشحن"),
+      job: tx("Submit for your clients across all their files", "قدّم لعملائك في كل ملفاتهم"),
+      ticks: [tx("The transport document, packing details and consolidation papers, into each client's file", "مستند النقل وتفاصيل التعبئة وأوراق التجميع، في ملف كل عميل"), tx("Every file's status in one list, so nobody calls to ask", "حالة كل الملفات في قائمة واحدة، فلا يتصل أحد ليسأل"), tx("House bills of lading and house air waybills, checked against the invoice and packing list", "البوالص الفرعية والبوالص الجوية الفرعية، مفحوصة مقابل الفاتورة وقائمة التعبئة")],
+      panel: modes(tx("Bill of lading or house bill, sea waybill, container details", "بوليصة الشحن أو البوليصة الفرعية، والبوليصة البحرية غير القابلة للتداول، وتفاصيل الحاويات"), tx("Master and house air waybills", "بوليصة الشحن الجوي الرئيسية والفرعية"), tx("CMR road consignment note and transit papers through Saudi Arabia", "سند النقل البري (CMR) وأوراق العبور عبر السعودية")),
+    },
+    {
+      id: "agents", label: tx("Shipping agents", "الوكلاء الملاحيون"),
+      job: tx("The delivery order, in the file", "إذن التسليم في الملف"),
+      ticks: [tx("The importer surrenders the eBL to you from the file, for the carrier you represent", "يسلّمك المستورد البوليصة الإلكترونية من الملف، عن الناقل الذي تمثله"), tx("Your delivery order is added to the same file and checked against the bill of lading", "يُضاف إذن التسليم الذي تصدره إلى الملف نفسه ويُفحص مقابل البوليصة"), tx("No counter visit, no paper originals and no Civil ID copies", "دون مراجعة للمكتب أو أصول ورقية أو نسخ بطاقات مدنية")],
+      panel: modes(tx("Delivery order after surrender of the eBL or the paper originals", "إذن التسليم بعد تسليم البوليصة الإلكترونية أو الأصول الورقية"), tx("Release note from the airline's agent", "إذن الإفراج من وكيل شركة الطيران"), tx("Not used: road shipments clear at the border", "غير مستخدم: تُخلَّص الشحنات البرية في المنفذ")),
+    },
+    {
+      id: "carriers", label: tx("Carriers", "الناقلون"),
+      job: tx("Your eBLs, with the shipment's other documents", "بوالصك الإلكترونية مع بقية مستندات الشحنة"),
+      ticks: [tx("eBLs issued on your platform, kept in the file with holder, endorsements and surrender", "البوالص الإلكترونية الصادرة على منصتك، محفوظة في الملف بحاملها وتظهيراتها وتسليمها"), tx("Switch to paper when a party can't receive an eBL, with the reason recorded", "التحويل إلى الورق عندما يتعذر على طرف استلام البوليصة، مع تسجيل السبب"), tx("A direct connection over the DCSA standard comes later", "يأتي الربط المباشر وفق معيار DCSA لاحقاً")],
+      panel: modes(tx("Master eBL, to order or to a named consignee; sea waybill", "البوليصة الرئيسية الإلكترونية لأمر أو لمرسل إليه مسمّى؛ والبوليصة البحرية غير القابلة للتداول"), tx("Master air waybill", "بوليصة الشحن الجوي الرئيسية"), tx("FIATA multimodal bill for routes through Saudi and UAE ports", "بوليصة فياتا متعددة الوسائط للطرق عبر الموانئ السعودية والإماراتية")),
+    },
+  ];
   return (
     <SitePage>
-      <PageHero crumb={tx("For forwarders and shipping agents", "لوكلاء الشحن والوكلاء الملاحيين")}
-        title={tx("Transport documents where the shipment lives", "مستندات النقل حيث تعيش الشحنة")}
-        sub={tx("Bills of lading, air waybills and road consignment notes submitted once, into the file every party works from. Electronic bills of lading held and surrendered in it. Delivery orders issued into it.", "بوالص الشحن وبوالص الشحن الجوي وإشعارات النقل البري تُقدّم مرة واحدة في الملف الذي تعمل منه كل الأطراف. والبوالص الإلكترونية تُحفظ وتُسلّم فيه، وأذونات التسليم تصدر فيه.")}
-        actions={<>
-          <Link href="/contact/" className={btn.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-          <Link href="/platform/ebl/" className={btn.secondary}>{tx("Electronic bills of lading", "البوالص الإلكترونية")}</Link>
-        </>}
-        visual={<EblPreview />} />
+      <PageHero
+        title={tx("Transport documents in the shipment file", "مستندات النقل في ملف الشحنة نفسه")}
+        sub={tx("Submit bills of lading, air waybills and road consignment notes once, into the file every party works from. eBL holders, surrender and the delivery order are kept there too.", "قدّم بوالص الشحن والبوالص الجوية وسندات النقل البري مرة واحدة، في الملف الذي تعمل منه كل الأطراف. ويُحفظ فيه أيضاً حامل البوليصة الإلكترونية وتسليمها وإذن التسليم.")}
+        visual={<ShipmentsPreview view="forwarder" size="lg" />} />
 
       <Section tone="white" title={tx("For each role in the chain", "لكل دور في السلسلة")}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Feature icon={Boxes} title={tx("Forwarders", "وكلاء الشحن")}>{tx("Submit for your clients across all their files: the transport document, packing details, consolidation papers. Status is visible to everyone, so nobody calls to ask.", "قدّم لعملائك في كل ملفاتهم: مستند النقل وتفاصيل التعبئة وأوراق التجميع. الحالة مرئية للجميع فلا يتصل أحد ليسأل.")}</Feature>
-          <Feature icon={PackageCheck} title={tx("Shipping agents", "الوكلاء الملاحيون")}>{tx("When the importer surrenders the eBL, issue the delivery order straight into the file. The broker declares against it; no counter visit, no paper and no Civil ID copies.", "حين يسلّم المستورد البوليصة الإلكترونية، أصدر إذن التسليم مباشرة في الملف. يقدّم المخلّص البيان على أساسه دون مراجعة أو ورق أو نسخ بطاقات مدنية.")}</Feature>
-          <Feature icon={Anchor} title={tx("Carriers", "الناقلون")}>{tx("eBLs issued on your platform arrive in Sila over the DCSA standard. Title history, holder and surrender are kept with the shipment's other documents.", "تصل البوالص الإلكترونية الصادرة على منصتك إلى صلة وفق معيار DCSA. ويُحفظ سجل الملكية والحامل والتسليم مع بقية مستندات الشحنة.")}</Feature>
-          <Feature icon={Ship} title={tx("Sea", "البحر")}>{tx("Bills of lading, sea waybills, eBLs, delivery orders and container details.", "بوالص الشحن والبوالص البحرية والإلكترونية وأذونات التسليم وتفاصيل الحاويات.")}</Feature>
-          <Feature icon={Plane} title={tx("Air", "الجو")}>{tx("Air waybills and house air waybills, matched to the invoice and packing list.", "بوالص الشحن الجوي الرئيسية والفرعية، مطابقة للفاتورة وقائمة التعبئة.")}</Feature>
-          <Feature icon={Truck} title={tx("Land", "البر")}>{tx("CMR road consignment notes and transit papers through Saudi Arabia, for the routes trade moved to in 2026.", "إشعارات النقل البري CMR وأوراق العبور عبر السعودية، للمسارات التي انتقلت إليها التجارة في 2026.")}</Feature>
-        </div>
+        <SiteTabs label={tx("Roles", "الأدوار")} items={roles.map((r) => ({
+          id: r.id, label: r.label,
+          panel: (
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
+              <div><h3 className="hx-3 text-fg">{r.job}</h3><div className="mt-6"><Ticks items={r.ticks} /></div></div>
+              {r.panel}
+            </div>
+          ),
+        }))} />
       </Section>
 
-      <Section title={tx("One shipment, every party", "شحنة واحدة وكل الأطراف")} sub={tx("Each party submits what it owes into the same file. Nobody forwards attachments, and everyone sees the same version.", "يقدّم كل طرف ما عليه في الملف نفسه. لا أحد يعيد إرسال المرفقات، والجميع يرى الإصدار نفسه.")}>
-        <FlowPreview />
-      </Section>
-
-      <Section tone="white">
-        <Split title={tx("Surrender, then the delivery order", "التسليم، ثم إذن التسليم")} visual={
-          <Steps vertical items={[
-            { title: tx("eBL arrives", "تصل البوليصة"), body: tx("From the carrier's platform, endorsed to the importer.", "من منصة الناقل، مظهّرة إلى المستورد.") },
-            { title: tx("Importer surrenders", "يسلّم المستورد"), body: tx("To you, the carrier's agent in Kuwait.", "إليك بصفتك وكيل الناقل في الكويت.") },
-            { title: tx("You issue the DO", "تصدر الإذن"), body: tx("Into the file, signed; the broker is told.", "في الملف وموقّعاً، ويُبلَّغ المخلّص.") },
-          ]} />}>
-          <p>{tx("Today the delivery order means a visit to your counter with the original bill of lading. With the eBL in the file, surrender and the delivery order happen in the same place as the declaration, and the release is on the record.", "يعني إذن التسليم اليوم مراجعة مكتبك بأصل البوليصة. ومع البوليصة الإلكترونية في الملف يحدث التسليم وإصدار الإذن في مكان البيان نفسه، ويثبت الإفراج في السجل.")}</p>
-          <p>{tx("Paper bills still work: switch an eBL to paper when a party can't receive it, and the file records why.", "وتبقى البوالص الورقية متاحة: حوّل البوليصة الإلكترونية إلى ورقية حين يتعذر على طرف استلامها، ويسجّل الملف السبب.")}</p>
+      <Section>
+        <Split as="h2" title={tx("Surrender, then the delivery order", "تسليم البوليصة، ثم إذن التسليم")} visual={<EblPreview state="surrendered" size="lg" />}>
+          <p>{tx("Today the delivery order means a visit to the agent's counter with the original bill of lading. With the eBL in the file, surrender and the delivery order happen in the same place as the declaration, and the release is on the record.", "يعني إذن التسليم اليوم مراجعة مكتب الوكيل بأصل البوليصة. ومع البوليصة الإلكترونية في الملف يحدث التسليم وإصدار الإذن في مكان البيان نفسه، ويثبت الإفراج في السجل.")}</p>
+          <Stepper vertical items={[
+            { title: tx("The importer surrenders the eBL", "يسلّم المستورد البوليصة"), body: tx("To you, the carrier's agent in Kuwait, from the file.", "إليك بصفتك وكيل الناقل في الكويت، من داخل الملف.") },
+            { title: tx("You issue the delivery order", "تصدر إذن التسليم"), body: tx("It is added to the same file, signed, and the broker is told.", "يُضاف إلى الملف نفسه موقّعاً، ويُبلَّغ المخلّص.") },
+            { title: tx("The broker declares", "يقدّم المخلّص البيان"), body: tx("Against the delivery order, in MicroClear.", "على أساس إذن التسليم، في مايكروكلير.") },
+          ]} />
+          <More href="/platform/ebl/">{tx("How eBLs work in Sila", "كيف تعمل البوالص الإلكترونية في صلة")}</More>
         </Split>
       </Section>
 
-      <Section title={tx("What's live, and what comes next", "ما هو متاح وما هو قادم")}>
+      <Section tone="white" title={tx("Available today, and coming next", "متاح اليوم، وما يأتي لاحقاً")}>
         <TodayNext
           today={[
-            { title: tx("Transport documents in the file", "مستندات النقل في الملف"), body: tx("B/L, sea waybill, air waybill, CMR and delivery orders, each checked against the invoice and packing list.", "البوليصة والبوليصة البحرية والجوية وCMR وأذونات التسليم، كل منها مطابق للفاتورة وقائمة التعبئة.") },
-            { title: tx("eBL title and surrender", "ملكية البوليصة الإلكترونية وتسليمها"), body: tx("Holder, endorsement history and surrender for delivery, kept with the shipment.", "الحامل وسجل التظهير والتسليم مقابل الإفراج، محفوظة مع الشحنة.") },
-            { title: tx("Delivery orders by the agent", "أذونات التسليم من الوكيل"), body: tx("Issued into the file after surrender, visible to the broker at once.", "تصدر في الملف بعد التسليم، ويراها المخلّص فوراً.") },
+            { title: tx("Transport documents in the file", "مستندات النقل في الملف"), body: tx("Bill of lading, sea waybill, air waybill and CMR, each checked against the invoice and packing list.", "بوليصة الشحن والبوليصة البحرية والجوية وسند النقل البري، وكل منها مفحوص مقابل الفاتورة وقائمة التعبئة.") },
+            { title: tx("eBL holder and surrender", "حامل البوليصة وتسليمها"), body: tx("Holder, endorsement history and surrender for delivery, kept with the shipment.", "الحامل وسجل التظهير وتسليم البوليصة لاستلام البضاعة، محفوظة مع الشحنة.") },
+            { title: tx("Delivery orders in the file", "أذونات التسليم في الملف"), body: tx("Added after surrender and checked against the bill of lading; the broker sees them at once.", "تُضاف بعد التسليم وتُفحص مقابل البوليصة، ويراها المخلّص فوراً.") },
           ]}
           next={[
-            { title: tx("Container release and gate appointments", "الإفراج عن الحاويات ومواعيد البوابات"), body: tx("Release status from terminals and slots for trucks, the port community layer Kuwait doesn't have yet.", "حالة الإفراج من المحطات ومواعيد الشاحنات، طبقة مجتمع الميناء التي لا تملكها الكويت بعد.") },
-            { title: tx("More carrier platforms", "منصات ناقلين أكثر"), body: tx("eBLs from any platform that speaks DCSA, with title kept wherever it was issued.", "البوالص من أي منصة تعتمد DCSA، مع بقاء الملكية حيث صدرت.") },
-            { title: tx("Forwarding system connectors", "وصلات أنظمة الشحن"), body: tx("Submit from CargoWise and similar systems instead of uploading.", "التقديم من CargoWise وأنظمة مماثلة بدلاً من الرفع.") },
+            { title: tx("Container release and gate appointments", "الإفراج عن الحاويات ومواعيد البوابات"), body: tx("Release status from terminals, and truck appointments at the gate, shared with everyone on the file.", "حالة الإفراج من المحطات ومواعيد الشاحنات عند البوابة، مشتركة مع كل أطراف الملف."), when: tx("Later stage · release and finance", "مرحلة لاحقة · الإفراج والتمويل") },
+            { title: tx("Forwarding system connectors", "الربط مع أنظمة وكلاء الشحن"), body: tx("Submit from CargoWise and similar systems instead of uploading.", "التقديم من CargoWise وأنظمة مماثلة بدلاً من الرفع."), when: tx("Next stage · with the API", "المرحلة التالية · مع الواجهة البرمجية") },
           ]} />
+        <div className="mt-16 max-w-3xl">
+          <h3 className="hx-3 text-fg">{tx("Questions forwarders and agents ask", "أسئلة يطرحها وكلاء الشحن والوكلاء الملاحيون")}</h3>
+          <div className="mt-5"><FaqList audience="logistics" /></div>
+        </div>
       </Section>
 
-      <CtaBand title={tx("Issue your next delivery order in Sila", "أصدر إذن التسليم القادم في صلة")} sub={tx("We'll set up your agency and the carriers you represent in Kuwait.", "نجهّز وكالتك والناقلين الذين تمثلهم في الكويت.")} />
+      <Related />
+      <CtaBand title={tx("Talk to us about delivery orders in Sila", "تواصل معنا بشأن أذونات التسليم في صلة")} sub={tx("Tell us which carriers you represent and how delivery orders are issued today.", "أخبرنا بالناقلين الذين تمثلهم وكيف تصدر أذونات التسليم اليوم.")}
+        primary={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصل معنا") }} />
     </SitePage>
   );
 }

@@ -411,7 +411,7 @@ export function recordFiled(a: Actor, shipId: string, tempNo: string) {
     const s = ship(st, shipId);
     s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now() };
     addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في المايكروكلير · ${tempNo}`), nameOf(st, a));
-    tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on KGAC eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
+    tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on Kuwait Customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
     if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`);
     audit(st, a, "broker", b(`Recorded MicroClear filing ${tempNo} on ${s.id}`, `سجّل البيان ${tempNo} على ${s.id}`));
   });
@@ -466,7 +466,7 @@ export function markReviewed(a: Actor, shipId: string) {
     const s = ship(st, shipId);
     s.customs.reviewed = { by: a.person, at: now() };
     addEvent(s, now(), b("Reviewed by Kuwait Customs before arrival", "راجعته الجمارك قبل الوصول"), b("Kuwait Customs", "الجمارك"));
-    tellParties(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed before arrival; priority in MicroClear (green line)", "رُوجع قبل الوصول؛ أولوية في المايكروكلير (المسار الأخضر)"));
+    tellParties(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed by customs before arrival. The customs decision stays in MicroClear.", "رُوجع من الجمارك قبل الوصول، ويبقى القرار الجمركي في مايكروكلير."));
     audit(st, a, "customs", b(`Marked ${s.id} reviewed before arrival`, `علّم ${s.id} كمراجَع قبل الوصول`));
   });
 }

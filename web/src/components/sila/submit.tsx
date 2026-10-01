@@ -79,7 +79,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               {it.type === "BL" && (
                 <div className="rounded-xl border border-line p-4">
                   <div className="text-[13.5px] font-semibold">{tx("The carrier issued an electronic bill of lading?", "أصدر الناقل بوليصة شحن إلكترونية؟")}</div>
-                  <p className="mt-1 text-[12.5px] text-muted">{tx("Transfer it instead of a scan. Sila receives it from the carrier's platform over the DCSA eBL standard, and title passes to the buyer when you endorse it.", "انقلها بدلاً من نسخة ممسوحة. تستلمها صلة من منصة الناقل وفق معيار DCSA، وتنتقل الملكية إلى المشتري عند تظهيرها.")}</p>
+                  <p className="mt-1 text-[12.5px] text-muted">{tx("Transfer it instead of a scan. Title passes to the buyer when you endorse it, and the file shows the holder and every endorsement.", "انقلها بدلاً من نسخة ممسوحة. تنتقل الملكية إلى المشتري عند تظهيرها، ويُظهر الملف الحامل وكل تظهير.")}</p>
                   <button onClick={() => setPhase("ebl")} className={cx(btn.secondary, "mt-3 w-full")}><ArrowRightLeft className="size-4" />{tx("Transfer the eBL", "انقل البوليصة الإلكترونية")}</button>
                 </div>
               )}

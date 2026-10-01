@@ -85,7 +85,14 @@ export const btn = {
   ok: cx(base, "bg-ok text-white hover:opacity-90"),
 };
 
-export const field = "block w-full rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:border-sea-400 focus:ring-4 focus:ring-sea-400/15";
+/** Larger buttons for the public site's heroes and calls to action (44px+ tap targets on phones). */
+const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12";
+export const btnLg = {
+  primary: cx(baseLg, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
+  secondary: cx(baseLg, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),
+};
+
+export const field = "block w-full rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px] max-sm:text-[16px] text-fg outline-none transition placeholder:text-faint focus:border-sea-400 focus:ring-4 focus:ring-sea-400/15";
 export const label = "mb-1.5 block text-[12px] font-medium text-muted";
 
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {

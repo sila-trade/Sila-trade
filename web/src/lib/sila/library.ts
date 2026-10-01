@@ -29,7 +29,7 @@ export type LibraryEntry = {
 const E = (type: DocType, family: Family, handling: Handling, name: Bi, short: Bi, desc: Bi, kuwait?: Bi, later?: Bi): LibraryEntry =>
   ({ type, family, handling, name, short, desc, kuwait, later });
 
-const STAGE3 = b("Arrives with banks joining Sila", "مع انضمام البنوك إلى صلة");
+const STAGE3 = b("Coming when banks join the file", "قريباً مع انضمام البنوك إلى الملف");
 
 export const LIBRARY: LibraryEntry[] = [
   // transport and title
@@ -74,7 +74,7 @@ export const LIBRARY: LibraryEntry[] = [
     b("Issued against the bill of lading; the declaration is made against it.", "يصدر مقابل البوليصة، ويُقدَّم البيان على أساسه.")),
   E("WR", "transport", "title", b("Warehouse receipt", "إيصال المستودع"), b("Warehouse receipt", "إيصال المستودع"),
     b("A transferable receipt for goods held in a warehouse; can be pledged to a bank.", "إيصال قابل للتداول لبضائع في مستودع، ويمكن رهنه لدى بنك."),
-    b("Bonded warehouses and free zones.", "المستودعات الجمركية والمناطق الحرة."), b("Arrives with terminals and warehouses joining Sila", "مع انضمام المحطات والمستودعات إلى صلة")),
+    b("Bonded warehouses and free zones.", "المستودعات الجمركية والمناطق الحرة."), b("Coming when terminals and warehouses join the file", "قريباً مع انضمام المحطات والمستودعات إلى صلة")),
   E("BKRQ", "transport", "signed", b("Booking request", "طلب الحجز"), b("Booking request", "طلب الحجز"),
     b("The shipper's request for space with a carrier or forwarder.", "طلب الشاحن حجز مساحة لدى ناقل أو وكيل شحن.")),
   E("BKCF", "transport", "signed", b("Booking confirmation", "تأكيد الحجز"), b("Booking confirmation", "تأكيد الحجز"),
@@ -237,17 +237,17 @@ export const LIBRARY: LibraryEntry[] = [
   E("RELEASE", "customs", "signed", b("Customs release", "الإفراج الجمركي"), b("Release", "الإفراج"),
     b("Customs' release of the goods after the declaration is cleared.", "إفراج الجمارك عن البضاعة بعد إنهاء البيان.")),
   E("DUTY", "customs", "signed", b("Duty payment receipt", "إيصال سداد الرسوم"), b("Duty receipt", "إيصال الرسوم"),
-    b("Proof that duty and fees were paid on KGAC eServices.", "إثبات سداد الرسوم في الخدمات الإلكترونية للجمارك.")),
+    b("Proof that duty and fees were paid through Kuwait Customs eServices.", "إثبات سداد الرسوم في الخدمات الإلكترونية للجمارك.")),
   E("EXPORTDECL", "customs", "signed", b("Export declaration", "بيان التصدير"), b("Export declaration", "بيان التصدير"),
     b("The declaration for goods leaving Kuwait.", "البيان الخاص بالبضائع المغادرة للكويت."), undefined,
-    b("Arrives with export files", "مع ملفات التصدير")),
+    b("Coming with export files", "قريباً مع ملفات التصدير")),
   E("TIR", "customs", "signed", b("TIR carnet", "دفتر النقل البري الدولي (TIR)"), b("TIR carnet", "دفتر TIR"),
     b("The international transit document for road freight under customs seal.", "مستند العبور الدولي للنقل البري تحت الختم الجمركي.")),
   E("ATA", "customs", "signed", b("ATA carnet", "دفتر الإدخال المؤقت (ATA)"), b("ATA carnet", "دفتر ATA"),
     b("Temporary duty-free admission for exhibitions, samples and equipment.", "إدخال مؤقت معفى من الرسوم للمعارض والعينات والمعدات.")),
   E("GATE", "customs", "signed", b("Gate pass (KPA)", "تصريح البوابة (مؤسسة الموانئ)"), b("Gate pass", "تصريح البوابة"),
     b("The port's permission for a truck to collect the cargo.", "إذن الميناء لشاحنة باستلام البضاعة."), undefined,
-    b("Arrives with the port community system", "مع نظام مجتمع الميناء")),
+    b("Coming with port release and gate appointments", "قريباً مع الإفراج ومواعيد البوابات")),
 
   // general
   E("COVER", "general", "signed", b("Cover letter", "خطاب التغطية"), b("Cover letter", "خطاب التغطية"), b("A letter that accompanies a set of documents.", "خطاب يرافق مجموعة مستندات.")),

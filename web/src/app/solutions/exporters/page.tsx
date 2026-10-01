@@ -1,58 +1,66 @@
 "use client";
 import Link from "next/link";
-import { Anchor, ArrowRight, BadgeCheck, FileSearch, Link2, ListChecks, Stamp } from "lucide-react";
-import { useT } from "@/components/i18n-provider";
-import { ChecksPreview, RequestPreview } from "@/components/site/previews";
-import { CtaBand, Feature, PageHero, Section, SitePage, Split, Steps, Ticks } from "@/components/site/shell";
-import { btn } from "@/components/ui";
+import { Anchor, ArrowRight, BadgeCheck, FileSearch, Link2, ListChecks, Mail, Stamp } from "lucide-react";
+import { FaqList } from "@/components/site/faq";
+import { RequestPreview, VerifyPreview } from "@/components/site/previews";
+import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
+import { btnLg } from "@/components/ui";
 
-/** Solutions: exporters and suppliers abroad. Send to Kuwait right the first time. */
+/** Solutions: exporters and suppliers abroad. Answering a Kuwait request right the first time. */
 export default function Exporters() {
-  const { lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = useTx();
   return (
     <SitePage>
-      <PageHero crumb={tx("For exporters and suppliers", "للمصدّرين والموردين")}
-        title={tx("Send to Kuwait right the first time", "أرسل إلى الكويت صحيحاً من المرة الأولى")}
-        sub={tx("Your buyer in Kuwait asks for documents through Sila. You see exactly what this shipment needs, upload or transfer each one, and know straight away if anything would hold it at customs.", "يطلب مشتريك في الكويت المستندات عبر صلة. ترى بالضبط ما تحتاجه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان شيء سيوقفها في الجمارك.")}
+      <PageHero
+        title={tx("Get Kuwait's documents right the first time", "مستندات صحيحة إلى الكويت من أول مرة")}
+        sub={tx("Your buyer in Kuwait asks for documents through Sila. You see exactly what this shipment needs, upload or transfer each document, and know straight away if anything would hold it at customs.", "يطلب مشتريك في الكويت المستندات عبر صلة. ترى بالضبط ما تحتاجه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان شيء سيوقفها في الجمارك.")}
         actions={<>
-          <Link href="/contact/" className={btn.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-          <Link href="/documents/" className={btn.secondary}>{tx("The document library", "مكتبة المستندات")}</Link>
+          <Link href="/resources/kuwait-import-requirements/" className={btnLg.primary}>{tx("See what Kuwait requires", "اطّلع على ما تطلبه الكويت")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+          <Link href="/contact/#exporters" className={btnLg.secondary}>{tx("Talk to us", "تواصل معنا")}</Link>
         </>}
-        visual={<RequestPreview />} />
+        visual={<RequestPreview size="lg" />}>
+        <div className="mt-8"><Callout icon={Mail} title={tx("Got a request from a buyer in Kuwait?", "وصلك طلب من مشترٍ في الكويت؟")}>{tx("Open the link in the e-mail and submit. No account needed.", "افتح الرابط في البريد وقدّم مستنداتك، دون حاجة إلى حساب.")}</Callout></div>
+      </PageHero>
 
-      <Section tone="white" title={tx("Kuwait's requirements, spelled out", "متطلبات الكويت بوضوح")} sub={tx("Every destination wants something different. For Kuwait, Sila tells you which documents, with which details, signed or legalised by whom.", "لكل وجهة متطلباتها. للكويت تخبرك صلة بالمستندات المطلوبة وتفاصيلها ومن يوقّعها أو يصدّقها.")}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Feature icon={Link2} title={tx("No account to start", "دون حساب للبدء")}>{tx("Your first request arrives as a secure link to that one request. Submit inside Sila; join when you're ready, and every next request lands in your inbox.", "يصلك أول طلب برابط آمن لهذا الطلب فقط. قدّم داخل صلة، وانضم متى شئت لتصل الطلبات التالية إلى صندوقك.")}</Feature>
-          <Feature icon={ListChecks} title={tx("What each document must show", "ما يجب أن يتضمنه كل مستند")}>{tx("12-digit GCC HS codes on the invoice, weights per line on the packing list, the consignee on the bill of lading that matches the import licence.", "رموز خليجية من 12 رقماً في الفاتورة، والأوزان لكل بند في قائمة التعبئة، والمرسل إليه في البوليصة مطابق لرخصة الاستيراد.")}</Feature>
-          <Feature icon={FileSearch} title={tx("Checked before you ship", "يُتحقق منه قبل الشحن")}>{tx("Each document is read and cross-checked the moment you submit it. A mismatch comes back to you in minutes, not as a hold at the port.", "يُقرأ كل مستند ويُطابق لحظة تقديمه. يعود إليك أي اختلاف خلال دقائق، لا كاحتجاز في الميناء.")}</Feature>
-          <Feature icon={Stamp} title={tx("Certificates and legalisation", "الشهادات والتصديق")}>{tx("Which certificates of origin, conformity or health apply to your goods, and when the chamber and the Kuwaiti embassy must legalise them.", "أي شهادات منشأ أو مطابقة أو صحية تنطبق على بضاعتك، ومتى يجب تصديقها من الغرفة والسفارة الكويتية.")}</Feature>
-          <Feature icon={Anchor} title={tx("Transfer the eBL", "انقل البوليصة الإلكترونية")}>{tx("If your carrier issues an electronic bill of lading, endorse it to your buyer from the file. Title passes in seconds, not by courier.", "إن أصدر الناقل بوليصة إلكترونية فظهّرها لمشتريك من الملف. تنتقل الملكية في ثوانٍ لا عبر البريد السريع.")}</Feature>
-          <Feature icon={BadgeCheck} title={tx("Verified once, trusted after", "توثيق مرة، ثقة بعدها")}>{tx("Verify your company once. Every document you sign carries your verified name and a fingerprint anyone in Kuwait can check.", "وثّق شركتك مرة واحدة. يحمل كل مستند توقّعه اسمك الموثّق وبصمة يمكن لأي أحد في الكويت التحقق منها.")}</Feature>
+      <Section tone="white" title={tx("Kuwait's requirements, spelled out", "متطلبات الكويت بوضوح")} sub={tx("Every destination wants something different. For Kuwait, Sila tells you which documents, with which details, signed or legalised by whom.", "لكل وجهة متطلباتها، وفي ما يخص الكويت تخبرك صلة بالمستندات المطلوبة وتفاصيلها ومن يوقّعها أو يصدّقها.")}
+        action={<More href="/resources/kuwait-import-requirements/">{tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت")}</More>}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card icon={Link2} title={tx("No account to start", "دون حساب للبدء")}>{tx("Your first request arrives as a secure link to that one request. Submit inside Sila; join when you're ready, and later requests arrive in your Sila inbox.", "يصلك أول طلب برابط آمن لهذا الطلب وحده. قدّم داخل صلة، وانضم متى شئت لتصل الطلبات اللاحقة إلى صندوقك فيها.")}</Card>
+          <Card icon={ListChecks} title={tx("What each document must show", "ما يجب أن يتضمنه كل مستند")}>{tx("12-digit GCC HS codes on the invoice, weights per line on the packing list, and a consignee on the bill of lading that matches the import licence.", "رموز خليجية من 12 رقماً في الفاتورة، والأوزان لكل بند في قائمة التعبئة، ومرسل إليه في البوليصة يطابق رخصة الاستيراد.")}</Card>
+          <Card icon={FileSearch} title={tx("Checked before you ship", "يُفحص قبل الشحن")}>{tx("Each document is read and cross-checked as soon as you submit it. A mismatch comes back to you straight away, not as a hold at the port.", "يُقرأ كل مستند ويُطابق فور تقديمه، ويعود إليك أي اختلاف فوراً، لا احتجازاً في الميناء.")}</Card>
+          <Card icon={Stamp} title={tx("Certificates and legalisation", "الشهادات والتصديق")}>{tx("Which certificates of origin, conformity or health apply to your goods, and when the chamber and the Kuwaiti embassy must legalise them.", "أي شهادات منشأ أو مطابقة أو صحية تنطبق على بضاعتك، ومتى يجب تصديقها من الغرفة والسفارة الكويتية.")}</Card>
+          <Card icon={Anchor} title={tx("Transfer the eBL", "انقل البوليصة الإلكترونية")} href="/platform/ebl/">{tx("Endorse it to your buyer from the file instead of sending originals by courier.", "ظهّرها لمشتريك من الملف بدلاً من إرسال الأصول بالبريد السريع.")}</Card>
+          <Card icon={BadgeCheck} title={tx("Verified once, trusted after", "توثيق مرة، وثقة بعدها")} href="/verify/">{tx("Verify your company once. Every document you sign carries your verified name and a fingerprint anyone can check.", "وثّق شركتك مرة واحدة، فيحمل كل مستند توقّعه اسمك الموثّق وبصمة رقمية يمكن لأي شخص التحقق منها.")}</Card>
         </div>
       </Section>
 
-      <Section title={tx("From request to done", "من الطلب إلى الإنجاز")}>
-        <Steps items={[
-          { title: tx("Open the request", "افتح الطلب"), body: tx("From the link or your inbox: the shipment, your buyer, and the documents asked of you.", "من الرابط أو صندوقك: الشحنة ومشتريك والمستندات المطلوبة منك.") },
-          { title: tx("Upload or transfer", "ارفع أو انقل"), body: tx("PDFs, scans or structured files; the eBL by endorsement.", "ملفات PDF أو صور أو ملفات منظمة؛ والبوليصة الإلكترونية بالتظهير.") },
-          { title: tx("Sign", "وقّع"), body: tx("Your authorised signatory signs; the document is fingerprinted and can't be changed.", "يوقّع المفوض لديك ويُبصم المستند فلا يمكن تعديله.") },
-          { title: tx("See the checks", "اطّلع على التحققات"), body: tx("If something needs fixing, submit a new version to the same request.", "إن احتاج شيء إلى تصحيح فقدّم إصداراً جديداً للطلب نفسه.") },
+      <Section title={tx("From request to submission", "من الطلب إلى التقديم")}>
+        <Stepper items={[
+          { title: tx("Open the request", "افتح الطلب"), body: tx("From the link or your Sila inbox: the shipment, your buyer, and the documents asked of you.", "من الرابط أو صندوقك في صلة: الشحنة ومشتريك والمستندات المطلوبة منك.") },
+          { title: tx("Upload, then confirm what Sila read", "ارفع، ثم أكّد ما قرأته صلة"), body: tx("PDFs or scans; the eBL by endorsement. Check the numbers Sila read before you sign.", "ملفات PDF أو صور، والبوليصة الإلكترونية بالتظهير. وراجع الأرقام التي قرأتها صلة قبل التوقيع.") },
+          { title: tx("Sign", "وقّع"), body: tx("Your authorised signatory signs, and the document gets a fingerprint so it can't be changed.", "يوقّع المفوض بالتوقيع لديك، ويُختم المستند ببصمة رقمية فلا يمكن تعديله.") },
+          { title: tx("See the checks", "اطّلع على الفحوصات"), body: tx("If something needs correcting, submit a new version to the same request.", "إن احتاج شيء إلى تصحيح فقدّم نسخة جديدة للطلب نفسه.") },
         ]} />
       </Section>
 
       <Section tone="white">
-        <Split flip title={tx("Get paid without document disputes", "تحصيل دون نزاع على المستندات")} visual={<ChecksPreview />}>
-          <p>{tx("Rejected documents mean delayed release, demurrage and buyers who pay late. When the file is complete and checked before the ship sails, your buyer clears faster and the conversation is about the next order.", "المستندات المرفوضة تعني تأخر الإفراج ورسوم أرضيات ومشترين يتأخرون في الدفع. حين يكتمل الملف ويُتحقق منه قبل الإبحار، يخلّص مشتريك أسرع ويكون الحديث عن الطلب التالي.")}</p>
+        <Split as="h2" flip title={tx("Get paid without document disputes", "احصل على مستحقاتك دون نزاع على المستندات")} visual={<VerifyPreview size="lg" />}>
+          <p>{tx("Rejected documents mean delayed release, storage and container charges, and buyers who pay late. When the file is complete and checked before the ship sails, your buyer clears faster and the conversation is about the next order.", "المستندات المرفوضة تعني تأخر الإفراج ورسوم الأرضيات وغرامات تأخير الحاويات ومشترين يتأخرون في الدفع. وحين يكتمل الملف ويُفحص قبل الإبحار، يخلّص مشتريك أسرع ويكون الحديث عن الطلب التالي.")}</p>
           <Ticks items={[
             tx("All modes: sea, air and land", "كل وسائل النقل: البحر والجو والبر"),
             tx("All origins, in Arabic and English", "كل المناشئ، بالعربية والإنجليزية"),
-            tx("Your documents stay yours; your buyer's broker sees the file they were appointed to", "مستنداتك ملكك، ويرى مخلّص المشتري الملف الذي عُيّن له فقط"),
+            tx("Your documents are seen only by the parties on the file", "لا يرى مستنداتك إلا أطراف الملف"),
           ]} />
         </Split>
+        <div className="mt-16 max-w-3xl">
+          <h3 className="hx-3 text-fg">{tx("Questions exporters ask", "أسئلة يطرحها المصدّرون")}</h3>
+          <div className="mt-5"><FaqList audience="exporters" /></div>
+        </div>
       </Section>
 
-      <CtaBand title={tx("Selling into Kuwait?", "تبيع إلى الكويت؟")} sub={tx("Ask your buyer to request your documents through Sila, or talk to us about bringing your Kuwaiti customers on.", "اطلب من مشتريك أن يطلب مستنداتك عبر صلة، أو تواصل معنا لضم عملائك في الكويت.")} />
+      <Related />
+      <CtaBand title={tx("Selling into Kuwait?", "تبيع إلى الكويت؟")} sub={tx("See what Kuwait requires for your goods, or ask your buyer to request your documents through Sila.", "اطّلع على ما تطلبه الكويت لبضاعتك، أو اطلب من مشتريك أن يطلب مستنداتك عبر صلة.")}
+        primary={{ href: "/resources/kuwait-import-requirements/", label: tx("See what Kuwait requires", "اطّلع على ما تطلبه الكويت") }} secondary={{ href: "/contact/#exporters", label: tx("Talk to us", "تواصل معنا") }} />
     </SitePage>
   );
 }

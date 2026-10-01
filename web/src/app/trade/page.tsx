@@ -68,7 +68,7 @@ export default function TradeHome() {
               <Link href="/trade/shipments/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All shipments", "كل الشحنات")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
             </div>
             {live.length === 0 ? <Card><Empty icon="queue" title={tx("No open shipments", "لا شحنات مفتوحة")} /></Card> : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {live.map((s) => <ShipmentCard key={s.id} s={s} href={`/trade/shipment/?id=${s.id}`}
                   extra={s.checklist.some(isOpen)
                     ? <span>{waitingOn(s)}</span>

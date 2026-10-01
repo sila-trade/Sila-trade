@@ -57,7 +57,7 @@ function Inner() {
       </Card>
 
       {scan && (
-        <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[420px_1fr]">
           <Card className="overflow-hidden">
             <div className="relative grid aspect-square place-items-center bg-[radial-gradient(circle_at_50%_40%,#f7faff,#dbe6f4)]">
               <div className="absolute inset-10 rounded-3xl border-2 border-dashed border-sea-400/70" />

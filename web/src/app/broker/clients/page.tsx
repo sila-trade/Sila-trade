@@ -23,7 +23,7 @@ export default function Clients() {
       <PageHeader title={tx("Clients", "العملاء")}
         sub={tx("Each client signs one appointment. Their company papers, usual suppliers and the HS codes you chose before stay here and fill every new file.", "يوقّع كل عميل تفويضاً واحداً. تبقى هنا أوراق شركته ومورّدوه المعتادون ورموز النظام المنسق التي اخترتها سابقاً، وتملأ كل ملف جديد.")} />
       {mandates.length === 0 ? <Card><Empty icon="contacts" title={tx("No clients yet", "لا عملاء بعد")} /></Card> : (
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           {mandates.map((m) => {
             const imp = st.orgs[m.importer];
             const files = st.shipments.filter((s) => s.importer === m.importer && s.broker === me.org.id);
@@ -35,7 +35,7 @@ export default function Clients() {
             return (
               <Card key={m.id}>
                 <CardHeader title={<OrgLine org={imp} />} sub={`${imp.ids.cr ?? ""} · ${imp.ids.importLicence ?? ""} · ${m.state === "active" ? `${tx("Appointed", "مفوَّض")} ${fmtDate(m.from, lang)} · ${tx("until", "حتى")} ${fmtDate(m.until, lang)}` : tx("Appointment requested", "طلب تفويض")}`} action={<Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Waiting for the client's signature", "بانتظار توقيع العميل") : tx("Ended", "منتهٍ")}</Badge>} />
-                <div className="grid gap-5 px-5 py-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 px-5 py-4 sm:grid-cols-2">
                   <div>
                     <div className="mb-2 text-[13px] font-semibold">{tx("Company papers", "أوراق الشركة")}</div>
                     <ul className="space-y-1.5 text-[12.5px]">

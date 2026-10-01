@@ -28,6 +28,7 @@ export default function LoginPage() {
       {/* moving sea: fills the screen in both orientations and stays put while the card scrolls */}
       <HeroVideo sources={HERO} className="fixed inset-0" />
       <div className="pointer-events-none fixed inset-x-0 top-0 h-40 bg-gradient-to-b from-white/45 to-transparent" />
+      <div className="pointer-events-none fixed inset-0 hidden bg-[linear-gradient(90deg,rgb(245_248_252/0.55)_0%,transparent_45%)] landscape:lg:block" />
 
       <header className="absolute inset-x-0 top-0 z-20 px-5 pt-5 sm:px-10 sm:pt-6">
         <div className="flex items-center gap-5">
@@ -37,7 +38,7 @@ export default function LoginPage() {
       </header>
 
       {/* tagline over the water, bottom left */}
-      <div className="pointer-events-none fixed bottom-10 start-10 z-10 hidden max-w-lg landscape:lg:block">
+      <div className="pointer-events-none fixed bottom-10 left-10 z-10 hidden max-w-lg landscape:lg:block">
         <p className="title text-[30px] text-navy-800 xl:text-[34px]">
           {lang === "ar" ? "الصلة بين التجارة والثقة" : "The link between trade and trust"}
         </p>
@@ -47,7 +48,7 @@ export default function LoginPage() {
       {/* sign-in card */}
       {/* portrait: a sheet rising under the wordmark · landscape: a column on the right */}
       <section className="relative z-10 mx-auto w-full max-w-md px-4 pb-8 portrait:pt-[40svh]
-        landscape:absolute landscape:inset-y-0 landscape:end-0 landscape:mx-0 landscape:flex landscape:w-[min(500px,52vw)] landscape:max-w-none landscape:flex-col landscape:[justify-content:safe_center] landscape:overflow-y-auto landscape:px-6 landscape:pt-20 landscape:lg:px-12">
+        landscape:absolute landscape:inset-y-0 landscape:right-0 landscape:mx-0 landscape:flex landscape:w-[min(500px,52vw)] landscape:max-w-none landscape:flex-col landscape:[justify-content:safe_center] landscape:overflow-y-auto landscape:px-6 landscape:pt-20 landscape:lg:px-12">
         <div className="rise w-full rounded-2xl border border-white/70 bg-white/90 p-6 shadow-[0_30px_80px_-30px_rgb(6_18_42/0.55)] backdrop-blur-2xl sm:p-8 [@media(max-height:520px)]:p-5">
           <h1 className="title text-[24px] text-fg [@media(max-height:520px)]:text-[20px]">
             {lang === "ar" ? "تسجيل الدخول" : "Sign in"}
@@ -59,7 +60,7 @@ export default function LoginPage() {
               <Link href="/verify/" className="inline-flex items-center gap-1 font-medium text-accent-text hover:text-navy-800">
                 {t("verifyDoc")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
               </Link>
-              <Link href="/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "عن صلة" : "About Sila"}</Link>
+              <Link href="/contact/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "جديد على صلة؟ تواصل معنا" : "New to Sila? Talk to us"}</Link>
             </div>
           </div>
         </div>
