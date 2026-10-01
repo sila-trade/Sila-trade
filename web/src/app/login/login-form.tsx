@@ -1,10 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Fingerprint, Loader2, Smartphone } from "lucide-react";
 import { login, loginConfigured } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, field, label } from "@/components/ui";
+
+const noSubscribe = () => () => {};
 
 export function LoginForm() {
   const { t } = useT();
@@ -13,6 +15,9 @@ export function LoginForm() {
   const [pending, setPending] = useState(false);
   const [show, setShow] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  // Sign-in is enabled only once this script runs. Before that, a tap on Sign in would send the browser's own
+  // form submission, which puts the username and password in the address bar.
+  const ready = useSyncExternalStore(noSubscribe, () => true, () => false);
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -30,7 +35,7 @@ export function LoginForm() {
 
   return (
     <div className="w-full">
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form onSubmit={onSubmit} method="post" className="space-y-4" noValidate>
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/25 bg-bad-soft px-3.5 py-3 text-[13px] text-bad">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -51,7 +56,7 @@ export function LoginForm() {
             </button>
           </div>
         </div>
-        <button type="submit" disabled={pending} className={cx(btn.primary, "group w-full py-2.5")}>
+        <button type="submit" disabled={pending || !ready} className={cx(btn.primary, "group w-full py-2.5")}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : null}
           {t("signIn")}
           {!pending && <ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />}
