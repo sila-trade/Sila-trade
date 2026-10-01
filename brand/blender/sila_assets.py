@@ -989,7 +989,10 @@ if WHAT == "hero-sea":
     render_hero_sea(SIZE, int(SIZE * 0.625))
 
 # ================================================================ v2: neat glass mark, logo tile, SILA hero
-FONT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../web/node_modules/@fontsource/cormorant-garamond/files"))
+# The film's lettering font comes from brand/'s own dependencies (the web app no longer ships a serif face).
+FONT_DIR = next((d for d in (os.path.abspath(os.path.join(os.path.dirname(__file__), rel, "node_modules/@fontsource/cormorant-garamond/files"))
+                             for rel in ("..", "../../web")) if os.path.isdir(d)),
+                os.path.abspath(os.path.join(os.path.dirname(__file__), "../node_modules/@fontsource/cormorant-garamond/files")))
 
 def neat_crescent(mat, depth=0.5, r=0.045, m=36, n=360, rot=0.0):
     """Precise glass crescent: the exact vector outline, flat faces, straight side walls and a small
