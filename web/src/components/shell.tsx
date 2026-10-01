@@ -10,6 +10,7 @@ import {
 import { chooseWorkspace, logout, PERSONAS } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
+import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, stage } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
 import { markRead, noticesFor, resetDemo } from "@/lib/sila/store";
@@ -17,6 +18,7 @@ import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
+import { postsOf } from "./sila/customs";
 import { cx } from "./ui";
 
 type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me) => number; exact?: boolean; show?: (me: Me) => boolean };
@@ -187,7 +189,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const isActive = (it: Item) => (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
   const sub = me.ws === "trade" && me.org.profile ? { importer: b("Importer · verified", "مستورد · موثّق"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
-    : me.ws === "customs" ? b("Shuwaikh Port customs", "جمارك ميناء الشويخ")
+    : me.ws === "customs" ? (postsOf(me).length > 1 ? b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المنافذ") : b(`${POSTS[postsOf(me)[0]].name.en} customs`, `جمارك ${POSTS[postsOf(me)[0]].name.ar}`))
     : b("Platform operator", "مشغّل المنصة");
 
   return (

@@ -5,8 +5,9 @@ import { useState } from "react";
 import { ArrowUpRight, QrCode, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
-import { isOpenForCustoms, PackRow, postOf, sharedAt } from "@/components/sila/customs";
-import { btn, Card, CardHeader, cx, Empty, PageHeader, Stat } from "@/components/ui";
+import { isOpenForCustoms, PackRow, postsOf, sharedAt } from "@/components/sila/customs";
+import { btn, Card, CardHeader, cx, Empty, PageHeader, Stat, TabBar } from "@/components/ui";
+import { POSTS } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 
@@ -18,10 +19,13 @@ export default function CustomsHome() {
   const router = useRouter();
   const now = useNow();
   const [q, setQ] = useState("");
+  const [sel, setSel] = useState("all");
   if (!me) return null;
   const st = me.st;
-  const post = postOf(me);
-  const files = sharedAt(st, post);
+  const covered = postsOf(me);
+  const many = covered.length > 1;
+  const post = many ? sel : covered[0];
+  const files = sharedAt(st, post === "all" ? covered : post);
   const open = files.filter(isOpenForCustoms).sort((a, b) => a.eta.localeCompare(b.eta));
   const toReview = open.filter((s) => !s.customs.reviewed);
   const problems = files.filter((s) => s.checks.some((c) => c.state === "fail"));
@@ -49,6 +53,12 @@ export default function CustomsHome() {
         </form>
       </Card>
 
+      {many && (
+        <TabBar label={tx("Customs posts", "المنافذ الجمركية")} value={sel} onChange={setSel}
+          items={[{ value: "all", label: tx("All posts", "كل المنافذ"), count: sharedAt(st, covered).filter(isOpenForCustoms).length },
+            ...covered.map((p) => ({ value: p, label: L(POSTS[p].name), count: sharedAt(st, p).filter(isOpenForCustoms).length }))]} />
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
@@ -58,8 +68,23 @@ export default function CustomsHome() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
-          <CardHeader title={tx("Due at the post", "قادمة إلى المركز")} count={open.length} sub={tx("Sorted by arrival. Review before the goods land, and ask the broker inside the file instead of calling. The customs decision stays in MicroClear.", "مرتبة حسب الوصول. راجعها قبل وصول البضائع، واسأل المخلّص داخل الملف بدلاً من الاتصال. ويبقى القرار الجمركي في نظام مايكروكلير.")} action={<Link href="/customs/arrivals/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
-          {open.length === 0 ? <Empty icon="filings" title={tx("Nothing due", "لا شيء قادم")} /> : <div className="divide-y divide-line">{open.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div>}
+          <CardHeader title={post === "all" ? tx("Due at your posts", "قادمة إلى منافذك") : tx(`Due at ${L(POSTS[post].name)}`, `قادمة إلى ${L(POSTS[post].name)}`)} count={open.length}
+            sub={tx("Sorted by arrival. Ask the broker inside the file instead of calling.", "مرتبة حسب الوصول. اسأل المخلّص داخل الملف بدلاً من الاتصال.")}
+            action={<Link href="/customs/arrivals/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("Queue", "القائمة")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
+          {open.length === 0 ? <Empty icon="filings" title={tx("Nothing due", "لا شيء قادم")} /> : post !== "all" ? <div className="divide-y divide-line">{open.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div> : (
+            covered.filter((p) => open.some((s) => s.post === p)).map((p) => {
+              const rows = open.filter((s) => s.post === p);
+              return (
+                <section key={p} className="border-t border-line first:border-t-0">
+                  <button onClick={() => setSel(p)} className="flex w-full items-center justify-between gap-3 bg-surface-2 px-5 py-2 text-start text-[12.5px] font-semibold text-fg hover:text-accent-text">
+                    <span>{L(POSTS[p].name)} <span className="font-normal tabular-nums text-faint">{rows.length}</span></span>
+                    {POSTS[p].pilot && <span className="text-[12px] font-normal text-muted">{tx("Pre-arrival lane", "مسار ما قبل الوصول")}</span>}
+                  </button>
+                  <div className="divide-y divide-line">{rows.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div>
+                </section>
+              );
+            })
+          )}
         </Card>
         <div className="space-y-6">
           <Card>

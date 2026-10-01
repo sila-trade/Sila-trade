@@ -1,18 +1,24 @@
 "use client";
 import { useState } from "react";
 import { useTx } from "@/components/sila/bits";
-import { isOpenForCustoms, PackRow, postOf, sharedAt } from "@/components/sila/customs";
-import { Card, Empty, PageHeader, Tabs } from "@/components/ui";
+import { isOpenForCustoms, PackRow, postsOf, sharedAt } from "@/components/sila/customs";
+import { Card, Empty, PageHeader, TabBar, Tabs } from "@/components/ui";
+import { useT } from "@/components/i18n-provider";
+import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 
 /** Shared files due at the post: the pre-arrival queue of the pilot lane. */
 export default function Arrivals() {
   const me = useMe();
   const tx = useTx();
+  const { L } = useT();
   const [tab, setTab] = useState<"todo" | "problems" | "reviewed" | "arrived">("todo");
+  const [sel, setSel] = useState("all");
   if (!me) return null;
-  const post = postOf(me);
-  const all = sharedAt(me.st, post).sort((a, b) => a.eta.localeCompare(b.eta));
+  const covered = postsOf(me);
+  const many = covered.length > 1;
+  const post = many ? sel : covered[0];
+  const all = sharedAt(me.st, post === "all" ? covered : post).sort((a, b) => a.eta.localeCompare(b.eta));
   const open = all.filter(isOpenForCustoms);
   const groups = {
     todo: open.filter((s) => !s.customs.reviewed),
@@ -25,6 +31,11 @@ export default function Arrivals() {
     <>
       <PageHeader title={tx("The pre-arrival queue", "قائمة ما قبل الوصول")}
         sub={tx("By law the sea manifest is due within 36 hours after the ship enters port. Shared files reach you days before arrival. Officers can ask the broker a question inside the file instead of calling. The customs decision stays in MicroClear.", "بحكم القانون يُقدَّم بيان الحمولة خلال 36 ساعة من دخول السفينة الميناء، وتصلك الملفات المشاركة قبل الوصول بأيام. يمكن لموظفي الجمارك أن يسألوا المخلّص داخل الملف بدلاً من الاتصال، ويبقى القرار الجمركي في نظام مايكروكلير.")} />
+      {many && (
+        <TabBar label={tx("Customs posts", "المنافذ الجمركية")} value={sel} onChange={setSel}
+          items={[{ value: "all", label: tx("All posts", "كل المنافذ"), count: sharedAt(me.st, covered).filter(isOpenForCustoms).length },
+            ...covered.map((p) => ({ value: p, label: L(POSTS[p].name), count: sharedAt(me.st, p).filter(isOpenForCustoms).length }))]} />
+      )}
       <div className="mb-4">
         <Tabs value={tab} onChange={setTab} items={[
           { value: "todo", label: tx("To review", "للمراجعة"), count: groups.todo.length },

@@ -6,7 +6,7 @@ import { useT } from "@/components/i18n-provider";
 import { MODE_ICON, OrgLine, rel, StageBadge, useNow, useTx } from "@/components/sila/bits";
 import { brokerFiles, nextStep } from "@/components/sila/broker";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, cx, Empty, PageHeader } from "@/components/ui";
+import { btn, Card, cx, Empty, PageHeader, TabBar } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, isOverdue, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
@@ -59,17 +59,8 @@ export default function Desk() {
         {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
       </div>
 
-      <div className="sticky top-[61px] z-10 -mx-4 mb-6 border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8">
-        <div role="tablist" aria-label={tx("Clients", "العملاء")} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
-          {[{ id: "all", name: tx("All clients", "كل العملاء"), n: live.length }, ...clients.map((c) => ({ id: c.id, name: L(st.orgs[c.id].short), n: c.open.length }))].map((t) => (
-            <button key={t.id} role="tab" aria-selected={client === t.id} onClick={() => setClient(t.id)}
-              className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",
-                client === t.id ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
-              {t.name}<span className="min-w-5 rounded-full bg-surface-2 px-1.5 text-center text-[11.5px] font-semibold tabular-nums text-muted">{t.n}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <TabBar label={tx("Clients", "العملاء")} value={client} onChange={setClient}
+        items={[{ value: "all", label: tx("All clients", "كل العملاء"), count: live.length }, ...clients.map((c) => ({ value: c.id, label: L(st.orgs[c.id].short), count: c.open.length }))]} />
 
       {shown.length === 0 ? <Card><Empty icon="queue" title={tx("No client files yet", "لا ملفات عملاء بعد")} sub={tx("Files appear here when a client appoints you on a shipment.", "تظهر الملفات هنا عندما يعيّنك عميل على شحنة.")} /></Card> : (
         <div className="space-y-6">

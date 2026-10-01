@@ -11,12 +11,17 @@ import { useT } from "../i18n-provider";
 import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
 import { OrgLine, Progress, StageBadge, rel, useNow, useTx } from "./bits";
 
-/** The post an officer works at (the demo officers are all at the pilot post). */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const postOf = (_me: Me) => "shuwaikh";
+/** The posts each officer covers. The pre-arrival desk covers every post; officers at a post, and its head, cover that post. */
+const COVERS: Record<string, string[]> = { "p-fahad": ["shuwaikh"], "p-enezi": ["shuwaikh"] };
+export const postsOf = (me: Me) => COVERS[me.person.id] ?? Object.keys(POSTS);
+/** The first post an officer covers (the head's post for the monthly brief). */
+export const postOf = (me: Me) => postsOf(me)[0];
 
-/** Shipments the trader shared with customs, for one post (need to know, 07 §4). */
-export const sharedAt = (st: State, post: string) => st.shipments.filter((s) => s.customs.shared && s.post === post);
+/** Shipments the trader shared with customs, for the posts given (need to know, 07 §4). */
+export const sharedAt = (st: State, posts: string | string[]) => {
+  const set = new Set(Array.isArray(posts) ? posts : [posts]);
+  return st.shipments.filter((s) => s.customs.shared && set.has(s.post));
+};
 
 export const isOpenForCustoms = (s: Shipment) => ["collecting", "problems", "ready"].includes(stage(s));
 

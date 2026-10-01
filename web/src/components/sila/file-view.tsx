@@ -9,7 +9,7 @@ import { requestItems, returnItem, setShared } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Modal } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Modal, TabBar } from "../ui";
 import { DocIcon, OrgLine, Parties, RouteLine, StageBadge, StageSteps, rel, useTx } from "./bits";
 import { isOpen } from "@/lib/sila/engine";
 import { Checklist } from "./checklist";
@@ -237,19 +237,8 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   return (
     <>
       <FileHeader s={s} back={back} actions={actions} />
-      <div ref={bar} className="sticky top-[61px] z-10 -mx-4 mb-6 border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8">
-        <div role="tablist" aria-label={tx("Shipment file", "ملف الشحنة")} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
-          {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go(t.id)}
-              className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",
-                tab === t.id ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
-              {t.label}
-              {t.count !== undefined && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[11.5px] font-semibold tabular-nums",
-                t.tone === "bad" ? "bg-bad-soft text-bad" : t.tone === "warn" ? "bg-warn-soft text-warn" : t.tone === "mark" ? "bg-mark-soft text-mark" : "bg-surface-2 text-muted")}>{t.count}</span>}
-            </button>
-          ))}
-        </div>
-      </div>
+      <TabBar label={tx("Shipment file", "ملف الشحنة")} value={tab} onChange={go} barRef={bar}
+        items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 
       <div role="tabpanel" className="min-w-0">
         {tab === "checklist" && (

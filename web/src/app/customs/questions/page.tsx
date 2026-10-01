@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ShieldQuestion } from "lucide-react";
 import { useTx } from "@/components/sila/bits";
-import { postOf, sharedAt } from "@/components/sila/customs";
+import { postsOf, sharedAt } from "@/components/sila/customs";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
@@ -16,7 +16,7 @@ export default function CustomsQuestions() {
   const tx = useTx();
   if (!me) return null;
   const st = me.st;
-  const rows = sharedAt(st, postOf(me)).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
+  const rows = sharedAt(st, postsOf(me)).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
   return (
     <>

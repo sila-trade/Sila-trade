@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Person, Shipment, State } from "
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 7;
+export const VERSION = 8;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -59,7 +59,7 @@ const PEOPLE: Person[] = [
   { id: "p-mona", org: "mirqab", name: b("Mona Al-Kandari", "منى الكندري"), role: b("Clerk", "معقّبة"), roleKey: "clerk", email: "mona@almirqab.com.kw" },
   { id: "p-ravi", org: "mirqab", name: b("Ravi Menon", "رافي مينون"), role: b("Clerk", "معقّب"), roleKey: "clerk", email: "ravi@almirqab.com.kw" },
   { id: "p-ali", org: "bahar", name: b("Ali Al-Bahar", "علي البحر"), role: b("Licensed broker", "مخلّص جمركي مرخّص"), roleKey: "licensed", email: "ali@albaharclearing.com.kw" },
-  { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Shuwaikh Port", "موظفة جمركية · ميناء الشويخ"), roleKey: "officer", email: "n.almutairi@customs.gov.kw" },
+  { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Pre-arrival desk, all posts", "موظفة جمركية · مكتب ما قبل الوصول، كل المنافذ"), roleKey: "officer", email: "n.almutairi@customs.gov.kw" },
   { id: "p-enezi", org: "kgac", name: b("Abdullah Al-Enezi", "عبدالله العنزي"), role: b("Officer · inspection, Shuwaikh", "موظف جمركي · المعاينة، الشويخ"), roleKey: "officer", email: "a.alenezi@customs.gov.kw" },
   { id: "p-fahad", org: "kgac", name: b("Fahad Al-Rashidi", "فهد الرشيدي"), role: b("Head · Shuwaikh Port customs", "رئيس جمرك ميناء الشويخ"), roleKey: "head", email: "f.alrashidi@customs.gov.kw" },
   { id: "p-mariam", org: "sila", name: b("Mariam Al-Ali", "مريم العلي"), role: b("Reviewer", "مراجِعة"), roleKey: "reviewer", email: "mariam@sila.kw" },
@@ -96,7 +96,7 @@ const DEFS: Def[] = [
     ],
     refs: { invoice: "MSE/EX/26/0457", awb: "229-41877302", do: "DO-AIR-26-30551" },
     submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "COO", at: -5 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "FOOD", at: -1, by: "mirqab" }, { type: "DO", at: 0, by: "mirqab" }],
-    decl: { state: "draft", preparedBy: "p-mona", at: 0 } },
+    decl: { state: "draft", preparedBy: "p-mona", at: 0 }, shared: true },
   // waiting on a supplier who is not on Sila yet: request link sent, items overdue
   { id: "SF-26-0405", goods: b("Hot-rolled steel profiles", "مقاطع حديدية مدرفلة على الساخن"), category: "regulated", mode: "sea", country: "TR", place: b("Aliağa, Izmir, Türkiye", "علي آغا، إزمير، تركيا"), post: "shuaiba",
     etd: -1, eta: 16, created: -6, importer: "sahara", exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba",
@@ -104,7 +104,7 @@ const DEFS: Def[] = [
       line({ desc: b("IPE 200 beams, S275JR", "جسور IPE 200 من فولاذ S275JR"), hs: "721633100000", qty: 180, unit: "t", unitPrice: 612, netKg: 180000, grossKg: 180400, packages: 90, origin: "TR" }),
       line({ desc: b("UPN 160 channels", "مجاري UPN 160"), hs: "721631100000", qty: 64, unit: "t", unitPrice: 598, netKg: 64000, grossKg: 64150, packages: 32, origin: "TR" }),
     ],
-    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [] },
+    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true },
   // problems: the road note disagrees with the packing list
   { id: "SF-26-0389", goods: b("Dates and tahini", "تمور وطحينة"), category: "food", mode: "land", country: "SA", place: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), post: "nuwaiseeb",
     etd: -1, eta: 1, created: -5, importer: "dhow", exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Kuwait",
@@ -113,7 +113,7 @@ const DEFS: Def[] = [
       line({ desc: b("Tahini, 12 × 900 g", "طحينة، 12 × 900 غ"), hs: "200819900000", qty: 700, unit: "ctn", unitPrice: 96, netKg: 7560, grossKg: 8120, packages: 700, origin: "SA" }),
     ],
     refs: { invoice: "NFI-26-11402", cmr: "SA-CMR-0098231", plate: "KSA 7734 TRD", pre: "PC-26-004418" },
-    submit: [{ type: "INV", at: -3 }, { type: "PL", at: -3 }, { type: "COO", at: -3 }, { type: "HEALTH", at: -2 }, { type: "CMR", at: -1, flaws: ["cmr-weight"] }, { type: "PRE", at: -1, by: "mirqab" }] },
+    submit: [{ type: "INV", at: -3 }, { type: "PL", at: -3 }, { type: "COO", at: -3 }, { type: "HEALTH", at: -2 }, { type: "CMR", at: -1, flaws: ["cmr-weight"] }, { type: "PRE", at: -1, by: "mirqab" }], shared: true },
   // declared yesterday; customs reviewed it before arrival
   { id: "SF-26-0377", goods: b("Refrigerators and freezers", "ثلاجات ومجمّدات"), category: "regulated", mode: "sea", country: "AE", place: b("Jebel Ali, UAE", "جبل علي، الإمارات"), post: "shuwaikh",
     etd: -6, eta: -1, created: -14, importer: "gulf", exporter: "jebel", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh",

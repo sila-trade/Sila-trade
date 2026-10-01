@@ -121,6 +121,34 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
   );
 }
 
+/**
+ * Underlined tabs across the top of a view (a file, the broker's clients, customs posts). Sticks under the app's
+ * top bar and scrolls sideways on phones. Counts can carry a tone for what needs attention.
+ */
+export function TabBar<T extends string>({ label, value, onChange, items, barRef }: {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  items: { value: T; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[];
+  barRef?: React.Ref<HTMLDivElement>;
+}) {
+  return (
+    <div ref={barRef} className="sticky top-[61px] z-10 -mx-4 mb-6 border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8">
+      <div role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
+        {items.map((t) => (
+          <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
+            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",
+              value === t.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
+            {t.label}
+            {t.count !== undefined && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[11.5px] font-semibold tabular-nums",
+              t.tone === "bad" ? "bg-bad-soft text-bad" : t.tone === "warn" ? "bg-warn-soft text-warn" : t.tone === "mark" ? "bg-mark-soft text-mark" : "bg-surface-2 text-muted")}>{t.count}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
     if (!open) return;

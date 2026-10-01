@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { BadgeCheck, CircleAlert, FileText, QrCode, ScanLine, Search, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useTx } from "@/components/sila/bits";
-import { PackRow, postOf } from "@/components/sila/customs";
+import { PackRow, postsOf, sharedAt } from "@/components/sila/customs";
 import { DocModal, HashGlyph } from "@/components/sila/paper";
 import { btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -26,14 +26,13 @@ function Inner() {
   const [view, setView] = useState<string | null>(null);
   if (!me) return null;
   const st = me.st;
-  const post = postOf(me);
   const k = ran.trim().toLowerCase();
-  const shared = st.shipments.filter((s) => s.customs.shared);
+  const shared = sharedAt(st, postsOf(me));
   const match = (s: Shipment) => [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.refs.do, s.refs.container, s.refs.plate, s.declaration.tempNo, s.declaration.finalNo]
     .some((x) => x?.toLowerCase().replace(/\s/g, "").includes(k.replace(/\s/g, "")));
   const files = k ? shared.filter(match) : [];
   const docs = k ? Object.values(st.docs).filter((d) => d.number.toLowerCase() === k || d.fingerprint === k) : [];
-  const samples = st.shipments.filter((s) => s.customs.shared && s.post === post).flatMap((s) => s.checklist.filter((i) => i.doc && ["INV", "COO", "BL"].includes(i.type)).map((i) => st.docs[i.doc!])).slice(0, 6);
+  const samples = shared.flatMap((s) => s.checklist.filter((i) => i.doc && ["INV", "COO", "BL"].includes(i.type)).map((i) => st.docs[i.doc!])).slice(0, 6);
   const scannedFile = scanned?.shipment ? st.shipments.find((s) => s.id === scanned.shipment) : undefined;
 
   return (
