@@ -1,12 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FilmPicture, PORTRAIT, pick, SEA_REEL, type Reel, type Shape, useFilmMode } from "./hero-video";
+import { FilmProbe, imageFilmUrl, PORTRAIT, pick, SEA_REEL, START_WAIT, type Reel, type Shape, useImageFilm } from "./hero-video";
 import { cx } from "./ui";
 
 /** seconds of film, at its own speed, before the hero comes in by itself */
 const INTRO = 5.5;
-/** if the video hasn't moved by now, the browser refused it: the hero comes in on the still */
-const START_WAIT = 2000;
 /** whatever happens, the hero is in by now */
 const CEILING = 11000;
 /** how long the hero takes to come in */
@@ -26,9 +24,10 @@ type Phase = "intro" | "leaving" | "settled";
  * The home page's opening. On arrival the film fills the whole screen, header included, and plays by itself at its own
  * speed while the page holds still. After INTRO seconds of film the header, the shading and the hero's words come in over
  * it in one movement, the film carries on behind them, and the page scrolls. Nothing needs pressing; a scroll or a swipe
- * during the film just brings the hero in sooner. Safari plays the film as an image (FilmPicture), which it does even in
- * Low Power Mode, where it refuses any <video>; other browsers play the <video>. With reduced motion or data saver, or a
- * link to a section further down, the hero opens settled.
+ * during the film just brings the hero in sooner. Every browser gets the <video> first, which loops and pauses off screen.
+ * If it is refused (iOS Low Power Mode refuses any <video>), Safari plays the same film as an image at an address of its
+ * own, so a refresh starts it again; elsewhere the still stays. With reduced motion or data saver, or a link to a section
+ * further down, the hero opens settled.
  */
 export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, className }: {
   reel?: Reel;
@@ -44,8 +43,11 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
   const [shape, setShape] = useState<Shape | null>(null);
   const [src, setSrc] = useState<string | null>(null);
   const box = useRef<HTMLElement>(null);
-  const anim = useRef<HTMLImageElement>(null);
-  const mode = useFilmMode(anim);
+  const probe = useRef<HTMLImageElement>(null);
+  const imageOk = useImageFilm(probe);
+  /** the video was refused; then the film plays as an image if the browser can */
+  const [refusedVideo, setRefusedVideo] = useState(false);
+  const [image, setImage] = useState<string | null>(null);
   const still = useRef(false);
   const vid = useRef<HTMLVideoElement>(null);
   const begun = useRef(false);
@@ -66,8 +68,7 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
     window.setTimeout(release, SETTLE_LOCK);
   }, []);
   const open = useCallback(() => { begun.current = true; setPhase("settled"); }, []);
-  /** the video refused or failed: the hero comes in on the still */
-  const refused = useCallback(() => { vid.current?.pause(); setSrc(null); window.setTimeout(begin, 1200); }, [begin]);
+  const refused = useCallback(() => { vid.current?.pause(); setSrc(null); setRefusedVideo(true); }, []);
 
   // the cut follows the screen's shape; reduced motion, data saver and deep links open settled
   useEffect(() => {
@@ -82,17 +83,21 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
     init();
   }, [open]);
 
-  // Safari plays the film as an image: the hero comes in INTRO seconds after it starts. Elsewhere, the <video>.
+  // the <video> first, everywhere
   useEffect(() => {
-    if (!shape || !mode || still.current) return;
-    if (mode === "video") { pick(reel[shape]).then(setSrc); return; }
-    const img = anim.current;
-    if (!img) return;
-    let t = 0;
-    const go = () => { clearTimeout(t); t = window.setTimeout(begin, INTRO * 1000); };
-    if (img.complete) go(); else img.addEventListener("load", go, { once: true });
-    return () => { clearTimeout(t); img.removeEventListener("load", go); };
-  }, [shape, mode, reel, begin]);
+    if (!shape || still.current) return;
+    pick(reel[shape]).then(setSrc);
+  }, [shape, reel]);
+
+  // refused: the film as an image where the browser can play one (its hero timing starts when it loads), else the still
+  useEffect(() => {
+    if (!refusedVideo || imageOk === null || !shape) return;
+    if (!imageOk) { const t = window.setTimeout(begin, 1200); return () => clearTimeout(t); }
+    // the image shows its first frames before it has fully loaded: time the hero from now, or from the load if sooner
+    const t = window.setTimeout(() => setImage(imageFilmUrl(reel[shape])), 0);
+    const h = window.setTimeout(begin, (INTRO + 1) * 1000);
+    return () => { clearTimeout(t); clearTimeout(h); };
+  }, [refusedVideo, imageOk, shape, reel, begin]);
 
   // until the hero is in, the page holds still; a scroll or swipe brings it in sooner
   const held = phase !== "settled";
@@ -162,7 +167,8 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
           <source media={PORTRAIT} srcSet={reel.phone.poster} />
           <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
         </picture>
-        <FilmPicture reel={reel} pos={pos} imgRef={anim} />
+        <FilmProbe imgRef={probe} />
+        {image && <img src={image} alt="" onLoad={() => window.setTimeout(begin, INTRO * 1000)} onError={() => { setImage(null); window.setTimeout(begin, 1200); }} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
         {src && (
           <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto" disablePictureInPicture
             onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= INTRO) begin(); }}
