@@ -9,13 +9,13 @@ import { requestItems, restoreFile, returnItem, setShared, unreadFor } from "@/l
 import type { Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, TabBar, Tabs } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, TabBar } from "../ui";
 import { DocIcon, OrgLine, Parties, RouteLine, StageBadge, StageSteps, rel, useTx } from "./bits";
 import { isOpen } from "@/lib/sila/engine";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
-import { fileContacts, Thread } from "./messages";
+import { Avatar, fileContacts, Thread } from "./messages";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
@@ -166,13 +166,31 @@ function MessagesTab({ s, me }: { s: Shipment; me: Me }) {
   if (!parties.length) return <Card><Empty icon="inbox" title={tx("No one to message on this file yet", "لا أحد لمراسلته في هذا الملف بعد")} /></Card>;
   const other = parties.some((o) => o.id === with_) ? with_ : first.id;
   const unread = (org: string) => me.st.messages.filter((m) => m.shipment === s.id && m.from === org && m.to === me.org.id && !m.read).length;
+  const role = (id: string) => id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Exporter", "المصدّر") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن") : tx("Customs broker", "المخلّص الجمركي");
   return (
-    <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-        <Tabs value={other} onChange={setWith} items={parties.map((o) => ({ value: o.id, label: L(o.short), count: unread(o.id) || undefined }))} />
-        <span className="text-[12px] text-muted">{tx("Only you and the party you choose see these messages.", "لا يرى هذه الرسائل إلا أنت والطرف الذي تختاره.")}</span>
+    <Card className="grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="border-line max-lg:border-b lg:border-e">
+        <div className="scroll-row flex gap-1.5 overflow-x-auto p-2.5 lg:flex-col lg:gap-0.5 lg:p-2">
+          {parties.map((o) => {
+            const n = unread(o.id);
+            return (
+              <button key={o.id} onClick={() => setWith(o.id)}
+                className={cx("flex shrink-0 items-center gap-2.5 rounded-xl text-start transition max-lg:py-1.5 max-lg:pe-3 max-lg:ps-1.5 lg:px-2.5 lg:py-2", o.id === other ? "bg-ice-100" : "hover:bg-surface-2")}>
+                <Avatar id={o.id} name={o.short} className="size-8 text-[11.5px]" />
+                <span className="min-w-0 lg:flex-1">
+                  <span className={cx("block truncate text-[13.5px] text-fg", n ? "font-semibold" : "font-medium")}>{L(o.short)}</span>
+                  <span className="block text-[11.5px] text-muted max-lg:hidden">{role(o.id)}</span>
+                </span>
+                {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[11px] font-semibold tabular-nums text-white">{n}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <p className="px-4 pb-3 text-[11.5px] text-faint max-lg:hidden">{tx("Each conversation is private to your team and that party.", "كل محادثة خاصة بفريقك وذلك الطرف.")}</p>
       </div>
-      <Thread key={other} me={me} other={other} shipment={s.id} types={types} className="h-[min(600px,calc(100svh-240px))] min-h-[380px]" />
+      <div className="flex min-h-0 flex-col">
+        <Thread key={other} me={me} other={other} shipment={s.id} types={types} className="h-[min(620px,calc(100svh-230px))] min-h-[400px]" />
+      </div>
     </Card>
   );
 }

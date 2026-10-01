@@ -15,7 +15,7 @@ function Messages() {
   return (
     <>
       <div className={cx(other && "max-lg:hidden")}>
-        <PageHeader title={tx("Messages", "الرسائل")} sub={tx("Talk to your broker, suppliers and forwarders in Sila. Every message stays with its file.", "تواصل مع مخلّصك والموردين ووكلاء الشحن في صلة، وتبقى كل رسالة مع ملفها.")} />
+        <PageHeader title={tx("Messages", "الرسائل")} />
       </div>
       <Inbox me={me} base="/trade/messages/" other={other} />
     </>

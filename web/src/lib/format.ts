@@ -25,6 +25,14 @@ export function fmtWhen(iso: string, lang: Lang, now = Date.now(), withTime = tr
   return withTime ? `${date}, ${time}` : date;
 }
 
+/** The time of day in Kuwait, "07:00". */
+export function fmtTime(iso: string, lang: Lang) {
+  return new Intl.DateTimeFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kuwait" }).format(new Date(iso));
+}
+
+/** The calendar day in Kuwait, "2026-10-01", for grouping by day. */
+export const kwDay = (t: string | number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(t));
+
 export function fmtNum(n: number, lang: Lang) {
   return new Intl.NumberFormat(loc(lang)).format(n);
 }
