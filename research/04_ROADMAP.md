@@ -219,7 +219,7 @@ What changed after the Kuwait integration research (note 14) and the north-star 
 - Pre-clearance exists **only for land imports**, and imports shifted overland through Saudi Arabia after the Strait of Hormuz disruption (28 Feb 2026). **This is one lane, not the strategy.**
 - Asking exporters and importers to sign up and pay before they see value is too big an ask.
 
-So the wedge is the **Sila Broker Desk** (05 §2): free for brokers, email- and WhatsApp-native, covering sea, air and land imports from every origin. Nobody else changes behaviour. The broker still files in MicroClear. Pre-arrival sharing with customs follows as a pilot (05 stage 2), and corridor plug-ins (Saudi, UAE, GCC link, Iraq) come after.
+So the wedge is the **Sila Broker Desk** (05 §2): free for brokers, with documents flowing through Sila (07; no WhatsApp), covering sea, air and land imports from every origin. Nobody else changes behaviour. The broker still files in MicroClear. Pre-arrival sharing with customs follows as a pilot (05 stage 2), and corridor plug-ins (Saudi, UAE, GCC link, Iraq) come after.
 
 ### E13. Filings engine [spec §9]
 - A country/authority plug-in framework (`/kw/kgac/...`, later `/ae/...`, `/sa/...`) with:
@@ -229,7 +229,7 @@ So the wedge is the **Sila Broker Desk** (05 §2): free for brokers, email- and 
 - Envelope *specialisation* for filings: a fixed authority recipient inbox, required document set, live validation hooks, "sender pays" rules, and no recall after sending (Egypt ACI pattern).
 
 ### E14. Kuwait Customs adapter, in three stages (architecture 03 §6.3)
-1. **Broker Desk (MVP, 05 §2).** Documents arrive by email or WhatsApp as today; Sila classifies and reads them, groups them into a shipment file keyed on KGAC's existing identifiers (manifest number, BL/AWB/CMR, delivery order number, importer commercial registration and import licence, broker licence), runs cross-checks, and produces a copy-ready declaration sheet in MicroClear field order plus a signed evidence pack with a verification link. All modes from the start.
+1. **Broker Desk (MVP, 05 §2).** Documents are submitted into the shipment file through Sila (07); Sila classifies and reads them, groups them into a shipment file keyed on KGAC's existing identifiers (manifest number, BL/AWB/CMR, delivery order number, importer commercial registration and import licence, broker licence), runs cross-checks, and produces a copy-ready declaration sheet in MicroClear field order plus a signed evidence pack with a verification link. All modes from the start.
 2. **Shipping-agent link.** Electronic delivery orders and arrival data exchanged with the 14 approved shipping agents, who key them into MicroClear.
 3. **Direct government channel**, negotiated with KGAC and GCS: EDIFACT (CUSDEC/CUSRES), XML/REST or SFTP behind one adapter interface, built and tested against a **simulator** first, as CargoX did for Egypt.
 - No screen-scraping or RPA against KGAC portals.
