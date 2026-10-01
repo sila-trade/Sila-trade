@@ -19,6 +19,14 @@ export default function TradeHome() {
   const st = me.st;
   const mine = st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder].includes(me.org.id));
   const live = mine.filter((s) => stage(s) !== "released");
+  // "Waiting on you, Ningbo Everbright" / "بانتظارك وبانتظار …": you first, then the other parties.
+  const waitingOn = (s: (typeof st.shipments)[number]) => {
+    const owners = [...new Set(s.checklist.filter(isOpen).map((i) => i.owner))];
+    const others = owners.filter((o) => o !== me.org.id).map((o) => st.orgs[o].short);
+    const mine = owners.includes(me.org.id);
+    if (lang === "ar") return [mine ? "بانتظارك" : "", others.length ? `${mine ? "و" : ""}بانتظار ${others.map((o) => o.ar).join("، ")}` : ""].filter(Boolean).join(" ");
+    return `Waiting on ${[...(mine ? ["you"] : []), ...others.map((o) => o.en)].join(", ")}`;
+  };
   // Once every document is in, say where the file stands instead of who it waits on.
   const afterDocs = (s: (typeof st.shipments)[number]) => {
     const d = s.declaration;
@@ -63,7 +71,7 @@ export default function TradeHome() {
               <div className="grid gap-4 md:grid-cols-2">
                 {live.map((s) => <ShipmentCard key={s.id} s={s} href={`/trade/shipment/?id=${s.id}`}
                   extra={s.checklist.some(isOpen)
-                    ? <span>{tx("Waiting on", "بانتظار")} {[...new Set(s.checklist.filter(isOpen).map((i) => i.owner))].sort((a, b) => Number(b === me.org.id) - Number(a === me.org.id)).map((o) => o === me.org.id ? tx("you", "أنت") : L(st.orgs[o].short)).join(lang === "ar" ? "، " : ", ")}</span>
+                    ? <span>{waitingOn(s)}</span>
                     : <span>{afterDocs(s)}</span>} />)}
               </div>
             )}
