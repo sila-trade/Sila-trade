@@ -38,7 +38,7 @@ export default function CustomsHome() {
   return (
     <>
       <PageHeader
-        title={head ? (tx("The post in numbers", "المركز بالأرقام")) : (tx("Before arrival", "قبل الوصول"))}
+        title={!many ? `${L(POSTS[covered[0]].name)}` : head ? tx("The post in numbers", "المركز بالأرقام") : tx("Before arrival", "قبل الوصول")}
         sub={tx("Files that traders share with customs, days before the goods land: the exporter's own documents, checked. The decision stays in MicroClear.", "ملفات يشاركها التجار مع الجمارك قبل وصول البضائع بأيام: مستندات المصدّر الأصلية متحققاً منها. القرار يبقى في مايكروكلير.")} />
 
       <Card className="mb-6 p-5 sm:p-6">

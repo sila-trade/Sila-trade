@@ -72,7 +72,8 @@ export async function login(user: string, pass: string): Promise<boolean> {
 export const PERSONAS: Record<Ws, { org: string; person: string }[]> = {
   trade: [{ org: "gulf", person: "p-fatima" }],
   broker: [{ org: "mirqab", person: "p-khalid" }, { org: "mirqab", person: "p-mona" }],
-  customs: [{ org: "kgac", person: "p-fahad" }],
+  // customs works post by post: the head of each post
+  customs: [{ org: "kgac", person: "p-fahad" }, { org: "kgac", person: "p-shuaiba" }, { org: "kgac", person: "p-airport" }, { org: "kgac", person: "p-nuwaiseeb" }],
   admin: [{ org: "sila", person: "p-mariam" }],
 };
 

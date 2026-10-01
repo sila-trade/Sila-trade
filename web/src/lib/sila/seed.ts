@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 14;
+export const VERSION = 15;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -62,6 +62,9 @@ const PEOPLE: Person[] = [
   { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Pre-arrival desk, all posts", "موظفة جمركية · مكتب ما قبل الوصول، كل المنافذ"), roleKey: "officer", email: "n.almutairi@customs.gov.kw" },
   { id: "p-enezi", org: "kgac", name: b("Abdullah Al-Enezi", "عبدالله العنزي"), role: b("Officer · inspection, Shuwaikh", "موظف جمركي · المعاينة، الشويخ"), roleKey: "officer", email: "a.alenezi@customs.gov.kw" },
   { id: "p-fahad", org: "kgac", name: b("Fahad Al-Rashidi", "فهد الرشيدي"), role: b("Head · Shuwaikh Port customs", "رئيس جمرك ميناء الشويخ"), roleKey: "head", email: "f.alrashidi@customs.gov.kw" },
+  { id: "p-shuaiba", org: "kgac", name: b("Mishari Al-Dousari", "مشاري الدوسري"), role: b("Head · Shuaiba Port customs", "رئيس جمرك ميناء الشعيبة"), roleKey: "head", email: "m.aldousari@customs.gov.kw" },
+  { id: "p-airport", org: "kgac", name: b("Hessa Al-Fadhli", "حصة الفضلي"), role: b("Head · Air cargo customs, Kuwait International Airport", "رئيسة جمرك الشحن الجوي، مطار الكويت الدولي"), roleKey: "head", email: "h.alfadhli@customs.gov.kw" },
+  { id: "p-nuwaiseeb", org: "kgac", name: b("Bandar Al-Mutairi", "بندر المطيري"), role: b("Head · Nuwaiseeb border customs", "رئيس جمرك منفذ النويصيب"), roleKey: "head", email: "b.almutairi@customs.gov.kw" },
   { id: "p-mariam", org: "sila", name: b("Mariam Al-Ali", "مريم العلي"), role: b("Reviewer", "مراجِعة"), roleKey: "reviewer", email: "mariam@sila.kw" },
   { id: "p-omar", org: "sila", name: b("Omar Haddad", "عمر حداد"), role: b("Rules editor", "محرر القواعد"), roleKey: "rules", email: "omar@sila.kw" },
 ];

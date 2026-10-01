@@ -29,7 +29,7 @@ export default function Arrivals() {
   const rows = groups[tab];
   return (
     <>
-      <PageHeader title={tx("The pre-arrival queue", "قائمة ما قبل الوصول")}
+      <PageHeader title={many ? tx("The pre-arrival queue", "قائمة ما قبل الوصول") : tx(`Before arrival at ${L(POSTS[covered[0]].name)}`, `قبل الوصول إلى ${L(POSTS[covered[0]].name)}`)}
         sub={tx("By law the sea manifest is due within 36 hours after the ship enters port. Shared files reach you days before arrival. Officers can ask the broker a question inside the file instead of calling. The customs decision stays in MicroClear.", "بحكم القانون يُقدَّم بيان الحمولة خلال 36 ساعة من دخول السفينة الميناء، وتصلك الملفات المشاركة قبل الوصول بأيام. يمكن لموظفي الجمارك أن يسألوا المخلّص داخل الملف بدلاً من الاتصال، ويبقى القرار الجمركي في نظام مايكروكلير.")} />
       {many && (
         <TabBar label={tx("Customs posts", "المنافذ الجمركية")} value={sel} onChange={setSel}

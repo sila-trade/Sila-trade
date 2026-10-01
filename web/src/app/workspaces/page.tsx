@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BriefcaseBusiness, Building2, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
 import { chooseWorkspace, HOME, logout, useSession } from "@/lib/auth";
@@ -9,7 +9,8 @@ import type { Ws } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { btn, cx } from "@/components/ui";
+import { btn, cx, field, label } from "@/components/ui";
+import { POSTS } from "@/lib/sila/catalog";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -21,13 +22,19 @@ const OPTIONS: Option[] = [
   { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "مخلّص جمركي"),
     desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة لمايكروكلير.") },
   { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
-    desc: b("Officers and the head of a post. Shared files before arrival; the decision stays in MicroClear.", "الموظفون ورئيس المركز. الملفات المشاركة قبل الوصول؛ القرار يبقى في مايكروكلير.") },
+    desc: b("One post at a time: the files shared before arrival there, its questions and its numbers. The decision stays in MicroClear.", "منفذ واحد في كل مرة: الملفات المشاركة قبل الوصول إليه وأسئلته وأرقامه. القرار يبقى في مايكروكلير.") },
   { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
     desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },
 ];
 
+/** Customs posts, each opened as its head. */
+const POST_HEADS: { person: string; post: string }[] = [
+  { person: "p-fahad", post: "shuwaikh" }, { person: "p-shuaiba", post: "shuaiba" }, { person: "p-airport", post: "airport" }, { person: "p-nuwaiseeb", post: "nuwaiseeb" },
+];
+
 export default function Workspaces() {
   const s = useSession();
+  const [post, setPost] = useState(POST_HEADS[0].person);
   const { L, lang } = useT();
   const router = useRouter();
   useEffect(() => {
@@ -37,7 +44,7 @@ export default function Workspaces() {
   if (!s) return <main className="min-h-screen bg-ice" />;
 
   const open = (ws: Ws) => {
-    chooseWorkspace(ws);
+    chooseWorkspace(ws, undefined, ws === "customs" ? post : undefined);
     router.push(HOME[ws]);
   };
 
@@ -71,6 +78,14 @@ export default function Workspaces() {
               <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><o.icon className="size-5" strokeWidth={1.75} /></span>
               <h2 className="mt-4 text-[16px] font-semibold">{L(o.title)}</h2>
               <p className="mb-5 mt-1 text-[13px] leading-relaxed text-muted">{L(o.desc)}</p>
+              {o.ws === "customs" && (
+                <div className="-mt-2 mb-3">
+                  <label htmlFor="ws-post" className={label}>{lang === "ar" ? "المنفذ" : "Post"}</label>
+                  <select id="ws-post" value={post} onChange={(e) => setPost(e.target.value)} className={field}>
+                    {POST_HEADS.map((h) => <option key={h.person} value={h.person}>{L(POSTS[h.post].name)}</option>)}
+                  </select>
+                </div>
+              )}
               <button onClick={() => open(o.ws)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
                 {lang === "ar" ? "فتح" : "Open"}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
               </button>

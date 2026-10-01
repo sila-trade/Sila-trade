@@ -161,7 +161,7 @@ function Account({ me }: { me: Me }) {
           </div>
           {team.length > 1 && (
             <div className="border-b border-line py-1">
-              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{tx("Switch to a team member", "التبديل إلى عضو في الفريق")}</div>
+              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{me.ws === "customs" ? tx("Switch post", "تبديل المنفذ") : tx("Switch to a team member", "التبديل إلى عضو في الفريق")}</div>
               {team.map((p) => {
                 const person = me.st.people[p.person];
                 const active = p.person === me.person.id;

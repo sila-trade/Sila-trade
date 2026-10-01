@@ -12,7 +12,7 @@ import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
 import { OrgLine, Progress, StageBadge, rel, useNow, useTx } from "./bits";
 
 /** The posts each officer covers. The pre-arrival desk covers every post; officers at a post, and its head, cover that post. */
-const COVERS: Record<string, string[]> = { "p-fahad": ["shuwaikh"], "p-enezi": ["shuwaikh"] };
+const COVERS: Record<string, string[]> = { "p-fahad": ["shuwaikh"], "p-enezi": ["shuwaikh"], "p-shuaiba": ["shuaiba"], "p-airport": ["airport"], "p-nuwaiseeb": ["nuwaiseeb"] };
 export const postsOf = (me: Me) => COVERS[me.person.id] ?? Object.keys(POSTS);
 /** The first post an officer covers (the head's post for the monthly brief). */
 export const postOf = (me: Me) => postsOf(me)[0];
