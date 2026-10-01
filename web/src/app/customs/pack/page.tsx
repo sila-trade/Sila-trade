@@ -43,7 +43,7 @@ function Inner() {
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
           <Checklist s={s} me={me} onView={setView} readOnly />
-          <Checks s={s} st={me.st} onView={setView} />
+          <Checks s={s} st={me.st} me={me} onView={setView} />
           <Questions s={s} me={me} />
           <Card>
             <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />

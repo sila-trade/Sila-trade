@@ -251,7 +251,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             <div className="space-y-6"><RequestsCard s={s} me={me} /></div>
           </div>
         )}
-        {tab === "checks" && <Checks s={s} st={me.st} onView={setViewDoc} />}
+        {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
         {tab === "customs" && (
           <div className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-2">

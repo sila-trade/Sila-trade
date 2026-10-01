@@ -83,6 +83,35 @@ export function docOf(st: Pick<State, "docs">, s: Shipment, type: DocType): Doc 
   return it?.doc ? st.docs[it.doc] : undefined;
 }
 
+/**
+ * A weight or package mismatch in plain words: the document that disagrees with the others and by how much,
+ * or, with only two documents, what each one says.
+ */
+function weightMismatch(ds: Doc[]): Bi {
+  const same = (x: Doc, y: Doc) => Math.abs((x.grossKg ?? 0) - (y.grossKg ?? 0)) <= Math.max(x.grossKg ?? 0, y.grossKg ?? 0) * 0.005 && x.packages === y.packages;
+  const says = (d: Doc) => ({ en: `${fmt(d.grossKg ?? 0)} kg and ${fmt(d.packages ?? 0)} packages`, ar: `${fmt(d.grossKg ?? 0)} كغ و${fmt(d.packages ?? 0)} طرداً` });
+  const name = (d: Doc) => ({ en: DOC[d.type].name.en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: DOC[d.type].name.ar });
+  // the odd one out: matches none of the others, while the others all match each other
+  const odd = ds.length > 2 ? ds.find((d) => {
+    const rest = ds.filter((e) => e !== d);
+    return rest.every((e) => !same(d, e)) && rest.every((e) => rest.every((f) => same(e, f)));
+  }) : undefined;
+  if (!odd) {
+    return {
+      en: ds.map((d) => `the ${name(d).en} says ${says(d).en}`).join("; ").replace(/^t/, "T") + ".",
+      ar: ds.map((d) => `يذكر ${name(d).ar} ${says(d).ar}`).join("، و") + ".",
+    };
+  }
+  const rest = ds.filter((d) => d !== odd), ref = rest[0];
+  const dkg = (odd.grossKg ?? 0) - (ref.grossKg ?? 0), dpk = (odd.packages ?? 0) - (ref.packages ?? 0);
+  const diffEn = [dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${fmt(Math.abs(dpk))} package${Math.abs(dpk) === 1 ? "" : "s"} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean).join(" and ");
+  const diffAr = [dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dpk))} طرد` : ""].filter(Boolean).join(" و");
+  return {
+    en: `The ${name(odd).en} says ${says(odd).en}; the ${rest.map((d) => name(d).en).join(" and ")} say ${says(ref).en}. That is ${diffEn}.`,
+    ar: `يذكر ${name(odd).ar} ${says(odd).ar}، بينما يذكر كلٌّ من ${rest.map((d) => name(d).ar).join(" و")} ${says(ref).ar}، أي ${diffAr}.`,
+  };
+}
+
 export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment): Check[] {
   const inv = docOf(st, s, "INV");
   const pl = docOf(st, s, "PL");
@@ -99,8 +128,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const kgOk = Math.max(...kg) - Math.min(...kg) <= Math.max(...kg) * 0.005, pkOk = new Set(pk).size === 1;
       const parts = ds.map((d) => `${DOC[d.type].short.en} ${fmt(d.grossKg ?? 0)} kg / ${d.packages ?? 0} pkgs`).join(" · ");
       const partsAr = ds.map((d) => `${DOC[d.type].short.ar} ${fmt(d.grossKg ?? 0)} كغ / ${d.packages ?? 0} طرد`).join(" · ");
-      checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: kgOk && pkOk ? "pass" : "fail",
-        detail: kgOk && pkOk ? b(parts, partsAr) : b(`Mismatch: ${parts}`, `عدم تطابق: ${partsAr}`), docs: ds.map((d) => d.id) });
+      let detail = b(parts, partsAr);
+      if (!(kgOk && pkOk)) detail = weightMismatch(ds);
+      checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: kgOk && pkOk ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });
     }
   }
   // 2. HS codes are valid 12-digit GCC codes
@@ -109,7 +139,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const bad = (inv.lines ?? []).filter((l) => !/^\d{12}$/.test(l.hs));
     checks.push({ key: "hs", label: b("HS codes are valid 12-digit GCC codes", "رموز النظام المنسق صحيحة (12 رقماً)"), state: bad.length ? "fail" : "pass",
       detail: bad.length ? b(`${bad.map((l) => `${l.hs} (${l.hs.length} digits)`).join(", ")} on the invoice`, `${bad.map((l) => `${l.hs} (${l.hs.length} أرقام)`).join("، ")} في الفاتورة`)
-        : b(`${(inv.lines ?? []).length} lines, all 12 digits`, `${(inv.lines ?? []).length} بنود، جميعها 12 رقماً`), docs: [inv.id] });
+        : (() => { const n = (inv.lines ?? []).length; return b(n === 1 ? "1 line, 12 digits" : `${n} lines, all 12 digits`, n === 1 ? "بند واحد، 12 رقماً" : n === 2 ? "بندان، كلاهما 12 رقماً" : `${n} بنود، جميعها 12 رقماً`); })(), docs: [inv.id] });
   }
   // 3. invoice arithmetic
   if (!inv) checks.push({ key: "math", label: b("Invoice adds up", "حسابات الفاتورة صحيحة"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
@@ -139,7 +169,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   else {
     const other = st.shipments.find((o) => o.id !== s.id && o.createdAt < s.createdAt && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.number === inv.number));
     checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: other ? "fail" : "pass",
-      detail: other ? b(`Invoice ${inv.number} is also on file ${other.id}`, `الفاتورة ${inv.number} موجودة أيضاً في الملف ${other.id}`) : b(`${inv.number} appears only here`, `${inv.number} لا تظهر إلا هنا`), docs: [inv.id] });
+      detail: other ? b(`Invoice ${inv.number} was already submitted on file ${other.id}. One invoice can cover only one shipment.`, `سبق تقديم الفاتورة ${inv.number} في الملف ${other.id}، والفاتورة الواحدة لا تغطي إلا شحنة واحدة.`) : b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`), docs: [inv.id] });
   }
   // 6. issuers verified, documents signed and unaltered
   {
