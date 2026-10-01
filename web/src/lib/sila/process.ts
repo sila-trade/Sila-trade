@@ -12,6 +12,17 @@ export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state:
 const PAPERS: DocType[] = ["IL", "CR", "SIG", "MANDATE"];
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
 const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH"];
+/** An approval from another agency: applied for, sometimes inspected or sampled, then a certificate. */
+export const isApproval = (t: DocType) => APPROVALS.includes(t);
+/** The agency that grants each approval. */
+export const AGENCY: Partial<Record<DocType, Bi>> = {
+  COC: b("the Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"),
+  TYPE: b("the Public Authority for Industry", "الهيئة العامة للصناعة"),
+  CHEM: b("the Ministry of Commerce and Industry", "وزارة التجارة والصناعة"),
+  FOOD: b("the Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"),
+  PAAF: b("the Public Authority for Agriculture and Fish Resources", "الهيئة العامة لشؤون الزراعة والثروة السمكية"),
+  MOH: b("the Ministry of Health", "وزارة الصحة"),
+};
 const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
 
 /**

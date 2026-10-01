@@ -138,6 +138,7 @@ export type ChecklistItem = {
   question?: string; // customs question id that created it
   returnedBy?: string; // person who sent it back for correction by hand
   fromPapers?: boolean;
+  progress?: { appliedAt: string; ref?: string; inspectionOn?: string }; // an approval from another agency, while it is processed
 };
 
 export type CheckState = "pass" | "warn" | "fail" | "pending";

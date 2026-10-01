@@ -338,6 +338,32 @@ export function addDocument(a: Actor, shipId: string, type: DocType, file?: { na
   });
 }
 
+/**
+ * An approval from another agency while it is processed: applied for (with the agency's reference), then an inspection
+ * or sample date if there is one. The agency decides in its own system; the certificate then comes into the file.
+ */
+export function trackApproval(a: Actor, shipId: string, key: string, step: { ref?: string } | { inspectionOn: string }) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const it = s.checklist.find((i) => i.key === key);
+    if (!it || !isOpen(it)) return;
+    const t = now();
+    const name = DOC[it.type].name;
+    if ("inspectionOn" in step) {
+      if (!it.progress) return;
+      it.progress.inspectionOn = step.inspectionOn;
+      const day = step.inspectionOn.slice(0, 10);
+      addEvent(s, t, b(`Inspection or sample for the ${name.en.toLowerCase()} booked for ${day}`, `حُدد موعد المعاينة أو العينة لـ${name.ar} في ${day}`), nameOf(st, a));
+      tellParties(st, s, a.org, b(`Inspection booked · ${s.id}`, `موعد معاينة · ${s.id}`), b(`${name.en}: ${day}`, `${name.ar}: ${day}`));
+    } else {
+      it.progress = { appliedAt: t, ref: step.ref || undefined };
+      addEvent(s, t, b(`Applied for the ${name.en.toLowerCase()}${step.ref ? ` (${step.ref})` : ""}`, `قُدّم طلب ${name.ar}${step.ref ? ` (${step.ref})` : ""}`), nameOf(st, a));
+      tellParties(st, s, a.org, b(`Applied · ${s.id}`, `قُدّم الطلب · ${s.id}`), b(name.en, name.ar));
+    }
+    audit(st, a, wsOf(st, a.org), b(`Updated the ${name.en.toLowerCase()} on ${s.id}`, `حدّث ${name.ar} في ${s.id}`));
+  });
+}
+
 /** Ask the party who owes items to submit them (inside Sila, or by request link if they are not a member). */
 export function requestItems(a: Actor, shipId: string, to: string, keys: string[]) {
   update((st) => {

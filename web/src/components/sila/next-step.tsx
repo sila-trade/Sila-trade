@@ -6,6 +6,7 @@ import { DOC, POSTS } from "@/lib/sila/catalog";
 import { SHEET } from "@/lib/sila/guide";
 import { availableFrom, isActionable, isDueSoon, isLater, isOpen, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
+import { AGENCY, isApproval } from "@/lib/sila/process";
 import { type PortStep, recordPort, surrenderEbl } from "@/lib/sila/store";
 import { type Bi, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -107,7 +108,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
 
   const open = s.checklist.filter(isOpen);
   const fix = open.find((i) => i.state === "needs_correction");
-  const mineNow = open.filter((i) => i.owner === me.org.id && isActionable(i, s, now)).sort(byDue);
+  // an approval already applied for waits on its agency, not on this viewer
+  const mineNow = open.filter((i) => i.owner === me.org.id && isActionable(i, s, now) && !i.progress).sort(byDue);
   const othersNow = open.filter((i) => i.owner !== me.org.id && isActionable(i, s, now)).sort(byDue);
   const later = open.filter((i) => isLater(i, s, now)).sort(byDue);
 
@@ -203,7 +205,16 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const waiting = [...new Set(othersNow.filter((x) => !(holding && x === dlv)).map((x) => x.owner))];
     const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
     const how = SHEET[i.type]?.who;
-    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
+    // an approval: apply to the agency and note it, or submit the certificate if it's already granted
+    const approval = isApproval(i.type);
+    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") } : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
+  }
+  // an approval this viewer applied for: waiting on the agency, then the certificate
+  const applied = open.filter((i) => i.owner === me.org.id && i.progress).sort(byDue)[0];
+  if (applied && d.state === "not_ready") {
+    const p = applied.progress!;
+    const agency = AGENCY[applied.type] ? L(AGENCY[applied.type]!) : tx("the agency", "الجهة");
+    return { tone: "wait", title: tx(`Waiting for ${agency}`, `بانتظار ${agency}`), body: tx(`You applied for ${doc(applied)} on ${day(p.appliedAt, "en")}${p.ref ? ` (${p.ref})` : ""}.${p.inspectionOn ? ` Inspection or sample on ${day(p.inspectionOn, "en")}.` : ""} When it's approved, submit the certificate. ${due(applied.dueAt, true)}.`, `قدّمت طلب ${doc(applied)} في ${day(p.appliedAt, "ar")}${p.ref ? ` (${p.ref})` : ""}.${p.inspectionOn ? ` المعاينة أو العينة في ${day(p.inspectionOn, "ar")}.` : ""} عند الموافقة قدّم الشهادة. ${due(applied.dueAt, true)}.`), primary: { kind: "submit", key: applied.key, label: tx("Submit the certificate", "قدّم الشهادة") }, secondary: { kind: "sheet", key: applied.key, label: tx("Details", "التفاصيل") } };
   }
   // the importer: the original bills of lading, wherever they travel, before the ship arrives
   const orig = s.originals;

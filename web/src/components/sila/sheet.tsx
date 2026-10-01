@@ -1,13 +1,16 @@
 "use client";
+import { useState } from "react";
 import { BellRing, Eye, FileUp, MessagesSquare, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { availableFrom, isDueSoon, isLater, isOpen } from "@/lib/sila/engine";
+import { AGENCY, isApproval } from "@/lib/sila/process";
+import { trackApproval } from "@/lib/sila/store";
 import { SHEET } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx, Modal } from "../ui";
+import { btn, cx, field, label, Modal } from "../ui";
 import { ItemBadge, OrgLine, rel, useNow, useTx } from "./bits";
 
 /**
@@ -53,6 +56,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
                 : tx(`Due ${fmtDate(it.dueAt, "en")} (${rel(it.dueAt, "en")})`, `الموعد ${fmtDate(it.dueAt, "ar")} (${rel(it.dueAt, "ar")})`)}
           </span>
         </div>
+        {isApproval(it.type) && open && <Progress s={s} me={me} itemKey={it.key} mine={mine} />}
         {it.state === "needs_correction" && it.reason && (
           <div className="flex items-start gap-2 rounded-xl bg-bad-soft px-3.5 py-3 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" /><span>{L(it.reason)}</span></div>
         )}
@@ -71,6 +75,42 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         {rule && <p className="text-[12px] text-faint">{tx("Required by", "مطلوب بموجب")}: {L(rule.source)}</p>}
       </div>
     </Modal>
+  );
+}
+
+/** Where an approval stands while the agency processes it: applied (with its reference), then an inspection date. */
+function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: string; mine: boolean }) {
+  const { L } = useT();
+  const tx = useTx();
+  const it = s.checklist.find((i) => i.key === itemKey)!;
+  const [ref, setRef] = useState("");
+  const [on, setOn] = useState("");
+  const p = it.progress;
+  const agency = AGENCY[it.type] ? L(AGENCY[it.type]!) : tx("the agency", "الجهة");
+  return (
+    <div className="rounded-xl border border-line px-3.5 py-3 text-[13px]">
+      <h3 className="text-[12.5px] font-semibold text-fg">{tx("The application", "الطلب")}</h3>
+      {p ? (
+        <div className="mt-1 space-y-2 text-muted">
+          <p>{tx(`Applied to ${agency} on ${fmtDate(p.appliedAt, "en")}${p.ref ? `, reference ${p.ref}` : ""}.`, `قُدّم إلى ${agency} في ${fmtDate(p.appliedAt, "ar")}${p.ref ? `، المرجع ${p.ref}` : ""}.`)}{p.inspectionOn ? tx(` Inspection or sample on ${fmtDate(p.inspectionOn, "en")}.`, ` المعاينة أو العينة في ${fmtDate(p.inspectionOn, "ar")}.`) : ""}</p>
+          {mine && !p.inspectionOn && (
+            <div className="flex flex-wrap items-end gap-2">
+              <div><label className={label}>{tx("Inspection or sample on, if booked", "موعد المعاينة أو العينة، إن حُدد")}</label><input type="date" value={on} onChange={(e) => setOn(e.target.value)} aria-label={tx("Inspection or sample date", "موعد المعاينة أو العينة")} className={field} /></div>
+              <button disabled={!on} onClick={() => trackApproval(me.actor, s.id, it.key, { inspectionOn: new Date(`${on}T09:00:00+03:00`).toISOString() })} className={btn.secondary}>{tx("Save", "احفظ")}</button>
+            </div>
+          )}
+          <p>{mine ? tx("When it's approved, submit the certificate.", "عند الموافقة قدّم الشهادة.") : tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} submits the certificate once it's approved.`, `تقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} الشهادة بعد الموافقة.`)}</p>
+        </div>
+      ) : mine ? (
+        <div className="mt-1 space-y-2">
+          <p className="text-muted">{tx(`Applied to ${agency} already? Note it, so everyone on the file can see where it stands.`, `قدّمت الطلب إلى ${agency}؟ سجّله ليرى كل أطراف الملف أين وصل.`)}</p>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-0 flex-1"><label className={label}>{tx("Application reference", "مرجع الطلب")}</label><input value={ref} onChange={(e) => setRef(e.target.value)} aria-label={tx("Application reference", "مرجع الطلب")} className={cx(field, "ltr")} /></div>
+            <button onClick={() => trackApproval(me.actor, s.id, it.key, { ref: ref.trim() })} className={btn.secondary}>{tx("Mark applied", "سجّل التقديم")}</button>
+          </div>
+        </div>
+      ) : <p className="mt-1 text-muted">{tx(`Not applied for yet. ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} applies to ${agency}.`, `لم يُقدَّم بعد. تتقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} إلى ${agency}.`)}</p>}
+    </div>
   );
 }
 
