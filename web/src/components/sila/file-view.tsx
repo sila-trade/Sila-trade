@@ -168,7 +168,7 @@ export function FileView({ s, me, actions }: { s: Shipment; me: Me; actions?: Re
         <div className="min-w-0 space-y-6">
           <Checklist s={s} me={me} onSubmit={setSubmitKey} onView={setViewDoc} onReturn={me.ws === "broker" ? setReturnKey : undefined}
             onRemind={(owner, keys) => requestItems(me.actor, s.id, owner, keys)} />
-          <Checks s={s} onView={setViewDoc} />
+          <Checks s={s} st={me.st} onView={setViewDoc} />
           {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
           <Card>
             <CardHeader eyebrow={tx("Evidence", "الأدلة")} title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />

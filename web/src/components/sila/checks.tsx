@@ -1,7 +1,7 @@
 "use client";
 import { CircleCheck, CircleDashed, CircleX, TriangleAlert } from "lucide-react";
-import { CHECK_STATE } from "@/lib/sila/catalog";
-import type { CheckState, Shipment } from "@/lib/sila/types";
+import { CHECK_STATE, DOC } from "@/lib/sila/catalog";
+import type { CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx } from "../ui";
 import { useTx } from "./bits";
@@ -10,7 +10,7 @@ const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: 
 const TONE: Record<CheckState, string> = { pass: "text-ok", warn: "text-warn", fail: "text-bad", pending: "text-faint" };
 
 /** Sila's checks across the documents (07 §5.3): advice only, each showing what it compared. */
-export function Checks({ s, onView }: { s: Shipment; onView?: (docId: string) => void }) {
+export function Checks({ s, st, onView }: { s: Shipment; st?: State; onView?: (docId: string) => void }) {
   const { L } = useT();
   const tx = useTx();
   const fails = s.checks.filter((c) => c.state === "fail").length;
@@ -38,7 +38,7 @@ export function Checks({ s, onView }: { s: Shipment; onView?: (docId: string) =>
                 {onView && c.state === "fail" && c.docs.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {c.docs.slice(0, 3).map((d) => (
-                      <button key={d} onClick={() => onView(d)} className="rounded-md border border-line px-2 py-0.5 text-[11px] text-muted hover:border-line-strong hover:text-fg">{tx("Open", "فتح")} {d.slice(-5)}</button>
+                      <button key={d} onClick={() => onView(d)} className="rounded-md border border-line px-2 py-0.5 text-[11px] text-muted hover:border-line-strong hover:text-fg">{tx("Open", "فتح")} {st?.docs[d] ? L(DOC[st.docs[d].type].short) : ""}</button>
                     ))}
                   </div>
                 )}

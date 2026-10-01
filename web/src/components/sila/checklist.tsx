@@ -95,7 +95,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, readOnly, lang }: {
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             <span className="inline-flex items-center gap-1">{mine ? <span className="font-semibold text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>
-            <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>
+            {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span> : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
             {doc && <span className="ltr font-mono text-[11px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
             {it.fromPapers && <span className="text-faint">{tx("from company papers", "من أوراق الشركة")}</span>}
           </div>

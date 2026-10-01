@@ -1,0 +1,118 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { BadgeCheck, CircleAlert, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
+import { fmtDate, fmtNum } from "@/lib/format";
+import { POSTS } from "@/lib/sila/catalog";
+import { docOf, progress, stage } from "@/lib/sila/engine";
+import type { Me } from "@/lib/sila/me";
+import type { Shipment, State } from "@/lib/sila/types";
+import { useT } from "../i18n-provider";
+import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
+import { OrgLine, Progress, StageBadge, rel, useNow, useTx } from "./bits";
+
+/** The post an officer works at (the demo officers are all at the pilot post). */
+export const postOf = (_me: Me) => "shuwaikh";
+
+/** Shipments the trader shared with customs, for one post (need to know, 07 §4). */
+export const sharedAt = (st: State, post: string) => st.shipments.filter((s) => s.customs.shared && s.post === post);
+
+export const isOpenForCustoms = (s: Shipment) => ["collecting", "problems", "ready"].includes(stage(s));
+
+/** A shared file as a row: what it is, when it lands, how complete, any problem, reviewed or not. */
+export function PackRow({ s, st }: { s: Shipment; st: State }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const fails = s.checks.filter((c) => c.state === "fail");
+  return (
+    <Link href={`/customs/pack/?id=${s.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-surface-2 md:grid-cols-[minmax(0,1fr)_8.5rem_9.5rem_6.5rem]">
+      <div className="col-span-2 min-w-0 md:col-span-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="ltr shrink-0 font-mono text-[11.5px] text-faint">{s.id}</span>
+          <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
+        </div>
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">
+          <Flag cc={s.origin.country} /><span className="truncate">{L(s.origin.place)}</span><span className="text-faint">→</span><span className="truncate">{L(POSTS[s.post].name)}</span>
+        </div>
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} /><span className="text-faint">·</span><OrgLine org={st.orgs[s.broker ?? ""]} /></div>
+      </div>
+      <Progress s={s} />
+      <div className="flex flex-col items-start gap-1">
+        {fails.length ? <Badge tone="bad">{tx(`${fails.length} problem${fails.length > 1 ? "s" : ""}`, `${fails.length} مشكلات`)}</Badge> : <Badge tone="ok">{tx("Checks pass", "التحققات سليمة")}</Badge>}
+        {s.customs.reviewed ? <span className="text-[11.5px] text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-[11.5px] text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}
+      </div>
+      <div className="col-span-2 text-[12.5px] md:col-span-1 md:text-end">
+        <span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[11.5px] text-muted md:block">{rel(s.eta, lang)}</span>
+      </div>
+    </Link>
+  );
+}
+
+/**
+ * Revenue protection (07 §8.2): the exporter's own signed invoice, next to the value declared in MicroClear.
+ * A gap is the classic undervaluation signal. The comparison stays with the officer; nothing is decided in Sila.
+ */
+export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [declared, setDeclared] = useState("");
+  const inv = docOf(st, s, "INV");
+  const exp = st.orgs[s.exporter];
+  if (!inv) return (
+    <Card>
+      <CardHeader eyebrow={tx("Exporter's invoice", "فاتورة المصدّر")} title={tx("Not submitted yet", "لم تُقدَّم بعد")} sub={tx("It comes straight from the exporter, before shipping.", "تصل مباشرة من المصدّر قبل الشحن.")} />
+    </Card>
+  );
+  const total = inv.total ?? 0;
+  const d = Number(declared.replace(/[^\d.]/g, ""));
+  const gap = d ? Math.round(((total - d) / total) * 1000) / 10 : null;
+  return (
+    <Card>
+      <CardHeader eyebrow={tx("Exporter's invoice", "فاتورة المصدّر")} title={`${inv.currency} ${fmtNum(total, lang)}`}
+        sub={<span className="inline-flex flex-wrap items-center gap-1.5">{tx("Signed by", "وقّعها")} {L(st.people[inv.person]?.name ?? { en: "", ar: "" })} · <OrgLine org={exp} /> · {fmtDate(inv.at, lang)}</span>}
+        action={exp?.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
+      <div className="divide-y divide-line">
+        {(inv.lines ?? []).map((l, i) => (
+          <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
+            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[11px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span></span>
+            <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-line bg-surface-2/50 px-5 py-4">
+        <label className="eyebrow mb-1.5 flex items-center gap-1.5 text-faint"><Scale className="size-3.5" />{tx("Value declared in MicroClear", "القيمة المصرّح بها في المايكروكلير")}</label>
+        <div className="flex items-center gap-2">
+          <span className="text-[12.5px] text-muted">{inv.currency}</span>
+          <input value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={fmtNum(total, lang)} />
+        </div>
+        {gap !== null && (
+          <div className={cx("mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]", gap > 5 ? "bg-bad-soft text-bad" : gap < -5 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>
+            {gap > 5 ? <ShieldAlert className="mt-0.5 size-4 shrink-0" /> : <ShieldCheck className="mt-0.5 size-4 shrink-0" />}
+            <span>{gap > 5 ? tx(`Declared ${gap}% below the exporter's own invoice. Classic undervaluation signal: check in MicroClear.`, `مصرّح به أقل بنسبة ${gap}% من فاتورة المصدّر. مؤشر تقليدي لخفض القيمة: تحقق في المايكروكلير.`)
+              : gap < -5 ? tx(`Declared ${-gap}% above the invoice (freight or insurance added?).`, `مصرّح به أعلى بنسبة ${-gap}% من الفاتورة (هل أُضيف الشحن أو التأمين؟).`)
+                : tx("Matches the exporter's invoice.", "يطابق فاتورة المصدّر.")}</span>
+          </div>
+        )}
+        <p className="mt-2 text-[11.5px] text-faint">{tx("The exporter signed this invoice in Sila before shipping; nobody in between can swap it.", "وقّع المصدّر هذه الفاتورة في صلة قبل الشحن؛ لا يمكن لأحد بينهما استبدالها.")}</p>
+      </div>
+    </Card>
+  );
+}
+
+/** Small summary of a shared file: stage, completeness, days of notice. */
+export function PackSummary({ s }: { s: Shipment }) {
+  const { lang } = useT();
+  const tx = useTx();
+  const now = useNow();
+  const { done, total } = progress(s);
+  const notice = Math.round((new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000);
+  const left = Math.round((new Date(s.eta).getTime() - now) / 86_400_000);
+  return (
+    <Card className="grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x rtl:sm:divide-x-reverse">
+      <div className="p-4"><div className="eyebrow text-faint">{tx("Stage", "المرحلة")}</div><div className="mt-2"><StageBadge s={s} /></div></div>
+      <div className="p-4"><div className="eyebrow text-faint">{tx("Documents", "المستندات")}</div><div className="display mt-1 text-[26px] tabular-nums">{done}/{total}</div></div>
+      <div className="p-4"><div className="eyebrow text-faint">{tx("Notice given", "مدة الإشعار المسبق")}</div><div className="display mt-1 text-[26px] tabular-nums">{notice} <span className="text-[14px] text-muted">{tx("days", "يوماً")}</span></div></div>
+      <div className="p-4"><div className="eyebrow text-faint">{tx("Arrives", "الوصول")}</div><div className="mt-1 text-[14px] font-semibold">{fmtDate(s.eta, lang)}</div><div className="text-[12px] text-muted">{left >= 0 ? tx(`in ${left} days`, `خلال ${left} أيام`) : tx("arrived", "وصل")} · {POSTS[s.post].name[lang]}</div></div>
+    </Card>
+  );
+}
