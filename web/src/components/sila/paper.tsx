@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { Check, CircleAlert, Copy, Printer, ShieldCheck, X } from "lucide-react";
+import { Check, CircleAlert, Copy, PackageCheck, Printer, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { hash } from "@/lib/sila/engine";
-import type { Doc, State } from "@/lib/sila/types";
+import type { Me } from "@/lib/sila/me";
+import { AGENT, eblToPaper, surrenderEbl } from "@/lib/sila/store";
+import type { Doc, EblStep, State } from "@/lib/sila/types";
+import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
@@ -77,7 +80,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const initials = L(issuer?.short ?? { en: "S", ar: "ص" }).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const lines = doc.lines ?? [];
   const isGoods = doc.type === "INV" || doc.type === "PL" || doc.type === "COO";
-  const isTransport = doc.type === "BL" || doc.type === "AWB" || doc.type === "CMR";
+  const isTransport = doc.type === "BL" || doc.type === "EBL" || doc.type === "AWB" || doc.type === "CMR";
   const n = (x: number) => fmtNum(x, lang);
 
   return (
@@ -87,7 +90,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         <div className="min-w-0">
           <div className="text-[15px] font-semibold">{L(issuer?.name ?? { en: "—", ar: "—" })}</div>
           <div className="mt-0.5 text-[12px] text-muted">{L(issuer?.city ?? { en: "", ar: "" })}</div>
-          {doc.issuingBody && <div className="mt-1 text-[11.5px] text-muted">{L(doc.issuingBody)}</div>}
+          {doc.issuingBody && L(doc.issuingBody) !== L(issuer?.name ?? { en: "", ar: "" }) && <div className="mt-1 text-[11.5px] text-muted">{L(doc.issuingBody)}</div>}
         </div>
         <div className="text-end">
           <div className="title text-[20px] text-navy-800">{L(DOC[doc.type].name)}</div>
@@ -108,7 +111,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         {isTransport && <>
           <Box label={tx("Shipper", "الشاحن")}>{L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
           <Box label={tx("Consignee", "المرسل إليه")}>{L(st.orgs[doc.consignee ?? ""]?.name ?? { en: "—", ar: "—" })}</Box>
-          <Box label={doc.type === "BL" ? tx("Vessel", "السفينة") : doc.type === "AWB" ? tx("Flight", "الرحلة") : tx("Truck plate", "لوحة الشاحنة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
+          <Box label={doc.type === "BL" || doc.type === "EBL" ? tx("Vessel", "السفينة") : doc.type === "AWB" ? tx("Flight", "الرحلة") : tx("Truck plate", "لوحة الشاحنة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={tx("From → to", "من / إلى")}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
           {doc.container && <Box label={tx("Containers", "الحاويات")} className="sm:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
           <Box label={tx("Packages", "الطرود")}>{n(doc.packages ?? 0)}</Box>
@@ -170,8 +173,60 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   );
 }
 
+/** Title of an electronic bill of lading: who holds it, how it got there, and what the holder can do (research/08 §2.2). */
+export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [act, setAct] = useState<"surrender" | "paper" | null>(null);
+  const e = doc.ebl!;
+  const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
+  const STEP = {
+    issued: (x: EblStep) => tx(`Issued by ${name(x.by)} to ${name(x.to)}`, `أصدرها ${name(x.by)} إلى ${name(x.to)}`),
+    endorsed: (x: EblStep) => tx(`Endorsed by ${name(x.by)} to ${name(x.to)}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}`),
+    surrendered: (x: EblStep) => tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّمها ${name(x.by)} مقابل التسليم إلى ${name(x.to)}`),
+    paper: (x: EblStep) => tx(`Switched to paper at ${name(x.by)}'s request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
+  };
+  const holder = me && e.holder === me.org.id && e.state === "active";
+  const ship = st.shipments.find((s) => s.id === doc.shipment);
+  return (
+    <div className="mt-4 rounded-xl border border-line bg-surface-solid">
+      <div className="border-b border-line px-4 py-3">
+        <div className="text-[13.5px] font-semibold">{tx("Title", "الملكية")}</div>
+        <div className="mt-0.5 text-[12.5px] text-muted">
+          {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت مقابل التسليم إلى ${name(e.holder)}`) : tx("Switched to paper", "حُوّلت إلى ورقية")}
+          {" · "}{e.form === "to_order" ? tx("to order", "لأمر") : tx("straight", "لاسم محدد")}
+        </div>
+      </div>
+      <ol className="space-y-2.5 px-4 py-3 text-[12.5px]">
+        {e.steps.map((x, i) => (
+          <li key={i} className="flex gap-2.5">
+            <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", i === e.steps.length - 1 ? "bg-sea-500" : "bg-line-strong")} />
+            <span><span className="text-fg">{STEP[x.kind](x)}</span><span className="block text-[12px] text-faint">{fmtDate(x.at, lang, true)}</span></span>
+          </li>
+        ))}
+      </ol>
+      <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">{tx(`Issued on ${L(e.platform)} and received into Sila over the DCSA eBL standard.`, `صدرت على ${L(e.platform)} ووصلت إلى صلة وفق معيار DCSA للبوالص الإلكترونية.`)}</p>
+      {holder && ship && (
+        <div className="space-y-2 border-t border-line px-4 py-3">
+          <button onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم مقابل الإفراج عن البضاعة")}</button>
+          <p className="text-[12px] text-muted">{tx(`${name(AGENT)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(AGENT)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)}</p>
+          <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button>
+          <p className="text-[12px] text-faint">{tx("Endorsing to a bank arrives with banks joining Sila.", "التظهير لبنك متاح مع انضمام البنوك إلى صلة.")}</p>
+        </div>
+      )}
+      {me && ship && (
+        <SignDrawer open={!!act} onClose={() => setAct(null)} tone={me.ws === "broker" ? "broker" : "company"}
+          title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} مقابل التسليم`) : tx(`Switch the eBL for ${ship.id} to paper`, `تحويل البوليصة الإلكترونية للملف ${ship.id} إلى ورقية`)}
+          fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Carrier", "الناقل"), value: name(e.carrier) }, { label: act === "surrender" ? tx("Surrender to", "التسليم إلى") : tx("Originals from", "الأصول من"), value: act === "surrender" ? name(AGENT) : name(e.carrier) }]}
+          confirmLabel={act === "surrender" ? tx("Surrender for delivery", "تسليم مقابل الإفراج") : tx("Switch to paper", "تحويل إلى ورقية")}
+          onSigned={() => { if (act === "surrender") surrenderEbl(me.actor, ship.id, doc.id); else eblToPaper(me.actor, ship.id, doc.id); }} />
+      )}
+    </div>
+  );
+}
+
 /** Document viewer: the paper plus where it came from. */
-export function DocModal({ docId, st, onClose }: { docId: string | null; st: State; onClose: () => void }) {
+export function DocModal({ docId, st, onClose, me }: { docId: string | null; st: State; onClose: () => void; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [copied, setCopied] = useState(false);
@@ -184,7 +239,7 @@ export function DocModal({ docId, st, onClose }: { docId: string | null; st: Sta
     [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
     [tx("Signed by", "وقّعه"), `${L(person?.name ?? { en: "—", ar: "—" })} · ${L(person?.role ?? { en: "", ar: "" })}`],
     [tx("When", "متى"), fmtDate(doc.at, lang, true)],
-    [tx("How it arrived", "طريقة الوصول"), doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
+    [tx("How it arrived", "طريقة الوصول"), doc.ebl ? tx(`Transferred as an eBL from ${L(doc.ebl.platform)}`, `نُقلت كبوليصة إلكترونية من ${L(doc.ebl.platform)}`) : doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
     [tx("Version", "الإصدار"), prev ? tx(`v${doc.version}, replaces v${prev.version}`, `الإصدار ${doc.version}، يحل محل ${prev.version}`) : `v${doc.version}`],
   ];
   return (
@@ -199,6 +254,7 @@ export function DocModal({ docId, st, onClose }: { docId: string | null; st: Sta
           <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
           </dl>
+          {doc.ebl && <EblTitle doc={doc} st={st} me={me} />}
           <div className="mt-4 rounded-xl border border-line bg-surface-solid/80 p-4">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-ok"><ShieldCheck className="size-4" />{tx("Unchanged since it was submitted", "لم يتغير منذ تقديمه")}</div>
             <button onClick={() => { navigator.clipboard?.writeText(doc.fingerprint).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }}

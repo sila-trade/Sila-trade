@@ -4,7 +4,7 @@ import type { Bi } from "../i18n";
 // its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
 
 export type Ws = "trade" | "broker" | "customs" | "admin";
-export type OrgKind = "trading" | "broker" | "customs" | "operator";
+export type OrgKind = "trading" | "broker" | "customs" | "operator" | "carrier";
 export type Profile = "importer" | "exporter" | "forwarder";
 export type Mode = "sea" | "air" | "land";
 export type Milestone = "before_shipping" | "before_arrival" | "before_declaration";
@@ -26,11 +26,27 @@ export type Org = {
 
 export type Person = { id: string; org: string; name: Bi; role: Bi; roleKey: string; email: string };
 
-export type DocType =
-  | "INV" | "PL" | "COO" | "BL" | "AWB" | "CMR" | "DO" | "PRE" // shipment documents
-  | "IL" | "CR" | "SIG" | "MANDATE" // company papers and the broker appointment
-  | "FOOD" | "HEALTH" | "HALAL" | "PHYTO" | "PAAF" | "MOH" | "COC" | "TYPE" | "CHEM" | "SDS" // goods-type documents
-  | "OTHER";
+/** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
+export const DOC_TYPES = [
+  // transport and title
+  "BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "TELEX", "AWB", "HAWB", "CMR", "CIM", "MANIFEST", "ARRIVAL", "DO", "WR",
+  "BKRQ", "BKCF", "SI", "VGM", "DGD", "MATE", "LOI", "DN", "DMG", "SURVEY",
+  // commercial
+  "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM",
+  // origin
+  "COO", "GCCO", "GAFTA",
+  // certificates, permits and approvals
+  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "COC", "TYPE", "CHEM", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
+  // finance and insurance
+  "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA",
+  // company papers
+  "CR", "IL", "SIG", "MANDATE", "KCCI", "EXTRACT",
+  // customs and port
+  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
+  // general
+  "COVER", "NOTE", "VCOPY", "WARRANTY", "CHARTER", "INTENT", "OTHER",
+] as const;
+export type DocType = (typeof DOC_TYPES)[number];
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
 export type Goods = "general" | "food" | "meat" | "agri" | "medical" | "regulated" | "radio" | "chemicals";
@@ -85,6 +101,18 @@ export type Doc = {
   issuingBody?: Bi; // chamber, ministry, carrier, agent
   note?: Bi;
   lowConfidence?: { field: string; read: string; confidence: number }; // sent to the review queue
+  ebl?: Ebl; // electronic bill of lading: title and its history
+};
+
+/** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
+export type EblStep = { at: string; kind: "issued" | "endorsed" | "surrendered" | "paper"; by: string; to: string };
+export type Ebl = {
+  carrier: string; // org id of the issuing carrier
+  form: "to_order" | "straight";
+  state: "active" | "surrendered" | "paper";
+  holder: string; // org id holding title now
+  platform: Bi; // where it was issued; it reached Sila over the DCSA standard
+  steps: EblStep[];
 };
 
 export type ItemState = "to_submit" | "in_review" | "checked" | "needs_correction";

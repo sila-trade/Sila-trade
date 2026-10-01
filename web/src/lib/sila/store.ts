@@ -4,7 +4,7 @@ import type { Bi } from "../i18n";
 import { DOC, POSTS } from "./catalog";
 import { addEvent, buildChecklist, hash, isOpen, readDocument, recheck, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
-import type { ChecklistItem, DocType, Goods, Line, Mode, Notice, Shipment, State, Ws } from "./types";
+import type { ChecklistItem, Doc, DocType, Goods, Line, Mode, Notice, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
 // broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
@@ -179,6 +179,102 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
       failed && it.reason ? it.reason : b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
     if (stage(s) === "ready" && s.broker) notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
     audit(st, a, wsOf(st, a.org), b(`Submitted ${DOC[type].name.en} to ${s.id}`, `قدّم ${DOC[type].name.ar} إلى ${s.id}`));
+  });
+}
+
+// ------------------------------------------------------------------ electronic bills of lading (research/08 §2.2)
+
+/** The carrier that issues eBLs on the demo routes, and its agent in Kuwait who issues delivery orders. */
+export const CARRIER = "pearl", AGENT = "gma";
+
+function closeRequest(st: State, s: Shipment, org: string) {
+  const req = st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open");
+  if (req && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
+}
+
+/** The exporter transfers the carrier's eBL into the file instead of a scan: it is endorsed to the importer, who now holds title. */
+export function transferEbl(a: Actor, shipId: string, key: string, via: "member" | "link" = "member") {
+  update((st) => {
+    const s = ship(st, shipId);
+    const it = s.checklist.find((i) => i.key === key);
+    if (!it) return;
+    const t = now();
+    const doc = readDocument(s, "EBL", a.org, a.person, t, { source: via, issuer: CARRIER });
+    doc.issuingBody = st.orgs[CARRIER].name;
+    doc.ebl = {
+      carrier: CARRIER, form: "to_order", state: "active", holder: s.importer, platform: b("Pearl Gulf Line eBL", "منصة خط اللؤلؤ الخليجي"),
+      steps: [
+        { at: new Date(Date.now() - 2 * 3600_000).toISOString(), kind: "issued", by: CARRIER, to: a.org },
+        { at: t, kind: "endorsed", by: a.org, to: s.importer },
+      ],
+    };
+    st.docs[doc.id] = doc;
+    it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined;
+    if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
+    addEvent(s, t, b(`Electronic bill of lading endorsed to ${orgName(st, s.importer).en}, who now holds title`, `ظُهّرت بوليصة الشحن الإلكترونية إلى ${orgName(st, s.importer).ar} وأصبحت الملكية لها`), nameOf(st, a));
+    recheck(st, s);
+    closeRequest(st, s, a.org);
+    tellParties(st, s, a.org, b(`eBL received · ${s.id}`, `وصلت البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${orgName(st, s.importer).en}`, `الملكية لدى ${orgName(st, s.importer).ar}`));
+    audit(st, a, wsOf(st, a.org), b(`Transferred the eBL for ${s.id}`, `نقل البوليصة الإلكترونية للملف ${s.id}`));
+  });
+}
+
+/** The title holder surrenders the eBL for delivery; the carrier's agent issues the delivery order into the file. */
+export function surrenderEbl(a: Actor, shipId: string, docId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const doc = st.docs[docId];
+    if (!doc?.ebl || doc.ebl.holder !== a.org || doc.ebl.state !== "active") return;
+    const t = now();
+    doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to: AGENT });
+    doc.ebl.state = "surrendered";
+    doc.ebl.holder = AGENT;
+    addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, AGENT).en}`, `سُلّمت البوليصة الإلكترونية مقابل التسليم إلى ${orgName(st, AGENT).ar}`), nameOf(st, a));
+    const it = s.checklist.find((i) => i.type === "DO" && isOpen(i));
+    if (it) {
+      const t2 = new Date(Date.now() + 60_000).toISOString();
+      const agentPerson = Object.values(st.people).find((p) => p.org === AGENT)?.id ?? a.person;
+      const d: Doc = readDocument(s, "DO", AGENT, agentPerson, t2, { source: "member", issuer: AGENT });
+      d.issuingBody = st.orgs[AGENT].name;
+      st.docs[d.id] = d;
+      it.doc = d.id; it.state = "checked";
+      s.docs.push(d.id);
+      addEvent(s, t2, b(`Delivery order issued into the file by ${orgName(st, AGENT).en}`, `أصدرت ${orgName(st, AGENT).ar} إذن التسليم في الملف`), orgName(st, AGENT));
+      recheck(st, s);
+      if (s.broker) notify(st, "broker", s.broker, b(`Delivery order issued · ${s.id}`, `صدر إذن التسليم · ${s.id}`), b("The eBL was surrendered; the agent issued the delivery order", "سُلّمت البوليصة وأصدر الوكيل إذن التسليم"), `/broker/file/?id=${s.id}`);
+      if (stage(s) === "ready" && s.broker) notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
+    }
+    tellParties(st, s, a.org, b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة مقابل التسليم · ${s.id}`), b(`to ${orgName(st, AGENT).en}`, `إلى ${orgName(st, AGENT).ar}`));
+    audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id}`, `سلّم البوليصة الإلكترونية للملف ${s.id}`));
+  });
+}
+
+/** The title holder asks the carrier for paper originals instead (MLETR change of medium). */
+export function eblToPaper(a: Actor, shipId: string, docId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const doc = st.docs[docId];
+    if (!doc?.ebl || doc.ebl.holder !== a.org || doc.ebl.state !== "active") return;
+    const t = now();
+    doc.ebl.steps.push({ at: t, kind: "paper", by: a.org, to: doc.ebl.carrier });
+    doc.ebl.state = "paper";
+    addEvent(s, t, b("eBL switched to paper; the carrier issues paper originals", "حُوّلت البوليصة إلى ورقية ويصدر الناقل الأصول الورقية"), nameOf(st, a));
+    audit(st, a, wsOf(st, a.org), b(`Switched the eBL for ${s.id} to paper`, `حوّل البوليصة الإلكترونية للملف ${s.id} إلى ورقية`));
+  });
+}
+
+/** Any document from the library, added to a file outside the checklist (research/08 §2.1). */
+export function addDocument(a: Actor, shipId: string, type: DocType, file?: { name: string; size: number }) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const t = now();
+    const doc = readDocument(s, type, a.org, a.person, t, { source: "member" });
+    if (file) doc.fingerprint = hash(`${file.name}|${file.size}|${doc.id}`);
+    st.docs[doc.id] = doc;
+    s.docs.push(doc.id);
+    addEvent(s, t, b(`${DOC[type].name.en} added and signed`, `أُضيف ${DOC[type].name.ar} ووُقّع`), nameOf(st, a));
+    tellParties(st, s, a.org, b(`${DOC[type].short.en} added · ${s.id}`, `أُضيف ${DOC[type].short.ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
+    audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} to ${s.id}`, `أضاف ${DOC[type].name.ar} إلى ${s.id}`));
   });
 }
 

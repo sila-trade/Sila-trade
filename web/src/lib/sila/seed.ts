@@ -25,6 +25,9 @@ const ORGS: Org[] = [
   { id: "siam", kind: "trading", profile: "exporter", name: b("Siam Tyre Industry Co.", "سيام لصناعة الإطارات"), short: b("Siam Tyre Industry", "سيام للإطارات"), country: "TH", city: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), verified: "verified", member: true, email: "export@siamtyre.co.th", ids: {} },
   { id: "levante", kind: "trading", profile: "exporter", name: b("Cerámica Levante S.L.", "سيراميكا ليفانتي"), short: b("Cerámica Levante", "سيراميكا ليفانتي"), country: "ES", city: b("Castellón, Spain", "كاستيون، إسبانيا"), verified: "verified", member: true, email: "export@ceramicalevante.es", ids: {} },
   { id: "wafra", kind: "trading", profile: "forwarder", name: b("Al-Wafra Logistics & Freight", "الوفرة للخدمات اللوجستية والشحن"), short: b("Al-Wafra Logistics", "الوفرة للشحن"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "air@alwafra.com.kw", ids: { cr: "CR 388104" } },
+  // the carrier and its agent in Kuwait (eBLs are issued by the carrier and surrendered to its agent for the delivery order)
+  { id: "pearl", kind: "carrier", name: b("Pearl Gulf Line", "خط اللؤلؤ الخليجي"), short: b("Pearl Gulf Line", "خط اللؤلؤ الخليجي"), country: "AE", city: b("Dubai, UAE", "دبي، الإمارات"), verified: "verified", member: true, email: "ebl@pearlgulfline.ae", ids: {} },
+  { id: "gma", kind: "carrier", name: b("Gulf Maritime Agencies Co.", "شركة الخليج للوكالات البحرية"), short: b("Gulf Maritime Agencies", "الخليج للوكالات البحرية"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "do@gulfmaritime.com.kw", ids: { cr: "CR 214470" } },
   // brokers
   { id: "mirqab", kind: "broker", name: b("Al-Mirqab Customs Brokerage", "المرقاب للتخليص الجمركي"), short: b("Al-Mirqab Brokerage", "المرقاب للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "desk@almirqab.com.kw", ids: { cr: "CR 301877", brokerLicence: "CB-2231" } },
   { id: "bahar", kind: "broker", name: b("Al-Bahar Clearing Services", "البحر لخدمات التخليص"), short: b("Al-Bahar Clearing", "البحر للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "ops@albaharclearing.com.kw", ids: { brokerLicence: "CB-1874" } },
@@ -50,6 +53,8 @@ const PEOPLE: Person[] = [
   { id: "p-somchai", org: "siam", name: b("Somchai Prasert", "سومتشاي براسيرت"), role: b("Export", "التصدير"), roleKey: "signatory", email: "somchai@siamtyre.co.th" },
   { id: "p-elena", org: "levante", name: b("Elena Ruiz", "إيلينا رويث"), role: b("Export", "التصدير"), roleKey: "signatory", email: "elena@ceramicalevante.es" },
   { id: "p-bader", org: "wafra", name: b("Bader Al-Azmi", "بدر العازمي"), role: b("Air freight", "الشحن الجوي"), roleKey: "signatory", email: "bader@alwafra.com.kw" },
+  { id: "p-pearl", org: "pearl", name: b("Anita Rao", "أنيتا راو"), role: b("Documentation", "المستندات"), roleKey: "signatory", email: "ebl@pearlgulfline.ae" },
+  { id: "p-gma", org: "gma", name: b("Yaqoub Al-Saleh", "يعقوب الصالح"), role: b("Delivery orders", "أذونات التسليم"), roleKey: "signatory", email: "do@gulfmaritime.com.kw" },
   { id: "p-khalid", org: "mirqab", name: b("Khalid Al-Mirqab", "خالد المرقاب"), role: b("Licensed broker", "مخلّص جمركي مرخّص"), roleKey: "licensed", email: "khalid@almirqab.com.kw" },
   { id: "p-mona", org: "mirqab", name: b("Mona Al-Kandari", "منى الكندري"), role: b("Clerk", "معقّبة"), roleKey: "clerk", email: "mona@almirqab.com.kw" },
   { id: "p-ravi", org: "mirqab", name: b("Ravi Menon", "رافي مينون"), role: b("Clerk", "معقّب"), roleKey: "clerk", email: "ravi@almirqab.com.kw" },
@@ -64,7 +69,7 @@ const PEOPLE: Person[] = [
 type L = Omit<Line, "value"> & { value?: number };
 const line = (l: L): Line => ({ ...l, value: l.value ?? Math.round(l.qty * l.unitPrice * 100) / 100 });
 
-type Sub = { type: DocType; at: number; by?: string; flaws?: string[]; review?: { field: string; read: string; confidence: number } };
+type Sub = { type: DocType; at: number; by?: string; flaws?: string[]; ebl?: { surrendered?: number }; review?: { field: string; read: string; confidence: number } };
 type Def = {
   id: string; goods: Bi; category: Shipment["category"]; mode: Shipment["mode"]; country: string; place: Bi; post: string;
   etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; broker: string;
@@ -81,7 +86,7 @@ const DEFS: Def[] = [
       line({ desc: b("LED bulbs E27, 12 W", "مصابيح LED قاعدة E27، 12 واط"), hs: "853952000000", qty: 18000, unit: "pcs", unitPrice: 0.92, netKg: 1980, grossKg: 2340, packages: 150, origin: "CN" }),
       line({ desc: b("Aluminium fittings and drivers", "تركيبات ومشغلات ألمنيوم"), hs: "940599900000", qty: 3000, unit: "sets", unitPrice: 2.7, netKg: 1520, grossKg: 1700, packages: 60, origin: "CN" }),
     ],
-    refs: { invoice: "NEL-INV-2609-118", bl: "COSU6284410350", container: "CSNU 731204-6, CSNU 731219-4" }, submit: [], flaws: ["hs", "weight"], shared: true },
+    refs: { invoice: "NEL-INV-2609-118", bl: "PGLU6284410350", container: "PGLU 731204-6, PGLU 731219-4" }, submit: [], flaws: ["hs", "weight"], shared: true },
   // ready to declare: the clerk prepared the declaration, the licensed broker still has to approve
   { id: "SF-26-0398", goods: b("Turmeric and dried chillies", "كركم وفلفل حار مجفف"), category: "food", mode: "air", country: "IN", place: b("Mumbai (BOM), India", "مومباي، الهند"), post: "airport",
     etd: -3, eta: 1, created: -9, importer: "dhow", exporter: "mumbai", forwarder: "wafra", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait",
@@ -116,8 +121,8 @@ const DEFS: Def[] = [
       line({ desc: b("Double-door refrigerators, 520 L", "ثلاجات بابين، 520 لتر"), hs: "841810100000", qty: 140, unit: "pcs", unitPrice: 386, netKg: 11200, grossKg: 12320, packages: 140, origin: "TR" }),
       line({ desc: b("Chest freezers, 300 L", "مجمدات أفقية، 300 لتر"), hs: "841830100000", qty: 90, unit: "pcs", unitPrice: 214, netKg: 3780, grossKg: 4230, packages: 90, origin: "TR" }),
     ],
-    refs: { invoice: "JAD-26-7731", bl: "MSCUJA905517", do: "DO-SWK-26-18820", container: "MSCU 448120-2" },
-    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6 }, { type: "COC", at: -4, by: "gulf" }, { type: "DO", at: -1, by: "mirqab" }],
+    refs: { invoice: "JAD-26-7731", bl: "PGLU2690551", do: "DO-SWK-26-18820", container: "PGLU 448120-2" },
+    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "COC", at: -4, by: "gulf" }, { type: "DO", at: -1, by: "gma" }],
     shared: true, reviewed: -3, decl: { state: "filed", tempNo: "TD-26-0884731", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1 } },
   // released last week
   { id: "SF-26-0361", goods: b("Cotton woven fabrics", "أقمشة قطنية منسوجة"), category: "general", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
@@ -281,12 +286,24 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     if (!it) continue;
     const org = sub.by ?? it.owner;
     const flaws = [...(sub.flaws ?? [])];
-    let doc = readDocument(s, sub.type, org, signer(org), at(sub.at, 10 + (s.docs.length % 6)), { flaws, source: "member" });
+    let doc = readDocument(s, sub.ebl ? "EBL" : sub.type, org, signer(org), at(sub.at, 10 + (s.docs.length % 6)), { flaws, source: "member", ...(sub.ebl ? { issuer: "pearl" } : {}) });
+    if (sub.ebl) {
+      // the carrier issued it to the shipper, who endorsed it to the importer; maybe already surrendered for delivery
+      doc.issuingBody = st.orgs.pearl.name;
+      doc.ebl = { carrier: "pearl", form: "to_order", state: "active", holder: d.importer, platform: b("Pearl Gulf Line eBL", "منصة خط اللؤلؤ الخليجي"),
+        steps: [{ at: at(sub.at, 7), kind: "issued", by: "pearl", to: org }, { at: doc.at, kind: "endorsed", by: org, to: d.importer }] };
+      if (sub.ebl.surrendered !== undefined) {
+        const t = at(sub.ebl.surrendered, 9);
+        doc.ebl.steps.push({ at: t, kind: "surrendered", by: d.importer, to: "gma" });
+        doc.ebl.state = "surrendered"; doc.ebl.holder = "gma";
+        addEvent(s, t, b("eBL surrendered for delivery to Gulf Maritime Agencies", "سُلّمت البوليصة الإلكترونية مقابل التسليم إلى الخليج للوكالات البحرية"), imp.short);
+      }
+    }
     if (flaws.includes("cmr-weight")) doc = { ...doc, grossKg: (doc.grossKg ?? 0) + 1240 };
     if (sub.review) doc = { ...doc, lowConfidence: sub.review };
     st.docs[doc.id] = doc;
     it.doc = doc.id; it.state = sub.review ? "in_review" : "checked"; s.docs.push(doc.id);
-    addEvent(s, doc.at, b(`${DOC[sub.type].name.en} submitted and signed`, `قُدّمت ${DOC[sub.type].name.ar} ووُقّعت`), st.orgs[org].short);
+    addEvent(s, doc.at, sub.ebl ? b(`Electronic bill of lading endorsed to ${imp.short.en}, who now holds title`, `ظُهّرت بوليصة الشحن الإلكترونية إلى ${imp.short.ar} وأصبحت الملكية لها`) : b(`${DOC[sub.type].name.en} submitted and signed`, `قُدّمت ${DOC[sub.type].name.ar} ووُقّعت`), st.orgs[org].short);
     if (sub.review) st.reviews.push({ id: `RV-${s.id.slice(-4)}-${sub.type}`, shipment: s.id, doc: doc.id, field: sub.review.field, read: sub.review.read, confidence: sub.review.confidence, at: doc.at, state: "open" });
   }
   if (d.reviewed !== undefined) {
@@ -314,6 +331,10 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
       s.customs.notes.push({ by: "p-noura", at: s.declaration.auditedAt, text: b(`MicroClear: declaration ${rest.finalNo} audited and released`, `المايكروكلير: البيان ${rest.finalNo} دُقّق وأُفرج عنه`) });
     }
   }
+  // keep the timeline in time order, and the hash chain over that order
+  const events = [...s.events].sort((x, y) => x.at.localeCompare(y.at));
+  s.events = [];
+  for (const e of events) addEvent(s, e.at, e.action, e.actor);
   return s;
 }
 

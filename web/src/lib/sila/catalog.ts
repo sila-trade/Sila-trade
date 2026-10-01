@@ -1,34 +1,12 @@
 import type { Bi } from "../i18n";
+import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import type { CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Profile, Rule, Stage } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export const DOC: Record<DocType, { name: Bi; short: Bi }> = {
-  INV: { name: b("Commercial invoice", "الفاتورة التجارية"), short: b("Invoice", "الفاتورة") },
-  PL: { name: b("Packing list", "قائمة التعبئة"), short: b("Packing list", "قائمة التعبئة") },
-  COO: { name: b("Certificate of origin", "شهادة المنشأ"), short: b("Origin", "المنشأ") },
-  BL: { name: b("Bill of lading", "بوليصة الشحن"), short: b("B/L", "البوليصة") },
-  AWB: { name: b("Air waybill", "بوليصة الشحن الجوي"), short: b("AWB", "البوليصة الجوية") },
-  CMR: { name: b("Road consignment note", "مستند النقل البري"), short: b("CMR", "النقل البري") },
-  DO: { name: b("Delivery order", "إذن التسليم"), short: b("DO", "إذن التسليم") },
-  PRE: { name: b("Land pre-clearance reference", "مرجع التخليص المسبق البري"), short: b("Pre-clearance", "التخليص المسبق") },
-  IL: { name: b("Import licence", "رخصة الاستيراد"), short: b("Import licence", "رخصة الاستيراد") },
-  CR: { name: b("Commercial registration", "السجل التجاري"), short: b("CR", "السجل التجاري") },
-  SIG: { name: b("Signature authentication", "اعتماد التوقيع"), short: b("Signatures", "اعتماد التوقيع") },
-  MANDATE: { name: b("Broker appointment", "تفويض المخلّص الجمركي"), short: b("Appointment", "التفويض") },
-  FOOD: { name: b("Food release (PAFN)", "إفراج الغذاء (الهيئة العامة للغذاء والتغذية)"), short: b("Food release", "إفراج الغذاء") },
-  HEALTH: { name: b("Health certificate", "الشهادة الصحية"), short: b("Health cert.", "الشهادة الصحية") },
-  HALAL: { name: b("Halal certificate", "شهادة الحلال"), short: b("Halal", "الحلال") },
-  PHYTO: { name: b("Phytosanitary or veterinary certificate", "شهادة صحة نباتية أو بيطرية"), short: b("Phyto / vet", "صحة نباتية / بيطرية") },
-  PAAF: { name: b("Agriculture permit (PAAF)", "تصريح الهيئة العامة للزراعة"), short: b("PAAF permit", "تصريح الزراعة") },
-  MOH: { name: b("Medical clearance (Ministry of Health)", "تخليص طبي (وزارة الصحة)"), short: b("MOH clearance", "تخليص الصحة") },
-  COC: { name: b("Certificate of conformity (KUCAS)", "شهادة المطابقة (KUCAS)"), short: b("Conformity", "المطابقة") },
-  TYPE: { name: b("Type approval (CITRA)", "اعتماد النوع (هيئة الاتصالات)"), short: b("Type approval", "اعتماد النوع") },
-  CHEM: { name: b("Chemical import licence (MOCI)", "رخصة استيراد مواد كيميائية"), short: b("Chemical licence", "رخصة الكيماويات") },
-  SDS: { name: b("Safety data sheet", "صحيفة بيانات السلامة"), short: b("SDS", "بيانات السلامة") },
-  OTHER: { name: b("Supporting document", "مستند داعم"), short: b("Document", "مستند") },
-};
+/** Names for every document type, from the library (research/08 §3). */
+export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;
 
 export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG"];
 

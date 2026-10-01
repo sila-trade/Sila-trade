@@ -45,14 +45,14 @@ function Inner() {
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
             <input value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400"
-              placeholder={tx("e.g. TD-26-0884731, MSCUJA905517, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو MSCUJA905517")} />
+              placeholder={tx("e.g. TD-26-0884731, PGLU2690551, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690551")} />
           </div>
           <button className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
           <button type="button" onClick={() => { setScan(true); setScanned(null); }} className={btn.secondary}><QrCode className="size-4" />{tx("Scan", "مسح")}</button>
         </form>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
           <span>{tx("Try", "جرّب")}:</span>
-          {["TD-26-0884731", "COSU6284410350", "CMAU 301877-2", "CL-2026-0871"].map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); setScan(false); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
+          {["TD-26-0884731", "PGLU6284410350", "CMAU 301877-2", "CL-2026-0871"].map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); setScan(false); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
         </div>
       </Card>
 

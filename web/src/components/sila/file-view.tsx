@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, Check, Eye, FileSignature, Link2, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowUpRight, Check, Eye, FileSignature, Link2, Plus, ShieldCheck, ShieldOff } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -13,6 +13,7 @@ import { Badge, btn, Card, CardHeader, cx, field, Modal } from "../ui";
 import { DocIcon, OrgLine, Parties, RouteLine, StageBadge, StageSteps, rel, useTx } from "./bits";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
+import { AddDocument } from "./add-document";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
@@ -42,10 +43,14 @@ export function FileHeader({ s, me, actions }: { s: Shipment; me: Me; actions?: 
 export function DocumentsCard({ s, me, onView }: { s: Shipment; me: Me; onView: (id: string) => void }) {
   const { L, lang } = useT();
   const tx = useTx();
+  const [adding, setAdding] = useState(false);
   const docs = s.docs.map((id) => me.st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
+  const canAdd = me.ws === "broker" || [s.importer, s.exporter, s.forwarder].includes(me.org.id);
   return (
     <Card>
-      <CardHeader title={tx("Documents", "المستندات")} count={docs.length} sub={tx("Every version is kept; nothing sent can be changed.", "تُحفظ كل الإصدارات؛ لا يمكن تعديل ما أُرسل.")} />
+      <CardHeader title={tx("Documents", "المستندات")} count={docs.length} sub={tx("Every version is kept; nothing sent can be changed.", "تُحفظ كل الإصدارات؛ لا يمكن تعديل ما أُرسل.")}
+        action={canAdd ? <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add", "إضافة")}</button> : undefined} />
+      <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <ul className="divide-y divide-line">
         {docs.map((d) => (
           <li key={d.id}>
@@ -173,7 +178,7 @@ export function FileView({ s, me, actions }: { s: Shipment; me: Me; actions?: Re
         </div>
       </div>
       <SubmitModal key={submitKey ?? "none"} s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
-      <DocModal docId={viewDoc} st={me.st} onClose={() => setViewDoc(null)} />
+      <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}
         footer={<>
           <button onClick={() => setReturnKey(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>

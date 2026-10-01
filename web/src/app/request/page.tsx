@@ -9,7 +9,7 @@ import { ItemBadge, OrgLine, RouteLine, rel, useTx } from "@/components/sila/bit
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { DOC, MILESTONE } from "@/lib/sila/catalog";
+import { MILESTONE } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { claimAccount, useSila } from "@/lib/sila/store";
@@ -83,10 +83,10 @@ function Inner() {
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
-                  <div className="text-[14px] font-semibold">{L(DOC[it.type].name)}</div>
+                  <div className="text-[14px] font-semibold">{L(it.label)}</div>
                   <div className="mt-0.5 text-[12px] text-muted">{L(MILESTONE[it.due].label)} · {fmtDate(it.dueAt, lang)} ({rel(it.dueAt, lang)})</div>
                   {rule && <div className="mt-0.5 text-[12px] text-faint">{L(rule.note)}</div>}
-                  {it.reason && it.state === "needs_correction" && <div className="mt-2 flex items-start gap-2 rounded-xl bg-bad-soft px-3 py-2 text-[12px] text-bad"><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
+                  {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
                 </div>
                 <ItemBadge it={it} />
                 {isOpen(it) ? <button onClick={() => setKey(it.key)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
@@ -114,7 +114,7 @@ function Inner() {
         )}
       </Card>}
       <p className="mt-6 text-center text-[11.5px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
-      <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via="link" onClose={() => setKey(null)} />
+      <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </>,
   );
 }

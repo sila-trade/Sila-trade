@@ -215,8 +215,8 @@ export function readDocument(
     case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, legalised: true, ...opts.extra };
     case "PL": return { ...base, lines, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
     case "COO": return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: CHAMBER[s.origin.country] ?? b("Chamber of commerce", "غرفة التجارة"), ...opts.extra };
-    case "BL": case "AWB": case "CMR":
-      return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" ? VESSEL[s.id.length % VESSEL.length] : undefined, flight: type === "AWB" ? "KU 382" : undefined, ...opts.extra };
+    case "BL": case "EBL": case "AWB": case "CMR":
+      return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? VESSEL[s.id.length % VESSEL.length] : undefined, flight: type === "AWB" ? "KU 382" : undefined, ...opts.extra };
     case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(s.eta, 10), ...opts.extra };
     default: return { ...base, ...opts.extra };
   }
@@ -240,7 +240,7 @@ export function docNumber(s: Shipment, type: DocType) {
     case "INV": return s.refs.invoice;
     case "PL": return s.refs.invoice.replace("INV", "PL");
     case "COO": return `CO-${s.origin.country}-26-${hash(s.id + "co").slice(0, 6).toUpperCase()}`;
-    case "BL": return s.refs.bl ?? `BL${k}`;
+    case "BL": case "EBL": return s.refs.bl ?? `BL${k}`;
     case "AWB": return s.refs.awb ?? `229-${k}`;
     case "CMR": return s.refs.cmr ?? `CMR-${k}`;
     case "DO": return s.refs.do ?? `DO-${s.post.slice(0, 3).toUpperCase()}-26-${k}`;

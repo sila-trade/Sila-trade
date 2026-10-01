@@ -1,0 +1,280 @@
+import type { Bi } from "../i18n";
+import type { DocType } from "./types";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/**
+ * The document library: every document a Kuwaiti shipment file can meet, by family, with how Sila handles it.
+ * Built from CargoX's catalogue plus what Kuwait's clearance uses; the reasoning per type is in research/08 §3.
+ *
+ * Handling classes:
+ * - title:   one holder at a time; endorse, transfer, surrender (Sila's register of control).
+ * - checked: Sila reads the data and cross-checks it against the file and Kuwait's rules.
+ * - signed:  signed by a verified company, fingerprinted, versioned, verifiable by anyone.
+ */
+export type Handling = "title" | "checked" | "signed";
+export type Family = "transport" | "commercial" | "origin" | "certificates" | "finance" | "company" | "customs" | "general";
+
+export type LibraryEntry = {
+  type: DocType;
+  family: Family;
+  handling: Handling;
+  name: Bi;
+  short: Bi;
+  desc: Bi;
+  kuwait?: Bi; // where it shows up in a Kuwaiti shipment
+  later?: Bi; // when it is not live yet: what it waits for
+};
+
+const E = (type: DocType, family: Family, handling: Handling, name: Bi, short: Bi, desc: Bi, kuwait?: Bi, later?: Bi): LibraryEntry =>
+  ({ type, family, handling, name, short, desc, kuwait, later });
+
+const STAGE3 = b("Arrives with banks joining Sila", "مع انضمام البنوك إلى صلة");
+
+export const LIBRARY: LibraryEntry[] = [
+  // transport and title
+  E("BL", "transport", "checked", b("Bill of lading", "بوليصة الشحن"), b("B/L", "البوليصة"),
+    b("The carrier's receipt and contract of carriage for sea freight, as a scanned original.", "إيصال الناقل وعقد النقل البحري، نسخة ممسوحة من الأصل."),
+    b("Required for sea imports; the import-licence holder must be named as consignee.", "مطلوبة للاستيراد البحري، ويجب أن يُذكر صاحب رخصة الاستيراد كمرسل إليه.")),
+  E("EBL", "transport", "title", b("Electronic bill of lading (eBL)", "بوليصة الشحن الإلكترونية"), b("eBL", "البوليصة الإلكترونية"),
+    b("A carrier-issued bill of lading that moves electronically: one holder at a time, endorsed and transferred, surrendered for delivery.", "بوليصة يصدرها الناقل وتنتقل إلكترونياً: حائز واحد في كل مرة، تُظهَّر وتُنقل، وتُسلَّم مقابل التسليم."),
+    b("Surrendered to the carrier's agent in Kuwait, who issues the delivery order.", "تُسلَّم لوكيل الناقل في الكويت الذي يصدر إذن التسليم.")),
+  E("HBL", "transport", "title", b("House bill of lading", "بوليصة الشحن الفرعية"), b("House B/L", "البوليصة الفرعية"),
+    b("Issued by a forwarder or NVOCC to the shipper; paper or electronic.", "يصدرها وكيل الشحن للشاحن، ورقية أو إلكترونية."),
+    b("Consolidated sea shipments through a forwarder.", "الشحنات البحرية المجمّعة عبر وكيل شحن.")),
+  E("FBL", "transport", "title", b("FIATA multimodal bill of lading (FBL)", "بوليصة الشحن متعددة الوسائط (فياتا)"), b("FIATA FBL", "بوليصة فياتا"),
+    b("A negotiable forwarder's bill covering sea, road, rail and air under one document; paper or eFBL.", "بوليصة وكيل شحن قابلة للتداول تغطي البحر والبر والسكك والجو بمستند واحد، ورقية أو إلكترونية."),
+    b("Through transport, for example by sea to a Saudi port and on by road.", "النقل المتصل، مثل البحر إلى ميناء سعودي ثم البر.")),
+  E("BIMCO", "transport", "title", b("BIMCO bill of lading (CONGENBILL)", "بوليصة بيمكو (كونجنبيل)"), b("BIMCO B/L", "بوليصة بيمكو"),
+    b("The standard charter-party bill of lading for dry and liquid bulk.", "بوليصة مشارطة الإيجار القياسية للبضائع السائبة الجافة والسائلة."),
+    b("Bulk cargo: grain, cement, steel.", "البضائع السائبة: الحبوب والإسمنت والحديد.")),
+  E("SWB", "transport", "checked", b("Sea waybill", "بوليصة الشحن غير القابلة للتداول"), b("Sea waybill", "بوليصة غير قابلة للتداول"),
+    b("A non-negotiable receipt for sea freight; the named consignee collects without an original.", "إيصال غير قابل للتداول للشحن البحري؛ يستلم المرسل إليه المسمّى دون أصل."),
+    b("Accepted as an electronic record under Kuwait's e-transactions law.", "مقبولة كسجل إلكتروني وفق قانون المعاملات الإلكترونية الكويتي.")),
+  E("TELEX", "transport", "signed", b("Telex release", "إفراج تلكس"), b("Telex release", "إفراج تلكس"),
+    b("The carrier's notice that originals were surrendered at origin, so the cargo can be released at destination.", "إشعار الناقل بتسليم الأصول في بلد الشحن ليُفرج عن البضاعة في الوصول.")),
+  E("AWB", "transport", "checked", b("Air waybill", "بوليصة الشحن الجوي"), b("AWB", "البوليصة الجوية"),
+    b("The airline's or its agent's receipt and contract for air freight, master or eAWB.", "إيصال شركة الطيران أو وكيلها وعقد الشحن الجوي، رئيسية أو إلكترونية."),
+    b("Required for air imports through Kuwait International Airport.", "مطلوبة للاستيراد الجوي عبر مطار الكويت الدولي.")),
+  E("HAWB", "transport", "checked", b("House air waybill", "بوليصة الشحن الجوي الفرعية"), b("House AWB", "البوليصة الجوية الفرعية"),
+    b("Issued by the forwarder for each shipment inside a consolidation.", "يصدرها وكيل الشحن لكل شحنة داخل شحنة مجمّعة.")),
+  E("CMR", "transport", "checked", b("Road consignment note (CMR)", "مستند النقل البري"), b("CMR", "النقل البري"),
+    b("The contract and receipt for road freight; truck plate and consignee.", "عقد وإيصال النقل البري؛ لوحة الشاحنة والمرسل إليه."),
+    b("Required for land imports, for example through Nuwaiseeb.", "مطلوب للاستيراد البري، مثل منفذ النويصيب.")),
+  E("CIM", "transport", "signed", b("Rail consignment note (CIM / SMGS)", "مستند النقل بالسكك الحديدية"), b("Rail note", "مستند السكك"),
+    b("The contract and receipt for rail freight.", "عقد وإيصال النقل بالسكك الحديدية."),
+    b("For the GCC railway when it reaches Kuwait.", "لسكة حديد الخليج عند وصولها إلى الكويت.")),
+  E("MANIFEST", "transport", "signed", b("Cargo manifest", "بيان الحمولة"), b("Manifest", "بيان الحمولة"),
+    b("The list of all cargo on a vessel, flight or truck, signed by the master or agent.", "قائمة كل البضائع على السفينة أو الطائرة أو الشاحنة، يوقّعها الربان أو الوكيل."),
+    b("Filed by the shipping agent; linked to the file by its MRN.", "يقدّمه الوكيل الملاحي ويرتبط بالملف برقم البيان.")),
+  E("ARRIVAL", "transport", "signed", b("Arrival notice", "إشعار الوصول"), b("Arrival notice", "إشعار الوصول"),
+    b("The carrier's or agent's notice that the cargo has arrived, with charges due.", "إشعار الناقل أو الوكيل بوصول البضاعة والرسوم المستحقة.")),
+  E("DO", "transport", "checked", b("Delivery order", "إذن التسليم"), b("DO", "إذن التسليم"),
+    b("The shipping agent's order to release the cargo to the consignee.", "أمر الوكيل الملاحي بتسليم البضاعة للمرسل إليه."),
+    b("Issued against the bill of lading; the declaration is made against it.", "يصدر مقابل البوليصة، ويُقدَّم البيان على أساسه.")),
+  E("WR", "transport", "title", b("Warehouse receipt", "إيصال المستودع"), b("Warehouse receipt", "إيصال المستودع"),
+    b("A transferable receipt for goods held in a warehouse; can be pledged to a bank.", "إيصال قابل للتداول لبضائع في مستودع، ويمكن رهنه لدى بنك."),
+    b("Bonded warehouses and free zones.", "المستودعات الجمركية والمناطق الحرة."), b("Arrives with terminals and warehouses joining Sila", "مع انضمام المحطات والمستودعات إلى صلة")),
+  E("BKRQ", "transport", "signed", b("Booking request", "طلب الحجز"), b("Booking request", "طلب الحجز"),
+    b("The shipper's request for space with a carrier or forwarder.", "طلب الشاحن حجز مساحة لدى ناقل أو وكيل شحن.")),
+  E("BKCF", "transport", "signed", b("Booking confirmation", "تأكيد الحجز"), b("Booking confirmation", "تأكيد الحجز"),
+    b("The carrier's confirmation of space, vessel and cut-off times.", "تأكيد الناقل للمساحة والسفينة ومواعيد الإغلاق.")),
+  E("SI", "transport", "signed", b("Shipping instructions", "تعليمات الشحن"), b("Shipping instructions", "تعليمات الشحن"),
+    b("The shipper's details for the bill of lading: parties, cargo, marks.", "بيانات الشاحن لإصدار البوليصة: الأطراف والبضاعة والعلامات.")),
+  E("VGM", "transport", "signed", b("Verified gross mass (VGM)", "الوزن الإجمالي المتحقق منه"), b("VGM", "الوزن المتحقق"),
+    b("The shipper's declaration of a packed container's weight, required before loading.", "إقرار الشاحن بوزن الحاوية المعبأة، مطلوب قبل التحميل.")),
+  E("DGD", "transport", "signed", b("Dangerous goods declaration", "إقرار البضائع الخطرة"), b("DG declaration", "إقرار البضائع الخطرة"),
+    b("The shipper's declaration for hazardous cargo under IMDG or IATA rules.", "إقرار الشاحن للبضائع الخطرة وفق قواعد IMDG أو IATA.")),
+  E("MATE", "transport", "signed", b("Mate's receipt", "إيصال الضابط"), b("Mate's receipt", "إيصال الضابط"),
+    b("The ship's receipt for cargo loaded, used to issue the bill of lading.", "إيصال السفينة باستلام البضاعة المحمّلة، تُصدر البوليصة على أساسه.")),
+  E("LOI", "transport", "signed", b("Letter of indemnity", "خطاب ضمان التعويض"), b("LOI", "خطاب التعويض"),
+    b("An indemnity that lets the carrier deliver without the original bill of lading.", "تعهد بالتعويض يتيح للناقل التسليم دون البوليصة الأصلية."),
+    b("Used when originals arrive after the ship.", "يُستخدم عندما تصل الأصول بعد السفينة.")),
+  E("DN", "transport", "signed", b("Delivery note", "مذكرة التسليم"), b("Delivery note", "مذكرة التسليم"),
+    b("Proof that goods were handed over to the receiver.", "إثبات تسليم البضائع للمستلم.")),
+  E("DMG", "transport", "signed", b("Cargo damage report", "تقرير تلف البضاعة"), b("Damage report", "تقرير التلف"),
+    b("A record of damage or loss found on discharge or delivery.", "سجل بالتلف أو الفقد عند التفريغ أو التسليم.")),
+  E("SURVEY", "transport", "signed", b("Survey report", "تقرير المعاينة"), b("Survey report", "تقرير المعاينة"),
+    b("An independent surveyor's report on cargo condition or quantity.", "تقرير معاين مستقل عن حالة البضاعة أو كميتها.")),
+
+  // commercial
+  E("INV", "commercial", "checked", b("Commercial invoice", "الفاتورة التجارية"), b("Invoice", "الفاتورة"),
+    b("The seller's invoice: goods, 12-digit HS codes, quantities, values and terms.", "فاتورة البائع: البضائع والرموز من 12 رقماً والكميات والقيم والشروط."),
+    b("Required for every import; legalised by a chamber of commerce.", "مطلوبة لكل استيراد ومصدّقة من غرفة تجارة.")),
+  E("PROFORMA", "commercial", "signed", b("Pro-forma invoice", "الفاتورة المبدئية"), b("Pro-forma", "المبدئية"),
+    b("The seller's quotation in invoice form, before shipping.", "عرض البائع بصيغة فاتورة قبل الشحن."),
+    b("Used to open letters of credit and apply for permits.", "تُستخدم لفتح الاعتمادات وطلب التصاريح.")),
+  E("PL", "commercial", "checked", b("Packing list", "قائمة التعبئة"), b("Packing list", "قائمة التعبئة"),
+    b("Packages, marks and weights per line, matching the invoice.", "الطرود والعلامات والأوزان لكل بند، مطابقة للفاتورة."),
+    b("Required for every import; stamped by the exporter.", "مطلوبة لكل استيراد ومختومة من المصدّر.")),
+  E("WEIGHT", "commercial", "signed", b("Weight certificate", "شهادة الوزن"), b("Weight certificate", "شهادة الوزن"),
+    b("A certified weighing of the cargo.", "وزن معتمد للبضاعة."),
+    b("Bulk and regulated goods.", "البضائع السائبة والخاضعة للرقابة.")),
+  E("PO", "commercial", "signed", b("Purchase order", "أمر الشراء"), b("Purchase order", "أمر الشراء"),
+    b("The buyer's order to the seller.", "طلب المشتري من البائع.")),
+  E("ORSP", "commercial", "signed", b("Order response", "رد على الطلب"), b("Order response", "رد الطلب"),
+    b("The seller's acceptance or change of a purchase order.", "قبول البائع لأمر الشراء أو تعديله.")),
+  E("CONTRACT", "commercial", "signed", b("Sales contract", "عقد البيع"), b("Contract", "العقد"),
+    b("The contract of sale between buyer and seller.", "عقد البيع بين المشتري والبائع.")),
+  E("BOM", "commercial", "signed", b("Bill of materials", "قائمة المواد"), b("Bill of materials", "قائمة المواد"),
+    b("The components of a manufactured product.", "مكونات منتج مصنّع."),
+    b("Industrial imports under a PAI licence.", "الواردات الصناعية برخصة الهيئة العامة للصناعة.")),
+
+  // origin
+  E("COO", "origin", "checked", b("Certificate of origin", "شهادة المنشأ"), b("Origin", "المنشأ"),
+    b("Where the goods were made, issued by a chamber of commerce and legalised.", "بلد صنع البضائع، تصدرها غرفة تجارة وتُصدَّق."),
+    b("Required for non-GCC origin; Kuwaiti embassy legalisation.", "مطلوبة للمنشأ غير الخليجي مع تصديق السفارة الكويتية.")),
+  E("GCCO", "origin", "checked", b("GCC certificate of origin", "شهادة المنشأ الخليجية"), b("GCC origin", "المنشأ الخليجي"),
+    b("National origin within the GCC Customs Union.", "المنشأ الوطني داخل الاتحاد الجمركي الخليجي."),
+    b("Duty-free entry for GCC-made goods.", "دخول السلع الخليجية معفاة من الرسوم.")),
+  E("GAFTA", "origin", "signed", b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية"), b("Arab origin", "المنشأ العربي"),
+    b("Origin under the Greater Arab Free Trade Area.", "المنشأ وفق منطقة التجارة الحرة العربية الكبرى."),
+    b("Arab free-trade preferences.", "تفضيلات التجارة الحرة العربية.")),
+
+  // certificates, permits and approvals
+  E("HEALTH", "certificates", "signed", b("Health certificate", "الشهادة الصحية"), b("Health cert.", "الشهادة الصحية"),
+    b("The exporting country's authority certifies the food is fit to eat.", "تشهد الجهة المختصة في بلد التصدير بصلاحية الغذاء للاستهلاك."),
+    b("Food and meat (PAFN).", "الأغذية واللحوم (الهيئة العامة للغذاء).")),
+  E("PHYTO", "certificates", "signed", b("Phytosanitary certificate", "شهادة الصحة النباتية"), b("Phytosanitary", "الصحة النباتية"),
+    b("Plants and plant products are free of pests.", "خلو النباتات ومنتجاتها من الآفات."),
+    b("Plants, seeds and produce (PAAF).", "النباتات والبذور والمنتجات الزراعية (الهيئة العامة للزراعة).")),
+  E("VET", "certificates", "signed", b("Veterinary certificate", "الشهادة البيطرية"), b("Veterinary", "البيطرية"),
+    b("Animal products and live animals meet health rules.", "مطابقة المنتجات الحيوانية والحيوانات الحية للاشتراطات الصحية."),
+    b("Meat, dairy and live animals (PAAF).", "اللحوم والألبان والحيوانات الحية (الهيئة العامة للزراعة).")),
+  E("HALAL", "certificates", "signed", b("Halal certificate", "شهادة الحلال"), b("Halal", "الحلال"),
+    b("Slaughter and processing meet halal requirements, from an approved body.", "مطابقة الذبح والتصنيع لاشتراطات الحلال من جهة معتمدة."),
+    b("Meat and poultry (PAFN halal guide).", "اللحوم والدواجن (دليل الحلال للهيئة العامة للغذاء).")),
+  E("FOOD", "certificates", "signed", b("Food release (PAFN)", "إفراج الغذاء (الهيئة العامة للغذاء والتغذية)"), b("Food release", "إفراج الغذاء"),
+    b("The Public Authority for Food and Nutrition's release of a food consignment.", "إفراج الهيئة العامة للغذاء والتغذية عن الإرسالية الغذائية."),
+    b("Every food import.", "كل استيراد غذائي.")),
+  E("PAAF", "certificates", "signed", b("Agriculture permit (PAAF)", "تصريح الهيئة العامة للزراعة"), b("PAAF permit", "تصريح الزراعة"),
+    b("The Public Authority for Agriculture Affairs and Fish Resources' import permit.", "تصريح استيراد من الهيئة العامة لشؤون الزراعة والثروة السمكية."),
+    b("Plants, animals and their products.", "النباتات والحيوانات ومنتجاتها.")),
+  E("MOH", "certificates", "signed", b("Medical clearance (Ministry of Health)", "تخليص طبي (وزارة الصحة)"), b("MOH clearance", "تخليص الصحة"),
+    b("The Ministry of Health's clearance for medicines and medical devices.", "تخليص وزارة الصحة للأدوية والأجهزة الطبية."),
+    b("Medical products.", "المنتجات الطبية.")),
+  E("COC", "certificates", "signed", b("Certificate of conformity (KUCAS)", "شهادة المطابقة (KUCAS)"), b("Conformity", "المطابقة"),
+    b("Conformity with Kuwaiti and GCC standards under the Public Authority for Industry's scheme.", "المطابقة للمواصفات الكويتية والخليجية وفق نظام الهيئة العامة للصناعة."),
+    b("Electrical goods, tyres, toys, building materials.", "الأجهزة الكهربائية والإطارات والألعاب ومواد البناء.")),
+  E("TYPE", "certificates", "signed", b("Type approval (CITRA)", "اعتماد النوع (هيئة الاتصالات)"), b("Type approval", "اعتماد النوع"),
+    b("CITRA's approval for radio and telecom equipment.", "اعتماد هيئة الاتصالات للأجهزة اللاسلكية والاتصالات."),
+    b("Phones, routers, radio equipment.", "الهواتف وأجهزة التوجيه والأجهزة اللاسلكية.")),
+  E("CHEM", "certificates", "signed", b("Chemical import licence", "رخصة استيراد مواد كيميائية"), b("Chemical licence", "رخصة الكيماويات"),
+    b("The licence to import regulated chemicals.", "رخصة استيراد المواد الكيميائية الخاضعة للرقابة."),
+    b("Regulated chemicals.", "المواد الكيميائية الخاضعة للرقابة.")),
+  E("SDS", "certificates", "signed", b("Safety data sheet (SDS)", "صحيفة بيانات السلامة"), b("SDS", "بيانات السلامة"),
+    b("Hazards, handling and emergency measures for a substance.", "مخاطر المادة وطرق التعامل وإجراءات الطوارئ."),
+    b("Chemicals and dangerous goods.", "المواد الكيميائية والبضائع الخطرة.")),
+  E("COA", "certificates", "signed", b("Certificate of analysis", "شهادة التحليل"), b("Analysis", "التحليل"),
+    b("Laboratory results for a batch.", "نتائج المختبر لدفعة من المنتج."),
+    b("Food, chemicals and fuels.", "الأغذية والمواد الكيميائية والوقود.")),
+  E("FUMIGATION", "certificates", "signed", b("Fumigation certificate", "شهادة التبخير"), b("Fumigation", "التبخير"),
+    b("Treatment of wood packaging or cargo against pests (ISPM 15).", "معالجة التغليف الخشبي أو البضاعة ضد الآفات (ISPM 15)."),
+    b("Wooden pallets and crates, grains.", "المنصات والصناديق الخشبية والحبوب.")),
+  E("INSPECTION", "certificates", "signed", b("Inspection certificate", "شهادة الفحص"), b("Inspection", "الفحص"),
+    b("A pre-shipment inspection of quality, quantity or conformity.", "فحص ما قبل الشحن للجودة أو الكمية أو المطابقة.")),
+  E("DUALUSE", "certificates", "signed", b("Statement on dual-use items", "إقرار السلع مزدوجة الاستخدام"), b("Dual-use", "مزدوجة الاستخدام"),
+    b("The exporter's statement on goods with civil and military uses.", "إقرار المصدّر بشأن سلع لها استخدامات مدنية وعسكرية.")),
+  E("FREESALE", "certificates", "signed", b("Certificate of free sale", "شهادة البيع الحر"), b("Free sale", "البيع الحر"),
+    b("The product is sold freely in the country of origin.", "يُباع المنتج بحرية في بلد المنشأ."),
+    b("Food, cosmetics and medical devices.", "الأغذية ومستحضرات التجميل والأجهزة الطبية.")),
+
+  // finance and insurance
+  E("LC", "finance", "signed", b("Letter of credit", "الاعتماد المستندي"), b("Letter of credit", "الاعتماد"),
+    b("The bank's undertaking to pay against compliant documents (UCP 600, eUCP).", "تعهد البنك بالدفع مقابل مستندات مطابقة (UCP 600 وeUCP)."),
+    undefined, STAGE3),
+  E("BOE", "finance", "title", b("Bill of exchange", "الكمبيالة"), b("Bill of exchange", "الكمبيالة"),
+    b("A transferable order to pay a sum on a date.", "أمر دفع قابل للتداول بمبلغ في تاريخ محدد."), undefined, STAGE3),
+  E("PN", "finance", "title", b("Promissory note", "السند لأمر"), b("Promissory note", "السند لأمر"),
+    b("A transferable promise to pay.", "تعهد بالدفع قابل للتداول."), undefined, STAGE3),
+  E("GUARANTEE", "finance", "signed", b("Bank guarantee", "خطاب الضمان"), b("Guarantee", "خطاب الضمان"),
+    b("A bank's guarantee of a party's performance or payment.", "ضمان بنك لأداء طرف أو دفعه."), undefined, STAGE3),
+  E("INSCERT", "finance", "signed", b("Insurance certificate", "شهادة التأمين"), b("Insurance cert.", "شهادة التأمين"),
+    b("Proof of cargo insurance for a shipment.", "إثبات تأمين البضاعة لشحنة."),
+    b("CIF and CIP shipments.", "الشحنات بشروط CIF وCIP.")),
+  E("INSPOL", "finance", "signed", b("Insurance policy", "وثيقة التأمين"), b("Policy", "الوثيقة"),
+    b("The cargo insurance contract.", "عقد تأمين البضاعة.")),
+  E("CLAIM", "finance", "signed", b("Claims notification", "إشعار المطالبة"), b("Claim", "المطالبة"),
+    b("Notice of a claim for loss or damage.", "إشعار بمطالبة عن فقد أو تلف.")),
+  E("PAYREQ", "finance", "signed", b("Request for payment", "طلب الدفع"), b("Payment request", "طلب الدفع"),
+    b("The seller's request for payment under open account.", "طلب البائع الدفع بنظام الحساب المفتوح.")),
+  E("REMIT", "finance", "signed", b("Advance remittance notice", "إشعار التحويل المسبق"), b("Remittance", "التحويل"),
+    b("The buyer's notice of an upcoming payment.", "إشعار المشتري بدفعة قادمة.")),
+  E("SETTLE", "finance", "signed", b("Settlement", "التسوية"), b("Settlement", "التسوية"),
+    b("Record that a payment obligation was settled.", "سجل بتسوية التزام الدفع.")),
+  E("DCA", "finance", "signed", b("Debit or credit advice", "إشعار مدين أو دائن"), b("Debit/credit advice", "إشعار مدين/دائن"),
+    b("A bank's or seller's advice of a charge or credit.", "إشعار البنك أو البائع بقيد مدين أو دائن.")),
+
+  // company papers
+  E("CR", "company", "checked", b("Commercial registration", "السجل التجاري"), b("CR", "السجل التجاري"),
+    b("The company's registration with the Ministry of Commerce and Industry.", "قيد الشركة لدى وزارة التجارة والصناعة."),
+    b("Kept once in company papers, attached to every file.", "يُحفظ مرة في أوراق الشركة ويُرفق بكل ملف.")),
+  E("IL", "company", "checked", b("Import licence", "رخصة الاستيراد"), b("Import licence", "رخصة الاستيراد"),
+    b("The Ministry of Commerce and Industry's licence to import, valid one year.", "رخصة الاستيراد من وزارة التجارة والصناعة، صالحة سنة."),
+    b("The holder must be the consignee on the transport document.", "يجب أن يكون صاحبها هو المرسل إليه في مستند النقل.")),
+  E("SIG", "company", "signed", b("Signature authentication (KCCI)", "اعتماد التوقيع (غرفة التجارة)"), b("Signatures", "اعتماد التوقيع"),
+    b("Kuwait Chamber of Commerce and Industry's authentication of authorised signatories.", "اعتماد غرفة تجارة وصناعة الكويت للمفوضين بالتوقيع."),
+    b("The person who signs for the company in Sila.", "الشخص الذي يوقّع عن الشركة في صلة.")),
+  E("MANDATE", "company", "signed", b("Broker appointment", "تفويض المخلّص الجمركي"), b("Appointment", "التفويض"),
+    b("The letter of representation and end-user letter appointing a customs broker.", "خطاب التمثيل وخطاب المستخدم النهائي لتفويض مخلّص جمركي."),
+    b("Signed once in Sila; replaces the paper letter for every file.", "يُوقَّع مرة في صلة ويغني عن الخطاب الورقي لكل ملف.")),
+  E("KCCI", "company", "signed", b("Chamber membership (KCCI)", "عضوية غرفة التجارة"), b("Chamber membership", "عضوية الغرفة"),
+    b("Membership of the Kuwait Chamber of Commerce and Industry.", "العضوية في غرفة تجارة وصناعة الكويت.")),
+  E("EXTRACT", "company", "signed", b("Trade-registry extract (foreign)", "مستخرج السجل التجاري (أجنبي)"), b("Registry extract", "مستخرج السجل"),
+    b("A foreign supplier's registration in its home registry.", "قيد المورد الأجنبي في سجل بلده."),
+    b("Verification of foreign suppliers.", "توثيق الموردين الأجانب.")),
+
+  // customs and port
+  E("DECL", "customs", "signed", b("Customs declaration", "البيان الجمركي"), b("Declaration", "البيان"),
+    b("The declaration filed in MicroClear, with its temporary and final numbers.", "البيان المقدّم في المايكروكلير برقميه المؤقت والنهائي."),
+    b("Filed by the licensed broker; recorded in the file.", "يقدّمه المخلّص المرخّص ويُسجَّل في الملف.")),
+  E("CHECKREP", "customs", "signed", b("Sila check report", "تقرير تحقق صلة"), b("Check report", "تقرير التحقق"),
+    b("One page with every check on the file and a QR to the documents behind it.", "صفحة واحدة بكل تحققات الملف ورمز يقود إلى مستنداته."),
+    b("Attached to the declaration in MicroClear.", "يُرفق بالبيان في المايكروكلير.")),
+  E("PRE", "customs", "checked", b("Land pre-clearance reference", "مرجع التخليص المسبق البري"), b("Pre-clearance", "التخليص المسبق"),
+    b("The pre-arrival filing for trucks, cancelled if the goods don't arrive within 30 days.", "التقديم المسبق للشاحنات، يُلغى إن لم تصل البضاعة خلال 30 يوماً."),
+    b("Land imports (Customs Instruction 24/2026).", "الاستيراد البري (التعميم الجمركي 24/2026).")),
+  E("RELEASE", "customs", "signed", b("Customs release", "الإفراج الجمركي"), b("Release", "الإفراج"),
+    b("Customs' release of the goods after the declaration is cleared.", "إفراج الجمارك عن البضاعة بعد إنهاء البيان.")),
+  E("DUTY", "customs", "signed", b("Duty payment receipt", "إيصال سداد الرسوم"), b("Duty receipt", "إيصال الرسوم"),
+    b("Proof that duty and fees were paid on KGAC eServices.", "إثبات سداد الرسوم في الخدمات الإلكترونية للجمارك.")),
+  E("EXPORTDECL", "customs", "signed", b("Export declaration", "بيان التصدير"), b("Export declaration", "بيان التصدير"),
+    b("The declaration for goods leaving Kuwait.", "البيان الخاص بالبضائع المغادرة للكويت."), undefined,
+    b("Arrives with export files", "مع ملفات التصدير")),
+  E("TIR", "customs", "signed", b("TIR carnet", "دفتر النقل البري الدولي (TIR)"), b("TIR carnet", "دفتر TIR"),
+    b("The international transit document for road freight under customs seal.", "مستند العبور الدولي للنقل البري تحت الختم الجمركي.")),
+  E("ATA", "customs", "signed", b("ATA carnet", "دفتر الإدخال المؤقت (ATA)"), b("ATA carnet", "دفتر ATA"),
+    b("Temporary duty-free admission for exhibitions, samples and equipment.", "إدخال مؤقت معفى من الرسوم للمعارض والعينات والمعدات.")),
+  E("GATE", "customs", "signed", b("Gate pass (KPA)", "تصريح البوابة (مؤسسة الموانئ)"), b("Gate pass", "تصريح البوابة"),
+    b("The port's permission for a truck to collect the cargo.", "إذن الميناء لشاحنة باستلام البضاعة."), undefined,
+    b("Arrives with the port community system", "مع نظام مجتمع الميناء")),
+
+  // general
+  E("COVER", "general", "signed", b("Cover letter", "خطاب التغطية"), b("Cover letter", "خطاب التغطية"), b("A letter that accompanies a set of documents.", "خطاب يرافق مجموعة مستندات.")),
+  E("NOTE", "general", "signed", b("Note", "ملاحظة"), b("Note", "ملاحظة"), b("A short written note on the file.", "ملاحظة مكتوبة قصيرة في الملف.")),
+  E("VCOPY", "general", "signed", b("Verified copy", "نسخة مصدّقة"), b("Verified copy", "نسخة مصدّقة"), b("A copy of a paper original, signed as true.", "نسخة من أصل ورقي موقّعة بأنها مطابقة.")),
+  E("WARRANTY", "general", "signed", b("Warranty", "الضمان"), b("Warranty", "الضمان"), b("The seller's or maker's warranty for the goods.", "ضمان البائع أو الصانع للبضائع.")),
+  E("CHARTER", "general", "signed", b("Charter party", "مشارطة الإيجار"), b("Charter party", "المشارطة"), b("The contract for hiring a vessel, for bulk cargo.", "عقد استئجار سفينة للبضائع السائبة.")),
+  E("INTENT", "general", "signed", b("Letter of intent", "خطاب النوايا"), b("Letter of intent", "خطاب النوايا"), b("A statement of intent before a contract.", "إعلان نوايا قبل التعاقد.")),
+  E("OTHER", "general", "signed", b("Other document", "مستند آخر"), b("Document", "مستند"), b("Any other document the parties need on the file.", "أي مستند آخر يحتاجه الأطراف في الملف.")),
+];
+
+export const FAMILY: Record<Family, { name: Bi; desc: Bi }> = {
+  transport: { name: b("Transport and title", "النقل والملكية"), desc: b("Bills of lading and waybills for every mode, title documents, and the carrier's and agent's paperwork.", "بوالص الشحن لكل وسائط النقل ومستندات الملكية وأوراق الناقل والوكيل.") },
+  commercial: { name: b("Commercial", "التجارية"), desc: b("What was sold, to whom, for how much.", "ما بيع ولمن وبكم.") },
+  origin: { name: b("Origin", "المنشأ"), desc: b("Where the goods come from, for duty and preferences.", "مصدر البضائع للرسوم والتفضيلات.") },
+  certificates: { name: b("Certificates, permits and approvals", "الشهادات والتصاريح والاعتمادات"), desc: b("Health, safety, standards and the approvals of Kuwait's agencies.", "الصحة والسلامة والمواصفات واعتمادات الجهات الكويتية.") },
+  finance: { name: b("Finance and insurance", "التمويل والتأمين"), desc: b("Letters of credit, payment instruments, insurance and claims.", "الاعتمادات وأدوات الدفع والتأمين والمطالبات.") },
+  company: { name: b("Company papers", "أوراق الشركة"), desc: b("Kept once, verified, attached to every file.", "تُحفظ مرة وتُوثَّق وتُرفق بكل ملف.") },
+  customs: { name: b("Customs and port", "الجمارك والميناء"), desc: b("The declaration, release and the records around them.", "البيان والإفراج والسجلات المرتبطة بهما.") },
+  general: { name: b("General", "عامة"), desc: b("Everything else a file can carry.", "كل ما يمكن أن يحمله الملف غير ذلك.") },
+};
+export const FAMILIES: Family[] = ["transport", "commercial", "origin", "certificates", "finance", "company", "customs", "general"];
+
+export const HANDLING: Record<Handling, { name: Bi; desc: Bi }> = {
+  title: { name: b("Title document", "مستند ملكية"), desc: b("One holder at a time. Endorse, transfer and surrender inside Sila; every step is recorded.", "حائز واحد في كل مرة. التظهير والنقل والتسليم داخل صلة، وكل خطوة مسجّلة.") },
+  checked: { name: b("Read and checked", "يُقرأ ويُتحقق منه"), desc: b("Sila reads the data and cross-checks it against the rest of the file and Kuwait's rules.", "تقرأ صلة البيانات وتطابقها مع بقية الملف والقواعد الكويتية.") },
+  signed: { name: b("Signed record", "سجل موقّع"), desc: b("Signed by a verified company, fingerprinted, versioned, verifiable by anyone.", "موقّع من شركة موثّقة، مبصوم، بإصداراته، ويمكن لأي أحد التحقق منه.") },
+};
+
+export const entryOf = (t: DocType) => LIBRARY.find((e) => e.type === t)!;

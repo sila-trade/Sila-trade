@@ -61,7 +61,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <span className="text-[12px] text-muted">{tx("Its fingerprint is computed here, in your browser. The file is never uploaded.", "تُحسب بصمته هنا في متصفحك ولا يُرفع الملف أبداً.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("For example: NEL-INV-2608-097, JAD-26-7731 or COSU6281902277.", "مثال: NEL-INV-2608-097 أو JAD-26-7731 أو COSU6281902277.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("For example: NEL-INV-2608-097, JAD-26-7731 or the eBL PGLU2690551.", "مثال: NEL-INV-2608-097 أو JAD-26-7731 أو البوليصة الإلكترونية PGLU2690551.")}</p>
       </div>
 
       <div className="glass rounded-xl p-5 sm:p-6">
@@ -98,6 +98,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company verification", "توثيق الشركة")}</dt><dd>{issuer?.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Pending", "قيد التوثيق")}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "وقّعه")}</dt><dd>{L(st.people[hit.person]?.name ?? { en: "—", ar: "—" })}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "متى")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
+              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Title", "الملكية")}</dt><dd className="text-end">{hit.ebl.state === "active" ? tx(`Held by ${st.orgs[hit.ebl.holder]?.short.en}`, `لدى ${st.orgs[hit.ebl.holder]?.short.ar}`) : hit.ebl.state === "surrendered" ? tx(`Surrendered for delivery to ${st.orgs[hit.ebl.holder]?.short.en}`, `سُلّمت مقابل التسليم إلى ${st.orgs[hit.ebl.holder]?.short.ar}`) : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
               {newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Current version", "النسخة الحالية")}</dt><dd>v{newer.version} · {fmtDate(newer.at, lang)}</dd></div>}
             </dl>
             <div className="mt-5 flex items-center gap-4">

@@ -17,7 +17,7 @@ export default function Organisations() {
   const st = me.st;
   const orgs = Object.values(st.orgs);
   const list = orgs.filter((o) => tab === "all" || o.kind === tab);
-  const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), operator: tx("Operator", "المشغّل") })[k];
+  const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي") })[k];
   const files = (id: string) => st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(id)).length;
   return (
     <>
