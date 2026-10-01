@@ -5,3 +5,6 @@ brand/node_modules/
 __pycache__/
 web/public/media/*-work/
 brand/renders/
+
+# agent worktrees (temporary copies of the repo)
+.claude/worktrees/
