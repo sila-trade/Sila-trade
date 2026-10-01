@@ -79,7 +79,7 @@ export type Doc = {
   version: number;
   supersedes?: string;
   fingerprint: string;
-  source: "member" | "link" | "papers" | "sila"; // sila: made in Sila from typed data, not read from a file
+  source: "member" | "link" | "papers";
   // what Sila read from the document
   date: string;
   currency?: string;

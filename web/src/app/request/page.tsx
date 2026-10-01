@@ -67,7 +67,7 @@ function Inner() {
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{org.member ? tx(`For ${L(org.short)}, also in your Sila inbox`, `لـ ${L(org.short)}، وفي صندوقك في صلة أيضاً`) : tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ ${L(org.short)}`)}</div>
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{issuing ? tx("Delivery order for a shipment", "إذن تسليم لشحنة") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
-          {issuing ? tx(`${L(from?.short ?? { en: "", ar: "" })} ${surrendered ? "surrendered the electronic bill of lading to you" : "is handing in an original bill of lading"}. Issue the delivery order here once your charges are paid; it goes straight into the shipment file and the broker declares against it.`, `${surrendered ? `سلّمتكم ${L(from?.short ?? { en: "", ar: "" })} بوليصة الشحن الإلكترونية` : `تسلّمكم ${L(from?.short ?? { en: "", ar: "" })} أصل بوليصة الشحن`}. أصدروا إذن التسليم هنا بعد دفع رسومكم، فيدخل مباشرة إلى ملف الشحنة ويقدّم المخلّص البيان بموجبه.`)
+          {issuing ? tx(`${L(from?.short ?? { en: "", ar: "" })} ${surrendered ? "surrendered the electronic bill of lading to you" : "is handing in an original bill of lading"}. Upload the delivery order here once your charges are paid; it goes straight into the shipment file and the broker declares against it.`, `${surrendered ? `سلّمتكم ${L(from?.short ?? { en: "", ar: "" })} بوليصة الشحن الإلكترونية` : `تسلّمكم ${L(from?.short ?? { en: "", ar: "" })} أصل بوليصة الشحن`}. ارفعوا إذن التسليم هنا بعد دفع رسومكم، فيدخل مباشرة إلى ملف الشحنة ويقدّم المخلّص البيان بموجبه.`)
             : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila reads it, checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length} مستندات. ارفع كل مستند هنا: تقرؤه صلة وتطابقه مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
         </p>
       </div>
@@ -81,7 +81,7 @@ function Inner() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader title={issuing ? tx("To issue", "للإصدار") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Issued into the shipment file as soon as you sign it.", "يدخل ملف الشحنة فور توقيعك.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : issuing ? tx("Issued", "صدر") : tx("All submitted", "قُدّمت كلها")} />
+        <CardHeader title={issuing ? tx("Delivery order", "إذن التسليم") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Goes into the shipment file as soon as you sign it.", "يدخل ملف الشحنة فور توقيعك.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -94,7 +94,7 @@ function Inner() {
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
                 </div>
                 <ItemBadge it={it} />
-                {isOpen(it) ? <button onClick={() => setKey(it.key)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : issuing ? tx("Issue", "أصدر") : tx("Upload", "رفع")}</button>
+                {isOpen(it) ? <button onClick={() => setKey(it.key)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
                   : <CircleCheck className="size-5 text-ok" />}
               </li>
             );
