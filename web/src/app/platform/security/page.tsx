@@ -1,7 +1,7 @@
 "use client";
 import { Archive, BadgeCheck, Eye, Fingerprint, History, KeyRound, Scale, Server, ShieldCheck, UserCog, Users } from "lucide-react";
 import { AuditPreview, ShareLogPreview } from "@/components/site/previews";
-import { Callout, CtaBand, PageHero, Panel, Related, Section, SitePage, Split, useTx } from "@/components/site/shell";
+import { Callout, CtaBand, More, PageHero, Panel, Related, Section, SitePage, Split, useTx } from "@/components/site/shell";
 
 type Item = [typeof KeyRound, string, string];
 
@@ -26,13 +26,8 @@ export default function Security() {
     {
       title: tx("Who sees what", "من يرى ماذا"), items: [
         [Users, tx("Each party sees its own files", "يرى كل طرف ملفاته"), tx("Importers, exporters, forwarders and brokers see the files they are part of, and nothing else.", "يرى المستوردون والمصدّرون ووكلاء الشحن والمخلّصون الملفات التي هم طرف فيها فقط.")],
-        [Eye, tx("Access you can see", "اطلاع مكشوف لك"), tx("Customs sees only the files a trader shares, for its own post, and every view is logged in the file.", "لا ترى الجمارك إلا الملفات التي يشاركها التاجر لمنفذها، وكل اطلاع مسجّل في الملف.")],
+        [Eye, tx("Access you can see", "اطلاع تراه بنفسك"), tx("Customs sees only the files a trader shares, for its own post, and every view is logged in the file.", "لا ترى الجمارك إلا الملفات التي يشاركها التاجر لمنفذها، وكل اطلاع مسجّل في الملف.")],
         [ShieldCheck, tx("No selling of trade data", "لا بيع لبيانات التجارة"), tx("Sila doesn't sell or share trade data. Our operations team sees only what it needs to verify companies and check uncertain readings.", "لا تبيع صلة بيانات التجارة ولا تشاركها، ولا يرى فريق العمليات إلا ما يلزم لتوثيق الشركات ومراجعة القراءات غير المؤكدة.")],
-      ],
-    },
-    {
-      title: tx("Hosting and data residency", "الاستضافة وإقامة البيانات"), items: [
-        [Server, tx("Kuwait data residency", "إقامة البيانات في الكويت"), tx("Live trade and customs data is held in Kuwait, with a CITRA-licensed cloud provider, before any company goes live on Sila. Ask us about the current set-up.", "تُحفظ بيانات التجارة والجمارك الفعلية في الكويت لدى مزود سحابي مرخّص من هيئة الاتصالات وتقنية المعلومات، قبل أن تبدأ أي شركة العمل على صلة. اسألنا عن الإعداد الحالي.")],
       ],
     },
   ];
@@ -40,11 +35,11 @@ export default function Security() {
     <SitePage>
       <PageHero
         title={tx("Every document signed, every action on the record", "كل مستند موقّع، وكل إجراء في السجل")}
-        sub={tx("Every document is signed by a verified company and fingerprinted. Every action is recorded, and every view by customs is visible to the trader.", "كل مستند موقّع من شركة موثّقة وله بصمة رقمية. وكل إجراء مسجّل، وكل اطلاع من الجمارك مكشوف للتاجر.")}
+        sub={tx("Every document is signed by its sender and fingerprinted, and shows whether that company is verified. Every action is recorded, and every view by customs is visible to the trader.", "كل مستند موقّع من مرسله وله بصمة رقمية، ويُظهر هل شركته موثّقة. وكل إجراء مسجّل، وكل اطلاع من الجمارك ظاهر للتاجر.")}
         visual={<AuditPreview size="lg" />} />
 
       <Section tone="white">
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {groups.map((g) => (
             <Panel key={g.title} title={g.title} count={g.items.length}>
               <ul className="divide-y divide-line">
@@ -58,6 +53,11 @@ export default function Security() {
             </Panel>
           ))}
         </div>
+        <div className="mt-4">
+          <Callout icon={Server} title={tx("Kuwait data residency", "البيانات محفوظة داخل الكويت")}>
+            {tx("Live trade and customs data will be held in Kuwait, with a CITRA-licensed cloud provider, before any company goes live on Sila. Ask us about the current hosting set-up.", "ستُحفظ بيانات التجارة والجمارك الفعلية في الكويت لدى مزوّد سحابي مرخّص من هيئة الاتصالات وتقنية المعلومات، قبل أن تبدأ أي شركة العمل على صلة. اسألنا عن إعداد الاستضافة الحالي.")}
+          </Callout>
+        </div>
       </Section>
 
       <Section>
@@ -69,10 +69,10 @@ export default function Security() {
 
       <Section tone="white" title={tx("Legal standing and certification", "السند القانوني والشهادات")}>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Callout icon={Scale} title={tx("Electronic records under Kuwaiti law", "السجلات الإلكترونية في القانون الكويتي")}>
-            {tx("Electronic records and signatures are recognised under Law No. 20 of 2014 on electronic transactions, as amended in 2025, including sea waybills and electronic delivery orders. Negotiable eBLs today rely on the issuing platform's rulebook, with paper as the fallback.", "تعترف بالسجلات والتوقيعات الإلكترونية أحكامُ القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية وتعديلاته في 2025، بما فيها البوالص البحرية غير القابلة للتداول وأذونات التسليم الإلكترونية. وتعتمد البوالص القابلة للتداول اليوم على قواعد المنصة المُصدِرة، مع الورق بديلاً.")}
+          <Callout icon={Scale} title={tx("Electronic records under Kuwaiti law", "السجلات الإلكترونية في القانون الكويتي")} action={<More href="/platform/ebl/">{tx("Electronic bills of lading", "بوالص الشحن الإلكترونية")}</More>}>
+            {tx("Electronic records and signatures are recognised under Law No. 20 of 2014 on electronic transactions, as amended in 2025, including sea waybills and electronic delivery orders. Negotiable eBLs today rely on the issuing platform's rulebook, usually under English law, with paper as the fallback. A Kuwaiti-law eBL needs a decree or a designated electronic register.", "تعترف بالسجلات والتوقيعات الإلكترونية أحكامُ القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية وتعديلاته في 2025، بما فيها البوالص البحرية غير القابلة للتداول وأذونات التسليم الإلكترونية. وتعتمد البوالص القابلة للتداول اليوم على قواعد المنصة المُصدِرة، وغالباً وفق القانون الإنجليزي، مع الورق بديلاً. ويحتاج إصدار بوليصة إلكترونية قابلة للتداول وفق القانون الكويتي إلى مرسوم أو سجل إلكتروني معتمد.")}
           </Callout>
-          <Callout icon={ShieldCheck} title={tx("Certification status", "حالة الشهادات")}>
+          <Callout icon={ShieldCheck} title={tx("Certification status", "حالة الشهادات")} action={<More href="/roadmap/">{tx("Read the roadmap", "اقرأ خريطة الطريق")}</More>}>
             {tx("ISO/IEC 27001 certification and an independent security assessment are on our roadmap, to Kuwait's national cybersecurity controls. We'll publish certificates when we hold them.", "شهادة ISO/IEC 27001 وتقييم أمني مستقل وفق الضوابط الوطنية للأمن السيبراني ضمن خريطة طريقنا، وسننشر الشهادات عند حصولنا عليها.")}
           </Callout>
         </div>

@@ -24,7 +24,7 @@ export default function Arrivals() {
   return (
     <>
       <PageHeader title={tx("The pre-arrival queue", "قائمة ما قبل الوصول")}
-        sub={tx("Today the sea manifest reaches customs 36 hours after the ship arrives. These files reach you days before. Review them, ask early, and the reviewed ones are prioritised in MicroClear.", "اليوم يصل البيان البحري إلى الجمارك بعد 36 ساعة من وصول السفينة. هذه الملفات تصلك قبل ذلك بأيام. راجعها واسأل مبكراً، وتحصل المراجَعة على أولوية في المايكروكلير.")} />
+        sub={tx("By law the sea manifest is due within 36 hours after the ship enters port. Shared files reach you days before arrival. Officers can ask the broker a question inside the file instead of calling. The customs decision stays in MicroClear.", "بحكم القانون يُقدَّم بيان الحمولة خلال 36 ساعة من دخول السفينة الميناء، وتصلك الملفات المشاركة قبل الوصول بأيام. يمكن لموظفي الجمارك أن يسألوا المخلّص داخل الملف بدلاً من الاتصال، ويبقى القرار الجمركي في نظام مايكروكلير.")} />
       <div className="mb-4">
         <Tabs value={tab} onChange={setTab} items={[
           { value: "todo", label: tx("To review", "للمراجعة"), count: groups.todo.length },

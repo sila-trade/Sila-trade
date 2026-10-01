@@ -20,11 +20,21 @@ export default function Documents() {
   const count = (k: Handling) => LIBRARY.filter((e) => e.handling === k).length;
   const shown = FAMILIES.map((f) => ({ f, list: LIBRARY.filter((e) => e.family === f && match(e)) })).filter((x) => x.list.length);
   const filters: (Handling | "all")[] = ["all", "checked", "signed", "title"];
+  const filterGroup = (className: string) => (
+    <div role="group" aria-label={tx("Filter by handling", "تصفية حسب طريقة التعامل")} className={cx("scroll-row flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface-2 p-1", className)}>
+      {filters.map((k) => (
+        <button key={k} type="button" onClick={() => setH(k)} aria-pressed={h === k}
+          className={cx("shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-small font-medium transition", h === k ? "bg-white text-fg shadow-[0_1px_2px_rgb(6_18_42/0.08)]" : "text-muted hover:text-fg")}>
+          {k === "all" ? tx("All", "الكل") : L(HANDLING[k].name)}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <SitePage>
       <PageHero
         title={tx("Every document a shipment to Kuwait may need", "كل مستند قد تحتاجه شحنة إلى الكويت")}
-        sub={tx(`${LIBRARY.length} document types in eight families, paper or electronic, from any origin and for every mode. Each one comes into a shipment file signed by a verified company, and anyone can verify it.`, `${LIBRARY.length} نوعاً من المستندات في ثماني فئات، ورقية أو إلكترونية، من أي منشأ ولكل وسائل النقل. يصل كل منها إلى ملف الشحنة بتوقيع شركة موثّقة، ويمكن لأي شخص التحقق منه.`)} />
+        sub={tx(`${LIBRARY.length} document types in eight families, paper or electronic, from any origin and for every mode. Each one comes into a shipment file signed by its sender, showing whether that company is verified, and anyone can verify it.`, `${LIBRARY.length} نوعاً من المستندات في ثماني فئات، ورقية أو إلكترونية، من أي منشأ ولكل وسائل النقل. يصل كل منها إلى ملف الشحنة موقّعاً من مرسله مع بيان هل شركته موثّقة، ويمكن لأي شخص التحقق منه.`)} />
 
       <Section tone="white" title={tx("Three ways Sila handles a document", "ثلاث طرق تتعامل بها صلة مع المستند")}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -35,23 +45,19 @@ export default function Documents() {
       </Section>
 
       <Section>
-        <div className="sticky top-16 z-20 -mx-5 mb-8 border-b border-line bg-[#f2f6fb]/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <div className="sticky top-16 z-20 -mx-5 border-b border-line bg-[#f2f6fb]/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="relative min-w-0 sm:flex-1 sm:basis-72">
               <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
               <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Search the library", "ابحث في المكتبة")} placeholder={tx("Search: invoice, halal, waybill, food authority…", "ابحث: فاتورة، حلال، بوليصة، هيئة الغذاء…")}
                 className="w-full rounded-xl border border-line-strong bg-white py-3 pe-3 ps-10 text-[16px] outline-none focus:border-sea-400 focus:ring-4 focus:ring-sea-400/15 sm:text-[14.5px]" />
             </div>
-            <div role="group" aria-label={tx("Filter by handling", "تصفية حسب طريقة التعامل")} className="scroll-row flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface-2 p-1">
-              {filters.map((k) => (
-                <button key={k} type="button" onClick={() => setH(k)} aria-pressed={h === k}
-                  className={cx("shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-small font-medium transition", h === k ? "bg-white text-fg shadow-[0_1px_2px_rgb(6_18_42/0.08)]" : "text-muted hover:text-fg")}>
-                  {k === "all" ? tx("All", "الكل") : L(HANDLING[k].name)}
-                </button>
-              ))}
-            </div>
+            {filterGroup("max-sm:hidden")}
           </div>
-          <nav aria-label={tx("Families", "الفئات")} className="scroll-row mt-3 flex gap-2 overflow-x-auto lg:hidden">
+        </div>
+        <div className="mb-8 mt-3 space-y-3 lg:mt-0">
+          {filterGroup("sm:hidden max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%_-_1.25rem),transparent)] max-sm:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_1.25rem),transparent)]")}
+          <nav aria-label={tx("Families", "الفئات")} className="scroll-row flex gap-2 overflow-x-auto lg:hidden">
             {shown.map(({ f, list }) => <a key={f} href={`#${f}`} className="shrink-0 whitespace-nowrap rounded-lg border border-line bg-white px-3 py-1.5 text-caption font-medium text-muted">{L(FAMILY[f].name)} <span className="tabular-nums text-faint">{list.length}</span></a>)}
           </nav>
         </div>

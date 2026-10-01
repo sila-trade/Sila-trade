@@ -44,6 +44,8 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
 
   const issuer = hit ? st.orgs[hit.submittedBy] : undefined;
   const newer = hit ? Object.values(st.docs).find((d) => d.supersedes === hit.id) : undefined;
+  // only a matching fingerprint proves the copy in hand is unchanged; a number only proves the document is registered
+  const byPrint = !!hit && hit.fingerprint === asked.trim().toLowerCase();
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
@@ -61,7 +63,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <span className="text-[12px] text-muted">{tx("Its fingerprint is computed here, in your browser. The file is never uploaded.", "تُحسب بصمته هنا في متصفحك ولا يُرفع الملف أبداً.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("Sila document numbers look like JAD-26-7731; eBLs use the carrier's bill of lading number. Try the example ", "تبدو أرقام مستندات صلة مثل JAD-26-7731، وتُستخدم للبوالص الإلكترونية أرقام بوالص الناقل. جرّب المثال ")}<button type="button" onClick={() => { setQ("JAD-26-7731"); run("JAD-26-7731"); }} className="ltr font-medium text-accent-text hover:underline">JAD-26-7731</button>.</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("Sila document numbers look like ", "تبدو أرقام مستندات صلة مثل ")}<span className="ltr">ABC-26-1234</span>{tx("; eBLs use the carrier's bill of lading number.", "، وتُستخدم للبوالص الإلكترونية أرقام بوالص الناقل.")}</p>
       </div>
 
       <div className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
@@ -89,23 +91,23 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <div className="rise">
             <div className={cx("flex items-center gap-2 text-[13px] font-semibold", newer ? "text-warn" : "text-ok")}>
               {newer ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
-              {newer ? tx("Registered, but replaced by a newer version", "مسجّل، لكن حلّت محله نسخة أحدث") : tx("Registered and unchanged", "مسجّل ولم يتغير")}
+              {newer ? tx("Registered, but replaced by a newer version", "مسجّل، لكن حلّت محله نسخة أحدث") : byPrint ? tx("Registered and unchanged", "مسجّل ولم يتغير") : tx("Registered on Sila", "مسجّل في صلة")}
             </div>
             <div className="title mt-3 text-[20px] text-fg">{L(DOC[hit.type].name)}</div>
-            <div className="ltr mt-1 text-start font-mono text-[12px] text-muted">{hit.number}{hit.version > 1 ? ` · v${hit.version}` : ""}</div>
+            <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{hit.number}</span>{hit.version > 1 ? tx(` · v${hit.version}`, ` · الإصدار ${hit.version}`) : ""}</div>
             <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
-              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Submitted by", "قدّمه")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(issuer?.short ?? { en: "—", ar: "—" })}{issuer?.verified === "verified" ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</dd></div>
+              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Submitted by", "مقدّم المستند")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(issuer?.short ?? { en: "—", ar: "—" })}{issuer?.verified === "verified" ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company verification", "توثيق الشركة")}</dt><dd>{issuer?.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Pending", "قيد التوثيق")}</dd></div>
-              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "وقّعه")}</dt><dd>{L(st.people[hit.person]?.name ?? { en: "—", ar: "—" })}</dd></div>
-              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "متى")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
+              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "الموقّع")}</dt><dd>{L(st.people[hit.person]?.name ?? { en: "—", ar: "—" })}</dd></div>
+              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "التاريخ")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
               {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Title", "الملكية")}</dt><dd className="text-end">{hit.ebl.state === "active" ? tx(`Held by ${st.orgs[hit.ebl.holder]?.short.en}`, `لدى ${st.orgs[hit.ebl.holder]?.short.ar}`) : hit.ebl.state === "surrendered" ? tx(`Surrendered for delivery to ${st.orgs[hit.ebl.holder]?.short.en}`, `سُلّمت البوليصة لاستلام البضاعة إلى ${st.orgs[hit.ebl.holder]?.short.ar}`) : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
-              {newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Current version", "النسخة الحالية")}</dt><dd>v{newer.version} · {fmtDate(newer.at, lang)}</dd></div>}
+              {newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Current version", "النسخة الحالية")}</dt><dd>{tx(`v${newer.version}`, `الإصدار ${newer.version}`)} · {fmtDate(newer.at, lang)}</dd></div>}
             </dl>
             <div className="mt-5 flex items-center gap-4">
               <HashGlyph value={hit.fingerprint} className="size-20 shrink-0" />
               <p className="ltr break-all text-start font-mono text-[10.5px] text-muted">sha256 {hit.fingerprint}</p>
             </div>
-            <p className="mt-4 text-[11.5px] text-faint">{tx("Sila shows that the document reached Sila from this sender and has not changed since. It does not replace customs' decision.", "تُثبت صلة أن المستند وصلها من هذا المرسل ولم يتغير منذ ذلك، ولا تحل محل قرار الجمارك.")}</p>
+            <p className="mt-4 text-[11.5px] text-faint">{byPrint ? tx("Sila shows that the document reached Sila from this sender and has not changed since. It does not replace customs' decision.", "تُثبت صلة أن المستند وصلها من هذا المرسل ولم يتغير منذ ذلك، ولا تحل محل قرار الجمارك.") : tx("Sila shows that a document with this number reached Sila from this sender. Your copy is the same only if its fingerprint matches the one above. Sila does not replace customs' decision.", "تُثبت صلة أن مستنداً بهذا الرقم وصلها من هذا المرسل، ولا تكون نسختك مطابقة إلا إذا طابقت بصمتها البصمة أعلاه. ولا تحل صلة محل قرار الجمارك.")}</p>
           </div>
         )}
       </div>

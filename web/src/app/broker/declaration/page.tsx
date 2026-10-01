@@ -73,7 +73,7 @@ function Inner() {
   const steps = [
     { label: tx("Prepared", "أُعدّ"), by: d.preparedBy, at: d.preparedAt, done: !!d.preparedBy },
     { label: tx("Approved", "اعتُمد"), by: d.approvedBy, at: d.approvedAt, done: !!d.approvedBy },
-    { label: tx("Filed in MicroClear", "قُدّم في المايكروكلير"), at: d.filedAt, done: !!d.tempNo, extra: d.tempNo },
+    { label: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), at: d.filedAt, done: !!d.tempNo, extra: d.tempNo },
     { label: tx("Audited", "دُقّق"), at: d.auditedAt, done: !!d.finalNo, extra: d.finalNo },
     { label: tx("Released", "أُفرج عنه"), at: d.releasedAt, done: d.state === "released" },
   ];
@@ -126,7 +126,7 @@ function Inner() {
           )}
 
           <Card>
-            <CardHeader title={tx("Header", "رأس البيان")} sub={tx("In the order you key it into MicroClear. Each value comes from a checked document, named beside it: copy and paste, no retyping.", "بترتيب الإدخال في المايكروكلير. كل قيمة من مستند متحقق منه مذكور بجانبها: انسخ والصق دون إعادة كتابة.")} />
+            <CardHeader title={tx("Header", "رأس البيان")} sub={tx("In the order you key it into MicroClear. Each value comes from a checked document, named beside it: copy and paste, no retyping.", "بترتيب الإدخال في مايكروكلير. كل قيمة من مستند متحقق منه مذكور بجانبها: انسخ والصق دون إعادة كتابة.")} />
             <dl className="divide-y divide-line text-[13px]">
               {header.map((h, i) => (
                 <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
@@ -153,12 +153,12 @@ function Inner() {
                   <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}>{tx("Approve and sign", "اعتمد ووقّع")}</button></>
                 : <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx("Waiting for the licensed broker to approve. Only the licensed broker can approve a declaration.", "بانتظار اعتماد المخلّص المرخّص. لا يعتمد البيان إلا المخلّص المرخّص.")}</p>)}
               {d.state === "approved" && <>
-                <p className="text-muted">{tx("Key the sheet into MicroClear, attach the check report, submit, then record the temporary declaration number here.", "أدخل الورقة في المايكروكلير وأرفق تقرير التحقق وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
+                <p className="text-muted">{tx("Key the sheet into MicroClear, attach the check report, submit, then record the temporary declaration number here.", "أدخل الورقة في مايكروكلير وأرفق تقرير الفحص وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
                 <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={temp} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} placeholder="TD-26-0889214" /></div>
                 <button disabled={!temp.trim()} onClick={() => recordFiled(me.actor, s.id, temp.trim())} className={cx(btn.primary, "w-full")}>{tx("Record the filing", "سجّل التقديم")}</button>
               </>}
               {d.state === "filed" && <>
-                <p className="text-muted">{tx("When MicroClear shows the audit result, record it here so the importer and customs see it.", "عند ظهور نتيجة التدقيق في المايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
+                <p className="text-muted">{tx("When MicroClear shows the audit result, record it here so the importer and customs see it.", "عند ظهور نتيجة التدقيق في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
                 <div><label className={label}>{tx("Declaration number", "رقم البيان")}</label><input value={final} onChange={(e) => setFinal(e.target.value)} className={cx(field, "ltr font-mono")} placeholder="KWI-26-1151207" /></div>
                 <div><label className={label}>{tx("Outcome", "النتيجة")}</label><select value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
                 <button disabled={!final.trim()} onClick={() => recordAudited(me.actor, s.id, final.trim(), OUTCOMES[outcome])} className={cx(btn.primary, "w-full")}>{tx("Record the outcome", "سجّل النتيجة")}</button>
@@ -169,19 +169,19 @@ function Inner() {
           </Card>
 
           <Card>
-            <CardHeader title={tx("Check report", "تقرير التحقق")} sub={<><span className="ltr font-mono text-fg">{reportId}</span> · {tx("Attach this one page to the declaration in MicroClear. Officers scan the QR to see the documents behind it.", "أرفق هذه الصفحة بالبيان في المايكروكلير. يمسح الموظفون الرمز لرؤية المستندات خلفه.")}</>} />
+            <CardHeader title={tx("Check report", "تقرير الفحص")} sub={<><span className="ltr font-mono text-fg">{reportId}</span> · {tx("Attach this one page to the declaration in MicroClear. Officers scan the QR to see the documents behind it.", "أرفق هذه الصفحة بالبيان في مايكروكلير. يمسح الموظفون الرمز لرؤية المستندات خلفه.")}</>} />
             <div className="flex items-start gap-4 px-5 py-4">
               <HashGlyph value={reportId} className="size-24 shrink-0" />
               <ul className="space-y-1.5 text-[12px]">
                 {s.checks.map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 text-bad" /> : <ShieldAlert className="size-3.5 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
               </ul>
             </div>
-            <div className="border-t border-line px-5 py-3"><button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print the check report", "اطبع تقرير التحقق")}</button></div>
+            <div className="border-t border-line px-5 py-3"><button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print the check report", "اطبع تقرير الفحص")}</button></div>
           </Card>
 
           <Card className="p-5 text-[12.5px] leading-relaxed text-muted">
             <h2 className="text-[15px] font-semibold text-fg">{tx("Duty", "الرسوم")}</h2>
-            <p className="mt-1">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on Kuwait Customs eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في المايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
+            <p className="mt-1">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on Kuwait Customs eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في مايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
           </Card>
         </div>
       </div>

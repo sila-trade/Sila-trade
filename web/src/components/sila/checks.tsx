@@ -17,10 +17,10 @@ export function Checks({ s, st, onView }: { s: Shipment; st?: State; onView?: (d
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold">{tx("Checks", "التحققات")}</h2>
+        <h2 className="text-[15px] font-semibold">{tx("Checks", "الفحوصات")}</h2>
         <p className="mt-0.5 text-[12.5px] text-muted">
           <span className={cx("font-medium", fails ? "text-bad" : "text-fg")}>{fails ? tx(`${fails} problem${fails > 1 ? "s" : ""} found`, `${fails} مشكلات`) : tx("Nothing wrong so far", "لا مشكلات حتى الآن")}</span>
-          {" · "}{tx("Run on every document as it arrives. Advice only; the decision stays with customs in MicroClear.", "تُشغَّل على كل مستند فور وصوله. للاسترشاد فقط؛ القرار للجمارك في المايكروكلير.")}
+          {" · "}{tx("Run on every document as it arrives. Advice only; the decision stays with customs in MicroClear.", "تُشغَّل على كل مستند فور وصوله. للاسترشاد فقط؛ القرار للجمارك في مايكروكلير.")}
         </p>
       </div>
       <ul className="divide-y divide-line">

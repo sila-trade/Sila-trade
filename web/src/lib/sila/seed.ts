@@ -296,7 +296,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
         const t = at(sub.ebl.surrendered, 9);
         doc.ebl.steps.push({ at: t, kind: "surrendered", by: d.importer, to: "gma" });
         doc.ebl.state = "surrendered"; doc.ebl.holder = "gma";
-        addEvent(s, t, b("eBL surrendered for delivery to Gulf Maritime Agencies", "سُلّمت البوليصة الإلكترونية مقابل التسليم إلى الخليج للوكالات البحرية"), imp.short);
+        addEvent(s, t, b("eBL surrendered for delivery to Gulf Maritime Agencies", "سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى الخليج للوكالات البحرية"), imp.short);
       }
     }
     if (flaws.includes("cmr-weight")) doc = { ...doc, grossKg: (doc.grossKg ?? 0) + 1240 };
@@ -322,13 +322,13 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const t = at(dayAt ?? 0, 9);
     if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, b("Declaration sheet prepared", "أُعدّ البيان"), st.people[rest.preparedBy].name); }
     if (rest.approvedBy) { s.declaration.approvedAt = t; addEvent(s, t, b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), st.people[rest.approvedBy].name); }
-    if (rest.tempNo) { s.declaration.filedAt = at(dayAt ?? 0, 11); addEvent(s, s.declaration.filedAt, b(`Filed in MicroClear · ${rest.tempNo}`, `قُدّم في المايكروكلير · ${rest.tempNo}`), st.orgs[d.broker].short); }
+    if (rest.tempNo) { s.declaration.filedAt = at(dayAt ?? 0, 11); addEvent(s, s.declaration.filedAt, b(`Filed in MicroClear · ${rest.tempNo}`, `قُدّم في مايكروكلير · ${rest.tempNo}`), st.orgs[d.broker].short); }
     if (rest.finalNo) {
       s.declaration.auditedAt = at((dayAt ?? 0) + 1, 10); s.declaration.releasedAt = at((dayAt ?? 0) + 2, 12);
       s.declaration.outcome = b("Audited, released after document check", "دُقّق وأُفرج عنه بعد فحص المستندات");
       addEvent(s, s.declaration.auditedAt, b(`Audited · declaration ${rest.finalNo}`, `دُقّق · البيان ${rest.finalNo}`), st.orgs[d.broker].short);
-      addEvent(s, s.declaration.releasedAt, b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من المايكروكلير)"), st.orgs[d.broker].short);
-      s.customs.notes.push({ by: "p-noura", at: s.declaration.auditedAt, text: b(`MicroClear: declaration ${rest.finalNo} audited and released`, `المايكروكلير: البيان ${rest.finalNo} دُقّق وأُفرج عنه`) });
+      addEvent(s, s.declaration.releasedAt, b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من مايكروكلير)"), st.orgs[d.broker].short);
+      s.customs.notes.push({ by: "p-noura", at: s.declaration.auditedAt, text: b(`MicroClear: declaration ${rest.finalNo} audited and released`, `مايكروكلير: البيان ${rest.finalNo} دُقّق وأُفرج عنه`) });
     }
   }
   // keep the timeline in time order, and the hash chain over that order

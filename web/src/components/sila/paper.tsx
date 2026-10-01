@@ -183,7 +183,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const STEP = {
     issued: (x: EblStep) => tx(`Issued by ${name(x.by)} to ${name(x.to)}`, `أصدرها ${name(x.by)} إلى ${name(x.to)}`),
     endorsed: (x: EblStep) => tx(`Endorsed by ${name(x.by)} to ${name(x.to)}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}`),
-    surrendered: (x: EblStep) => tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّمها ${name(x.by)} مقابل التسليم إلى ${name(x.to)}`),
+    surrendered: (x: EblStep) => tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّم ${name(x.by)} البوليصة إلى ${name(x.to)} لاستلام البضاعة`),
     paper: (x: EblStep) => tx(`Switched to paper at ${name(x.by)}'s request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
   };
   const holder = me && e.holder === me.org.id && e.state === "active";
@@ -193,7 +193,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       <div className="border-b border-line px-4 py-3">
         <div className="text-[13.5px] font-semibold">{tx("Title", "الملكية")}</div>
         <div className="mt-0.5 text-[12.5px] text-muted">
-          {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت مقابل التسليم إلى ${name(e.holder)}`) : tx("Switched to paper", "حُوّلت إلى ورقية")}
+          {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت البوليصة إلى ${name(e.holder)} لاستلام البضاعة`) : tx("Switched to paper", "حُوّلت إلى ورقية")}
           {" · "}{e.form === "to_order" ? tx("to order", "لأمر") : tx("straight", "لاسم محدد")}
         </div>
       </div>
@@ -205,7 +205,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           </li>
         ))}
       </ol>
-      <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">{tx(`Issued on ${L(e.platform)} and received into Sila over the DCSA eBL standard.`, `صدرت على ${L(e.platform)} ووصلت إلى صلة وفق معيار DCSA للبوالص الإلكترونية.`)}</p>
+      <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">{tx(`Issued on ${L(e.platform)}. The file shows who holds title and every endorsement.`, `صدرت على ${L(e.platform)}. ويُظهر الملف حامل البوليصة وكل تظهير.`)}</p>
       {holder && ship && (
         <div className="space-y-2 border-t border-line px-4 py-3">
           <button onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم مقابل الإفراج عن البضاعة")}</button>
@@ -216,7 +216,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       )}
       {me && ship && (
         <SignDrawer open={!!act} onClose={() => setAct(null)} tone={me.ws === "broker" ? "broker" : "company"}
-          title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} مقابل التسليم`) : tx(`Switch the eBL for ${ship.id} to paper`, `تحويل البوليصة الإلكترونية للملف ${ship.id} إلى ورقية`)}
+          title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} لاستلام البضاعة`) : tx(`Switch the eBL for ${ship.id} to paper`, `تحويل البوليصة الإلكترونية للملف ${ship.id} إلى ورقية`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Carrier", "الناقل"), value: name(e.carrier) }, { label: act === "surrender" ? tx("Surrender to", "التسليم إلى") : tx("Originals from", "الأصول من"), value: act === "surrender" ? name(AGENT) : name(e.carrier) }]}
           confirmLabel={act === "surrender" ? tx("Surrender for delivery", "تسليم مقابل الإفراج") : tx("Switch to paper", "تحويل إلى ورقية")}
           onSigned={() => { if (act === "surrender") surrenderEbl(me.actor, ship.id, doc.id); else eblToPaper(me.actor, ship.id, doc.id); }} />

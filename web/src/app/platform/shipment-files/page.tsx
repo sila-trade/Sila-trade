@@ -16,7 +16,7 @@ export default function ShipmentFiles() {
     baseline: tx("Every import, whatever it is", "كل شحنة مستوردة أياً كانت"),
     origin: tx("Added for where the goods come from", "تُضاف حسب منشأ البضاعة"),
     mode: tx("Added for sea, air or land", "تُضاف حسب النقل البحري أو الجوي أو البري"),
-    goods: tx("Added for regulated goods, by HS code", "تُضاف للبضائع المنظمة حسب الرمز"),
+    goods: tx("Added for regulated goods, by HS code", "تُضاف للبضائع المنظمة حسب رمز النظام المنسق"),
   };
   return (
     <SitePage>
@@ -24,10 +24,10 @@ export default function ShipmentFiles() {
         title={tx("One file per import, with the Kuwait import checklist", "ملف لكل شحنة مستوردة، مع قائمة المستندات المطلوبة")}
         sub={tx("The importer opens a shipment and Sila lists every document Kuwait needs for it: who provides each one, and by when. Every party submits into the same file.", "يفتح المستورد الشحنة فتعرض صلة كل مستند تحتاجه الكويت لها: من يقدّم كل مستند ومتى. ويقدّم كل طرف مستنداته في الملف نفسه.")}
         visual={<FilePreview size="lg" />}>
-        <p className="mt-6 max-w-xl text-caption text-faint">{tx("Built from Kuwait's published import requirements. Kuwait Customs' own requirements in MicroClear remain the authority.", "مبنية من متطلبات الاستيراد المنشورة في الكويت، وتبقى متطلبات الإدارة العامة للجمارك في مايكروكلير هي المرجع.")}</p>
+        <p className="mt-6 max-w-xl text-caption text-faint">{tx("Built from published guidance on Kuwait's import requirements. Kuwait Customs' own requirements in MicroClear remain the authority.", "مبنية من الإرشادات المنشورة حول متطلبات الاستيراد إلى الكويت، وتبقى متطلبات الإدارة العامة للجمارك في مايكروكلير هي المرجع.")}</p>
       </PageHero>
 
-      <Section tone="white" title={tx("What's in a shipment file", "ما في ملف الشحنة")}>
+      <Section tone="white" title={tx("What's in a shipment file", "محتويات ملف الشحنة")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={ListChecks} title={tx("The Kuwait import checklist", "قائمة المستندات المطلوبة")}>{tx("Built for this shipment's origin, mode and goods. Each item has an owner, a due point and a state.", "تُبنى حسب منشأ الشحنة ووسيلة نقلها وبضاعتها. لكل بند مسؤول وموعد وحالة.")}</Card>
           <Card icon={FolderOpen} title={tx("Company papers, once", "أوراق الشركة مرة واحدة")}>{tx("Commercial registration, import licence and signature authentication are kept once and added to every file. Sila warns before anything expires.", "يُحفظ السجل التجاري ورخصة الاستيراد واعتماد التوقيع مرة واحدة ويُضاف إلى كل ملف، وتنبهك صلة قبل انتهاء أي منها.")}</Card>
@@ -38,7 +38,7 @@ export default function ShipmentFiles() {
         </div>
       </Section>
 
-      <Section title={tx("How the checklist is built", "كيف تُبنى القائمة")} sub={tx("A baseline for every import, then layers for origin, transport and the type of goods, the way Kuwait sets restrictions per HS code with the approving agency. These are the rules Sila applies today.", "أساس لكل شحنة مستوردة، ثم طبقات للمنشأ والنقل ونوع البضاعة، كما تحدد الكويت القيود لكل رمز مع الجهة المعتمدة. وهذه هي القواعد التي تطبقها صلة اليوم.")}
+      <Section title={tx("How the checklist is built", "كيف تُبنى القائمة")} sub={tx("A baseline for every import, then layers for origin, transport and the type of goods, the way Kuwait sets restrictions per HS code with the approving agency. These are the rules Sila applies today.", "أساس لكل شحنة مستوردة، ثم طبقات للمنشأ والنقل ونوع البضاعة، كما تحدد الكويت القيود لكل رمز في النظام المنسق مع الجهة المعتمدة. وهذه هي القواعد التي تطبقها صلة اليوم.")}
         action={<More href="/resources/kuwait-import-requirements/">{tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت")}</More>}>
         <SiteTabs label={tx("Checklist layers", "طبقات القائمة")} items={layers.map((ly) => {
           const rules = RULES.filter((r) => r.layer === ly && r.active);
@@ -48,7 +48,7 @@ export default function ShipmentFiles() {
 
       <Section tone="white" title={tx("From opening to ready to declare", "من فتح الملف إلى الجاهزية للبيان")}>
         <Stepper items={[
-          { title: tx("Open the file", "افتح الملف"), body: tx("Supplier, goods, HS codes, transport and the arrival post. The checklist appears as you type.", "المورد والبضائع والرموز والنقل ومنفذ الوصول. تظهر القائمة أثناء الإدخال.") },
+          { title: tx("Open the file", "افتح الملف"), body: tx("Supplier, goods, HS codes, transport and the arrival post. The checklist appears as you type.", "المورد والبضائع ورموز النظام المنسق والنقل ومنفذ الوصول. تظهر القائمة أثناء الإدخال.") },
           { title: tx("Request the documents", "اطلب المستندات"), body: tx("Each party sees what it owes, in Sila or through a secure link.", "يرى كل طرف ما عليه، في صلة أو عبر رابط آمن.") },
           { title: tx("Documents are checked", "تُفحص المستندات"), body: tx("A problem goes straight back to whoever needs to correct it.", "تعود أي مشكلة فوراً إلى من يلزمه تصحيحها.") },
           { title: tx("Ready to declare", "جاهز للبيان"), body: tx("Every item checked: your broker prepares the declaration sheet.", "كل البنود مفحوصة: يُعدّ مخلّصك ورقة البيان.") },

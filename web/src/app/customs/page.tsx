@@ -35,7 +35,7 @@ export default function CustomsHome() {
     <>
       <PageHeader
         title={head ? (tx("The post in numbers", "المركز بالأرقام")) : (tx("Before arrival", "قبل الوصول"))}
-        sub={tx("Files that traders share with customs, days before the goods land: the exporter's own documents, checked. The decision stays in MicroClear.", "ملفات يشاركها التجار مع الجمارك قبل وصول البضائع بأيام: مستندات المصدّر الأصلية متحققاً منها. القرار يبقى في المايكروكلير.")} />
+        sub={tx("Files that traders share with customs, days before the goods land: the exporter's own documents, checked. The decision stays in MicroClear.", "ملفات يشاركها التجار مع الجمارك قبل وصول البضائع بأيام: مستندات المصدّر الأصلية متحققاً منها. القرار يبقى في مايكروكلير.")} />
 
       <Card className="mb-6 p-5 sm:p-6">
         <form onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/customs/lookup/?q=${encodeURIComponent(q.trim())}`); }} className="flex flex-col gap-3 sm:flex-row">
@@ -58,7 +58,7 @@ export default function CustomsHome() {
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
-          <CardHeader title={tx("Due at the post", "قادمة إلى المركز")} count={open.length} sub={tx("Sorted by arrival. Review before the goods land; reviewed files get priority in MicroClear.", "مرتبة حسب الوصول. راجعها قبل وصول البضائع؛ تحصل الملفات المراجَعة على أولوية في المايكروكلير.")} action={<Link href="/customs/arrivals/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
+          <CardHeader title={tx("Due at the post", "قادمة إلى المركز")} count={open.length} sub={tx("Sorted by arrival. Review before the goods land, and ask the broker inside the file instead of calling. The customs decision stays in MicroClear.", "مرتبة حسب الوصول. راجعها قبل وصول البضائع، واسأل المخلّص داخل الملف بدلاً من الاتصال. ويبقى القرار الجمركي في نظام مايكروكلير.")} action={<Link href="/customs/arrivals/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
           {open.length === 0 ? <Empty icon="filings" title={tx("Nothing due", "لا شيء قادم")} /> : <div className="divide-y divide-line">{open.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div>}
         </Card>
         <div className="space-y-6">

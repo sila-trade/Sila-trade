@@ -23,16 +23,15 @@ export default function Api() {
             { title: tx("DCSA eBL messages", "رسائل DCSA للبوالص الإلكترونية"), body: tx("Issuance and surrender from carriers, and transfers between eBL platforms.", "الإصدار والتسليم من الناقلين، والنقل بين منصات البوالص الإلكترونية."), when: tx("Later stage · as carriers connect", "مرحلة لاحقة · مع ربط الناقلين") },
             { title: tx("Structured invoices and packing lists", "فواتير وقوائم تعبئة مهيكلة"), body: tx("Invoices and packing lists as data (JSON, UN/EDIFACT) instead of PDFs.", "الفواتير وقوائم التعبئة بيانات مهيكلة بصيغة JSON أو UN/EDIFACT بدلاً من ملفات PDF."), when: tx("Next stage", "المرحلة التالية") },
           ]} />
-      </Section>
-
-      <Section>
-        <Callout icon={Workflow} title={tx("Alongside MicroClear", "إلى جانب مايكروكلير")}>
+        <div className="mt-8">
+          <Callout icon={Workflow} title={tx("Alongside MicroClear", "إلى جانب مايكروكلير")}>
           {tx("Sila prepares the declaration data from checked documents; the licensed broker keys it into MicroClear, Kuwait Customs' clearance system, and records the numbers back in the file. Sila works alongside the systems Kuwait already runs, and the declaration process does not change for customs or brokers.", "تُعدّ صلة بيانات البيان من مستندات مفحوصة، ويُدخلها المخلّص المرخّص في نظام مايكروكلير للتخليص الجمركي ويسجّل الأرقام في الملف. وتعمل صلة إلى جانب الأنظمة القائمة في الكويت، ولا تتغير إجراءات البيان للجمارك أو المخلّصين.")}
         </Callout>
+        </div>
       </Section>
 
       <Related />
-      <CtaBand title={tx("Planning an integration?", "هل تخطط للربط مع صلة؟")} sub={tx("Tell us what your systems do today and we'll show you where Sila fits.", "أخبرنا بما تفعله أنظمتك اليوم، ونريك أين تناسبها صلة.")}
+      <CtaBand title={tx("Planning an integration?", "هل تخطط للربط مع صلة؟")} sub={tx("Tell us what your systems do today and we'll show you where Sila fits.", "أخبرنا بما تفعله أنظمتك اليوم، ونريك كيف تتكامل صلة معها.")}
         primary={{ href: "/contact/#partners", label: tx("Plan an integration", "خطط للربط") }} />
     </SitePage>
   );

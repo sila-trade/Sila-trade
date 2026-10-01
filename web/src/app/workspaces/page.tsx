@@ -18,9 +18,9 @@ const OPTIONS: Option[] = [
   { ws: "trade", icon: Building2, title: b("Trading company", "شركة تجارية"),
     desc: b("Importers in Kuwait, and the exporters and forwarders who ship to them. Open shipments, submit documents, appoint a broker.", "المستوردون في الكويت والمصدّرون ووكلاء الشحن. فتح الشحنات وتقديم المستندات وتفويض المخلّص.") },
   { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "مخلّص جمركي"),
-    desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة للمايكروكلير.") },
+    desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة لمايكروكلير.") },
   { ws: "customs", icon: Landmark, title: b("Kuwait Customs", "الجمارك الكويتية"),
-    desc: b("Officers and the head of a post. Shared files before arrival; the decision stays in MicroClear.", "الموظفون ورئيس المركز. الملفات المشاركة قبل الوصول؛ القرار يبقى في المايكروكلير.") },
+    desc: b("Officers and the head of a post. Shared files before arrival; the decision stays in MicroClear.", "الموظفون ورئيس المركز. الملفات المشاركة قبل الوصول؛ القرار يبقى في مايكروكلير.") },
   { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
     desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },
 ];

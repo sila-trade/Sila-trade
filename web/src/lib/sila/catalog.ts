@@ -13,14 +13,14 @@ export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG"];
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_shipping: { label: b("Before shipping", "قبل الشحن"), hint: b("from the exporter, before the goods leave", "من المصدّر قبل مغادرة البضائع") },
   before_arrival: { label: b("Before arrival", "قبل الوصول"), hint: b("before the goods reach Kuwait", "قبل وصول البضائع إلى الكويت") },
-  before_declaration: { label: b("Before declaration", "قبل البيان الجمركي"), hint: b("before the broker files in MicroClear", "قبل تقديم المخلّص البيان في المايكروكلير") },
+  before_declaration: { label: b("Before declaration", "قبل البيان الجمركي"), hint: b("before the broker files in MicroClear", "قبل تقديم المخلّص البيان في مايكروكلير") },
 };
 export const MILESTONES: Milestone[] = ["before_shipping", "before_arrival", "before_declaration"];
 
 export const ITEM_STATE: Record<ItemState, { label: Bi; tone: Tone }> = {
   to_submit: { label: b("To be submitted", "بانتظار التقديم"), tone: "neutral" },
   in_review: { label: b("Being read", "قيد القراءة"), tone: "info" },
-  checked: { label: b("Checked", "تم التحقق"), tone: "ok" },
+  checked: { label: b("Checked", "تم الفحص"), tone: "ok" },
   needs_correction: { label: b("Needs correction", "يحتاج تصحيحاً"), tone: "bad" },
 };
 export const OVERDUE = { label: b("Overdue", "متأخر"), tone: "warn" as Tone };
@@ -29,7 +29,7 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   collecting: { label: b("Collecting documents", "جمع المستندات"), tone: "info", hint: b("Checklist items still to be submitted", "بنود في القائمة لم تُقدَّم بعد") },
   problems: { label: b("Problems to fix", "مشكلات للتصحيح"), tone: "bad", hint: b("A document failed a check or was returned", "مستند لم يجتز التحقق أو أُعيد للتصحيح") },
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
-  declared: { label: b("Declared", "تم تقديم البيان"), tone: "mark", hint: b("Filed in MicroClear by the broker", "قدّمه المخلّص في المايكروكلير") },
+  declared: { label: b("Declared", "تم تقديم البيان"), tone: "mark", hint: b("Filed in MicroClear by the broker", "قدّمه المخلّص في مايكروكلير") },
   released: { label: b("Released", "تم الإفراج"), tone: "neutral", hint: b("Released by customs", "أفرجت عنه الجمارك") },
 };
 export const STAGES: Stage[] = ["collecting", "problems", "ready", "declared", "released"];
@@ -44,8 +44,8 @@ export const CHECK_STATE: Record<CheckState, { label: Bi; tone: Tone }> = {
 export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
   not_ready: { label: b("Not ready", "غير جاهز"), tone: "neutral" },
   draft: { label: b("Prepared, awaiting approval", "مُعدّ بانتظار الاعتماد"), tone: "info" },
-  approved: { label: b("Approved, to key into MicroClear", "معتمد للإدخال في المايكروكلير"), tone: "info" },
-  filed: { label: b("Filed in MicroClear", "مقدّم في المايكروكلير"), tone: "mark" },
+  approved: { label: b("Approved, to key into MicroClear", "معتمد للإدخال في مايكروكلير"), tone: "info" },
+  filed: { label: b("Filed in MicroClear", "مقدّم في مايكروكلير"), tone: "mark" },
   audited: { label: b("Audited", "تم التدقيق"), tone: "mark" },
   released: { label: b("Released", "تم الإفراج"), tone: "ok" },
 };
@@ -100,7 +100,7 @@ export function goodsFor(hsCodes: string[]): Goods {
 }
 
 const S = {
-  trade: b("trade.gov Kuwait import requirements, Apr 2026 (note 13 §6.3)", "متطلبات الاستيراد إلى الكويت، أبريل 2026 (ملاحظة 13 §6.3)"),
+  trade: b("US International Trade Administration, Kuwait country guide, Apr 2026 (note 13 §6.3)", "دليل إدارة التجارة الدولية الأمريكية عن الكويت، أبريل 2026 (ملاحظة 13 §6.3)"),
   kgac: b("KGAC declaration process (note 14 §1.3)", "إجراءات البيان لدى الجمارك (ملاحظة 14 §1.3)"),
   reg: b("KGAC eServices registration (note 14 §1.2)", "التسجيل في الخدمات الإلكترونية للجمارك (ملاحظة 14 §1.2)"),
   oga: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification, note 13 §6.2, §6.4)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة، ملاحظة 13 §6.2، §6.4)"),
@@ -127,7 +127,7 @@ export const RULES: Rule[] = [
   // origin
   { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "non_gcc" }, active: true, source: S.trade,
     note: b("Legalised by the chamber and the Kuwaiti embassy", "مصدّقة من الغرفة والسفارة الكويتية") },
-  { id: "O-COO-GCC", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union; reported practice (note 13 §6.2 [K43])", "الاتحاد الجمركي الخليجي (ملاحظة 13 §6.2)"),
+  { id: "O-COO-GCC", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules (note 13 §6.2 [K43])", "قواعد الاتحاد الجمركي الخليجي (ملاحظة 13 §6.2)"),
     note: b("GCC certificate of origin, for duty-free entry", "شهادة المنشأ الخليجية للإعفاء من الرسوم") },
   // transport mode
   { id: "M-BL", layer: "mode", type: "BL", owner: "exporter", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.trade,
@@ -136,8 +136,8 @@ export const RULES: Rule[] = [
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "exporter", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36, note 13 §6.1)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
-  { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instruction 24/2026, land pre-clearance (note 13 §6.2)", "التعليمات الجمركية 24/2026 للتخليص المسبق البري"),
-    note: b("Filed in MicroClear before the truck reaches the border; lapses after 30 days", "يُقدَّم في المايكروكلير قبل وصول الشاحنة؛ يسقط بعد 30 يوماً") },
+  { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instruction 24/2026, land pre-clearance (note 13 §6.2)", "التعميم الجمركي رقم 24 لسنة 2026 للتخليص المسبق البري (ملاحظة 13 §6.2)"),
+    note: b("Filed in MicroClear before the truck reaches the border; lapses after 30 days", "يُقدَّم في مايكروكلير قبل وصول الشاحنة؛ يسقط بعد 30 يوماً") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "broker", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
     note: b("Issued by the shipping agent after arrival; the declaration is made against it", "يصدره الوكيل الملاحي بعد الوصول؛ يُقدَّم البيان مقابله") },
   // goods type

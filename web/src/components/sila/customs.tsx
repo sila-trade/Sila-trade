@@ -41,7 +41,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
       </div>
       <Progress s={s} />
       <div className="flex flex-col items-start gap-1">
-        {fails.length ? <Badge tone="bad">{tx(`${fails.length} problem${fails.length > 1 ? "s" : ""}`, `${fails.length} مشكلات`)}</Badge> : <Badge tone="ok">{tx("Checks pass", "التحققات سليمة")}</Badge>}
+        {fails.length ? <Badge tone="bad">{tx(`${fails.length} problem${fails.length > 1 ? "s" : ""}`, `${fails.length} مشكلات`)}</Badge> : <Badge tone="ok">{tx("Checks pass", "الفحوصات سليمة")}</Badge>}
         {s.customs.reviewed ? <span className="text-[11.5px] text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-[11.5px] text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}
       </div>
       <div className="col-span-2 text-[12.5px] @3xl:col-span-1 @3xl:text-end">
@@ -82,7 +82,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
         ))}
       </div>
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
-        <label className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-medium text-muted"><Scale className="size-3.5" />{tx("Value declared in MicroClear", "القيمة المصرّح بها في المايكروكلير")}</label>
+        <label className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-medium text-muted"><Scale className="size-3.5" />{tx("Value declared in MicroClear", "القيمة المصرّح بها في مايكروكلير")}</label>
         <div className="flex items-center gap-2">
           <span className="text-[12.5px] text-muted">{inv.currency}</span>
           <input value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={fmtNum(total, lang)} />
@@ -90,7 +90,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
         {gap !== null && (
           <div className={cx("mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]", gap > 5 ? "bg-bad-soft text-bad" : gap < -5 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>
             {gap > 5 ? <ShieldAlert className="mt-0.5 size-4 shrink-0" /> : <ShieldCheck className="mt-0.5 size-4 shrink-0" />}
-            <span>{gap > 5 ? tx(`Declared ${gap}% below the exporter's own invoice. Classic undervaluation signal: check in MicroClear.`, `مصرّح به أقل بنسبة ${gap}% من فاتورة المصدّر. مؤشر تقليدي لخفض القيمة: تحقق في المايكروكلير.`)
+            <span>{gap > 5 ? tx(`Declared ${gap}% below the exporter's own invoice. Classic undervaluation signal: check in MicroClear.`, `مصرّح به أقل بنسبة ${gap}% من فاتورة المصدّر. مؤشر تقليدي لخفض القيمة: تحقق في مايكروكلير.`)
               : gap < -5 ? tx(`Declared ${-gap}% above the invoice (freight or insurance added?).`, `مصرّح به أعلى بنسبة ${-gap}% من الفاتورة (هل أُضيف الشحن أو التأمين؟).`)
                 : tx("Matches the exporter's invoice.", "يطابق فاتورة المصدّر.")}</span>
           </div>

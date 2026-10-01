@@ -24,7 +24,7 @@ export default function FaqPage() {
       <Section tone="white">
         <SiteTabs label={tx("Questions by audience", "الأسئلة حسب الفئة")} items={tabs.map(([a, label]) => {
           const items = FAQ.filter((f) => f.for.includes(a));
-          return { id: a, label, count: items.length, panel: <div className="max-w-3xl"><FaqList items={items} /></div> };
+          return { id: a, label, count: items.length, panel: <div className="max-w-[52rem]"><FaqList items={items} /></div> };
         })} />
       </Section>
 

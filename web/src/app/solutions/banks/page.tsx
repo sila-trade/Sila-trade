@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, Copy, FileWarning, ScanLine } from "lucide-react";
+import { ArrowRight, Copy, FileWarning, ScanLine, ScanSearch } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
 import { VerifyPreview } from "@/components/site/previews";
-import { Card, CtaBand, More, PageHero, Related, Section, SitePage, TodayNext, useTx } from "@/components/site/shell";
+import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, TodayNext, useTx } from "@/components/site/shell";
 import { btnLg } from "@/components/ui";
 
 /** Solutions: banks and trade finance. The problem, verification today, letters of credit later. */
@@ -12,13 +12,13 @@ export default function Banks() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Trade documents you can check, not just read", "مستندات تجارية تتحقق منها لا تقرؤها فقط")}
-        sub={tx("Every Sila document shows its sender and whether that company is verified, a signature and a fingerprint, and sits in a file with the rest of its shipment. Check any of them today, free. Presentation under letters of credit comes later.", "يُظهر كل مستند في صلة مرسله وهل شركته موثّقة، وتوقيعه وبصمته الرقمية، ويقع في ملف مع بقية مستندات شحنته. تحقق من أي منها اليوم مجاناً، ويأتي تقديم المستندات بموجب الاعتمادات لاحقاً.")}
+        title={tx("Trade documents you can verify, not just read", "مستندات تجارية تتحقق منها لا تقرؤها فقط")}
+        sub={tx("Every Sila document shows its sender and whether that company is verified, a signature and a fingerprint, and sits in a file with the rest of its shipment. Verify any of them today, free. Presentation under letters of credit comes later.", "يُظهر كل مستند في صلة مرسله وهل شركته موثّقة، وتوقيعه وبصمته الرقمية، ويقع في ملف مع بقية مستندات شحنته. تحقق من أي منها اليوم مجاناً، ويأتي تقديم المستندات بموجب الاعتمادات لاحقاً.")}
         actions={<>
           <Link href="/verify/" className={btnLg.primary}>{tx("Verify a document", "تحقق من مستند")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/contact/#banks" className={btnLg.secondary}>{tx("Talk to us", "تواصل معنا")}</Link>
         </>}
-        visual={<VerifyPreview variant="bank" size="lg" />} />
+        visual={<VerifyPreview size="lg" />} />
 
       <Section tone="white" title={tx("The problems Sila addresses", "المشكلات التي تعالجها صلة")}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -26,9 +26,10 @@ export default function Banks() {
           <Card icon={Copy} title={tx("One invoice, two banks", "فاتورة واحدة لبنكين")}>{tx("The same invoice can be financed twice. Within Sila an invoice is tied to one shipment, one sender and one fingerprint, and a reused invoice number is flagged.", "يمكن تمويل الفاتورة نفسها مرتين. أما في صلة فالفاتورة مرتبطة بشحنة واحدة ومرسل واحد وبصمة واحدة، ويُنبَّه إلى رقم الفاتورة المكرر.")}</Card>
           <Card icon={FileWarning} title={tx("Discrepancies at presentation", "الاختلافات عند التقديم")}>{tx("Documents that disagree are found when they are submitted to the file, by the checks, not by the bank's examiner weeks later.", "تُكتشف المستندات المتعارضة عند تقديمها إلى الملف بفضل الفحوصات، لا على يد مدقق البنك بعد أسابيع.")}</Card>
         </div>
-        <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-line bg-ice-50 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-small text-muted">{tx("Today: verify any Sila document by its number, free and without an account.", "اليوم: تحقق من أي مستند في صلة برقمه، مجاناً ودون حساب.")}</p>
-          <More href="/verify/">{tx("Verify a document", "تحقق من مستند")}</More>
+        <div className="mt-8">
+          <Callout icon={ScanSearch} title={tx("Verify any Sila document today", "تحقق من أي مستند في صلة اليوم")} action={<More href="/verify/">{tx("Verify a document", "تحقق من مستند")}</More>}>
+            {tx("By its number, free and without an account.", "برقمه، مجاناً ودون حساب.")}
+          </Callout>
         </div>
       </Section>
 
@@ -50,7 +51,7 @@ export default function Banks() {
       </Section>
 
       <Related />
-      <CtaBand title={tx("Check a document now", "تحقق من مستند الآن")} sub={tx("Open Sila Verify and enter a Sila document number. Letter-of-credit presentation is on our roadmap; if your trade-finance team wants a say in how it works, talk to us.", "افتح صفحة التحقق وأدخل رقم مستند صلة. وتقديم المستندات بموجب الاعتمادات ضمن خريطة طريقنا؛ وإن أراد فريق التمويل التجاري لديك المشاركة في تصميمه فتواصل معنا.")}
+      <CtaBand title={tx("Verify a document now", "تحقق من مستند الآن")} sub={tx("Open Sila Verify and enter a Sila document number. Letter-of-credit presentation is on our roadmap; if your trade-finance team wants a say in how it works, talk to us.", "افتح صفحة التحقق وأدخل رقم مستند صلة. وتقديم المستندات بموجب الاعتمادات ضمن خريطة طريقنا؛ وإن أراد فريق التمويل التجاري لديك المشاركة في تصميمه فتواصل معنا.")}
         primary={{ href: "/verify/", label: tx("Verify a document", "تحقق من مستند") }} secondary={{ href: "/contact/#banks", label: tx("Talk to us", "تواصل معنا") }} />
     </SitePage>
   );

@@ -53,7 +53,7 @@ function Inner() {
         </div>
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} sub={pilot ? tx("Reviewed files get priority in MicroClear (the green line).", "تحصل الملفات المراجَعة على أولوية في المايكروكلير (المسار الأخضر).") : undefined} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
+            <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} sub={pilot ? tx("The customs decision stays in MicroClear.", "ويبقى القرار الجمركي في نظام مايكروكلير.") : undefined} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
             <div className="space-y-3 px-5 py-4 text-[12.5px]">
               {s.customs.reviewed ? (
                 <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
@@ -62,16 +62,16 @@ function Inner() {
                   <p className="text-muted">{tx("Check the documents and the problems found. Ask the broker anything unclear before the goods land.", "راجع المستندات والمشكلات المكتشفة واسأل المخلّص عن أي غموض قبل الوصول.")}</p>
                   <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّم كمراجَع قبل الوصول")}</button>
                 </>
-              ) : <p className="text-muted">{tx("The declaration is in MicroClear; record its outcome below.", "البيان في المايكروكلير؛ سجّل نتيجته أدناه.")}</p>}
+              ) : <p className="text-muted">{tx("The declaration is in MicroClear; record its outcome below.", "البيان في مايكروكلير؛ سجّل نتيجته أدناه.")}</p>}
             </div>
           </Card>
           <InvoiceCompare s={s} st={st} />
           <Card>
-            <CardHeader title={tx("MicroClear", "المايكروكلير")} sub={<><span className="font-medium text-fg">{s.declaration.finalNo ?? s.declaration.tempNo ?? tx("Not declared yet", "لم يُقدَّم البيان بعد")}</span> · {tx("The broker files there; the decision is made there.", "يقدّم المخلّص البيان هناك ويُتخذ القرار هناك.")}</>} />
+            <CardHeader title={tx("MicroClear", "مايكروكلير")} sub={<><span className="font-medium text-fg">{s.declaration.finalNo ?? s.declaration.tempNo ?? tx("Not declared yet", "لم يُقدَّم البيان بعد")}</span> · {tx("The broker files there; the decision is made there.", "يقدّم المخلّص البيان هناك ويُتخذ القرار هناك.")}</>} />
             <div className="space-y-2 px-5 py-4 text-[12.5px]">
               {s.customs.notes.map((n, i) => <div key={i} className="rounded-xl bg-surface-2 px-3 py-2"><div className="text-fg">{L(n.text)}</div><div className="mt-0.5 text-[11px] text-faint">{L(st.people[n.by]?.name ?? { en: "", ar: "" })} · {fmtDate(n.at, lang, true)}</div></div>)}
               <div className="flex gap-2">
-                <input value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={tx("Note the MicroClear outcome", "سجّل نتيجة المايكروكلير")} />
+                <input value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={tx("Note the MicroClear outcome", "سجّل نتيجة مايكروكلير")} />
                 <button disabled={!note.trim()} onClick={() => { const v = note.trim(); addNote(me.actor, s.id, { en: v, ar: v }); setNote(""); }} className={cx(btn.secondary, "py-2")}><ClipboardList className="size-4" /></button>
               </div>
             </div>

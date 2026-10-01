@@ -21,7 +21,7 @@ export default function Roadmap() {
             <li key={s.key} className={cx("rounded-2xl border bg-white p-5 shadow-card sm:p-8", s.live ? "border-sea-300 shadow-raised" : "border-line")}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="hx-3 text-fg">{L(s.name)}</h2>
-                {s.live ? <Badge tone="ok">{tx("Live", "متاح")}</Badge> : <span className="text-small font-medium text-faint">{L(s.when)}</span>}
+                {s.live ? <Badge tone="ok">{tx("Live", "يعمل الآن")}</Badge> : <span className="text-small font-medium text-faint">{L(s.when)}</span>}
               </div>
               <p className="mt-3 max-w-3xl text-body text-muted">{L(s.promise)}</p>
               <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-10">

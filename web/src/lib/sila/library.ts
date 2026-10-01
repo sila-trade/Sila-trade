@@ -37,7 +37,7 @@ export const LIBRARY: LibraryEntry[] = [
     b("The carrier's receipt and contract of carriage for sea freight, as a scanned original.", "إيصال الناقل وعقد النقل البحري، نسخة ممسوحة من الأصل."),
     b("Required for sea imports; the import-licence holder must be named as consignee.", "مطلوبة للاستيراد البحري، ويجب أن يُذكر صاحب رخصة الاستيراد كمرسل إليه.")),
   E("EBL", "transport", "title", b("Electronic bill of lading (eBL)", "بوليصة الشحن الإلكترونية"), b("eBL", "البوليصة الإلكترونية"),
-    b("A carrier-issued bill of lading that moves electronically: one holder at a time, endorsed and transferred, surrendered for delivery.", "بوليصة يصدرها الناقل وتنتقل إلكترونياً: حائز واحد في كل مرة، تُظهَّر وتُنقل، وتُسلَّم مقابل التسليم."),
+    b("A carrier-issued bill of lading that moves electronically: one holder at a time, endorsed and transferred, surrendered for delivery.", "بوليصة يصدرها الناقل وتنتقل إلكترونياً: حامل واحد في كل مرة، تُظهَّر وتُنقل، ثم تُسلَّم البوليصة إلى الناقل لاستلام البضاعة."),
     b("Surrendered to the carrier's agent in Kuwait, who issues the delivery order.", "تُسلَّم لوكيل الناقل في الكويت الذي يصدر إذن التسليم.")),
   E("HBL", "transport", "title", b("House bill of lading", "بوليصة الشحن الفرعية"), b("House B/L", "البوليصة الفرعية"),
     b("Issued by a forwarder or NVOCC to the shipper; paper or electronic.", "يصدرها وكيل الشحن للشاحن، ورقية أو إلكترونية."),
@@ -51,22 +51,22 @@ export const LIBRARY: LibraryEntry[] = [
   E("SWB", "transport", "checked", b("Sea waybill", "بوليصة الشحن غير القابلة للتداول"), b("Sea waybill", "بوليصة غير قابلة للتداول"),
     b("A non-negotiable receipt for sea freight; the named consignee collects without an original.", "إيصال غير قابل للتداول للشحن البحري؛ يستلم المرسل إليه المسمّى دون أصل."),
     b("Accepted as an electronic record under Kuwait's e-transactions law.", "مقبولة كسجل إلكتروني وفق قانون المعاملات الإلكترونية الكويتي.")),
-  E("TELEX", "transport", "signed", b("Telex release", "إفراج تلكس"), b("Telex release", "إفراج تلكس"),
+  E("TELEX", "transport", "signed", b("Telex release", "الإفراج بالتلكس"), b("Telex release", "الإفراج بالتلكس"),
     b("The carrier's notice that originals were surrendered at origin, so the cargo can be released at destination.", "إشعار الناقل بتسليم الأصول في بلد الشحن ليُفرج عن البضاعة في الوصول.")),
   E("AWB", "transport", "checked", b("Air waybill", "بوليصة الشحن الجوي"), b("AWB", "البوليصة الجوية"),
     b("The airline's or its agent's receipt and contract for air freight, master or eAWB.", "إيصال شركة الطيران أو وكيلها وعقد الشحن الجوي، رئيسية أو إلكترونية."),
     b("Required for air imports through Kuwait International Airport.", "مطلوبة للاستيراد الجوي عبر مطار الكويت الدولي.")),
   E("HAWB", "transport", "checked", b("House air waybill", "بوليصة الشحن الجوي الفرعية"), b("House AWB", "البوليصة الجوية الفرعية"),
     b("Issued by the forwarder for each shipment inside a consolidation.", "يصدرها وكيل الشحن لكل شحنة داخل شحنة مجمّعة.")),
-  E("CMR", "transport", "checked", b("Road consignment note (CMR)", "مستند النقل البري"), b("CMR", "النقل البري"),
+  E("CMR", "transport", "checked", b("Road consignment note (CMR)", "سند النقل البري (CMR)"), b("CMR", "سند النقل البري"),
     b("The contract and receipt for road freight; truck plate and consignee.", "عقد وإيصال النقل البري؛ لوحة الشاحنة والمرسل إليه."),
     b("Required for land imports, for example through Nuwaiseeb.", "مطلوب للاستيراد البري، مثل منفذ النويصيب.")),
   E("CIM", "transport", "signed", b("Rail consignment note (CIM / SMGS)", "مستند النقل بالسكك الحديدية"), b("Rail note", "مستند السكك"),
     b("The contract and receipt for rail freight.", "عقد وإيصال النقل بالسكك الحديدية."),
     b("For the GCC railway when it reaches Kuwait.", "لسكة حديد الخليج عند وصولها إلى الكويت.")),
-  E("MANIFEST", "transport", "signed", b("Cargo manifest", "بيان الحمولة"), b("Manifest", "بيان الحمولة"),
+  E("MANIFEST", "transport", "signed", b("Cargo manifest", "بيان الحمولة (المانيفست)"), b("Manifest", "بيان الحمولة"),
     b("The list of all cargo on a vessel, flight or truck, signed by the master or agent.", "قائمة كل البضائع على السفينة أو الطائرة أو الشاحنة، يوقّعها الربان أو الوكيل."),
-    b("Filed by the shipping agent; linked to the file by its MRN.", "يقدّمه الوكيل الملاحي ويرتبط بالملف برقم البيان.")),
+    b("Filed by the shipping agent; linked to the file by its MRN.", "يقدّمه الوكيل الملاحي، ويرتبط بالملف برقم بيان الحمولة (MRN).")),
   E("ARRIVAL", "transport", "signed", b("Arrival notice", "إشعار الوصول"), b("Arrival notice", "إشعار الوصول"),
     b("The carrier's or agent's notice that the cargo has arrived, with charges due.", "إشعار الناقل أو الوكيل بوصول البضاعة والرسوم المستحقة.")),
   E("DO", "transport", "checked", b("Delivery order", "إذن التسليم"), b("DO", "إذن التسليم"),
@@ -85,9 +85,9 @@ export const LIBRARY: LibraryEntry[] = [
     b("The shipper's declaration of a packed container's weight, required before loading.", "إقرار الشاحن بوزن الحاوية المعبأة، مطلوب قبل التحميل.")),
   E("DGD", "transport", "signed", b("Dangerous goods declaration", "إقرار البضائع الخطرة"), b("DG declaration", "إقرار البضائع الخطرة"),
     b("The shipper's declaration for hazardous cargo under IMDG or IATA rules.", "إقرار الشاحن للبضائع الخطرة وفق قواعد IMDG أو IATA.")),
-  E("MATE", "transport", "signed", b("Mate's receipt", "إيصال الضابط"), b("Mate's receipt", "إيصال الضابط"),
+  E("MATE", "transport", "signed", b("Mate's receipt", "إيصال ضابط السفينة (Mate's Receipt)"), b("Mate's receipt", "إيصال ضابط السفينة"),
     b("The ship's receipt for cargo loaded, used to issue the bill of lading.", "إيصال السفينة باستلام البضاعة المحمّلة، تُصدر البوليصة على أساسه.")),
-  E("LOI", "transport", "signed", b("Letter of indemnity", "خطاب ضمان التعويض"), b("LOI", "خطاب التعويض"),
+  E("LOI", "transport", "signed", b("Letter of indemnity", "خطاب التعويض (LOI)"), b("LOI", "خطاب التعويض"),
     b("An indemnity that lets the carrier deliver without the original bill of lading.", "تعهد بالتعويض يتيح للناقل التسليم دون البوليصة الأصلية."),
     b("Used when originals arrive after the ship.", "يُستخدم عندما تصل الأصول بعد السفينة.")),
   E("DN", "transport", "signed", b("Delivery note", "مذكرة التسليم"), b("Delivery note", "مذكرة التسليم"),
@@ -95,7 +95,7 @@ export const LIBRARY: LibraryEntry[] = [
   E("DMG", "transport", "signed", b("Cargo damage report", "تقرير تلف البضاعة"), b("Damage report", "تقرير التلف"),
     b("A record of damage or loss found on discharge or delivery.", "سجل بالتلف أو الفقد عند التفريغ أو التسليم.")),
   E("SURVEY", "transport", "signed", b("Survey report", "تقرير المعاينة"), b("Survey report", "تقرير المعاينة"),
-    b("An independent surveyor's report on cargo condition or quantity.", "تقرير معاين مستقل عن حالة البضاعة أو كميتها.")),
+    b("An independent surveyor's report on cargo condition or quantity.", "تقرير مسّاح مستقل عن حالة البضاعة أو كميتها.")),
 
   // commercial
   E("INV", "commercial", "checked", b("Commercial invoice", "الفاتورة التجارية"), b("Invoice", "الفاتورة"),
@@ -134,7 +134,7 @@ export const LIBRARY: LibraryEntry[] = [
   // certificates, permits and approvals
   E("HEALTH", "certificates", "signed", b("Health certificate", "الشهادة الصحية"), b("Health cert.", "الشهادة الصحية"),
     b("The exporting country's authority certifies the food is fit to eat.", "تشهد الجهة المختصة في بلد التصدير بصلاحية الغذاء للاستهلاك."),
-    b("Food and meat (PAFN).", "الأغذية واللحوم (الهيئة العامة للغذاء).")),
+    b("Food and meat (PAFN).", "الأغذية واللحوم (الهيئة العامة للغذاء والتغذية).")),
   E("PHYTO", "certificates", "signed", b("Phytosanitary certificate", "شهادة الصحة النباتية"), b("Phytosanitary", "الصحة النباتية"),
     b("Plants and plant products are free of pests.", "خلو النباتات ومنتجاتها من الآفات."),
     b("Plants, seeds and produce (PAAF).", "النباتات والبذور والمنتجات الزراعية (الهيئة العامة للزراعة).")),
@@ -226,14 +226,14 @@ export const LIBRARY: LibraryEntry[] = [
 
   // customs and port
   E("DECL", "customs", "signed", b("Customs declaration", "البيان الجمركي"), b("Declaration", "البيان"),
-    b("The declaration filed in MicroClear, with its temporary and final numbers.", "البيان المقدّم في المايكروكلير برقميه المؤقت والنهائي."),
+    b("The declaration filed in MicroClear, with its temporary and final numbers.", "البيان المقدّم في نظام مايكروكلير برقميه المؤقت والنهائي."),
     b("Filed by the licensed broker; recorded in the file.", "يقدّمه المخلّص المرخّص ويُسجَّل في الملف.")),
-  E("CHECKREP", "customs", "signed", b("Sila check report", "تقرير تحقق صلة"), b("Check report", "تقرير التحقق"),
-    b("One page with every check on the file and a QR to the documents behind it.", "صفحة واحدة بكل تحققات الملف ورمز يقود إلى مستنداته."),
-    b("Attached to the declaration in MicroClear.", "يُرفق بالبيان في المايكروكلير.")),
+  E("CHECKREP", "customs", "signed", b("Sila check report", "تقرير فحص صلة"), b("Check report", "تقرير الفحص"),
+    b("One page with every check on the file and the verification numbers of the documents behind it.", "صفحة واحدة بكل فحوصات الملف وأرقام التحقق للمستندات التي يستند إليها."),
+    b("Attached to the declaration in MicroClear.", "يُرفق بالبيان في مايكروكلير.")),
   E("PRE", "customs", "checked", b("Land pre-clearance reference", "مرجع التخليص المسبق البري"), b("Pre-clearance", "التخليص المسبق"),
     b("The pre-arrival filing for trucks, cancelled if the goods don't arrive within 30 days.", "التقديم المسبق للشاحنات، يُلغى إن لم تصل البضاعة خلال 30 يوماً."),
-    b("Land imports (Customs Instruction 24/2026).", "الاستيراد البري (التعميم الجمركي 24/2026).")),
+    b("Land imports (Customs Instruction 24/2026).", "الاستيراد البري (التعميم الجمركي رقم 24 لسنة 2026).")),
   E("RELEASE", "customs", "signed", b("Customs release", "الإفراج الجمركي"), b("Release", "الإفراج"),
     b("Customs' release of the goods after the declaration is cleared.", "إفراج الجمارك عن البضاعة بعد إنهاء البيان.")),
   E("DUTY", "customs", "signed", b("Duty payment receipt", "إيصال سداد الرسوم"), b("Duty receipt", "إيصال الرسوم"),
@@ -260,21 +260,21 @@ export const LIBRARY: LibraryEntry[] = [
 ];
 
 export const FAMILY: Record<Family, { name: Bi; desc: Bi }> = {
-  transport: { name: b("Transport and title", "النقل والملكية"), desc: b("Bills of lading and waybills for every mode, title documents, and the carrier's and agent's paperwork.", "بوالص الشحن لكل وسائط النقل ومستندات الملكية وأوراق الناقل والوكيل.") },
-  commercial: { name: b("Commercial", "التجارية"), desc: b("What was sold, to whom, for how much.", "ما بيع ولمن وبكم.") },
+  transport: { name: b("Transport and title", "النقل والملكية"), desc: b("Bills of lading and waybills for every mode, title documents, and the carrier's and agent's paperwork.", "بوالص الشحن لكل وسائل النقل ومستندات الملكية وأوراق الناقل والوكيل.") },
+  commercial: { name: b("Commercial", "المستندات التجارية"), desc: b("What was sold, to whom, for how much.", "ما بيع ولمن وبكم.") },
   origin: { name: b("Origin", "المنشأ"), desc: b("Where the goods come from, for duty and preferences.", "مصدر البضائع للرسوم والتفضيلات.") },
   certificates: { name: b("Certificates, permits and approvals", "الشهادات والتصاريح والاعتمادات"), desc: b("Health, safety, standards and the approvals of Kuwait's agencies.", "الصحة والسلامة والمواصفات واعتمادات الجهات الكويتية.") },
   finance: { name: b("Finance and insurance", "التمويل والتأمين"), desc: b("Letters of credit, payment instruments, insurance and claims.", "الاعتمادات وأدوات الدفع والتأمين والمطالبات.") },
   company: { name: b("Company papers", "أوراق الشركة"), desc: b("Kept once, verified, attached to every file.", "تُحفظ مرة وتُوثَّق وتُرفق بكل ملف.") },
   customs: { name: b("Customs and port", "الجمارك والميناء"), desc: b("The declaration, release and the records around them.", "البيان والإفراج والسجلات المرتبطة بهما.") },
-  general: { name: b("General", "عامة"), desc: b("Everything else a file can carry.", "كل ما يمكن أن يحمله الملف غير ذلك.") },
+  general: { name: b("General", "مستندات عامة"), desc: b("Everything else a file can carry.", "كل ما يمكن أن يحمله الملف غير ذلك.") },
 };
 export const FAMILIES: Family[] = ["transport", "commercial", "origin", "certificates", "finance", "company", "customs", "general"];
 
 export const HANDLING: Record<Handling, { name: Bi; desc: Bi }> = {
-  title: { name: b("Title document", "مستند ملكية"), desc: b("One holder at a time. Endorse, transfer and surrender inside Sila; every step is recorded.", "حائز واحد في كل مرة. التظهير والنقل والتسليم داخل صلة، وكل خطوة مسجّلة.") },
-  checked: { name: b("Read and checked", "يُقرأ ويُتحقق منه"), desc: b("Sila reads the data and cross-checks it against the rest of the file and Kuwait's rules.", "تقرأ صلة البيانات وتطابقها مع بقية الملف والقواعد الكويتية.") },
-  signed: { name: b("Signed record", "سجل موقّع"), desc: b("Signed by a verified company, fingerprinted, versioned, verifiable by anyone.", "موقّع من شركة موثّقة، مبصوم، بإصداراته، ويمكن لأي أحد التحقق منه.") },
+  title: { name: b("Title document", "مستند ملكية"), desc: b("One holder at a time. Endorse, transfer and surrender inside Sila; every step is recorded.", "حامل واحد في كل مرة. التظهير والنقل وتسليم البوليصة داخل صلة، وكل خطوة مسجّلة.") },
+  checked: { name: b("Read and checked", "يُقرأ ويُفحص"), desc: b("Sila reads the data and cross-checks it against the rest of the file and Kuwait's rules.", "تقرأ صلة البيانات وتطابقها مع بقية الملف والقواعد الكويتية.") },
+  signed: { name: b("Signed record", "سجل موقّع"), desc: b("Signed by its sender, with the company's verification status, fingerprinted, versioned, verifiable by anyone.", "موقّع من مرسله مع حالة توثيق شركته، وله بصمة رقمية وإصدارات محفوظة، ويمكن لأي شخص التحقق منه.") },
 };
 
 export const entryOf = (t: DocType) => LIBRARY.find((e) => e.type === t)!;

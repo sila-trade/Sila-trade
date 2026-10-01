@@ -13,14 +13,14 @@ export default function Importers() {
     <SitePage>
       <PageHero
         title={tx("Every shipment complete before it lands", "كل شحنة مكتملة قبل وصولها")}
-        sub={tx("Open a file for each import and Sila lists what Kuwait needs for it. Your supplier, forwarder and broker submit into the same file, every document is checked as it is submitted, and nothing waits at the port for a missing paper.", "افتح ملفاً لكل شحنة مستوردة فتعرض صلة ما تحتاجه الكويت لها. يقدّم المورد ووكيل الشحن والمخلّص في الملف نفسه، ويُفحص كل مستند فور تقديمه، فلا تنتظر البضاعة في الميناء ورقة ناقصة.")}
+        sub={tx("Open a file for each import and Sila lists what Kuwait needs for it. Your supplier, forwarder and broker submit into the same file, every document is checked as it is submitted, so a missing or mismatched paper shows up before the goods arrive.", "افتح ملفاً لكل شحنة مستوردة فتعرض صلة ما تحتاجه الكويت لها. يقدّم المورد ووكيل الشحن والمخلّص في الملف نفسه، ويُفحص كل مستند فور تقديمه، فتظهر الورقة الناقصة أو غير المطابقة قبل وصول البضاعة.")}
         actions={<>
           <Link href="/contact/#importers" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/platform/shipment-files/" className={btnLg.secondary}>{tx("How shipment files work", "كيف تعمل ملفات الشحنات")}</Link>
         </>}
         visual={<ShipmentsPreview size="lg" />} />
 
-      <Section tone="white" title={tx("What changes for you", "ما الذي يتغير بالنسبة لك")} sub={tx("No more chasing papers over e-mail and no surprises at declaration. You see the shipment the way customs will, weeks earlier.", "لا مطاردة للأوراق عبر البريد ولا مفاجآت عند البيان. ترى الشحنة كما ستراها الجمارك، قبلها بأسابيع.")}
+      <Section tone="white" title={tx("What changes for you", "ما الذي يتغير بالنسبة لك")} sub={tx("No more chasing papers over e-mail and no surprises at declaration. You see the shipment the way customs will, before it arrives.", "لا مطاردة للأوراق عبر البريد ولا مفاجآت عند البيان. ترى الشحنة كما ستراها الجمارك، قبل وصولها.")}
         action={<More href="/platform/shipment-files/">{tx("How the file and checklist work", "كيف يعمل الملف والقائمة")}</More>}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={TimerReset} title={tx("Fewer holds at the port", "احتجاز أقل في الميناء")}>{tx("Document problems are found when each document is submitted, not when your broker files.", "تُكتشف مشكلات المستندات عند تقديم كل مستند، لا عند تقديم مخلّصك البيان.")}</Card>
@@ -33,11 +33,11 @@ export default function Importers() {
       </Section>
 
       <Section>
-        <Split as="h2" title={tx("Problems found weeks before your broker files", "مشكلات تُكتشف قبل البيان بأسابيع")} visual={<FilePreview compact size="lg" />}>
-          <p>{tx("Many clearance delays start with a document problem: a weight that differs between the invoice and the packing list, an HS code that's too short, a licence in another company's name. Sila checks for these as each document is submitted.", "يبدأ كثير من تأخير التخليص بمشكلة في مستند: وزن يختلف بين الفاتورة وقائمة التعبئة، أو رمز ناقص، أو رخصة باسم شركة أخرى. وتفحص صلة ذلك فور تقديم كل مستند.")}</p>
+        <Split as="h2" title={tx("Problems found before your broker files", "مشكلات تُكتشف قبل تقديم البيان")} visual={<FilePreview compact size="lg" />}>
+          <p>{tx("Many clearance delays start with a document problem: a weight that differs between the invoice and the packing list, an HS code that's too short, a licence in another company's name. Sila checks for these as each document is submitted.", "يبدأ كثير من تأخير التخليص بمشكلة في مستند: وزن يختلف بين الفاتورة وقائمة التعبئة، أو رمز نظام منسق ناقص، أو رخصة باسم شركة أخرى. وتفحص صلة ذلك فور تقديم كل مستند.")}</p>
           <Ticks items={[
-            tx("Weights, packages and values agree across documents", "الأوزان والطرود والقيم متطابقة بين المستندات"),
-            tx("HS codes in the GCC tariff's 12-digit format", "الرموز بصيغة التعرفة الخليجية من 12 رقماً"),
+            tx("Weights and packages agree across the invoice, packing list and transport document", "الأوزان والطرود متطابقة بين الفاتورة وقائمة التعبئة ومستند النقل"),
+            tx("HS codes in the GCC tariff's 12-digit format", "رموز النظام المنسق بصيغة التعرفة الخليجية من 12 رقماً"),
             tx("The licence holder is the consignee on the bill of lading", "صاحب الرخصة هو المرسل إليه في البوليصة"),
             tx("No invoice is used on two files", "لا تُستخدم فاتورة في ملفين"),
           ]} />
@@ -47,7 +47,7 @@ export default function Importers() {
 
       <Section tone="white">
         <Split as="h2" flip title={tx("Share with customs, on your terms", "شارك مع الجمارك بشروطك")} visual={<ShareLogPreview size="lg" />}>
-          <p>{tx("When the file is ready you can share it with the customs post your goods arrive at. Officers see the documents before arrival, questions come to you inside Sila, and the declaration that follows matches what they've already seen.", "عندما يكتمل الملف يمكنك مشاركته مع المنفذ الجمركي الذي تصل إليه بضاعتك. يرى موظفو الجمارك المستندات قبل الوصول، وتصلك الأسئلة داخل صلة، ويطابق البيان اللاحق ما رأوه مسبقاً.")}</p>
+          <p>{tx("You can share the file with the customs post your goods arrive at from the day you open it. Officers see the documents as they come in, before arrival; questions come to you inside Sila, and the declaration that follows matches what they've already seen.", "يمكنك مشاركة الملف مع المنفذ الجمركي الذي تصل إليه بضاعتك منذ يوم فتحه. يرى موظفو الجمارك المستندات فور تقديمها وقبل الوصول، وتصلك الأسئلة داخل صلة، ويطابق البيان اللاحق ما رأوه مسبقاً.")}</p>
           <p>{tx("Sharing is your choice, for one post, while the file is open. The customs decision stays with Kuwait Customs.", "المشاركة باختيارك، لمنفذ واحد، وطوال فترة فتح الملف. ويبقى القرار الجمركي للإدارة العامة للجمارك.")}</p>
         </Split>
         <div className="mt-16 max-w-3xl">

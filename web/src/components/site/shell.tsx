@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
 import { CONTACT_EMAIL, navItem, RELATED, SITE_NAV, type NavMenu } from "@/lib/site";
 import { useT } from "../i18n-provider";
@@ -51,7 +51,7 @@ function MenuBody({ m, path }: { m: NavMenu; path: string | null }) {
 
 /** The public site's header: four menus, Verify, language, and Talk to us (or the workspace when signed in). */
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const s = useSession();
   const path = usePathname();
@@ -88,7 +88,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   return (
     <header ref={ref} className={cx("fixed inset-x-0 top-0 z-50 transition-colors", solid ? "border-b border-line bg-white/90 backdrop-blur-xl" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:px-8">
-        <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة")} className="shrink-0"><Logo lang="en" size="sm" /></Link>
+        <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة")} className="shrink-0"><Logo lang={lang} size="sm" /></Link>
         <nav aria-label={tx("Main", "القائمة الرئيسية")} className="hidden items-center gap-0.5 lg:flex">
           {SITE_NAV.map((m) => (
             <div key={m.key} className="relative" onMouseEnter={() => setOpen(m.key)} onMouseLeave={() => setOpen(null)}>
@@ -163,13 +163,13 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 }
 
 export function SiteFooter() {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   return (
     <footer className="border-t border-line bg-white">
       <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
         <div className="col-span-2 max-w-xs lg:col-span-1">
-          <Logo lang="en" size="sm" />
+          <Logo lang={lang} size="sm" />
           <p className="mt-4 text-small text-muted">{tx("Kuwait's trade documents in one file: the Kuwait import checklist, document checks, the declaration sheet and a file you can share with customs before arrival.", "مستندات التجارة الكويتية في ملف واحد: قائمة المستندات المطلوبة وفحصها وورقة البيان وملف يمكنك مشاركته مع الجمارك قبل الوصول.")}</p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
           <div className="mt-4"><LangToggle className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
@@ -228,7 +228,7 @@ export function PageHero({ title, sub, actions, visual, crumb, children }: { tit
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_420px_at_85%_-10%,rgb(157_189_230/0.45),transparent_65%)]" />
       <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-10 sm:px-8 lg:pt-14", visual ? "pb-14 lg:pb-20" : "pb-12 lg:pb-16")}>
         <Crumb here={crumb} />
-        <div className={cx(!!visual && "grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16")}>
+        <div className={cx(!!visual && "grid gap-12 lg:grid-cols-2 lg:items-start lg:gap-16")}>
           <div className={cx("rise", visual ? "max-w-2xl" : "max-w-3xl")}>
             <h1 className="hx-1 text-fg">{title}</h1>
             <p className={cx("mt-5 text-lead text-muted", !visual && "max-w-2xl")}>{sub}</p>
@@ -242,10 +242,10 @@ export function PageHero({ title, sub, actions, visual, crumb, children }: { tit
   );
 }
 
-export function Section({ title, sub, children, tone = "plain", className, id, action }: { title?: React.ReactNode; sub?: React.ReactNode; children: React.ReactNode; tone?: "plain" | "white" | "deep"; className?: string; id?: string; action?: React.ReactNode }) {
+export function Section({ title, sub, children, tone = "plain", className, id, action, flush = false }: { title?: React.ReactNode; sub?: React.ReactNode; children: React.ReactNode; tone?: "plain" | "white" | "deep"; className?: string; id?: string; action?: React.ReactNode; flush?: boolean }) {
   return (
     <section id={id} className={cx("scroll-mt-16", tone === "white" && "border-y border-line bg-white", tone === "deep" && "border-y border-line bg-[linear-gradient(180deg,#e4edf8,#f2f6fb)]", className)}>
-      <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:py-20">
+      <div className={cx("mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:py-20", flush && "pb-0 sm:pb-0 lg:pb-0")}>
         {(title || sub) && (
           <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 lg:mb-12">
             <div className="max-w-3xl">
@@ -276,10 +276,13 @@ export function Split({ title, children, visual, flip = false, as: As = "h3", id
 
 type IconT = React.ComponentType<{ className?: string; strokeWidth?: number }>;
 
+/** Icons that point along the reading direction, mirrored in Arabic. */
+const MIRROR = new Set<IconT>([Plane, Send, Truck, Undo2]);
+
 export function IconTile({ icon: Icon, size = "md" }: { icon: IconT; size?: "md" | "sm" }) {
   return (
     <span className={cx("grid shrink-0 place-items-center bg-accent-soft text-sea-600", size === "md" ? "size-10 rounded-xl" : "size-9 rounded-lg")}>
-      <Icon className={size === "md" ? "size-5" : "size-[18px]"} strokeWidth={1.75} />
+      <Icon className={cx(size === "md" ? "size-5" : "size-[18px]", MIRROR.has(Icon) && "rtl:-scale-x-100")} strokeWidth={1.75} />
     </span>
   );
 }
@@ -351,13 +354,13 @@ export function Stepper({ items, vertical = false }: { items: { title: React.Rea
 /** One full-width statement with an optional action. */
 export function Callout({ icon, title, children, action }: { icon?: IconT; title: React.ReactNode; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6 shadow-card sm:flex-row sm:items-center sm:gap-6 sm:p-8">
+    <div className="flex flex-wrap items-start gap-4 rounded-2xl border border-line bg-white p-6 shadow-card sm:flex-nowrap sm:gap-6 sm:p-8">
       {icon && <IconTile icon={icon} />}
       <div className="min-w-0 flex-1">
         <h3 className="text-title font-semibold text-fg">{title}</h3>
         <div className="mt-1.5 text-small text-muted">{children}</div>
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className={cx("basis-full sm:basis-auto sm:shrink-0 sm:self-center", icon && "ps-14 sm:ps-0")}>{action}</div>}
     </div>
   );
 }
@@ -380,7 +383,7 @@ export function TodayNext({ today, next }: { today: NextItem[]; next: NextItem[]
   );
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-      <Panel title={tx("Available today", "متاح اليوم")} count={today.length} badge={<Badge tone="ok">{tx("Live", "متاح")}</Badge>}>{list(today)}</Panel>
+      <Panel title={tx("Available today", "متاح اليوم")} count={today.length} badge={<Badge tone="ok">{tx("Live", "يعمل الآن")}</Badge>}>{list(today)}</Panel>
       <Panel title={tx("Coming next", "قريباً")} count={next.length}>{list(next)}</Panel>
     </div>
   );
@@ -413,13 +416,13 @@ export function SiteTabs({ items, orientation = "horizontal", label, className }
     return (
       <button key={it.id} ref={(el) => { refs.current[i] = el; }} role="tab" type="button" id={`${base}-t-${it.id}`} aria-selected={sel} aria-controls={`${base}-p-${it.id}`} tabIndex={sel ? 0 : -1}
         onClick={() => setActive(it.id)}
-        className={cx("shrink-0 snap-start text-start transition",
+        className={cx("shrink-0 text-start transition",
           vertical
-            ? cx("rounded-xl border px-4 py-2.5 lg:w-full lg:rounded-2xl lg:px-5 lg:py-4", sel ? "border-sea-300 bg-white shadow-raised" : "border-line bg-white/60 hover:bg-white lg:border-transparent lg:bg-transparent")
+            ? cx("rounded-lg px-3.5 py-2 lg:w-full lg:rounded-2xl lg:border lg:px-5 lg:py-4", sel ? "bg-white shadow-[0_1px_2px_rgb(6_18_42/0.08)] lg:border-sea-300 lg:shadow-raised" : "hover:text-fg lg:border-transparent lg:hover:bg-white/60")
             : cx("rounded-lg px-3.5 py-2 text-small font-medium", sel ? "bg-white text-fg shadow-[0_1px_2px_rgb(6_18_42/0.08)]" : "text-muted hover:text-fg"))}>
         {vertical ? (
           <>
-            <span className={cx("block text-small font-semibold lg:text-[16px]", sel ? "text-fg" : "text-muted")}>{it.label}</span>
+            <span className={cx("block whitespace-nowrap text-small font-medium lg:whitespace-normal lg:text-[16px] lg:font-semibold", sel ? "text-fg" : "text-muted")}>{it.label}</span>
             {it.hint && <span className="mt-0.5 hidden text-caption text-muted lg:block">{it.hint}</span>}
           </>
         ) : (
@@ -430,8 +433,10 @@ export function SiteTabs({ items, orientation = "horizontal", label, className }
   };
   const list = (
     <div role="tablist" aria-label={label} aria-orientation={vertical ? "vertical" : "horizontal"} onKeyDown={onKey}
-      className={cx("scroll-row -mx-5 flex snap-x gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0",
-        vertical ? "lg:flex-col lg:gap-1.5 lg:overflow-visible" : "sm:inline-flex sm:max-w-full sm:gap-1 sm:rounded-xl sm:border sm:border-line sm:bg-surface-2 sm:p-1")}>
+      className={cx("scroll-row flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface-2 p-1",
+        vertical
+          ? "max-lg:[mask-image:linear-gradient(to_right,#000_calc(100%_-_1.25rem),transparent)] max-lg:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_1.25rem),transparent)] lg:flex-col lg:gap-1.5 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
+          : "max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%_-_1.25rem),transparent)] max-sm:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%_-_1.25rem),transparent)] sm:inline-flex sm:max-w-full")}>
       {items.map(tab)}
     </div>
   );
@@ -542,7 +547,7 @@ export function Related() {
   return (
     <section className="border-t border-line">
       <div className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8 sm:pt-16">
-        <h2 className="text-title font-semibold text-fg">{tx("Related", "ذو صلة")}</h2>
+        <h2 className="text-title font-semibold text-fg">{tx("Related", "صفحات ذات صلة")}</h2>
         <div className={cx("mt-5 grid gap-4", items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
           {items.map((it) => <Card key={it.href} href={it.href} icon={it.icon} title={L(it.title)}>{L(it.desc)}</Card>)}
         </div>

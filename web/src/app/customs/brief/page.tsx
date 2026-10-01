@@ -41,7 +41,7 @@ export default function Brief() {
   return (
     <>
       <PageHeader title={tx("Integrity brief", "التقرير الرقابي")}
-        sub={tx("Advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى المايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
+        sub={tx("Advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى مايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${live} this week`, `${live} هذا الأسبوع`)} />
@@ -77,7 +77,7 @@ export default function Brief() {
         <h2 className="text-[15px] font-semibold">{tx("This month in brief", "خلاصة الشهر")}</h2>
         <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-fg">
           <li>· {tx(`Shared files reach the post about ${avg} days before arrival; the sea manifest is due up to 36 hours after arrival.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يُستحق بيان الحمولة البحري خلال 36 ساعة من الوصول.`)}</li>
-          <li>· {tx(`${totalCaught} document problems were fixed by traders before any declaration reached MicroClear.`, `صحّح التجار ${totalCaught} مشكلة في المستندات قبل وصول أي بيان إلى المايكروكلير.`)}</li>
+          <li>· {tx(`${totalCaught} document problems were fixed by traders before any declaration reached MicroClear.`, `صحّح التجار ${totalCaught} مشكلة في المستندات قبل وصول أي بيان إلى مايكروكلير.`)}</li>
           <li>· {tx("Every invoice on these files was signed by the verified exporter before shipping, so officers can compare it with the declared value.", "وقّع المصدّر الموثّق كل فاتورة في هذه الملفات قبل الشحن، فيمكن للموظفين مقارنتها بالقيمة المصرّح بها.")}</li>
         </ul>
       </Card>

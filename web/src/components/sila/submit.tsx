@@ -122,7 +122,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل التحققات فوراً ويرى الجميع النتيجة.")}</p>
+              <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>
             </div>
           )}
         </div>

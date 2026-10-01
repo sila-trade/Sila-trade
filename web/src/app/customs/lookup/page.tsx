@@ -77,7 +77,7 @@ function Inner() {
           </Card>
           {scanned ? (
             <Card>
-              <CardHeader title={<span className="inline-flex items-center gap-2 text-ok"><ShieldCheck className="size-5" />{tx("Genuine and unchanged", "أصلي ولم يتغير")}</span>} sub={`${L(DOC[scanned.type].name)} · ${scanned.number}`} />
+              <CardHeader title={<span className="inline-flex items-center gap-2 text-ok"><ShieldCheck className="size-5" />{tx("Registered and unchanged", "مسجّل ولم يتغير")}</span>} sub={`${L(DOC[scanned.type].name)} · ${scanned.number}`} />
               <dl className="divide-y divide-line text-[13px]">
                 <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Submitted by", "قدّمه")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(st.orgs[scanned.submittedBy]?.short ?? { en: "", ar: "" })}{st.orgs[scanned.submittedBy]?.verified === "verified" ? <BadgeCheck className="size-4 text-sea-500" /> : <CircleAlert className="size-4 text-warn" />}</dd></div>
                 <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Signed by", "وقّعه")}</dt><dd>{L(st.people[scanned.person]?.name ?? { en: "", ar: "" })}</dd></div>

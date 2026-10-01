@@ -1,7 +1,9 @@
 "use client";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, BriefcaseBusiness, Building2, Code2, Handshake, Landmark, Mail, ShieldCheck, Ship, Truck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { IconTile, PageHero, Section, SignInLink, SitePage, useTx } from "@/components/site/shell";
+import { cx } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 type Topic = { id: string; icon: typeof Mail; title: string; desc: string; subject: string };
@@ -10,6 +12,14 @@ type Topic = { id: string; icon: typeof Mail; title: string; desc: string; subje
 export default function Contact() {
   const { lang } = useT();
   const tx = useTx();
+  // the card a visitor arrived for is highlighted, also when they came by an in-site link (no :target then)
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const read = () => setHash(decodeURIComponent(location.hash.slice(1)));
+    read();
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, []);
   const topics: Topic[] = [
     { id: "brokers", icon: BriefcaseBusiness, title: tx("Customs brokers", "المخلّصون الجمركيون"), desc: tx("Register your brokerage on Sila, free.", "سجّل مكتب التخليص في صلة مجاناً."), subject: tx("Sila: brokerage", "صلة: مكتب تخليص") },
     { id: "importers", icon: Building2, title: tx("Importers", "المستوردون"), desc: tx("Open files for your next shipments.", "افتح ملفات لشحناتك القادمة."), subject: tx("Sila: importer", "صلة: مستورد") },
@@ -31,7 +41,8 @@ export default function Contact() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {topics.map((t) => (
             <a key={t.id} id={t.id} href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.subject)}`} lang={lang}
-              className="group relative scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-card transition hover:border-sea-300 hover:shadow-raised target:border-sea-300 target:shadow-raised sm:p-6">
+              aria-current={hash === t.id ? "true" : undefined}
+              className={cx("group relative scroll-mt-24 rounded-2xl border bg-white p-5 transition hover:border-sea-300 hover:shadow-raised target:border-sea-300 target:shadow-raised sm:p-6", hash === t.id ? "border-sea-300 shadow-raised" : "border-line shadow-card")}>
               <div className="flex gap-4 sm:block">
                 <IconTile icon={t.icon} />
                 <div className="min-w-0 pe-6 sm:mt-5">

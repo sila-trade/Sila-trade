@@ -14,7 +14,7 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
   if (k === "declared") return d.state === "audited" ? { text: b("Record the release", "سجّل الإفراج"), tone: "mark" } : { text: b(`Filed ${d.tempNo ?? ""} · waiting for the audit`, `مقدّم ${d.tempNo ?? ""} · بانتظار التدقيق`), tone: "mark" };
   if (k === "ready") {
     if (d.state === "draft") return { text: b("Approve the declaration", "اعتمد البيان"), tone: "ok" };
-    if (d.state === "approved") return { text: b("Key into MicroClear, record the number", "أدخله في المايكروكلير وسجّل الرقم"), tone: "ok" };
+    if (d.state === "approved") return { text: b("Key into MicroClear, record the number", "أدخله في مايكروكلير وسجّل الرقم"), tone: "ok" };
     return { text: b("Prepare the declaration", "أعدّ البيان"), tone: "ok" };
   }
   if (k === "problems") {

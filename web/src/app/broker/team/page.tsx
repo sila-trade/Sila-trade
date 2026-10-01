@@ -25,7 +25,7 @@ export default function Team() {
   return (
     <>
       <PageHeader title={tx("Team", "الفريق")}
-        sub={tx("Clerks prepare; the licensed broker approves. Only the licensed broker's signature releases a declaration to be keyed into MicroClear.", "يُعدّ المعقّبون ويعتمد المخلّص المرخّص. لا يُدخل البيان في المايكروكلير إلا بعد توقيع المخلّص المرخّص.")} />
+        sub={tx("Clerks prepare; the licensed broker approves. Only the licensed broker's signature releases a declaration to be keyed into MicroClear.", "يُعدّ المعقّبون ويعتمد المخلّص المرخّص. لا يُدخل البيان في مايكروكلير إلا بعد توقيع المخلّص المرخّص.")} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <TeamCard me={me} roles={ROLES} />
         <Card className="h-fit">

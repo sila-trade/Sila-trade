@@ -229,7 +229,7 @@ export function surrenderEbl(a: Actor, shipId: string, docId: string) {
     doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to: AGENT });
     doc.ebl.state = "surrendered";
     doc.ebl.holder = AGENT;
-    addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, AGENT).en}`, `سُلّمت البوليصة الإلكترونية مقابل التسليم إلى ${orgName(st, AGENT).ar}`), nameOf(st, a));
+    addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, AGENT).en}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${orgName(st, AGENT).ar}`), nameOf(st, a));
     const it = s.checklist.find((i) => i.type === "DO" && isOpen(i));
     if (it) {
       const t2 = new Date(Date.now() + 60_000).toISOString();
@@ -244,7 +244,7 @@ export function surrenderEbl(a: Actor, shipId: string, docId: string) {
       if (s.broker) notify(st, "broker", s.broker, b(`Delivery order issued · ${s.id}`, `صدر إذن التسليم · ${s.id}`), b("The eBL was surrendered; the agent issued the delivery order", "سُلّمت البوليصة وأصدر الوكيل إذن التسليم"), `/broker/file/?id=${s.id}`);
       if (stage(s) === "ready" && s.broker) notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
     }
-    tellParties(st, s, a.org, b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة مقابل التسليم · ${s.id}`), b(`to ${orgName(st, AGENT).en}`, `إلى ${orgName(st, AGENT).ar}`));
+    tellParties(st, s, a.org, b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة لاستلام البضاعة · ${s.id}`), b(`to ${orgName(st, AGENT).en}`, `إلى ${orgName(st, AGENT).ar}`));
     audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id}`, `سلّم البوليصة الإلكترونية للملف ${s.id}`));
   });
 }
@@ -410,7 +410,7 @@ export function recordFiled(a: Actor, shipId: string, tempNo: string) {
   update((st) => {
     const s = ship(st, shipId);
     s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now() };
-    addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في المايكروكلير · ${tempNo}`), nameOf(st, a));
+    addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في مايكروكلير · ${tempNo}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on Kuwait Customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
     if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`);
     audit(st, a, "broker", b(`Recorded MicroClear filing ${tempNo} on ${s.id}`, `سجّل البيان ${tempNo} على ${s.id}`));
@@ -430,7 +430,7 @@ export function recordReleased(a: Actor, shipId: string) {
   update((st) => {
     const s = ship(st, shipId);
     s.declaration = { ...s.declaration, state: "released", releasedAt: now() };
-    addEvent(s, now(), b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من المايكروكلير)"), nameOf(st, a));
+    addEvent(s, now(), b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من مايكروكلير)"), nameOf(st, a));
     tellParties(st, s, a.org, b(`Released · ${s.id}`, `أُفرج عنه · ${s.id}`), b("The goods can be collected", "يمكن استلام البضائع"));
   });
 }

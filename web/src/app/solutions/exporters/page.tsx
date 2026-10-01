@@ -12,8 +12,8 @@ export default function Exporters() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Get Kuwait's documents right the first time", "مستندات صحيحة إلى الكويت من أول مرة")}
-        sub={tx("Your buyer in Kuwait asks for documents through Sila. You see exactly what this shipment needs, upload or transfer each document, and know straight away if anything would hold it at customs.", "يطلب مشتريك في الكويت المستندات عبر صلة. ترى بالضبط ما تحتاجه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان شيء سيوقفها في الجمارك.")}
+        title={tx("Get Kuwait's documents right the first time", "أرسل مستندات شحنتك إلى الكويت صحيحة من المرة الأولى")}
+        sub={tx("Your buyer in Kuwait asks for documents through Sila. You see exactly what this shipment needs, upload or transfer each document, and know straight away if a document doesn't match the rest of the file or Kuwait's rules.", "يطلب مشتريك في الكويت المستندات عبر صلة. ترى بالضبط ما تحتاجه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان مستند لا يطابق بقية الملف أو قواعد الكويت.")}
         actions={<>
           <Link href="/resources/kuwait-import-requirements/" className={btnLg.primary}>{tx("See what Kuwait requires", "اطّلع على ما تطلبه الكويت")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/contact/#exporters" className={btnLg.secondary}>{tx("Talk to us", "تواصل معنا")}</Link>
@@ -22,15 +22,19 @@ export default function Exporters() {
         <div className="mt-8"><Callout icon={Mail} title={tx("Got a request from a buyer in Kuwait?", "وصلك طلب من مشترٍ في الكويت؟")}>{tx("Open the link in the e-mail and submit. No account needed.", "افتح الرابط في البريد وقدّم مستنداتك، دون حاجة إلى حساب.")}</Callout></div>
       </PageHero>
 
-      <Section tone="white" title={tx("Kuwait's requirements, spelled out", "متطلبات الكويت بوضوح")} sub={tx("Every destination wants something different. For Kuwait, Sila tells you which documents, with which details, signed or legalised by whom.", "لكل وجهة متطلباتها، وفي ما يخص الكويت تخبرك صلة بالمستندات المطلوبة وتفاصيلها ومن يوقّعها أو يصدّقها.")}
+      <Section tone="white" title={tx("Answering a request from Kuwait", "الرد على طلب من الكويت")} sub={tx("Every destination wants something different. For each request from Kuwait, Sila tells you which documents, with which details, signed or legalised by whom, and checks them before you ship.", "لكل وجهة متطلباتها. ومع كل طلب من الكويت تخبرك صلة بالمستندات المطلوبة وتفاصيلها ومن يوقّعها أو يصدّقها، وتفحصها قبل الشحن.")}
         action={<More href="/resources/kuwait-import-requirements/">{tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت")}</More>}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Link2} title={tx("No account to start", "دون حساب للبدء")}>{tx("Your first request arrives as a secure link to that one request. Submit inside Sila; join when you're ready, and later requests arrive in your Sila inbox.", "يصلك أول طلب برابط آمن لهذا الطلب وحده. قدّم داخل صلة، وانضم متى شئت لتصل الطلبات اللاحقة إلى صندوقك فيها.")}</Card>
-          <Card icon={ListChecks} title={tx("What each document must show", "ما يجب أن يتضمنه كل مستند")}>{tx("12-digit GCC HS codes on the invoice, weights per line on the packing list, and a consignee on the bill of lading that matches the import licence.", "رموز خليجية من 12 رقماً في الفاتورة، والأوزان لكل بند في قائمة التعبئة، ومرسل إليه في البوليصة يطابق رخصة الاستيراد.")}</Card>
+          <Card icon={ListChecks} title={tx("What each document must show", "ما يجب أن يتضمنه كل مستند")}>{tx("12-digit GCC HS codes on the invoice, weights per line on the packing list, and a consignee on the bill of lading that matches the import licence.", "رموز النظام المنسق بصيغة التعرفة الخليجية (12 رقماً) في الفاتورة، والأوزان لكل بند في قائمة التعبئة، ومرسل إليه في البوليصة يطابق رخصة الاستيراد.")}</Card>
           <Card icon={FileSearch} title={tx("Checked before you ship", "يُفحص قبل الشحن")}>{tx("Each document is read and cross-checked as soon as you submit it. A mismatch comes back to you straight away, not as a hold at the port.", "يُقرأ كل مستند ويُطابق فور تقديمه، ويعود إليك أي اختلاف فوراً، لا احتجازاً في الميناء.")}</Card>
           <Card icon={Stamp} title={tx("Certificates and legalisation", "الشهادات والتصديق")}>{tx("Which certificates of origin, conformity or health apply to your goods, and when the chamber and the Kuwaiti embassy must legalise them.", "أي شهادات منشأ أو مطابقة أو صحية تنطبق على بضاعتك، ومتى يجب تصديقها من الغرفة والسفارة الكويتية.")}</Card>
-          <Card icon={Anchor} title={tx("Transfer the eBL", "انقل البوليصة الإلكترونية")} href="/platform/ebl/">{tx("Endorse it to your buyer from the file instead of sending originals by courier.", "ظهّرها لمشتريك من الملف بدلاً من إرسال الأصول بالبريد السريع.")}</Card>
-          <Card icon={BadgeCheck} title={tx("Verified once, trusted after", "توثيق مرة، وثقة بعدها")} href="/verify/">{tx("Verify your company once. Every document you sign carries your verified name and a fingerprint anyone can check.", "وثّق شركتك مرة واحدة، فيحمل كل مستند توقّعه اسمك الموثّق وبصمة رقمية يمكن لأي شخص التحقق منها.")}</Card>
+          <Card icon={Anchor} title={tx("Transfer the eBL", "انقل البوليصة الإلكترونية")}>{tx("Endorse it to your buyer from the file instead of sending originals by courier.", "ظهّرها لمشتريك من الملف بدلاً من إرسال الأصول بالبريد السريع.")}</Card>
+          <Card icon={BadgeCheck} title={tx("Verified once, trusted after", "توثيق مرة، وثقة بعدها")}>{tx("Verify your company once. Every document you sign carries your verified name and a fingerprint anyone can check.", "وثّق شركتك مرة واحدة، فيحمل كل مستند توقّعه اسمك الموثّق وبصمة رقمية يمكن لأي شخص التحقق منها.")}</Card>
+        </div>
+        <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3">
+          <More href="/platform/ebl/">{tx("How eBLs work in Sila", "كيف تعمل البوالص الإلكترونية في صلة")}</More>
+          <More href="/verify/">{tx("Verify a document", "تحقق من مستند")}</More>
         </div>
       </Section>
 
@@ -38,7 +42,7 @@ export default function Exporters() {
         <Stepper items={[
           { title: tx("Open the request", "افتح الطلب"), body: tx("From the link or your Sila inbox: the shipment, your buyer, and the documents asked of you.", "من الرابط أو صندوقك في صلة: الشحنة ومشتريك والمستندات المطلوبة منك.") },
           { title: tx("Upload, then confirm what Sila read", "ارفع، ثم أكّد ما قرأته صلة"), body: tx("PDFs or scans; the eBL by endorsement. Check the numbers Sila read before you sign.", "ملفات PDF أو صور، والبوليصة الإلكترونية بالتظهير. وراجع الأرقام التي قرأتها صلة قبل التوقيع.") },
-          { title: tx("Sign", "وقّع"), body: tx("Your authorised signatory signs, and the document gets a fingerprint so it can't be changed.", "يوقّع المفوض بالتوقيع لديك، ويُختم المستند ببصمة رقمية فلا يمكن تعديله.") },
+          { title: tx("Sign", "وقّع"), body: tx("Your authorised signatory signs, and the document gets a fingerprint, so any later change shows.", "يوقّع المفوض بالتوقيع لديك، ويُمنح المستند بصمة رقمية فيظهر أي تعديل لاحق.") },
           { title: tx("See the checks", "اطّلع على الفحوصات"), body: tx("If something needs correcting, submit a new version to the same request.", "إن احتاج شيء إلى تصحيح فقدّم نسخة جديدة للطلب نفسه.") },
         ]} />
       </Section>
