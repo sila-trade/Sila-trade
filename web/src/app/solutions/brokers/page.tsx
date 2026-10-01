@@ -4,6 +4,7 @@ import { Archive, ArrowRight, ClipboardList, FileOutput, History, Inbox, Message
 import { FaqList } from "@/components/site/faq";
 import { DeclarationPreview, DeskPreview } from "@/components/site/previews";
 import { Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
+import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
 /** Solutions: customs brokers. Free; clients' documents checked, and a sheet for MicroClear. */
@@ -59,6 +60,7 @@ export default function Brokers() {
         </div>
       </Section>
 
+      <RoleCases role="brokers" />
       <Related />
       <CtaBand title={tx("Free for every licensed brokerage in Kuwait", "مجاني لكل مكتب تخليص مرخّص في الكويت")} sub={tx("Your clients don't need to change anything to start. Bring one file and see the difference.", "لا يحتاج عملاؤك إلى تغيير أي شيء للبدء. ابدأ بملف واحد وشاهد الفرق.")}
         primary={{ href: "/contact/#brokers", label: tx("Register your brokerage", "سجّل مكتب التخليص") }} />

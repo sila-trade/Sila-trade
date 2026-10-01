@@ -4,6 +4,7 @@ import { Anchor, ArrowRight, BadgeCheck, FileSearch, Link2, ListChecks, Mail, St
 import { FaqList } from "@/components/site/faq";
 import { RequestPreview, VerifyPreview } from "@/components/site/previews";
 import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
+import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
 /** Solutions: exporters and suppliers. Answering a buyer's request right the first time (buyers in Kuwait today). */
@@ -62,6 +63,7 @@ export default function Exporters() {
         </div>
       </Section>
 
+      <RoleCases role="exporters" />
       <Related />
       <CtaBand title={tx("Selling into Kuwait?", "تبيع إلى الكويت؟")} sub={tx("See what Kuwait requires for your goods, or ask your buyer to request your documents through Sila.", "اطّلع على ما تطلبه الكويت لبضاعتك، أو اطلب من مشتريك أن يطلب مستنداتك عبر صلة.")}
         primary={{ href: "/resources/kuwait-import-requirements/", label: tx("See what Kuwait requires", "اطّلع على ما تطلبه الكويت") }} secondary={{ href: "/contact/#exporters", label: tx("Talk to us", "تواصل معنا") }} />

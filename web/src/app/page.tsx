@@ -5,9 +5,11 @@ import { ArrowRight } from "lucide-react";
 import { HeroVideo, ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
+import { ArrowLink, CaseCard, CaseFeature } from "@/components/site/use-case";
 import { SignInLink, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
 import { PRICING } from "@/lib/site";
+import { caseBySlug } from "@/lib/use-cases";
 
 
 /** The reading surface below the film: a shade lighter than the app's ice, like paper. */
@@ -45,50 +47,8 @@ export default function Home() {
     },
   ];
 
-  const cases = [
-    {
-      photo: "land", alt: tx("Trucks on a desert highway", "شاحنات على طريق صحراوي"),
-      title: tx("A truck from Riyadh through Nuwaiseeb", "شاحنة من الرياض عبر النويصيب"),
-      body: tx("Dates and tahini by road. The road consignment note, the truck plate and the pre-clearance reference under Customs Instruction 24/2026 sit in one file, shared with the border post before the truck reaches it.",
-        "تمور وطحينة براً. سند النقل البري ولوحة الشاحنة ومرجع التخليص المسبق وفق التعميم الجمركي رقم 24 لسنة 2026 في ملف واحد، مشارك مع المنفذ الحدودي قبل وصول الشاحنة إليه."),
-      href: "/solutions/logistics/", link: tx("For forwarders and shipping agents", "لوكلاء الشحن والوكلاء الملاحيين"),
-    },
-    {
-      photo: "air", alt: tx("A cargo plane being loaded on the apron", "طائرة شحن تُحمَّل على ساحة المطار"),
-      title: tx("Air cargo into Kuwait International Airport", "شحن جوي إلى مطار الكويت الدولي"),
-      body: tx("Turmeric and chillies from Mumbai on an air waybill. The forwarder submits the transport documents, the food authority's papers are on the checklist, and the broker's sheet is ready when the flight lands.",
-        "كركم وفلفل من مومباي ببوليصة شحن جوي. يقدّم وكيل الشحن مستندات النقل، وأوراق هيئة الغذاء ضمن القائمة، وورقة المخلّص جاهزة حين تهبط الطائرة."),
-      href: "/resources/kuwait-import-requirements/", link: tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت"),
-    },
-    {
-      photo: "exporter", alt: tx("A bright factory floor", "أرضية مصنع مضاءة"),
-      title: tx("A manufacturer answering a request from Kuwait", "مصنّع يرد على طلب من الكويت"),
-      body: tx("Pumps from Frankfurt. The exporter opens a secure link, sees exactly what Kuwait needs for this shipment, signs the invoice and the certificate of origin, and knows straight away if a document doesn't match.",
-        "مضخات من فرانكفورت. يفتح المصدّر رابطاً آمناً، ويرى بالضبط ما تحتاجه الكويت لهذه الشحنة، ويوقّع الفاتورة وشهادة المنشأ، ويعرف فوراً إن كان مستند لا يطابق."),
-      href: "/solutions/exporters/", link: tx("For exporters and suppliers", "للمصدّرين والموردين"),
-    },
-    {
-      photo: "broker", alt: tx("Hands working at a laptop", "يدان تعملان على حاسوب محمول"),
-      title: tx("A brokerage clearing its clients' files", "مكتب تخليص ينجز ملفات عملائه"),
-      body: tx("Client files by stage, every value copied into MicroClear from a checked sheet, and customs' questions answered inside the file they concern. Free for every licensed brokerage.",
-        "ملفات العملاء حسب المرحلة، وكل قيمة تُنسخ إلى مايكروكلير من ورقة مفحوصة، وأسئلة الجمارك يُجاب عنها داخل الملف المعني. مجاناً لكل مكتب تخليص مرخّص."),
-      href: "/solutions/brokers/", link: tx("For customs brokers", "للمخلّصين الجمركيين"),
-    },
-    {
-      photo: "port", alt: tx("A container terminal under a blue sky", "محطة حاويات تحت سماء زرقاء"),
-      title: tx("A customs post that sees shipments before they arrive", "منفذ جمركي يرى الشحنات قبل وصولها"),
-      body: tx("Officers see the files shared with their post by arrival date, verify any document by its number, and ask the importer a question before the goods reach the quay. Nothing to integrate.",
-        "يرى موظفو الجمارك الملفات المشارَكة مع منفذهم حسب تاريخ الوصول، ويتحققون من أي مستند برقمه، ويسألون المستورد قبل أن تصل البضاعة إلى الرصيف. دون أي ربط تقني."),
-      href: "/solutions/government/", link: tx("For Kuwait Customs", "للإدارة العامة للجمارك"),
-    },
-    {
-      photo: "bank", alt: tx("Two people reviewing documents at a desk", "شخصان يراجعان مستندات على مكتب"),
-      title: tx("A bank verifying documents before it pays", "بنك يتحقق من المستندات قبل الدفع"),
-      body: tx("A trade-finance officer verifies an invoice by its number on Sila Verify: who submitted and signed it, when, and whether it has changed since. Free, with no account.",
-        "يتحقق موظف التمويل التجاري من الفاتورة برقمها عبر صفحة التحقق في صلة: من قدّمها ووقّعها، ومتى، وهل تغيّرت منذ ذلك. مجاناً ودون حساب."),
-      href: "/solutions/banks/", link: tx("For banks", "للبنوك"),
-    },
-  ];
+  /** the sea container large, then the rest by mode and party */
+  const [first, ...rest] = ["container-ningbo-shuwaikh", "truck-riyadh-nuwaiseeb", "air-mumbai-kuwait", "steel-izmir-shuaiba", "brokerage-desk", "customs-post-shuwaikh", "bank-verifies-invoice"].map((k) => caseBySlug(k)!);
 
   return (
     <SitePage overlay>
@@ -157,32 +117,12 @@ export default function Home() {
             <p className="story-p mt-4 text-muted">{tx("How Sila is used, shipment by shipment, by sea, air and land.", "كيف تُستخدم صلة، شحنة بشحنة، بحراً وجواً وبراً.")}</p>
           </div>
 
-          <article className="reveal mt-14 grid grid-cols-1 items-center gap-8 lg:mt-16 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
-            <Link href="/platform/shipment-files/" className="group block overflow-hidden rounded-[18px]" tabIndex={-1} aria-hidden>
-              <Photo name="sea" alt="" sizes="(min-width: 1024px) 700px, 92vw" className="block aspect-[4/3] sm:aspect-[16/10]" imgClassName="transition duration-700 group-hover:scale-[1.03]" />
-            </Link>
-            <div>
-              <h3 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[32px]">{tx("A container from Ningbo to Shuwaikh Port", "حاوية من نينغبو إلى ميناء الشويخ")}</h3>
-              <p className="story-p mt-4 text-muted">
-                {tx("LED lamps by sea. The supplier submits through a secure link, a weight mismatch on the packing list is corrected 17 days before the ship arrives, the eBL is endorsed to the importer and surrendered for the delivery order, and the broker declares from checked data.",
-                  "مصابيح LED بحراً. يقدّم المورد عبر رابط آمن، ويُصحَّح اختلاف الوزن في قائمة التعبئة قبل وصول السفينة بـ17 يوماً، وتُظهَّر البوليصة الإلكترونية للمستورد ثم تُسلَّم لاستلام البضاعة بإذن التسليم، ويقدّم المخلّص البيان من بيانات مفحوصة.")}
-              </p>
-              <UseLink href="/platform/shipment-files/">{tx("How shipment files work", "كيف تعمل ملفات الشحنات")}</UseLink>
-            </div>
-          </article>
+          <div className="mt-14 lg:mt-16"><CaseFeature u={first} /></div>
 
           <div className="mt-20 grid grid-cols-1 gap-x-8 gap-y-16 sm:grid-cols-2 lg:mt-24 lg:grid-cols-3 lg:gap-x-10">
-            {cases.map((c) => (
-              <article key={c.photo} className="reveal flex flex-col">
-                <Link href={c.href} className="group block overflow-hidden rounded-[14px]" tabIndex={-1} aria-hidden>
-                  <Photo name={c.photo} alt="" sizes="(min-width: 1024px) 380px, (min-width: 640px) 46vw, 92vw" className="block aspect-[4/3]" imgClassName="transition duration-700 group-hover:scale-[1.04]" />
-                </Link>
-                <h3 className="mt-6 text-[21px] font-semibold leading-snug tracking-[-0.015em] text-fg">{c.title}</h3>
-                <p className="mt-3 text-body text-muted">{c.body}</p>
-                <UseLink href={c.href}>{c.link}</UseLink>
-              </article>
-            ))}
+            {rest.map((u) => <CaseCard key={u.slug} u={u} />)}
           </div>
+          <div className="reveal mt-16 flex justify-center"><ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink></div>
         </div>
       </section>
 
@@ -214,14 +154,6 @@ function KuwaitText({ className, muted }: { className: string; muted: string }) 
           "ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية. قواعد الاستيراد في الكويت وأدوات الجمارك الكويتية مدمجة، بالعربية والإنجليزية، ويبقى نظام مايكروكلير كما هو تماماً.")}
       </p>
     </div>
-  );
-}
-
-function UseLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className="group mt-5 inline-flex items-center gap-1.5 self-start border-b border-fg/25 pb-0.5 text-small font-medium text-fg transition hover:border-fg">
-      {children}<ArrowRight className="size-3.5 transition group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
-    </Link>
   );
 }
 

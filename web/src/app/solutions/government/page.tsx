@@ -4,6 +4,7 @@ import { ArrowRight, BarChart3, BellRing, FileSearch, ScanSearch, Search, Truck 
 import { FaqList } from "@/components/site/faq";
 import { CustomsPreview, VerifyPreview } from "@/components/site/previews";
 import { Callout, Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, TodayNext, useTx } from "@/components/site/shell";
+import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
 /** Solutions: Kuwait Customs and the border agencies. Sila for Customs today; the decision stays in MicroClear. */
@@ -69,6 +70,7 @@ export default function Government() {
         </div>
       </Section>
 
+      <RoleCases role="customs" />
       <Related />
       <CtaBand title={tx("Arrange a briefing for your post", "اطلب إحاطة لمنفذك الجمركي")} sub={tx("We'll walk your officers through a shipment file, its checks and verification, on an example shipment for your post.", "نعرض على موظفيك ملف شحنة وفحوصاته والتحقق منه، على شحنة نموذجية لمنفذك.")}
         primary={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلب إحاطة تعريفية") }} />

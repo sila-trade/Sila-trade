@@ -17,6 +17,9 @@ export function useTx() {
 }
 
 const at = (path: string | null, href: string) => !!path?.startsWith(href.replace(/\/$/, ""));
+/** Whether a menu item is this page: the most specific match wins, so "All use cases" stays quiet on each use case. */
+const onPage = (path: string | null, items: NavMenu["items"], href: string) =>
+  at(path, href) && !items.some((o) => o.href.length > href.length && o.href.startsWith(href) && at(path, o.href));
 
 /** Mega-menu body: one or two columns, grouped when the menu has groups (Platform). */
 function MenuBody({ m, path }: { m: NavMenu; path: string | null }) {
@@ -25,8 +28,8 @@ function MenuBody({ m, path }: { m: NavMenu; path: string | null }) {
     ? [...new Set(m.items.map((it) => L(it.group!)))].map((g) => ({ g, items: m.items.filter((it) => L(it.group!) === g) }))
     : null;
   const item = (it: NavMenu["items"][number]) => (
-    <Link key={it.href} href={it.href} aria-current={at(path, it.href) ? "page" : undefined}
-      className={cx("group flex items-start gap-3 rounded-xl p-3 transition hover:bg-ice-50", at(path, it.href) && "bg-ice-50")}>
+    <Link key={it.href} href={it.href} aria-current={onPage(path, m.items, it.href) ? "page" : undefined}
+      className={cx("group flex items-start gap-3 rounded-xl p-3 transition hover:bg-ice-50", onPage(path, m.items, it.href) && "bg-ice-50")}>
       <IconTile icon={it.icon} size="sm" />
       <span className="min-w-0">
         <span className="block text-small font-semibold text-fg">{L(it.title)}</span>
@@ -132,8 +135,8 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                     <ul className="pb-3">
                       {m.items.map((it) => (
                         <li key={it.href}>
-                          <Link href={it.href} aria-current={at(path, it.href) ? "page" : undefined}
-                            className={cx("flex min-h-12 items-center gap-3 rounded-lg px-2", at(path, it.href) ? "bg-ice-50 font-semibold" : "font-medium")}>
+                          <Link href={it.href} aria-current={onPage(path, m.items, it.href) ? "page" : undefined}
+                            className={cx("flex min-h-12 items-center gap-3 rounded-lg px-2", onPage(path, m.items, it.href) ? "bg-ice-50 font-semibold" : "font-medium")}>
                             <it.icon className="size-[18px] shrink-0 text-sea-600" strokeWidth={1.75} />
                             <span className="text-[15px] text-fg">{L(it.title)}</span>
                           </Link>
@@ -167,7 +170,7 @@ export function SiteFooter() {
   const tx = useTx();
   return (
     <footer className="border-t border-line bg-white">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
           <p className="mt-4 text-small text-muted">{tx("Trade documents in one file: the import checklist, document checks, the declaration sheet and a file you can share with customs before arrival.", "مستندات التجارة في ملف واحد: قائمة المستندات المطلوبة وفحصها وورقة البيان وملف يمكنك مشاركته مع الجمارك قبل الوصول.")}</p>
@@ -211,7 +214,7 @@ function Crumb({ here }: { here?: React.ReactNode }) {
   const tx = useTx();
   const path = usePathname();
   const menu = SITE_NAV.find((m) => m.items.some((it) => at(path, it.href)));
-  const item = menu?.items.find((it) => at(path, it.href));
+  const item = menu?.items.find((it) => onPage(path, menu.items, it.href));
   return (
     <nav aria-label={tx("Breadcrumb", "مسار التنقل")} className="mb-8 flex flex-wrap items-center gap-1.5 text-caption text-faint">
       <Link href="/" className="hover:text-fg">{tx("Sila", "صلة")}</Link>

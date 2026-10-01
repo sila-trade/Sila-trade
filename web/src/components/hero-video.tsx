@@ -107,9 +107,11 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
 /** The film's still, for a second appearance further down a page (one film playing per page). */
 export function ReelStill({ reel = SEA_REEL, className, focus = { desk: "50% 55%", phone: "50% 40%" } }: { reel?: Reel; className?: string; focus?: Record<Shape, string> }) {
   return (
-    <picture className={className} aria-hidden>
-      <source media={PORTRAIT} srcSet={reel.phone.poster} />
-      <img src={reel.desk.poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus.desk }} />
-    </picture>
+    <div className={className} aria-hidden>
+      <picture>
+        <source media={PORTRAIT} srcSet={reel.phone.poster} />
+        <img src={reel.desk.poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus.desk }} />
+      </picture>
+    </div>
   );
 }

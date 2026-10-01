@@ -4,6 +4,7 @@ import { ArrowRight, Copy, FileWarning, ScanLine, ScanSearch } from "lucide-reac
 import { FaqList } from "@/components/site/faq";
 import { VerifyPreview } from "@/components/site/previews";
 import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, TodayNext, useTx } from "@/components/site/shell";
+import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
 /** Solutions: banks and trade finance. The problem, verification today, letters of credit later. */
@@ -50,6 +51,7 @@ export default function Banks() {
         </div>
       </Section>
 
+      <RoleCases role="banks" />
       <Related />
       <CtaBand title={tx("Verify a document now", "تحقق من مستند الآن")} sub={tx("Open Sila Verify and enter a Sila document number. Letter-of-credit presentation is on our roadmap; if your trade-finance team wants a say in how it works, talk to us.", "افتح صفحة التحقق وأدخل رقم مستند صلة. وتقديم المستندات بموجب الاعتمادات ضمن خريطة طريقنا؛ وإن أراد فريق التمويل التجاري لديك المشاركة في تصميمه فتواصل معنا.")}
         primary={{ href: "/verify/", label: tx("Verify a document", "تحقق من مستند") }} secondary={{ href: "/contact/#banks", label: tx("Talk to us", "تواصل معنا") }} />

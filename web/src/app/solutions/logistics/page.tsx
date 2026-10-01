@@ -4,6 +4,7 @@ import { ArrowRight, Plane, Ship, Truck } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
 import { EblPreview, ShipmentsPreview } from "@/components/site/previews";
 import { CtaBand, More, PageHero, Panel, Related, Section, SitePage, SiteTabs, Split, Stepper, Ticks, TodayNext, useTx } from "@/components/site/shell";
+import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
 /** Solutions: forwarders, shipping agents and carriers. Transport documents in the shipment file, by mode. */
@@ -94,6 +95,7 @@ export default function Logistics() {
         </div>
       </Section>
 
+      <RoleCases role="logistics" />
       <Related />
       <CtaBand title={tx("Talk to us about delivery orders in Sila", "تواصل معنا بشأن أذونات التسليم في صلة")} sub={tx("Tell us which carriers you represent and how delivery orders are issued today.", "أخبرنا بالناقلين الذين تمثلهم وكيف تصدر أذونات التسليم اليوم.")}
         primary={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصل معنا") }} />

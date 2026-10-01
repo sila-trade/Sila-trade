@@ -1,8 +1,9 @@
 import {
-  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, Code2, FileCheck2, FileStack, Handshake, Info, Landmark,
-  ListChecks, type LucideIcon, Mail, Map, ScanSearch, ShieldCheck, Ship, Truck,
+  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, Code2, Factory, FileCheck2, FileStack, Handshake, Info, Landmark,
+  LayoutGrid, ListChecks, type LucideIcon, Mail, Map, Plane, ScanSearch, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Bi } from "./i18n";
+import { USE_CASES, caseHref } from "./use-cases";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -12,9 +13,15 @@ export type NavMenu = { key: string; title: Bi; items: NavItem[] };
 const FILE = b("The shipment file", "ملف الشحنة");
 const TRUST = b("Trust and connections", "الثقة والربط");
 
+const CASE_ICON: Record<string, LucideIcon> = {
+  "container-ningbo-shuwaikh": Ship, "steel-izmir-shuaiba": Factory, "air-mumbai-kuwait": Plane, "truck-riyadh-nuwaiseeb": Truck,
+  "brokerage-desk": BriefcaseBusiness, "customs-post-shuwaikh": Landmark, "bank-verifies-invoice": Handshake,
+};
+
 /**
  * The public site's menus. Platform pages explain each mechanic once; Solutions pages say what changes for one
- * audience and link to the mechanics; Resources are reference; Company is who we are and what comes next.
+ * audience and link to the mechanics; Use cases follow one shipment from one party's side; Resources are reference;
+ * Company is who we are and what comes next.
  */
 export const SITE_NAV: NavMenu[] = [
   {
@@ -35,6 +42,12 @@ export const SITE_NAV: NavMenu[] = [
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents for every client, by sea, air and land", "مستندات النقل لكل عميل، بحراً وجواً وبراً") },
       { href: "/solutions/government/", icon: Landmark, title: b("Kuwait Customs and government", "الجمارك والجهات الحكومية"), desc: b("The file, ready before the goods land", "الملف جاهز قبل وصول البضائع") },
       { href: "/solutions/banks/", icon: Handshake, title: b("Banks and trade finance", "البنوك والتمويل التجاري"), desc: b("Verify trade documents today; letters of credit later", "تحقق من المستندات اليوم، والاعتمادات لاحقاً") },
+    ],
+  },
+  {
+    key: "use-cases", title: b("Use cases", "حالات الاستخدام"), items: [
+      ...USE_CASES.map((u) => ({ href: caseHref(u), icon: CASE_ICON[u.slug] ?? FileStack, title: u.menu, desc: u.line })),
+      { href: "/use-cases/", icon: LayoutGrid, title: b("All use cases", "كل حالات الاستخدام"), desc: b("Seven shipments, by sea, air and land", "سبع شحنات بحراً وجواً وبراً") },
     ],
   },
   {

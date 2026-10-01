@@ -4,6 +4,7 @@ import { Anchor, ArrowRight, BriefcaseBusiness, FolderLock, LayoutList, ShieldCh
 import { FaqList } from "@/components/site/faq";
 import { FilePreview, ShareLogPreview, ShipmentsPreview } from "@/components/site/previews";
 import { Card, CtaBand, More, PageHero, Related, Section, SitePage, Split, Ticks, useTx } from "@/components/site/shell";
+import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
 /** Solutions: importers. What changes for the business; the mechanics live on the Platform pages. */
@@ -56,6 +57,7 @@ export default function Importers() {
         </div>
       </Section>
 
+      <RoleCases role="importers" />
       <Related />
       <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={tx("Start with one import. Your company papers, suppliers and broker carry over to every file after it.", "ابدأ بشحنة واحدة، وتنتقل أوراق شركتك ومورّدوك ومخلّصك إلى كل ملف بعدها.")}
         primary={{ href: "/contact/#importers", label: tx("Talk to us", "تواصل معنا") }} />
