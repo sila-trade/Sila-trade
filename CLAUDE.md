@@ -24,4 +24,9 @@ Every product, design and engineering decision should move us toward that goal. 
 - `brand/`: logo generator (`logo/`) and the Blender pipeline for icons, the crystal logo and the hero sea film (`blender/sila_assets.py`). Render work lives in `brand/renders/` (ignored).
 
 ## Design
-One light "ice" theme everywhere; never dark screens. Uppercase serif display headings with italic emphasis, frosted glass panels, Blender 3D icons, and the front-on cut-crystal S as the logo.
+A working product, not a slide deck. One light "ice" theme everywhere; never dark screens.
+- Type: one sans family (Inter; IBM Plex Sans Arabic for Arabic). Headings are sentence case and semibold: no serif or calligraphic display faces, no all-caps, no italics for emphasis.
+- No decorative labels: no letter-spaced eyebrow tags above titles, numbered "(01)" markers, progress dots, rules or coordinates. A card has one title (plus an optional count and a one-line description).
+- Badges only for real status (checked, overdue, released). Everything else is plain text.
+- Icons: plain line icons (lucide). No 3D renders inside the app.
+- Logo: the front-on cut-crystal S with the "Sila" wordmark in the same sans.

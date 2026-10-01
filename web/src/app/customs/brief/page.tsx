@@ -4,7 +4,7 @@ import { useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
 import { postOf, sharedAt } from "@/components/sila/customs";
 import { btn, Card, CardHeader, Flag, PageHeader, Stat } from "@/components/ui";
-import { COUNTRY, POSTS } from "@/lib/sila/catalog";
+import { COUNTRY } from "@/lib/sila/catalog";
 import { DAY, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
@@ -40,30 +40,30 @@ export default function Brief() {
 
   return (
     <>
-      <PageHeader eyebrow={`${L(POSTS[post].name)} · ${tx("pilot lane · monthly brief", "مسار التجربة · التقرير الشهري")}`} title={lang === "ar" ? <>التقرير <em>الرقابي</em></> : <>Integrity <em>brief</em></>}
+      <PageHeader title={tx("Integrity brief", "التقرير الرقابي")}
         sub={tx("What the pilot lane shows: advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "ما يُظهره مسار التجربة: الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى المايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${live} this week`, `${live} هذا الأسبوع`)} icon="filings" />
-        <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} icon="queue" />
-        <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs manifest 36 h after arrival", "مقابل البيان بعد 36 ساعة من الوصول")} tone="ok" icon="stats" />
-        <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("fixed by the trader, not by customs", "صحّحها التاجر لا الجمارك")} tone="warn" icon="verify" />
+        <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${live} this week`, `${live} هذا الأسبوع`)} />
+        <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
+        <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs manifest 36 h after arrival", "مقابل البيان بعد 36 ساعة من الوصول")} tone="ok" />
+        <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("fixed by the trader, not by customs", "صحّحها التاجر لا الجمارك")} tone="warn" />
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader eyebrow={tx("Adoption", "الاستخدام")} title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("Earlier weeks are sample pilot history; this week is live.", "الأسابيع السابقة بيانات تجريبية؛ هذا الأسبوع حي.")} />
+          <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("Earlier weeks are sample pilot history; this week is live.", "الأسابيع السابقة بيانات تجريبية؛ هذا الأسبوع حي.")} />
           <div className="px-5 py-5"><DailyBars data={weekly} labels={labels} /></div>
         </Card>
         <Card>
-          <CardHeader eyebrow={tx("Caught before filing", "اكتُشف قبل البيان")} title={tx("Problems by type", "المشكلات حسب النوع")} sub={tx("Each was sent back to the party who owed the document, inside Sila.", "أُعيدت كل مشكلة إلى الطرف الملتزم بالمستند داخل صلة.")} />
+          <CardHeader title={tx("Problems by type", "المشكلات حسب النوع")} sub={tx("Each was sent back to the party who owed the document, inside Sila.", "أُعيدت كل مشكلة إلى الطرف الملتزم بالمستند داخل صلة.")} />
           <div className="px-5 py-5"><ShareRows rows={counts.map((c) => ({ key: c.k, label: label[c.k], share: c.n, value: String(c.n) }))} /></div>
         </Card>
         <Card>
-          <CardHeader eyebrow={tx("Origins", "المناشئ")} title={tx("Where shared files come from", "مصادر الملفات المشاركة")} />
+          <CardHeader title={tx("Where shared files come from", "مصادر الملفات المشاركة")} />
           <div className="px-5 py-5"><ShareRows rows={origins.map(([cc, n]) => ({ key: cc, lead: <Flag cc={cc} />, label: L(COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
         </Card>
         <Card>
-          <CardHeader eyebrow={tx("Where files are now", "حالة الملفات")} title={tx("Current shared files by stage", "الملفات المشاركة حسب المرحلة")} />
+          <CardHeader title={tx("Current shared files by stage", "الملفات المشاركة حسب المرحلة")} />
           <div className="px-5 py-5"><StackBar parts={[
             { key: "c", label: tx("Collecting", "جمع المستندات"), value: files.filter((s) => stage(s) === "collecting").length, tone: "info" },
             { key: "p", label: tx("Problems", "مشكلات"), value: files.filter((s) => stage(s) === "problems").length, tone: "bad" },
@@ -74,7 +74,7 @@ export default function Brief() {
         </Card>
       </div>
       <Card className="mt-6 p-6">
-        <div className="eyebrow text-faint">{tx("For leadership", "للقيادة")}</div>
+        <h2 className="text-[15px] font-semibold">{tx("For leadership", "للقيادة")}</h2>
         <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-fg">
           <li>· {tx(`Shared files reach the post about ${avg} days before arrival; today's sea manifest arrives 36 hours after.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يصل البيان البحري اليوم بعد 36 ساعة من الوصول.`)}</li>
           <li>· {tx(`${totalCaught} document problems were fixed by traders before any declaration reached MicroClear.`, `صحّح التجار ${totalCaught} مشكلة في المستندات قبل وصول أي بيان إلى المايكروكلير.`)}</li>

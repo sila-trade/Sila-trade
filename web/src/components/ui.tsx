@@ -1,6 +1,9 @@
 "use client";
-import { useEffect } from "react";
-import { X } from "lucide-react";
+import { createElement, useEffect } from "react";
+import {
+  Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
+  MessageSquareText, Package, Send, ShieldCheck, Users, X,
+} from "lucide-react";
 import type { Tone } from "@/lib/labels";
 
 export function cx(...c: (string | false | null | undefined)[]) {
@@ -15,102 +18,78 @@ const TONES: Record<Tone, string> = {
   mark: "bg-mark-soft text-mark",
   neutral: "bg-surface-2 text-muted",
 };
-const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", info: "bg-info", mark: "bg-mark", neutral: "bg-faint" };
 
 export function Badge({ tone, children, className }: { tone: Tone; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-medium", TONES[tone], className)}>
-      <span className={cx("size-1.5 rounded-full", DOT[tone])} />
+    <span className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-[12px] font-medium", TONES[tone], className)}>
       {children}
     </span>
   );
 }
 
-export function Icon3D({ name, className, alt = "" }: { name: string; className?: string; alt?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/3d/icon-${name}.png`} alt={alt} draggable={false} className={cx("select-none object-contain", className)} />;
-}
+/** Line icons by semantic name, so call sites say what a thing is, not which glyph it uses. */
+export const ICON: Record<string, LucideIcon> = {
+  compass: House, overview: LayoutDashboard, queue: Package, drafts: FilePlus2, documents: Files, archive: Archive,
+  contacts: Users, company: Building2, tenants: Building2, inbox: MessageSquareText, verify: ShieldCheck,
+  filings: CalendarClock, stats: BarChart3, sent: Send, health: BarChart3,
+};
+export const iconOf = (name: string): LucideIcon => ICON[name] ?? Inbox;
 
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cx("glass min-w-0 rounded-2xl shadow-[0_1px_0_rgb(255_255_255/0.5)_inset,0_12px_40px_-24px_rgb(6_18_42/0.35)]", className)}>{children}</div>;
+  return <div className={cx("glass min-w-0 rounded-xl shadow-[0_1px_2px_rgb(6_18_42/0.05),0_8px_24px_-18px_rgb(6_18_42/0.2)]", className)}>{children}</div>;
 }
 
-export function CardHeader({ title, action, sub, eyebrow }: { title: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; eyebrow?: React.ReactNode }) {
+export function CardHeader({ title, action, sub, count }: { title: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; count?: number }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5">
       <div className="min-w-0">
-        {eyebrow && <div className="eyebrow mb-1 text-faint">{eyebrow}</div>}
-        <h2 className="text-[14px] font-semibold text-fg">{title}</h2>
-        {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
+        <h2 className="text-[15px] font-semibold text-fg">{title}{count !== undefined && <span className="ms-2 font-normal tabular-nums text-faint">{count}</span>}</h2>
+        {sub && <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{sub}</p>}
       </div>
       {action}
     </div>
   );
 }
 
-export function Dots({ n = 5, active = 0, className }: { n?: number; active?: number; className?: string }) {
+export function PageHeader({ title, sub, actions, crumb }: { title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; crumb?: React.ReactNode }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5", className)} aria-hidden>
-      {Array.from({ length: n }).map((_, i) => (
-        <span key={i} className={cx("rounded-full bg-current", i === active ? "size-1.5 opacity-90" : "size-1 opacity-35")} />
-      ))}
-    </span>
-  );
-}
-
-export function PageHeader({ title, sub, actions, eyebrow, icon }: { title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; eyebrow?: React.ReactNode; icon?: string }) {
-  return (
-    <div className="rise mb-8">
-      <div className="mb-5 flex items-center gap-4 text-faint">
-        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-        <span className="h-px flex-1 bg-line" />
-        <Dots />
+    <div className="rise mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        {crumb && <div className="mb-1 text-[13px] text-muted">{crumb}</div>}
+        <h1 className="title text-[22px] text-fg sm:text-[26px]">{title}</h1>
+        {sub && <p className="mt-1.5 max-w-3xl text-[14px] leading-relaxed text-muted">{sub}</p>}
       </div>
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div className="flex min-w-0 items-center gap-4">
-          {icon && <Icon3D name={icon} className="hidden size-16 shrink-0 sm:block" />}
-          <div className="min-w-0">
-            <h1 className="display text-[34px] uppercase text-fg sm:text-[40px]">{title}</h1>
-            {sub && <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-muted">{sub}</p>}
-          </div>
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
 const TONE_TEXT: Record<Tone, string> = { ok: "text-ok", warn: "text-warn", bad: "text-bad", info: "text-info", mark: "text-mark", neutral: "text-muted" };
 
-export function Stat({ label, value, hint, icon, tone }: { label: React.ReactNode; value: React.ReactNode; hint?: React.ReactNode; icon?: string; tone?: Tone }) {
+export function Stat({ label, value, hint, tone }: { label: React.ReactNode; value: React.ReactNode; hint?: React.ReactNode; tone?: Tone }) {
   return (
-    <Card className="relative overflow-hidden p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="eyebrow text-faint">{label}</div>
-          <div className="display mt-2.5 text-[32px] leading-none lining-nums tabular-nums text-fg sm:mt-3 sm:text-[40px]">{value}</div>
-          {hint && <div className={cx("mt-2 text-xs", tone ? TONE_TEXT[tone] : "text-muted")}>{hint}</div>}
-        </div>
-        {icon && <Icon3D name={icon} className="-me-1 -mt-1 hidden size-16 shrink-0 sm:block" />}
-      </div>
+    <Card className="p-4 sm:p-5">
+      <div className="text-[13px] font-medium text-muted">{label}</div>
+      <div className="title mt-1.5 text-[26px] tabular-nums text-fg sm:text-[28px]">{value}</div>
+      {hint && <div className={cx("mt-1 text-[12.5px]", tone ? TONE_TEXT[tone] : "text-muted")}>{hint}</div>}
     </Card>
   );
 }
 
-const base = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-45";
+const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45";
 export const btn = {
-  primary: cx(base, "bg-accent text-accent-fg shadow-[0_8px_24px_-12px_rgb(6_18_42/0.6)] hover:bg-accent-hover"),
-  secondary: cx(base, "glass text-fg hover:border-line-strong"),
+  primary: cx(base, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
+  secondary: cx(base, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),
   ghost: cx(base, "px-3 text-muted hover:bg-surface-2 hover:text-fg"),
   danger: cx(base, "border border-bad/30 bg-bad-soft text-bad hover:border-bad/60"),
   ok: cx(base, "bg-ok text-white hover:opacity-90"),
 };
 
-export const field = "block w-full rounded-xl border border-line bg-surface-solid/70 px-3.5 py-2.5 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:border-sea-400 focus:ring-4 focus:ring-sea-400/15";
+export const field = "block w-full rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:border-sea-400 focus:ring-4 focus:ring-sea-400/15";
 export const label = "mb-1.5 block text-[12px] font-medium text-muted";
 
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
-  return <th className={cx("eyebrow px-4 py-3 text-start font-medium text-faint", className)}>{children}</th>;
+  return <th className={cx("px-4 py-2.5 text-start text-[12.5px] font-medium text-muted", className)}>{children}</th>;
 }
 export function Td({ children, className }: { children?: React.ReactNode; className?: string }) {
   return <td className={cx("px-4 py-3.5 align-middle text-[13.5px]", className)}>{children}</td>;
@@ -123,12 +102,12 @@ export function Flag({ cc }: { cc: string }) {
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: React.ReactNode; count?: number }[] }) {
   return (
-    <div className="glass inline-flex flex-wrap gap-1 rounded-xl p-1">
+    <div className="inline-flex flex-wrap gap-1 rounded-lg border border-line bg-surface-2 p-1">
       {items.map((it) => (
         <button key={it.value} onClick={() => onChange(it.value)}
-          className={cx("inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium transition", value === it.value ? "bg-accent text-accent-fg" : "text-muted hover:text-fg")}>
+          className={cx("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition", value === it.value ? "bg-surface-solid text-fg shadow-[0_1px_2px_rgb(6_18_42/0.08)]" : "text-muted hover:text-fg")}>
           {it.label}
-          {it.count !== undefined && <span className={cx("rounded-full px-1.5 text-[11px] tabular-nums", value === it.value ? "bg-white/20" : "bg-surface-2")}>{it.count}</span>}
+          {it.count !== undefined && <span className="text-[12px] tabular-nums text-faint">{it.count}</span>}
         </button>
       ))}
     </div>
@@ -146,7 +125,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div className="absolute inset-0 bg-navy-950/55 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" aria-modal className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-surface-solid text-fg shadow-2xl sm:rounded-2xl", wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
+      <div role="dialog" aria-modal className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl sm:rounded-xl", wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <h2 className="text-[15px] font-semibold">{title}</h2>
           <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Close"><X className="size-4" /></button>
@@ -160,10 +139,10 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
 
 export function Empty({ icon, title, sub }: { icon: string; title: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-14 text-center">
-      <Icon3D name={icon} className="size-24 opacity-90" />
-      <div className="mt-4 text-[15px] font-semibold">{title}</div>
-      {sub && <p className="mt-1 max-w-sm text-sm text-muted">{sub}</p>}
+    <div className="flex flex-col items-center px-6 py-12 text-center">
+      <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-faint">{createElement(iconOf(icon), { className: "size-5", strokeWidth: 1.75 })}</span>
+      <div className="mt-3 text-[14.5px] font-semibold">{title}</div>
+      {sub && <p className="mt-1 max-w-sm text-[13px] text-muted">{sub}</p>}
     </div>
   );
 }

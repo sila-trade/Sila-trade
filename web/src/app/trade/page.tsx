@@ -36,19 +36,19 @@ export default function TradeHome() {
 
   return (
     <>
-      <PageHeader eyebrow={`${L(me.org.short)} · ${importer ? tx("importer", "مستورد") : me.org.profile === "forwarder" ? tx("forwarder", "وكيل شحن") : tx("exporter", "مصدّر")}`}
-        title={importer ? (lang === "ar" ? <>شحناتك <em>إلى الكويت</em></> : <>Your shipments <em>into Kuwait</em></>) : (lang === "ar" ? <>طلبات <em>من الكويت</em></> : <>Requests <em>from Kuwait</em></>)}
+      <PageHeader
+        title={importer ? (tx("Your shipments into Kuwait", "شحناتك إلى الكويت")) : (tx("Requests from Kuwait", "طلبات من الكويت"))}
         sub={importer ? tx("Each shipment carries Kuwait's checklist. You see what's missing, who owes it, and when it's due.", "تحمل كل شحنة قائمة المستندات الكويتية: ما الناقص، ومن عليه، ومتى موعده.")
           : tx("What your Kuwaiti buyers need from you, before you ship. Problems are caught here, not at the border.", "ما يحتاجه مشتروك في الكويت منك قبل الشحن. تُكتشف المشكلات هنا لا على الحدود.")}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label={tx("Open shipments", "شحنات مفتوحة")} value={live.length} hint={tx(`${mine.length - live.length} released`, `${mine.length - live.length} مُفرج عنها`)} icon="queue" />
-        <Stat label={tx("You owe", "عليك")} value={owed.length} hint={overdue ? tx(`${overdue} overdue`, `${overdue} متأخرة`) : tx("none overdue", "لا تأخير")} tone={overdue ? "warn" : "ok"} icon="documents" />
-        <Stat label={importer ? tx("Ready or declared", "جاهزة أو مقدّمة") : tx("Buyers", "المشترون")} value={importer ? live.filter((s) => ["ready", "declared"].includes(stage(s))).length : new Set(mine.map((s) => s.importer)).size} hint={importer ? tx("with your broker", "لدى مخلّصك") : tx("in Kuwait", "في الكويت")} icon="filings" />
+        <Stat label={tx("Open shipments", "شحنات مفتوحة")} value={live.length} hint={tx(`${mine.length - live.length} released`, `${mine.length - live.length} مُفرج عنها`)} />
+        <Stat label={tx("You owe", "عليك")} value={owed.length} hint={overdue ? tx(`${overdue} overdue`, `${overdue} متأخرة`) : tx("none overdue", "لا تأخير")} tone={overdue ? "warn" : "ok"} />
+        <Stat label={importer ? tx("Ready or declared", "جاهزة أو مقدّمة") : tx("Buyers", "المشترون")} value={importer ? live.filter((s) => ["ready", "declared"].includes(stage(s))).length : new Set(mine.map((s) => s.importer)).size} hint={importer ? tx("with your broker", "لدى مخلّصك") : tx("in Kuwait", "في الكويت")} />
         {importer
-          ? <Stat label={tx("Company papers", "أوراق الشركة")} value={papers.length} hint={expiring.length ? tx(`${expiring.length} expiring within 60 days`, `${expiring.length} تنتهي خلال 60 يوماً`) : tx("all valid", "كلها سارية")} tone={expiring.length ? "warn" : "ok"} icon="archive" />
-          : <Stat label={tx("Verification", "التوثيق")} value={me.org.verified === "verified" ? tx("Verified", "موثّقة") : tx("Pending", "قيد المراجعة")} hint={tx("seen by every Kuwaiti buyer", "يراه كل المشترين في الكويت")} tone={me.org.verified === "verified" ? "ok" : "warn"} icon="verify" />}
+          ? <Stat label={tx("Company papers", "أوراق الشركة")} value={papers.length} hint={expiring.length ? tx(`${expiring.length} expiring within 60 days`, `${expiring.length} تنتهي خلال 60 يوماً`) : tx("all valid", "كلها سارية")} tone={expiring.length ? "warn" : "ok"} />
+          : <Stat label={tx("Verification", "التوثيق")} value={me.org.verified === "verified" ? tx("Verified", "موثّقة") : tx("Pending", "قيد المراجعة")} hint={tx("seen by every Kuwaiti buyer", "يراه كل المشترين في الكويت")} tone={me.org.verified === "verified" ? "ok" : "warn"} />}
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
@@ -56,14 +56,14 @@ export default function TradeHome() {
           <Owed me={me} limit={6} />
           <div>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="eyebrow text-faint">{tx("In progress", "قيد التنفيذ")}</h2>
+              <h2 className="text-[15px] font-semibold">{tx("In progress", "قيد التنفيذ")}</h2>
               <Link href="/trade/shipments/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All shipments", "كل الشحنات")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
             </div>
             {live.length === 0 ? <Card><Empty icon="queue" title={tx("No open shipments", "لا شحنات مفتوحة")} /></Card> : (
               <div className="grid gap-4 md:grid-cols-2">
                 {live.map((s) => <ShipmentCard key={s.id} s={s} href={`/trade/shipment/?id=${s.id}`}
                   extra={s.checklist.some(isOpen)
-                    ? <span className="flex flex-wrap items-center gap-1.5">{tx("Waiting on", "بانتظار")} {[...new Set(s.checklist.filter(isOpen).map((i) => i.owner))].sort((a, b) => Number(b === me.org.id) - Number(a === me.org.id)).map((o) => o === me.org.id ? <span key={o} className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-navy-800">{tx("you", "أنت")}</span> : <OrgLine key={o} org={st.orgs[o]} className="rounded-full bg-surface-2 px-2 py-0.5" />)}</span>
+                    ? <span>{tx("Waiting on", "بانتظار")} {[...new Set(s.checklist.filter(isOpen).map((i) => i.owner))].sort((a, b) => Number(b === me.org.id) - Number(a === me.org.id)).map((o) => o === me.org.id ? tx("you", "أنت") : L(st.orgs[o].short)).join(lang === "ar" ? "، " : ", ")}</span>
                     : <span>{afterDocs(s)}</span>} />)}
               </div>
             )}
@@ -72,7 +72,7 @@ export default function TradeHome() {
         <div className="space-y-6">
           {importer && (
             <Card>
-              <CardHeader eyebrow={tx("Waiting on others", "بانتظار الآخرين")} title={tx(`${waiting.length} documents`, `${waiting.length} مستندات`)} sub={tx("Reminders go out from the file; no e-mail chains.", "التذكيرات تُرسل من الملف دون سلاسل بريد.")} />
+              <CardHeader title={tx("Waiting on others", "بانتظار الآخرين")} count={waiting.length} sub={tx("Reminders go out from the file; no e-mail chains.", "التذكيرات تُرسل من الملف دون سلاسل بريد.")} />
               <ul className="divide-y divide-line">
                 {waiting.slice(0, 7).map(({ s, i }) => (
                   <li key={s.id + i.key} className="px-5 py-3 text-[12.5px]">
@@ -84,7 +84,7 @@ export default function TradeHome() {
             </Card>
           )}
           <Card>
-            <CardHeader eyebrow={tx("Company papers", "أوراق الشركة")} title={tx("Kept once, used on every file", "تُحفظ مرة وتُستخدم في كل ملف")} action={<Link href="/trade/papers/" className="text-[12.5px] font-medium text-accent-text">{tx("Manage", "إدارة")}</Link>} />
+            <CardHeader title={tx("Company papers", "أوراق الشركة")} sub={tx("Kept once, used on every file", "تُحفظ مرة وتُستخدم في كل ملف")} action={<Link href="/trade/papers/" className="text-[12.5px] font-medium text-accent-text">{tx("Manage", "إدارة")}</Link>} />
             {papers.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Your invoice templates and chamber certificates live here.", "تحفظ هنا قوالب الفواتير وشهادات الغرفة.")}</p> : (
               <ul className="divide-y divide-line">
                 {papers.map((p) => (

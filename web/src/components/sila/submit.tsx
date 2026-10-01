@@ -67,7 +67,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
           {phase === "choose" && (
             <>
-              <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
+              <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
                 <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختر الملف")}</span>
                 <span className="text-[12px] text-muted">{tx("PDF or photo. Sila reads it, fingerprints it, and checks it against the rest of the file.", "PDF أو صورة. تقرؤه صلة وتبصمه وتطابقه مع بقية الملف.")}</span>
@@ -90,8 +90,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
           {phase === "read" && (
             <div>
-              <div className="eyebrow mb-2 text-faint">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
-              <dl className="divide-y divide-line rounded-2xl border border-line bg-surface-solid/80 text-[12.5px]">
+              <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
+              <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
                 {rows.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[9rem_1fr] gap-3 px-4 py-2.5">
                     <dt className="text-muted">{k}</dt>

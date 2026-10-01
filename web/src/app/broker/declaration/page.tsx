@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, Printer, ShieldAlert, TriangleAlert } from "lucide-react";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { OrgLine, RouteLine, StageBadge, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { SignDrawer } from "@/components/sign-drawer";
@@ -47,7 +47,7 @@ function Inner() {
   const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE");
   const licensed = me.role === "licensed";
   const lines = inv?.lines ?? [];
-  const src = (doc?: Doc) => doc ? <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[10.5px] text-muted">{L(DOC[doc.type].short)}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
+  const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(DOC[doc.type].short)}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
   // id: true marks real identifiers (set in mono); everything else is plain text.
@@ -88,11 +88,11 @@ function Inner() {
   return (
     <>
       <div className="rise mb-6">
-        <div className="mb-4 flex items-center gap-4 text-faint"><span className="eyebrow">{tx("Declaration sheet", "ورقة البيان")} · <span className="ltr">{s.id}</span></span><span className="h-px flex-1 bg-line" /></div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3"><h1 className="display text-[32px] uppercase text-fg sm:text-[38px]">{lang === "ar" ? <>ورقة <em>البيان</em></> : <>Declaration <em>sheet</em></>}</h1><StageBadge s={s} /></div>
-            <div className="mt-1 text-[14px] font-medium">{L(s.goods)} · <OrgLine org={imp} /></div>
+            <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
+            <div className="flex flex-wrap items-center gap-3"><h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Declaration sheet", "ورقة البيان")}</h1><StageBadge s={s} /></div>
+            <div className="mt-1.5 text-[14px]">{L(s.goods)} · <OrgLine org={imp} /></div>
             <div className="mt-1"><RouteLine s={s} /></div>
           </div>
           <Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the file", "العودة إلى الملف")}</Link>
@@ -102,12 +102,12 @@ function Inner() {
       <Card className="mb-6 overflow-x-auto">
         <ol className="flex min-w-[640px] items-stretch divide-x divide-line rtl:divide-x-reverse">
           {steps.map((x, i) => (
-            <li key={i} className={cx("flex-1 px-4 py-3.5", x.done ? "" : "opacity-60")}>
-              <div className="flex items-center gap-2 text-[12.5px] font-semibold">
-                <span className={cx("grid size-5 place-items-center rounded-full text-[10.5px]", x.done ? "bg-ok text-white" : "bg-surface-2 text-faint")}>{x.done ? <Check className="size-3" /> : i + 1}</span>{x.label}
+            <li key={i} className="flex-1 px-4 py-3">
+              <div className={cx("flex items-center gap-1.5 text-[13px] font-semibold", x.done ? "text-fg" : "text-faint")}>
+                {x.done ? <Check className="size-4 text-ok" /> : <span className="size-4 rounded-full border border-line-strong" />}{x.label}
               </div>
-              <div className="mt-1 truncate text-[11.5px] text-muted">{x.by ? L(st.people[x.by]?.name ?? { en: "", ar: "" }) : x.extra ? <span className="ltr font-mono">{x.extra}</span> : "—"}</div>
-              {x.at && <div className="text-[11px] text-faint">{fmtDate(x.at, lang, true)}</div>}
+              <div className="mt-1 truncate text-[12px] text-muted">{x.by ? L(st.people[x.by]?.name ?? { en: "", ar: "" }) : x.extra ? <span className="ltr font-mono">{x.extra}</span> : "—"}</div>
+              {x.at && <div className="text-[12px] text-faint">{fmtDate(x.at, lang, true)}</div>}
             </li>
           ))}
         </ol>
@@ -117,7 +117,7 @@ function Inner() {
         <div className="min-w-0 space-y-6">
           {k !== "ready" && d.state === "not_ready" && (
             <Card className="border-warn/30">
-              <CardHeader eyebrow={tx("Not ready yet", "غير جاهز بعد")} title={tx("The sheet fills in as documents are checked", "تكتمل الورقة كلما تحقق مستند")} sub={tx("Preparing starts once every checklist item is checked and no check fails.", "يبدأ الإعداد عند التحقق من كل البنود دون فشل أي تحقق.")} action={<TriangleAlert className="size-5 text-warn" />} />
+              <CardHeader title={tx("Not ready yet", "غير جاهز بعد")} sub={tx("Preparing starts once every checklist item is checked and no check fails.", "يبدأ الإعداد عند التحقق من كل البنود دون فشل أي تحقق.")} action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
                 {s.checklist.filter(isOpen).map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted"><OrgLine org={st.orgs[i.owner]} /></span></li>)}
                 {fails.map((c) => <li key={c.key} className="px-5 py-2.5 text-bad">{L(c.detail)}</li>)}
@@ -126,7 +126,7 @@ function Inner() {
           )}
 
           <Card>
-            <CardHeader eyebrow={tx("Header", "رأس البيان")} title={tx("In the order you key it", "بترتيب الإدخال")} sub={tx("Each value comes from a checked document (shown on the right). Copy, paste into MicroClear; no retyping.", "كل قيمة من مستند متحقق منه (مبيّن يميناً). انسخ والصق في المايكروكلير دون إعادة كتابة.")} />
+            <CardHeader title={tx("Header", "رأس البيان")} sub={tx("In the order you key it into MicroClear. Each value comes from a checked document, named beside it: copy and paste, no retyping.", "بترتيب الإدخال في المايكروكلير. كل قيمة من مستند متحقق منه مذكور بجانبها: انسخ والصق دون إعادة كتابة.")} />
             <dl className="divide-y divide-line text-[13px]">
               {header.map((h, i) => (
                 <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
@@ -142,7 +142,7 @@ function Inner() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader eyebrow={tx("Next step", "الخطوة التالية")} title={L(DECL_STATE[d.state].label)} />
+            <CardHeader title={tx("Next step", "الخطوة التالية")} sub={L(DECL_STATE[d.state].label)} />
             <div className="space-y-3 px-5 py-4 text-[12.5px]">
               {d.state === "not_ready" && (k === "ready"
                 ? <><p className="text-muted">{tx("Every document is in and checked. A clerk prepares the sheet; the licensed broker approves it.", "كل المستندات مقدّمة ومتحقق منها. يعدّ المعقّب الورقة ويعتمدها المخلّص المرخّص.")}</p>
@@ -169,7 +169,7 @@ function Inner() {
           </Card>
 
           <Card>
-            <CardHeader eyebrow={tx("Check report", "تقرير التحقق")} title={<span className="ltr">{reportId}</span>} sub={tx("Attach this one page to the declaration in MicroClear. Officers scan the QR to see the documents behind it.", "أرفق هذه الصفحة بالبيان في المايكروكلير. يمسح الموظفون الرمز لرؤية المستندات خلفه.")} />
+            <CardHeader title={tx("Check report", "تقرير التحقق")} sub={<><span className="ltr font-mono text-fg">{reportId}</span> · {tx("Attach this one page to the declaration in MicroClear. Officers scan the QR to see the documents behind it.", "أرفق هذه الصفحة بالبيان في المايكروكلير. يمسح الموظفون الرمز لرؤية المستندات خلفه.")}</>} />
             <div className="flex items-start gap-4 px-5 py-4">
               <HashGlyph value={reportId} className="size-24 shrink-0" />
               <ul className="space-y-1.5 text-[12px]">
@@ -180,18 +180,18 @@ function Inner() {
           </Card>
 
           <Card className="p-5 text-[12.5px] leading-relaxed text-muted">
-            <Badge tone="info">{tx("Duty", "الرسوم")}</Badge>
-            <p className="mt-2">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on KGAC eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في المايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
+            <h2 className="text-[15px] font-semibold text-fg">{tx("Duty", "الرسوم")}</h2>
+            <p className="mt-1">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on KGAC eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في المايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
           </Card>
         </div>
       </div>
       <Card className="mt-6">
-        <CardHeader eyebrow={tx("Items", "البنود")} title={tx(`${lines.length} lines from the invoice`, `${lines.length} بنود من الفاتورة`)} sub={tx("HS codes are the exporter's, checked against the 12-digit GCC tariff; the note shows where this client used the code before.", "رموز النظام المنسق من المصدّر ومتحقق منها؛ تبيّن الملاحظة استخدام العميل للرمز سابقاً.")} />
+        <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes are the exporter's, checked against the 12-digit GCC tariff; the note shows where this client used the code before.", "رموز النظام المنسق من المصدّر ومتحقق منها؛ تبيّن الملاحظة استخدام العميل للرمز سابقاً.")} />
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Waiting for the invoice.", "بانتظار الفاتورة.")}</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`].map((h, i) => <th key={i} className={cx("eyebrow px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`].map((h, i) => <th key={i} className={cx("subhead px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => {

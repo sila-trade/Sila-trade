@@ -26,13 +26,13 @@ export default function Desk() {
   const clients = new Set(files.map((s) => s.importer)).size;
   return (
     <>
-      <PageHeader eyebrow={`${L(me.org.short)} · ${tx("Licence", "رخصة")} ${me.org.ids.brokerLicence ?? ""}`} title={lang === "ar" ? <>ملفات <em>العملاء</em></> : <>Client <em>files</em></>}
+      <PageHeader title={tx("Client files", "ملفات العملاء")}
         sub={tx(`${files.length} files for ${clients} clients. Documents arrive into each file through Sila and are checked on arrival; you step in when a file is ready, or when something needs fixing.`, `${files.length} ملفات لـ ${clients} عملاء. تصل المستندات إلى كل ملف عبر صلة وتُفحص فور وصولها؛ تتدخل عندما يجهز الملف أو يحتاج شيء إلى تصحيح.`)} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label={tx("Ready to declare", "جاهز للبيان")} value={by("ready").length} hint={tx("every document in and checked", "كل المستندات مقدّمة ومتحقق منها")} tone="ok" icon="filings" />
-        <Stat label={tx("Problems to fix", "مشكلات للتصحيح")} value={by("problems").length} hint={tx("sent back to whoever owes them", "أُعيدت لمن يلتزم بها")} tone={by("problems").length ? "bad" : "ok"} icon="verify" />
-        <Stat label={tx("Collecting", "جمع المستندات")} value={by("collecting").length} hint={tx(`${files.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0)} documents outstanding`, `${files.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0)} مستندات منتظرة`)} icon="queue" />
-        <Stat label={tx("Declared this week", "مقدّمة هذا الأسبوع")} value={declaredWeek} hint={tx(`${by("released").length} released`, `${by("released").length} مُفرج عنها`)} icon="sent" />
+        <Stat label={tx("Ready to declare", "جاهز للبيان")} value={by("ready").length} hint={tx("every document in and checked", "كل المستندات مقدّمة ومتحقق منها")} tone="ok" />
+        <Stat label={tx("Problems to fix", "مشكلات للتصحيح")} value={by("problems").length} hint={tx("sent back to whoever owes them", "أُعيدت لمن يلتزم بها")} tone={by("problems").length ? "bad" : "ok"} />
+        <Stat label={tx("Collecting", "جمع المستندات")} value={by("collecting").length} hint={tx(`${files.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0)} documents outstanding`, `${files.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0)} مستندات منتظرة`)} />
+        <Stat label={tx("Declared this week", "مقدّمة هذا الأسبوع")} value={declaredWeek} hint={tx(`${by("released").length} released`, `${by("released").length} مُفرج عنها`)} />
       </div>
       {owes && <div className="mt-6"><Owed me={me} limit={4} /></div>}
       <div className="mt-6 grid gap-4 lg:grid-cols-3 xl:grid-cols-5">
@@ -42,15 +42,15 @@ export default function Desk() {
             <section key={k} className="min-w-0">
               <div className="mb-3 flex items-center gap-2 px-1">
                 <span className={cx("size-2 rounded-full", { collecting: "bg-info", problems: "bg-bad", ready: "bg-ok", declared: "bg-mark", released: "bg-faint" }[k])} />
-                <h2 className="eyebrow text-navy-800">{L(STAGE[k].label)}</h2>
-                <span className="ms-auto rounded-full bg-surface-2 px-2 text-[11px] tabular-nums text-muted">{col.length}</span>
+                <h2 className="text-[13.5px] font-semibold text-fg">{L(STAGE[k].label)}</h2>
+                <span className="text-[13px] tabular-nums text-faint">{col.length}</span>
               </div>
               <div className="space-y-3">
                 {col.map((s) => {
                   const n = nextStep(s, st, me.org.id);
                   const Icon = MODE_ICON[s.mode];
                   return (
-                    <Link key={s.id} href={`/broker/file/?id=${s.id}`} className="glass block min-w-0 rounded-2xl p-3.5 shadow-[0_12px_40px_-28px_rgb(6_18_42/0.35)] transition hover:border-line-strong hover:bg-white/80">
+                    <Link key={s.id} href={`/broker/file/?id=${s.id}`} className="glass block min-w-0 rounded-xl p-3.5 shadow-[0_12px_40px_-28px_rgb(6_18_42/0.35)] transition hover:border-line-strong hover:bg-white/80">
                       <div className="flex items-center justify-between gap-2 text-[11px] text-faint"><span className="ltr font-mono">{s.id}</span><span className="inline-flex items-center gap-1"><Icon className="size-3.5" />{rel(s.eta, lang)}</span></div>
                       <div className="mt-1 text-[13px] font-semibold leading-snug text-fg">{L(s.goods)}</div>
                       <div className="mt-0.5 truncate text-[12px] text-muted">{L(st.orgs[s.importer].short)}</div>
@@ -59,7 +59,7 @@ export default function Desk() {
                     </Link>
                   );
                 })}
-                {col.length === 0 && <div className="rounded-2xl border border-dashed border-line-strong px-4 py-6 text-center text-[12px] text-faint">{tx("None", "لا شيء")}</div>}
+                {col.length === 0 && <div className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-[12px] text-faint">{tx("None", "لا شيء")}</div>}
               </div>
             </section>
           );

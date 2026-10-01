@@ -10,7 +10,7 @@ import { useT } from "@/components/i18n-provider";
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
   const me = useMe();
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx();
   const [tab, setTab] = useState<OrgKind | "all">("all");
   if (!me) return null;
@@ -21,7 +21,7 @@ export default function Organisations() {
   const files = (id: string) => st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(id)).length;
   return (
     <>
-      <PageHeader eyebrow={tx("Sila operations", "عمليات صلة")} title={lang === "ar" ? <>كل <em>الجهات</em></> : <>All <em>organisations</em></>}
+      <PageHeader title={tx("All organisations", "كل الجهات")}
         sub={tx("One account per organisation. There is no public directory: companies reach each other through shipment files.", "حساب واحد لكل جهة. لا يوجد دليل عام: تصل الشركات إلى بعضها عبر ملفات الشحن.")} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
         { value: "all", label: tx("All", "الكل"), count: orgs.length },

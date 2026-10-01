@@ -18,7 +18,7 @@ export default function Audit() {
   const name: Record<Ws, string> = { trade: tx("Trading", "تجارية"), broker: tx("Broker", "المخلّص"), customs: tx("Customs", "الجمارك"), admin: tx("Sila admin", "إدارة صلة") };
   return (
     <>
-      <PageHeader eyebrow={tx("Sila operations · platform", "عمليات صلة · المنصة")} title={lang === "ar" ? <>سجل <em>التدقيق</em></> : <>Audit <em>log</em></>}
+      <PageHeader title={tx("Audit log", "سجل التدقيق")}
         sub={tx("Every consequential action, by whom and where. Shipment events are also hash-chained inside each file.", "كل إجراء مؤثر ومن قام به وأين. أحداث الشحنات مسلسلة بالتجزئة داخل كل ملف أيضاً.")} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: me.st.audit.length }, ...(["trade", "broker", "customs", "admin"] as Ws[]).map((w) => ({ value: w, label: name[w], count: me.st.audit.filter((a) => a.ws === w).length }))]} /></div>
       <Card className="overflow-hidden">

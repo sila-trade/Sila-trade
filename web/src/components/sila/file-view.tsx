@@ -9,39 +9,32 @@ import { requestItems, returnItem, setShared } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, Dots, field, Modal } from "../ui";
-import { OrgLine, Parties, RouteLine, StageBadge, StageSteps, rel, useTx } from "./bits";
+import { Badge, btn, Card, CardHeader, cx, field, Modal } from "../ui";
+import { DocIcon, OrgLine, Parties, RouteLine, StageBadge, StageSteps, rel, useTx } from "./bits";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
 
-const ABBR: Partial<Record<string, string>> = { MANDATE: "APT", BL: "B/L", HEALTH: "HC", HALAL: "HAL", PHYTO: "PHY", OTHER: "DOC" };
-
 export function FileHeader({ s, me, actions }: { s: Shipment; me: Me; actions?: React.ReactNode }) {
   const { L } = useT();
   const tx = useTx();
   return (
     <div className="rise mb-6">
-      <div className="mb-4 flex items-center gap-4 text-faint">
-        <span className="eyebrow">{tx("Shipment file", "ملف الشحنة")} · <span className="ltr">{s.id}</span></span>
-        <span className="h-px flex-1 bg-line" />
-        <Dots />
-      </div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
+          <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="display text-[32px] uppercase text-fg sm:text-[38px]">{L(s.goods)}</h1>
+            <h1 className="title text-[22px] text-fg sm:text-[26px]">{L(s.goods)}</h1>
             <StageBadge s={s} />
           </div>
-          <div className="mt-2"><RouteLine s={s} /></div>
-          <div className="mt-1 text-[12px] text-faint">{L(GOODS[s.category].name)} · {s.incoterm} · {tx("Invoice", "الفاتورة")} <span className="ltr font-mono">{s.refs.invoice}</span>{(s.refs.bl || s.refs.awb || s.refs.cmr) && <> · <span className="ltr font-mono">{s.refs.bl ?? s.refs.awb ?? s.refs.cmr}</span></>}</div>
+          <div className="mt-1.5"><RouteLine s={s} /></div>
+          <div className="mt-1 text-[12.5px] text-faint">{L(GOODS[s.category].name)} · {s.incoterm} · {tx("Invoice", "الفاتورة")} <span className="ltr font-mono">{s.refs.invoice}</span>{(s.refs.bl || s.refs.awb || s.refs.cmr) && <> · <span className="ltr font-mono">{s.refs.bl ?? s.refs.awb ?? s.refs.cmr}</span></>}</div>
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <div className="mt-5"><StageSteps s={s} /></div>
-      <Card className="mt-5 px-5 py-4"><Parties s={s} st={me.st} /></Card>
+      <Card className="mt-5 space-y-4 px-5 py-4"><StageSteps s={s} /><div className="border-t border-line pt-4"><Parties s={s} st={me.st} /></div></Card>
     </div>
   );
 }
@@ -52,12 +45,12 @@ export function DocumentsCard({ s, me, onView }: { s: Shipment; me: Me; onView: 
   const docs = s.docs.map((id) => me.st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
   return (
     <Card>
-      <CardHeader eyebrow={tx("Documents", "المستندات")} title={tx(`${docs.length} in the file`, `${docs.length} في الملف`)} sub={tx("Every version is kept; nothing sent can be changed.", "تُحفظ كل الإصدارات؛ لا يمكن تعديل ما أُرسل.")} />
+      <CardHeader title={tx("Documents", "المستندات")} count={docs.length} sub={tx("Every version is kept; nothing sent can be changed.", "تُحفظ كل الإصدارات؛ لا يمكن تعديل ما أُرسل.")} />
       <ul className="divide-y divide-line">
         {docs.map((d) => (
           <li key={d.id}>
             <button onClick={() => onView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-[10px] font-semibold text-sea-600 shadow-[0_4px_14px_-8px_rgb(6_18_42/0.4)]">{ABBR[d.type] ?? d.type.slice(0, 3)}</span>
+              <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                 <span className="block truncate text-[11.5px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
@@ -79,9 +72,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const views = s.customs.views.length;
   return (
     <Card>
-      <CardHeader eyebrow={tx("Kuwait Customs", "الجمارك الكويتية")} title={s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")}
-        sub={post.pilot ? tx(`${L(post.name)} is on the pre-arrival pilot lane`, `${L(post.name)} ضمن مسار التجربة قبل الوصول`) : L(post.name)}
-        action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Kuwait Customs", "الجمارك الكويتية")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} is on the pre-arrival pilot lane`, `${L(post.name)} ضمن مسار التجربة قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}{post.pilot && <>. {tx("Prioritised in MicroClear (green line).", "أولوية في المايكروكلير (المسار الأخضر).")}</>}</span></div>
@@ -108,8 +99,7 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   const d = s.declaration;
   return (
     <Card>
-      <CardHeader eyebrow={tx("Declaration", "البيان الجمركي")} title={L(DECL_STATE[d.state].label)} sub={tx("Filed by the licensed broker in MicroClear", "يقدّمه المخلّص المرخّص في المايكروكلير")}
-        action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "البيان")}</Link> : undefined} />
+      <CardHeader title={tx("Declaration", "البيان الجمركي")} sub={<><span className="font-medium text-fg">{L(DECL_STATE[d.state].label)}</span> · {tx("Filed by the licensed broker in MicroClear", "يقدّمه المخلّص المرخّص في المايكروكلير")}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "البيان")}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
         {d.preparedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Prepared", "أعدّه")}</dt><dd>{L(me.st.people[d.preparedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
         {d.approvedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Approved", "اعتمده")}</dt><dd>{L(me.st.people[d.approvedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
@@ -132,7 +122,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   if (!reqs.length) return null;
   return (
     <Card>
-      <CardHeader eyebrow={tx("Requests", "الطلبات")} title={tx(`${reqs.length} waiting`, `${reqs.length} بانتظار الرد`)} sub={tx("Parties not yet on Sila get a secure link to submit inside Sila.", "الأطراف غير المسجلة تحصل على رابط آمن للتقديم داخل صلة.")} />
+      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Parties not yet on Sila get a secure link to submit inside Sila.", "الأطراف غير المسجلة تحصل على رابط آمن للتقديم داخل صلة.")} />
       <ul className="divide-y divide-line">
         {reqs.map((r) => (
           <li key={r.id} className="space-y-1.5 px-5 py-3 text-[12.5px]">
@@ -171,7 +161,7 @@ export function FileView({ s, me, actions }: { s: Shipment; me: Me; actions?: Re
           <Checks s={s} st={me.st} onView={setViewDoc} />
           {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
           <Card>
-            <CardHeader eyebrow={tx("Evidence", "الأدلة")} title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
+            <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
             <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
           </Card>
         </div>

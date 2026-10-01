@@ -22,10 +22,10 @@ export default function Reviews() {
   const done = st.reviews.filter((r) => r.state !== "open");
   return (
     <>
-      <PageHeader eyebrow={tx("Sila operations · trust", "عمليات صلة · الثقة")} title={lang === "ar" ? <>قائمة <em>المراجعة</em></> : <>Review <em>queue</em></>}
+      <PageHeader title={tx("Review queue", "قائمة المراجعة")}
         sub={tx("One wrong answer in the first week ends the habit, so every uncertain reading is checked by a person, in Arabic and English. The sender sees \"being read\" until then.", "إجابة خاطئة واحدة في الأسبوع الأول تنهي العادة، لذا يراجع شخص كل قراءة غير مؤكدة بالعربية والإنجليزية. يرى المرسل \"قيد القراءة\" حتى ذلك الحين.")} />
       <Card>
-        <CardHeader eyebrow={tx("Open", "مفتوحة")} title={tx(`${open.length} to check`, `${open.length} للمراجعة`)} sub={tx("Target: cleared within 15 minutes in working hours.", "الهدف: خلال 15 دقيقة في ساعات العمل.")} />
+        <CardHeader title={tx("To check", "للمراجعة")} count={open.length} sub={tx("Target: cleared within 15 minutes in working hours.", "الهدف: خلال 15 دقيقة في ساعات العمل.")} />
         {open.length === 0 ? <Empty icon="queue" title={tx("Queue is clear", "القائمة فارغة")} /> : (
           <ul className="divide-y divide-line">
             {open.map((r) => {
@@ -49,7 +49,7 @@ export default function Reviews() {
       </Card>
       {done.length > 0 && (
         <Card className="mt-6">
-          <CardHeader eyebrow={tx("Cleared", "تمت المراجعة")} title={tx(`${done.length} cleared`, `${done.length} تمت`)} />
+          <CardHeader title={tx("Cleared", "تمت المراجعة")} count={done.length} />
           <ul className="divide-y divide-line text-[12.5px]">
             {done.map((r) => <li key={r.id} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(DOC[st.docs[r.doc].type].short)} · {r.field} · <span className="ltr font-mono">{r.value}</span></span><Badge tone={r.state === "corrected" ? "info" : "ok"}>{r.state === "corrected" ? tx("Corrected", "صُحّح") : tx("Confirmed", "أُكّد")}</Badge></li>)}
           </ul>

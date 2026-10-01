@@ -28,11 +28,11 @@ export default function Papers() {
   const used = (doc: string) => st.shipments.filter((s) => s.checklist.some((i) => i.doc === doc)).length;
   return (
     <>
-      <PageHeader eyebrow={L(me.org.short)} title={lang === "ar" ? <>أوراق <em>الشركة</em></> : <>Company <em>papers</em></>}
+      <PageHeader title={tx("Company papers", "أوراق الشركة")}
         sub={tx("Kept once and attached to every shipment file automatically. Your broker sees them without asking; Sila warns you before anything expires.", "تُحفظ مرة وتُرفق بكل ملف تلقائياً. يراها مخلّصك دون طلب، وتنبّهك صلة قبل انتهاء أي منها.")} />
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <Card>
-          <CardHeader eyebrow={tx("Papers", "الأوراق")} title={tx(`${papers.length} on file`, `${papers.length} محفوظة`)} />
+          <CardHeader title={tx("Company papers", "أوراق الشركة")} count={papers.length} />
           {papers.length === 0 ? <Empty icon="archive" title={tx("No company papers", "لا أوراق للشركة")} sub={me.org.country === "KW" ? undefined : tx("Kuwaiti importers keep their CR, import licence and signature authentication here. As an exporter, your verification is what buyers rely on.", "يحفظ المستوردون الكويتيون هنا السجل والرخصة واعتماد التوقيع. أما المصدّر فيعتمد المشترون على توثيقه.")} /> : (
             <ul className="divide-y divide-line">
               {papers.map((p) => {
@@ -59,13 +59,12 @@ export default function Papers() {
         </Card>
         <div className="space-y-6">
           <Card>
-            <CardHeader eyebrow={tx("Verification", "التوثيق")} title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Verification pending", "التوثيق قيد المراجعة")}
-              action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
+            <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Verification pending", "التوثيق قيد المراجعة")} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
             <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.country === "KW" ? tx("Checked against the commercial registry (MOCI) and your KCCI signature authentication. Every document you sign carries this.", "مطابقة مع السجل التجاري واعتماد التوقيع من الغرفة. يحمل كل مستند توقّعه هذا التوثيق.") : tx("One verification covers every Kuwaiti buyer: your documents show as coming from a verified company.", "توثيق واحد يكفي لكل المشترين في الكويت: تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
           </Card>
           {mandates.length > 0 && (
             <Card>
-              <CardHeader eyebrow={tx("Shared with", "مشاركة مع")} title={tx("Your broker sees these", "يراها مخلّصك")} />
+              <CardHeader title={tx("Your broker sees these", "يراها مخلّصك")} />
               <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[11.5px] text-muted">{tx("until", "حتى")} {fmtDate(m.until, lang)}</div></li>)}</ul>
             </Card>
           )}

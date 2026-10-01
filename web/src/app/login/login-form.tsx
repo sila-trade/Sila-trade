@@ -32,7 +32,7 @@ export function LoginForm() {
     <div className="w-full">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-bad/25 bg-bad-soft px-3.5 py-3 text-[13px] text-bad">
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/25 bg-bad-soft px-3.5 py-3 text-[13px] text-bad">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
             {error === "bad" ? t("badCredentials") : t("loginDisabled")}
           </div>
@@ -51,22 +51,22 @@ export function LoginForm() {
             </button>
           </div>
         </div>
-        <button type="submit" disabled={pending} className={cx(btn.primary, "group w-full py-3")}>
+        <button type="submit" disabled={pending} className={cx(btn.primary, "group w-full py-2.5")}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : null}
           {t("signIn")}
           {!pending && <ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />}
         </button>
       </form>
 
-      <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-faint">
+      <div className="my-5 flex items-center gap-3 text-[12px] text-faint">
         <span className="h-px flex-1 bg-line" />{t("or")}<span className="h-px flex-1 bg-line" />
       </div>
 
       <div className="grid gap-2.5">
-        <button type="button" onClick={() => setHint(t("comingSoon"))} className={cx(btn.secondary, "w-full bg-white/70 py-2.5 text-[12.5px]")}>
+        <button type="button" onClick={() => setHint(t("comingSoon"))} className={cx(btn.secondary, "w-full py-2.5 text-[13px]")}>
           <Smartphone className="size-4 text-sea-500" />{t("mobileId")}
         </button>
-        <button type="button" onClick={() => setHint(t("passkeySoon"))} className={cx(btn.secondary, "w-full bg-white/70 py-2.5 text-[12.5px]")}>
+        <button type="button" onClick={() => setHint(t("passkeySoon"))} className={cx(btn.secondary, "w-full py-2.5 text-[13px]")}>
           <Fingerprint className="size-4 text-sea-500" />{t("passkey")}
         </button>
       </div>

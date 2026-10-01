@@ -26,7 +26,7 @@ export default function Documents() {
   const list = (tab === "sent" ? sent : received).sort((a, b) => b.d.at.localeCompare(a.d.at));
   return (
     <>
-      <PageHeader eyebrow={L(me.org.short)} title={lang === "ar" ? <>المرسلة <em>والمستلمة</em></> : <>Sent <em>and received</em></>}
+      <PageHeader title={tx("Sent and received", "المرسلة والمستلمة")}
         sub={tx("Every document moves inside Sila, into a shipment file. E-mail only tells people something is waiting.", "تتحرك كل المستندات داخل صلة إلى ملف الشحنة. البريد للتنبيه فقط.")} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "received", label: tx("Received", "المستلمة"), count: received.length }, { value: "sent", label: tx("Sent", "المرسلة"), count: sent.length }]} /></div>
       <Card className="overflow-hidden">

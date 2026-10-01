@@ -16,7 +16,7 @@ const MODES: { k: Mode; icon: typeof Ship }[] = [{ k: "sea", icon: Ship }, { k: 
 /** Open a shipment: a short form; the checklist assembles itself from Kuwait's rules as you fill it in. */
 export default function NewShipment() {
   const me = useMe();
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx();
   const router = useRouter();
   const today = new Date().toISOString().slice(0, 10);
@@ -71,12 +71,12 @@ export default function NewShipment() {
 
   return (
     <>
-      <PageHeader eyebrow={L(me.org.short)} title={lang === "ar" ? <>شحنة <em>جديدة</em></> : <>New <em>shipment</em></>}
+      <PageHeader title={tx("New shipment", "شحنة جديدة")}
         sub={tx("Tell Sila what's coming. The checklist builds itself from Kuwait's document rules, and your company papers fill in automatically.", "أخبر صلة بما سيصل. تُبنى القائمة من قواعد المستندات الكويتية وتُملأ أوراق شركتك تلقائياً.")} />
       <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
         <div className="space-y-6">
           <Card className="p-6">
-            <div className="eyebrow mb-4 text-faint">{tx("Supplier", "المورد")}</div>
+            <h2 className="mb-4 text-[15px] font-semibold">{tx("Supplier", "المورد")}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className={label}>{tx("Exporter", "المصدّر")}</label>
@@ -99,7 +99,7 @@ export default function NewShipment() {
           </Card>
 
           <Card className="p-6">
-            <div className="eyebrow mb-4 text-faint">{tx("Goods", "البضائع")}</div>
+            <h2 className="mb-4 text-[15px] font-semibold">{tx("Goods", "البضائع")}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><label className={label}>{tx("Description", "الوصف")}</label><input value={f.goods} onChange={(e) => set({ goods: e.target.value })} className={field} placeholder={tx("e.g. LED lamps and fittings", "مثال: مصابيح LED وتركيبات")} /></div>
               <div><label className={label}>{tx("HS codes (12-digit GCC tariff)", "رموز النظام المنسق (12 رقماً)")}</label><input value={f.hs} onChange={(e) => set({ hs: e.target.value })} className={cx(field, "ltr font-mono")} placeholder="940542100000, 853952000000" /></div>
@@ -114,7 +114,7 @@ export default function NewShipment() {
           </Card>
 
           <Card className="p-6">
-            <div className="eyebrow mb-4 text-faint">{tx("Transport", "النقل")}</div>
+            <h2 className="mb-4 text-[15px] font-semibold">{tx("Transport", "النقل")}</h2>
             <div className="mb-4 flex flex-wrap gap-2">
               {MODES.map(({ k, icon: Icon }) => (
                 <button key={k} onClick={() => set({ mode: k })} className={cx("inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-[13px] font-medium transition", f.mode === k ? "border-sea-400 bg-white text-navy-800 shadow-[0_8px_24px_-16px_rgb(43_92_158/0.6)]" : "border-line bg-surface-solid/50 text-muted hover:border-line-strong")}>
@@ -133,11 +133,11 @@ export default function NewShipment() {
           </Card>
 
           <Card className="p-6">
-            <div className="eyebrow mb-4 text-faint">{tx("Broker and customs", "المخلّص والجمارك")}</div>
+            <h2 className="mb-4 text-[15px] font-semibold">{tx("Broker and customs", "المخلّص والجمارك")}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className={label}>{tx("Customs broker", "المخلّص الجمركي")}</label>
                 <select value={broker} onChange={(e) => set({ broker: e.target.value })} className={field}>{brokers.map((m) => <option key={m.broker} value={m.broker}>{L(st.orgs[m.broker].short)}</option>)}{brokers.length === 0 && <option value="">{tx("Appoint a broker in Partners first", "فوّض مخلّصاً من الشركاء أولاً")}</option>}</select></div>
-              <label className="flex cursor-pointer items-start gap-3 self-end rounded-2xl border border-line bg-surface-solid/50 p-3.5 text-[12.5px] leading-relaxed">
+              <label className="flex cursor-pointer items-start gap-3 self-end rounded-xl border border-line bg-surface-solid/50 p-3.5 text-[12.5px] leading-relaxed">
                 <input type="checkbox" checked={f.share && !!mandate?.shareWithCustoms} disabled={!mandate?.shareWithCustoms} onChange={(e) => set({ share: e.target.checked })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
                 <span>{tx("Share with Kuwait Customs before arrival", "مشاركة مع الجمارك قبل الوصول")}{POSTS[post].pilot && <span className="block text-ok">{tx("Pilot lane: reviewed files get the green line", "مسار التجربة: الملفات المراجَعة تحصل على المسار الأخضر")}</span>}{!mandate?.shareWithCustoms && <span className="block text-faint">{tx("Turn on sharing in the broker appointment", "فعّل المشاركة في تفويض المخلّص")}</span>}</span>
               </label>
@@ -147,18 +147,18 @@ export default function NewShipment() {
 
         <div className="xl:sticky xl:top-24 xl:self-start">
           <Card>
-            <CardHeader eyebrow={tx("Checklist preview", "معاينة القائمة")} title={tx(`${checklist.length} documents`, `${checklist.length} مستندات`)} sub={tx(`${fromPapers} fill themselves from your company papers and broker appointment`, `${fromPapers} تُملأ من أوراق شركتك وتفويض المخلّص`)} />
+            <CardHeader title={tx("Checklist preview", "معاينة القائمة")} count={checklist.length} sub={tx(`${fromPapers} fill themselves from your company papers and broker appointment`, `${fromPapers} تُملأ من أوراق شركتك وتفويض المخلّص`)} />
             {MILESTONES.map((m) => {
               const items = checklist.filter((i) => i.due === m);
               if (!items.length) return null;
               return (
                 <div key={m}>
-                  <div className="eyebrow bg-surface-2/60 px-5 py-2 text-navy-800">{L(MILESTONE[m].label)}</div>
+                  <div className="border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{L(MILESTONE[m].label)}</div>
                   <ul className="divide-y divide-line">
                     {items.map((i) => (
                       <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-                        <span className="min-w-0"><span className="block truncate font-medium">{L(DOC[i.type].name)}</span><span className="block truncate text-[11.5px] text-muted">{i.owner === me.org.id ? tx("You", "أنت") : <OrgLine org={st.orgs[i.owner]} />}</span></span>
-                        <span className={cx("shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium", i.layer === "goods" ? "bg-mark-soft text-mark" : "bg-surface-2 text-muted")}>{i.layer === "goods" ? L(GOODS[category].name) : i.layer ? L(LAYER[i.layer]) : ""}</span>
+                        <span className="min-w-0"><span className="block truncate font-medium">{L(DOC[i.type].name)}</span><span className="block truncate text-[12px] text-muted">{i.owner === me.org.id ? tx("You", "أنت") : <OrgLine org={st.orgs[i.owner]} />}</span></span>
+                        <span className={cx("max-w-[45%] shrink-0 truncate text-end text-[12px]", i.layer === "goods" ? "text-sea-600" : "text-faint")}>{i.layer === "goods" ? L(GOODS[category].name) : i.layer ? L(LAYER[i.layer]) : ""}</span>
                       </li>
                     ))}
                   </ul>
@@ -166,8 +166,8 @@ export default function NewShipment() {
               );
             })}
             <div className="border-t border-line p-5">
-              <button disabled={!ok} onClick={submit} className={cx(btn.primary, "w-full py-3")}><FilePlus2 className="size-4" />{tx("Open the file and request documents", "افتح الملف واطلب المستندات")}</button>
-              {!ok && <p className="mt-2 text-center text-[11.5px] text-faint">{tx("Needs a description, HS codes and the invoice number", "يلزم الوصف ورموز النظام المنسق ورقم الفاتورة")}</p>}
+              <button disabled={!ok} onClick={submit} className={cx(btn.primary, "w-full py-2.5")}><FilePlus2 className="size-4" />{tx("Open the file and request documents", "افتح الملف واطلب المستندات")}</button>
+              {!ok && <p className="mt-2 text-center text-[12px] text-faint">{tx("Needs a description, HS codes and the invoice number", "يلزم الوصف ورموز النظام المنسق ورقم الفاتورة")}</p>}
             </div>
           </Card>
         </div>

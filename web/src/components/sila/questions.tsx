@@ -25,10 +25,9 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
 
   return (
     <Card>
-      <div className="border-b border-line px-5 py-4">
-        <div className="eyebrow text-faint">{tx("Customs questions", "أسئلة الجمارك")}</div>
-        <h2 className="mt-1 text-[15px] font-semibold">{qs.length ? tx(`${qs.filter((q) => q.state === "open").length} open of ${qs.length}`, `${qs.filter((q) => q.state === "open").length} مفتوحة من ${qs.length}`) : tx("No questions", "لا أسئلة")}</h2>
-        <p className="mt-0.5 text-[12px] text-muted">{tx("Asked and answered inside Sila; a question about a document lands in the checklist of whoever owes it.", "تُطرح وتُجاب داخل صلة؛ السؤال عن مستند يُضاف لقائمة من يلتزم به.")}</p>
+      <div className="border-b border-line px-5 py-3.5">
+        <h2 className="text-[15px] font-semibold">{tx("Customs questions", "أسئلة الجمارك")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{tx(`${qs.filter((q) => q.state === "open").length} open of ${qs.length}`, `${qs.filter((q) => q.state === "open").length} مفتوحة من ${qs.length}`)}</span>}</h2>
+        <p className="mt-0.5 text-[12.5px] text-muted">{tx("Asked and answered inside Sila; a question about a document lands in the checklist of whoever owes it.", "تُطرح وتُجاب داخل صلة؛ السؤال عن مستند يُضاف لقائمة من يلتزم به.")}</p>
       </div>
       <ul className="divide-y divide-line">
         {qs.map((q) => {
@@ -39,12 +38,12 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
                 <ShieldQuestion className="size-4 text-mark" />
                 <span className="font-medium text-fg">{L(who?.name ?? { en: "Officer", ar: "موظف" })}</span>
                 <span>· {fmtDate(q.at, lang, true)}</span>
-                {q.type && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[10.5px]">{L(DOC[q.type].short)}</span>}
+                {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
                 <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
               </div>
               <p className="mt-1.5 text-[13px] text-fg">{L(q.text)}</p>
               {q.answer && (
-                <div className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px] text-fg">
+                <div className="mt-2 rounded-lg bg-ok-soft px-3 py-2 text-[12.5px] text-fg">
                   <span className="font-medium text-ok">{L(me.st.people[q.answer.by]?.name ?? { en: "—", ar: "—" })}:</span> {L(q.answer.text)}
                 </div>
               )}
@@ -62,7 +61,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
       </ul>
       {me.ws === "customs" && (
         <div className="space-y-2 border-t border-line px-5 py-4">
-          <div className="eyebrow text-faint">{tx("Ask the broker", "اسأل المخلّص")}</div>
+          <div className="text-[13px] font-semibold">{tx("Ask the broker", "اسأل المخلّص")}</div>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The certificate of origin is missing the embassy legalisation page", "مثال: شهادة المنشأ ينقصها صفحة تصديق السفارة")} className={field} />
           <div className="flex flex-wrap gap-2">
             <select value={type} onChange={(e) => setType(e.target.value as DocType | "")} className={cx(field, "w-auto py-2")}>

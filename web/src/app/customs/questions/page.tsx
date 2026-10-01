@@ -20,7 +20,7 @@ export default function CustomsQuestions() {
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
   return (
     <>
-      <PageHeader eyebrow={tx("Kuwait Customs", "الجمارك الكويتية")} title={lang === "ar" ? <>الأسئلة <em>للمخلّصين</em></> : <>Questions <em>to brokers</em></>}
+      <PageHeader title={tx("Questions to brokers", "الأسئلة للمخلّصين")}
         sub={tx("A question about a document becomes a checklist item for whoever owes it, so it is tracked like any other document. No phone calls, no counter visits.", "السؤال عن مستند يصبح بنداً في قائمة من يلتزم به، فيُتابع كأي مستند. دون اتصالات أو مراجعة الكاونتر.")} />
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions yet", "لا أسئلة بعد")} sub={tx("Ask from any shared file.", "اسأل من أي ملف مشارك.")} /> : (
@@ -32,7 +32,7 @@ export default function CustomsQuestions() {
                     <ShieldQuestion className="size-4 text-mark" />
                     <span className="ltr font-mono text-[11.5px]">{s.id}</span>
                     <span>· {L(s.goods)}</span>
-                    {q.type && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[10.5px]">{L(DOC[q.type].short)}</span>}
+                    {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
                     <span>· {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>

@@ -25,7 +25,7 @@ export default function Verifications() {
   const target = decide ? st.verifications.find((v) => v.id === decide.id) : undefined;
   return (
     <>
-      <PageHeader eyebrow={tx("Sila operations · trust", "عمليات صلة · الثقة")} title={lang === "ar" ? <>توثيق <em>الشركات</em></> : <>Company <em>verification</em></>}
+      <PageHeader title={tx("Company verification", "توثيق الشركات")}
         sub={tx("Kuwaiti companies: commercial registration, import licence and the KCCI-authenticated signatory. Brokers: the licence on KGAC's list. Foreign suppliers: registry extract and signatory, vouched for by the Kuwaiti party who invited them.", "الشركات الكويتية: السجل التجاري ورخصة الاستيراد والمفوض المعتمد من الغرفة. المخلّصون: الرخصة في قائمة الجمارك. الموردون الأجانب: مستخرج السجل والمفوض بتزكية الطرف الكويتي الذي دعاهم.")} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: tx("To review", "للمراجعة"), count: st.verifications.filter((v) => v.state === "pending_review").length }, { value: "done", label: tx("Decided", "تم البت"), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
       {list.length === 0 ? <Card><Empty icon="verify" title={tx("Nothing to review", "لا شيء للمراجعة")} /></Card> : (
@@ -35,8 +35,7 @@ export default function Verifications() {
             const inviter = st.requests.find((r) => r.to === v.org);
             return (
               <Card key={v.id}>
-                <CardHeader eyebrow={`${v.id} · ${fmtDate(v.at, lang)}`} title={<OrgLine org={o} />} sub={`${o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : ""} · ${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })} · ${o.email}`}
-                  action={<Badge tone={v.state === "verified" ? "ok" : v.state === "rejected" ? "bad" : "warn"}>{v.state === "verified" ? tx("Verified", "موثّقة") : v.state === "rejected" ? tx("Rejected", "مرفوضة") : tx("To review", "للمراجعة")}</Badge>} />
+                <CardHeader title={<OrgLine org={o} />} sub={`${v.id} · ${fmtDate(v.at, lang)} · ${o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : ""} · ${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })} · ${o.email}`} action={<Badge tone={v.state === "verified" ? "ok" : v.state === "rejected" ? "bad" : "warn"}>{v.state === "verified" ? tx("Verified", "موثّقة") : v.state === "rejected" ? tx("Rejected", "مرفوضة") : tx("To review", "للمراجعة")}</Badge>} />
                 <ul className="divide-y divide-line">
                   {v.evidence.map((e, i) => (
                     <li key={i} className="flex items-start gap-3 px-5 py-3">

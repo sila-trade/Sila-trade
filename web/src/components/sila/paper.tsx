@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { BadgeCheck, Check, CircleAlert, Copy, Printer, ShieldCheck, X } from "lucide-react";
+import { Check, CircleAlert, Copy, Printer, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
@@ -52,7 +52,7 @@ function Seal({ text, initials }: { text: string; initials: string }) {
       <circle cx="60" cy="60" r="51" fill="none" stroke="currentColor" strokeWidth="0.7" />
       <circle cx="60" cy="60" r="33" fill="none" stroke="currentColor" strokeWidth="1" />
       <text fill="currentColor" fontSize="7.6" fontWeight="600" letterSpacing="1.2" style={{ fontFamily: "var(--font-sans)" }}><textPath href={`#seal${id}`}>{ring}</textPath></text>
-      <text x="60" y="66" textAnchor="middle" fill="currentColor" fontSize="19" fontStyle="italic" fontWeight="600" style={{ fontFamily: "var(--font-display)" }}>{initials}</text>
+      <text x="60" y="66" textAnchor="middle" fill="currentColor" fontSize="18" fontWeight="600" style={{ fontFamily: "var(--font-sans)" }}>{initials}</text>
     </svg>
   );
 }
@@ -60,7 +60,7 @@ function Seal({ text, initials }: { text: string; initials: string }) {
 function Box({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={cx("min-w-0 border-b border-e border-line-strong px-4 py-3", className)}>
-      <div className="eyebrow text-faint">{label}</div>
+      <div className="subhead">{label}</div>
       <div className="mt-1.5 text-[12.5px] leading-snug text-fg">{children}</div>
     </div>
   );
@@ -82,7 +82,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
 
   return (
     <div className="relative mx-auto w-full max-w-[760px] bg-white text-fg shadow-[0_30px_80px_-30px_rgb(6_18_42/0.45)]">
-      <div className="h-1.5 bg-[linear-gradient(90deg,#0e2a4f,#3c6fb0,#9dbde6)]" />
+      <div className="h-1 bg-navy-700" />
       <div className="flex flex-wrap items-start justify-between gap-4 px-7 pb-5 pt-6">
         <div className="min-w-0">
           <div className="text-[15px] font-semibold">{L(issuer?.name ?? { en: "—", ar: "—" })}</div>
@@ -90,7 +90,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           {doc.issuingBody && <div className="mt-1 text-[11.5px] text-muted">{L(doc.issuingBody)}</div>}
         </div>
         <div className="text-end">
-          <div className="display text-[28px] uppercase leading-none text-navy-800">{L(DOC[doc.type].name)}</div>
+          <div className="title text-[20px] text-navy-800">{L(DOC[doc.type].name)}</div>
           <div className="ltr mt-2 font-mono text-[12px] text-muted">{doc.number}</div>
           <div className="mt-0.5 text-[11.5px] text-faint">{fmtDate(doc.date, lang)}{doc.version > 1 ? ` · v${doc.version}` : ""}</div>
         </div>
@@ -126,11 +126,11 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         <div className="mx-7 overflow-x-auto border-x border-b border-line-strong">
           <table className="w-full min-w-[560px] text-[12px]">
             <thead className="bg-ice-50"><tr className="text-faint">
-              <th className="eyebrow border-b border-line-strong px-3 py-2.5 text-start font-medium">{tx("Description", "الوصف")}</th>
-              <th className="eyebrow border-b border-line-strong px-3 py-2.5 text-start font-medium">{tx("HS code", "الرمز")}</th>
-              {doc.type === "INV" && <><th className="eyebrow border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Qty", "الكمية")}</th><th className="eyebrow border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Unit price", "سعر الوحدة")}</th><th className="eyebrow border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Amount", "المبلغ")}</th></>}
-              {doc.type === "PL" && <><th className="eyebrow border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Packages", "الطرود")}</th><th className="eyebrow border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Net kg", "الصافي كغ")}</th><th className="eyebrow border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Gross kg", "القائم كغ")}</th></>}
-              {doc.type === "COO" && <th className="eyebrow border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Origin", "المنشأ")}</th>}
+              <th className="subhead border-b border-line-strong px-3 py-2.5 text-start font-medium">{tx("Description", "الوصف")}</th>
+              <th className="subhead border-b border-line-strong px-3 py-2.5 text-start font-medium">{tx("HS code", "الرمز")}</th>
+              {doc.type === "INV" && <><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Qty", "الكمية")}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Unit price", "سعر الوحدة")}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Amount", "المبلغ")}</th></>}
+              {doc.type === "PL" && <><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Packages", "الطرود")}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Net kg", "الصافي كغ")}</th><th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Gross kg", "القائم كغ")}</th></>}
+              {doc.type === "COO" && <th className="subhead border-b border-line-strong px-3 py-2.5 text-end font-medium">{tx("Origin", "المنشأ")}</th>}
             </tr></thead>
             <tbody className="divide-y divide-line">
               {lines.map((l, i) => (
@@ -160,7 +160,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </div>
         <div className="flex items-end gap-3">
           <div className="text-end text-[10.5px] leading-relaxed text-muted">
-            <div className="eyebrow text-faint">{tx("Verify at sila.kw/verify", "تحقق عبر sila.kw/verify")}</div>
+            <div className="subhead">{tx("Verify at sila.kw/verify", "تحقق عبر sila.kw/verify")}</div>
             <div className="ltr font-mono">{short(doc.fingerprint)}</div>
           </div>
           <HashGlyph value={doc.fingerprint} className="size-[76px]" />
@@ -181,7 +181,7 @@ export function DocModal({ docId, st, onClose }: { docId: string | null; st: Sta
   const person = st.people[doc.person];
   const prev = doc.supersedes ? st.docs[doc.supersedes] : undefined;
   const rows: [string, React.ReactNode][] = [
-    [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified === "verified" ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</span>],
+    [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
     [tx("Signed by", "وقّعه"), `${L(person?.name ?? { en: "—", ar: "—" })} · ${L(person?.role ?? { en: "", ar: "" })}`],
     [tx("When", "متى"), fmtDate(doc.at, lang, true)],
     [tx("How it arrived", "طريقة الوصول"), doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
@@ -191,15 +191,15 @@ export function DocModal({ docId, st, onClose }: { docId: string | null; st: Sta
     <div className="fixed inset-0 z-50 flex">
       <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClick={onClose} />
       <div className="rise relative ms-auto flex h-full w-full max-w-[1180px] flex-col overflow-hidden bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row">
-        <button onClick={onClose} className="absolute end-4 top-4 z-10 rounded-xl bg-white/80 p-2 text-muted shadow hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
+        <button onClick={onClose} className="absolute end-4 top-4 z-10 rounded-lg bg-white/80 p-2 text-muted shadow hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
         <div className="flex-1 overflow-y-auto px-4 py-10 sm:px-8"><Paper doc={doc} st={st} /></div>
         <aside className="w-full shrink-0 overflow-y-auto border-t border-line bg-white/70 p-6 backdrop-blur-xl lg:w-[360px] lg:border-s lg:border-t-0">
-          <div className="eyebrow text-faint">{tx("Provenance", "المصدر")}</div>
-          <h3 className="mt-1 text-[15px] font-semibold">{L(DOC[doc.type].name)}</h3>
-          <dl className="mt-4 divide-y divide-line rounded-2xl border border-line bg-surface-solid/80 text-[12.5px]">
+          <h3 className="text-[15px] font-semibold">{L(DOC[doc.type].name)}</h3>
+          <p className="mt-0.5 text-[12.5px] text-muted">{tx("Where this document came from", "مصدر هذا المستند")}</p>
+          <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
           </dl>
-          <div className="mt-4 rounded-2xl border border-line bg-surface-solid/80 p-4">
+          <div className="mt-4 rounded-xl border border-line bg-surface-solid/80 p-4">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-ok"><ShieldCheck className="size-4" />{tx("Unchanged since it was submitted", "لم يتغير منذ تقديمه")}</div>
             <button onClick={() => { navigator.clipboard?.writeText(doc.fingerprint).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }}
               className="ltr mt-2 flex w-full items-center justify-between gap-2 rounded-lg border border-line px-2.5 py-1.5 text-start font-mono text-[11px] text-muted hover:border-line-strong">
@@ -211,7 +211,7 @@ export function DocModal({ docId, st, onClose }: { docId: string | null; st: Sta
             <button onClick={() => window.print()} className={btn.ghost}><Printer className="size-4" />{tx("Print copy", "طباعة نسخة")}</button>
           </div>
           {doc.lowConfidence && (
-            <p className="mt-4 rounded-xl bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Sila is double-checking the ${doc.lowConfidence.field} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `تراجع صلة ${doc.lowConfidence.field} (قُرئت "${doc.lowConfidence.read}" بثقة ${doc.lowConfidence.confidence}%).`)}</p>
+            <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Sila is double-checking the ${doc.lowConfidence.field} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `تراجع صلة ${doc.lowConfidence.field} (قُرئت "${doc.lowConfidence.read}" بثقة ${doc.lowConfidence.confidence}%).`)}</p>
           )}
         </aside>
       </div>

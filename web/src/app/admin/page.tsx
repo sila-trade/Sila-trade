@@ -30,27 +30,27 @@ export default function AdminHome() {
   ];
   return (
     <>
-      <PageHeader eyebrow={tx("Sila operations", "عمليات صلة")} title={lang === "ar" ? <>نظرة <em>عامة</em></> : <>Operations <em>overview</em></>}
+      <PageHeader title={tx("Operations overview", "نظرة عامة")}
         sub={tx("Trust first: every company verified, every uncertain reading checked by a person. Then adoption: is the checklist becoming the habit?", "الثقة أولاً: كل شركة موثّقة وكل قراءة غير مؤكدة يراجعها شخص. ثم الاستخدام: هل أصبحت القائمة عادة؟")} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label={tx("Verifications to review", "توثيقات للمراجعة")} value={st.verifications.filter((v) => v.state === "pending_review").length} hint={tx("companies and brokers", "شركات ومخلّصون")} tone="warn" icon="verify" />
-        <Stat label={tx("Uncertain reads", "قراءات غير مؤكدة")} value={st.reviews.filter((r) => r.state === "open").length} hint={tx("target: cleared within 15 min", "الهدف: خلال 15 دقيقة")} icon="queue" />
-        <Stat label={tx("Open shipment files", "ملفات مفتوحة")} value={live.length} hint={tx(`${shared} shared with customs`, `${shared} مشاركة مع الجمارك`)} icon="filings" />
-        <Stat label={tx("Sent by exporters directly", "أرسلها المصدّرون مباشرة")} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={tx("of documents, not forwarded by brokers", "من المستندات دون وسيط")} tone="ok" icon="sent" />
+        <Stat label={tx("Verifications to review", "توثيقات للمراجعة")} value={st.verifications.filter((v) => v.state === "pending_review").length} hint={tx("companies and brokers", "شركات ومخلّصون")} tone="warn" />
+        <Stat label={tx("Uncertain reads", "قراءات غير مؤكدة")} value={st.reviews.filter((r) => r.state === "open").length} hint={tx("target: cleared within 15 min", "الهدف: خلال 15 دقيقة")} />
+        <Stat label={tx("Open shipment files", "ملفات مفتوحة")} value={live.length} hint={tx(`${shared} shared with customs`, `${shared} مشاركة مع الجمارك`)} />
+        <Stat label={tx("Sent by exporters directly", "أرسلها المصدّرون مباشرة")} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={tx("of documents, not forwarded by brokers", "من المستندات دون وسيط")} tone="ok" />
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader eyebrow={tx("Adoption", "الاستخدام")} title={tx("Files opened per day", "الملفات المفتوحة يومياً")} sub={tx("Sample history for the pilot; the habit metric is files per broker per day and week-4 retention.", "بيانات تجريبية؛ مقياس العادة هو الملفات لكل مخلّص يومياً والاستبقاء في الأسبوع الرابع.")} />
+            <CardHeader title={tx("Files opened per day", "الملفات المفتوحة يومياً")} sub={tx("Sample history for the pilot; the habit metric is files per broker per day and week-4 retention.", "بيانات تجريبية؛ مقياس العادة هو الملفات لكل مخلّص يومياً والاستبقاء في الأسبوع الرابع.")} />
             <div className="px-5 py-5"><DailyBars data={FILES} avg /></div>
           </Card>
           <Card>
-            <CardHeader eyebrow={tx("Network", "الشبكة")} title={tx(`${orgs.length} organisations`, `${orgs.length} جهة`)} action={<Link href="/admin/organisations/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
+            <CardHeader title={tx("Organisations", "الجهات")} count={orgs.length} action={<Link href="/admin/organisations/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
             <div className="px-5 py-5"><ShareRows rows={byKind.map((k) => ({ key: k.key, label: k.label, share: k.n, value: String(k.n) }))} /></div>
           </Card>
         </div>
         <Card className="h-fit">
-          <CardHeader eyebrow={tx("Audit", "التدقيق")} title={tx("Latest activity", "آخر النشاط")} action={<Link href="/admin/audit/" className="text-[12.5px] font-medium text-accent-text">{tx("Audit log", "سجل التدقيق")}</Link>} />
+          <CardHeader title={tx("Latest activity", "آخر النشاط")} action={<Link href="/admin/audit/" className="text-[12.5px] font-medium text-accent-text">{tx("Audit log", "سجل التدقيق")}</Link>} />
           <ul className="divide-y divide-line text-[12.5px]">
             {st.audit.slice(0, 10).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[11px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}
           </ul>

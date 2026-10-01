@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { BadgeCheck, CircleAlert, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
+import { CircleAlert, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { docOf, progress, stage } from "@/lib/sila/engine";
@@ -64,7 +64,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
   const exp = st.orgs[s.exporter];
   if (!inv) return (
     <Card>
-      <CardHeader eyebrow={tx("Exporter's invoice", "فاتورة المصدّر")} title={tx("Not submitted yet", "لم تُقدَّم بعد")} sub={tx("It comes straight from the exporter, before shipping.", "تصل مباشرة من المصدّر قبل الشحن.")} />
+      <CardHeader title={tx("Exporter's invoice", "فاتورة المصدّر")} sub={<>{tx("Not submitted yet", "لم تُقدَّم بعد")} · {tx("It comes straight from the exporter, before shipping.", "تصل مباشرة من المصدّر قبل الشحن.")}</>} />
     </Card>
   );
   const total = inv.total ?? 0;
@@ -72,9 +72,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
   const gap = d ? Math.round(((total - d) / total) * 1000) / 10 : null;
   return (
     <Card>
-      <CardHeader eyebrow={tx("Exporter's invoice", "فاتورة المصدّر")} title={`${inv.currency} ${fmtNum(total, lang)}`}
-        sub={<span className="inline-flex flex-wrap items-center gap-1.5">{tx("Signed by", "وقّعها")} {L(st.people[inv.person]?.name ?? { en: "", ar: "" })} · <OrgLine org={exp} /> · {fmtDate(inv.at, lang)}</span>}
-        action={exp?.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
+      <CardHeader title={<>{tx("Exporter's invoice", "فاتورة المصدّر")} · <span className="ltr tabular-nums">{`${inv.currency} ${fmtNum(total, lang)}`}</span></>} sub={<span className="inline-flex flex-wrap items-center gap-1.5">{tx("Signed by", "وقّعها")} {L(st.people[inv.person]?.name ?? { en: "", ar: "" })} · <OrgLine org={exp} /> · {fmtDate(inv.at, lang)}</span>} action={exp?.verified === "verified" ? undefined : <CircleAlert className="size-5 text-warn" />} />
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
@@ -84,7 +82,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
         ))}
       </div>
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
-        <label className="eyebrow mb-1.5 flex items-center gap-1.5 text-faint"><Scale className="size-3.5" />{tx("Value declared in MicroClear", "القيمة المصرّح بها في المايكروكلير")}</label>
+        <label className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-medium text-muted"><Scale className="size-3.5" />{tx("Value declared in MicroClear", "القيمة المصرّح بها في المايكروكلير")}</label>
         <div className="flex items-center gap-2">
           <span className="text-[12.5px] text-muted">{inv.currency}</span>
           <input value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={fmtNum(total, lang)} />
@@ -113,10 +111,10 @@ export function PackSummary({ s }: { s: Shipment }) {
   const left = Math.round((new Date(s.eta).getTime() - now) / 86_400_000);
   return (
     <Card className="grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x rtl:sm:divide-x-reverse">
-      <div className="p-4"><div className="eyebrow text-faint">{tx("Stage", "المرحلة")}</div><div className="mt-2"><StageBadge s={s} /></div></div>
-      <div className="p-4"><div className="eyebrow text-faint">{tx("Documents", "المستندات")}</div><div className="display mt-1 text-[26px] lining-nums tabular-nums">{done}/{total}</div></div>
-      <div className="p-4"><div className="eyebrow text-faint">{tx("Notice given", "مدة الإشعار المسبق")}</div><div className="display mt-1 text-[26px] lining-nums tabular-nums">{notice} <span className="text-[14px] text-muted">{tx("days", "يوماً")}</span></div></div>
-      <div className="p-4"><div className="eyebrow text-faint">{tx("Arrives", "الوصول")}</div><div className="mt-1 text-[14px] font-semibold">{fmtDate(s.eta, lang)}</div><div className="text-[12px] text-muted">{left >= 0 ? tx(`in ${left} days`, `خلال ${left} أيام`) : tx("arrived", "وصل")} · {POSTS[s.post].name[lang]}</div></div>
+      <div className="p-4"><div className="subhead">{tx("Stage", "المرحلة")}</div><div className="mt-1.5"><StageBadge s={s} /></div></div>
+      <div className="p-4"><div className="subhead">{tx("Documents in", "المستندات المقدّمة")}</div><div className="title mt-1 text-[20px] tabular-nums">{done} <span className="text-[14px] font-normal text-muted">{tx(`of ${total}`, `من ${total}`)}</span></div></div>
+      <div className="p-4"><div className="subhead">{tx("Notice given", "مدة الإشعار المسبق")}</div><div className="title mt-1 text-[20px] tabular-nums">{notice} <span className="text-[14px] font-normal text-muted">{tx("days", "يوماً")}</span></div></div>
+      <div className="p-4"><div className="subhead">{tx("Arrives", "الوصول")}</div><div className="mt-1 text-[14px] font-semibold">{fmtDate(s.eta, lang)}</div><div className="text-[12.5px] text-muted">{left >= 0 ? tx(`in ${left} days`, `خلال ${left} أيام`) : tx("arrived", "وصل")} · {POSTS[s.post].name[lang]}</div></div>
     </Card>
   );
 }

@@ -23,7 +23,7 @@ export default function BrokerQuestions() {
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
   return (
     <>
-      <PageHeader eyebrow={L(me.org.short)} title={lang === "ar" ? <>أسئلة <em>الجمارك</em></> : <>Customs <em>questions</em></>}
+      <PageHeader title={tx("Customs questions", "أسئلة الجمارك")}
         sub={tx("Officers ask inside the file instead of calling. A question about a document is already on the checklist of whoever owes it; you can also answer in words.", "يسأل الموظفون داخل الملف بدل الاتصال. السؤال عن مستند مضاف إلى قائمة من يلتزم به، ويمكنك أيضاً الإجابة نصياً.")} />
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} /> : (
@@ -36,7 +36,7 @@ export default function BrokerQuestions() {
                     <ShieldQuestion className="size-4 text-mark" />
                     <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[11.5px] text-accent-text hover:underline">{s.id}</Link>
                     <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
-                    {q.type && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[10.5px]">{L(DOC[q.type].short)}</span>}
+                    {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>

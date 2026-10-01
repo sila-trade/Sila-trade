@@ -47,7 +47,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
-      <div className="glass rounded-[26px] p-6 sm:p-8">
+      <div className="glass rounded-xl p-5 sm:p-6">
         <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
@@ -55,7 +55,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           </div>
           <button className={btn.primary} disabled={!q.trim()}><FileSearch className="size-4" />{tx("Verify", "تحقق")}</button>
         </form>
-        <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-white/50 px-6 py-8 text-center hover:border-sea-400">
+        <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-white/50 px-6 py-8 text-center hover:border-sea-400">
           <Upload className="size-6 text-sea-500" strokeWidth={1.5} />
           <span className="text-[13px] font-semibold">{tx("Or drop the file you received", "أو أسقط الملف الذي استلمته")}</span>
           <span className="text-[12px] text-muted">{tx("Its fingerprint is computed here, in your browser. The file is never uploaded.", "تُحسب بصمته هنا في متصفحك ولا يُرفع الملف أبداً.")}</span>
@@ -64,7 +64,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
         <p className="mt-4 text-[12px] text-faint">{tx("Try a number from the demo: NEL-INV-2608-097, JAD-26-7731 or COSU6281902277.", "جرّب رقماً من العرض: NEL-INV-2608-097 أو JAD-26-7731 أو COSU6281902277.")}</p>
       </div>
 
-      <div className="glass rounded-[26px] p-6 sm:p-7">
+      <div className="glass rounded-xl p-5 sm:p-6">
         {phase === "idle" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center text-muted">
             <ShieldCheck className="size-10 text-sea-400" strokeWidth={1.3} />
@@ -91,9 +91,9 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
               {newer ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
               {newer ? tx("Genuine, but replaced by a newer version", "أصلي، لكن حلّت محله نسخة أحدث") : tx("Genuine and unchanged", "أصلي ولم يتغير")}
             </div>
-            <div className="display mt-3 text-[26px] uppercase text-navy-800">{L(DOC[hit.type].name)}</div>
+            <div className="title mt-3 text-[20px] text-fg">{L(DOC[hit.type].name)}</div>
             <div className="ltr mt-1 text-start font-mono text-[12px] text-muted">{hit.number}{hit.version > 1 ? ` · v${hit.version}` : ""}</div>
-            <dl className="mt-5 divide-y divide-line rounded-2xl border border-line bg-surface-solid/80 text-[12.5px]">
+            <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Submitted by", "قدّمه")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(issuer?.short ?? { en: "—", ar: "—" })}{issuer?.verified === "verified" ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company verification", "توثيق الشركة")}</dt><dd>{issuer?.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Pending", "قيد التوثيق")}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "وقّعه")}</dt><dd>{L(st.people[hit.person]?.name ?? { en: "—", ar: "—" })}</dd></div>

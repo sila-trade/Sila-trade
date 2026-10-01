@@ -7,7 +7,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { ItemBadge, OrgLine, RouteLine, rel, useTx } from "@/components/sila/bits";
 import { SubmitModal } from "@/components/sila/submit";
-import { btn, Card, CardHeader, cx, Dots, Empty, field, label } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC, MILESTONE } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
@@ -34,16 +34,13 @@ function Inner() {
 
   const frame = (body: React.ReactNode) => (
     <main className="min-h-screen bg-ice text-fg">
-      <header className="px-4 pt-5 sm:px-10 sm:pt-7">
-        <div className="flex items-center gap-5">
+      <header className="border-b border-line bg-white/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-[60px] max-w-[980px] items-center gap-3 px-4 sm:px-8">
           <Logo lang={lang} size="sm" />
-          <span className="hidden h-px flex-1 bg-navy-800/15 md:block" />
-          <span className="eyebrow hidden text-navy-800/60 md:block">{tx("Sila / secure request", "صلة / طلب آمن")}</span>
-          <Dots className="hidden text-navy-800/50 lg:inline-flex" active={3} />
-          <LangToggle className="ms-auto rounded-xl text-muted hover:bg-white/60 md:ms-0" />
+          <LangToggle className="ms-auto rounded-lg text-muted hover:bg-surface-2" />
         </div>
       </header>
-      <div className="mx-auto max-w-[980px] px-4 pb-16 pt-10 sm:px-8">{body}</div>
+      <div className="mx-auto max-w-[980px] px-4 pb-16 pt-8 sm:px-8">{body}</div>
     </main>
   );
 
@@ -56,9 +53,9 @@ function Inner() {
   return frame(
     <>
       <div className="rise">
-        <div className="eyebrow flex items-center gap-3 text-faint"><Lock className="size-3.5" />{tx("Secure link · for", "رابط آمن · لـ")} {L(org.short)}</div>
-        <h1 className="display mt-4 text-[36px] uppercase text-navy-800 sm:text-[46px]">{lang === "ar" ? <>مستندات <em>لشحنة إلى الكويت</em></> : <>Documents for a <em>shipment to Kuwait</em></>}</h1>
-        <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-muted">
+        <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx("Secure link for", "رابط آمن لـ")} {L(org.short)}</div>
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
+        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
           {tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila reads it, checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length} مستندات. ارفع كل مستند هنا: تقرؤه صلة وتطابقه مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
         </p>
       </div>
@@ -72,7 +69,7 @@ function Inner() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader eyebrow={tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} title={left ? tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`) : tx("All submitted", "قُدّمت كلها")} />
+        <CardHeader title={tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`) : tx("All submitted", "قُدّمت كلها")} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -98,8 +95,7 @@ function Inner() {
           <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Sila is verifying your company. Once verified, every Kuwaiti buyer sees your documents as coming from a verified company.", "تتحقق صلة من شركتك. بعد التوثيق يرى كل المشترين في الكويت مستنداتك صادرة عن شركة موثّقة.")}</p></div></div>
         ) : (
           <>
-            <div className="eyebrow text-faint">{tx("One more step (optional)", "خطوة أخيرة (اختيارية)")}</div>
-            <h2 className="mt-1 text-[16px] font-semibold">{tx("Keep a free Sila account", "احتفظ بحساب مجاني في صلة")}</h2>
+            <h2 className="text-[15px] font-semibold">{tx("Keep a free Sila account (optional)", "احتفظ بحساب مجاني في صلة (اختياري)")}</h2>
             <p className="mt-1 text-[12.5px] text-muted">{tx("Verified once, it works for every buyer in Kuwait, and next time the request lands in your Sila inbox.", "يُوثّق مرة ويصلح لكل المشترين في الكويت، وفي المرة القادمة يصل الطلب إلى صندوقك في صلة.")}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>

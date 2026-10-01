@@ -29,14 +29,14 @@ export default function Partners() {
 
   return (
     <>
-      <PageHeader eyebrow={L(me.org.short)} title={lang === "ar" ? <>الشركاء <em>والمخلّص</em></> : <>Partners <em>and broker</em></>}
+      <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
         sub={importer ? tx("Appoint your broker once: the appointment replaces the paper letter of representation, shares your company papers and records your consent to share files with customs.", "فوّض مخلّصك مرة: يحل التفويض محل كتاب التمثيل الورقي ويشارك أوراق شركتك ويسجّل موافقتك على مشاركة الملفات مع الجمارك.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           {importer && (
             <Card>
-              <CardHeader eyebrow={tx("Customs broker", "المخلّص الجمركي")} title={tx("Appointments", "التفويضات")} sub={tx("Only licensed Kuwaiti brokers file declarations; Sila checks the licence against KGAC's list.", "يقدّم البيانات المخلّصون المرخّصون فقط؛ تتحقق صلة من الرخصة في قائمة الجمارك.")} />
+              <CardHeader title={tx("Customs broker", "المخلّص الجمركي")} sub={tx("Only licensed Kuwaiti brokers file declarations; Sila checks the licence against KGAC's list.", "يقدّم البيانات المخلّصون المرخّصون فقط؛ تتحقق صلة من الرخصة في قائمة الجمارك.")} />
               {mandates.length === 0 ? <Empty icon="contacts" title={tx("No broker appointed", "لا مخلّص مفوّض")} /> : (
                 <ul className="divide-y divide-line">
                   {mandates.map((m) => {
@@ -64,7 +64,7 @@ export default function Partners() {
               {brokers.length > 0 && (
                 <div className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-4">
                   <div className="min-w-[220px] flex-1">
-                    <div className="eyebrow mb-1.5 text-faint">{tx("Appoint a broker", "تفويض مخلّص")}</div>
+                    <div className="mb-2 text-[13px] font-semibold">{tx("Appoint a broker", "تفويض مخلّص")}</div>
                     <select value={pick} onChange={(e) => setPick(e.target.value)} className={field}><option value="">{tx("Choose a licensed brokerage", "اختر مكتب تخليص مرخّصاً")}</option>{brokers.map((o) => <option key={o.id} value={o.id}>{L(o.short)} · {o.ids.brokerLicence}</option>)}</select>
                   </div>
                   <label className="flex items-center gap-2 pb-2.5 text-[12px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Share files with customs", "مشاركة الملفات مع الجمارك")}</label>
@@ -74,7 +74,7 @@ export default function Partners() {
             </Card>
           )}
           <Card>
-            <CardHeader eyebrow={tx("Trading partners", "الشركاء التجاريون")} title={tx(`${others.length} companies`, `${others.length} شركات`)} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتك. لا يوجد دليل عام؛ تصل إلى الشركة عبر ملف.")} />
+            <CardHeader title={tx("Trading partners", "الشركاء التجاريون")} count={others.length} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتك. لا يوجد دليل عام؛ تصل إلى الشركة عبر ملف.")} />
             <ul className="divide-y divide-line">
               {others.map((o) => (
                 <li key={o.id} className="flex items-center gap-4 px-5 py-3.5">
@@ -90,7 +90,7 @@ export default function Partners() {
           </Card>
         </div>
         <Card className="h-fit p-5">
-          <div className="eyebrow text-faint">{tx("How it works", "كيف يعمل")}</div>
+          <h2 className="text-[15px] font-semibold">{tx("How it works", "كيف يعمل")}</h2>
           <ol className="mt-3 space-y-3 text-[12.5px] leading-relaxed text-muted">
             <li><b className="text-fg">1.</b> {tx("You sign the appointment once (it carries the end-user letter).", "توقّع التفويض مرة (ويتضمن إقرار المستخدم النهائي).")}</li>
             <li><b className="text-fg">2.</b> {tx("Your broker sees your company papers on every file, without asking.", "يرى مخلّصك أوراق شركتك في كل ملف دون طلب.")}</li>

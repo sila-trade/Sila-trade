@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { BadgeCheck, CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
+import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import type { Bi, Lang } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE, STAGES } from "@/lib/sila/catalog";
 import { DAY, isOverdue, progress, stage } from "@/lib/sila/engine";
@@ -44,25 +44,22 @@ export function StageBadge({ s, className }: { s: Shipment; className?: string }
   return <Badge tone={STAGE[k].tone} className={className}>{L(STAGE[k].label)}</Badge>;
 }
 
-/** Collecting → Problems → Ready → Declared → Released, with the current stage lit. */
+/** Collecting → Ready → Declared → Released: a plain progress tracker, with problems shown on the current step. */
 export function StageSteps({ s }: { s: Shipment }) {
   const { L } = useT();
   const cur = stage(s);
   const order: Stage[] = STAGES.filter((x) => x !== "problems");
   const idx = order.indexOf(cur === "problems" ? "collecting" : cur);
   return (
-    <ol className="flex flex-wrap items-center gap-x-2 gap-y-2">
+    <ol className="grid grid-cols-4 gap-2">
       {order.map((k, i) => {
-        const done = i < idx, here = i === idx;
-        const label = here && cur === "problems" ? STAGE.problems.label : STAGE[k].label;
+        const done = i < idx, here = i === idx, bad = here && cur === "problems";
         return (
-          <li key={k} className="flex items-center gap-2">
-            <span className={cx("inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12px] font-medium",
-              here ? (cur === "problems" ? "bg-bad-soft text-bad" : "bg-accent text-accent-fg") : done ? "bg-accent-soft text-navy-800" : "bg-surface-2 text-faint")}>
-              <span className={cx("grid size-4 place-items-center rounded-full text-[10px] font-semibold", here ? "bg-white/25" : done ? "bg-sea-500 text-white" : "bg-line")}>{i + 1}</span>
-              {L(label)}
-            </span>
-            {i < order.length - 1 && <span className={cx("h-px w-4", done ? "bg-sea-400" : "bg-line-strong")} />}
+          <li key={k} className="min-w-0">
+            <div className={cx("h-1 rounded-full", bad ? "bg-bad" : done || here ? "bg-sea-500" : "bg-line-strong")} />
+            <div className={cx("mt-1.5 text-[12px] leading-tight sm:text-[12.5px]", here ? (bad ? "font-semibold text-bad" : "font-semibold text-fg") : done ? "text-muted" : "text-faint")}>
+              {L(bad ? STAGE.problems.label : STAGE[k].label)}
+            </div>
           </li>
         );
       })}
@@ -87,13 +84,12 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
   const { L, lang } = useT();
   const Icon = MODE_ICON[s.mode];
   return (
-    <div className={cx("flex flex-wrap items-center gap-x-2.5 gap-y-1 text-muted", compact ? "text-[12px]" : "text-[13px]")}>
-      <Flag cc={s.origin.country} />
+    <div className={cx("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted", compact ? "text-[12.5px]" : "text-[13.5px]")}>
+      <Icon className="size-4 shrink-0 text-faint" strokeWidth={1.75} />
       <span className="truncate">{L(s.origin.place)}</span>
-      <span className="flex items-center gap-1 text-faint"><span className="h-px w-3 bg-line-strong" /><Icon className="size-3.5" /><span className="h-px w-3 bg-line-strong" /></span>
-      <Flag cc="KW" />
+      <span className="inline-block text-faint rtl:-scale-x-100">→</span>
       <span className="truncate">{L(POSTS[s.post].name)}</span>
-      {!compact && <span className="text-faint">· {L(MODE[s.mode])} · {lang === "ar" ? "الوصول" : "ETA"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
+      {!compact && <span className="text-faint">· {L(MODE[s.mode])} · {lang === "ar" ? "الوصول" : "arrives"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
     </div>
   );
 }
@@ -124,12 +120,13 @@ export function OrgLine({ org, className }: { org?: Org; className?: string }) {
     <span className={cx("inline-flex min-w-0 items-center gap-1.5", className)}>
       <Flag cc={org.country} />
       <span className="truncate">{L(org.short)}</span>
-      {org.verified === "verified" ? <BadgeCheck className="size-3.5 shrink-0 text-sea-500" aria-label="verified" /> : <CircleAlert className="size-3.5 shrink-0 text-warn" aria-label="not verified" />}
+      {org.verified !== "verified" && <CircleAlert className="size-3.5 shrink-0 text-warn" aria-label="not verified" />}
     </span>
   );
 }
 
 export function Parties({ s, st }: { s: Shipment; st: State }) {
+  const { L } = useT();
   const tx = useTx();
   const rows: [string, string | undefined][] = [
     [tx("Importer", "المستورد"), s.importer], [tx("Exporter", "المصدّر"), s.exporter], [tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Broker", "المخلّص"), s.broker],
@@ -138,8 +135,8 @@ export function Parties({ s, st }: { s: Shipment; st: State }) {
     <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
       {rows.filter(([, id]) => id).map(([k, id]) => (
         <div key={k} className="min-w-0">
-          <dt className="eyebrow text-faint">{k}</dt>
-          <dd className="mt-1 flex min-w-0 text-[13px] font-medium text-fg"><OrgLine org={st.orgs[id!]} className="max-w-full" /></dd>
+          <dt className="subhead">{k}</dt>
+          <dd className="mt-1 flex min-w-0 items-start gap-1.5 text-[13px] font-medium leading-snug text-fg"><Flag cc={st.orgs[id!]?.country ?? "KW"} /><span className="min-w-0">{L(st.orgs[id!]?.short ?? { en: "—", ar: "—" })}</span>{st.orgs[id!]?.verified !== "verified" && <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warn" aria-label="not verified" />}</dd>
         </div>
       ))}
     </dl>
@@ -158,7 +155,7 @@ export function countryName(cc: string, L: (b: Bi) => string) {
 export function ShipmentCard({ s, href, extra }: { s: Shipment; href: string; extra?: React.ReactNode }) {
   const { L, lang } = useT();
   return (
-    <Link href={href} className="glass group block min-w-0 rounded-2xl p-4 shadow-[0_12px_40px_-28px_rgb(6_18_42/0.35)] transition hover:border-line-strong hover:bg-white/80">
+    <Link href={href} className="glass group block min-w-0 rounded-xl p-4 shadow-[0_1px_2px_rgb(6_18_42/0.05)] transition hover:border-line-strong hover:bg-white">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id}</div>

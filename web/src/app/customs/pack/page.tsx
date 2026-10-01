@@ -13,7 +13,7 @@ import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
 import { Questions } from "@/components/sila/questions";
 import { SignDrawer } from "@/components/sign-drawer";
-import { btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { stage } from "@/lib/sila/engine";
@@ -47,14 +47,13 @@ function Inner() {
           <Checks s={s} st={me.st} onView={setView} />
           <Questions s={s} me={me} />
           <Card>
-            <CardHeader eyebrow={tx("Evidence", "الأدلة")} title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
+            <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
             <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
           </Card>
         </div>
         <div className="space-y-6">
           <Card>
-            <CardHeader eyebrow={tx("Pre-arrival review", "المراجعة قبل الوصول")} title={s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}
-              sub={pilot ? tx("Pilot lane: KGAC prioritises reviewed files in MicroClear (the green line).", "مسار التجربة: تمنح الجمارك أولوية في المايكروكلير للملفات المراجَعة (المسار الأخضر).") : undefined} />
+            <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} sub={pilot ? tx("Pilot lane: KGAC prioritises reviewed files in MicroClear (the green line).", "مسار التجربة: تمنح الجمارك أولوية في المايكروكلير للملفات المراجَعة (المسار الأخضر).") : undefined} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
             <div className="space-y-3 px-5 py-4 text-[12.5px]">
               {s.customs.reviewed ? (
                 <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
@@ -68,7 +67,7 @@ function Inner() {
           </Card>
           <InvoiceCompare s={s} st={st} />
           <Card>
-            <CardHeader eyebrow={tx("MicroClear", "المايكروكلير")} title={s.declaration.finalNo ?? s.declaration.tempNo ?? tx("Not declared yet", "لم يُقدَّم البيان بعد")} sub={tx("The broker files there; the decision is made there.", "يقدّم المخلّص البيان هناك ويُتخذ القرار هناك.")} />
+            <CardHeader title={tx("MicroClear", "المايكروكلير")} sub={<><span className="font-medium text-fg">{s.declaration.finalNo ?? s.declaration.tempNo ?? tx("Not declared yet", "لم يُقدَّم البيان بعد")}</span> · {tx("The broker files there; the decision is made there.", "يقدّم المخلّص البيان هناك ويُتخذ القرار هناك.")}</>} />
             <div className="space-y-2 px-5 py-4 text-[12.5px]">
               {s.customs.notes.map((n, i) => <div key={i} className="rounded-xl bg-surface-2 px-3 py-2"><div className="text-fg">{L(n.text)}</div><div className="mt-0.5 text-[11px] text-faint">{L(st.people[n.by]?.name ?? { en: "", ar: "" })} · {fmtDate(n.at, lang, true)}</div></div>)}
               <div className="flex gap-2">
@@ -79,7 +78,7 @@ function Inner() {
           </Card>
           <DocumentsCard s={s} me={me} onView={setView} />
           <Card>
-            <CardHeader eyebrow={tx("Access log", "سجل الاطلاع")} title={tx(`${s.customs.views.length} view${s.customs.views.length === 1 ? "" : "s"}`, `${s.customs.views.length} مرات اطلاع`)} sub={tx("Every customs view is logged and visible to the trader.", "كل اطلاع جمركي مسجّل ومرئي للتاجر.")} action={<Eye className="size-4 text-faint" />} />
+            <CardHeader title={tx("Access log", "سجل الاطلاع")} count={s.customs.views.length} sub={tx("Every customs view is logged and visible to the trader.", "كل اطلاع جمركي مسجّل ومرئي للتاجر.")} action={<Eye className="size-4 text-faint" />} />
             <ul className="divide-y divide-line text-[12.5px]">
               {[...s.customs.views].reverse().slice(0, 6).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
             </ul>

@@ -38,7 +38,7 @@ function Inner() {
 
   return (
     <>
-      <PageHeader eyebrow={tx("Kuwait Customs · look-up", "الجمارك · البحث")} title={lang === "ar" ? <>ابحث <em>وتحقق</em></> : <>Look up <em>and verify</em></>}
+      <PageHeader title={tx("Look up and verify", "ابحث وتحقق")}
         sub={tx("Type any number customs already uses, or scan the QR printed on a Sila document. Shared files open in full; any other document shows only whether it is genuine.", "اكتب أي رقم تستخدمه الجمارك، أو امسح رمز QR المطبوع على مستند صلة. تُفتح الملفات المشاركة كاملة، وأي مستند آخر يُظهر أصالته فقط.")} />
       <Card className="mb-6 p-5">
         <form onSubmit={(e) => { e.preventDefault(); setRan(q); setScan(false); setScanned(null); }} className="flex flex-col gap-3 sm:flex-row">
@@ -50,8 +50,9 @@ function Inner() {
           <button className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
           <button type="button" onClick={() => { setScan(true); setScanned(null); }} className={btn.secondary}><QrCode className="size-4" />{tx("Scan", "مسح")}</button>
         </form>
-        <div className="mt-3 flex flex-wrap gap-2 text-[12px] text-muted">
-          {["TD-26-0884731", "COSU6284410350", "CMAU 301877-2", "CL-2026-0871"].map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); setScan(false); }} className="ltr rounded-full border border-line px-2.5 py-1 font-mono text-[11.5px] hover:border-line-strong hover:text-fg">{x}</button>)}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+          <span>{tx("Try", "جرّب")}:</span>
+          {["TD-26-0884731", "COSU6284410350", "CMAU 301877-2", "CL-2026-0871"].map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); setScan(false); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
         </div>
       </Card>
 
@@ -64,7 +65,7 @@ function Inner() {
               <span className="absolute bottom-5 text-[12px] text-muted">{tx("Point the camera at the QR on the document", "وجّه الكاميرا إلى رمز QR على المستند")}</span>
             </div>
             <div className="border-t border-line p-4">
-              <div className="eyebrow mb-2 text-faint">{tx("Prototype: pick a document to scan", "نموذج أولي: اختر مستنداً لمسحه")}</div>
+              <div className="subhead mb-2">{tx("Prototype: pick a document to scan", "نموذج أولي: اختر مستنداً لمسحه")}</div>
               <div className="grid grid-cols-3 gap-2">
                 {samples.map((d) => (
                   <button key={d.id} onClick={() => setScanned(d)} className={cx("flex flex-col items-center gap-1 rounded-xl border p-2 text-[10.5px] text-muted hover:border-sea-400", scanned?.id === d.id ? "border-sea-400 bg-white" : "border-line bg-surface-solid/50")}>
@@ -76,7 +77,7 @@ function Inner() {
           </Card>
           {scanned ? (
             <Card>
-              <CardHeader eyebrow={tx("Scan result", "نتيجة المسح")} title={<span className="inline-flex items-center gap-2 text-ok"><ShieldCheck className="size-5" />{tx("Genuine and unchanged", "أصلي ولم يتغير")}</span>} sub={`${L(DOC[scanned.type].name)} · ${scanned.number}`} />
+              <CardHeader title={<span className="inline-flex items-center gap-2 text-ok"><ShieldCheck className="size-5" />{tx("Genuine and unchanged", "أصلي ولم يتغير")}</span>} sub={`${L(DOC[scanned.type].name)} · ${scanned.number}`} />
               <dl className="divide-y divide-line text-[13px]">
                 <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Submitted by", "قدّمه")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(st.orgs[scanned.submittedBy]?.short ?? { en: "", ar: "" })}{st.orgs[scanned.submittedBy]?.verified === "verified" ? <BadgeCheck className="size-4 text-sea-500" /> : <CircleAlert className="size-4 text-warn" />}</dd></div>
                 <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Signed by", "وقّعه")}</dt><dd>{L(st.people[scanned.person]?.name ?? { en: "", ar: "" })}</dd></div>
@@ -97,12 +98,12 @@ function Inner() {
       {!scan && k && (
         <div className="space-y-6">
           <Card>
-            <CardHeader eyebrow={tx("Shared files", "الملفات المشاركة")} title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${files.length} نتيجة لـ "${ran}"`)} />
+            <CardHeader title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${files.length} نتيجة لـ "${ran}"`)} />
             {files.length ? <div className="divide-y divide-line">{files.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div> : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No shared file carries this number. If the trader hasn't shared it, only a document's QR can be checked.", "لا يحمل أي ملف مشارك هذا الرقم. إن لم يشاركه التاجر يمكن التحقق من رمز المستند فقط.")}</p>}
           </Card>
           {docs.length > 0 && (
             <Card>
-              <CardHeader eyebrow={tx("Documents", "المستندات")} title={tx("Registered on Sila", "مسجّلة في صلة")} />
+              <CardHeader title={tx("Documents registered on Sila", "مستندات مسجّلة في صلة")} />
               <ul className="divide-y divide-line">
                 {docs.map((d) => (
                   <li key={d.id} className="flex items-center gap-3 px-5 py-3">
