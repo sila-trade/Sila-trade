@@ -364,6 +364,17 @@ export function trackApproval(a: Actor, shipId: string, key: string, step: { ref
   });
 }
 
+/** The broker confirms the HS codes on the invoice against the tariff; the importer sees who confirmed them and when. */
+export function confirmCodes(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.codes = { by: a.person, at: now() };
+    addEvent(s, now(), b("HS codes confirmed against the tariff", "أُكّدت رموز النظام المنسق مقابل التعرفة"), nameOf(st, a));
+    tellParties(st, s, a.org, b(`Codes confirmed · ${s.id}`, `أُكّدت الرموز · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
+    audit(st, a, wsOf(st, a.org), b(`Confirmed the HS codes on ${s.id}`, `أكّد رموز ${s.id}`));
+  });
+}
+
 /** Ask the party who owes items to submit them (inside Sila, or by request link if they are not a member). */
 export function requestItems(a: Actor, shipId: string, to: string, keys: string[]) {
   update((st) => {

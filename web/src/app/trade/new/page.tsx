@@ -9,6 +9,7 @@ import { btn, Card, CardHeader, cx, field, label, PageHeader } from "@/component
 import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, GOODS, GOODS_ORDER, MILESTONE, MILESTONES, PAYMENTS, POSTS, goodsFor } from "@/lib/sila/catalog";
 import { addDays, buildChecklist } from "@/lib/sila/engine";
+import { tariffOf } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { createShipment, inviteOrg } from "@/lib/sila/store";
 import type { Goods, Line, Mode, Payment, Shipment } from "@/lib/sila/types";
@@ -202,7 +203,9 @@ export default function NewShipment() {
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div><label className={label}>{tx("HS codes, if you know them", "رموز النظام المنسق، إن كنت تعرفها")}</label><input value={f.hs} onChange={(e) => set({ hs: e.target.value })} className={cx(field, "ltr font-mono")} placeholder="9403 30" /><p className="mt-1 text-[12px] text-faint">{tx("Optional. Your broker confirms them from the supplier's invoice.", "اختياري، ويؤكدها مخلّصك من فاتورة المورد.")}</p></div>
+                <div><label className={label}>{tx("HS codes, if you know them", "رموز النظام المنسق، إن كنت تعرفها")}</label><input value={f.hs} onChange={(e) => set({ hs: e.target.value })} className={cx(field, "ltr font-mono")} placeholder="9403 30" />{hsList.length > 0
+                  ? <ul className="mt-1 space-y-0.5 text-[12px]">{hsList.map((h) => { const x = tariffOf(h); return <li key={h} className={x ? "text-muted" : "text-warn"}><span className="ltr font-mono">{h}</span> · {x ? `${L(x.desc)} · ${x.rate}%${x.confirm ? tx(", may be duty-free", "، قد تكون معفاة") : ""}` : tx("not in the tariff extract; your broker checks it", "غير موجود في مستخرج التعرفة؛ يتحقق منه مخلّصك")}</li>; })}</ul>
+                  : <p className="mt-1 text-[12px] text-faint">{tx("Optional. Your broker confirms them from the supplier's invoice.", "اختياري، ويؤكدها مخلّصك من فاتورة المورد.")}</p>}</div>
                 <div><label className={label}>{tx("Approximate value, if you know it", "القيمة التقريبية، إن كنت تعرفها")}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{["USD", "EUR", "KWD", "CNY", "AED", "SAR"].map((c) => <option key={c}>{c}</option>)}</select><input value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
               </div>
             </div>

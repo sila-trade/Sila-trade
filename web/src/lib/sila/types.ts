@@ -235,6 +235,7 @@ export type Shipment = {
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
   originals?: Originals;
+  codes?: { by: string; at: string }; // the broker confirmed the HS codes against the tariff
   port?: Port;
   checklist: ChecklistItem[];
   docs: string[];

@@ -17,6 +17,7 @@ import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
 import { Avatar, fileContacts, Thread } from "./messages";
+import { GoodsCard } from "./goods";
 import { Guide } from "./guide";
 import { NextStep } from "./next-step";
 import { RequirementSheet } from "./sheet";
@@ -250,6 +251,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
       </Card>
+      <GoodsCard s={s} me={me} />
       {dates && <DatesModal s={s} me={me} onClose={() => setDates(false)} />}
     </div>
   );

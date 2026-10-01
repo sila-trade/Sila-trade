@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 13;
+export const VERSION = 14;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -336,6 +336,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const { at: dayAt, dutyKwd, dutyPaid, ...rest } = d.decl;
     s.declaration = { ...s.declaration, ...rest };
     if (dutyKwd) s.declaration.duty = { amount: dutyKwd, paidAt: dutyPaid !== undefined ? at(dutyPaid, 13) : undefined };
+    // the broker confirmed the codes when preparing the declaration
+    s.codes = { by: rest.preparedBy ?? signer(d.broker), at: at(dayAt ?? 0, 8) };
     if (dutyPaid !== undefined) addEvent(s, at(dutyPaid, 13), b("Duty paid on the customs eServices", "دُفعت الرسوم في الخدمات الإلكترونية للجمارك"), imp.short);
     const t = at(dayAt ?? 0, 9);
     if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, b("Declaration sheet prepared", "أُعدّ البيان"), st.people[rest.preparedBy].name); }

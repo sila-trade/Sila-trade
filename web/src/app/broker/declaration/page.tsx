@@ -9,6 +9,7 @@ import { HashGlyph } from "@/components/sila/paper";
 import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
+import { dutyEstimate } from "@/lib/sila/tariff";
 import { COUNTRY, DECL_STATE, DOC } from "@/lib/sila/catalog";
 import { docOf, hash, isOpen, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -77,9 +78,9 @@ function Inner() {
   // the numbers MicroClear gives back, filled in so each step takes one press; the broker can overwrite them
   const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(0, 7), 16) % 10_000_000).padStart(7, "0");
   const tempNo = temp ?? `TD-26-${digits("temp")}`;
-  // MicroClear's duty for the payment request, filled in as it would show it (about 5% of the value in dinars)
-  const KWD: Record<string, number> = { KWD: 1, USD: 0.307, EUR: 0.335, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
-  const dutyKwd = duty ?? String(Math.round((inv?.total ?? 0) * (KWD[s.currency] ?? 0.307) * 0.05 * 1000) / 1000);
+  // the duty for the payment request, filled in from the tariff estimate; the broker types MicroClear's figure over it
+  const est = dutyEstimate(lines, s);
+  const dutyKwd = duty ?? String(est.kwd);
   const inspectOn = inspect ?? kwDay(Math.max(now, new Date(s.eta).getTime()) + 86_400_000);
   const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
   const restorable = s.createdAt <= st.seededAt;
@@ -225,9 +226,9 @@ function Inner() {
         <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes are the exporter's, checked against the 12-digit GCC tariff; the note shows where this client used the code before.", "رموز النظام المنسق من المصدّر ومتحقق منها؛ تبيّن الملاحظة استخدام العميل للرمز سابقاً.")} />
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Waiting for the invoice.", "بانتظار الفاتورة.")}</p> : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-[12.5px]">
+            <table className="w-full min-w-[1080px] text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
-                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`].map((h, i) => <th key={i} className={cx("subhead px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
+                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`, tx("Rate", "النسبة"), tx("Duty, est. (KWD)", "الرسوم التقديرية (د.ك)")].map((h, i) => <th key={i} className={cx("subhead px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {lines.map((l, i) => {
@@ -243,6 +244,8 @@ function Inner() {
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.grossKg ?? l.grossKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>
+                      <td className={cx("px-4 py-3 text-end tabular-nums", est.each[i].confirm && "text-warn")} title={est.each[i].tariff ? L(est.each[i].tariff!.desc) : undefined}>{est.each[i].gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i].rate}%${est.each[i].confirm ? "?" : ""}`}</td>
+                      <td className="px-4 py-3 text-end tabular-nums">{fmtNum(est.each[i].kwd, lang)}</td>
                     </tr>
                   );
                 })}
@@ -252,6 +255,8 @@ function Inner() {
                 <td className="px-4 py-3 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>
                 <td className="px-4 py-3 text-end tabular-nums">{n(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0))}</td>
                 <td className="px-4 py-3 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
+                <td />
+                <td className="px-4 py-3 text-end tabular-nums">{fmtNum(est.kwd, lang)}</td>
               </tr></tfoot>
             </table>
           </div>
