@@ -15,15 +15,12 @@ export default function Requirements() {
   const origin = (o: "gcc" | "non_gcc") => active.filter((r) => r.layer === "origin" && r.when.origin === o);
   const mode = (m: Mode) => active.filter((r) => r.layer === "mode" && r.when.modes?.includes(m));
   const goods = GOODS_ORDER.filter((g) => g !== "general").map((g) => ({ g, rules: active.filter((r) => r.layer === "goods" && r.when.goods?.includes(g)) })).filter((x) => x.rules.length);
-  const authority = tx("Built from published guidance on Kuwait's import requirements. Kuwait Customs' own requirements in MicroClear, and the approving agency for each HS code, remain the authority.", "مبنية من الإرشادات المنشورة حول متطلبات الاستيراد إلى الكويت، وتبقى متطلبات الإدارة العامة للجمارك في مايكروكلير والجهة المعتمدة لكل رمز في النظام المنسق هي المرجع.");
 
   return (
     <SitePage>
       <PageHero
         title={tx("What Kuwait asks for, by origin, mode and goods", "ما تطلبه الكويت حسب المنشأ ووسيلة النقل والبضاعة")}
-        sub={tx("Every import needs a baseline set of documents. The origin, the transport mode and the type of goods add more. These are the same rules Sila uses to build the checklist on every shipment file.", "تحتاج كل شحنة مستوردة إلى مجموعة أساسية من المستندات، ويضيف المنشأ ووسيلة النقل ونوع البضاعة غيرها. وهذه هي القواعد نفسها التي تبني بها صلة القائمة في كل ملف شحنة.")}>
-        <p className="mt-6 max-w-2xl text-caption text-faint">{authority}</p>
-      </PageHero>
+        sub={tx("Every import needs a baseline set of documents. The origin, the transport mode and the type of goods add more. These are the same rules Sila uses to build the checklist on every shipment file.", "تحتاج كل شحنة مستوردة إلى مجموعة أساسية من المستندات، ويضيف المنشأ ووسيلة النقل ونوع البضاعة غيرها. وهذه هي القواعد نفسها التي تبني بها صلة القائمة في كل ملف شحنة.")} />
 
       <Section tone="white">
         <SiteTabs label={tx("Requirements", "المتطلبات")} items={[
@@ -61,9 +58,8 @@ export default function Requirements() {
         ]} />
         <div className="mt-8">
           <Callout icon={Info} title={tx("How to read this", "كيف تقرأ هذه الصفحة")}>
-            {tx("Each document shows who usually provides it and by when: before shipping, before arrival or before the declaration. Goods types follow HS chapters as a guide; the approving agency's list for each HS code decides.", "يُظهر كل مستند من يقدّمه عادةً ومتى: قبل الشحن أو قبل الوصول أو قبل البيان. وتتبع أنواع البضائع فصول النظام المنسق استرشاداً، والقرار لقائمة الجهة المعتمدة لكل رمز في النظام المنسق.")}
+            {tx("Each document shows who usually provides it and by when: before shipping, before arrival or before the declaration.", "يُظهر كل مستند من يقدّمه عادةً ومتى: قبل الشحن أو قبل الوصول أو قبل البيان.")}
           </Callout>
-          <p className="mt-6 max-w-2xl text-caption text-faint">{authority}</p>
         </div>
       </Section>
 
