@@ -2,40 +2,61 @@
 import { useEffect, useRef, useState } from "react";
 import { cx } from "./ui";
 
-type Master = { mp4: string; webm: string; poster: string };
-export type HeroSources = { landscape: Master; portrait: Master };
-type Shape = keyof HeroSources;
+/** One cut of the film: H.264 for every browser, AV1 where it decodes smoothly, and the first frame as a still. */
+type Cut = { h264: string; av1: string; poster: string; w: number; h: number };
+/** The film in two art-directed cuts: 16:9 for laptops, 9:16 for phones (brand/film/encode_reel.py). */
+export type Reel = { desk: Cut; phone: Cut };
+type Shape = keyof Reel;
 
-// Two art-directed renders of the same scene (brand/blender/sila_assets.py → hero-anim): a 16:9 master
-// for laptops and a 9:16 master for phones. The shape of the viewport picks one, and rotating the device
-// swaps it. A matching still paints first (and stays, for reduced motion or data saver).
+const cut = (name: string, w: number, h: number): Cut => ({ h264: `/media/reel/${name}.mp4`, av1: `/media/reel/${name}.av1.mp4`, poster: `/media/reel/${name}.jpg`, w, h });
+/** The sea film behind the home page and sign-in. */
+export const SEA_REEL: Reel = { desk: cut("sea-desk", 1920, 1080), phone: cut("sea-phone", 540, 960) };
+
 const PORTRAIT = "(max-aspect-ratio: 1/1)";
+const AV1 = 'video/mp4; codecs="av01.0.08M.08"';
 
-export function HeroVideo({ sources, className, focus = { landscape: "30% 55%", portrait: "50% 50%" }, lazy = false }: {
-  sources: HeroSources;
+/**
+ * AV1 only where the device says it decodes it smoothly and efficiently (hardware), as ameen-ae.com does;
+ * everywhere else H.264, which every browser plays. Answers within 600 ms either way.
+ */
+function pick(c: Cut): Promise<string> {
+  const probe = document.createElement("video");
+  const mc = (navigator as Navigator & { mediaCapabilities?: { decodingInfo: (cfg: object) => Promise<{ supported: boolean; smooth: boolean; powerEfficient: boolean }> } }).mediaCapabilities;
+  if (!probe.canPlayType(AV1) || !mc) return Promise.resolve(c.h264);
+  return Promise.race([
+    mc.decodingInfo({ type: "file", video: { contentType: AV1, width: c.w, height: c.h, bitrate: 1_500_000, framerate: 24 } })
+      .then((r) => (r.supported && r.smooth && r.powerEfficient ? c.av1 : c.h264))
+      .catch(() => c.h264),
+    new Promise<string>((ok) => setTimeout(() => ok(c.h264), 600)),
+  ]);
+}
+
+/**
+ * The film as a full-bleed background. The still paints first; the video fades in once it is actually playing,
+ * so nothing flashes or stutters while it loads. It pauses when scrolled out of view, and stays a still for
+ * reduced motion or data saver.
+ */
+export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%", phone: "50% 50%" } }: {
+  reel?: Reel;
   className?: string;
   focus?: Record<Shape, string>;
-  /** Further down a page: load the film only when it comes near the screen. */
-  lazy?: boolean;
 }) {
   const [shape, setShape] = useState<Shape | null>(null);
   const [still, setStill] = useState(false);
-  const [near, setNear] = useState(!lazy);
+  const [src, setSrc] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const vid = useRef<HTMLVideoElement>(null);
+  // files that failed to play here; the other format is tried once, then the still stays
+  const tried = useRef(new Set<string>());
 
-  useEffect(() => {
-    if (near || !box.current) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "400px 0px" });
-    io.observe(box.current);
-    return () => io.disconnect();
-  }, [near]);
-
+  // the cut follows the screen's shape, and rotating the device swaps it
   useEffect(() => {
     const shapeQ = window.matchMedia(PORTRAIT);
     const motionQ = window.matchMedia("(prefers-reduced-motion: reduce)");
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
     const apply = () => {
-      setShape(shapeQ.matches ? "portrait" : "landscape");
+      setShape(shapeQ.matches ? "phone" : "desk");
       setStill(motionQ.matches || saveData);
     };
     apply();
@@ -47,21 +68,48 @@ export function HeroVideo({ sources, className, focus = { landscape: "30% 55%", 
     };
   }, []);
 
+  // choose the file for this cut
+  useEffect(() => {
+    if (!shape || still) return;
+    let live = true;
+    const load = () => { setPlaying(false); setSrc(null); tried.current.clear(); pick(reel[shape]).then((u) => { if (live) setSrc(u); }); };
+    load();
+    return () => { live = false; };
+  }, [shape, still, reel]);
+
+  // play only while on screen
+  useEffect(() => {
+    const v = vid.current, el = box.current;
+    if (!v || !el || !src) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [src]);
+
+  const c = shape ? reel[shape] : reel.desk;
   return (
     <div ref={box} className={cx("overflow-hidden", className)} aria-hidden>
-      {/* first paint, before JS: the right still for the viewport's shape */}
       <picture>
-        <source media={PORTRAIT} srcSet={sources.portrait.poster} />
-        <img src={sources.landscape.poster} alt="" loading={lazy ? "lazy" : undefined} className="absolute inset-0 h-full w-full object-cover"
-          style={{ objectPosition: shape ? focus[shape] : undefined }} />
+        <source media={PORTRAIT} srcSet={reel.phone.poster} />
+        <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: shape ? focus[shape] : undefined }} />
       </picture>
-      {shape && !still && near && (
-        <video key={shape} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus[shape] }}
-          autoPlay muted loop playsInline preload={lazy ? "metadata" : "auto"} poster={sources[shape].poster}>
-          <source src={sources[shape].mp4} type="video/mp4" />
-          <source src={sources[shape].webm} type="video/webm" />
-        </video>
+      {shape && !still && src && (
+        <video ref={vid} key={src} src={src} poster={c.poster} muted loop playsInline autoPlay preload="auto"
+          onPlaying={() => setPlaying(true)}
+          onError={() => { if (!tried.current.has(src === c.h264 ? c.av1 : c.h264)) { tried.current.add(src); setSrc(src === c.h264 ? c.av1 : c.h264); } }}
+          className={cx("absolute inset-0 h-full w-full object-cover transition-opacity duration-700", playing ? "opacity-100" : "opacity-0")}
+          style={{ objectPosition: focus[shape] }} />
       )}
     </div>
+  );
+}
+
+/** The film's still, for a second appearance further down a page (one film playing per page). */
+export function ReelStill({ reel = SEA_REEL, className, focus = { desk: "50% 55%", phone: "50% 40%" } }: { reel?: Reel; className?: string; focus?: Record<Shape, string> }) {
+  return (
+    <picture className={className} aria-hidden>
+      <source media={PORTRAIT} srcSet={reel.phone.poster} />
+      <img src={reel.desk.poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus.desk }} />
+    </picture>
   );
 }

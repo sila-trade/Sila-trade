@@ -11,7 +11,7 @@ import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name.en} · Every trade document, in one file`, template: `%s · ${BRAND.name.en}` },
-  description: "Sila, the link between trade and trust. One shared file for every shipment: the import checklist, documents checked as they are submitted, and a file you can share with customs before arrival. Live first in Kuwait.",
+  description: "Sila, the link between trade and trust. One shared file for every shipment: the import checklist, documents checked as they are submitted, and a file you can share with customs before arrival.",
   robots: { index: false, follow: false },
 };
 

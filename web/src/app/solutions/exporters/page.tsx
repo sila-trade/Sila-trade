@@ -13,7 +13,7 @@ export default function Exporters() {
     <SitePage>
       <PageHero
         title={tx("Get your documents right the first time", "أرسل مستنداتك صحيحة من المرة الأولى")}
-        sub={tx("Your buyer asks for the documents through Sila. You see exactly what the destination requires for this shipment, upload or transfer each document, and know straight away if one doesn't match the rest of the file or the destination's rules. Buyers in Kuwait use Sila today.", "يطلب مشتريك المستندات عبر صلة. ترى بالضبط ما يطلبه بلد الوصول لهذه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان مستند لا يطابق بقية الملف أو قواعد بلد الوصول. ويستخدم المشترون في الكويت صلة اليوم.")}
+        sub={tx("Your buyer asks for the documents through Sila. You see exactly what the destination requires for this shipment, upload or transfer each document, and know straight away if one doesn't match the rest of the file or the destination's rules.", "يطلب مشتريك المستندات عبر صلة. ترى بالضبط ما يطلبه بلد الوصول لهذه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان مستند لا يطابق بقية الملف أو قواعد بلد الوصول.")}
         actions={<>
           <Link href="/resources/kuwait-import-requirements/" className={btnLg.primary}>{tx("See what Kuwait requires", "اطّلع على ما تطلبه الكويت")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/contact/#exporters" className={btnLg.secondary}>{tx("Talk to us", "تواصل معنا")}</Link>

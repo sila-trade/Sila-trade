@@ -2,22 +2,20 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { HeroVideo, type HeroSources } from "@/components/hero-video";
+import { HeroVideo, ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
 import { SignInLink, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
 import { PRICING } from "@/lib/site";
 
-const master = (name: string) => ({ mp4: `/media/${name}.mp4`, webm: `/media/${name}.webm`, poster: `/media/${name}-poster.jpg` });
-const HERO: HeroSources = { landscape: master("hero-sea-landscape-hd"), portrait: master("hero-sea-portrait-preview") };
 
 /** The reading surface below the film: a shade lighter than the app's ice, like paper. */
 const PAPER = "bg-[#f7f9fc]";
 
 /**
  * The public home page, built like a website rather than an app (after ameen-ae.com): the sea film full screen,
- * four statements in one reading column, a real view of the product, Kuwait as the first market, then use cases with photographs,
+ * four statements in one reading column, a real view of the product, Kuwait's ports and borders, then use cases with photographs,
  * and the film again to close.
  */
 export default function Home() {
@@ -27,8 +25,8 @@ export default function Home() {
   const story = [
     {
       title: tx("One file for every shipment", "ملف واحد لكل شحنة"),
-      body: tx("Today a shipment's documents travel as e-mail attachments and phone photos, are retyped at every step, and reach customs as scans at the last moment. On Sila the importer opens one file, and Sila lists what the destination requires for its origin, mode and goods, starting with Kuwait's import rules. The supplier, the forwarder and the broker submit straight into it.",
-        "تنتقل مستندات الشحنة اليوم مرفقات بريد وصوراً من الهاتف، وتُعاد كتابتها في كل خطوة، وتصل إلى الجمارك صوراً في اللحظة الأخيرة. وفي صلة يفتح المستورد ملفاً واحداً، وتعرض صلة ما يطلبه بلد الوصول حسب منشأ الشحنة ووسيلة نقلها وبضاعتها، بدءاً بقواعد الاستيراد في الكويت. ويقدّم المورد ووكيل الشحن والمخلّص مستنداتهم فيه مباشرة."),
+      body: tx("Today a shipment's documents travel as e-mail attachments and phone photos, are retyped at every step, and reach customs as scans at the last moment. On Sila the importer opens one file, and Sila lists what the destination requires for its origin, mode and goods. The supplier, the forwarder and the broker submit straight into it.",
+        "تنتقل مستندات الشحنة اليوم مرفقات بريد وصوراً من الهاتف، وتُعاد كتابتها في كل خطوة، وتصل إلى الجمارك صوراً في اللحظة الأخيرة. وفي صلة يفتح المستورد ملفاً واحداً، وتعرض صلة ما يطلبه بلد الوصول حسب منشأ الشحنة ووسيلة نقلها وبضاعتها. ويقدّم المورد ووكيل الشحن والمخلّص مستنداتهم فيه مباشرة."),
     },
     {
       title: tx("Checked as soon as it is submitted", "يُفحص فور تقديمه"),
@@ -97,7 +95,7 @@ export default function Home() {
       {/* The sea film, full screen. Its glass "SILA" sits left of centre, so on a wide screen the words stand on the
           open sea to the right, and on a tall one beneath the letters. */}
       <section className="relative isolate flex h-[100svh] min-h-[620px] flex-col overflow-hidden">
-        <HeroVideo sources={HERO} className="absolute inset-0 -z-10" focus={{ landscape: "50% 55%", portrait: "50% 50%" }} />
+        <HeroVideo className="absolute inset-0 -z-10" focus={{ desk: "50% 55%", phone: "50% 50%" }} />
         <div className="absolute inset-0 -z-10 portrait:hidden bg-[linear-gradient(90deg,transparent_42%,rgb(8_28_56/0.3)_66%,rgb(8_28_56/0.5)_100%)]" />
         <div className="absolute inset-x-0 top-0 -z-10 h-28 portrait:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.8),transparent)]" />
         <div className="absolute inset-0 -z-10 landscape:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.1)_0%,rgb(247_249_252/0.3)_42%,rgb(247_249_252/0.92)_70%,#f7f9fc_100%)]" />
@@ -106,8 +104,8 @@ export default function Home() {
           <div className="rise max-w-[36rem] landscape:w-[40%] landscape:min-w-[24rem]">
             <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("Every trade document, in one file.", "كل مستندات التجارة في ملف واحد.")}</h1>
             <p className="mt-6 text-[18px] leading-relaxed text-fg/75 landscape:text-white/90 sm:text-[20px]">
-              {tx("One shared file for every shipment, where every document is submitted, checked and ready for customs before the goods arrive. Live first in Kuwait.",
-                "ملف مشترك واحد لكل شحنة، يُقدَّم فيه كل مستند ويُفحص ويصبح جاهزاً للجمارك قبل وصول البضاعة. نبدأ من الكويت.")}
+              {tx("One shared file for every shipment, where every document is submitted, checked and ready for customs before the goods arrive.",
+                "ملف مشترك واحد لكل شحنة، يُقدَّم فيه كل مستند ويُفحص ويصبح جاهزاً للجمارك قبل وصول البضاعة.")}
             </p>
             <div className="mt-9 grid gap-3 sm:flex">
               <Link href="/contact/" className={cx(btnLg.primary, "landscape:bg-white landscape:text-navy-800 landscape:hover:bg-ice-50")}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
@@ -190,7 +188,7 @@ export default function Home() {
 
       {/* The film again, to close */}
       <section className="relative isolate overflow-hidden">
-        <HeroVideo sources={HERO} lazy className="absolute inset-0 -z-10" focus={{ landscape: "70% 55%", portrait: "50% 40%" }} />
+        <ReelStill className="absolute inset-0 -z-10 block" focus={{ desk: "70% 55%", phone: "50% 40%" }} />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0.55)_30%,rgb(247_249_252/0.35)_60%,rgb(247_249_252/0.85)_100%)]" />
         <div className="mx-auto flex min-h-[78vh] max-w-[1240px] flex-col items-center justify-center px-5 py-24 text-center sm:px-8">
           <h2 className="reveal hx-display max-w-3xl text-fg">{tx("Start with your next shipment", "ابدأ بشحنتك القادمة")}</h2>
@@ -210,10 +208,10 @@ function KuwaitText({ className, muted }: { className: string; muted: string }) 
   const tx = useTx();
   return (
     <div className={cx("reveal max-w-2xl", className)}>
-      <h2 className="story-h">{tx("Starting in Kuwait", "نبدأ من الكويت")}</h2>
+      <h2 className="story-h">{tx("Ready for Kuwait's ports and borders", "جاهزة لموانئ الكويت ومنافذها")}</h2>
       <p className={cx("story-p mt-4", muted)}>
-        {tx("Sila works on any route, between any countries. Kuwait is our first market: Shuwaikh and Shuaiba ports, Kuwait International Airport and the land borders, with Kuwait's import rules and the Kuwait Customs tools built in, in Arabic and English. MicroClear stays exactly as it is.",
-          "تعمل صلة على أي مسار وبين أي بلدين، والكويت سوقنا الأولى: ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية، مع قواعد الاستيراد في الكويت وأدوات الجمارك الكويتية، بالعربية والإنجليزية. ويبقى نظام مايكروكلير كما هو تماماً.")}
+        {tx("Shuwaikh and Shuaiba ports, Kuwait International Airport and the land borders. Kuwait's import rules and the tools for Kuwait Customs are built in, in Arabic and English, and MicroClear stays exactly as it is.",
+          "ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية. قواعد الاستيراد في الكويت وأدوات الجمارك الكويتية مدمجة، بالعربية والإنجليزية، ويبقى نظام مايكروكلير كما هو تماماً.")}
       </p>
     </div>
   );

@@ -170,7 +170,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
-          <p className="mt-4 text-small text-muted">{tx("Trade documents in one file: the import checklist, document checks, the declaration sheet and a file you can share with customs before arrival. Live first in Kuwait.", "مستندات التجارة في ملف واحد: قائمة المستندات المطلوبة وفحصها وورقة البيان وملف يمكنك مشاركته مع الجمارك قبل الوصول. نبدأ من الكويت.")}</p>
+          <p className="mt-4 text-small text-muted">{tx("Trade documents in one file: the import checklist, document checks, the declaration sheet and a file you can share with customs before arrival.", "مستندات التجارة في ملف واحد: قائمة المستندات المطلوبة وفحصها وورقة البيان وملف يمكنك مشاركته مع الجمارك قبل الوصول.")}</p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
           <div className="mt-4"><LangToggle className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
         </div>

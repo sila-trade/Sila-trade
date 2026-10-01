@@ -22,7 +22,7 @@ export default function ShipmentFiles() {
     <SitePage>
       <PageHero
         title={tx("One file per shipment, with its import checklist", "ملف لكل شحنة، مع قائمة مستنداتها المطلوبة")}
-        sub={tx("The importer opens a shipment and Sila lists every document the destination requires for it: who provides each one, and by when. Every party submits into the same file. Kuwait's import rules are live today; other countries follow.", "يفتح المستورد الشحنة فتعرض صلة كل مستند يطلبه بلد الوصول لها: من يقدّم كل مستند ومتى. ويقدّم كل طرف مستنداته في الملف نفسه. قواعد الاستيراد في الكويت متاحة اليوم، وتتبعها بلدان أخرى.")}
+        sub={tx("The importer opens a shipment and Sila lists every document the destination requires for it: who provides each one, and by when. Every party submits into the same file.", "يفتح المستورد الشحنة فتعرض صلة كل مستند يطلبه بلد الوصول لها: من يقدّم كل مستند ومتى. ويقدّم كل طرف مستنداته في الملف نفسه.")}
         visual={<FilePreview size="lg" />}>
         <p className="mt-6 max-w-xl text-caption text-faint">{tx("Built from published guidance on Kuwait's import requirements. Kuwait Customs' own requirements in MicroClear remain the authority.", "مبنية من الإرشادات المنشورة حول متطلبات الاستيراد إلى الكويت، وتبقى متطلبات الإدارة العامة للجمارك في مايكروكلير هي المرجع.")}</p>
       </PageHero>
