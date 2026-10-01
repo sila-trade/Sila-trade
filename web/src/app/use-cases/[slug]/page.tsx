@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { UseCaseView } from "@/components/site/use-case";
-import { USE_CASES, caseBySlug } from "@/lib/use-cases";
+import { FILMS, filmBySlug, OLD_SLUGS } from "@/lib/films";
 
-/** One page per use case, built at export time. */
+/** One page per film, built at export time; the old use-case addresses forward to the film that replaced them. */
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return USE_CASES.map((u) => ({ slug: u.slug }));
+  return [...FILMS.map((f) => f.slug), ...Object.keys(OLD_SLUGS)].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const u = caseBySlug((await params).slug);
-  return u ? { title: u.title.en, description: u.line.en } : {};
+  const { slug } = await params;
+  const f = filmBySlug(OLD_SLUGS[slug] ?? slug);
+  return f ? { title: f.title.en, description: f.line.en } : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

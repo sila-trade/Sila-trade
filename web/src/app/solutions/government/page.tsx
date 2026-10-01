@@ -43,7 +43,9 @@ export default function Government() {
         </Split>
       </Section>
 
-      <Section tone="white" title={tx("How it fits alongside your clearance system", "كيف تعمل صلة إلى جانب نظام التخليص لديكم")} sub={tx("Sila sits before the declaration. Nothing in your clearance system changes, and Sila never files or decides on customs' behalf. It supports pre-arrival processing under the WTO Trade Facilitation Agreement and advance electronic information under the WCO SAFE Framework.", "تعمل صلة قبل البيان. لا يتغير شيء في نظام التخليص لديكم، ولا تقدّم صلة بياناً ولا تقرر نيابة عن الجمارك. وتدعم المعالجة المسبقة وفق اتفاقية تيسير التجارة لمنظمة التجارة العالمية، والمعلومات الإلكترونية المسبقة وفق إطار SAFE لمنظمة الجمارك العالمية.")}>
+      <RoleCases role="customs" tone="white" />
+
+      <Section title={tx("How it fits alongside your clearance system", "كيف تعمل صلة إلى جانب نظام التخليص لديكم")} sub={tx("Sila sits before the declaration. Nothing in your clearance system changes, and Sila never files or decides on customs' behalf. It supports pre-arrival processing under the WTO Trade Facilitation Agreement and advance electronic information under the WCO SAFE Framework.", "تعمل صلة قبل البيان. لا يتغير شيء في نظام التخليص لديكم، ولا تقدّم صلة بياناً ولا تقرر نيابة عن الجمارك. وتدعم المعالجة المسبقة وفق اتفاقية تيسير التجارة لمنظمة التجارة العالمية، والمعلومات الإلكترونية المسبقة وفق إطار SAFE لمنظمة الجمارك العالمية.")}>
         <Stepper items={[
           { title: tx("The trader shares the file", "يشارك التاجر الملف"), body: tx("With the customs post the goods arrive at, from the day the file is opened.", "مع المنفذ الجمركي الذي تصل إليه البضاعة، منذ يوم فتح الملف.") },
           { title: tx("Officers see it early", "يراه موظفو الجمارك مبكراً"), body: tx("Documents, checks and history, days before arrival. Every view is logged.", "المستندات والفحوصات والسجل، قبل الوصول بأيام. وكل اطلاع مسجّل.") },
@@ -56,7 +58,6 @@ export default function Government() {
         </div>
       </Section>
 
-      <RoleCases role="customs" />
       <Related />
       <CtaBand title={tx("Arrange a briefing for your post", "اطلب إحاطة لمنفذك الجمركي")} sub={tx("We'll walk your officers through a shipment file, its checks and verification, on an example shipment for your post.", "نعرض على موظفيك ملف شحنة وفحوصاته والتحقق منه، على شحنة نموذجية لمنفذك.")}
         primary={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلب إحاطة تعريفية") }} />

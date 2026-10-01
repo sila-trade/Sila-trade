@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, FolderLock, LayoutList, ShieldCheck, TimerReset } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
 import { ShipmentsPreview } from "@/components/site/previews";
-import { Card, CtaBand, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
+import { Card, CtaBand, PageHero, Related, Section, SitePage, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
@@ -21,14 +21,7 @@ export default function Importers() {
         </>}
         visual={<ShipmentsPreview size="lg" />} />
 
-      <Section tone="white" title={tx("How it works", "كيف تعمل")}>
-        <Stepper items={[
-          { title: tx("Open a file", "افتح ملفاً"), body: tx("Enter where the goods come from, how they travel and what they are. Sila lists the documents required.", "أدخل منشأ البضاعة ووسيلة نقلها ونوعها، فتعرض صلة المستندات المطلوبة.") },
-          { title: tx("Request the documents", "اطلب المستندات"), body: tx("Your supplier, forwarder and broker each get a link and upload into the file.", "يتلقى كل من المورد ووكيل الشحن والمخلّص رابطاً ويرفع مستنداته في الملف.") },
-          { title: tx("See what needs fixing", "اعرف ما يحتاج إلى تصحيح") , body: tx("Each document is compared with the others as it arrives. Missing or mismatched papers show straight away.", "يُقارن كل مستند بالمستندات الأخرى فور وصوله، فيظهر الناقص وغير المطابق فوراً.") },
-          { title: tx("Your broker declares", "يقدّم مخلّصك البيان"), body: tx("From the same file, with a declaration sheet ready to key in.", "من الملف نفسه، بورقة بيان جاهزة للإدخال.") },
-        ]} />
-      </Section>
+      <RoleCases role="importers" tone="white" />
 
       <Section title={tx("What changes for you", "ما الذي يتغير لك")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -43,7 +36,6 @@ export default function Importers() {
         </div>
       </Section>
 
-      <RoleCases role="importers" />
       <Related />
       <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={tx("Your company papers, suppliers and broker carry over to every file after it.", "تنتقل أوراق شركتك ومورّدوك ومخلّصك إلى كل ملف بعدها.")}
         primary={{ href: "/contact/#importers", label: tx("Talk to us", "تواصل معنا") }} />

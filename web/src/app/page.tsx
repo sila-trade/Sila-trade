@@ -5,7 +5,9 @@ import { FilmHero } from "@/components/film-intro";
 import { ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
-import { ArrowLink, RoleGrid } from "@/components/site/use-case";
+import { FilmPlayer } from "@/components/site/film";
+import { ArrowLink } from "@/components/site/use-case";
+import { filmBySlug } from "@/lib/films";
 import { SignInLink, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
 
@@ -22,6 +24,7 @@ const PAPER = "bg-[#f7f9fc]";
 export default function Home() {
   const { L, lang } = useT();
   const tx = useTx();
+  const importFilm = filmBySlug("import-to-release")!;
 
   /** what the one shared file gives each side: only what the product does today */
   const sides: { icon: typeof FileStack; title: string; lines: string[] }[] = [
@@ -43,13 +46,13 @@ export default function Home() {
   const platform: { icon: typeof FileStack; title: string; body: string; href: string }[] = [
     { icon: FileStack, href: "/platform/shipment-files/", title: tx("Shipment files", "ملفات الشحنات"),
       body: tx("One file per shipment, with the documents it requires, who owes each one and by when.", "ملف لكل شحنة، فيه المستندات التي تتطلبها، ومن عليه كل منها، وموعده.") },
-    { icon: Send, href: "/use-cases/supplier-document-collection/", title: tx("Supplier requests", "طلبات الموردين"),
+    { icon: Send, href: "/platform/shipment-files/", title: tx("Supplier requests", "طلبات الموردين"),
       body: tx("Suppliers and forwarders submit through a secure link, with no account needed.", "يقدّم الموردون ووكلاء الشحن عبر رابط آمن، دون حاجة إلى حساب.") },
     { icon: FileCheck2, href: "/platform/checks/", title: tx("Mismatch flags", "التنبيه إلى التعارضات"),
       body: tx("Weights, tariff codes, totals, consignee and reused invoices compared as each document arrives.", "مقارنة الأوزان ورموز التعرفة والمجاميع والمرسل إليه والفواتير المكررة فور وصول كل مستند.") },
-    { icon: FileOutput, href: "/use-cases/declaration-preparation/", title: tx("Declaration data", "بيانات البيان"),
+    { icon: FileOutput, href: "/solutions/brokers/", title: tx("Declaration data", "بيانات البيان"),
       body: tx("Declaration values from checked documents, approved by the licensed broker.", "قيم البيان من مستندات مفحوصة، باعتماد المخلّص المرخّص.") },
-    { icon: Landmark, href: "/use-cases/pre-arrival-review/", title: tx("Customs review", "المراجعة الجمركية"),
+    { icon: Landmark, href: "/solutions/government/", title: tx("Customs review", "المراجعة الجمركية"),
       body: tx("Files shared with the customs post before arrival, with questions on record.", "ملفات تُشارك مع المنفذ الجمركي قبل الوصول، والأسئلة مسجّلة.") },
     { icon: Anchor, href: "/platform/ebl/", title: tx("Electronic bills of lading", "بوالص الشحن الإلكترونية"),
       body: tx("The bill of lading passes to the buyer, then to the shipping agent for the delivery order, inside the file.", "تنتقل البوليصة إلى المشتري، ثم إلى الوكيل الملاحي مقابل إذن التسليم، داخل الملف.") },
@@ -134,17 +137,17 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Use cases, by user */}
+      {/* One workflow, played on the product's screens */}
       <section className={PAPER}>
         <div className="mx-auto max-w-[1240px] px-5 py-20 sm:px-8 sm:py-28">
-          <div className="reveal mb-14 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 lg:mb-16">
+          <div className="reveal mb-12 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 lg:mb-16">
             <div className="max-w-3xl">
-              <h2 className="story-h text-fg">{tx("Use cases", "حالات الاستخدام")}</h2>
-              <p className="story-p mt-4 text-muted">{tx("Every party on a shipment works from the same file, each for a different job.", "تعمل كل أطراف الشحنة من الملف نفسه، كلٌّ لمهمة مختلفة.")}</p>
+              <h2 className="story-h text-fg">{L(importFilm.title)}</h2>
+              <p className="story-p mt-4 text-muted">{L(importFilm.line)}</p>
             </div>
             <ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink>
           </div>
-          <RoleGrid />
+          <FilmPlayer film={importFilm} />
         </div>
       </section>
 

@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { ArrowRight, Plane, Ship, Truck } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
-import { EblPreview, ShipmentsPreview } from "@/components/site/previews";
-import { CtaBand, More, PageHero, Panel, Related, Section, SitePage, SiteTabs, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
+import { ShipmentsPreview } from "@/components/site/previews";
+import { CtaBand, PageHero, Panel, Related, Section, SitePage, SiteTabs, Ticks, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
@@ -65,17 +65,7 @@ export default function Logistics() {
         }))} />
       </Section>
 
-      <Section>
-        <Split as="h2" title={tx("Bill of lading in, delivery order out", "البوليصة إليك، وإذن التسليم منك")} visual={<EblPreview state="surrendered" size="lg" />}>
-          <p>{tx("Today the delivery order means a visit to the agent's counter with the original bill of lading. With the eBL in the file, the importer hands it to you there, and your delivery order sits in the same file as the declaration sheet.", "يعني إذن التسليم اليوم مراجعة مكتب الوكيل بأصل البوليصة. ومع البوليصة الإلكترونية في الملف يسلّمها المستورد إليك هناك، ويكون إذن التسليم في ملف ورقة البيان نفسه.")}</p>
-          <Stepper vertical items={[
-            { title: tx("The importer hands you the eBL", "يسلّمك المستورد البوليصة"), body: tx("You are the shipping line's agent in Kuwait; it happens in the file.", "بصفتك وكيل الخط الملاحي في الكويت، من داخل الملف.") },
-            { title: tx("The delivery order is added", "يُضاف إذن التسليم"), body: tx("You issue it into the same file, and the broker is told.", "تصدره في الملف نفسه، ويُبلَّغ المخلّص.") },
-            { title: tx("The broker declares", "يقدّم المخلّص البيان"), body: tx("Against the delivery order, in the customs system.", "على أساس إذن التسليم، في نظام الجمارك.") },
-          ]} />
-          <More href="/platform/ebl/">{tx("How eBLs work in Sila", "كيف تعمل البوالص الإلكترونية في صلة")}</More>
-        </Split>
-      </Section>
+      <RoleCases role="logistics" />
 
       <Section tone="white">
         <div className="max-w-3xl">
@@ -84,7 +74,6 @@ export default function Logistics() {
         </div>
       </Section>
 
-      <RoleCases role="logistics" />
       <Related />
       <CtaBand title={tx("Talk to us about delivery orders in Sila", "تواصل معنا بشأن أذونات التسليم في صلة")} sub={tx("Tell us which carriers you represent and how delivery orders are issued today.", "أخبرنا بالناقلين الذين تمثلهم وكيف تصدر أذونات التسليم اليوم.")}
         primary={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصل معنا") }} />
