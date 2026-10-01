@@ -1,7 +1,6 @@
 "use client";
-import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowUpRight, FileUp, Sparkles } from "lucide-react";
+import { FileUp, Sparkles } from "lucide-react";
 import { DOC } from "@/lib/sila/catalog";
 import { FAMILIES, FAMILY, HANDLING, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
@@ -63,7 +62,6 @@ export function AddDocument({ s, me, open, onClose }: { s: Shipment; me: Me; ope
               </div>
             )
           )}
-          <Link href="/documents/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All document types on Sila", "كل أنواع المستندات في صلة")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
         </div>
       </Modal>
       {type && (

@@ -6,7 +6,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export type Audience = "general" | "importers" | "exporters" | "brokers" | "logistics" | "customs";
 export type FaqItem = { id: string; for: Audience[]; q: Bi; a: Bi; link?: { href: string; label: Bi } };
 
-/** Straight answers, written only from what the site and the platform state. Read by /resources/faq/ and the Solutions pages. */
+/** Straight answers, written only from what the site and the platform state. Read by /faq/ and the Solutions pages. */
 export const FAQ: FaqItem[] = [
   { id: "mandatory", for: ["general", "importers", "exporters", "brokers"],
     q: b("Is Sila mandatory?", "هل استخدام صلة إلزامي؟"),
@@ -57,8 +57,7 @@ export const FAQ: FaqItem[] = [
     a: b("Not for your first request: you submit through a secure link. Joining Sila lets later requests arrive in your Sila inbox, with your company verified once.", "ليس لطلبك الأول، إذ تقدّم عبر رابط آمن. وبالانضمام إلى صلة تصل الطلبات اللاحقة إلى صندوقك فيها، وتُوثَّق شركتك مرة واحدة.") },
   { id: "exporter-needs", for: ["exporters"],
     q: b("What does Kuwait require from me?", "ما الذي تطلبه الكويت مني؟"),
-    a: b("It depends on the goods and the route. Usually: a detailed invoice with 12-digit HS codes, a packing list, a certificate of origin legalised by the chamber and the Kuwaiti embassy, and the transport document.", "يعتمد ذلك على البضاعة والمسار. وغالباً: فاتورة مفصّلة برموز النظام المنسق من 12 رقماً، وقائمة تعبئة، وشهادة منشأ مصدّقة من الغرفة والسفارة الكويتية، ومستند النقل."),
-    link: { href: "/resources/kuwait-import-requirements/", label: b("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت") } },
+    a: b("It depends on the goods and the route. Usually: a detailed invoice with 12-digit HS codes, a packing list, a certificate of origin legalised by the chamber and the Kuwaiti embassy, and the transport document.", "يعتمد ذلك على البضاعة والمسار. وغالباً: فاتورة مفصّلة برموز النظام المنسق من 12 رقماً، وقائمة تعبئة، وشهادة منشأ مصدّقة من الغرفة والسفارة الكويتية، ومستند النقل.") },
   { id: "verify", for: ["general", "customs"],
     q: b("Can someone outside Sila verify a document?", "هل يستطيع شخص من خارج صلة التحقق من مستند؟"),
     a: b("Yes. Anyone can verify a Sila document by its number on Sila Verify, free and without an account.", "نعم. يستطيع أي شخص التحقق من مستند صلة برقمه عبر صفحة التحقق، مجاناً ودون حساب."),

@@ -8,7 +8,7 @@ import { CONTACT_EMAIL, navItem, RELATED, SITE_NAV, type NavMenu } from "@/lib/s
 import { useT } from "../i18n-provider";
 import { LangToggle } from "../lang-toggle";
 import { Logo } from "../logo";
-import { Badge, btn, btnLg, cx } from "../ui";
+import { btn, btnLg, cx } from "../ui";
 
 /** English or Arabic, for the public site's inline copy. */
 export function useTx() {
@@ -381,30 +381,6 @@ export function Callout({ icon, title, children, action }: { icon?: IconT; title
         <div className="mt-1.5 text-small text-muted">{children}</div>
       </div>
       {action && <div className={cx("basis-full sm:basis-auto sm:shrink-0 sm:self-center", icon && "ps-14 sm:ps-0")}>{action}</div>}
-    </div>
-  );
-}
-
-type NextItem = { title: React.ReactNode; body: React.ReactNode; when?: React.ReactNode };
-
-/** What works today, and what comes next (with when), so every page is honest about what is available. */
-export function TodayNext({ today, next }: { today: NextItem[]; next: NextItem[] }) {
-  const tx = useTx();
-  const list = (items: NextItem[]) => (
-    <ul className="divide-y divide-line">
-      {items.map((it, i) => (
-        <li key={i} className="px-5 py-4 sm:px-6">
-          <div className="text-small font-semibold text-fg">{it.title}</div>
-          <p className="mt-1 text-small text-muted">{it.body}</p>
-          {it.when && <Link href="/roadmap/" className="mt-1.5 inline-block text-caption text-faint hover:text-accent-text">{it.when}</Link>}
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-      <Panel title={tx("Available today", "متاح اليوم")} count={today.length} badge={<Badge tone="ok">{tx("Live", "يعمل الآن")}</Badge>}>{list(today)}</Panel>
-      <Panel title={tx("Coming next", "قريباً")} count={next.length}>{list(next)}</Panel>
     </div>
   );
 }

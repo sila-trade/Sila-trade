@@ -34,7 +34,7 @@ export default function ShipmentFiles() {
 
       <Related />
       <CtaBand title={tx("Start your next import in Sila", "ابدأ شحنتك القادمة في صلة")} sub={tx("Tell us how your shipments move today and we'll set up your first file with you.", "أخبرنا كيف تنتقل شحناتك اليوم، ونجهّز معك ملفك الأول.")}
-        primary={{ href: "/contact/#importers", label: tx("Talk to us", "تواصل معنا") }} secondary={{ href: "/resources/kuwait-import-requirements/", label: tx("See what Kuwait requires", "اطّلع على ما تطلبه الكويت") }} />
+        primary={{ href: "/contact/#importers", label: tx("Talk to us", "تواصل معنا") }} />
     </SitePage>
   );
 }

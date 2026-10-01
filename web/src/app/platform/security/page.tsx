@@ -1,7 +1,7 @@
 "use client";
 import { Archive, BadgeCheck, Eye, Fingerprint, History, KeyRound, Server, ShieldCheck, UserCog, Users } from "lucide-react";
 import { AuditPreview, ShareLogPreview } from "@/components/site/previews";
-import { Callout, CtaBand, More, PageHero, Panel, Related, Section, SitePage, Split, useTx } from "@/components/site/shell";
+import { Callout, CtaBand, PageHero, Panel, Related, Section, SitePage, Split, useTx } from "@/components/site/shell";
 
 type Item = [typeof KeyRound, string, string];
 
@@ -73,7 +73,7 @@ export default function Security() {
           <Callout icon={ShieldCheck} title={tx("Recognised in Kuwait", "معترف بها في الكويت")}>
             {tx("Electronic documents and signatures are legally recognised in Kuwait under Law No. 20 of 2014 on electronic transactions, as amended in 2025.", "تعترف الكويت قانوناً بالمستندات والتوقيعات الإلكترونية بموجب القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية وتعديلاته في 2025.")}
           </Callout>
-          <Callout icon={BadgeCheck} title={tx("Certification", "الشهادات")} action={<More href="/roadmap/">{tx("Read the roadmap", "اقرأ خريطة الطريق")}</More>}>
+          <Callout icon={BadgeCheck} title={tx("Certification", "الشهادات")}>
             {tx("We are working towards ISO 27001 certification and an independent security review. We will publish certificates when we hold them.", "نعمل على الحصول على شهادة ISO 27001 وتقييم أمني مستقل، وسننشر الشهادات عند حصولنا عليها.")}
           </Callout>
         </div>

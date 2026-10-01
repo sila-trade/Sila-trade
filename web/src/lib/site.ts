@@ -1,6 +1,5 @@
 import {
-  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Info, Landmark,
-  ListChecks, type LucideIcon, Mail, Map, ScanSearch, ShieldCheck, Ship, Truck,
+  Anchor, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, ScanSearch, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Bi } from "./i18n";
 import { caseHref, ROLE, ROLES, USE_CASES } from "./use-cases";
@@ -16,8 +15,8 @@ const TRUST = b("Trust", "الثقة");
 
 /**
  * The public site's menus. Platform pages explain each mechanic once; Solutions pages say what changes for one
- * audience and link to the mechanics; Use cases follow one shipment from one party's side; Resources are reference;
- * Company is who we are and what comes next.
+ * audience and link to the mechanics; Use cases are the jobs each party does in Sila;
+ * Company is who we are, questions and answers, and contact.
  */
 export const SITE_NAV: NavMenu[] = [
   {
@@ -45,16 +44,9 @@ export const SITE_NAV: NavMenu[] = [
       .map((u) => ({ group: ROLE[r].name, href: caseHref(u), icon: u.icon, title: u.menu, desc: u.line }))),
   },
   {
-    key: "resources", title: b("Resources", "المراجع"), items: [
-      { href: "/resources/kuwait-import-requirements/", icon: ListChecks, title: b("Import requirements", "متطلبات الاستيراد"), desc: b("Required documents by origin, mode of transport and goods", "المستندات المطلوبة حسب المنشأ ووسيلة النقل والبضاعة") },
-      { href: "/documents/", icon: BookOpen, title: b("Document library", "مكتبة المستندات"), desc: b("85 document types, in eight families", "85 نوعاً من المستندات في ثماني فئات") },
-      { href: "/resources/faq/", icon: CircleHelp, title: b("Questions and answers", "أسئلة وأجوبة"), desc: b("Straight answers for every party on the file", "أجوبة واضحة لكل أطراف الملف") },
-    ],
-  },
-  {
     key: "company", title: b("Company", "الشركة"), items: [
       { href: "/about/", icon: Info, title: b("About Sila", "عن صلة"), desc: b("Why we are building it, and how", "لماذا نبنيها وكيف") },
-      { href: "/roadmap/", icon: Map, title: b("Roadmap", "خريطة الطريق"), desc: b("From shipment documents to one front door", "من مستندات الشحنات إلى باب واحد للتجارة") },
+      { href: "/faq/", icon: CircleHelp, title: b("Questions and answers", "أسئلة وأجوبة"), desc: b("Straight answers for every party on the file", "أجوبة واضحة لكل أطراف الملف") },
       { href: "/contact/", icon: Mail, title: b("Contact", "تواصل معنا"), desc: b("Talk to the Sila team", "تحدث إلى فريق صلة") },
     ],
   },
@@ -65,21 +57,18 @@ export const navItem = (href: string) => NAV_ITEMS.find((it) => it.href === href
 
 /** Two or three related pages at the end of every page, so each page leads somewhere. */
 export const RELATED: Record<string, string[]> = {
-  "/platform/shipment-files/": ["/platform/checks/", "/resources/kuwait-import-requirements/", "/solutions/importers/"],
+  "/platform/shipment-files/": ["/platform/checks/", "/solutions/importers/", "/solutions/brokers/"],
   "/platform/checks/": ["/platform/shipment-files/", "/solutions/brokers/", "/solutions/government/"],
   "/platform/ebl/": ["/solutions/logistics/", "/solutions/importers/", "/verify/"],
   "/verify/": ["/solutions/government/", "/platform/security/", "/platform/ebl/"],
   "/platform/security/": ["/verify/", "/solutions/government/", "/about/"],
   "/solutions/brokers/": ["/platform/checks/", "/platform/shipment-files/", "/solutions/government/"],
-  "/solutions/importers/": ["/platform/shipment-files/", "/solutions/brokers/", "/resources/kuwait-import-requirements/"],
-  "/solutions/exporters/": ["/resources/kuwait-import-requirements/", "/documents/", "/platform/ebl/"],
-  "/solutions/logistics/": ["/platform/ebl/", "/solutions/brokers/", "/roadmap/"],
+  "/solutions/importers/": ["/platform/shipment-files/", "/solutions/brokers/", "/platform/checks/"],
+  "/solutions/exporters/": ["/platform/shipment-files/", "/platform/ebl/", "/verify/"],
+  "/solutions/logistics/": ["/platform/ebl/", "/solutions/brokers/", "/solutions/importers/"],
   "/solutions/government/": ["/verify/", "/platform/checks/", "/platform/security/"],
-  "/resources/kuwait-import-requirements/": ["/platform/shipment-files/", "/documents/", "/solutions/exporters/"],
-  "/documents/": ["/resources/kuwait-import-requirements/", "/platform/ebl/", "/verify/"],
-  "/resources/faq/": ["/platform/security/", "/verify/", "/contact/"],
-  "/about/": ["/roadmap/", "/contact/"],
-  "/roadmap/": ["/about/", "/solutions/government/", "/contact/"],
+  "/faq/": ["/platform/security/", "/verify/", "/contact/"],
+  "/about/": ["/faq/", "/contact/"],
 };
 
 /** The one pricing sentence used everywhere until a pricing page exists. */
@@ -89,61 +78,3 @@ export const PRICING = b(
 );
 
 export const CONTACT_EMAIL = "hello@sila.kw";
-
-export type Stage = { key: string; name: Bi; when: Bi; live?: boolean; promise: Bi; items: Bi[]; who: Bi };
-
-/** The roadmap, read by the roadmap page, the home page and the "coming next" panels. */
-export const ROADMAP: Stage[] = [
-  {
-    key: "documents", live: true, name: b("Shipment documents", "مستندات الشحنات"), when: b("Available", "متاح"),
-    promise: b("Every shipment gets one file, with its import checklist and documents checked as soon as they are submitted.", "لكل شحنة ملف واحد بقائمة مستنداتها المطلوبة، ومستندات تُفحص فور تقديمها."),
-    items: [
-      b("Shipment files with the import checklist, for every mode and origin", "ملفات شحنات بقائمة المستندات المطلوبة، لكل وسيلة نقل ولكل منشأ"),
-      b("Documents submitted through Sila by every party; e-mail only carries notices and links", "تقديم المستندات عبر صلة من كل الأطراف، والبريد يحمل الإشعارات والروابط فقط"),
-      b("Six document checks: weights, HS codes, arithmetic, licence, reused invoices, senders", "ستة فحوصات: الأوزان ورموز النظام المنسق والحسابات والرخصة والفواتير المكررة والمرسلون"),
-      b("A library of 85 document types, and electronic bills of lading in the file, with who holds each one", "مكتبة من 85 نوعاً من المستندات، وبوالص الشحن الإلكترونية في الملف مع من يحمل كلاً منها"),
-      b("The broker's declaration sheet, ready to key into the customs system", "ورقة البيان للمخلّص، جاهزة للإدخال في نظام الجمارك"),
-      b("Sila for Customs: verification, look-up, arrivals, questions and the monthly integrity brief", "صلة للجمارك: التحقق والبحث والشحنات القادمة والأسئلة والموجز الشهري لسلامة المستندات"),
-    ],
-    who: b("Customs brokers, importers, exporters, forwarders and customs officers", "المخلّصون الجمركيون والمستوردون والمصدّرون ووكلاء الشحن وموظفو الجمارك"),
-  },
-  {
-    key: "data", name: b("Pre-arrival information", "المعلومات المسبقة"), when: b("Next stage", "المرحلة التالية"),
-    promise: b("Checked shipment files screened before the goods arrive, if Kuwait Customs chooses to run it. The customs decision stays in the customs system.", "ملفات شحنات مفحوصة تُقيَّم قبل وصول البضائع، إن اختارت الإدارة العامة للجمارك ذلك. ويبقى القرار الجمركي في نظام الجمارك."),
-    items: [
-      b("A pre-arrival screening desk for Kuwait Customs, for all modes", "مكتب للتقييم المسبق للمخاطر لدى الجمارك، لكل وسائل النقل"),
-      b("The other border agencies see their regulated shipments early and issue permits before arrival", "ترى الجهات الحدودية الأخرى شحناتها المنظمة مبكراً وتصدر التصاريح قبل الوصول"),
-      b("Certificates of origin and legalisations verified with the issuers", "شهادات المنشأ والتصديقات يُتحقق منها لدى الجهات المُصدِرة"),
-      b("Connections to the systems brokers, traders, forwarders and banks already use", "الربط مع الأنظمة التي يستخدمها المخلّصون والتجار ووكلاء الشحن والبنوك"),
-      b("Structured invoices and packing lists, alongside the PDF", "فواتير وقوائم تعبئة مهيكلة إلى جانب ملف PDF"),
-      b("eBL amendments and telex release, requested inside the file", "تعديلات البوليصة الإلكترونية والإفراج بالتلكس، تُطلب داخل الملف"),
-      b("Read-only status of eBLs held on carrier platforms outside Sila, by bill of lading number", "حالة البوالص الإلكترونية المحفوظة لدى منصات الناقلين خارج صلة، للاطلاع برقم البوليصة"),
-      b("Kuwait Mobile ID signing, once Sila completes PACI's service-provider onboarding", "التوقيع عبر هويتي، بعد استكمال صلة إجراءات الربط مع الهيئة العامة للمعلومات المدنية"),
-      b("ISO/IEC 27001 certification and an independent security assessment", "شهادة ISO/IEC 27001 وتقييم أمني مستقل"),
-    ],
-    who: b("Kuwait Customs, the border agencies, issuers and software partners", "الجمارك والجهات الحدودية والجهات المُصدِرة وشركاء البرمجيات"),
-  },
-  {
-    key: "flow", name: b("Release and finance", "الإفراج والتمويل"), when: b("Later", "لاحقاً"),
-    promise: b("One shared record from delivery order to the port gate, for agents, terminals, hauliers and customs.", "سجل مشترك واحد من إذن التسليم حتى بوابة الميناء، للوكلاء والمحطات والناقلين البريين والجمارك."),
-    items: [
-      b("Delivery orders, container release, terminal status and gate appointments", "أذونات التسليم والإفراج عن الحاويات وحالة المحطات ومواعيد البوابات"),
-      b("eBLs moving between shipping lines' platforms", "انتقال البوالص الإلكترونية بين منصات الخطوط الملاحية"),
-      b("Banks: presentation under letters of credit, and eBLs as collateral", "البنوك: تقديم المستندات بموجب الاعتمادات، والبوالص الإلكترونية ضماناً"),
-      b("Corridors with Saudi Arabia, the UAE and the GCC customs link", "الممرات مع السعودية والإمارات والربط الجمركي الخليجي"),
-      b("An approved data connection with the customs system, if customs wants one", "قناة بيانات معتمدة مع نظام الجمارك، إن رغبت الجمارك"),
-      b("Import checklists for more destination countries", "قوائم المستندات المطلوبة لبلدان وصول أخرى"),
-    ],
-    who: b("Shipping agents, terminals, carriers, banks and hauliers", "الوكلاء الملاحيون والمحطات والناقلون والبنوك والنقل البري"),
-  },
-  {
-    key: "core", name: b("One front door", "باب واحد للتجارة"), when: b("Our aim", "هدفنا"),
-    promise: b("One place for every trader and agency to file, check and follow a shipment, alongside the systems each country already runs.", "مكان واحد لكل تاجر وكل جهة لتقديم الشحنة وفحصها ومتابعتها، إلى جانب الأنظمة التي يعمل بها كل بلد."),
-    items: [
-      b("Every agency's permits and certificates in one place", "تصاريح كل الجهات وشهاداتها في مكان واحد"),
-      b("One record of each shipment, from the exporter's invoice to release", "سجل واحد لكل شحنة، من فاتورة المصدّر حتى الإفراج"),
-      b("Trade data held and governed in the country it belongs to", "بيانات التجارة محفوظة ومحكومة في بلدها"),
-    ],
-    who: b("Traders, customs and every border agency", "التجار والجمارك وكل الجهات الحدودية"),
-  },
-];

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BarChart3, BellRing, FileSearch, ScanSearch, Search, Truck } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
 import { CustomsPreview, VerifyPreview } from "@/components/site/previews";
-import { Callout, Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, TodayNext, useTx } from "@/components/site/shell";
+import { Callout, Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
@@ -50,20 +50,6 @@ export default function Government() {
           { title: tx("The broker declares", "يقدّم المخلّص البيان"), body: tx("In the clearance system as today, from the same checked data, with the check report attached.", "في نظام التخليص كما اليوم، من البيانات المفحوصة نفسها، مع تقرير الفحص مرفقاً.") },
           { title: tx("Customs decides", "تقرر الجمارك"), body: tx("Lanes, inspection and release stay in your clearance system, with better information behind them.", "المسارات والمعاينة والإفراج تبقى في نظام التخليص لديكم، مدعومة بمعلومات أفضل.") },
         ]} />
-        <h3 className="hx-3 mt-16 text-fg">{tx("Available today, and coming next", "متاح اليوم، وما يأتي لاحقاً")}</h3>
-        <div className="mt-6">
-          <TodayNext
-            today={[
-              { title: tx("Officer accounts, free", "حسابات مجانية لموظفي الجمارك"), body: tx("Look-up, arrivals, verification and questions for each post.", "البحث والشحنات القادمة والتحقق والأسئلة لكل منفذ.") },
-              { title: tx("Sila Verify and check reports", "صفحة التحقق وتقارير الفحص"), body: tx("On every document and every declaration prepared in Sila.", "لكل مستند وكل بيان يُعدّ في صلة.") },
-              { title: tx("The monthly integrity brief", "الموجز الشهري لسلامة المستندات"), body: tx("Monthly, in aggregate, for the head of the post.", "شهرياً وبأرقام مجمّعة، لمدير المنفذ.") },
-            ]}
-            next={[
-              { title: tx("Pre-arrival screening desk", "مكتب التقييم المسبق للمخاطر"), body: tx("Risk screening, information requests and inspection planning before arrival, for all modes, if Kuwait Customs chooses to run it. Typical values by HS code, with traders' consent.", "تقييم المخاطر وطلب المعلومات وتخطيط المعاينة قبل الوصول، لكل وسائل النقل، إن اختارت الإدارة العامة للجمارك ذلك. والقيم المعتادة لكل رمز في النظام المنسق، بموافقة التجار."), when: tx("Next stage · with Kuwait Customs' agreement", "المرحلة التالية · بموافقة الإدارة العامة للجمارك") },
-              { title: tx("The other border agencies", "الجهات الحدودية الأخرى"), body: tx("Food, health, agriculture and industry see their regulated shipments early and issue permits before arrival.", "ترى جهات الغذاء والصحة والزراعة والصناعة شحناتها المنظمة مبكراً وتصدر التصاريح قبل الوصول."), when: tx("Next stage", "المرحلة التالية") },
-              { title: tx("Verification with the issuers", "التحقق لدى الجهات المُصدِرة"), body: tx("Certificates of origin and legalisations from the Ministry of Commerce and Industry and the Kuwait Chamber of Commerce, verified where they are issued.", "شهادات المنشأ والتصديقات من وزارة التجارة والصناعة وغرفة تجارة وصناعة الكويت، يُتحقق منها حيث تصدر."), when: tx("Next stage", "المرحلة التالية") },
-            ]} />
-        </div>
         <div className="mt-16 max-w-3xl">
           <h3 className="hx-3 text-fg">{tx("Questions customs asks", "أسئلة تطرحها الجمارك")}</h3>
           <div className="mt-5"><FaqList audience="customs" /></div>

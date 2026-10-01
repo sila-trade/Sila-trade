@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Plane, Ship, Truck } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
 import { EblPreview, ShipmentsPreview } from "@/components/site/previews";
-import { CtaBand, More, PageHero, Panel, Related, Section, SitePage, SiteTabs, Split, Stepper, Ticks, TodayNext, useTx } from "@/components/site/shell";
+import { CtaBand, More, PageHero, Panel, Related, Section, SitePage, SiteTabs, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
@@ -77,19 +77,8 @@ export default function Logistics() {
         </Split>
       </Section>
 
-      <Section tone="white" title={tx("Available today, and coming next", "متاح اليوم، وما يأتي لاحقاً")}>
-        <TodayNext
-          today={[
-            { title: tx("Transport documents in the file", "مستندات النقل في الملف"), body: tx("The bill of lading, air waybill or road consignment note, checked against the invoice and packing list. Sea waybills and house bills are kept in the same file.", "بوليصة الشحن أو البوليصة الجوية أو سند النقل البري، مفحوصة مقابل الفاتورة وقائمة التعبئة. وتُحفظ البوالص البحرية غير القابلة للتداول والبوالص الفرعية في الملف نفسه.") },
-            { title: tx("Who holds the eBL", "من يحمل البوليصة"), body: tx("Who holds it now and every handover, kept with the shipment.", "من يحملها الآن وكل انتقال، محفوظة مع الشحنة.") },
-            { title: tx("Delivery orders in the file", "أذونات التسليم في الملف"), body: tx("Added once the bill of lading is handed over; the broker sees them at once.", "تُضاف بعد تسليم البوليصة، ويراها المخلّص فوراً.") },
-          ]}
-          next={[
-            { title: tx("Delivery orders from shipping agents", "أذونات التسليم من الوكلاء الملاحيين"), body: tx("Shipping agents issue delivery orders straight into the file.", "يصدر الوكلاء الملاحيون أذونات التسليم مباشرة في الملف."), when: tx("Later stage · release and finance", "مرحلة لاحقة · الإفراج والتمويل") },
-            { title: tx("Container release and gate appointments", "الإفراج عن الحاويات ومواعيد البوابات"), body: tx("Release status from terminals, and truck appointments at the gate, shared with everyone on the file.", "حالة الإفراج من المحطات ومواعيد الشاحنات عند البوابة، مشتركة مع كل أطراف الملف."), when: tx("Later stage · release and finance", "مرحلة لاحقة · الإفراج والتمويل") },
-            { title: tx("Submit from your forwarding system", "التقديم من نظام الشحن لديك"), body: tx("Send documents from CargoWise and similar systems instead of uploading them.", "أرسل المستندات من CargoWise وأنظمة مماثلة بدلاً من رفعها."), when: tx("Next stage", "المرحلة التالية") },
-          ]} />
-        <div className="mt-16 max-w-3xl">
+      <Section tone="white">
+        <div className="max-w-3xl">
           <h3 className="hx-3 text-fg">{tx("Questions forwarders and agents ask", "أسئلة يطرحها وكلاء الشحن والوكلاء الملاحيون")}</h3>
           <div className="mt-5"><FaqList audience="logistics" /></div>
         </div>

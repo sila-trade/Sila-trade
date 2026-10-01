@@ -16,15 +16,15 @@ export default function Exporters() {
         title={tx("Get your documents right the first time", "أرسل مستنداتك صحيحة من المرة الأولى")}
         sub={tx("Your buyer asks for the documents through Sila. You see exactly what the destination requires for this shipment, upload or transfer each document, and know straight away if one doesn't match the rest of the file or the destination's rules.", "يطلب مشتريك المستندات عبر صلة. ترى بالضبط ما يطلبه بلد الوصول لهذه الشحنة، وترفع كل مستند أو تنقله، وتعرف فوراً إن كان مستند لا يطابق بقية الملف أو قواعد بلد الوصول.")}
         actions={<>
-          <Link href="/resources/kuwait-import-requirements/" className={btnLg.primary}>{tx("See what Kuwait requires", "اطّلع على ما تطلبه الكويت")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-          <Link href="/contact/#exporters" className={btnLg.secondary}>{tx("Talk to us", "تواصل معنا")}</Link>
+          <Link href="/contact/#exporters" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+          <Link href="/use-cases/export-document-submission/" className={btnLg.secondary}>{tx("How requests work", "كيف تعمل الطلبات")}</Link>
         </>}
         visual={<RequestPreview size="lg" />}>
         <div className="mt-8"><Callout icon={Mail} title={tx("Responding to a request", "الرد على طلب")}>{tx("Open the secure link in the e-mail and submit your documents. No account is needed.", "افتح الرابط الآمن في البريد وقدّم مستنداتك، دون حاجة إلى حساب.")}</Callout></div>
       </PageHero>
 
       <Section tone="white" title={tx("Answering a buyer's request", "الرد على طلب المشتري")} sub={tx("Every destination wants something different. For each request, Sila tells you which documents the destination requires, with which details, signed or legalised by whom, and checks them before you ship.", "لكل وجهة متطلباتها. ومع كل طلب تخبرك صلة بالمستندات التي يطلبها بلد الوصول وتفاصيلها ومن يوقّعها أو يصدّقها، وتفحصها قبل الشحن.")}
-        action={<More href="/resources/kuwait-import-requirements/">{tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت")}</More>}>
+>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Link2} title={tx("No account to start", "دون حساب للبدء")}>{tx("Your first request arrives as a secure link to that one request. Submit inside Sila; join when you're ready, and later requests arrive in your Sila inbox.", "يصلك أول طلب برابط آمن لهذا الطلب وحده. قدّم داخل صلة، وانضم متى شئت لتصل الطلبات اللاحقة إلى صندوقك فيها.")}</Card>
           <Card icon={ListChecks} title={tx("What each document must show", "ما يجب أن يتضمنه كل مستند")}>{tx("12-digit GCC HS codes on the invoice, weights per line on the packing list, and a consignee on the bill of lading that matches the import licence.", "رموز النظام المنسق بصيغة التعرفة الخليجية (12 رقماً) في الفاتورة، والأوزان لكل بند في قائمة التعبئة، ومرسل إليه في البوليصة يطابق رخصة الاستيراد.")}</Card>
@@ -65,8 +65,8 @@ export default function Exporters() {
 
       <RoleCases role="exporters" />
       <Related />
-      <CtaBand title={tx("Prepare your next shipment", "جهّز شحنتك القادمة")} sub={tx("Review the import requirements for your goods, or ask your buyer to request your documents through Sila.", "راجع متطلبات الاستيراد لبضاعتك، أو اطلب من مشتريك أن يطلب مستنداتك عبر صلة.")}
-        primary={{ href: "/resources/kuwait-import-requirements/", label: tx("Import requirements", "متطلبات الاستيراد") }} secondary={{ href: "/contact/#exporters", label: tx("Talk to us", "تواصل معنا") }} />
+      <CtaBand title={tx("Prepare your next shipment", "جهّز شحنتك القادمة")} sub={tx("Ask your buyer to request your documents through Sila, or talk to us about your shipments.", "اطلب من مشتريك أن يطلب مستنداتك عبر صلة، أو تحدث إلينا عن شحناتك.")}
+        primary={{ href: "/contact/#exporters", label: tx("Talk to us", "تواصل معنا") }} />
     </SitePage>
   );
 }
