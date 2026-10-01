@@ -3,14 +3,14 @@ import { Clock, FolderOpen, KeyRound } from "lucide-react";
 import { EblPreview } from "@/components/site/previews";
 import { Card, CtaBand, Faq, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 
-/** Platform: electronic bills of lading, said simply: what one is, how it moves, and why that helps. */
+/** Platform: electronic bills of lading in the shipment file: how they move between the parties, and what that gives them. */
 export default function Ebl() {
   const tx = useTx();
   return (
     <SitePage>
       <PageHero
         title={tx("Collect your goods without waiting for paper", "استلم بضاعتك دون انتظار الأوراق")}
-        sub={tx("The bill of lading is the document the buyer needs to collect the goods. On paper it travels by courier and can arrive after the ship. As an electronic bill of lading it moves in seconds, only one company holds it at a time, and the shipment file shows every handover through to the delivery order.", "بوليصة الشحن هي المستند الذي يحتاجه المشتري لاستلام البضاعة. وعلى الورق تُرسل بالبريد السريع وقد تصل بعد السفينة. أما البوليصة الإلكترونية فتنتقل في ثوانٍ، ولا تحملها إلا شركة واحدة في كل مرة، ويُظهر ملف الشحنة كل انتقال حتى إذن التسليم.")}
+        sub={tx("The eBL issued on the shipping line's platform comes into the shipment file. Every handover, from the exporter to the buyer to the shipping agent, happens in the file, which always shows who holds it, and the delivery order comes back to the same place.", "تدخل البوليصة الإلكترونية الصادرة على منصة الخط الملاحي إلى ملف الشحنة. ويتم كل انتقال، من المصدّر إلى المشتري إلى الوكيل الملاحي، داخل الملف الذي يُظهر دائماً من يحملها، ويعود إذن التسليم إلى المكان نفسه.")}
         visual={<EblPreview size="lg" />} />
 
       <Section tone="white" title={tx("How it works", "كيف تعمل")}>
@@ -24,7 +24,7 @@ export default function Ebl() {
 
       <Section title={tx("Why it helps", "لماذا تفيد")}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Card icon={Clock} title={tx("No courier, no waiting", "لا بريد سريع ولا انتظار")}>{tx("Paper originals can arrive after the ship and hold up collection. An eBL arrives in seconds.", "قد تصل الأصول الورقية بعد السفينة فيتأخر الاستلام، والبوليصة الإلكترونية تصل في ثوانٍ.")}</Card>
+          <Card icon={Clock} title={tx("Handed over in seconds", "تُسلَّم في ثوانٍ")}>{tx("Each handover is one step in the file, with no originals to courier or collect.", "كل انتقال خطوة واحدة في الملف، دون أصول تُرسل بالبريد أو تُستلم.")}</Card>
           <Card icon={KeyRound} title={tx("Clear ownership", "ملكية واضحة")}>{tx("The file shows who holds the bill of lading now, and every handover before.", "يُظهر الملف من يحمل البوليصة الآن، وكل انتقال قبل ذلك.")}</Card>
           <Card icon={FolderOpen} title={tx("Everything in one place", "كل شيء في مكان واحد")}>{tx("The bill of lading, the delivery order and the declaration sit in the same shipment file.", "البوليصة وإذن التسليم والبيان في ملف الشحنة نفسه.")}</Card>
         </div>
