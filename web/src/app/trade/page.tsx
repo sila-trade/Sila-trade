@@ -7,7 +7,7 @@ import { Owed } from "@/components/sila/owed";
 import { btn, Card, CardHeader, cx, Empty, PageHeader, Stat } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
-import { DAY, isOpen, isOverdue, stage } from "@/lib/sila/engine";
+import { DAY, isActionable, isOpen, isOverdue, owedNow, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 
 export default function TradeHome() {
@@ -21,8 +21,9 @@ export default function TradeHome() {
   const live = mine.filter((s) => stage(s) !== "released");
   // "Waiting on you, Ningbo Everbright" / "بانتظارك وبانتظار …": you first, then the other parties.
   const waitingOn = (s: (typeof st.shipments)[number]) => {
-    const owners = [...new Set(s.checklist.filter(isOpen).map((i) => i.owner))];
+    const owners = [...new Set(s.checklist.filter((i) => isActionable(i, s, now)).map((i) => i.owner))];
     const others = owners.filter((o) => o !== me.org.id).map((o) => st.orgs[o].short);
+    if (!owners.length) return tx("Everything that can be sent is in · the rest follows loading and arrival", "كل ما يمكن إرساله مقدّم · والباقي بعد التحميل والوصول");
     const mine = owners.includes(me.org.id);
     if (lang === "ar") return [mine ? "بانتظارك" : "", others.length ? `${mine ? "و" : ""}بانتظار ${others.map((o) => o.ar).join("، ")}` : ""].filter(Boolean).join(" ");
     return `Waiting on ${[...(mine ? ["you"] : []), ...others.map((o) => o.en)].join(", ")}`;
@@ -36,9 +37,9 @@ export default function TradeHome() {
     return tx("Every document checked", "كل المستندات متحقق منها");
   };
   const importer = me.org.profile === "importer";
-  const owed = mine.flatMap((s) => s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)));
+  const owed = owedNow(mine, me.org.id, now).map((x) => x.it);
   const overdue = owed.filter((i) => isOverdue(i, now)).length;
-  const waiting = live.flatMap((s) => s.checklist.filter((i) => i.owner !== me.org.id && isOpen(i)).map((i) => ({ s, i })));
+  const waiting = live.flatMap((s) => s.checklist.filter((i) => i.owner !== me.org.id && isActionable(i, s, now)).map((i) => ({ s, i })));
   const papers = st.papers.filter((p) => p.org === me.org.id);
   const expiring = papers.filter((p) => p.validUntil && new Date(p.validUntil).getTime() - now < 60 * DAY);
 
@@ -80,11 +81,11 @@ export default function TradeHome() {
         <div className="space-y-6">
           {importer && (
             <Card>
-              <CardHeader title={tx("Waiting on others", "بانتظار الآخرين")} count={waiting.length} sub={tx("Reminders go out from the file; no e-mail chains.", "التذكيرات تُرسل من الملف دون سلاسل بريد.")} />
+              <CardHeader title={tx("Waiting on others", "بانتظار الآخرين")} count={waiting.length} sub={tx("Documents other parties can send now. Nothing for you to do unless one runs late.", "مستندات يمكن للأطراف الأخرى إرسالها الآن، ولا شيء عليك ما لم يتأخر أحدها.")} />
               <ul className="divide-y divide-line">
                 {waiting.slice(0, 7).map(({ s, i }) => (
                   <li key={s.id + i.key} className="px-5 py-3 text-[12.5px]">
-                    <div className="flex items-center justify-between gap-2"><span className="font-medium">{L(DOC[i.type].short)}</span><span className={cx(isOverdue(i, now) ? "font-medium text-warn" : "text-faint")}>{rel(i.dueAt, lang)}</span></div>
+                    <div className="flex items-center justify-between gap-2"><span className="font-medium">{L(DOC[i.type].name)}</span><span className={cx(isOverdue(i, now) ? "font-medium text-warn" : "text-faint")}>{rel(i.dueAt, lang)}</span></div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-muted"><OrgLine org={st.orgs[i.owner]} /> · <Link href={`/trade/shipment/?id=${s.id}`} className="ltr font-mono text-[11px] text-accent-text">{s.id}</Link></div>
                   </li>
                 ))}

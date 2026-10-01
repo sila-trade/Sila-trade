@@ -5,7 +5,7 @@ import { FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "@/components/ui";
-import { COUNTRY, DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, POSTS, goodsFor } from "@/lib/sila/catalog";
+import { COUNTRY, DOC, GOODS, GOODS_ORDER, MILESTONE, MILESTONES, POSTS, goodsFor } from "@/lib/sila/catalog";
 import { addDays, buildChecklist } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { createShipment, inviteOrg } from "@/lib/sila/store";
@@ -158,7 +158,7 @@ export default function NewShipment() {
                     {items.map((i) => (
                       <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
                         <span className="min-w-0"><span className="block truncate font-medium">{L(DOC[i.type].name)}</span><span className="block truncate text-[12px] text-muted">{i.owner === me.org.id ? tx("You", "أنت") : <OrgLine org={st.orgs[i.owner]} />}</span></span>
-                        <span className={cx("max-w-[45%] shrink-0 truncate text-end text-[12px]", i.layer === "goods" ? "text-sea-600" : "text-faint")}>{i.layer === "goods" ? L(GOODS[category].name) : i.layer ? L(LAYER[i.layer]) : ""}</span>
+                        <span className={cx("max-w-[45%] shrink-0 truncate text-end text-[12px]", i.layer === "goods" ? "text-sea-600" : "text-faint")}>{i.layer === "goods" ? tx(`for ${L(GOODS[category].name).toLowerCase()}`, `لـ${L(GOODS[category].name)}`) : ""}</span>
                       </li>
                     ))}
                   </ul>

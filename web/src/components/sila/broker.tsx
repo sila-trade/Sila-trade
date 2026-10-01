@@ -1,7 +1,7 @@
 "use client";
 import type { Bi } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
-import { isOpen, stage } from "@/lib/sila/engine";
+import { isActionable, isOpen, stage } from "@/lib/sila/engine";
 import type { Shipment, State } from "@/lib/sila/types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -22,7 +22,8 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
     const who = it ? st.orgs[it.owner]?.short : undefined;
     return { text: it ? b(`${DOC[it.type].short.en} to fix · ${who?.en ?? ""}`, `${DOC[it.type].short.ar} للتصحيح · ${who?.ar ?? ""}`) : b("A check failed", "تحقق غير ناجح"), tone: "bad" };
   }
-  const mine = s.checklist.filter((i) => i.owner === me && isOpen(i));
+  const now = Date.now();
+  const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
   const others = s.checklist.filter((i) => i.owner !== me && isOpen(i));
   if (mine.length && !others.length) return { text: b(`You owe: ${mine.map((i) => DOC[i.type].short.en).join(", ")}`, `عليك: ${mine.map((i) => DOC[i.type].short.ar).join("، ")}`), tone: "warn" };
   const owners = [...new Set(others.map((i) => i.owner))];

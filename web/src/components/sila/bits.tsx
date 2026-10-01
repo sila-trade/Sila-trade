@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import type { Bi, Lang } from "@/lib/i18n";
-import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE, STAGES } from "@/lib/sila/catalog";
+import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
 import { DAY, isOverdue, progress, stage } from "@/lib/sila/engine";
-import type { ChecklistItem, Mode, Org, Shipment, Stage, State } from "@/lib/sila/types";
+import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { fmtDate } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
@@ -20,6 +20,8 @@ function subscribeNow(cb: () => void) {
 export function useNow() {
   return useSyncExternalStore(subscribeNow, () => nowCache, () => nowCache);
 }
+/** The same minute clock, read once: for counts worked out outside a component (menu badges). */
+export const nowMinute = () => nowCache;
 
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 
@@ -44,28 +46,44 @@ export function StageBadge({ s, className }: { s: Shipment; className?: string }
   return <Badge tone={STAGE[k].tone} className={className}>{L(STAGE[k].label)}</Badge>;
 }
 
-/** Collecting → Ready → Declared → Released: a plain progress tracker, with problems shown on the current step. */
-export function StageSteps({ s }: { s: Shipment }) {
-  const { L } = useT();
-  const cur = stage(s);
-  const order: Stage[] = STAGES.filter((x) => x !== "problems");
-  const idx = order.indexOf(cur === "problems" ? "collecting" : cur);
+/**
+ * The shipment's journey, the way people think of it: opened, shipped, arrived, declared, released, each with its date.
+ * A step is done when the file shows it (the transport document is in, the declaration number is recorded) or, for
+ * shipping and arrival, when its date has passed. A date that passed without the step happening shows as late.
+ */
+export function Journey({ s }: { s: Shipment }) {
+  const { lang } = useT();
+  const now = useNow();
+  const d = s.declaration;
+  const day = (iso?: string) => (iso ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
+  const past = (iso: string) => new Date(iso).getTime() <= now;
+  const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
+  const declared = d.state === "filed" || d.state === "audited" || d.state === "released";
+  const shipped = declared || (transport ? !!transport.doc || !isOpenItem(transport) : past(s.etd));
+  const doItem = s.checklist.find((i) => i.type === "DO");
+  const arrived = declared || (doItem ? !isOpenItem(doItem) : false) || past(s.eta);
+  const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const steps: { label: string; when: string; done: boolean; late?: boolean }[] = [
+    { label: t("Opened", "فُتح الملف"), when: day(s.createdAt), done: true },
+    { label: shipped ? t("Shipped", "شُحنت") : past(s.etd) ? t("Due to ship", "موعد الشحن") : t("Ships", "تُشحن"), when: day(s.etd), done: shipped, late: !shipped && past(s.etd) },
+    { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(s.eta), done: arrived },
+    { label: t("Declared", "قُدّم البيان"), when: declared ? day(d.filedAt) : t("after arrival", "بعد الوصول"), done: declared },
+    { label: t("Released", "أُفرج عنها"), when: d.state === "released" ? day(d.releasedAt) : "", done: d.state === "released" },
+  ];
+  const cur = steps.findIndex((x) => !x.done);
   return (
-    <ol className="grid grid-cols-4 gap-2">
-      {order.map((k, i) => {
-        const done = i < idx, here = i === idx, bad = here && cur === "problems";
-        return (
-          <li key={k} className="min-w-0">
-            <div className={cx("h-1 rounded-full", bad ? "bg-bad" : done || here ? "bg-sea-500" : "bg-line-strong")} />
-            <div className={cx("mt-1.5 text-[12px] leading-tight sm:text-[12.5px]", here ? (bad ? "font-semibold text-bad" : "font-semibold text-fg") : done ? "text-muted" : "text-faint")}>
-              {L(bad ? STAGE.problems.label : STAGE[k].label)}
-            </div>
-          </li>
-        );
-      })}
+    <ol className="grid grid-cols-5 gap-1.5 sm:gap-2" aria-label={t("Journey", "مسار الشحنة")}>
+      {steps.map((x, i) => (
+        <li key={i} className="min-w-0">
+          <div className={cx("h-1 rounded-full", x.done ? "bg-sea-500" : i === cur ? (x.late ? "bg-warn" : "bg-sea-300") : "bg-line-strong")} />
+          <div className={cx("mt-1.5 truncate text-[12px] leading-tight sm:text-[12.5px]", i === cur ? "font-semibold text-fg" : x.done ? "text-muted" : "text-faint")}>{x.label}</div>
+          {x.when && <div className={cx("truncate text-[11.5px] leading-tight", x.late ? "font-medium text-warn" : "text-faint")}>{x.when}</div>}
+        </li>
+      ))}
     </ol>
   );
 }
+const isOpenItem = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 
 export function Progress({ s, className }: { s: Shipment; className?: string }) {
   const { done, total } = progress(s);

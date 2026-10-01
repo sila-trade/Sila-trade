@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, StageBadge, useTx } from "@/components/sila/bits";
+import { OrgLine, StageBadge, useNow, useTx } from "@/components/sila/bits";
 import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Card, cx, Empty, PageHeader } from "@/components/ui";
-import { isOpen, stage } from "@/lib/sila/engine";
+import { isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 
 /**
@@ -16,14 +16,15 @@ import { useMe, type Me } from "@/lib/sila/me";
 export default function Desk() {
   const me = useMe();
   const tx = useTx();
+  const now = useNow();
   if (!me) return null;
   const live = brokerFiles(me.st, me.org.id).filter((s) => stage(s) !== "released");
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
-  const myItems = live.reduce((n, s) => n + s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).length, 0);
+  const myItems = owedNow(live, me.org.id, now).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
-    [myItems, tx("documents you owe", "مستندات عليك"), "text-warn"],
+    [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, "مستندات عليك"), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
     [count("collecting"), tx("collecting", "قيد الجمع"), "text-fg"],
     [count("declared"), tx("declared", "مقدّم البيان"), "text-fg"],
@@ -50,10 +51,11 @@ export default function Desk() {
 function ClientCard({ me, c }: { me: Me; c: Client }) {
   const { L } = useT();
   const tx = useTx();
+  const now = useNow();
   const org = me.st.orgs[c.id];
   const outstanding = c.open.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0);
   const fix = c.open.filter((s) => stage(s) === "problems").length;
-  const owe = c.open.reduce((n, s) => n + s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).length, 0);
+  const owe = owedNow(c.open, me.org.id, now).length;
   const ready = c.open.filter((s) => stage(s) === "ready").length;
   const unread = me.st.messages.filter((m) => m.from === c.id && m.to === me.org.id && !m.read).length;
   const needs: [number, string, string][] = [

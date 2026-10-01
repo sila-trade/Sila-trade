@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
-import { BellRing, Eye, FileUp, Info, RotateCcw, ShieldQuestion, Wrench } from "lucide-react";
+import { BellRing, ChevronDown, Eye, FileUp, Info, RotateCcw, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC, GOODS, LAYER, MILESTONE, MILESTONES } from "@/lib/sila/catalog";
-import { isOpen, isOverdue } from "@/lib/sila/engine";
+import { DOC, GOODS, LAYER } from "@/lib/sila/catalog";
+import { isActionable, isDueSoon, isLater, isOpen, isOverdue } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx, Tabs } from "../ui";
+import { Badge, btn, Card, cx } from "../ui";
 import { ItemBadge, OrgLine, Progress, rel, useNow, useTx } from "./bits";
 
 type Props = {
@@ -22,69 +22,102 @@ type Props = {
   initial?: "open" | "all";
 };
 
-/** The submission checklist: Kuwait's rules for this shipment, who owes each document, by when, and its state (07 §5.2). */
+/**
+ * The documents for this shipment (Kuwait's rules for it, 07 §5.2), grouped by what can be done about them now:
+ * your turn, waiting on others, later (the bill of lading before loading, the delivery order before arrival), done.
+ * Reminders are offered only for what is due within a week and wasn't reminded today. Customs sees the same groups,
+ * read-only.
+ */
 export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, readOnly, initial = "all" }: Props) {
   const { L, lang } = useT();
   const tx = useTx();
-  const [view, setView] = useState<"open" | "all">(initial);
+  const now = useNow();
+  const [showDone, setShowDone] = useState(initial === "all");
   const rules = me.st.rules;
   const open = s.checklist.filter(isOpen);
-  const byOwner = new Map<string, string[]>();
-  for (const it of open) if (it.owner !== me.org.id) byOwner.set(it.owner, [...(byOwner.get(it.owner) ?? []), it.key]);
-  const mine = open.filter((i) => i.owner === me.org.id).length;
-  const canRemind = !readOnly && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
+  const done = s.checklist.filter((i) => !isOpen(i));
+  const party = !readOnly;
+  const mineNow = party ? open.filter((i) => i.owner === me.org.id && isActionable(i, s, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || a.dueAt.localeCompare(b.dueAt)) : [];
+  const othersNow = open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const later = open.filter((i) => isLater(i, s, now)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const owners = [...new Set(othersNow.map((i) => i.owner))];
+  const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
+  const reminded = (org: string) => me.st.requests.some((r) => r.shipment === s.id && r.to === org && now - new Date(r.at).getTime() < 864e5 && new Date(r.at).getTime() - new Date(s.createdAt).getTime() > 60_000);
+  const row = (it: ChecklistItem, isLaterRow = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} readOnly={readOnly} lang={lang} later={isLaterRow} />;
+  const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line bg-surface-2 px-5 py-2">
+      <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-[12.5px] font-semibold text-fg">{title}</span>{hint && <span className="text-[12px] text-faint">{hint}</span>}</span>
+      {end}
+    </div>
+  );
 
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold">{tx("Submission checklist", "قائمة التقديم")}</h2>
+            <h2 className="text-[15px] font-semibold">{tx("Documents for this shipment", "مستندات هذه الشحنة")}</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
-              <span className={cx("font-medium", mine > 0 ? "text-navy-800" : "text-fg")}>{mine > 0 ? tx(`You owe ${mine} document${mine > 1 ? "s" : ""}`, `عليك ${mine} مستند`) : open.length ? tx(`${open.length} still to come`, `${open.length} بانتظار التقديم`) : tx("Complete", "مكتملة")}</span>
+              {open.length ? tx(`${done.length} of ${s.checklist.length} in`, `${done.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
               {" · "}{tx("Kuwait's rules for", "قواعد الكويت لـ")} {L(GOODS[s.category].name).toLowerCase()}
             </p>
           </div>
           <Progress s={s} className="w-40" />
         </div>
-        {canRemind && byOwner.size > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {[...byOwner].map(([owner, keys]) => (
-              <button key={owner} onClick={() => onRemind!(owner, keys)} className={cx(btn.secondary, "px-2.5 py-1.5 text-[12.5px]")}>
-                <BellRing className="size-3.5" />{tx("Remind", "تذكير")} {L(me.st.orgs[owner]?.short ?? { en: owner, ar: owner })} ({keys.length})
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
-      {(() => { const done = s.checklist.length - open.length; return done > 0 && open.length > 0 && (
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5">
-          <Tabs value={view} onChange={setView} items={[{ value: "open", label: tx("Still needed", "ما زال مطلوباً"), count: open.length }, { value: "all", label: tx("All", "الكل"), count: s.checklist.length }]} />
-          {view === "open" && <span className="text-[12px] text-faint">{tx(`${done} done`, `${done} مكتملة`)}</span>}
-        </div>
-      ); })()}
-      {MILESTONES.map((m) => {
-        const items = s.checklist.filter((i) => i.due === m && (view === "all" || !open.length || isOpen(i)));
-        if (!items.length) return null;
-        return (
-          <section key={m}>
-            <div className="flex flex-wrap items-baseline gap-x-2 border-b border-line bg-surface-2 px-5 py-2">
-              <span className="text-[12.5px] font-semibold text-fg">{L(MILESTONE[m].label)}</span>
-              <span className="text-[12px] text-faint">{L(MILESTONE[m].hint)}</span>
-            </div>
-            <ul className="divide-y divide-line">
-              {items.map((it) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} readOnly={readOnly} lang={lang} />)}
-            </ul>
-          </section>
-        );
-      })}
+      {mineNow.length > 0 && (
+        <section>
+          {head(tx("Your turn", "دورك"), tx(`${mineNow.length} to send`, `${mineNow.length} للإرسال`))}
+          <ul className="divide-y divide-line">{mineNow.map((i) => row(i))}</ul>
+        </section>
+      )}
+
+      {othersNow.length > 0 && (
+        <section>
+          {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party ? tx("nothing for you to do", "لا شيء عليك") : undefined)}
+          {owners.map((o) => {
+            const items = othersNow.filter((i) => i.owner === o);
+            const soon = items.some((i) => isDueSoon(i, now));
+            return (
+              <div key={o} className="border-b border-line last:border-b-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-3">
+                  <span className="text-[12.5px] font-medium text-muted"><OrgLine org={me.st.orgs[o]} /></span>
+                  {canRemind && soon && (reminded(o)
+                    ? <span className="text-[12px] text-faint">{tx("Reminded today", "ذُكّروا اليوم")}</span>
+                    : <button onClick={() => onRemind!(o, items.map((i) => i.key))} className={cx(btn.secondary, "px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Remind", "تذكير")}</button>)}
+                </div>
+                <ul className="divide-y divide-line">{items.map((i) => row(i))}</ul>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {later.length > 0 && (
+        <section>
+          {head(tx("Later", "لاحقاً"), tx("can't be sent yet", "لا يمكن إرسالها بعد"))}
+          <ul className="divide-y divide-line">{later.map((i) => row(i, true))}</ul>
+        </section>
+      )}
+
+      {done.length > 0 && (
+        <section>
+          {open.length > 0
+            ? <button onClick={() => setShowDone(!showDone)} className="flex w-full items-center justify-between gap-3 border-b border-line bg-surface-2 px-5 py-2 text-start">
+                <span className="text-[12.5px] font-semibold text-fg">{tx("Done", "مكتملة")} <span className="font-normal text-faint">{done.length}</span></span>
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{showDone ? tx("Hide", "إخفاء") : tx("Show", "عرض")}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} /></span>
+              </button>
+            : head(tx("Done", "مكتملة"), `${done.length}`)}
+          {(showDone || open.length === 0) && <ul className="divide-y divide-line">{done.map((i) => row(i))}</ul>}
+        </section>
+      )}
     </Card>
   );
 }
 
-function Row({ it, s, me, rule, onSubmit, onReturn, onView, readOnly, lang }: {
-  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; readOnly?: boolean; lang: "en" | "ar";
+function Row({ it, s, me, rule, onSubmit, onReturn, onView, readOnly, lang, later }: {
+  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean;
 }) {
   const { L } = useT();
   const tx = useTx();
@@ -103,7 +136,9 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, readOnly, lang }: {
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>
-            {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span> : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
+            {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
+              : later ? <span>{it.type === "DO" ? tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`) : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`)}</span>
+                : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
             {doc && <span className="ltr font-mono text-[11px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
             {doc?.ebl && <span className="font-medium text-sea-600">{doc.ebl.state === "active" ? tx(`eBL · title held by ${doc.ebl.holder === me.org.id ? "you" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`, `بوليصة إلكترونية · الملكية لدى ${doc.ebl.holder === me.org.id ? "كم" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`) : doc.ebl.state === "surrendered" ? tx("eBL · surrendered for delivery", "بوليصة إلكترونية · سُلّمت لاستلام البضاعة") : tx("eBL · switched to paper", "بوليصة إلكترونية · حُوّلت إلى ورقية")}</span>}
             {it.fromPapers && <span className="text-faint">{tx("from company papers", "من أوراق الشركة")}</span>}
@@ -120,7 +155,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, readOnly, lang }: {
           <ItemBadge it={it} />
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2.5 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
           {!readOnly && mine && isOpen(it) && onSubmit && (
-            <button onClick={() => onSubmit(it.key)} className={cx(btn.primary, "px-3 py-1.5")}>
+            <button onClick={() => onSubmit(it.key)} className={cx(later ? btn.secondary : btn.primary, "px-3 py-1.5")}>
               <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
             </button>
           )}

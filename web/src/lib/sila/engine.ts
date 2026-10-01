@@ -64,6 +64,30 @@ export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_s
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.state === "checked").length, total: s.checklist.length });
 
+/**
+ * When an item can first exist. A transport document is issued when the goods are loaded; the delivery order when
+ * the goods are about to arrive. Everything else can be sent from the day the file opens.
+ */
+export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
+  if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return addDays(s.etd, -1);
+  if (it.type === "DO") return addDays(s.eta, s.mode === "air" ? -1 : -3);
+  return undefined;
+}
+/** Open, and something can be done about it now (a correction always can). */
+export const isActionable = (it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">, now: number) => {
+  if (!isOpen(it)) return false;
+  if (it.state === "needs_correction") return true;
+  const from = availableFrom(it, s);
+  return !from || new Date(from).getTime() <= now;
+};
+/** Open, but its time hasn't come (the bill of lading before loading, the delivery order before arrival). */
+export const isLater = (it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">, now: number) => isOpen(it) && !isActionable(it, s, now);
+/** Due within a week, or overdue: worth a reminder. */
+export const isDueSoon = (it: ChecklistItem, now: number) => new Date(it.dueAt).getTime() - now < 7 * DAY;
+/** Everything this organisation can act on now, across every file. */
+export const owedNow = (shipments: Shipment[], org: string, now: number) =>
+  shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));
+
 export function stage(s: Shipment): Stage {
   const d = s.declaration.state;
   if (d === "released") return "released";

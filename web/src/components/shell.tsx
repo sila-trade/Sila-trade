@@ -11,13 +11,14 @@ import { chooseWorkspace, logout, PERSONAS } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
-import { isOpen, stage } from "@/lib/sila/engine";
+import { owedNow, stage } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
 import { markRead, noticesFor, resetDemo, unreadFor } from "@/lib/sila/store";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
+import { nowMinute } from "./sila/bits";
 import { postsOf } from "./sila/customs";
 import { cx } from "./ui";
 
@@ -26,7 +27,7 @@ type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me) => num
 type Group = { title?: Bi; items: Item[] };
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const owed = (me: Me) => me.st.shipments.reduce((n, s) => n + s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).length, 0);
+const owed = (me: Me) => owedNow(me.st.shipments, me.org.id, nowMinute()).length;
 const importer = (me: Me) => me.org.profile === "importer";
 
 const NAV: Record<Ws, Group[]> = {

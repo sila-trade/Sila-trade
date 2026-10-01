@@ -11,7 +11,7 @@ import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC, HS_NAME } from "@/lib/sila/catalog";
-import { DAY, isOpen, stage } from "@/lib/sila/engine";
+import { DAY, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 
 /**
@@ -40,7 +40,7 @@ function Profile() {
   for (const s of c.files) for (const i of s.checklist) if (i.type === "INV" && i.doc) for (const l of st.docs[i.doc]?.lines ?? []) if (l.hs.length === 12) hs.set(l.hs, (hs.get(l.hs) ?? 0) + 1);
   const outstanding = c.open.reduce((n, s) => n + s.checklist.filter(isOpen).length, 0);
   const count = (k: ReturnType<typeof stage>) => c.open.filter((s) => stage(s) === k).length;
-  const owe = c.open.reduce((n, s) => n + s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).length, 0);
+  const owe = owedNow(c.open, me.org.id, now).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
     [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, "مستندات عليك"), "text-warn"],

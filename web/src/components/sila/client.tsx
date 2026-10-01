@@ -5,10 +5,10 @@ import { ChevronDown, FileUp, Wrench } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
-import { isOpen, isOverdue, stage } from "@/lib/sila/engine";
+import { isLater, isOpen, isOverdue, owedNow, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Mandate, Shipment } from "@/lib/sila/types";
-import { MODE_ICON, rel, StageBadge, useNow, useTx } from "./bits";
+import { MODE_ICON, nowMinute, rel, StageBadge, useNow, useTx } from "./bits";
 import { brokerFiles, nextStep } from "./broker";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
@@ -21,7 +21,7 @@ export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: 
 export function clientsOf(me: Me): Client[] {
   const st = me.st;
   const files = brokerFiles(st, me.org.id);
-  const owes = (s: Shipment) => s.checklist.some((i) => i.owner === me.org.id && isOpen(i));
+  const owes = (s: Shipment) => owedNow([s], me.org.id, nowMinute()).length > 0;
   const rank = (s: Shipment) => (owes(s) && stage(s) !== "problems" ? 1 : RANK[stage(s)]);
   const mandates = st.mandates.filter((m) => m.broker === me.org.id);
   const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
@@ -87,17 +87,17 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
             const mine = owner === me.org.id;
             return (
               <div key={owner} className="contents">
-                <dt className={cx("pt-0.5 font-semibold", mine ? "text-warn" : "text-fg")}>{mine ? tx("From you", "منك") : <>{tx("From", "من")} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
+                <dt className={cx("pt-0.5 font-semibold", mine && groups.get(owner)!.some((it) => !isLater(it, s, now)) ? "text-warn" : "text-fg")}>{mine ? tx("From you", "منك") : <>{tx("From", "من")} {L(st.orgs[owner]?.short ?? { en: owner, ar: owner })}</>}</dt>
                 <dd className="min-w-0">
                   <ul className="space-y-1.5">
                     {groups.get(owner)!.map((it) => {
-                      const late = isOverdue(it, now), fix = it.state === "needs_correction";
+                      const late = isOverdue(it, now), fix = it.state === "needs_correction", wait = isLater(it, s, now);
                       return (
                         <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="min-w-0 text-fg">{L(it.label)}</span>
                           {fix && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[11.5px] font-medium text-bad"><Wrench className="size-3" />{tx("To correct", "للتصحيح")}</span>}
-                          <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{late ? tx("overdue", "متأخر") : tx(`due ${rel(it.dueAt, lang)}`, `الموعد ${rel(it.dueAt, lang)}`)}</span>
-                          {mine && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}</button>}
+                          <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? (it.type === "DO" ? tx("when the goods arrive", "عند وصول البضاعة") : tx("once the goods are loaded", "بعد تحميل البضاعة")) : late ? tx("overdue", "متأخر") : tx(`due ${rel(it.dueAt, lang)}`, `الموعد ${rel(it.dueAt, lang)}`)}</span>
+                          {mine && !wait && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}</button>}
                           {fix && it.reason && <span className="basis-full text-[12px] text-bad">{L(it.reason)}</span>}
                         </li>
                       );

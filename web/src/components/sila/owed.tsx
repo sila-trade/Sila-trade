@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FileUp, Wrench } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
-import { isOpen, isOverdue } from "@/lib/sila/engine";
+import { isOverdue, owedNow } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { rel, useNow, useTx } from "./bits";
@@ -16,7 +16,7 @@ export function Owed({ me, limit }: { me: Me; limit?: number }) {
   const tx = useTx();
   const [sel, setSel] = useState<{ s: Shipment; key: string } | null>(null);
   const now = useNow();
-  const rows: { s: Shipment; it: ChecklistItem }[] = me.st.shipments.flatMap((s) => s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).map((it) => ({ s, it })));
+  const rows: { s: Shipment; it: ChecklistItem }[] = owedNow(me.st.shipments, me.org.id, now);
   rows.sort((a, b) => Number(isOverdue(b.it, now)) - Number(isOverdue(a.it, now)) || Number(b.it.state === "needs_correction") - Number(a.it.state === "needs_correction") || a.it.dueAt.localeCompare(b.it.dueAt));
   const shown = limit ? rows.slice(0, limit) : rows;
   return (

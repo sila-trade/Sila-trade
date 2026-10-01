@@ -10,12 +10,13 @@ import type { Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, TabBar } from "../ui";
-import { DocIcon, OrgLine, Parties, RouteLine, StageBadge, StageSteps, rel, useTx } from "./bits";
+import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { isOpen } from "@/lib/sila/engine";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
 import { Avatar, fileContacts, Thread } from "./messages";
+import { NextStep } from "./next-step";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
@@ -31,18 +32,13 @@ export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: 
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{L(s.goods)}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5"><StageBadge s={s} /><RouteLine s={s} compact /><span className="text-[12.5px] text-faint">{tx("arrives", "الوصول")} <ArrivesRel iso={s.eta} /></span></div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5"><StageBadge s={s} /><RouteLine s={s} compact /></div>
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      <div className="mt-5"><StageSteps s={s} /></div>
+      <div className="mt-5"><Journey s={s} /></div>
     </div>
   );
-}
-
-function ArrivesRel({ iso }: { iso: string }) {
-  const { lang } = useT();
-  return <>{fmtDate(iso, lang)} ({rel(iso, lang)})</>;
 }
 
 export function DocumentsCard({ s, me, onView }: { s: Shipment; me: Me; onView: (id: string) => void }) {
@@ -156,12 +152,12 @@ type TabId = "checklist" | "documents" | "checks" | "messages" | "customs" | "de
 const TAB_IDS: TabId[] = ["checklist", "documents", "checks", "messages", "customs", "details"];
 
 /** Messages about this file with one of its other parties at a time: the broker's client first, otherwise the broker. */
-function MessagesTab({ s, me }: { s: Shipment; me: Me }) {
+function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string }) {
   const { L } = useT();
   const tx = useTx();
   const parties = fileContacts(me.st, s, me.org.id);
   const first = (me.ws === "broker" ? parties.find((o) => o.id === s.importer) : parties.find((o) => o.id === s.broker)) ?? parties[0];
-  const [with_, setWith] = useState(first?.id ?? "");
+  const [with_, setWith] = useState(initial ?? first?.id ?? "");
   const types = [...new Set(s.checklist.map((i) => i.type))];
   if (!parties.length) return <Card><Empty icon="inbox" title={tx("No one to message on this file yet", "لا أحد لمراسلته في هذا الملف بعد")} /></Card>;
   const other = parties.some((o) => o.id === with_) ? with_ : first.id;
@@ -259,6 +255,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const [submitKey, setSubmitKey] = useState<string | null>(null);
+  const [msgWith, setMsgWith] = useState<string | undefined>();
   const [viewDoc, setViewDoc] = useState<string | null>(null);
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -277,16 +274,17 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
     { id: "details", label: tx("Details", "التفاصيل") },
   ];
-  const go = (t: TabId) => {
+  const go = (t: TabId, reveal = false) => {
     setTab(t);
     history.replaceState(null, "", `#${t}`);
     const top = bar.current ? bar.current.getBoundingClientRect().top + window.scrollY - 61 : 0;
-    if (window.scrollY > top) window.scrollTo({ top });
+    if (reveal || window.scrollY > top) window.scrollTo({ top, behavior: reveal ? "smooth" : "auto" });
   };
 
   return (
     <>
       <FileHeader s={s} back={back} actions={actions} />
+      <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={(owner, keys) => requestItems(me.actor, s.id, owner, keys)} onMessage={(org) => { setMsgWith(org); go("messages", true); }} />
       <TabBar label={tx("Shipment file", "ملف الشحنة")} value={tab} onChange={go} barRef={bar}
         items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 
@@ -302,7 +300,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           </div>
         )}
         {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
-        {tab === "messages" && <MessagesTab s={s} me={me} />}
+        {tab === "messages" && <MessagesTab key={msgWith ?? "first"} s={s} me={me} initial={msgWith} />}
         {tab === "customs" && (
           <div className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-2">
