@@ -118,6 +118,8 @@ When a file opens, Sila builds its checklist from **Kuwait's document rules**, a
 
 **States of an item:** To be submitted → Submitted → Checked → Accepted by the broker; or Needs correction (back to the owner with the reason). An item is **overdue** when its deadline passes, measured against the ETA and the declaration date. Items from company papers fill themselves, and turn red when the paper expires (import licences last one year, note 13 §6.3).
 
+**Whose checklist is it?** Both sides'. The **rules are customs' rules**: every item comes from what KGAC requires, as in CargoX's Abu Dhabi filing (required documents per party, set by the authority, note 10 §3.4.4) and Egypt's 19 customs-defined document types (01 §9.1). Sila keeps the catalogue; in the pilot, **KGAC approves the checklist for its lane**. Traders and the broker **fill** it. Customs **reads** it (how complete each file is before arrival) and can **add to it**: an officer's question becomes a checklist item assigned to the right party, tracked and overdue-flagged like any other.
+
 **Flagging:** every missing or overdue item shows on the owner's home screen and in a daily e-mail digest, with a link straight to the upload slot. Nobody chases: the checklist does.
 
 ### 5.3 Checks on arrival of each document (free, built in)
