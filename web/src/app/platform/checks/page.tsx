@@ -1,7 +1,7 @@
 "use client";
-import { BadgeCheck, Calculator, Copy, FileText, Hash, Scale, UserCheck, Waypoints } from "lucide-react";
+import { BadgeCheck, Calculator, Copy, Hash, Scale, UserCheck } from "lucide-react";
 import { ChecksPreview } from "@/components/site/previews";
-import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
+import { Card, CtaBand, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 
 /**
  * Platform: the six cross-checks on every shipment file. They compare the file's documents with each other and flag
@@ -35,19 +35,6 @@ export default function Checks() {
           { title: tx("A corrected version can follow", "يمكن تقديم نسخة مصححة"), body: tx("It is compared again. The earlier version is kept, never overwritten.", "تُقارن من جديد، وتبقى النسخة السابقة محفوظة دون استبدال.") },
           { title: tx("The broker decides", "المخلّص يقرّر"), body: tx("Flags are information. The broker decides what to declare.", "التنبيهات معلومات، والمخلّص يقرّر ما يقدّمه في البيان.") },
         ]} />
-      </Section>
-
-      <Section tone="white" title={tx("What the checks are, and are not", "ما هي الفحوصات وما ليست")}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Callout icon={Waypoints} title={tx("Information, not a decision", "معلومات، لا قرار")}>
-            {tx("The checks compare documents with each other. They do not certify that a shipment complies with import rules. The broker remains responsible for the declaration, and the clearance decision belongs to customs.",
-              "تقارن الفحوصات المستندات ببعضها، ولا تشهد بأن الشحنة مطابقة لقواعد الاستيراد. ويبقى المخلّص مسؤولاً عن البيان، والقرار الجمركي للجمارك.")}
-          </Callout>
-          <Callout icon={FileText} title={tx("A summary for the broker", "ملخص للمخلّص")} action={<More href="/solutions/brokers/#sheet">{tx("More for customs brokers", "المزيد للمخلّصين الجمركيين")}</More>}>
-            {tx("A one-page summary of the checks on the file, which the broker can keep with the declaration.",
-              "ملخص من صفحة واحدة للفحوصات على الملف، يمكن للمخلّص الاحتفاظ به مع البيان.")}
-          </Callout>
-        </div>
       </Section>
 
       <Related />
