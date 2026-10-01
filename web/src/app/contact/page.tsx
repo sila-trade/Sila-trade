@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, BriefcaseBusiness, Building2, Code2, Handshake, Landmark, Mail, ShieldCheck, Ship, Truck } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, Building2, Code2, Landmark, Mail, ShieldCheck, Ship, Truck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { IconTile, PageHero, Section, SignInLink, SitePage, useTx } from "@/components/site/shell";
 import { cx } from "@/components/ui";
@@ -26,7 +26,6 @@ export default function Contact() {
     { id: "exporters", icon: Ship, title: tx("Exporters and suppliers", "المصدّرون والموردون"), desc: tx("Send your documents to your buyers through Sila.", "أرسل مستنداتك إلى مشتريك عبر صلة."), subject: tx("Sila: exporter", "صلة: مصدّر") },
     { id: "logistics", icon: Truck, title: tx("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: tx("Transport documents, eBLs and delivery orders.", "مستندات النقل والبوالص الإلكترونية وأذونات التسليم."), subject: tx("Sila: logistics", "صلة: نقل وشحن") },
     { id: "government", icon: Landmark, title: tx("Kuwait Customs and government", "الجمارك والجهات الحكومية"), desc: tx("A briefing for your customs post or agency.", "إحاطة لمنفذك الجمركي أو جهتك."), subject: tx("Sila: briefing", "صلة: إحاطة") },
-    { id: "banks", icon: Handshake, title: tx("Banks and trade finance", "البنوك والتمويل التجاري"), desc: tx("Verification today; letters of credit with us later.", "التحقق اليوم، والاعتمادات معنا لاحقاً."), subject: tx("Sila: bank", "صلة: بنك") },
     { id: "partners", icon: Code2, title: tx("Software and integration partners", "شركاء البرمجيات والربط"), desc: tx("Connect your systems to the shipment file.", "اربط أنظمتك بملف الشحنة."), subject: tx("Sila: integration", "صلة: ربط تقني") },
     { id: "security", icon: ShieldCheck, title: tx("Security and data questions", "أسئلة الأمان والبيانات"), desc: tx("For your security team: signatures, the audit trail and hosting.", "لفريق الأمان لديك: التوقيعات وسجل التدقيق والاستضافة."), subject: tx("Sila: security", "صلة: الأمان") },
   ];

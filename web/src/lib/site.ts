@@ -1,5 +1,5 @@
 import {
-  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Handshake, Info, Landmark,
+  Anchor, BookOpen, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Info, Landmark,
   ListChecks, type LucideIcon, Mail, Map, ScanSearch, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Bi } from "./i18n";
@@ -36,7 +36,6 @@ export const SITE_NAV: NavMenu[] = [
       { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("Get your documents right the first time", "مستنداتك صحيحة من المرة الأولى") },
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents for every client, by sea, air and land", "مستندات النقل لكل عميل، بحراً وجواً وبراً") },
       { href: "/solutions/government/", icon: Landmark, title: b("Customs authorities", "الجهات الجمركية"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة") },
-      { href: "/solutions/banks/", icon: Handshake, title: b("Banks and trade finance", "البنوك والتمويل التجاري"), desc: b("Verify trade documents today; letters of credit later", "تحقق من المستندات اليوم، والاعتمادات لاحقاً") },
     ],
   },
   {
@@ -68,15 +67,14 @@ export const navItem = (href: string) => NAV_ITEMS.find((it) => it.href === href
 export const RELATED: Record<string, string[]> = {
   "/platform/shipment-files/": ["/platform/checks/", "/resources/kuwait-import-requirements/", "/solutions/importers/"],
   "/platform/checks/": ["/platform/shipment-files/", "/solutions/brokers/", "/solutions/government/"],
-  "/platform/ebl/": ["/solutions/logistics/", "/solutions/importers/", "/solutions/banks/"],
-  "/verify/": ["/solutions/banks/", "/solutions/government/", "/platform/security/"],
+  "/platform/ebl/": ["/solutions/logistics/", "/solutions/importers/", "/verify/"],
+  "/verify/": ["/solutions/government/", "/platform/security/", "/platform/ebl/"],
   "/platform/security/": ["/verify/", "/solutions/government/", "/about/"],
   "/solutions/brokers/": ["/platform/checks/", "/platform/shipment-files/", "/solutions/government/"],
   "/solutions/importers/": ["/platform/shipment-files/", "/solutions/brokers/", "/resources/kuwait-import-requirements/"],
   "/solutions/exporters/": ["/resources/kuwait-import-requirements/", "/documents/", "/platform/ebl/"],
   "/solutions/logistics/": ["/platform/ebl/", "/solutions/brokers/", "/roadmap/"],
   "/solutions/government/": ["/verify/", "/platform/checks/", "/platform/security/"],
-  "/solutions/banks/": ["/verify/", "/platform/ebl/", "/roadmap/"],
   "/resources/kuwait-import-requirements/": ["/platform/shipment-files/", "/documents/", "/solutions/exporters/"],
   "/documents/": ["/resources/kuwait-import-requirements/", "/platform/ebl/", "/verify/"],
   "/resources/faq/": ["/platform/security/", "/verify/", "/contact/"],

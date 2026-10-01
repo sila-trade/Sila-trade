@@ -163,8 +163,8 @@ export function UseCaseIndex() {
           <div className="rise max-w-[48rem]">
             <h1 className="hx-1 text-fg">{tx("Use cases", "حالات الاستخدام")}</h1>
             <p className="mt-5 text-lead text-muted">
-              {tx("Everyone on a shipment works from the same file: the importer and its suppliers, the forwarder and the shipping agent, the customs broker, the customs authority and the bank. Each uses it for a different job.",
-                "يعمل كل أطراف الشحنة من الملف نفسه: المستورد ومورّدوه، ووكيل الشحن والوكيل الملاحي، والمخلّص الجمركي، والجهة الجمركية، والبنك. ويستخدمه كل منهم لمهمة مختلفة.")}
+              {tx("Everyone on a shipment works from the same file: the importer and its suppliers, the forwarder and the shipping agent, the customs broker and the customs authority. Each uses it for a different job.",
+                "يعمل كل أطراف الشحنة من الملف نفسه: المستورد ومورّدوه، ووكيل الشحن والوكيل الملاحي، والمخلّص الجمركي والجهة الجمركية. ويستخدمه كل منهم لمهمة مختلفة.")}
             </p>
           </div>
         </section>

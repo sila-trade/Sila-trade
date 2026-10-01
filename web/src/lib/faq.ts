@@ -3,7 +3,7 @@ import { PRICING } from "./site";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type Audience = "general" | "importers" | "exporters" | "brokers" | "logistics" | "customs" | "banks";
+export type Audience = "general" | "importers" | "exporters" | "brokers" | "logistics" | "customs";
 export type FaqItem = { id: string; for: Audience[]; q: Bi; a: Bi; link?: { href: string; label: Bi } };
 
 /** Straight answers, written only from what the site and the platform state. Read by /resources/faq/ and the Solutions pages. */
@@ -21,13 +21,13 @@ export const FAQ: FaqItem[] = [
   { id: "supplier", for: ["importers"],
     q: b("What if my supplier isn't on Sila?", "ماذا لو لم يكن المورد مسجلاً في صلة؟"),
     a: b("They receive a secure link by e-mail to that one request and submit inside Sila, with no account. The e-mail carries only the link, never the documents.", "يتلقى رابطاً آمناً بالبريد لهذا الطلب وحده ويقدّم المستندات داخل صلة دون حساب. والبريد يحمل الرابط فقط، لا المستندات.") },
-  { id: "cost", for: ["general", "importers", "exporters", "customs", "banks"],
+  { id: "cost", for: ["general", "importers", "exporters", "customs"],
     q: b("What does Sila cost?", "ما تكلفة صلة؟"),
     a: PRICING },
   { id: "modes", for: ["general", "importers", "logistics"],
     q: b("Which modes and ports does Sila cover?", "ما وسائل النقل والمنافذ التي تغطيها صلة؟"),
     a: b("Sea, air and land, from any origin. In Kuwait: Shuwaikh and Shuaiba ports, Kuwait International Airport and the land borders, including Nuwaiseeb.", "البحر والجو والبر، ومن أي منشأ. وفي الكويت: ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية، ومنها النويصيب.") },
-  { id: "ebl-valid", for: ["general", "logistics", "banks"],
+  { id: "ebl-valid", for: ["general", "logistics"],
     q: b("Is an electronic bill of lading valid in Kuwait?", "هل بوليصة الشحن الإلكترونية معترف بها في الكويت؟"),
     a: b("Sea waybills, electronic records and electronic delivery orders are recognised under Law No. 20 of 2014 on electronic transactions, as amended in 2025. Negotiable eBLs today rely on the issuing platform's rulebook, usually under English law, with paper as the fallback. A Kuwaiti-law eBL needs a decree or a designated electronic register.", "تعترف بالبوالص البحرية غير القابلة للتداول والسجلات الإلكترونية وأذونات التسليم الإلكترونية أحكامُ القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية وتعديلاته في 2025. وتعتمد البوالص القابلة للتداول اليوم على قواعد المنصة المُصدِرة، وغالباً وفق القانون الإنجليزي، مع الورق بديلاً. ويحتاج إصدار بوليصة إلكترونية قابلة للتداول وفق القانون الكويتي إلى مرسوم أو سجل إلكتروني معتمد."),
     link: { href: "/platform/ebl/", label: b("Electronic bills of lading", "بوالص الشحن الإلكترونية") } },
@@ -59,13 +59,10 @@ export const FAQ: FaqItem[] = [
     q: b("What does Kuwait require from me?", "ما الذي تطلبه الكويت مني؟"),
     a: b("It depends on the goods and the route. Usually: a detailed invoice with 12-digit HS codes, a packing list, a certificate of origin legalised by the chamber and the Kuwaiti embassy, and the transport document.", "يعتمد ذلك على البضاعة والمسار. وغالباً: فاتورة مفصّلة برموز النظام المنسق من 12 رقماً، وقائمة تعبئة، وشهادة منشأ مصدّقة من الغرفة والسفارة الكويتية، ومستند النقل."),
     link: { href: "/resources/kuwait-import-requirements/", label: b("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت") } },
-  { id: "bank-verify", for: ["banks"],
-    q: b("Can a bank verify a document without an account?", "هل يستطيع البنك التحقق من مستند دون حساب؟"),
+  { id: "verify", for: ["general", "customs"],
+    q: b("Can someone outside Sila verify a document?", "هل يستطيع شخص من خارج صلة التحقق من مستند؟"),
     a: b("Yes. Anyone can verify a Sila document by its number on Sila Verify, free and without an account.", "نعم. يستطيع أي شخص التحقق من مستند صلة برقمه عبر صفحة التحقق، مجاناً ودون حساب."),
     link: { href: "/verify/", label: b("Verify a document", "تحقق من مستند") } },
-  { id: "bank-lc", for: ["banks"],
-    q: b("Does Sila support letters of credit?", "هل تدعم صلة الاعتمادات المستندية؟"),
-    a: b("Not yet. Presentation of documents under letters of credit, and eBLs held as collateral, are on our roadmap. We want to design them with banks in Kuwait.", "ليس بعد. تقديم المستندات بموجب الاعتمادات والبوالص الإلكترونية ضماناً ضمن خريطة طريقنا، ونريد تصميمهما مع البنوك في الكويت.") },
   { id: "forwarder-clients", for: ["logistics"],
     q: b("Can a forwarder submit for many clients?", "هل يستطيع وكيل الشحن التقديم لعدة عملاء؟"),
     a: b("Yes. A forwarder submits transport documents into each client's file it is part of, by sea, air and land, and sees every file's status in one list.", "نعم. يقدّم وكيل الشحن مستندات النقل في ملف كل عميل هو طرف فيه، بحراً وجواً وبراً، ويرى حالة كل الملفات في قائمة واحدة.") },

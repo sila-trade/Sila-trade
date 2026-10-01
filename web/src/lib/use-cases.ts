@@ -5,7 +5,7 @@ import type { Bi } from "./i18n";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type Role = "importers" | "exporters" | "logistics" | "brokers" | "customs" | "banks";
+export type Role = "importers" | "exporters" | "logistics" | "brokers" | "customs";
 /** The product views a use case can show, from components/site/previews. */
 export type PreviewKey = "file" | "checks" | "request" | "shipments-forwarder" | "desk" | "declaration" | "customs" | "brief" | "verify";
 
@@ -34,7 +34,6 @@ export const ROLE: Record<Role, { name: Bi; for: Bi; href: string; photo: string
   logistics: { name: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), for: b("For forwarders and shipping agents", "لوكلاء الشحن والوكلاء الملاحيين"), href: "/solutions/logistics/", photo: "air", alt: b("A cargo plane being loaded on the apron", "طائرة شحن تُحمَّل على ساحة المطار") },
   brokers: { name: b("Customs brokers", "المخلّصون الجمركيون"), for: b("For customs brokers", "للمخلّصين الجمركيين"), href: "/solutions/brokers/", photo: "broker", alt: b("Hands working at a laptop", "يدان تعملان على حاسوب محمول") },
   customs: { name: b("Customs authorities", "الجهات الجمركية"), for: b("For customs authorities", "للجهات الجمركية"), href: "/solutions/government/", photo: "port", alt: b("A container terminal under a blue sky", "محطة حاويات تحت سماء زرقاء") },
-  banks: { name: b("Banks and trade finance", "البنوك والتمويل التجاري"), for: b("For banks and trade finance", "للبنوك والتمويل التجاري"), href: "/solutions/banks/", photo: "bank", alt: b("Two people reviewing documents at a desk", "شخصان يراجعان مستندات على مكتب") },
 };
 export const ROLES = Object.keys(ROLE) as Role[];
 
@@ -201,7 +200,7 @@ export const USE_CASES: UseCase[] = [
     related: ["pre-arrival-review", "document-verification", "pre-arrival-document-checks"],
   },
   {
-    slug: "document-verification", roles: ["banks", "customs"], icon: ScanSearch, preview: "verify",
+    slug: "document-verification", roles: ["customs"], icon: ScanSearch, preview: "verify",
     title: b("Document verification", "التحقق من المستندات"),
     menu: b("Document verification", "التحقق من المستندات"),
     line: b("Any Sila document confirmed by its number, QR code or file: who issued it, when, and whether it has changed since.", "تأكيد أي مستند في صلة برقمه أو رمزه أو ملفه: من أصدره، ومتى، وهل تغيّر منذ ذلك."),
@@ -215,8 +214,8 @@ export const USE_CASES: UseCase[] = [
         b("Dropping the PDF onto Sila Verify compares it with the fingerprint taken when it was signed. A copy altered by a single character does not match, and a newer version, if one exists, is shown.",
           "عند إفلات ملف PDF في صفحة التحقق يُقارن ببصمته المأخوذة عند توقيعه. فالنسخة المعدّلة ولو بحرف واحد لا تطابق، ويظهر الإصدار الأحدث إن وُجد.")],
       [b("Before payment or release", "قبل الدفع أو الإفراج"),
-        b("Trade-finance teams verify invoices and transport documents before paying or financing; customs officers verify certificates at the counter. Verification informs the decision; it does not replace it.",
-          "تتحقق فرق التمويل التجاري من الفواتير ومستندات النقل قبل الدفع أو التمويل، ويتحقق موظفو الجمارك من الشهادات عند الشباك. والتحقق يُعين على القرار ولا يحل محله.")],
+        b("Buyers verify invoices and transport documents before paying; customs officers verify certificates at the counter. Verification informs the decision; it does not replace it.",
+          "يتحقق المشترون من الفواتير ومستندات النقل قبل الدفع، ويتحقق موظفو الجمارك من الشهادات عند الشباك. والتحقق يُعين على القرار ولا يحل محله.")],
     ],
     related: ["integrity-monitoring", "pre-arrival-review", "export-document-submission"],
   },

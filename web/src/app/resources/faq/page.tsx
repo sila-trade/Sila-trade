@@ -13,7 +13,6 @@ export default function FaqPage() {
     ["brokers", tx("Brokers", "المخلّصون")],
     ["logistics", tx("Forwarders and agents", "وكلاء الشحن والوكلاء")],
     ["customs", tx("Customs", "الجمارك")],
-    ["banks", tx("Banks", "البنوك")],
   ];
   return (
     <SitePage>
