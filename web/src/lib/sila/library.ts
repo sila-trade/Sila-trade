@@ -226,11 +226,11 @@ export const LIBRARY: LibraryEntry[] = [
 
   // customs and port
   E("DECL", "customs", "signed", b("Customs declaration", "البيان الجمركي"), b("Declaration", "البيان"),
-    b("The declaration filed in MicroClear, with its temporary and final numbers.", "البيان المقدّم في نظام مايكروكلير برقميه المؤقت والنهائي."),
+    b("The declaration filed in the customs system, with its reference numbers.", "البيان المقدّم في نظام الجمارك بأرقامه المرجعية."),
     b("Filed by the licensed broker; recorded in the file.", "يقدّمه المخلّص المرخّص ويُسجَّل في الملف.")),
   E("CHECKREP", "customs", "signed", b("Sila check report", "تقرير فحص صلة"), b("Check report", "تقرير الفحص"),
     b("One page with every check on the file and the verification numbers of the documents behind it.", "صفحة واحدة بكل فحوصات الملف وأرقام التحقق للمستندات التي يستند إليها."),
-    b("Attached to the declaration in MicroClear.", "يُرفق بالبيان في مايكروكلير.")),
+    b("Attached to the declaration.", "يُرفق بالبيان.")),
   E("PRE", "customs", "checked", b("Land pre-clearance reference", "مرجع التخليص المسبق البري"), b("Pre-clearance", "التخليص المسبق"),
     b("The pre-arrival filing for trucks, cancelled if the goods don't arrive within 30 days.", "التقديم المسبق للشاحنات، يُلغى إن لم تصل البضاعة خلال 30 يوماً."),
     b("Land imports (Customs Instruction 24/2026).", "الاستيراد البري (التعميم الجمركي رقم 24 لسنة 2026).")),

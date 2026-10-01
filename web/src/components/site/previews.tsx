@@ -108,7 +108,7 @@ export function ChecksPreview({ state = "first", size = "md" }: { state?: "first
   );
 }
 
-/** The broker's declaration sheet: values in MicroClear order, each from a checked document. */
+/** The broker's declaration sheet: values in the order they are keyed, each from a checked document. */
 export function DeclarationPreview({ size = "md" }: { size?: "md" | "lg" }) {
   const tx = useTx();
   const rows: [string, React.ReactNode, string][] = [
@@ -122,7 +122,7 @@ export function DeclarationPreview({ size = "md" }: { size?: "md" | "lg" }) {
   return (
     <Frame size={size} label={tx("Example declaration sheet for SF-26-0412", "مثال على ورقة البيان للملف SF-26-0412")}
       title={<>{tx("Declaration sheet", "ورقة البيان")} <span className="ms-1"><Id className="font-normal text-faint">SF-26-0412</Id></span></>}
-      foot={tx("Prepared by the clerk, approved and signed by the licensed broker, then keyed into MicroClear.", "يعدّها مُعِدّ البيان ويعتمدها المخلّص المرخّص بتوقيعه، ثم تُدخل في مايكروكلير.")}>
+      foot={tx("Prepared by the clerk, approved and signed by the licensed broker, then keyed into the customs system.", "يعدّها مُعِدّ البيان ويعتمدها المخلّص المرخّص بتوقيعه، ثم تُدخل في نظام الجمارك.")}>
       <dl className="divide-y divide-line">
         {rows.map(([k, v, from]) => (
           <div key={k} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] items-center gap-3 px-5 py-2.5 text-[13px] sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto]">
@@ -442,8 +442,8 @@ export function FlowPreview() {
       </div>
       {arrow}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-        <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-card"><div className="text-small font-semibold">{tx("Customs broker", "المخلّص الجمركي")}</div><div className="text-micro text-muted">{tx("declaration sheet, keyed into MicroClear", "ورقة البيان، تُدخل في مايكروكلير")}</div></div>
-        <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-card"><div className="flex items-center gap-1.5 text-small font-semibold"><Landmark className="size-4 text-sea-600" />{tx("Kuwait Customs", "الجمارك")}</div><div className="text-micro text-muted">{tx("the shared file before arrival; the decision stays in MicroClear", "الملف المشارك قبل الوصول؛ والقرار في مايكروكلير")}</div></div>
+        <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-card"><div className="text-small font-semibold">{tx("Customs broker", "المخلّص الجمركي")}</div><div className="text-micro text-muted">{tx("declaration sheet, keyed into the customs system", "ورقة البيان، تُدخل في نظام الجمارك")}</div></div>
+        <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-card"><div className="flex items-center gap-1.5 text-small font-semibold"><Landmark className="size-4 text-sea-600" />{tx("Customs", "الجمارك")}</div><div className="text-micro text-muted">{tx("the shared file before arrival; the decision stays with customs", "الملف المشارك قبل الوصول؛ والقرار للجمارك")}</div></div>
       </div>
     </div>
   );

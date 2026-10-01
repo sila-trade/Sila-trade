@@ -31,7 +31,7 @@ export const SITE_NAV: NavMenu[] = [
   },
   {
     key: "solutions", title: b("Solutions", "الحلول"), items: [
-      { href: "/solutions/brokers/", icon: BriefcaseBusiness, title: b("Customs brokers", "المخلّصون الجمركيون"), desc: b("Your clients' documents, checked; a sheet for MicroClear", "مستندات عملائك مفحوصة، وورقة بيان لمايكروكلير") },
+      { href: "/solutions/brokers/", icon: BriefcaseBusiness, title: b("Customs brokers", "المخلّصون الجمركيون"), desc: b("Your clients' documents, checked; a declaration sheet ready to key in", "مستندات عملائك مفحوصة، وورقة بيان جاهزة للإدخال") },
       { href: "/solutions/importers/", icon: Building2, title: b("Importers", "المستوردون"), desc: b("Every shipment complete before it lands", "كل شحنة مكتملة قبل وصولها") },
       { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("Get your documents right the first time", "مستنداتك صحيحة من المرة الأولى") },
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents for every client, by sea, air and land", "مستندات النقل لكل عميل، بحراً وجواً وبراً") },
@@ -104,14 +104,14 @@ export const ROADMAP: Stage[] = [
       b("Documents submitted through Sila by every party; e-mail only carries notices and links", "تقديم المستندات عبر صلة من كل الأطراف، والبريد يحمل الإشعارات والروابط فقط"),
       b("Six document checks: weights, HS codes, arithmetic, licence, reused invoices, senders", "ستة فحوصات: الأوزان ورموز النظام المنسق والحسابات والرخصة والفواتير المكررة والمرسلون"),
       b("A library of 85 document types, and electronic bills of lading in the file, with who holds each one", "مكتبة من 85 نوعاً من المستندات، وبوالص الشحن الإلكترونية في الملف مع من يحمل كلاً منها"),
-      b("The broker's declaration sheet in MicroClear order", "ورقة البيان للمخلّص بترتيب مايكروكلير"),
+      b("The broker's declaration sheet, ready to key into the customs system", "ورقة البيان للمخلّص، جاهزة للإدخال في نظام الجمارك"),
       b("Sila for Customs: verification, look-up, arrivals, questions and the monthly integrity brief", "صلة للجمارك: التحقق والبحث والشحنات القادمة والأسئلة والموجز الشهري لسلامة المستندات"),
     ],
     who: b("Customs brokers, importers, exporters, forwarders and customs officers", "المخلّصون الجمركيون والمستوردون والمصدّرون ووكلاء الشحن وموظفو الجمارك"),
   },
   {
     key: "data", name: b("Pre-arrival information", "المعلومات المسبقة"), when: b("Next stage", "المرحلة التالية"),
-    promise: b("Checked shipment files screened before the goods arrive, if Kuwait Customs chooses to run it. The customs decision stays in MicroClear.", "ملفات شحنات مفحوصة تُقيَّم قبل وصول البضائع، إن اختارت الإدارة العامة للجمارك ذلك. ويبقى القرار الجمركي في مايكروكلير."),
+    promise: b("Checked shipment files screened before the goods arrive, if Kuwait Customs chooses to run it. The customs decision stays in the customs system.", "ملفات شحنات مفحوصة تُقيَّم قبل وصول البضائع، إن اختارت الإدارة العامة للجمارك ذلك. ويبقى القرار الجمركي في نظام الجمارك."),
     items: [
       b("A pre-arrival screening desk for Kuwait Customs, for all modes", "مكتب للتقييم المسبق للمخاطر لدى الجمارك، لكل وسائل النقل"),
       b("The other border agencies see their regulated shipments early and issue permits before arrival", "ترى الجهات الحدودية الأخرى شحناتها المنظمة مبكراً وتصدر التصاريح قبل الوصول"),
@@ -133,7 +133,7 @@ export const ROADMAP: Stage[] = [
       b("eBLs moving between shipping lines' platforms", "انتقال البوالص الإلكترونية بين منصات الخطوط الملاحية"),
       b("Banks: presentation under letters of credit, and eBLs as collateral", "البنوك: تقديم المستندات بموجب الاعتمادات، والبوالص الإلكترونية ضماناً"),
       b("Corridors with Saudi Arabia, the UAE and the GCC customs link", "الممرات مع السعودية والإمارات والربط الجمركي الخليجي"),
-      b("An approved data connection with MicroClear, if Kuwait Customs wants one", "قناة بيانات معتمدة مع مايكروكلير، إن رغبت الإدارة العامة للجمارك"),
+      b("An approved data connection with the customs system, if customs wants one", "قناة بيانات معتمدة مع نظام الجمارك، إن رغبت الجمارك"),
       b("Import checklists for more destination countries", "قوائم المستندات المطلوبة لبلدان وصول أخرى"),
     ],
     who: b("Shipping agents, terminals, carriers, banks and hauliers", "الوكلاء الملاحيون والمحطات والناقلون والبنوك والنقل البري"),

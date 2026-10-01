@@ -71,7 +71,7 @@ export default function Logistics() {
           <Stepper vertical items={[
             { title: tx("The importer hands you the eBL", "يسلّمك المستورد البوليصة"), body: tx("You are the shipping line's agent in Kuwait; it happens in the file.", "بصفتك وكيل الخط الملاحي في الكويت، من داخل الملف.") },
             { title: tx("The delivery order is added", "يُضاف إذن التسليم"), body: tx("You issue it into the same file, and the broker is told.", "تصدره في الملف نفسه، ويُبلَّغ المخلّص.") },
-            { title: tx("The broker declares", "يقدّم المخلّص البيان"), body: tx("Against the delivery order, in MicroClear.", "على أساس إذن التسليم، في مايكروكلير.") },
+            { title: tx("The broker declares", "يقدّم المخلّص البيان"), body: tx("Against the delivery order, in the customs system.", "على أساس إذن التسليم، في نظام الجمارك.") },
           ]} />
           <More href="/platform/ebl/">{tx("How eBLs work in Sila", "كيف تعمل البوالص الإلكترونية في صلة")}</More>
         </Split>
