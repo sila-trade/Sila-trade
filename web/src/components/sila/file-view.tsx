@@ -224,6 +224,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
+    [tx("Originals", "الأصول"), s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "إفراج برقي: لا حاجة إليها") : `${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.ref ? ` · ${s.originals.ref}` : ""} · ${s.originals.receivedAt ? tx(`received ${fmtDate(s.originals.receivedAt, "en")}`, `استُلمت ${fmtDate(s.originals.receivedAt, "ar")}`) : tx("not received yet", "لم تُستلم بعد")}`)],
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],

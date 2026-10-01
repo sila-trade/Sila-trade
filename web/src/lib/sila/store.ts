@@ -133,6 +133,8 @@ export function createShipment(a: Actor, d: NewShipment): string {
       checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
       events: [], createdAt: now(), createdBy: a.org,
     };
+    // by sea, a forwarder consolidating the cargo issues the house bill and, at arrival, the delivery order
+    if (d.mode === "sea" && d.forwarder) s.agent = d.forwarder;
     s.checklist = buildChecklist(s, st.rules);
     addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
     for (const it of s.checklist) {
@@ -152,6 +154,11 @@ export function createShipment(a: Actor, d: NewShipment): string {
     const exp = st.orgs[d.exporter];
     st.requests.push({ id: uid("REQ"), shipment: id, from: a.org, to: d.exporter, keys: owed, at: now(), token: uid("t").toLowerCase(), via: exp?.member ? "sila" : "link", state: "open" });
     notify(st, "trade", d.exporter, b(`${orgName(st, a.org).en} needs ${owed.length} documents`, `${orgName(st, a.org).ar} تطلب ${owed.length} مستندات`), b(`${id} · ${d.goods.en}`, `${id} · ${d.goods.ar}`), `/trade/shipment/?id=${id}`);
+    // the forwarder gets its own request for the transport document (and, by sea, the arrival notice and delivery order)
+    if (d.forwarder) {
+      const fw = s.checklist.filter((i) => i.owner === d.forwarder && isOpen(i)).map((i) => i.key);
+      if (fw.length) st.requests.push({ id: uid("REQ"), shipment: id, from: a.org, to: d.forwarder, keys: fw, at: now(), token: uid("t").toLowerCase(), via: st.orgs[d.forwarder]?.member ? "sila" : "link", state: "open" });
+    }
     if (d.broker) notify(st, "broker", d.broker, b(`New file from ${orgName(st, a.org).en}`, `ملف جديد من ${orgName(st, a.org).ar}`), b(`${id} · ${d.goods.en}`, `${id} · ${d.goods.ar}`), `/broker/file/?id=${id}`);
     audit(st, a, "trade", b(`Opened ${id}`, `فتح الملف ${id}`));
   });
@@ -166,7 +173,10 @@ export function createShipment(a: Actor, d: NewShipment): string {
  * What the sender confirms as the document is read: on a transport document the sailing dates and the agent at the
  * arrival port; on the arrival notice the charges and the free days.
  */
-export type Confirmed = { dates?: { etd: string; eta: string }; agent?: string; port?: { charges: number; freeUntil: string; returnBy: string } };
+export type Confirmed = {
+  dates?: { etd: string; eta: string }; agent?: string; port?: { charges: number; freeUntil: string; returnBy: string };
+  originals?: { how: "courier" | "bank" | "telex"; ref?: string };
+};
 
 /** The shipping agent's one request: whatever it still owes on the file (the arrival notice, the delivery order). */
 function askAgent(st: State, s: Shipment, from: string) {
@@ -213,6 +223,8 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
     // the supplier's invoice fills in what the importer didn't have when it opened the file
     if (type === "INV") { s.refs.invoice ??= doc.number; if (!s.lines.length && doc.lines) s.lines = doc.lines; }
     if (type === "DO") s.refs.do ??= doc.number;
+    // a paper bill of lading: how its originals travel to the buyer
+    if (confirmed?.originals && (type === "BL" || type === "CMR")) s.originals = { ...confirmed.originals };
     // the arrival notice sets what the agent charges and how long the goods and the container stay free
     if (type === "ARRIVAL") s.port = { ...s.port, charges: confirmed?.port?.charges ?? doc.charges, freeUntil: confirmed?.port?.freeUntil ?? doc.freeUntil, returnBy: confirmed?.port?.returnBy ?? doc.returnBy };
     if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
@@ -501,19 +513,21 @@ export function recordAudited(a: Actor, shipId: string, finalNo: string, outcome
  * eServices, the agent's charges paid, an original bill of lading handed in, the goods collected, the empty container
  * returned. Each is told to the file, and the agent gets its link as soon as it can issue the delivery order.
  */
-export type PortStep = "duty" | "paid" | "original" | "collected" | "returned";
+export type PortStep = "duty" | "received" | "paid" | "original" | "collected" | "returned";
 export function recordPort(a: Actor, shipId: string, step: PortStep) {
   update((st) => {
     const s = ship(st, shipId);
     const t = now();
     const what: Record<PortStep, Bi> = {
       duty: b("Duty paid on the customs eServices", "دُفعت الرسوم في الخدمات الإلكترونية للجمارك"),
+      received: b("Original bills of lading received", "استُلمت أصول بوليصة الشحن"),
       paid: b(`${owns(orgName(st, s.agent ?? "").en || "Shipping agent")} charges paid`, `دُفعت رسوم ${orgName(st, s.agent ?? "").ar || "الوكيل الملاحي"}`),
       original: b("Original bill of lading handed in to the shipping agent", "سُلّم أصل بوليصة الشحن إلى الوكيل الملاحي"),
       collected: b("Goods collected from the port", "استُلمت البضاعة من الميناء"),
       returned: b("Empty container returned", "أُعيدت الحاوية فارغة"),
     };
     if (step === "duty") { if (!s.declaration.duty) return; s.declaration.duty.paidAt = t; }
+    else if (step === "received") { if (!s.originals) return; s.originals.receivedAt = t; }
     else s.port = { ...s.port, [step === "paid" ? "paidAt" : step === "original" ? "originalAt" : step === "collected" ? "collectedAt" : "returnedAt"]: t };
     addEvent(s, t, what[step], nameOf(st, a));
     tellParties(st, s, a.org, b(`${what[step].en} · ${s.id}`, `${what[step].ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));

@@ -11,7 +11,7 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { useTx } from "./bits";
-import { NoticeFields, type NoticeValue, onDay, SailingFields, type SailingValue } from "./sailing";
+import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, SailingFields, type SailingValue } from "./sailing";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -28,6 +28,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [sign, setSign] = useState(false);
   const [sail, setSail] = useState<SailingValue>({ etd: kwDay(s.etd), eta: kwDay(s.eta) });
   const [notice, setNotice] = useState<Partial<NoticeValue>>({});
+  const [originals, setOriginals] = useState<OriginalsValue>({ how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier", ref: "" });
   const input = useRef<HTMLInputElement>(null);
   const rule = me.st.rules.find((r) => r.id === it?.rule);
 
@@ -50,7 +51,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const arrival = it.type === "ARRIVAL";
   const noticeValue: NoticeValue = { charges: notice.charges ?? String(preview.charges ?? ""), freeUntil: notice.freeUntil ?? (preview.freeUntil ? kwDay(preview.freeUntil) : ""), returnBy: notice.returnBy ?? (preview.returnBy ? kwDay(preview.returnBy) : "") };
   const noticeOk = !arrival || (Number(noticeValue.charges) >= 0 && !!noticeValue.freeUntil);
-  const confirmed = transport ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) }, agent: sail.agent }
+  const paperBl = it.type === "BL";
+  const confirmed = transport ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) }, agent: sail.agent, ...(paperBl ? { originals: { how: originals.how, ref: originals.how === "courier" ? originals.ref.trim() || undefined : undefined } } : {}) }
     : arrival && preview.freeUntil ? { port: { charges: Number(noticeValue.charges) || 0, freeUntil: onDay(preview.freeUntil, noticeValue.freeUntil), returnBy: onDay(preview.returnBy ?? preview.freeUntil, noticeValue.returnBy || noticeValue.freeUntil) } }
       : undefined;
   const n = (x: number) => fmtNum(x, lang);
@@ -144,6 +146,12 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 <div className="mt-4">
                   <div className="mb-2 text-[13px] font-semibold">{tx("The sailing it shows", "بيانات الرحلة كما تظهر فيه")}</div>
                   <SailingFields s={s} me={me} value={sail} onChange={setSail} />
+                </div>
+              )}
+              {paperBl && (
+                <div className="mt-4">
+                  <div className="mb-2 text-[13px] font-semibold">{tx("How the originals travel", "كيف تُرسل الأصول")}</div>
+                  <OriginalsFields value={originals} onChange={setOriginals} />
                 </div>
               )}
               <p className="mt-3 text-[12px] text-muted">{tx("After you sign, the checks run straight away. Everyone on the file sees the result.", "بعد التوقيع تُشغَّل الفحوصات فوراً ويرى الجميع النتيجة.")}</p>

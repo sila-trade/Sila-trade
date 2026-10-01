@@ -161,6 +161,12 @@ export type Declaration = {
 };
 
 /**
+ * Where the original bills of lading are: sent by courier, through the banks (cash against documents, letter of
+ * credit), or not needed at all (telex release). One original goes to the shipping agent for the delivery order.
+ */
+export type Originals = { how: "courier" | "bank" | "telex"; ref?: string; receivedAt?: string };
+
+/**
  * The port side of an import, from the shipping agent's arrival notice to the empty container going back: what the
  * agent charges and until when the goods and the container are free, and when each step was done.
  */
@@ -227,6 +233,7 @@ export type Shipment = {
   lines: Line[]; // the true goods (seed only; documents carry what was read)
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
+  originals?: Originals;
   port?: Port;
   checklist: ChecklistItem[];
   docs: string[];

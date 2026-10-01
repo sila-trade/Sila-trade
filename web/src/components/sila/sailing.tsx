@@ -50,3 +50,26 @@ export function NoticeFields({ s, value, onChange }: { s: Shipment; value: Notic
     </div>
   );
 }
+
+export type OriginalsValue = { how: "courier" | "bank" | "telex"; ref: string };
+
+/** How the original bills of lading travel to the buyer, said by whoever sends them. */
+export function OriginalsFields({ value, onChange }: { value: OriginalsValue; onChange: (v: OriginalsValue) => void }) {
+  const tx = useTx();
+  const opts: { k: OriginalsValue["how"]; name: string; hint: string }[] = [
+    { k: "courier", name: tx("By courier, to the buyer", "بالبريد السريع إلى المشتري"), hint: tx("Give the tracking number.", "أدخل رقم التتبع.") },
+    { k: "bank", name: tx("Through the banks", "عبر البنوك"), hint: tx("Cash against documents or a letter of credit: the buyer collects them from its bank.", "الدفع مقابل المستندات أو اعتماد مستندي: يستلمها المشتري من بنكه.") },
+    { k: "telex", name: tx("Telex release", "إفراج برقي (تلكس)"), hint: tx("The carrier releases the goods without originals.", "يفرج الناقل عن البضاعة دون الأصول.") },
+  ];
+  return (
+    <div className="space-y-2">
+      {opts.map((o) => (
+        <label key={o.k} className={cx("flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 text-[13px]", value.how === o.k ? "border-sea-400 bg-white" : "border-line bg-surface-solid/60")}>
+          <input type="radio" name="originals" checked={value.how === o.k} onChange={() => onChange({ ...value, how: o.k })} className="mt-1 accent-[#0e2a4f]" />
+          <span><span className="block font-medium text-fg">{o.name}</span><span className="block text-[12px] text-muted">{o.hint}</span></span>
+        </label>
+      ))}
+      {value.how === "courier" && <div><label className={label}>{tx("Courier and tracking number", "شركة البريد ورقم التتبع")}</label><input value={value.ref} onChange={(e) => onChange({ ...value, ref: e.target.value })} className={cx(field, "ltr")} placeholder="DHL 4410 2398 77" /></div>}
+    </div>
+  );
+}

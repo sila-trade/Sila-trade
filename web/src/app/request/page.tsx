@@ -8,13 +8,14 @@ import { Logo } from "@/components/logo";
 import { ItemBadge, OrgLine, RouteLine, rel, useNow, useTx } from "@/components/sila/bits";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDay } from "@/lib/format";
 import { MILESTONE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import { SHEET, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
-import type { ChecklistItem } from "@/lib/sila/types";
-import { claimAccount, useSila } from "@/lib/sila/store";
+import type { ChecklistItem, Shipment } from "@/lib/sila/types";
+import { onDay } from "@/components/sila/sailing";
+import { claimAccount, updateDates, useSila } from "@/lib/sila/store";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 
@@ -62,7 +63,7 @@ function Inner() {
   const surrendered = blDoc?.ebl?.state === "surrendered";
   const blocked = (it: ChecklistItem) => {
     if (isLater(it, s, now)) return tx(`From ${fmtDate(availableFrom(it, s)!, "en")}`, `من ${fmtDate(availableFrom(it, s)!, "ar")}`);
-    if (issuing && it.type === "DO" && (!s.port?.paidAt || !(surrendered || s.port?.originalAt))) return !s.port?.paidAt ? tx("After your charges are paid", "بعد دفع رسومكم") : tx("After the bill of lading is handed in", "بعد تسليم بوليصة الشحن");
+    if (issuing && it.type === "DO" && (!s.port?.paidAt || !(surrendered || s.port?.originalAt || s.originals?.how === "telex"))) return !s.port?.paidAt ? tx("After your charges are paid", "بعد دفع رسومكم") : tx("After the bill of lading is handed in", "بعد تسليم بوليصة الشحن");
     return "";
   };
 
@@ -121,6 +122,8 @@ function Inner() {
         </ul>
       </Card>
 
+      {(org.id === s.forwarder || org.id === s.agent) && s.declaration.state !== "released" && <ArrivalUpdate s={s} me={me} />}
+
       {!org.member && <Card className="mt-6 p-6">
         {claimed ? (
           <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Sila is verifying your company. Once verified, every Kuwaiti buyer sees your documents as coming from a verified company.", "تتحقق صلة من شركتك. بعد التوثيق يرى كل المشترين في الكويت مستنداتك صادرة عن شركة موثّقة.")}</p></div></div>
@@ -140,6 +143,26 @@ function Inner() {
       <p className="mt-6 text-center text-[11.5px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </>,
+  );
+}
+
+/** The forwarder or agent moves the arrival date when the ship runs early or late; every deadline on the file follows. */
+function ArrivalUpdate({ s, me }: { s: Shipment; me: Me }) {
+  const { lang } = useT();
+  const tx = useTx();
+  const [day, setDay] = useState(kwDay(s.eta));
+  const [saved, setSaved] = useState(false);
+  return (
+    <Card className="mt-6 px-5 py-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <h2 className="text-[14px] font-semibold">{tx("The arrival date changed?", "تغيّر موعد الوصول؟")}</h2>
+          <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved: arriving ${fmtDate(s.eta, lang)}. Everyone on the file was told.`, `حُفظ: الوصول ${fmtDate(s.eta, lang)}. أُبلغ كل أطراف الملف.`) : tx(`Now ${fmtDate(s.eta, lang)}. Every deadline on the file moves with it, and everyone on it is told.`, `حالياً ${fmtDate(s.eta, lang)}. تتحرك معه كل مواعيد الملف ويُبلَّغ كل أطرافه.`)}</p>
+        </div>
+        <div className="w-44"><input type="date" min={kwDay(s.etd)} value={day} onChange={(e) => { setDay(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>
+        <button disabled={!day || day === kwDay(s.eta)} onClick={() => { updateDates(me.actor, s.id, s.etd, onDay(s.eta, day)); setSaved(true); }} className={btn.secondary}>{tx("Update", "حدّث")}</button>
+      </div>
+    </Card>
   );
 }
 
