@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { BellRing, ChevronDown, Eye, FileUp, Info, RotateCcw, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, ChevronDown, Eye, FileUp, Info, RotateCcw, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, GOODS, LAYER } from "@/lib/sila/catalog";
 import { isActionable, isDueSoon, isLater, isOpen, isOverdue } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
+import { surrenderEbl } from "@/lib/sila/store";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx } from "../ui";
@@ -39,13 +40,18 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const open = s.checklist.filter(isOpen);
   const done = s.checklist.filter((i) => !isOpen(i));
   const party = !readOnly;
-  const mineNow = party ? open.filter((i) => i.owner === me.org.id && isActionable(i, s, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || a.dueAt.localeCompare(b.dueAt)) : [];
+  // the delivery order waits on the eBL its holder has to surrender: that makes it the holder's turn
+  const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const ebl = blItem?.doc ? me.st.docs[blItem.doc]?.ebl : undefined;
+  const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id ? blItem!.doc : undefined;
+  const mine = (i: ChecklistItem) => i.owner === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);
+  const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || a.dueAt.localeCompare(b.dueAt)) : [];
   const othersNow = open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const later = open.filter((i) => isLater(i, s, now)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const owners = [...new Set(othersNow.map((i) => i.owner))];
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
   const reminded = (org: string) => me.st.requests.some((r) => r.shipment === s.id && r.to === org && now - new Date(r.at).getTime() < 864e5 && new Date(r.at).getTime() - new Date(s.createdAt).getTime() > 60_000);
-  const row = (it: ChecklistItem, isLaterRow = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} readOnly={readOnly} lang={lang} later={isLaterRow} />;
+  const row = (it: ChecklistItem, isLaterRow = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} readOnly={readOnly} lang={lang} later={isLaterRow} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
   const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line bg-surface-2 px-5 py-2">
       <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-[12.5px] font-semibold text-fg">{title}</span>{hint && <span className="text-[12px] text-faint">{hint}</span>}</span>
@@ -118,8 +124,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   );
 }
 
-function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, lang, later }: {
-  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean;
+function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, lang, later, surrender }: {
+  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean; surrender?: string;
 }) {
   const { L } = useT();
   const tx = useTx();
@@ -147,7 +153,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
             {doc?.ebl && <span className="font-medium text-sea-600">{doc.ebl.state === "active" ? tx(`eBL · title held by ${doc.ebl.holder === me.org.id ? "you" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`, `بوليصة إلكترونية · الملكية لدى ${doc.ebl.holder === me.org.id ? "كم" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`) : doc.ebl.state === "surrendered" ? tx("eBL · surrendered for delivery", "بوليصة إلكترونية · سُلّمت لاستلام البضاعة") : tx("eBL · switched to paper", "بوليصة إلكترونية · حُوّلت إلى ورقية")}</span>}
             {it.fromPapers && <span className="text-faint">{tx("from company papers", "من أوراق الشركة")}</span>}
           </div>
-          {rule && isOpen(it) && <div className="mt-0.5 text-[12px] text-faint">{L(rule.note)}</div>}
+          {rule && isOpen(it) && <div className="mt-0.5 text-[12px] text-faint">{surrender ? tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`) : L(rule.note)}</div>}
           {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
               {it.addedBy === "customs" ? <ShieldQuestion className="mt-px size-3.5 shrink-0" /> : <Wrench className="mt-px size-3.5 shrink-0" />}
@@ -158,9 +164,12 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
         <div className="flex shrink-0 items-center gap-2">
           <ItemBadge it={it} />
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2.5 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
+          {!readOnly && surrender && !later && isOpen(it) && (
+            <button onClick={() => surrenderEbl(me.actor, s.id, surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>
+          )}
           {!readOnly && mine && isOpen(it) && onSubmit && (
             <button onClick={() => onSubmit(it.key)} className={cx(later ? btn.secondary : btn.primary, "px-3 py-1.5")}>
-              <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
+              <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : it.type === "DO" && me.org.id === s.agent ? tx("Issue", "أصدر") : tx("Submit", "تقديم")}
             </button>
           )}
           {!readOnly && me.ws === "broker" && onReturn && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (

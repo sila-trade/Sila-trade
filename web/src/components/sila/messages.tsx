@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowUp, Check, CheckCheck, FileText, Link2, Search, X } fro
 import { fmtTime, fmtWhen, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
-import { hash, stage } from "@/lib/sila/engine";
+import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
 import type { DocType, Message, Org, Shipment, State } from "@/lib/sila/types";
@@ -14,7 +14,7 @@ import { btn, Card, cx, Empty } from "../ui";
 import { useNow, useTx } from "./bits";
 
 /** The files an organisation is a party to. */
-const partyTo = (s: Shipment, org: string) => [s.importer, s.exporter, s.forwarder, s.broker].includes(org);
+const partyTo = (s: Shipment, org: string) => partiesOf(s).includes(org);
 
 export type Contact = { org: Org; files: Shipment[]; last?: Message; unread: number; client: boolean };
 
@@ -26,7 +26,7 @@ export function contactsOf(me: Me): Contact[] {
   const st = me.st, mine = me.org.id;
   const files = st.shipments.filter((s) => partyTo(s, mine));
   const ids = new Set<string>();
-  for (const s of files) for (const p of [s.importer, s.exporter, s.forwarder, s.broker]) if (p) ids.add(p);
+  for (const s of files) for (const p of partiesOf(s)) ids.add(p);
   for (const m of st.mandates) if (m.state !== "ended" && (m.broker === mine || m.importer === mine)) ids.add(m.broker === mine ? m.importer : m.broker);
   for (const m of st.messages) if (m.from === mine || m.to === mine) ids.add(m.from === mine ? m.to : m.from);
   ids.delete(mine);
@@ -43,7 +43,7 @@ export function contactsOf(me: Me): Contact[] {
 
 /** The other members on a file this organisation can message about it. */
 export function fileContacts(st: State, s: Shipment, mine: string): Org[] {
-  return [s.importer, s.broker, s.exporter, s.forwarder].filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
+  return [s.importer, s.broker, s.exporter, s.forwarder, s.agent].filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
     .filter((o): o is Org => !!o && o.member).filter((o, i, a) => a.indexOf(o) === i);
 }
 

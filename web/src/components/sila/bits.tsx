@@ -147,10 +147,10 @@ export function Parties({ s, st }: { s: Shipment; st: State }) {
   const { L } = useT();
   const tx = useTx();
   const rows: [string, string | undefined][] = [
-    [tx("Importer", "المستورد"), s.importer], [tx("Exporter", "المصدّر"), s.exporter], [tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Broker", "المخلّص"), s.broker],
+    [tx("Importer", "المستورد"), s.importer], [tx("Exporter", "المصدّر"), s.exporter], [tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Shipping agent", "الوكيل الملاحي"), s.agent], [tx("Broker", "المخلّص"), s.broker],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
       {rows.filter(([, id]) => id).map(([k, id]) => (
         <div key={k} className="min-w-0">
           <dt className="subhead">{k}</dt>

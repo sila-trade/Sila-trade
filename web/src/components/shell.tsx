@@ -139,7 +139,7 @@ function Account({ me }: { me: Me }) {
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
-  const team = PERSONAS[me.ws];
+  const team = PERSONAS[me.ws].filter((p) => p.org === me.org.id);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const initials = L(me.person.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
@@ -191,7 +191,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const isActive = (it: Item) => (it.also ?? []).some((p) => path === p || path.startsWith(p + "/"))
     || (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
-  const sub = me.ws === "trade" && me.org.profile ? { importer: b("Importer · verified", "مستورد · موثّق"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
+  const sub = me.ws === "trade" && me.org.kind === "carrier" ? b("Shipping agent", "وكيل ملاحي")
+    : me.ws === "trade" && me.org.profile ? { importer: b("Importer · verified", "مستورد · موثّق"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? (postsOf(me).length > 1 ? b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المنافذ") : b(`${POSTS[postsOf(me)[0]].name.en} customs`, `جمارك ${POSTS[postsOf(me)[0]].name.ar}`))
     : b("Platform operator", "مشغّل المنصة");

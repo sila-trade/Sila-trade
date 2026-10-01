@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
-import { ArrowUpRight, BellRing, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Wrench } from "lucide-react";
+import { ArrowRightLeft, ArrowUpRight, BellRing, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import { SHEET } from "@/lib/sila/guide";
-import { isActionable, isDueSoon, isLater, isOpen, stage } from "@/lib/sila/engine";
+import { availableFrom, isActionable, isDueSoon, isLater, isOpen, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
+import { surrenderEbl } from "@/lib/sila/store";
 import type { Bi } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -17,7 +18,8 @@ type Action =
   | { kind: "remind"; owner: string; keys: string[]; label: string }
   | { kind: "message"; org: string; label: string }
   | { kind: "link"; href: string; label: string; external?: boolean }
-  | { kind: "sheet"; key: string; label: string };
+  | { kind: "sheet"; key: string; label: string }
+  | { kind: "surrender"; doc: string; label: string };
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action };
 
 const byDue = (a: ChecklistItem, b: ChecklistItem) => a.dueAt.localeCompare(b.dueAt);
@@ -41,10 +43,11 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
     else if (a.kind === "remind") onRemind(a.owner, a.keys);
     else if (a.kind === "message") onMessage(a.org);
     else if (a.kind === "sheet") onOpen?.(a.key);
+    else if (a.kind === "surrender") surrenderEbl(me.actor, s.id, a.doc);
   };
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
-    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
     if (a.kind === "link") return a.external
       ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className={cls}>{a.label}{icon}</a>
       : <Link key={a.label} href={a.href} className={cls}>{a.label}</Link>;
@@ -52,9 +55,9 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
   };
   return (
     <section aria-label={tx("Next step", "الخطوة التالية")}
-      className={cx("mb-5 rounded-xl border p-4 sm:flex sm:items-center sm:gap-5 sm:p-5",
+      className={cx("mb-5 rounded-xl border p-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3 sm:p-5",
         plan.tone === "do" ? "border-sea-300 bg-white shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)]" : plan.tone === "fix" ? "border-bad/25 bg-bad-soft/40" : plan.tone === "done" ? "border-ok/25 bg-ok-soft/50" : "border-line bg-surface-solid/70")}>
-      <div className="flex min-w-0 flex-1 items-start gap-3">
+      <div className="flex min-w-0 flex-1 items-start gap-3 sm:basis-[24rem]">
         <span className={cx("mt-0.5 grid size-9 shrink-0 place-items-center rounded-full",
           plan.tone === "do" ? "bg-sea-600 text-white" : plan.tone === "fix" ? "bg-bad-soft text-bad" : plan.tone === "done" ? "bg-ok-soft text-ok" : "bg-ice-100 text-sea-600")}>
           <Icon className="size-[18px]" strokeWidth={2} />
@@ -65,7 +68,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
         </div>
       </div>
       {(plan.primary || plan.secondary) && (
-        <div className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:shrink-0 sm:flex-row">
+        <div className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:ms-auto sm:shrink-0 sm:flex-row">
           {plan.secondary && (plan.secondary.kind !== "sheet" || onOpen) && button(plan.secondary, false)}
           {plan.primary && button(plan.primary, true)}
         </div>
@@ -108,6 +111,39 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
 
   // ---- after the documents: the declaration and release
   if (d.state === "released") return { tone: "done", title: tx(`Released on ${fmtDate(d.releasedAt!, "en")}`, `أُفرج عنها في ${fmtDate(d.releasedAt!, "ar")}`), body: tx(`The goods can be collected at ${L(POSTS[s.post].name)}. Everything about this shipment stays in this file.`, `يمكن استلام البضاعة من ${L(POSTS[s.post].name)}، ويبقى كل ما يخص الشحنة في هذا الملف.`) };
+  // ---- the shipping agent: the delivery order
+  const dlv = s.checklist.find((i) => i.type === "DO");
+  const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const bl = blItem?.doc ? st.docs[blItem.doc] : undefined;
+  if (me.org.id === s.agent && dlv) {
+    if (!isOpen(dlv)) return { tone: "done", title: tx("Delivery order issued", "صدر إذن التسليم"), body: tx(`${s.refs.do ?? ""} is in the file. ${broker} clears the goods against it.`, `${s.refs.do ?? ""} في الملف، ويخلّص ${broker} البضاعة بموجبه.`), primary: message(s.broker) };
+    if (isLater(dlv, s, now)) return {
+      tone: "wait", title: tx(`Arriving ${fmtDate(s.eta, "en")}`, `تصل ${fmtDate(s.eta, "ar")}`),
+      body: `${bl ? (bl.ebl ? tx(`The eBL is in the file, held by ${name(bl.ebl.holder)}. `, `البوليصة الإلكترونية في الملف وتحملها ${name(bl.ebl.holder)}. `) : tx("The bill of lading is in the file. ", "بوليصة الشحن في الملف. ")) : tx("The bill of lading comes into the file when the goods are loaded. ", "تصل البوليصة إلى الملف عند تحميل البضاعة. ")}${tx(`You can issue the delivery order from ${fmtDate(availableFrom(dlv, s)!, "en")}.`, `يمكنك إصدار إذن التسليم من ${fmtDate(availableFrom(dlv, s)!, "ar")}.`)}`,
+      primary: message(s.broker),
+    };
+    if (bl?.ebl?.state === "active") return { tone: "wait", title: tx(`Waiting for ${name(bl.ebl.holder)} to surrender the eBL`, `بانتظار تسليم ${name(bl.ebl.holder)} للبوليصة الإلكترونية`), body: tx("They hold title. Once they surrender it to you, issue the delivery order here.", "الملكية لديهم، وبعد تسليمها لك أصدر إذن التسليم هنا."), primary: message(bl.ebl.holder) };
+    return {
+      tone: "do", title: tx("Issue the delivery order", "أصدر إذن التسليم"),
+      body: bl?.ebl?.state === "surrendered"
+        ? tx(`The eBL was surrendered to you. Issue it once your charges are paid; ${broker} declares against it.`, `سُلّمت لك البوليصة الإلكترونية. أصدره بعد دفع رسومك، ويقدّم ${broker} البيان بموجبه.`)
+        : tx(`Issue it when ${name(s.broker ?? s.importer)} hands in an original bill of lading and your charges are paid. The goods arrive ${fmtDate(s.eta, "en")}.`, `أصدره حين تسلّمك ${name(s.broker ?? s.importer)} أصل بوليصة الشحن وتُدفع رسومك. تصل البضاعة ${fmtDate(s.eta, "ar")}.`),
+      primary: { kind: "submit", key: dlv.key, label: tx("Issue the delivery order", "أصدر إذن التسليم") }, secondary: message(s.broker),
+    };
+  }
+  // ---- the importer or broker, when the delivery order is the shipping agent's
+  // (after anything that is the viewer's own to send or fix)
+  const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && !!st.orgs[s.agent ?? ""]?.member && isActionable(dlv, s, now) && (isBroker || isImporter) && d.state === "not_ready";
+  if (agentDo && !fix && !mineNow.length) {
+    if (bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id) return {
+      tone: "do", title: tx("Surrender the eBL for the delivery order", "سلّم البوليصة الإلكترونية لإذن التسليم"),
+      body: tx(`You hold title. Surrender it to ${name(s.agent)}; they issue the delivery order into this file once their charges are paid. The goods arrive ${fmtDate(s.eta, "en")}.`, `الملكية لديك. سلّمها إلى ${name(s.agent)}، ويصدرون إذن التسليم في هذا الملف بعد دفع رسومهم. تصل البضاعة ${fmtDate(s.eta, "ar")}.`),
+      primary: { kind: "surrender", doc: bl.id, label: tx(`Surrender to ${name(s.agent)}`, `سلّمها إلى ${name(s.agent)}`) }, secondary: message(s.agent),
+    };
+    if (bl?.ebl?.state === "surrendered") return { tone: "wait", title: tx(`Waiting on ${name(s.agent)} for the delivery order`, `بانتظار ${name(s.agent)} لإذن التسليم`), body: tx("The eBL is surrendered. They issue the delivery order into this file once their charges are paid.", "سُلّمت البوليصة الإلكترونية، ويصدرون إذن التسليم في هذا الملف بعد دفع رسومهم."), primary: message(s.agent) };
+    if (isBroker && bl) return { tone: "do", title: tx(`Get the delivery order from ${name(s.agent)}`, `استلم إذن التسليم من ${name(s.agent)}`), body: tx(`Hand in an original bill of lading and pay their charges; they issue the delivery order into this file. The goods arrive ${fmtDate(s.eta, "en")}.`, `سلّمهم أصل بوليصة الشحن وادفع رسومهم، فيصدرون إذن التسليم في هذا الملف. تصل البضاعة ${fmtDate(s.eta, "ar")}.`), primary: message(s.agent) };
+    if (bl) return { tone: "wait", title: tx(`Waiting on ${name(s.agent)} for the delivery order`, `بانتظار ${name(s.agent)} لإذن التسليم`), body: tx(`${broker} hands in an original bill of lading and pays their charges; they issue the delivery order into this file. Make sure ${broker} has an original.`, `يسلّمهم ${broker} أصل البوليصة ويدفع رسومهم، فيصدرون إذن التسليم في هذا الملف. تأكد أن لدى ${broker} نسخة أصلية.`), primary: message(s.broker) };
+  }
   if (isBroker) {
     const sheet = `/broker/declaration/?id=${s.id}`;
     if (d.state === "audited") return { tone: "do", title: tx("Record the release", "سجّل الإفراج"), body: tx(`Audited as ${d.finalNo}. When customs releases the goods, record it so everyone on the file sees it.`, `دُقّق برقم ${d.finalNo}. وعند إفراج الجمارك عن البضاعة سجّله ليراه كل أطراف الملف.`), primary: { kind: "link", href: sheet, label: tx("Record the release", "سجّل الإفراج") } };
@@ -135,9 +171,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   }
   if (mineNow.length) {
     const i = mineNow[0], more = mineNow.length - 1;
-    const waiting = [...new Set(othersNow.map((x) => x.owner))];
+    // the delivery order is held up by the eBL this viewer holds: that is theirs to do next, not the agent's
+    const holding = bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && dlv.owner === s.agent && isActionable(dlv, s, now);
+    const waiting = [...new Set(othersNow.filter((x) => !(holding && x === dlv)).map((x) => x.owner))];
+    const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
     const how = SHEET[i.type]?.who;
-    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${waiting.length ? tx(` Meanwhile ${waiting.map(name).join(", ")} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${waiting.map(name).join("، ")} مستنداتها.`) : ""}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
+    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
   // a supplier or forwarder with nothing left to send
   if (!isBroker && !isImporter) return {
@@ -172,6 +211,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       title: tx(`Next: ${doc(i)}`, `التالي: ${doc(i)}`),
       body: transport
         ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} adds it to the file. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}، وتضيفه ${name(i.owner)} إلى الملف. لا شيء عليك الآن.`)
+        : i.type === "DO" && i.owner === s.agent
+          ? tx(`${name(s.agent)} issues it into this file when the goods arrive, around ${fmtDate(s.eta, "en")}, against an original bill of lading and their charges.`, `تصدره ${name(s.agent)} في هذا الملف عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}، مقابل أصل البوليصة ورسومها.`)
         : i.type === "DO"
           ? tx(`The shipping agent issues it when the goods arrive, around ${fmtDate(s.eta, "en")}. ${isBroker ? "Collect it then and add it here." : `${broker} collects it.`}`, `يصدره الوكيل الملاحي عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}. ${isBroker ? "استلمه حينها وأضفه هنا." : `يستلمه ${broker}.`}`)
           : `${note(i)}${due(i.dueAt, true)}.`,

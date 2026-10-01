@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 10;
+export const VERSION = 11;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -72,7 +72,7 @@ const line = (l: L): Line => ({ ...l, value: l.value ?? Math.round(l.qty * l.uni
 type Sub = { type: DocType; at: number; by?: string; flaws?: string[]; ebl?: { surrendered?: number }; review?: { field: string; read: string; confidence: number } };
 type Def = {
   id: string; goods: Bi; category: Shipment["category"]; mode: Shipment["mode"]; country: string; place: Bi; post: string;
-  etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; broker: string;
+  etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; agent?: string; broker: string;
   currency: string; incoterm: string; payment: Payment; lines: Line[]; refs: Shipment["refs"]; submit: Sub[];
   flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number }; reviewed?: number;
 };
@@ -80,7 +80,7 @@ type Def = {
 const DEFS: Def[] = [
   // the demo shipment: just opened; the exporter has a request waiting
   { id: "SF-26-0412", goods: b("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة"), category: "regulated", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
-    etd: 3, eta: 19, created: -1, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
+    etd: 3, eta: 19, created: -1, importer: "gulf", exporter: "ningbo", agent: "gma", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
     lines: [
       line({ desc: b("LED panel lights 600×600 mm, 40 W", "ألواح إنارة LED مقاس 600×600 مم، 40 واط"), hs: "940542100000", qty: 2400, unit: "pcs", unitPrice: 9.8, netKg: 6240, grossKg: 6860, packages: 240, origin: "CN" }),
       line({ desc: b("LED bulbs E27, 12 W", "مصابيح LED قاعدة E27، 12 واط"), hs: "853952000000", qty: 18000, unit: "pcs", unitPrice: 0.92, netKg: 1980, grossKg: 2340, packages: 150, origin: "CN" }),
@@ -116,7 +116,7 @@ const DEFS: Def[] = [
     submit: [{ type: "INV", at: -3 }, { type: "PL", at: -3 }, { type: "COO", at: -3 }, { type: "HEALTH", at: -2 }, { type: "CMR", at: -1, flaws: ["cmr-weight"] }, { type: "PRE", at: -1, by: "mirqab" }], shared: true },
   // declared yesterday; customs reviewed it before arrival
   { id: "SF-26-0377", goods: b("Refrigerators and freezers", "ثلاجات ومجمّدات"), category: "regulated", mode: "sea", country: "AE", place: b("Jebel Ali, UAE", "جبل علي، الإمارات"), post: "shuwaikh",
-    etd: -6, eta: -1, created: -14, importer: "gulf", exporter: "jebel", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
+    etd: -6, eta: -1, created: -14, importer: "gulf", exporter: "jebel", agent: "gma", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
     lines: [
       line({ desc: b("Double-door refrigerators, 520 L", "ثلاجات بابين، 520 لتر"), hs: "841810100000", qty: 140, unit: "pcs", unitPrice: 386, netKg: 11200, grossKg: 12320, packages: 140, origin: "TR" }),
       line({ desc: b("Chest freezers, 300 L", "مجمدات أفقية، 300 لتر"), hs: "841830100000", qty: 90, unit: "pcs", unitPrice: 214, netKg: 3780, grossKg: 4230, packages: 90, origin: "TR" }),
@@ -274,7 +274,7 @@ export function seed(nowIso = new Date().toISOString()): State {
 function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => string): Shipment {
   const s: Shipment = {
     id: d.id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place }, post: d.post,
-    etd: at(d.etd, 10), eta: at(d.eta, 6), importer: d.importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker,
+    etd: at(d.etd, 10), eta: at(d.eta, 6), importer: d.importer, exporter: d.exporter, forwarder: d.forwarder, agent: d.agent, broker: d.broker,
     currency: d.currency, incoterm: d.incoterm, payment: d.payment, lines: d.lines, refs: d.refs, checklist: [], docs: [], checks: [],
     declaration: { state: "not_ready" }, customs: { shared: !!d.shared, questions: [], notes: [], views: [] }, events: [],
     createdAt: at(d.created, 11), createdBy: d.importer, demoFlaws: d.flaws,

@@ -147,7 +147,7 @@ export const RULES: Rule[] = [
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
   { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instruction 24/2026, land pre-clearance (note 13 §6.2)", "التعميم الجمركي رقم 24 لسنة 2026 للتخليص المسبق البري (ملاحظة 13 §6.2)"),
     note: b("Filed in MicroClear before the truck reaches the border; lapses after 30 days", "يُقدَّم في مايكروكلير قبل وصول الشاحنة؛ يسقط بعد 30 يوماً") },
-  { id: "M-DO", layer: "mode", type: "DO", owner: "broker", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
+  { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
     note: b("Issued by the shipping agent after arrival; the declaration is made against it", "يصدره الوكيل الملاحي بعد الوصول؛ يُقدَّم البيان مقابله") },
   // terms of sale: the seller insures the goods
   { id: "T-INS", layer: "terms", type: "INSCERT", owner: "exporter", due: "before_shipping", when: { incoterms: ["CIF", "CIP"] }, active: true, source: b("Incoterms 2020, CIF and CIP: the seller insures the goods in transit", "مصطلحات التجارة الدولية 2020، CIF وCIP: يؤمّن البائع البضاعة أثناء النقل"),

@@ -37,12 +37,18 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   return true;
 }
 
-function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "broker">) {
+export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) {
   if (owner === "importer") return s.importer;
   if (owner === "exporter") return s.exporter;
   if (owner === "forwarder") return s.forwarder ?? s.exporter;
+  // the shipping agent issues the delivery order into the file; until one is known, the broker collects it
+  if (owner === "agent") return s.agent ?? s.broker ?? s.importer;
   return s.broker ?? s.importer;
 }
+
+/** Everyone on the file, in the order the goods meet them. */
+export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
+  [s.exporter, s.forwarder, s.agent, s.importer, s.broker].filter((x): x is string => !!x);
 
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
@@ -271,7 +277,7 @@ export function readDocument(
     case "PL": return { ...base, lines, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
     case "COO": return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: CHAMBER[s.origin.country] ?? b("Chamber of commerce", "غرفة التجارة"), ...opts.extra };
     case "BL": case "EBL": case "AWB": case "CMR":
-      return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? VESSEL[s.id.length % VESSEL.length] : undefined, flight: type === "AWB" ? "KU 382" : undefined, ...opts.extra };
+      return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
     case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(s.eta, 10), ...opts.extra };
     default: return { ...base, ...opts.extra };
   }

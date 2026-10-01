@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Bi } from "../i18n";
 import { DOC, POSTS } from "./catalog";
-import { addEvent, buildChecklist, dueAt, hash, isOpen, readDocument, recheck, stage, uid } from "./engine";
+import { addEvent, buildChecklist, dueAt, hash, isOpen, partiesOf, readDocument, recheck, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
 import type { ChecklistItem, Doc, DocType, Goods, Line, Message, Mode, Notice, Payment, Shipment, State, Ws } from "./types";
 
@@ -108,7 +108,7 @@ const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file/?id=${
 
 /** Tell every party on the file (except the one acting). */
 function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi) {
-  const parties = [s.importer, s.exporter, s.forwarder, s.broker].filter((x): x is string => !!x && x !== except);
+  const parties = partiesOf(s).filter((x) => x !== except);
   for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id));
 }
 
@@ -162,17 +162,36 @@ export function createShipment(a: Actor, d: NewShipment): string {
  * Submit a document into a checklist slot: Sila reads it, fingerprints it, the sender signs it, and the checks run.
  * In the prototype the "file" is generated from the shipment's goods; the demo flaws stay until corrected.
  */
-export function submitDocument(a: Actor, shipId: string, key: string, file?: { name: string; size: number }, via: "member" | "link" = "member") {
+/** A document made in Sila from typed data instead of read from a file: the invoice, the packing list, a house bill. */
+export type Made = {
+  typed: boolean; // the data was typed in Sila (exact); otherwise read from the file and only confirmed
+  number?: string; lines?: Line[]; extra?: Partial<Doc>; refs?: Partial<Shipment["refs"]>; dates?: { etd: string; eta: string }; agent?: string;
+};
+
+export function submitDocument(a: Actor, shipId: string, key: string, file?: { name: string; size: number }, via: "member" | "link" = "member", made?: Made) {
   update((st) => {
     const s = ship(st, shipId);
     const it = s.checklist.find((i) => i.key === key);
     if (!it) return;
     const prev = it.doc ? st.docs[it.doc] : undefined;
     const flawFor: Record<string, string> = { INV: "hs", PL: "weight" };
-    const flaws = (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
-    if (flaws.length) s.demoFlaws = (s.demoFlaws ?? []).filter((f) => !flaws.includes(f)); // the corrected version comes next time
+    const flaws = made?.typed ? [] : (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
+    // typed in Sila, the data is exact: no reading errors to correct later
+    s.demoFlaws = (s.demoFlaws ?? []).filter((f) => f !== flawFor[it.type]);
+    if (made?.lines?.length && it.type === "INV") s.lines = made.lines;
+    if (made?.refs) Object.assign(s.refs, made.refs);
+    // the bill of lading names the carrier's agent at the arrival port, who issues the delivery order
+    if (made?.agent && !s.agent) {
+      s.agent = made.agent;
+      const d = s.checklist.find((i) => i.type === "DO" && isOpen(i));
+      if (d) d.owner = made.agent;
+    }
+    if (made?.dates && (made.dates.etd !== s.etd || made.dates.eta !== s.eta)) {
+      s.etd = made.dates.etd; s.eta = made.dates.eta;
+      for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
+    }
     const type: DocType = it.type;
-    const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via });
+    const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: made?.typed ? "sila" : via, number: made?.number, extra: made?.extra });
     if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
     if (file) doc.fingerprint = hash(`${file.name}|${file.size}|${doc.id}`);
     st.docs[doc.id] = doc;
@@ -234,6 +253,12 @@ export function transferEbl(a: Actor, shipId: string, key: string, via: "member"
     st.docs[doc.id] = doc;
     it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined;
     if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
+    // the carrier's agent in Kuwait now issues the delivery order
+    if (!s.agent) {
+      s.agent = AGENT;
+      const d = s.checklist.find((i) => i.type === "DO" && isOpen(i));
+      if (d) d.owner = AGENT;
+    }
     addEvent(s, t, b(`Electronic bill of lading endorsed to ${orgName(st, s.importer).en}, who now holds title`, `ظُهّرت بوليصة الشحن الإلكترونية إلى ${orgName(st, s.importer).ar} وأصبحت الملكية لها`), nameOf(st, a));
     recheck(st, s);
     closeRequest(st, s, a.org);
@@ -249,26 +274,36 @@ export function surrenderEbl(a: Actor, shipId: string, docId: string) {
     const doc = st.docs[docId];
     if (!doc?.ebl || doc.ebl.holder !== a.org || doc.ebl.state !== "active") return;
     const t = now();
-    doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to: AGENT });
+    const to = s.agent ?? AGENT;
+    doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to });
     doc.ebl.state = "surrendered";
-    doc.ebl.holder = AGENT;
-    addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, AGENT).en}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${orgName(st, AGENT).ar}`), nameOf(st, a));
-    const it = s.checklist.find((i) => i.type === "DO" && isOpen(i));
-    if (it) {
-      const t2 = new Date(Date.now() + 60_000).toISOString();
-      const agentPerson = Object.values(st.people).find((p) => p.org === AGENT)?.id ?? a.person;
-      const d: Doc = readDocument(s, "DO", AGENT, agentPerson, t2, { source: "member", issuer: AGENT });
-      d.issuingBody = st.orgs[AGENT].name;
-      st.docs[d.id] = d;
-      it.doc = d.id; it.state = "checked";
-      s.docs.push(d.id);
-      addEvent(s, t2, b(`Delivery order issued into the file by ${orgName(st, AGENT).en}`, `أصدرت ${orgName(st, AGENT).ar} إذن التسليم في الملف`), orgName(st, AGENT));
-      recheck(st, s);
-      if (s.broker) notify(st, "broker", s.broker, b(`Delivery order issued · ${s.id}`, `صدر إذن التسليم · ${s.id}`), b("The eBL was surrendered; the agent issued the delivery order", "سُلّمت البوليصة وأصدر الوكيل إذن التسليم"), `/broker/file/?id=${s.id}`);
-      if (stage(s) === "ready" && s.broker) notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
-    }
-    tellParties(st, s, a.org, b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة لاستلام البضاعة · ${s.id}`), b(`to ${orgName(st, AGENT).en}`, `إلى ${orgName(st, AGENT).ar}`));
+    doc.ebl.holder = to;
+    addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, to).en}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${orgName(st, to).ar}`), nameOf(st, a));
+    tellParties(st, s, a.org, b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة لاستلام البضاعة · ${s.id}`), b(`to ${orgName(st, to).en}`, `إلى ${orgName(st, to).ar}`));
     audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id}`, `سلّم البوليصة الإلكترونية للملف ${s.id}`));
+  });
+}
+
+/**
+ * The shipping agent issues the delivery order into the file, once the bill of lading is surrendered (the eBL, or a
+ * paper original handed in) and its charges are paid. The broker declares against it; the goods leave the port on it.
+ */
+export function issueDeliveryOrder(a: Actor, shipId: string, opts: { number: string; validUntil: string; to?: string }) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const it = s.checklist.find((i) => i.type === "DO" && isOpen(i));
+    if (!it) return;
+    const t = now();
+    const d: Doc = readDocument(s, "DO", a.org, a.person, t, { source: "sila", issuer: a.org, number: opts.number, extra: { validUntil: opts.validUntil, issuingBody: st.orgs[a.org].name, consignee: opts.to ?? s.broker ?? s.importer } });
+    st.docs[d.id] = d;
+    it.doc = d.id; it.state = "checked"; it.returnedBy = undefined;
+    s.docs.push(d.id);
+    s.refs.do = opts.number;
+    addEvent(s, t, b(`Delivery order ${opts.number} issued into the file`, `صدر إذن التسليم ${opts.number} في الملف`), nameOf(st, a));
+    recheck(st, s);
+    tellParties(st, s, a.org, b(`Delivery order issued · ${s.id}`, `صدر إذن التسليم · ${s.id}`), b(`${opts.number}, valid to ${opts.validUntil.slice(0, 10)}`, `${opts.number}، صالح حتى ${opts.validUntil.slice(0, 10)}`));
+    if (stage(s) === "ready" && s.broker) notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
+    audit(st, a, wsOf(st, a.org), b(`Issued delivery order ${opts.number} for ${s.id}`, `أصدر إذن التسليم ${opts.number} للملف ${s.id}`));
   });
 }
 
@@ -552,7 +587,7 @@ export function decideVerification(a: Actor, id: string, approve: boolean, note 
     v.state = approve ? "verified" : "rejected"; v.note = note; v.decidedAt = now(); v.decidedBy = a.person;
     const o = st.orgs[v.org];
     if (o) { o.verified = approve ? "verified" : "unverified"; if (approve) o.member = true; }
-    for (const s of st.shipments) if ([s.importer, s.exporter, s.forwarder, s.broker].includes(v.org)) recheck(st, s);
+    for (const s of st.shipments) if (partiesOf(s).includes(v.org)) recheck(st, s);
     if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "تم توثيق شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), "/trade/settings/");
     audit(st, a, "admin", b(`${approve ? "Verified" : "Rejected"} ${o?.short.en}`, `${approve ? "وثّق" : "رفض"} ${o?.short.ar}`));
   });

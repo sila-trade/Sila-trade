@@ -4,13 +4,14 @@ import { FilePlus2 } from "lucide-react";
 import { useTx } from "@/components/sila/bits";
 import { ShipmentTable } from "@/components/sila/table";
 import { btn, PageHeader } from "@/components/ui";
+import { partiesOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 
 export default function Shipments() {
   const me = useMe();
   const tx = useTx();
   if (!me) return null;
-  const rows = me.st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder].includes(me.org.id));
+  const rows = me.st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
   const importer = me.org.profile === "importer";
   return (
     <>

@@ -21,6 +21,8 @@ export default function TradeHome() {
   const now = useNow();
   if (!me) return null;
   const importer = me.org.profile === "importer";
+  const agent = me.org.kind === "carrier";
+  const supplier = me.org.profile === "exporter";
   const files = liveFiles(me);
   // company papers about to expire also need the importer
   const expiring = me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - now < 60 * DAY);
@@ -37,13 +39,15 @@ export default function TradeHome() {
   return (
     <>
       <PageHeader
-        title={importer ? tx("Your shipments", "شحناتك") : tx("Your shipments to Kuwait", "شحناتك إلى الكويت")}
-        sub={tx("What needs you, what's on the way, and what's due. Open a shipment for its steps and documents.", "ما ينتظرك، وما في الطريق، وما هو مستحق. افتح أي شحنة لترى خطواتها ومستنداتها.")}
+        title={agent ? tx("Arrivals and delivery orders", "الوصول وأذونات التسليم") : supplier ? tx("Your shipments to buyers", "شحناتك إلى المشترين") : tx("Your shipments", "شحناتك")}
+        sub={agent ? tx("What's arriving at your port and the delivery orders to issue. Open a shipment for its bill of lading and who holds it.", "ما يصل إلى مينائك وأذونات التسليم المطلوبة. افتح أي شحنة لترى بوليصتها ومن يحملها.")
+          : supplier ? tx("The documents each buyer's shipment needs from you, and when. Open a shipment for its steps.", "المستندات التي تحتاجها شحنة كل مشترٍ منك ومواعيدها. افتح أي شحنة لترى خطواتها.")
+            : tx("What needs you, what's on the way, and what's due. Open a shipment for its steps and documents.", "ما ينتظرك، وما في الطريق، وما هو مستحق. افتح أي شحنة لترى خطواتها ومستنداتها.")}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-6">
           <NeedsYou me={me} files={files} extra={extra} />
-          <Arriving me={me} files={files} title={importer ? undefined : tx("Your shipments, by arrival", "شحناتك حسب الوصول")} />
+          <Arriving me={me} files={files} by={supplier ? "etd" : "eta"} title={importer ? undefined : supplier ? tx("Shipping next", "الشحنات القادمة") : agent ? tx("Arriving at your port", "الواصل إلى مينائك") : tx("Your shipments, by arrival", "شحناتك حسب الوصول")} />
         </div>
         <div className="space-y-6">
           <DueSoon me={me} files={files} />

@@ -9,6 +9,7 @@ import { Card, Empty, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
+import { partiesOf } from "@/lib/sila/engine";
 
 /** Everything this company sent into files and received from others (CargoX's inbox and sent, by shipment). */
 export default function Documents() {
@@ -19,7 +20,7 @@ export default function Documents() {
   const [view, setView] = useState<string | null>(null);
   if (!me) return null;
   const st = me.st;
-  const files = st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder].includes(me.org.id));
+  const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
   const rows = files.flatMap((s) => s.docs.map((id) => ({ s, d: st.docs[id] }))).filter(({ d }) => d && d.source !== "papers");
   const sent = rows.filter(({ d }) => d.submittedBy === me.org.id);
   const received = rows.filter(({ d }) => d.submittedBy !== me.org.id);

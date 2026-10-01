@@ -11,7 +11,7 @@ import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } from "../ui";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
-import { addDays, DAY, isOpen } from "@/lib/sila/engine";
+import { addDays, DAY, isOpen, partiesOf } from "@/lib/sila/engine";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -48,7 +48,7 @@ export function DocumentsCard({ s, me, onView }: { s: Shipment; me: Me; onView: 
   const tx = useTx();
   const [adding, setAdding] = useState(false);
   const docs = s.docs.map((id) => me.st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
-  const canAdd = me.ws === "broker" || [s.importer, s.exporter, s.forwarder].includes(me.org.id);
+  const canAdd = me.ws === "broker" || partiesOf(s).includes(me.org.id);
   return (
     <Card>
       <CardHeader title={tx("Documents", "المستندات")} count={docs.length} sub={tx("Every version is kept; nothing sent can be changed.", "تُحفظ كل الإصدارات؛ لا يمكن تعديل ما أُرسل.")}
@@ -167,7 +167,7 @@ function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string
   if (!parties.length) return <Card><Empty icon="inbox" title={tx("No one to message on this file yet", "لا أحد لمراسلته في هذا الملف بعد")} /></Card>;
   const other = parties.some((o) => o.id === with_) ? with_ : first.id;
   const unread = (org: string) => me.st.messages.filter((m) => m.shipment === s.id && m.from === org && m.to === me.org.id && !m.read).length;
-  const role = (id: string) => id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Exporter", "المصدّر") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن") : tx("Customs broker", "المخلّص الجمركي");
+  const role = (id: string) => id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Exporter", "المصدّر") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن") : id === s.agent ? tx("Shipping agent", "الوكيل الملاحي") : tx("Customs broker", "المخلّص الجمركي");
   return (
     <Card className="grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[260px_minmax(0,1fr)]">
       <div className="border-line max-lg:border-b lg:border-e">
@@ -205,7 +205,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
   const pay = PAYMENTS.find((p) => p.k === s.payment);
   const [dates, setDates] = useState(false);
-  const canDate = [s.importer, s.exporter, s.forwarder, s.broker].includes(me.org.id) && s.declaration.state !== "released";
+  const canDate = partiesOf(s).includes(me.org.id) && s.declaration.state !== "released";
   const rows: [React.ReactNode, React.ReactNode][] = ([
     [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
     [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],
@@ -327,7 +327,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     { id: "messages", label: tx("Messages", "الرسائل"), count: unreadMsgs || undefined },
     { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
     { id: "history", label: tx("History", "السجل") },
-  ];
+  ].filter((t) => t.id !== "customs" || me.org.id !== s.agent) as typeof tabs;
   const go = (t: TabId, reveal = false) => {
     setTab(t);
     history.replaceState(null, "", `#${t}`);

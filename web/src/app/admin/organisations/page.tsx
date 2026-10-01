@@ -6,6 +6,7 @@ import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import type { OrgKind } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
+import { partiesOf } from "@/lib/sila/engine";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
@@ -18,7 +19,7 @@ export default function Organisations() {
   const orgs = Object.values(st.orgs);
   const list = orgs.filter((o) => tab === "all" || o.kind === tab);
   const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي") })[k];
-  const files = (id: string) => st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(id)).length;
+  const files = (id: string) => st.shipments.filter((s) => partiesOf(s).includes(id)).length;
   return (
     <>
       <PageHeader title={tx("All organisations", "كل الجهات")}

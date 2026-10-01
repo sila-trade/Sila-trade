@@ -41,7 +41,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
         {it.doc && <button onClick={() => { onClose(); onView(it.doc!); }} className={btn.secondary}><Eye className="size-4" />{tx("Open what was sent", "افتح ما أُرسل")}</button>}
         {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx(`Message ${L(owner.short)}`, `راسل ${L(owner.short)}`)}</button>}
         {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx("Remind", "ذكّر")}</button>}
-        {mine && open && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
+        {mine && open && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{it.type === "DO" && me.org.id === s.agent ? tx("Issue the delivery order", "أصدر إذن التسليم") : tx("Submit", "قدّم")}</>}</button>}
       </>}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-surface-2 px-3.5 py-3 text-[13px]">

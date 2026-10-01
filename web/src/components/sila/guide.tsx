@@ -32,7 +32,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   };
   return (
     <Card>
-      <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} sub={tx("Every step in order. Tap a document to see exactly what it needs.", "كل خطوة بترتيبها. اضغط على أي مستند لترى ما يحتاجه بالضبط.")} />
+      <CardHeader title={me.org.id === s.importer || me.ws === "broker" ? tx("How this import goes", "كيف تسير هذه الشحنة") : tx("How this shipment goes", "كيف تسير هذه الشحنة")} sub={tx("Every step in order. Tap a document to see exactly what it needs.", "كل خطوة بترتيبها. اضغط على أي مستند لترى ما يحتاجه بالضبط.")} />
       <ol className="divide-y divide-line">
         {steps.map((st) => {
           const Icon = st.state === "done" ? CircleCheck : st.state === "now" ? CircleDot : Circle;

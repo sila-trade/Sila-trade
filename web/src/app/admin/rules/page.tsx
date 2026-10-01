@@ -40,7 +40,7 @@ export default function Rules() {
                       <div className="mt-0.5 text-[12px] text-muted">{L(r.note)}</div>
                       <div className="mt-0.5 text-[12px] text-faint">{L(r.source)}</div>
                     </div>
-                    <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{r.owner === "broker" ? tx("Broker", "المخلّص") : L(PROFILE[r.owner])} · {L(MILESTONE[r.due].label)}</div></div>
+                    <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{r.owner === "broker" ? tx("Broker", "المخلّص") : r.owner === "agent" ? tx("Shipping agent", "الوكيل الملاحي") : L(PROFILE[r.owner])} · {L(MILESTONE[r.due].label)}</div></div>
                     <span className="w-16 text-[12.5px] tabular-nums text-muted">{tx(`${used(r.id)} file${used(r.id) === 1 ? "" : "s"}`, `${used(r.id)} ملفات`)}</span>
                     <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
                       <input type="checkbox" checked={r.active} onChange={() => toggleRule(me.actor, r.id)} className="size-4 accent-[#0e2a4f]" />{r.active ? tx("On", "مفعّلة") : tx("Off", "متوقفة")}

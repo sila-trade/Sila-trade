@@ -79,7 +79,7 @@ export type Doc = {
   version: number;
   supersedes?: string;
   fingerprint: string;
-  source: "member" | "link" | "papers";
+  source: "member" | "link" | "papers" | "sila"; // sila: made in Sila from typed data, not read from a file
   // what Sila read from the document
   date: string;
   currency?: string;
@@ -201,11 +201,12 @@ export type Shipment = {
   importer: string;
   exporter: string;
   forwarder?: string;
+  agent?: string; // the carrier's agent at the arrival port: issues the delivery order (known once the goods are booked)
   broker?: string;
   currency: string;
   incoterm: string;
   lines: Line[]; // the true goods (seed only; documents carry what was read)
-  refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string };
+  refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
   checklist: ChecklistItem[];
   docs: string[];
@@ -260,7 +261,7 @@ export type Rule = {
   id: string;
   layer: Layer;
   type: DocType;
-  owner: Profile | "broker";
+  owner: Profile | "broker" | "agent";
   due: Milestone;
   when: { modes?: Mode[]; origin?: "gcc" | "non_gcc"; goods?: Goods[]; incoterms?: string[] };
   source: Bi;

@@ -7,7 +7,7 @@ import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
-import { stage } from "@/lib/sila/engine";
+import { partiesOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { appointBroker, endMandate, setMandateSharing } from "@/lib/sila/store";
 
@@ -24,8 +24,8 @@ export default function Partners() {
   const importer = me.org.profile === "importer";
   const mandates = st.mandates.filter((m) => m.importer === me.org.id);
   const brokers = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.verified === "verified" && !mandates.some((m) => m.broker === o.id && m.state === "active"));
-  const files = st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder].includes(me.org.id));
-  const others = [...new Set(files.flatMap((s) => [s.importer, s.exporter, s.forwarder].filter((x): x is string => !!x && x !== me.org.id)))].map((id) => st.orgs[id]).filter(Boolean);
+  const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
+  const others = [...new Set(files.flatMap((s) => partiesOf(s).filter((x) => x !== me.org.id && x !== s.broker)))].map((id) => st.orgs[id]).filter(Boolean);
 
   return (
     <>
@@ -82,7 +82,7 @@ export default function Partners() {
                     <OrgLine org={o} className="text-[13.5px] font-semibold" />
                     <div className="mt-0.5 text-[12px] text-muted">{o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : ""} · {L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}</div>
                   </div>
-                  <span className="text-[12px] text-muted">{tx(`${files.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(o.id)).length} files`, `${files.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(o.id)).length} ملفات`)}</span>
+                  <span className="text-[12px] text-muted">{tx(`${files.filter((s) => partiesOf(s).includes(o.id)).length} files`, `${files.filter((s) => partiesOf(s).includes(o.id)).length} ملفات`)}</span>
                   {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجل بعد")}</Badge>}
                 </li>
               ))}
