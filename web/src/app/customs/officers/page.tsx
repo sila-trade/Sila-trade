@@ -10,7 +10,7 @@ import { useT } from "@/components/i18n-provider";
 const b = (en: string, ar: string) => ({ en, ar });
 const ROLES = [
   { key: "officer", name: b("Officer", "موظف جمركي"), can: b("Auditors, inspectors, gate officers: look up and scan, review shared files before arrival, ask brokers, note MicroClear outcomes", "المدققون والمعاينون وموظفو البوابات: البحث والمسح ومراجعة الملفات قبل الوصول وسؤال المخلّصين وتسجيل نتائج مايكروكلير") },
-  { key: "head", name: b("Head", "رئيس"), can: b("The post's numbers and the integrity brief; adds officers and controls access", "أرقام المركز والتقرير الرقابي؛ إضافة الموظفين والتحكم بالصلاحيات") },
+  { key: "head", name: b("Head", "رئيس"), can: b("The post's numbers, the integrity brief and each officer's activity", "أرقام المركز والتقرير الرقابي ونشاط كل موظف") },
 ];
 
 /** Officers and access, for the head: who may see what, and every view logged (Exec. Regs Arts 3–4). */

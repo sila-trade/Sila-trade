@@ -1,22 +1,23 @@
 "use client";
 import { Printer } from "lucide-react";
-import { useTx } from "@/components/sila/bits";
+import { useNow, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
 import { postOf, sharedAt } from "@/components/sila/customs";
 import { btn, Card, CardHeader, Flag, PageHeader, Stat } from "@/components/ui";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { DAY, stage } from "@/lib/sila/engine";
+import { DAY, docOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
 
-// Eight weeks of the pilot lane (sample history; the current week is computed from the live files).
-const WEEKS = [3, 5, 6, 8, 11, 13, 16];
-
-/** The monthly integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). */
+/**
+ * The monthly integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). Every figure is
+ * counted from the files actually shared with the post; nothing is sample history (research/10 §7).
+ */
 export default function Brief() {
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
+  const now = useNow();
   if (!me) return null;
   if (me.role !== "head") return <Card className="p-8 text-center text-muted">{tx("The brief is for the head of the post.", "التقرير مخصص لرئيس المركز.")}</Card>;
   const st = me.st;
@@ -31,12 +32,17 @@ export default function Brief() {
     weights: tx("Weights or packages disagree", "عدم تطابق الأوزان أو الطرود"), hs: tx("Invalid HS code", "رمز نظام منسق غير صحيح"), math: tx("Invoice doesn't add up", "خطأ في حساب الفاتورة"),
     consignee: tx("Consignee isn't the licence holder", "المرسل إليه ليس صاحب الرخصة"), duplicate: tx("Invoice reused on another file", "فاتورة مكررة في ملف آخر"), issuer: tx("Sender not yet verified", "مرسل غير موثّق بعد"),
   };
-  const base = { weights: 7, hs: 5, math: 2, consignee: 3, duplicate: 1, issuer: 4 };
-  const counts = kinds.map((k) => ({ k, n: base[k] + files.filter((s) => s.checks.some((c) => c.key === k && (c.state === "fail" || c.state === "warn"))).length }));
+  const counts = kinds.map((k) => ({ k, n: files.filter((s) => s.checks.some((c) => c.key === k && (c.state === "fail" || c.state === "warn"))).length }));
   const totalCaught = counts.reduce((a, c) => a + c.n, 0);
   const origins = Object.entries(files.reduce<Record<string, number>>((a, s) => ({ ...a, [s.origin.country]: (a[s.origin.country] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
-  const weekly = [...WEEKS, live];
-  const labels = weekly.map((_, i) => (lang === "ar" ? `أ${i + 1}` : `W${i + 1}`));
+  // files shared with the post in each of the last eight weeks, oldest first, this week last
+  const weekly = Array.from({ length: 8 }, (_, i) => files.filter((s) => {
+    const ago = Math.floor((now - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / (7 * DAY));
+    return ago === 7 - i;
+  }).length);
+  const labels = weekly.map((_, i) => (i === 7 ? tx("This week", "هذا الأسبوع") : lang === "ar" ? `قبل ${7 - i}` : `−${7 - i}w`));
+  const invoices = files.map((s) => docOf(st, s, "INV")).filter((d) => !!d);
+  const signedByVerified = invoices.filter((d) => st.orgs[d.issuer]?.verified === "verified").length;
 
   return (
     <>
@@ -44,14 +50,14 @@ export default function Brief() {
         sub={tx("Advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى مايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${live} this week`, `${live} هذا الأسبوع`)} />
+        <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
         <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
         <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs the manifest, due up to 36 h after arrival", "مقابل بيان الحمولة المستحق خلال 36 ساعة من الوصول")} tone="ok" />
-        <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("fixed by the trader, not by customs", "صحّحها التاجر لا الجمارك")} tone="warn" />
+        <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("sent back to the trader, not handled by customs", "أُعيدت إلى التاجر، لا تتولاها الجمارك")} tone="warn" />
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("Last eight weeks, this week so far.", "آخر ثمانية أسابيع، وهذا الأسبوع حتى الآن.")} />
+          <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("By the week each file was shared, this week so far.", "حسب أسبوع مشاركة كل ملف، وهذا الأسبوع حتى الآن.")} />
           <div className="px-5 py-5"><DailyBars data={weekly} labels={labels} /></div>
         </Card>
         <Card>
@@ -77,8 +83,8 @@ export default function Brief() {
         <h2 className="text-[15px] font-semibold">{tx("This month in brief", "خلاصة الشهر")}</h2>
         <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-fg">
           <li>· {tx(`Shared files reach the post about ${avg} days before arrival; the sea manifest is due up to 36 hours after arrival.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يُستحق بيان الحمولة البحري خلال 36 ساعة من الوصول.`)}</li>
-          <li>· {tx(`${totalCaught} document problems were fixed by traders before any declaration reached MicroClear.`, `صحّح التجار ${totalCaught} مشكلة في المستندات قبل وصول أي بيان إلى مايكروكلير.`)}</li>
-          <li>· {tx("Every invoice on these files was signed by the verified exporter before shipping, so officers can compare it with the declared value.", "وقّع المصدّر الموثّق كل فاتورة في هذه الملفات قبل الشحن، فيمكن للموظفين مقارنتها بالقيمة المصرّح بها.")}</li>
+          <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} flagged and sent back to the party who owed the document, before any declaration reached MicroClear.`, `نُبّه إلى ${totalCaught} مشكلة في المستندات وأُعيدت إلى الطرف الملتزم بالمستند، قبل وصول أي بيان إلى مايكروكلير.`)}</li>
+          {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices on these files were signed by a verified exporter before shipping, so officers can compare them with the declared value.`, `${signedByVerified} من ${invoices.length} فواتير في هذه الملفات وقّعها مصدّر موثّق قبل الشحن، فيمكن للموظفين مقارنتها بالقيمة المصرّح بها.`)}</li>}
         </ul>
       </Card>
     </>

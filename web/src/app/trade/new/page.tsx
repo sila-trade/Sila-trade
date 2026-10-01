@@ -139,7 +139,7 @@ export default function NewShipment() {
                 <select value={broker} onChange={(e) => set({ broker: e.target.value })} className={field}>{brokers.map((m) => <option key={m.broker} value={m.broker}>{L(st.orgs[m.broker].short)}</option>)}{brokers.length === 0 && <option value="">{tx("Appoint a broker in Partners first", "فوّض مخلّصاً من الشركاء أولاً")}</option>}</select></div>
               <label className="flex cursor-pointer items-start gap-3 self-end rounded-xl border border-line bg-surface-solid/50 p-3.5 text-[12.5px] leading-relaxed">
                 <input type="checkbox" checked={f.share && !!mandate?.shareWithCustoms} disabled={!mandate?.shareWithCustoms} onChange={(e) => set({ share: e.target.checked })} className="mt-0.5 size-4 accent-[#0e2a4f]" />
-                <span>{tx("Share with Kuwait Customs before arrival", "مشاركة مع الجمارك قبل الوصول")}{POSTS[post].pilot && <span className="block text-ok">{tx("Pre-arrival lane: reviewed files get the green line", "مسار ما قبل الوصول: الملفات المراجَعة تحصل على المسار الأخضر")}</span>}{!mandate?.shareWithCustoms && <span className="block text-faint">{tx("Turn on sharing in the broker appointment", "فعّل المشاركة في تفويض المخلّص")}</span>}</span>
+                <span>{tx("Share with Kuwait Customs before arrival", "مشاركة مع الجمارك قبل الوصول")}{POSTS[post].pilot && <span className="block text-ok">{tx("Pre-arrival lane: officers can review the file before arrival", "مسار ما قبل الوصول: يمكن لموظفي الجمارك مراجعة الملف قبل الوصول")}</span>}{!mandate?.shareWithCustoms && <span className="block text-faint">{tx("Turn on sharing in the broker appointment", "فعّل المشاركة في تفويض المخلّص")}</span>}</span>
               </label>
             </div>
           </Card>

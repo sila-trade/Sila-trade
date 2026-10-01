@@ -268,6 +268,12 @@ These gate everything that puts real officers or real data on Sila.
 
 A customs director would spot these first. All four were checked in the code.
 
+**Status, 1 Oct 2026: all four fixed.** The "green line" is gone from the shipment file and from the new-shipment form;
+the head's role reads "the post's numbers, the integrity brief and each officer's activity"; the public customs page no
+longer promises permits before arrival or certificates verified at the issuer, and its check report is now the
+broker's filing package (`/broker/package/`, page 1); the integrity brief counts only the files shared with the post,
+week by week, with no sample history.
+
 | Where | What it says | Fix |
 |---|---|---|
 | The trader's shipment file (`components/sila/file-view.tsx:87`) | After review: "Prioritised in MicroClear (green line)" | Remove until a signed agreement commits it; say "Reviewed before arrival" only |

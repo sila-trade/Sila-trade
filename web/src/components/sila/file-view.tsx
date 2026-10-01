@@ -84,7 +84,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={tx("Kuwait Customs", "الجمارك الكويتية")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} is on the pre-arrival lane`, `${L(post.name)} ضمن مسار ما قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
         {s.customs.reviewed ? (
-          <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}{post.pilot && <>. {tx("Prioritised in MicroClear (green line).", "أولوية في مايكروكلير (المسار الأخضر).")}</>}</span></div>
+          <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : s.customs.shared ? (
           <p className="text-muted">{tx("The post can see this file before arrival. Customs decides in MicroClear; Sila only shows the documents.", "يرى المركز الملف قبل الوصول. القرار للجمارك في مايكروكلير؛ صلة تعرض المستندات فقط.")}</p>
         ) : (

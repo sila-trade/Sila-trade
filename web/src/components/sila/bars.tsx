@@ -32,7 +32,8 @@ export function DailyBars({ data, labels, tips, height = 168, avg = false, accen
 }) {
   const { lang } = useT();
   const top = niceMax(Math.max(...data, 1));
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((r) => r * top);
+  // small counts get whole-number ticks: there is no half a file
+  const ticks = top <= 5 ? Array.from({ length: top + 1 }, (_, i) => i) : [0, 0.25, 0.5, 0.75, 1].map((r) => r * top);
   const mean = data.reduce((a, c) => a + c, 0) / Math.max(1, data.length);
   const every = data.length > 10 ? Math.ceil(data.length / 7) : 1;
   return (
