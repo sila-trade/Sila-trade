@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
 import {
-  BriefPreview, ChecksPreview, CustomsPreview, DeclarationPreview, DeskPreview, EblPreview, FilePreview, RequestPreview, ShipmentsPreview, VerifyPreview,
+  BriefPreview, ChecksPreview, CustomsPreview, DeclarationPreview, DeskPreview, FilePreview, RequestPreview, ShipmentsPreview, VerifyPreview,
 } from "@/components/site/previews";
 import { Card, Crumb, CtaBand, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
@@ -19,7 +19,6 @@ const PREVIEW: Record<PreviewKey, () => React.ReactNode> = {
   checks: () => <ChecksPreview size="lg" />,
   request: () => <RequestPreview size="lg" />,
   "shipments-forwarder": () => <ShipmentsPreview view="forwarder" size="lg" />,
-  ebl: () => <EblPreview state="surrendered" size="lg" />,
   desk: () => <DeskPreview size="lg" />,
   declaration: () => <DeclarationPreview size="lg" />,
   customs: () => <CustomsPreview size="lg" />,

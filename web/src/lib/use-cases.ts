@@ -1,5 +1,5 @@
 import {
-  Anchor, BriefcaseBusiness, CalendarClock, ChartColumn, ClipboardList, Container, FileCheck2, FileOutput, type LucideIcon, ScanSearch, Send,
+  BriefcaseBusiness, CalendarClock, ChartColumn, ClipboardList, Container, FileCheck2, FileOutput, type LucideIcon, ScanSearch, Send,
 } from "lucide-react";
 import type { Bi } from "./i18n";
 
@@ -7,7 +7,7 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type Role = "importers" | "exporters" | "logistics" | "brokers" | "customs" | "banks";
 /** The product views a use case can show, from components/site/previews. */
-export type PreviewKey = "file" | "checks" | "request" | "shipments-forwarder" | "ebl" | "desk" | "declaration" | "customs" | "brief" | "verify";
+export type PreviewKey = "file" | "checks" | "request" | "shipments-forwarder" | "desk" | "declaration" | "customs" | "brief" | "verify";
 
 export type UseCase = {
   slug: string;
@@ -118,27 +118,7 @@ export const USE_CASES: UseCase[] = [
         b("Clients and brokers follow the file instead of calling for updates. For land shipments, the truck plate and pre-clearance reference are recorded with the consignment note, so the border post has what it needs before the truck arrives.",
           "يتابع العملاء والمخلّصون الملف بدلاً من الاتصال للاستفسار. وفي الشحن البري تُسجَّل لوحة الشاحنة ومرجع التخليص المسبق مع سند النقل، فيجد المنفذ الحدودي ما يحتاجه قبل وصول الشاحنة.")],
     ],
-    related: ["ebl-and-delivery-orders", "pre-arrival-document-checks", "supplier-document-collection"],
-  },
-  {
-    slug: "ebl-and-delivery-orders", roles: ["logistics", "importers"], icon: Anchor, preview: "ebl",
-    title: b("Bills of lading and delivery orders", "بوالص الشحن وأذونات التسليم"),
-    menu: b("Bills of lading", "بوالص الشحن"),
-    line: b("The bill of lading passes to the buyer and on to the shipping agent inside the file, and the delivery order comes back the same way.", "تنتقل البوليصة إلى المشتري ثم إلى الوكيل الملاحي داخل الملف، ويعود إذن التسليم بالطريقة نفسها."),
-    intro: b("The bill of lading is the document the buyer needs to collect the goods. In its electronic form it sits in the shipment file: the exporter passes it to the buyer, the buyer hands it to the shipping line's agent when the ship arrives, and the agent's delivery order appears in the same file.",
-      "بوليصة الشحن هي المستند الذي يحتاجه المشتري لاستلام البضاعة. وبصيغتها الإلكترونية توجد في ملف الشحنة: ينقلها المصدّر إلى المشتري، ويسلّمها المشتري إلى وكيل الخط الملاحي عند وصول السفينة، ويظهر إذن التسليم من الوكيل في الملف نفسه."),
-    points: [
-      [b("Who holds it, at a glance", "من يحملها، بنظرة واحدة"),
-        b("The file shows who holds the bill of lading now and every handover before. Only one company holds it at a time, so there is no doubt about who can collect the goods.",
-          "يُظهر الملف من يحمل البوليصة الآن وكل انتقال قبل ذلك. ولا تحملها إلا شركة واحدة في كل مرة، فلا شك في من يحق له استلام البضاعة.")],
-      [b("Release without paper", "الاستلام دون ورق"),
-        b("When the ship arrives, the buyer hands the bill of lading to the shipping line's agent from the file, and the agent issues the delivery order. There is no courier to wait for and no original to lose.",
-          "عند وصول السفينة يسلّم المشتري البوليصة إلى وكيل الخط الملاحي من داخل الملف، فيصدر الوكيل إذن التسليم. لا بريد سريع يُنتظر ولا أصل يضيع.")],
-      [b("Paper when needed", "الورق عند الحاجة"),
-        b("If someone in the chain can't accept an electronic document, the shipping line can switch it to paper, and the file records the switch.",
-          "إن تعذّر على طرف في السلسلة قبول مستند إلكتروني يمكن للخط الملاحي تحويله إلى ورقي، ويسجّل الملف هذا التحويل.")],
-    ],
-    related: ["transport-documents", "declaration-preparation", "document-verification"],
+    related: ["pre-arrival-document-checks", "supplier-document-collection", "declaration-preparation"],
   },
   {
     slug: "client-file-management", roles: ["brokers"], icon: BriefcaseBusiness, preview: "desk",
@@ -238,7 +218,7 @@ export const USE_CASES: UseCase[] = [
         b("Trade-finance teams verify invoices and transport documents before paying or financing; customs officers verify certificates at the counter. Verification informs the decision; it does not replace it.",
           "تتحقق فرق التمويل التجاري من الفواتير ومستندات النقل قبل الدفع أو التمويل، ويتحقق موظفو الجمارك من الشهادات عند الشباك. والتحقق يُعين على القرار ولا يحل محله.")],
     ],
-    related: ["integrity-monitoring", "ebl-and-delivery-orders", "export-document-submission"],
+    related: ["integrity-monitoring", "pre-arrival-review", "export-document-submission"],
   },
 ];
 
