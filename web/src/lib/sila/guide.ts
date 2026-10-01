@@ -1,0 +1,159 @@
+import type { Bi } from "../i18n";
+import type { DocType } from "./types";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/**
+ * What each document on a Kuwaiti import is, what it must show, who provides it, where it comes from and when.
+ * Shown when someone taps a document, so nobody has to know the procedure to follow it. Sources: KGAC's document
+ * list and import workflow (note 14 §1.2–1.3), the US trade guide (note 13 §6.3), the KPA delivery-order process
+ * (note 14 §2.3), PAI, PAFN, CITRA and MOCI (note 13 §6.4), Customs Instruction 24/2026 (note 13 §6.2).
+ */
+export type Sheet = { what: Bi; shows?: Bi[]; who: Bi; where?: Bi; when: Bi; tip?: Bi };
+
+export const SHEET: Partial<Record<DocType, Sheet>> = {
+  INV: {
+    what: b("The seller's bill for the goods. Customs values the shipment from it, and the broker keys every line into the declaration.", "فاتورة البائع للبضاعة. تحدد الجمارك قيمة الشحنة منها، ويُدخل المخلّص كل بند منها في البيان."),
+    shows: [
+      b("Seller and buyer, with the Kuwaiti importer as buyer", "البائع والمشتري، والمستورد الكويتي هو المشتري"),
+      b("Each line: description, 12-digit HS code, quantity, unit price and value", "كل بند: الوصف ورمز النظام المنسق من 12 رقماً والكمية وسعر الوحدة والقيمة"),
+      b("Currency, Incoterm, invoice number and date", "العملة وشرط التسليم ورقم الفاتورة وتاريخها"),
+      b("Net and gross weight, and the country of origin", "الوزن الصافي والقائم وبلد المنشأ"),
+    ],
+    who: b("The exporter issues and signs it; a chamber of commerce in the exporting country legalises it.", "يصدرها المصدّر ويوقّعها، وتصدّقها غرفة تجارة في بلد التصدير."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+    tip: b("One invoice covers one shipment. Sila flags an invoice number already used on another file.", "الفاتورة الواحدة لشحنة واحدة، وتنبّه صلة إلى رقم فاتورة استُخدم في ملف آخر."),
+  },
+  PL: {
+    what: b("What is in each package, so customs and the warehouse can match it to the goods.", "محتوى كل طرد، لتطابقه الجمارك والمستودع مع البضاعة."),
+    shows: [
+      b("Number and type of packages, with their marks", "عدد الطرود ونوعها وعلاماتها"),
+      b("Net and gross weight per line and in total", "الوزن الصافي والقائم لكل بند وإجمالاً"),
+      b("Container numbers, once known", "أرقام الحاويات عند معرفتها"),
+    ],
+    who: b("The exporter, stamped.", "المصدّر، مختومة."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+    tip: b("Weights and package counts must agree with the invoice and the bill of lading; Sila compares them as they arrive.", "يجب أن تتطابق الأوزان وعدد الطرود مع الفاتورة والبوليصة، وتقارنها صلة فور وصولها."),
+  },
+  COO: {
+    what: b("Proof of where the goods were made. It decides the duty rate and any restrictions; a GCC certificate lets GCC-made goods in duty-free.", "إثبات مكان صنع البضاعة، يحدد نسبة الرسوم وأي قيود، والشهادة الخليجية تُدخل البضاعة الخليجية دون رسوم."),
+    shows: [
+      b("Exporter and consignee, matching the invoice", "المصدّر والمرسل إليه، مطابقين للفاتورة"),
+      b("The goods and their country of origin", "البضاعة وبلد منشئها"),
+      b("The issuing chamber's stamp and signature", "ختم الغرفة المصدِرة وتوقيعها"),
+    ],
+    who: b("A chamber of commerce in the exporting country issues it. Outside the GCC, the Kuwaiti embassy there legalises it too.", "تصدرها غرفة تجارة في بلد التصدير، ومن خارج دول الخليج تصدّقها السفارة الكويتية هناك أيضاً."),
+    when: b("Before the goods ship; it must be in before the declaration.", "قبل الشحن، ويجب أن تكون متاحة قبل البيان."),
+  },
+  BL: {
+    what: b("The shipping line's receipt for the goods and the document of title: whoever holds the original collects the goods.", "إيصال الخط الملاحي بالبضاعة وسند ملكيتها، فمن يحمل الأصل يستلم البضاعة."),
+    shows: [
+      b("The Kuwaiti import-licence holder as consignee", "صاحب رخصة الاستيراد الكويتي مرسلاً إليه"),
+      b("Ports, vessel and voyage, containers and seals", "الموانئ والسفينة والرحلة والحاويات والأختام"),
+      b("Packages and gross weight matching the packing list", "الطرود والوزن القائم مطابقين لقائمة التعبئة"),
+      b("The number of originals and the on-board date", "عدد النسخ الأصلية وتاريخ الشحن على متن السفينة"),
+    ],
+    who: b("The shipping line issues it, or the forwarder issues a house bill.", "يصدرها الخط الملاحي، أو يصدر وكيل الشحن بوليصة فرعية."),
+    when: b("When the goods are loaded. The originals then travel to the buyer by courier or through the bank, unless it is electronic.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنك، ما لم تكن إلكترونية."),
+    tip: b("With an electronic bill of lading, title passes to you inside the file, with nothing to courier.", "مع البوليصة الإلكترونية تنتقل الملكية إليك داخل الملف، دون إرسال بالبريد."),
+  },
+  EBL: {
+    what: b("An electronic bill of lading: the document of title, held and passed on inside Sila instead of by courier.", "بوليصة شحن إلكترونية: سند الملكية يُحفظ ويُنقل داخل صلة بدل البريد."),
+    who: b("The shipping line issues it on its platform; it reaches the file over the DCSA standard.", "يصدرها الخط الملاحي على منصته، وتصل إلى الملف وفق معيار DCSA."),
+    when: b("When the goods are loaded. The exporter passes it to you; you hand it to the shipping agent to collect the goods.", "عند تحميل البضاعة، ينقلها المصدّر إليك وتسلّمها أنت إلى الوكيل الملاحي لاستلام البضاعة."),
+  },
+  AWB: {
+    what: b("The airline's receipt and contract for the goods. It is not a document of title, so there are no originals to wait for.", "إيصال شركة الطيران وعقدها للبضاعة، وليست سند ملكية فلا أصول تُنتظر."),
+    shows: [b("Shipper and consignee, the airports and flight", "الشاحن والمرسل إليه والمطارات والرحلة"), b("Pieces and weight matching the packing list", "القطع والوزن مطابقين لقائمة التعبئة")],
+    who: b("The airline, or the forwarder for a house air waybill.", "شركة الطيران، أو وكيل الشحن لبوليصة جوية فرعية."),
+    when: b("When the goods fly.", "عند إقلاع الشحنة."),
+  },
+  CMR: {
+    what: b("The road consignment note that travels with the truck.", "سند النقل البري الذي يرافق الشاحنة."),
+    shows: [b("Sender, consignee and truck plate", "المرسل والمرسل إليه ولوحة الشاحنة"), b("Goods, packages and weight", "البضاعة والطرود والوزن")],
+    who: b("The road carrier, filled in with the exporter.", "الناقل البري، مع المصدّر."),
+    when: b("When the truck leaves.", "عند انطلاق الشاحنة."),
+  },
+  PRE: {
+    what: b("Filing the declaration before the truck reaches the border, so it is not held at the land post (Customs Instruction 24/2026).", "تقديم البيان قبل وصول الشاحنة إلى الحدود كي لا تُحتجز في المنفذ البري (التعميم الجمركي 24/2026)."),
+    who: b("The broker, in MicroClear.", "المخلّص، في مايكروكلير."),
+    when: b("Before the truck arrives. It lapses if the goods don't arrive within 30 days.", "قبل وصول الشاحنة، ويسقط إن لم تصل البضاعة خلال 30 يوماً."),
+  },
+  DO: {
+    what: b("The shipping agent's release to collect the goods from the port. The declaration is made against it.", "إذن الوكيل الملاحي لاستلام البضاعة من الميناء، ويُقدَّم البيان مقابله."),
+    who: b("The shipping agent, once the freight and local charges are paid and it receives the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading in Sila.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية واستلامه أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية في صلة."),
+    when: b("When the goods arrive.", "عند وصول البضاعة."),
+  },
+  IL: {
+    what: b("The importer's licence from the Ministry of Commerce and Industry. Valid one year and covers many shipments.", "رخصة المستورد من وزارة التجارة والصناعة، صالحة سنة وتغطي شحنات كثيرة."),
+    who: b("The Ministry of Commerce and Industry.", "وزارة التجارة والصناعة."),
+    when: b("Kept in your company papers and added to every file.", "محفوظة في أوراق شركتك وتُضاف إلى كل ملف."),
+    tip: b("The licence holder must be named as consignee on the bill of lading.", "يجب ذكر صاحب الرخصة مرسلاً إليه في البوليصة."),
+  },
+  CR: {
+    what: b("The company's commercial registration.", "السجل التجاري للشركة."),
+    who: b("The Ministry of Commerce and Industry.", "وزارة التجارة والصناعة."),
+    when: b("Kept in your company papers and added to every file.", "محفوظ في أوراق شركتك ويُضاف إلى كل ملف."),
+  },
+  SIG: {
+    what: b("The Chamber of Commerce's record of who may sign for the company. Customs asks for it on every declaration.", "سجل غرفة التجارة لمن يحق له التوقيع عن الشركة، وتطلبه الجمارك في كل بيان."),
+    who: b("The Kuwait Chamber of Commerce and Industry.", "غرفة تجارة وصناعة الكويت."),
+    when: b("Kept in your company papers. Sila warns you before it expires.", "محفوظ في أوراق شركتك، وتنبّهك صلة قبل انتهائه."),
+  },
+  MANDATE: {
+    what: b("Your appointment of the broker. It replaces the paper letter of representation and the end-user letter.", "تفويضك للمخلّص، ويحل محل كتاب التفويض الورقي وإقرار المستخدم النهائي."),
+    who: b("You sign it once, in Partners.", "توقّعه مرة واحدة من صفحة الشركاء."),
+    when: b("Covers every file until you end it.", "يغطي كل ملف حتى تنهيه."),
+  },
+  COC: {
+    what: b("The Public Authority for Industry's certificate that regulated products (electrical goods, tyres, toys, building materials) meet the standards. Issued digitally since December 2024.", "شهادة الهيئة العامة للصناعة بأن المنتجات الخاضعة للتنظيم (الكهربائية والإطارات والألعاب ومواد البناء) مطابقة للمواصفات، وتصدر رقمياً منذ ديسمبر 2024."),
+    who: b("You apply to the Public Authority for Industry (KUCAS), with the manufacturer's test reports or product certificates.", "تتقدّم أنت إلى الهيئة العامة للصناعة (KUCAS) مع تقارير اختبار المصنّع أو شهادات المنتج."),
+    where: b("PAI standards and conformity services (ksm.pai.gov.kw)", "خدمات المواصفات والمطابقة لدى الهيئة (ksm.pai.gov.kw)"),
+    when: b("Before the declaration. Ask the supplier for the test reports now, so the application isn't waiting on them.", "قبل البيان. اطلب تقارير الاختبار من المورد الآن كي لا ينتظرها الطلب."),
+  },
+  TYPE: {
+    what: b("Approval for radio and telecom equipment to be used in Kuwait.", "اعتماد الأجهزة اللاسلكية وأجهزة الاتصالات للاستخدام في الكويت."),
+    who: b("You apply to CITRA with the manufacturer's test reports.", "تتقدّم إلى هيئة الاتصالات وتقنية المعلومات مع تقارير اختبار المصنّع."),
+    when: b("Before the declaration.", "قبل البيان."),
+  },
+  CHEM: {
+    what: b("A licence to import controlled chemicals.", "رخصة لاستيراد المواد الكيميائية الخاضعة للرقابة."),
+    who: b("The Ministry of Commerce and Industry, on your application.", "وزارة التجارة والصناعة، بطلب منك."),
+    when: b("Before the declaration.", "قبل البيان."),
+  },
+  SDS: {
+    what: b("The safety data sheet for each chemical product.", "صحيفة بيانات السلامة لكل منتج كيميائي."),
+    who: b("The exporter or manufacturer.", "المصدّر أو المصنّع."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
+  HEALTH: {
+    what: b("The exporting country's certificate that the food is fit for people to eat.", "شهادة الدولة المصدّرة بصلاحية الغذاء للاستهلاك البشري."),
+    who: b("The food or veterinary authority in the exporting country, through the exporter.", "جهة الغذاء أو البيطرة في بلد التصدير، عبر المصدّر."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
+  HALAL: {
+    what: b("Proof that meat and poultry were slaughtered and processed to halal requirements.", "إثبات ذبح اللحوم والدواجن وتصنيعها وفق اشتراطات الحلال."),
+    who: b("A halal certifier the Public Authority for Food and Nutrition accepts.", "جهة حلال تعتمدها الهيئة العامة للغذاء والتغذية."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
+  PHYTO: {
+    what: b("The exporting country's plant or animal health certificate.", "شهادة الصحة النباتية أو الحيوانية من بلد التصدير."),
+    who: b("The plant or veterinary authority in the exporting country.", "جهة الزراعة أو البيطرة في بلد التصدير."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
+  FOOD: {
+    what: b("The Public Authority for Food and Nutrition's release for food. Samples may be taken for testing before release.", "إفراج الهيئة العامة للغذاء والتغذية عن الأغذية، وقد تُسحب عينات للفحص قبل الإفراج."),
+    who: b("Requested by the broker from the Public Authority for Food and Nutrition.", "يطلبه المخلّص من الهيئة العامة للغذاء والتغذية."),
+    when: b("Before the declaration is released.", "قبل الإفراج عن البيان."),
+  },
+  PAAF: {
+    what: b("An agricultural, plant or veterinary import permit.", "تصريح استيراد زراعي أو نباتي أو بيطري."),
+    who: b("Requested by the broker from the Public Authority for Agriculture Affairs and Fish Resources.", "يطلبه المخلّص من الهيئة العامة لشؤون الزراعة والثروة السمكية."),
+    when: b("Before the goods arrive.", "قبل وصول البضاعة."),
+  },
+  MOH: {
+    what: b("The Ministry of Health's clearance for medicines and medical devices.", "تخليص وزارة الصحة للأدوية والأجهزة الطبية."),
+    who: b("Requested by the broker through the Ministry of Health's clearance e-service.", "يطلبه المخلّص عبر خدمة التخليص الإلكترونية لوزارة الصحة."),
+    when: b("Before the declaration.", "قبل البيان."),
+  },
+};

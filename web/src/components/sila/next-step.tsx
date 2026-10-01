@@ -3,8 +3,10 @@ import Link from "next/link";
 import { ArrowUpRight, BellRing, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
+import { SHEET } from "@/lib/sila/guide";
 import { isActionable, isDueSoon, isLater, isOpen, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
+import type { Bi } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
@@ -14,8 +16,9 @@ type Action =
   | { kind: "submit"; key: string; label: string }
   | { kind: "remind"; owner: string; keys: string[]; label: string }
   | { kind: "message"; org: string; label: string }
-  | { kind: "link"; href: string; label: string; external?: boolean };
-type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action };
+  | { kind: "link"; href: string; label: string; external?: boolean }
+  | { kind: "sheet"; key: string; label: string };
+export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action };
 
 const byDue = (a: ChecklistItem, b: ChecklistItem) => a.dueAt.localeCompare(b.dueAt);
 
@@ -24,21 +27,24 @@ const byDue = (a: ChecklistItem, b: ChecklistItem) => a.dueAt.localeCompare(b.du
  * nothing to do yet), and who acts next. Worked out from the checklist, the dates and the declaration; it changes as
  * soon as anything in the file does.
  */
-export function NextStep({ s, me, onSubmit, onRemind, onMessage }: {
+export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
   s: Shipment; me: Me;
-  onSubmit: (key: string) => void; onRemind: (owner: string, keys: string[]) => void; onMessage: (org: string) => void;
+  onSubmit: (key: string) => void; onRemind: (owner: string, keys: string[]) => void; onMessage: (org: string) => void; onOpen?: (key: string) => void;
 }) {
-  const plan = usePlan(s, me);
+  const { L, lang } = useT();
   const tx = useTx();
+  const now = useNow();
+  const plan = planFor(s, me, now, { L, lang, tx });
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
     else if (a.kind === "remind") onRemind(a.owner, a.keys);
     else if (a.kind === "message") onMessage(a.org);
+    else if (a.kind === "sheet") onOpen?.(a.key);
   };
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
-    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
     if (a.kind === "link") return a.external
       ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className={cls}>{a.label}{icon}</a>
       : <Link key={a.label} href={a.href} className={cls}>{a.label}</Link>;
@@ -60,7 +66,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage }: {
       </div>
       {(plan.primary || plan.secondary) && (
         <div className="mt-3.5 flex flex-col gap-2 sm:mt-0 sm:shrink-0 sm:flex-row">
-          {plan.secondary && button(plan.secondary, false)}
+          {plan.secondary && (plan.secondary.kind !== "sheet" || onOpen) && button(plan.secondary, false)}
           {plan.primary && button(plan.primary, true)}
         </div>
       )}
@@ -68,10 +74,10 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage }: {
   );
 }
 
-function usePlan(s: Shipment, me: Me): Plan {
-  const { L, lang } = useT();
-  const tx = useTx();
-  const now = useNow();
+export type Words = { L: (b: Bi) => string; lang: "en" | "ar"; tx: (en: string, ar: string) => string };
+
+/** The plan for one file, for one person: worked out from the file alone, so lists can show it for every file. */
+export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words): Plan {
   const st = me.st, d = s.declaration, k = stage(s);
   const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
   /** a document name inside a sentence: "the certificate of origin" */
@@ -130,7 +136,8 @@ function usePlan(s: Shipment, me: Me): Plan {
   if (mineNow.length) {
     const i = mineNow[0], more = mineNow.length - 1;
     const waiting = [...new Set(othersNow.map((x) => x.owner))];
-    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), body: `${note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${waiting.length ? tx(` Meanwhile ${waiting.map(name).join(", ")} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${waiting.map(name).join("، ")} مستنداتها.`) : ""}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
+    const how = SHEET[i.type]?.who;
+    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${waiting.length ? tx(` Meanwhile ${waiting.map(name).join(", ")} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${waiting.map(name).join("، ")} مستنداتها.`) : ""}`, primary: { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
   // a supplier or forwarder with nothing left to send
   if (!isBroker && !isImporter) return {

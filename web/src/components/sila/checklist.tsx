@@ -17,6 +17,8 @@ type Props = {
   onReturn?: (key: string) => void;
   onRemind?: (owner: string, keys: string[]) => void;
   onView: (docId: string) => void;
+  /** opens the document's sheet: what it is, what it must show, who, where and when */
+  onOpen?: (key: string) => void;
   readOnly?: boolean;
   /** "open" starts on the documents still needed, with a switch to every item. */
   initial?: "open" | "all";
@@ -28,7 +30,7 @@ type Props = {
  * Reminders are offered only for what is due within a week and wasn't reminded today. Customs sees the same groups,
  * read-only.
  */
-export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, readOnly, initial = "all" }: Props) {
+export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen, readOnly, initial = "all" }: Props) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
@@ -43,7 +45,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, readOnl
   const owners = [...new Set(othersNow.map((i) => i.owner))];
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
   const reminded = (org: string) => me.st.requests.some((r) => r.shipment === s.id && r.to === org && now - new Date(r.at).getTime() < 864e5 && new Date(r.at).getTime() - new Date(s.createdAt).getTime() > 60_000);
-  const row = (it: ChecklistItem, isLaterRow = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} readOnly={readOnly} lang={lang} later={isLaterRow} />;
+  const row = (it: ChecklistItem, isLaterRow = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} readOnly={readOnly} lang={lang} later={isLaterRow} />;
   const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line bg-surface-2 px-5 py-2">
       <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-[12.5px] font-semibold text-fg">{title}</span>{hint && <span className="text-[12px] text-faint">{hint}</span>}</span>
@@ -116,8 +118,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, readOnl
   );
 }
 
-function Row({ it, s, me, rule, onSubmit, onReturn, onView, readOnly, lang, later }: {
-  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean;
+function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, lang, later }: {
+  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean;
 }) {
   const { L } = useT();
   const tx = useTx();
@@ -130,9 +132,11 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, readOnly, lang, late
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>
+            {onOpen
+              ? <button onClick={() => onOpen(it.key)} className="text-start text-[13.5px] font-semibold text-fg underline decoration-line-strong decoration-1 underline-offset-[3px] hover:decoration-fg">{L(it.label)}</button>
+              : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
             {it.addedBy === "customs" && <Badge tone="mark">{tx("Customs question", "سؤال الجمارك")}</Badge>}
-            {rule && <span title={`${layer ? `${tx("Rule", "القاعدة")}: ${layer}\n` : ""}${L(rule.note)}\n${L(rule.source)}`} className="text-faint"><Info className="size-3.5" /></span>}
+            {rule && !onOpen && <span title={`${layer ? `${tx("Rule", "القاعدة")}: ${layer}\n` : ""}${L(rule.note)}\n${L(rule.source)}`} className="text-faint"><Info className="size-3.5" /></span>}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>

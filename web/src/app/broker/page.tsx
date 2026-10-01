@@ -5,6 +5,7 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, StageBadge, useNow, useTx } from "@/components/sila/bits";
 import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
+import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { Card, cx, Empty, PageHeader } from "@/components/ui";
 import { isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
@@ -32,18 +33,30 @@ export default function Desk() {
 
   return (
     <>
-      <PageHeader title={tx("Client files", "ملفات العملاء")}
-        sub={tx("Your clients, the ones that need you first. Open a client to see each file and what it still needs.", "عملاؤك، ومن يحتاجك منهم أولاً. افتح العميل لترى كل ملف وما يحتاجه.")} />
+      <PageHeader title={tx("Desk", "المكتب")}
+        sub={tx("What needs you, your clients, and what's arriving. Open a file for its steps and documents.", "ما ينتظرك، وعملاؤك، وما هو في الطريق. افتح أي ملف لترى خطواته ومستنداته.")} />
 
       <div className="-mt-1 mb-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
         {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
       </div>
 
-      {clients.length === 0 ? <Card><Empty icon="queue" title={tx("No clients yet", "لا عملاء بعد")} sub={tx("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونك.")} /></Card> : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {clients.map((c) => <ClientCard key={c.id} me={me} c={c} />)}
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="min-w-0 space-y-6">
+          <NeedsYou me={me} files={live} />
+          <section>
+            <h2 className="mb-3 text-[15px] font-semibold">{tx("Clients", "العملاء")}</h2>
+            {clients.length === 0 ? <Card><Empty icon="queue" title={tx("No clients yet", "لا عملاء بعد")} sub={tx("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونك.")} /></Card> : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {clients.map((c) => <ClientCard key={c.id} me={me} c={c} />)}
+              </div>
+            )}
+          </section>
         </div>
-      )}
+        <div className="space-y-6">
+          <Arriving me={me} files={live} title={tx("Arriving, all clients", "الوصول، لكل العملاء")} />
+          <DueSoon me={me} files={live} />
+        </div>
+      </div>
     </>
   );
 }

@@ -16,7 +16,9 @@ import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
 import { Avatar, fileContacts, Thread } from "./messages";
+import { Guide } from "./guide";
 import { NextStep } from "./next-step";
+import { RequirementSheet } from "./sheet";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
@@ -148,8 +150,11 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-type TabId = "checklist" | "documents" | "checks" | "messages" | "customs" | "details";
-const TAB_IDS: TabId[] = ["checklist", "documents", "checks", "messages", "customs", "details"];
+type TabId = "overview" | "documents" | "checks" | "messages" | "customs" | "history";
+const TAB_IDS: TabId[] = ["overview", "documents", "checks", "messages", "customs", "history"];
+/** older links to a file's tabs */
+const OLD_TAB: Record<string, TabId> = { checklist: "documents", details: "history" };
+const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
 
 /** Messages about this file with one of its other parties at a time: the broker's client first, otherwise the broker. */
 function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string }) {
@@ -191,70 +196,83 @@ function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string
   );
 }
 
-/** Parties, the shipment's references and the full history: the reference side of a file. */
-function DetailsTab({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
+/** Who is on the file, the dates that matter and the references: the facts beside the guide. */
+function Facts({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
   const tx = useTx();
-  const refs: [React.ReactNode, React.ReactNode][] = [
-    [tx("Goods type", "نوع البضاعة"), L(GOODS[s.category].name)],
-    [tx("Incoterm", "شرط التسليم"), s.incoterm],
-    [tx("Invoice", "الفاتورة"), <span key="i" className="ltr font-mono">{s.refs.invoice}</span>],
-    ...(s.refs.bl ? [[tx("Bill of lading", "بوليصة الشحن"), <span key="b" className="ltr font-mono">{s.refs.bl}</span>] as [React.ReactNode, React.ReactNode]] : []),
-    ...(s.refs.awb ? [[tx("Air waybill", "بوليصة الشحن الجوي"), <span key="a" className="ltr font-mono">{s.refs.awb}</span>] as [React.ReactNode, React.ReactNode]] : []),
-    ...(s.refs.cmr ? [[tx("Road consignment note", "سند النقل البري"), <span key="c" className="ltr font-mono">{s.refs.cmr}</span>] as [React.ReactNode, React.ReactNode]] : []),
-    ...(s.refs.container ? [[tx("Container", "الحاوية"), <span key="k" className="ltr font-mono">{s.refs.container}</span>] as [React.ReactNode, React.ReactNode]] : []),
-    ...(s.refs.plate ? [[tx("Truck plate", "لوحة الشاحنة"), <span key="p" className="ltr font-mono">{s.refs.plate}</span>] as [React.ReactNode, React.ReactNode]] : []),
-    ...(s.refs.pre ? [[tx("Pre-clearance reference", "مرجع التخليص المسبق"), <span key="r" className="ltr font-mono">{s.refs.pre}</span>] as [React.ReactNode, React.ReactNode]] : []),
-    ...(s.refs.do ? [[tx("Delivery order", "إذن التسليم"), <span key="d" className="ltr font-mono">{s.refs.do}</span>] as [React.ReactNode, React.ReactNode]] : []),
-  ];
+  const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
+  const rows: [React.ReactNode, React.ReactNode][] = ([
+    [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
+    [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],
+    [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
+    [tx("Terms", "شرط التسليم"), s.incoterm],
+    [tx("Invoice", "الفاتورة"), mono(s.refs.invoice)],
+    [tx("Bill of lading", "بوليصة الشحن"), mono(s.refs.bl)],
+    [tx("Air waybill", "بوليصة الشحن الجوي"), mono(s.refs.awb)],
+    [tx("Road consignment note", "سند النقل البري"), mono(s.refs.cmr)],
+    [tx("Containers", "الحاويات"), mono(s.refs.container)],
+    [tx("Truck plate", "لوحة الشاحنة"), mono(s.refs.plate)],
+    [tx("Delivery order", "إذن التسليم"), mono(s.refs.do)],
+  ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader title={tx("Who's on this file", "أطراف الملف")} />
+        <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
+      </Card>
+      <Card>
+        <CardHeader title={tx("Key facts", "أهم المعلومات")} />
+        <dl className="divide-y divide-line text-[12.5px]">
+          {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
+        </dl>
+      </Card>
+    </div>
+  );
+}
+
+/** Everything that happened on the file, in order and chained; and, for the example files, starting again. */
+function HistoryTab({ s, me }: { s: Shipment; me: Me }) {
+  const tx = useTx();
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-      <Card className="order-2 min-w-0 xl:order-1">
-        <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
+      <Card className="min-w-0">
+        <CardHeader title={tx("History", "السجل")} sub={tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")} />
         <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
       </Card>
-      <div className="order-1 space-y-6 xl:order-2">
-        <Card>
-          <CardHeader title={tx("Parties", "الأطراف")} />
-          <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
-        </Card>
-        <Card>
-          <CardHeader title={tx("References", "المراجع")} />
-          <dl className="divide-y divide-line text-[12.5px]">
-            {refs.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
-          </dl>
-        </Card>
-        {s.createdAt <= me.st.seededAt && (
+      {s.createdAt <= me.st.seededAt && (
+        <div>
           <Card className="px-5 py-4">
             <button onClick={() => { if (confirm(tx("Put this file back to its starting point?", "إعادة هذا الملف إلى نقطة البداية؟"))) restoreFile(s.id); }}
               className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg hover:text-accent-text"><RotateCcw className="size-3.5" />{tx("Start this file again", "ابدأ هذا الملف من جديد")}</button>
             <p className="mt-1 text-[12px] text-muted">{tx("Puts the file, its documents, requests and history back to where they started, to walk through it again.", "يعيد الملف ومستنداته وطلباته وسجله إلى حيث بدأت، لعرضه من جديد.")}</p>
           </Card>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
 
 /**
- * The whole file for a trading company or a broker, in six tabs: what is still needed, what has been submitted,
- * what the checks found, messages with the other parties, customs and the declaration, and the details and history.
+ * The whole file for a trading company or a broker, in six tabs: an overview (the next step, the import step by step
+ * and the key facts), the documents, the checks, messages with the other parties, customs and the declaration, and
+ * the history. Any document opens its sheet: what it is, what it must show, who provides it, where and when.
  */
 export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
   const tx = useTx();
   const { L } = useT();
   const [tab, setTab] = useState<TabId>(() => {
     const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
-    return (TAB_IDS as string[]).includes(h) ? (h as TabId) : "checklist";
+    return tabFrom(h) ?? "overview";
   });
   const bar = useRef<HTMLDivElement>(null);
   // A link to #documents, #customs… while the file is open switches the tab too.
   useEffect(() => {
-    const onHash = () => { const h = window.location.hash.slice(1); if ((TAB_IDS as string[]).includes(h)) setTab(h as TabId); };
+    const onHash = () => { const t = tabFrom(window.location.hash.slice(1)); if (t) setTab(t); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const [submitKey, setSubmitKey] = useState<string | null>(null);
+  const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [msgWith, setMsgWith] = useState<string | undefined>();
   const [viewDoc, setViewDoc] = useState<string | null>(null);
   const [returnKey, setReturnKey] = useState<string | null>(null);
@@ -267,12 +285,12 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const openQs = s.customs.questions.filter((q) => q.state === "open").length;
   const unreadMsgs = unreadFor(me.st, me.org.id, s.id);
   const tabs: { id: TabId; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
-    { id: "checklist", label: tx("Checklist", "القائمة"), count: open.length || undefined, tone: mine ? "warn" : undefined },
-    { id: "documents", label: tx("Documents", "المستندات"), count: s.docs.length || undefined },
+    { id: "overview", label: tx("Overview", "نظرة عامة") },
+    { id: "documents", label: tx("Documents", "المستندات"), count: open.length || undefined, tone: mine ? "warn" : undefined },
     { id: "checks", label: tx("Checks", "الفحوصات"), count: fails || undefined, tone: fails ? "bad" : undefined },
     { id: "messages", label: tx("Messages", "الرسائل"), count: unreadMsgs || undefined },
     { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
-    { id: "details", label: tx("Details", "التفاصيل") },
+    { id: "history", label: tx("History", "السجل") },
   ];
   const go = (t: TabId, reveal = false) => {
     setTab(t);
@@ -280,23 +298,31 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     const top = bar.current ? bar.current.getBoundingClientRect().top + window.scrollY - 61 : 0;
     if (reveal || window.scrollY > top) window.scrollTo({ top, behavior: reveal ? "smooth" : "auto" });
   };
+  const remind = (owner: string, keys: string[]) => requestItems(me.actor, s.id, owner, keys);
+  const message = (org: string) => { setMsgWith(org); go("messages", true); };
 
   return (
     <>
       <FileHeader s={s} back={back} actions={actions} />
-      <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={(owner, keys) => requestItems(me.actor, s.id, owner, keys)} onMessage={(org) => { setMsgWith(org); go("messages", true); }} />
       <TabBar label={tx("Shipment file", "ملف الشحنة")} value={tab} onChange={go} barRef={bar}
         items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 
       <div role="tabpanel" className="min-w-0">
-        {tab === "checklist" && (
-          <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onReturn={me.ws === "broker" ? setReturnKey : undefined}
-            onRemind={(owner, keys) => requestItems(me.actor, s.id, owner, keys)} />
+        {tab === "overview" && (
+          <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+            <div className="min-w-0">
+              <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} />
+              <Guide s={s} me={me} onOpen={setSheetKey} />
+            </div>
+            <Facts s={s} me={me} />
+          </div>
         )}
         {tab === "documents" && (
           <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-            <div className="min-w-0"><DocumentsCard s={s} me={me} onView={setViewDoc} /></div>
-            <div className="space-y-6"><RequestsCard s={s} me={me} /></div>
+            <div className="min-w-0">
+              <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" ? setReturnKey : undefined} onRemind={remind} />
+            </div>
+            <div className="space-y-6"><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} /></div>
           </div>
         )}
         {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
@@ -310,10 +336,11 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
           </div>
         )}
-        {tab === "details" && <DetailsTab s={s} me={me} />}
+        {tab === "history" && <HistoryTab s={s} me={me} />}
       </div>
 
       <SubmitModal key={submitKey ?? "none"} s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
+      <RequirementSheet s={s} me={me} itemKey={sheetKey} onClose={() => setSheetKey(null)} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onView={setViewDoc} />
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!returning} onClose={() => setReturnKey(null)} title={<>{tx("Return for correction", "إعادة للتصحيح")} · {returning ? L(DOC[returning.type].name) : ""}</>}
         footer={<>
