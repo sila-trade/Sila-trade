@@ -82,7 +82,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
   },
   payment: {
     title: b("Duty payment", "دفع الرسوم"),
-    detail: b("The importer approves the broker's payment request on Kuwait Customs eServices and pays by KNET.", "يعتمد المستورد طلب الدفع من المخلّص في الخدمات الإلكترونية للجمارك ويدفع عبر كي نت."),
+    detail: b("The importer approves the broker's payment request on the customs eServices and pays by KNET.", "يعتمد المستورد طلب الدفع من المخلّص في الخدمات الإلكترونية للجمارك ويدفع عبر كي نت."),
   },
   release: {
     title: b("Audit and release", "التدقيق والإفراج"),

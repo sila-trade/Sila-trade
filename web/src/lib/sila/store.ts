@@ -143,7 +143,7 @@ export function createShipment(a: Actor, d: NewShipment): string {
     }
     if (d.share && d.broker) {
       s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
-      addEvent(s, now(), b(`Shared with Kuwait Customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), nameOf(st, a));
+      addEvent(s, now(), b(`Shared with customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), nameOf(st, a));
       notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${id} · ${d.goods.en} · ${POSTS[d.post].name.en}`, `${id} · ${d.goods.ar} · ${POSTS[d.post].name.ar}`), `/customs/pack/?id=${id}`);
     }
     st.shipments.unshift(s);
@@ -379,7 +379,7 @@ export function setShared(a: Actor, shipId: string, shared: boolean) {
     const s = ship(st, shipId);
     s.customs.shared = shared;
     if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
-    addEvent(s, now(), shared ? b("Shared with Kuwait Customs", "شورك مع الجمارك") : b("Sharing with customs stopped", "أُوقفت المشاركة مع الجمارك"), nameOf(st, a));
+    addEvent(s, now(), shared ? b("Shared with customs", "شورك مع الجمارك") : b("Sharing with customs stopped", "أُوقفت المشاركة مع الجمارك"), nameOf(st, a));
     if (shared) notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/customs/pack/?id=${s.id}`);
     audit(st, a, wsOf(st, a.org), shared ? b(`Shared ${s.id} with customs`, `شارك ${s.id} مع الجمارك`) : b(`Stopped sharing ${s.id}`, `أوقف مشاركة ${s.id}`));
   });
@@ -496,7 +496,7 @@ export function recordFiled(a: Actor, shipId: string, tempNo: string) {
     const s = ship(st, shipId);
     s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now() };
     addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في مايكروكلير · ${tempNo}`), nameOf(st, a));
-    tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on Kuwait Customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
+    tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
     if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`);
     audit(st, a, "broker", b(`Recorded MicroClear filing ${tempNo} on ${s.id}`, `سجّل البيان ${tempNo} على ${s.id}`));
   });
@@ -550,7 +550,7 @@ export function markReviewed(a: Actor, shipId: string) {
   update((st) => {
     const s = ship(st, shipId);
     s.customs.reviewed = { by: a.person, at: now() };
-    addEvent(s, now(), b("Reviewed by Kuwait Customs before arrival", "راجعته الجمارك قبل الوصول"), b("Kuwait Customs", "الجمارك"));
+    addEvent(s, now(), b("Reviewed by customs before arrival", "راجعته الجمارك قبل الوصول"), b("Customs", "الجمارك"));
     tellParties(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed by customs before arrival. The customs decision stays in MicroClear.", "رُوجع من الجمارك قبل الوصول، ويبقى القرار الجمركي في مايكروكلير."));
     audit(st, a, "customs", b(`Marked ${s.id} reviewed before arrival`, `علّم ${s.id} كمراجَع قبل الوصول`));
   });
@@ -569,7 +569,7 @@ export function askQuestion(a: Actor, shipId: string, text: Bi, type?: DocType) 
       owner, due: "before_arrival", dueAt: new Date(Date.now() + 2 * 864e5).toISOString(), state: "to_submit", addedBy: "customs", reason: text, question: qid,
     };
     s.checklist.push(item);
-    addEvent(s, now(), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Kuwait Customs", "الجمارك"));
+    addEvent(s, now(), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Customs", "الجمارك"));
     if (s.broker) notify(st, "broker", s.broker, b(`Customs question · ${s.id}`, `سؤال من الجمارك · ${s.id}`), text, `/broker/file/?id=${s.id}`);
     if (owner !== s.broker) notify(st, wsOf(st, owner), owner, b(`Customs asks for a document · ${s.id}`, `الجمارك تطلب مستنداً · ${s.id}`), text, fileHref(wsOf(st, owner), s.id));
     audit(st, a, "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`));

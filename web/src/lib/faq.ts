@@ -41,7 +41,7 @@ export const FAQ: FaqItem[] = [
     q: b("Can my clerks work in Sila?", "هل يمكن لموظفي مكتبي العمل في صلة؟"),
     a: b("Yes. Clerks prepare declaration sheets; only the licensed broker approves and signs them, with the licence number on every approval.", "نعم. يُعدّ موظفو مكتبك أوراق البيان، ولا يعتمدها ويوقّعها إلا المخلّص المرخّص، ويُثبت رقم رخصته على كل اعتماد.") },
   { id: "customs-integrate", for: ["customs"],
-    q: b("Does Kuwait Customs need to integrate anything?", "هل تحتاج الجمارك إلى أي ربط تقني؟"),
+    q: b("Does customs need to integrate anything?", "هل تحتاج الجمارك إلى أي ربط تقني؟"),
     a: b("No. Officers use accounts in the browser. Brokers attach Sila's check report to the declaration as a supporting document.", "لا. يستخدم موظفو الجمارك حسابات من المتصفح، ويرفق المخلّصون تقرير الفحص من صلة بالبيان مستنداً مؤيداً.") },
   { id: "customs-decides", for: ["customs", "general"],
     q: b("Who decides on a shipment?", "من يقرر بشأن الشحنة؟"),

@@ -65,7 +65,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   };
 
   const kind = tone === "gov" || tone === "danger"
-    ? tx("Official act · Kuwait Customs", "إجراء رسمي · الجمارك")
+    ? tx("Official act · Customs", "إجراء رسمي · الجمارك")
     : tone === "admin" ? tx("Operator act · Sila operations", "إجراء تشغيلي · عمليات صلة")
     : tone === "broker" ? tx("Licensed broker's signature", "توقيع المخلّص المرخّص")
     : tx("Company signature", "توقيع الشركة");

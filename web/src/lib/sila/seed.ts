@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 11;
+export const VERSION = 12;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -33,7 +33,7 @@ const ORGS: Org[] = [
   { id: "bahar", kind: "broker", name: b("Al-Bahar Clearing Services", "البحر لخدمات التخليص"), short: b("Al-Bahar Clearing", "البحر للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "ops@albaharclearing.com.kw", ids: { brokerLicence: "CB-1874" } },
   { id: "fanar", kind: "broker", name: b("Al-Fanar Customs Clearance", "الفنار للتخليص الجمركي"), short: b("Al-Fanar Clearance", "الفنار للتخليص"), country: "KW", city: b("Shuaiba, Kuwait", "الشعيبة، الكويت"), verified: "pending", member: true, email: "info@alfanar-clear.com.kw", ids: { brokerLicence: "CB-2417" } },
   // customs and the operator
-  { id: "kgac", kind: "customs", name: b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك"), short: b("Kuwait Customs", "الجمارك الكويتية"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "eservices@customs.gov.kw", ids: {} },
+  { id: "kgac", kind: "customs", name: b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك"), short: b("Customs", "الجمارك"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "eservices@customs.gov.kw", ids: {} },
   { id: "sila", kind: "operator", name: b("Sila Operations", "عمليات صلة"), short: b("Sila", "صلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ops@sila.kw", ids: {} },
 ];
 
@@ -264,8 +264,8 @@ export function seed(nowIso = new Date().toISOString()): State {
 
   st.audit = [
     { at: at(0, 8), who: b("Mona Al-Kandari (Al-Mirqab)", "منى الكندري (المرقاب)"), what: b("Prepared the declaration for SF-26-0398", "أعدّت البيان للملف SF-26-0398"), ws: "broker" },
-    { at: at(-1, 11), who: b("Fatima Al-Mutawa (Gulf Horizon)", "فاطمة المطوع (الأفق الخليجي)"), what: b("Opened SF-26-0412 and shared it with Kuwait Customs", "فتحت الملف SF-26-0412 وشاركته مع الجمارك"), ws: "trade" },
-    { at: at(-3, 10), who: b("Noura Al-Mutairi (Kuwait Customs)", "نورة المطيري (الجمارك)"), what: b("Reviewed SF-26-0377 before arrival", "راجعت الملف SF-26-0377 قبل الوصول"), ws: "customs" },
+    { at: at(-1, 11), who: b("Fatima Al-Mutawa (Gulf Horizon)", "فاطمة المطوع (الأفق الخليجي)"), what: b("Opened SF-26-0412 and shared it with customs", "فتحت الملف SF-26-0412 وشاركته مع الجمارك"), ws: "trade" },
+    { at: at(-3, 10), who: b("Noura Al-Mutairi (Customs)", "نورة المطيري (الجمارك)"), what: b("Reviewed SF-26-0377 before arrival", "راجعت الملف SF-26-0377 قبل الوصول"), ws: "customs" },
     { at: at(-39), who: b("Mariam Al-Ali (Sila)", "مريم العلي (صلة)"), what: b("Verified Siam Tyre Industry", "وثّقت سيام للإطارات"), ws: "admin" },
   ];
   return st;
@@ -292,7 +292,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   addEvent(s, s.createdAt, b("Company papers and broker appointment attached", "أُرفقت أوراق الشركة وتفويض المخلّص"), imp.short);
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
-    addEvent(s, s.createdAt, b(`Shared with Kuwait Customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), imp.short);
+    addEvent(s, s.createdAt, b(`Shared with customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), imp.short);
   }
   for (const sub of d.submit) {
     const it = s.checklist.find((i) => i.type === sub.type);
@@ -322,7 +322,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };
     s.customs.views.push({ by: "p-noura", at: at(d.reviewed, 10) });
-    addEvent(s, at(d.reviewed, 10), b("Reviewed by Kuwait Customs before arrival", "راجعته الجمارك قبل الوصول"), b("Kuwait Customs", "الجمارك"));
+    addEvent(s, at(d.reviewed, 10), b("Reviewed by customs before arrival", "راجعته الجمارك قبل الوصول"), b("Customs", "الجمارك"));
   }
   if (d.id === "SF-26-0377") {
     s.customs.questions.push({ id: "Q-0377-1", by: "p-noura", at: at(-3, 10), type: "COC", state: "answered",

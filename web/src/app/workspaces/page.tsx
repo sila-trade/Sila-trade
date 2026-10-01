@@ -19,7 +19,7 @@ const OPTIONS: Option[] = [
     desc: b("The importing company. Open a shipment, get every document from the supplier, forwarder and shipping agent by request link, and appoint a broker.", "الشركة المستوردة. افتح شحنة، واستلم كل مستند من المورد ووكيل الشحن والوكيل الملاحي برابط طلب، وفوّض مخلّصاً.") },
   { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "مخلّص جمركي"),
     desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة لمايكروكلير.") },
-  { ws: "customs", icon: Landmark, title: b("Kuwait Customs", "الجمارك الكويتية"),
+  { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
     desc: b("Officers and the head of a post. Shared files before arrival; the decision stays in MicroClear.", "الموظفون ورئيس المركز. الملفات المشاركة قبل الوصول؛ القرار يبقى في مايكروكلير.") },
   { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
     desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },

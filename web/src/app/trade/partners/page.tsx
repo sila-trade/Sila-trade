@@ -94,7 +94,7 @@ export default function Partners() {
           <ol className="mt-3 space-y-3 text-[12.5px] leading-relaxed text-muted">
             <li><b className="text-fg">1.</b> {tx("You sign the appointment once (it carries the end-user letter).", "توقّع التفويض مرة (ويتضمن إقرار المستخدم النهائي).")}</li>
             <li><b className="text-fg">2.</b> {tx("Your broker sees your company papers on every file, without asking.", "يرى مخلّصك أوراق شركتك في كل ملف دون طلب.")}</li>
-            <li><b className="text-fg">3.</b> {tx("With your consent, files for ports on the pre-arrival lane are shared with Kuwait Customs before arrival.", "بموافقتك تُشارك الملفات المتجهة إلى منافذ مسار ما قبل الوصول مع الجمارك قبل الوصول.")}</li>
+            <li><b className="text-fg">3.</b> {tx("With your consent, files for ports on the pre-arrival lane are shared with customs before arrival.", "بموافقتك تُشارك الملفات المتجهة إلى منافذ مسار ما قبل الوصول مع الجمارك قبل الوصول.")}</li>
             <li><b className="text-fg">4.</b> {tx("The broker still files the declaration in MicroClear.", "يبقى المخلّص من يقدّم البيان في مايكروكلير.")}</li>
           </ol>
         </Card>

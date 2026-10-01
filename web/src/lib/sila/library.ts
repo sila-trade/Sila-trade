@@ -237,7 +237,7 @@ export const LIBRARY: LibraryEntry[] = [
   E("RELEASE", "customs", "signed", b("Customs release", "الإفراج الجمركي"), b("Release", "الإفراج"),
     b("Customs' release of the goods after the declaration is cleared.", "إفراج الجمارك عن البضاعة بعد إنهاء البيان.")),
   E("DUTY", "customs", "signed", b("Duty payment receipt", "إيصال سداد الرسوم"), b("Duty receipt", "إيصال الرسوم"),
-    b("Proof that duty and fees were paid through Kuwait Customs eServices.", "إثبات سداد الرسوم في الخدمات الإلكترونية للجمارك.")),
+    b("Proof that duty and fees were paid through the customs eServices.", "إثبات سداد الرسوم في الخدمات الإلكترونية للجمارك.")),
   E("EXPORTDECL", "customs", "signed", b("Export declaration", "بيان التصدير"), b("Export declaration", "بيان التصدير"),
     b("The declaration for goods leaving Kuwait.", "البيان الخاص بالبضائع المغادرة للكويت."), undefined,
     b("Coming with export files", "قريباً مع ملفات التصدير")),

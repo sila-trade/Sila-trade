@@ -143,7 +143,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   } else {
     if (d.state === "audited") return { tone: "wait", title: tx("Audited by customs", "دقّقته الجمارك"), body: tx(`${d.outcome ? `${L(d.outcome)}. ` : ""}${broker} records the release next.`, `${d.outcome ? `${L(d.outcome)}. ` : ""}يسجّل ${broker} الإفراج بعد ذلك.`), secondary: message(s.broker) };
     if (d.state === "filed") return isImporter
-      ? { tone: "do", title: tx("Approve the duty payment", "اعتمد دفع الرسوم"), body: tx(`${broker} declared it as ${d.tempNo}. Approve their payment request on Kuwait Customs eServices and pay by KNET; customs audits the declaration next.`, `قدّم ${broker} البيان برقم ${d.tempNo}. اعتمد طلب الدفع في الخدمات الإلكترونية للجمارك وادفع عبر كي نت، ثم تدقّق الجمارك البيان.`), primary: { kind: "link", href: "https://eservices.kgac.gov.kw", external: true, label: tx("Open KGAC eServices", "افتح الخدمات الإلكترونية") }, secondary: message(s.broker) }
+      ? { tone: "do", title: tx("Approve the duty payment", "اعتمد دفع الرسوم"), body: tx(`${broker} declared it as ${d.tempNo}. Approve their payment request on the customs eServices and pay by KNET; customs audits the declaration next.`, `قدّم ${broker} البيان برقم ${d.tempNo}. اعتمد طلب الدفع في الخدمات الإلكترونية للجمارك وادفع عبر كي نت، ثم تدقّق الجمارك البيان.`), primary: { kind: "link", href: "https://eservices.kgac.gov.kw", external: true, label: tx("Open KGAC eServices", "افتح الخدمات الإلكترونية") }, secondary: message(s.broker) }
       : { tone: "wait", title: tx("Declared", "قُدّم البيان"), body: tx(`${broker} declared it as ${d.tempNo}. Nothing is needed from you.`, `قدّم ${broker} البيان برقم ${d.tempNo}، ولا شيء مطلوب منك.`) };
   }
 

@@ -206,7 +206,7 @@ function Inner() {
 
           <Card className="p-5 text-[12.5px] leading-relaxed text-muted">
             <h2 className="text-[15px] font-semibold text-fg">{tx("Duty", "الرسوم")}</h2>
-            <p className="mt-1">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on Kuwait Customs eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في مايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
+            <p className="mt-1">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on the customs eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في مايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
           </Card>
         </div>
       </div>

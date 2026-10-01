@@ -80,7 +80,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const views = s.customs.views.length;
   return (
     <Card>
-      <CardHeader title={tx("Kuwait Customs", "الجمارك الكويتية")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} is on the pre-arrival lane`, `${L(post.name)} ضمن مسار ما قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} is on the pre-arrival lane`, `${L(post.name)} ضمن مسار ما قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
@@ -93,7 +93,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {canShare && (
           <button onClick={() => setShared(me.actor, s.id, !s.customs.shared)} className={cx(s.customs.shared ? btn.ghost : btn.secondary, "mt-1 w-full")}>
-            {s.customs.shared ? <><ShieldOff className="size-4" />{tx("Stop sharing", "إيقاف المشاركة")}</> : <><ShieldCheck className="size-4" />{tx("Share with Kuwait Customs", "مشاركة مع الجمارك")}</>}
+            {s.customs.shared ? <><ShieldOff className="size-4" />{tx("Stop sharing", "إيقاف المشاركة")}</> : <><ShieldCheck className="size-4" />{tx("Share with customs", "مشاركة مع الجمارك")}</>}
           </button>
         )}
       </div>
