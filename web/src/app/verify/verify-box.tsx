@@ -63,7 +63,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <span className="text-[12px] text-muted">{tx("We check it is exactly the file that was signed. It stays on your device.", "نتحقق من أنه الملف نفسه الذي وُقّع، ويبقى على جهازك.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("The number is printed on the document, for example ", "الرقم مطبوع على المستند، مثل ")}<span className="ltr">IL-2026-118834</span>{tx(". For a bill of lading, use its bill of lading number.", ". وللبوليصة استخدم رقم البوليصة.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, such as ", "استخدم الرقم المطبوع على المستند، مثل ")}<span className="ltr whitespace-nowrap">IL-2026-118834</span>{tx(", or a bill of lading number.", "، أو رقم بوليصة الشحن.")}</p>
       </div>
 
       <div className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
