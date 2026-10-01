@@ -10,8 +10,8 @@ import { I18nProvider } from "@/components/i18n-provider";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: { default: `${BRAND.name.en} · Every trade document, in one file`, template: `%s · ${BRAND.name.en}` },
-  description: "Sila, the link between trade and trust. One shared file for every shipment: the import checklist, documents checked as they are submitted, and a file you can share with customs before arrival.",
+  title: { default: `${BRAND.name.en} · One system connecting trade and customs`, template: `%s · ${BRAND.name.en}` },
+  description: "One system connecting trade and customs: importers, exporters, forwarders, brokers and customs work from one shared file per shipment, with every document checked as it is submitted.",
   robots: { index: false, follow: false },
 };
 

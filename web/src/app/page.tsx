@@ -64,10 +64,10 @@ export default function Home() {
         </>}>
         <div className="mx-auto flex w-full max-w-[1240px] flex-1 px-5 pb-16 pt-28 sm:px-8 portrait:items-end portrait:sm:pb-24 landscape:items-center landscape:justify-end rtl:landscape:justify-start">
           <div className="max-w-[36rem] landscape:w-[40%] landscape:min-w-[24rem]">
-            <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("Every trade document, in one file.", "كل مستندات التجارة في ملف واحد.")}</h1>
+            <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("One system connecting trade and customs.", "منظومة واحدة تصل التجارة بالجمارك.")}</h1>
             <p className="mt-6 text-[18px] leading-relaxed text-fg/75 landscape:text-white/90 sm:text-[20px]">
-              {tx("One shared file for every shipment, where every party submits its documents and mismatches are flagged before the goods arrive.",
-                "ملف مشترك واحد لكل شحنة، يقدّم فيه كل طرف مستنداته، ويُنبَّه إلى التعارضات قبل وصول البضاعة.")}
+              {tx("Importers, exporters, forwarders, brokers and customs work from one shared file per shipment. Every document is submitted once, checked against the rest, and mismatches are flagged before the goods arrive.",
+                "يعمل المستوردون والمصدّرون ووكلاء الشحن والمخلّصون والجمارك من ملف مشترك واحد لكل شحنة. يُقدَّم كل مستند مرة واحدة، ويُطابق مع بقية المستندات، ويُنبَّه إلى التعارضات قبل وصول البضاعة.")}
             </p>
             <div className="mt-9 grid gap-3 sm:flex">
               <Link href="/contact/" className={cx(btnLg.primary, "landscape:bg-white landscape:text-navy-800 landscape:hover:bg-ice-50")}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
