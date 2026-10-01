@@ -67,8 +67,8 @@ The work customs actually distributes (auditing a declaration, inspecting goods)
 
 | Role | Who | Opens Sila to | How often | Sees | Can do |
 |---|---|---|---|---|---|
-| **Officer** (موظف جمركي) | Declaration auditors, inspectors and gate officers at a post (note 14 §1.3 [I5]) | Look up the documents behind a declaration, BL/AWB/CMR, container or plate number; scan a document's QR at inspection (phone); see shared shipments due at their post | Many times a shift | Shipments shared with customs at their post; any QR-verified document | View and download; **ask the broker a question** inside Sila; note the MicroClear outcome |
-| **Head** (رئيس المركز) | The head of a post; at headquarters, leadership | The post's numbers (or the nation's, at headquarters) and the monthly integrity brief; add officers and control access | Weekly | Their post's (or all) shared shipments and statistics; the access log | Add and remove officers; set the post's arrival notices; export the access log |
+| **Officer** (موظف جمركي) | Declaration auditors, inspectors and gate officers at a post (note 14 §1.3 [I5]) | Look up the documents behind a declaration, BL/AWB/CMR, container or plate number; compare the exporter's invoice with the declared values; scan a document's QR at inspection (phone); **review shared files before arrival** on the pilot lane | Many times a shift | Shipments shared with customs at their post; any QR-verified document | View and download; mark a file reviewed before arrival; **ask the broker a question** inside Sila; note the MicroClear outcome |
+| **Head** (رئيس المركز) | The head of a post; at headquarters, leadership | The pilot lane's numbers (or the nation's, at headquarters) and the monthly integrity brief; add officers and control access | Weekly | Their post's (or all) shared shipments and statistics; the access log | Add and remove officers; set the post's arrival notices; export the access log |
 
 **Why no supervisor or risk analyst now:** a supervisor would have nothing to assign in Sila, and an analyst's extras (national search, watchlists) have nothing to act on until shipments are screened before arrival. **The risk analyst joins in stage 2** with the pre-arrival programme, when risk staff review shared files before the goods land. Partner agencies (food, health, standards) can join then too, seeing only the HS codes that concern them.
 
@@ -178,13 +178,13 @@ E-mail carries **only** notifications and links. Every document lives in Sila fr
 6. **Team:** licensed broker(s) and clerks; which clients each clerk handles.
 
 ### 6.4 Customs
-**Workflow (officer).** A declaration lands in MicroClear → the officer types its number, or scans the QR on the attached check report → sees the verified pack: each document as submitted, who sent it, whether it changed, the checks, the licensed broker → if something's wrong, queries the broker inside Sila → records the MicroClear outcome as a note. At inspection, the inspector scans a document QR on the phone and compares it with the goods.
+**Workflow (officer).** *Before arrival (pilot lane):* shared files due at the post appear in the officer's queue → the officer reviews the exporter's documents and Sila's checks → asks the broker anything unclear → marks the file reviewed (KGAC prioritises it in MicroClear). *At declaration:* the officer types the declaration number, or scans the QR on the attached check report → sees the verified pack and the exporter's invoice values next to it → compares them with what was declared in MicroClear → records the MicroClear outcome as a note. *At inspection:* the inspector scans a document QR on the phone and compares it with the goods.
 
 **Screens (by role).**
 1. **Home:** officer: look-up and scan, shared shipments due at my post, my open questions. Head: the post's numbers, the latest integrity brief, officers.
 2. **Look-up / scan:** one search box (declaration, BL/AWB/CMR, container, plate, document number) and a camera scan on phones.
 3. **Pack:** the verified pack (read-only), checks, provenance, broker, MicroClear reference, query thread, view log.
-4. **Arrivals:** shared shipments due at the post in the next days, with their checklist completeness.
+4. **Before arrival:** shared files due at the post in the next days, with completeness and checks; review and mark reviewed (pilot lane).
 5. **Questions:** the questions sent to brokers, their answers and age.
 6. **Integrity brief** (head): discrepancies caught, duplicate invoices, unverified issuers, share of declarations with a Sila pack, as aggregates.
 7. **Officers & access** (head).
@@ -209,7 +209,7 @@ E-mail carries **only** notifications and links. Every document lives in Sila fr
 | **Importer** | Every shipment's status and "what's missing" in one place; nothing to chase | Company papers entered once and reused on every file and with every broker; shipment history | Requests to suppliers; appointing a broker |
 | **Exporter / forwarder** | One way to send to Kuwait; problems caught before shipping, not at the border | Verified once for every Kuwaiti buyer; past documents to reuse | Their Kuwaiti buyers already see their documents verified |
 | **Broker** | Files that complete themselves; the declaration sheet; fewer rejections and amendments (KD 10 each after manifest filing, note 14 §1.3 [I47]) | Client papers, HS history per client and product, a searchable archive for record-keeping | Mandates bring clients in; clients bring their suppliers |
-| **Customs officer** | The fastest way to see the real, checked documents behind a declaration | — (value grows with coverage) | Queries pull answers back through Sila |
+| **Customs officer** | The pre-arrival queue for the lane; the fastest way to see the exporter's real, checked documents behind a declaration | — (value grows with coverage) | Questions pull answers back through Sila |
 | **Customs head** | The brief: numbers Kuwait doesn't have today | Months of verified history | Asks brokers to share more → more files on Sila |
 
 The core habit: **the checklist.** Each party opens Sila because the checklist tells them what they owe and confirms when it's done.
@@ -219,41 +219,48 @@ The core habit: **the checklist.** Each party opens Sila because the checklist t
 ## 8. Value for government: evaluated against the baseline
 
 ### 8.1 What CargoX gives governments, and whether Kuwait needs it
-| CargoX government function | What it gives the authority | Kuwait's gap | Sila's version | Stage |
+| CargoX government function | What it gives the authority | Kuwait's gap | Sila's version | When |
 |---|---|---|---|---|
-| **Egypt ACI:** exporters send verified documents to customs before shipping; the invoice is validated live (01 §9.1) | Advance, verified data; foreign exporters identified | Sea and air data arrives only after arrival: the sea manifest is due 36 h after entering port (note 14 §1.3 [I11]); pre-arrival exists only for land (Instr. 24/2026) | Shared shipment files are complete days before arrival, with verified senders. **Voluntary first, without a mandate** | 1 (shared files) → 2 (pre-arrival programme) |
-| **Authority account** receiving filings (01 §9.4) | An inbox | Officers get unverifiable scans uploaded with the declaration (06 §1) | The customs workspace: look-up, verified packs, checks, questions to brokers, officer and head roles | 1 |
-| **Abu Dhabi declaration front end:** traders file through CargoX; the authority processes and returns documents (01 §9.2) | Clean declaration data from the source | Brokers re-key into MicroClear; no public API (note 14 §1.4) | Declaration data built from checked documents; copy-ready now; a direct channel once agreed (couriers already have one, note 14 §1.3 [I10]) | 1 (sheet) → 2–3 (channel) |
+| **Egypt ACI:** the verified exporter sends the invoice and documents to customs before shipping; the invoice is validated live (01 §9.1) | Advance, source-verified data; documents nobody in between can swap. CargoX claims +13% tax revenue, release time from 29 days to under 6, and less document fraud (CargoX's Egypt ACI page, `corpus/site/cargox.io__advance-cargo-information-egypt.md`; marketing figures for a **mandatory** programme) | Sea and air data arrives only after arrival: the sea manifest is due 36 h after entering port (note 14 §1.3 [I11]). Invoices arrive as scans uploaded by the broker, so a swapped, lower invoice is hard to spot (06 §2) | **Exporter-sourced documents:** the invoice and CoO are signed by the verified exporter in Sila before shipping. Shared files are visible to the post days before arrival | **Now** (pilot lane, §8.2) |
+| **"Green line"** for early filers: immediate release when the ACI arrives in time (CargoX Egypt ACI page) | A reason for traders to file early | No incentive to send anything before arrival | **Pre-arrival lane:** KGAC agrees to prioritise files reviewed before arrival; the decision stays in MicroClear | **Now** (pilot lane) |
+| **Authority account** receiving filings (01 §9.4) | An inbox | Officers get unverifiable scans (06 §1) | The customs workspace: look-up, verified packs, checks, pre-arrival review, questions to brokers | Now |
+| **Abu Dhabi declaration front end** (01 §9.2) | Clean declaration data from the source | Brokers re-key into MicroClear; no public API (note 14 §1.4) | Declaration data built from checked documents; copy-ready now; a direct channel once agreed (couriers already have one, note 14 §1.3 [I10]) | Sheet now; channel later |
 | **UAE pre-load data** (01 §9.3) | Security screening before loading | No Kuwaiti rule | Not now | — |
-| **Corridors:** neutral exchange between authorities (01 §9.4) | Data sharing without direct integration | Saudi–Kuwait pre-arrival link due by end-2026; GCC link live (note 14 §1.5) | A corridor plug-in later | 3 |
-| **Government-branded tenant** (EST) | National ownership | 2030 decision on MicroClear (05) | Sila is already Kuwait-hosted and Arabic-first; government branding is a deal term | 4 |
+| **Corridors:** neutral exchange between authorities (01 §9.4) | Data sharing without direct integration | Saudi–Kuwait pre-arrival link due by end-2026; GCC link live (note 14 §1.5) | A corridor plug-in | Stage 3 |
+| **Government-branded tenant** (EST) | National ownership | 2030 decision on MicroClear (05) | Kuwait-hosted, Arabic-first; government branding is a deal term | Stage 4 |
 
-### 8.2 What customs gains, in its own numbers
-**Stage 1: free, no IT change**
-- **Auditor time.** Packs arrive with documents pre-checked: weights, HS codes, consignee, duplicates. Measured as queries and returns per declaration, Sila files vs others.
-- **Fraud signals.** Altered or duplicate documents and unverified issuers, caught at the scan. Relevant to trade-based money laundering while Kuwait is in FATF follow-up (06 §2).
-- **Early sight** of shared shipments at the post, days before arrival.
-- **A record** that survives post-clearance: who sent what, when, and whether it changed.
+### 8.2 The government play, from launch
+CargoX's government value came from one mechanism, the documents come **from the verified exporter, before shipping, straight to customs**, plus a reason to file early (the green line). Egypt made it mandatory, so volume came on day one. Kuwait has no mandate, so we start with **one pilot lane**, run with KGAC from launch, and earn the mandate.
 
-**Stage 2: the pilot (06 §5)**
-- **Pre-arrival screening** for sea and air: risk sees verified files before arrival, and posts prepare.
-- **Valuation evidence:** declared values against benchmarks by HS code and origin, built from verified invoices.
-- **Release time** for compliant traders through a trusted pre-arrival lane, with the decision still in MicroClear.
-- **Commitments met:** WTO Trade Facilitation Agreement pre-arrival processing (Art. 7.1) and WCO advance electronic information (06 §2).
+| What customs gets | How it works in Sila | What customs can measure |
+|---|---|---|
+| **Revenue protection** | The exporter's signed invoice is in Sila before shipping. The officer sees its values next to the declaration and compares them with what was declared in MicroClear. A gap is the classic undervaluation signal (dual invoicing). A swapped or altered document fails the QR scan | Invoice gaps found; duty recovered |
+| **Advance data for sea and air** | Shared files exist from before shipping; the post sees them days before arrival, instead of 36 h after (note 14 §1.3 [I11]) | Days of notice before arrival; share of the lane's shipments with a file |
+| **Pre-arrival review** | Officers on the pilot lane review shared files before the goods land and ask questions early; KGAC prioritises reviewed files in MicroClear (the green line). The legal decision stays in MicroClear | Release time, pilot vs other lanes; questions answered before arrival |
+| **Fewer bad declarations** | Documents are checked before the broker files: weights, HS codes, consignee, duplicates | Problems caught before filing per 100 files; returns per declaration |
+| **Integrity numbers from week one** | The head's brief for the lane: problems caught, invoice gaps, duplicate invoices, unverified issuers | Monthly trend |
+| **International commitments** | Pre-arrival processing (WTO TFA Art. 7.1); advance electronic information (WCO SAFE) (06 §2) | Reported progress |
+
+**The pilot lane.** The land border (Nuwaiseeb) is the strongest first lane:
+- pre-clearance already exists there by law (Instruction 24/2026, note 13 §6.2 [K41]);
+- it carries the crisis traffic (about 350 trucks a day at the GCS yard, note 14 §1.1);
+- trucks from Saudi ports are known days ahead.
+
+Air at the airport is the alternative, with short cycles that are easy to measure (06 §5). Volume comes from the design-partner brokers who work that lane, and from their importers.
+
+**What KGAC gives:** a pilot agreement (its consent to deal electronically, Law 20/2014 Art. 4), named officers at the post, and the green-line commitment. No IT change and no cost.
 
 ### 8.3 Honest assessment
-- **The stage-1 value is real but small at first.** It grows with coverage. One post seeing 5% of its declarations with Sila packs saves little; at 30–50% it changes how the post works (inferred).
-- **The significant value is advance verified data for sea and air, plus integrity statistics.** Kuwait has neither today. That is stage 2, and it needs volume first. So stage 1 has two jobs: to be useful to officers from day one, and to build that volume through brokers and traders.
-- **What makes the pitch strong without inventing anything:** CargoX's proven pattern (a fixed customs recipient, verified senders, checks before submission, queries back to the trader), applied to Kuwait's two real gaps (no sea/air advance data, unverifiable scans), at no cost and with no IT change, and leading to the 2030 decision.
-
----
+- **The mechanism works from the first shared file; its weight grows with coverage.** A post seeing 5% of its declarations with files saves little; at 30–50% of a lane it changes how the post works (inferred). That is why we concentrate on one lane instead of spreading thin.
+- **Voluntary programmes attract honest traders.** Those who swap invoices will stay out. The green line is the pull now; a requirement for the lane (Egypt's route) is the fix later, and the pilot's numbers are the case for it.
+- **Marketing figures are not forecasts.** Egypt's +13% came under a mandate; a voluntary Kuwaiti lane will show less until it becomes a requirement.
 
 ## 9. The path to the goal (05)
 
 | Stage | The platform adds | Gate to the next stage |
 |---|---|---|
-| **1. Documents** (this build) | Shipment files, checklist, checks, declaration sheet; trading company, broker, customs and admin workspaces; Verify | A meaningful share of a post's monthly declarations prepared in Sila, and officers using the look-up daily |
-| **2. Data** | Pre-arrival programme: KGAC accredits shared files; **risk analyst role** screens them before arrival; suggested lanes; agency role; valuation benchmarks; a data channel with KGAC/GCS | KGAC instruction recognising Sila packs; pilot KPIs met (06 §5) |
+| **1. Documents + customs pilot** (this build) | Shipment files, checklist, checks, declaration sheet; trading company, broker, customs and admin workspaces; Verify; **one pre-arrival pilot lane with KGAC** (§8.2) | Pilot numbers good enough for KGAC to make files a requirement on the lane |
+| **2. Data** | The programme goes national: a requirement per lane (Egypt's route), more lanes and modes, a **risk analyst role** screening before arrival, an agency role, valuation benchmarks, a data channel with KGAC/GCS | KGAC instruction recognising Sila files; national coverage |
 | **3. Flow** | Electronic delivery orders (shipping agents join as trading companies with a logistics role), terminal and gate data, eBL, banks, Saudi/GCC corridor plug-ins | Agents and terminals live; the port community gap filled (05) |
 | **4. Core** | Declarations filed through Sila under the deal (the Abu Dhabi pattern); national single window | The ~2030 MicroClear decision |
 
@@ -272,7 +279,7 @@ The core habit: **the checklist.** Each party opens Sila because the checklist t
 - client mandates;
 - company papers;
 - share with customs;
-- customs (officer and head): look-up and scan, pack view, arrivals, questions to brokers, integrity brief, officers and access;
+- customs (officer and head): look-up and scan, pack view with the exporter's invoice values, pre-arrival review for the pilot lane, questions to brokers, integrity brief, officers and access;
 - admin verification, rules, review queue, organisations, audit;
 - public Verify;
 - notifications (in-app and e-mail links only).
@@ -280,7 +287,7 @@ The core habit: **the checklist.** Each party opens Sila because the checklist t
 **Out:**
 - WhatsApp, and e-mail as a document channel;
 - agency workspaces;
-- legal decisions or lanes inside Sila;
+- legal decisions inside Sila (the green line is KGAC prioritising reviewed files in MicroClear);
 - duty calculation and payment (MicroClear and KNET);
 - eBL, banks, billing, units, KNET;
 - shipping-agent delivery orders (stage 3);
@@ -291,10 +298,12 @@ The core habit: **the checklist.** Each party opens Sila because the checklist t
 
 ## 11. Demo storyline (one shipment, all four workspaces)
 
+The demo uses a sea shipment because that is where Kuwait's advance-data gap is largest; the mechanism is the same on whichever lane KGAC picks for the pilot.
+
 1. **Trading company (importer):** Gulf Horizon Trading registers LED lamps from Ningbo by sea to Shuwaikh. Sila builds the checklist (8 items) and the importer appoints Al-Mirqab Customs Brokerage and requests the supplier's documents.
 2. **Trading company (exporter):** Ningbo Everbright opens the request and uploads the invoice, packing list and certificate of origin. Two checks fail: the weights don't agree with the packing list, and an HS code has 10 digits instead of 12. The exporter fixes both **before shipping**.
 3. **Broker:** the forwarder's BL copy arrives, then the delivery order. The file moves to **Ready to declare**. The clerk opens the declaration sheet, pre-filled; the licensed broker approves it, keys it into MicroClear, records the declaration number, and shares the pack with customs.
-4. **Customs (officer, Shuwaikh):** types the declaration number and sees the verified pack, checks and provenance. One question about the CoO goes to the broker as a query; the answer comes back with the document, inside Sila.
+4. **Customs (officer, pilot post):** three days before arrival the file appears in the pre-arrival queue; the officer reviews it, asks the broker one question about the CoO (the answer comes back with the document, inside Sila) and marks it reviewed. At declaration, the officer types the number and sees the exporter's invoice values next to the pack.
 5. **Customs (head):** the post's numbers show how many declarations came with a Sila pack and what was caught before filing; the brief shows a duplicate invoice caught on another file this month.
 6. **Sila admin:** the new supplier's verification is approved; the document rules show where the 8 checklist items came from.
 7. **Verify:** anyone scans the QR on the check report and sees it's genuine.
