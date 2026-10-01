@@ -32,7 +32,7 @@ export const SITE_NAV: NavMenu[] = [
   {
     key: "solutions", title: b("Solutions", "الحلول"), items: [
       { href: "/solutions/brokers/", icon: BriefcaseBusiness, title: b("Customs brokers", "المخلّصون الجمركيون"), desc: b("Your clients' documents, checked; a declaration sheet ready to key in", "مستندات عملائك مفحوصة، وورقة بيان جاهزة للإدخال") },
-      { href: "/solutions/importers/", icon: Building2, title: b("Importers", "المستوردون"), desc: b("Every shipment complete before it lands", "كل شحنة مكتملة قبل وصولها") },
+      { href: "/solutions/importers/", icon: Building2, title: b("Importers", "المستوردون"), desc: b("All your shipment documents in one file", "كل مستندات شحنتك في ملف واحد") },
       { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("Get your documents right the first time", "مستنداتك صحيحة من المرة الأولى") },
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents for every client, by sea, air and land", "مستندات النقل لكل عميل، بحراً وجواً وبراً") },
       { href: "/solutions/government/", icon: Landmark, title: b("Customs authorities", "الجهات الجمركية"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة") },
