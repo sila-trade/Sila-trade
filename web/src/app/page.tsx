@@ -27,7 +27,7 @@ export default function Home() {
   /** what Sila is, in four facts */
   const facts: [string, string][] = [
     [tx("85", "85"), tx("document types, from invoices to eBLs", "نوعاً من المستندات، من الفواتير إلى البوالص الإلكترونية")],
-    [tx("6", "6"), tx("checks on every document, as it is submitted", "فحوصات على كل مستند فور تقديمه")],
+    [tx("6", "6"), tx("cross-checks on every document as it arrives", "مطابقات على كل مستند فور وصوله")],
     [tx("Sea, air, land", "بحراً وجواً وبراً"), tx("every mode of transport, any origin", "كل وسائل النقل، ومن أي منشأ")],
     [tx("Free", "مجاناً"), tx("for licensed customs brokers and customs officers", "للمخلّصين الجمركيين المرخّصين وموظفي الجمارك")],
   ];
@@ -38,14 +38,14 @@ export default function Home() {
       body: tx("One file per shipment, with the documents it requires, who owes each one and by when.", "ملف لكل شحنة، فيه المستندات التي تتطلبها، ومن عليه كل منها، وموعده.") },
     { icon: Send, href: "/use-cases/supplier-document-collection/", title: tx("Supplier requests", "طلبات الموردين"),
       body: tx("Suppliers and forwarders submit through a secure link, with no account needed.", "يقدّم الموردون ووكلاء الشحن عبر رابط آمن، دون حاجة إلى حساب.") },
-    { icon: FileCheck2, href: "/platform/checks/", title: tx("Document checks", "فحص المستندات"),
-      body: tx("Weights, tariff codes, totals, consignee and reused invoices checked on every submission.", "الأوزان ورموز التعرفة والمجاميع والمرسل إليه والفواتير المكررة تُفحص عند كل تقديم.") },
+    { icon: FileCheck2, href: "/platform/checks/", title: tx("Mismatch flags", "التنبيه إلى التعارضات"),
+      body: tx("Weights, tariff codes, totals, consignee and reused invoices compared as each document arrives.", "مقارنة الأوزان ورموز التعرفة والمجاميع والمرسل إليه والفواتير المكررة فور وصول كل مستند.") },
     { icon: FileOutput, href: "/use-cases/declaration-preparation/", title: tx("Declaration data", "بيانات البيان"),
       body: tx("Declaration values from checked documents, approved by the licensed broker.", "قيم البيان من مستندات مفحوصة، باعتماد المخلّص المرخّص.") },
     { icon: Landmark, href: "/use-cases/pre-arrival-review/", title: tx("Customs review", "المراجعة الجمركية"),
       body: tx("Files shared with the customs post before arrival, with questions on record.", "ملفات تُشارك مع المنفذ الجمركي قبل الوصول، والأسئلة مسجّلة.") },
     { icon: Anchor, href: "/platform/ebl/", title: tx("Electronic bills of lading", "بوالص الشحن الإلكترونية"),
-      body: tx("Title tracked in the file and surrendered for the delivery order.", "الملكية متابعة في الملف، والبوليصة تُسلَّم مقابل إذن التسليم.") },
+      body: tx("The bill of lading passes to the buyer, then to the shipping agent for the delivery order, inside the file.", "تنتقل البوليصة إلى المشتري، ثم إلى الوكيل الملاحي مقابل إذن التسليم، داخل الملف.") },
     { icon: ScanSearch, href: "/verify/", title: tx("Document verification", "التحقق من المستندات"),
       body: tx("Any document verified by number, QR code or file, free and without an account.", "التحقق من أي مستند برقمه أو رمزه أو ملفه، مجاناً ودون حساب.") },
     { icon: ShieldCheck, href: "/platform/security/", title: tx("Signatures and audit", "التوقيع والتدقيق"),
@@ -67,8 +67,8 @@ export default function Home() {
           <div className="max-w-[36rem] landscape:w-[40%] landscape:min-w-[24rem]">
             <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("Every trade document, in one file.", "كل مستندات التجارة في ملف واحد.")}</h1>
             <p className="mt-6 text-[18px] leading-relaxed text-fg/75 landscape:text-white/90 sm:text-[20px]">
-              {tx("One shared file for every shipment, where every document is submitted, checked and ready for customs before the goods arrive.",
-                "ملف مشترك واحد لكل شحنة، يُقدَّم فيه كل مستند ويُفحص ويصبح جاهزاً للجمارك قبل وصول البضاعة.")}
+              {tx("One shared file for every shipment, where every party submits its documents and mismatches are flagged before the goods arrive.",
+                "ملف مشترك واحد لكل شحنة، يقدّم فيه كل طرف مستنداته، ويُنبَّه إلى التعارضات قبل وصول البضاعة.")}
             </p>
             <div className="mt-9 grid gap-3 sm:flex">
               <Link href="/contact/" className={cx(btnLg.primary, "landscape:bg-white landscape:text-navy-800 landscape:hover:bg-ice-50")}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
@@ -85,8 +85,8 @@ export default function Home() {
             <div className="max-w-2xl">
               <h2 className="story-h text-fg">{tx("A shared platform for trade documents", "منصة مشتركة لمستندات التجارة")}</h2>
               <p className="story-p mt-5 text-fg/75">
-                {tx("Sila gives every shipment one file. Each party submits its documents into it, every document is checked on arrival, and the file is ready for the customs declaration and for review by customs before the goods arrive.",
-                  "تمنح صلة كل شحنة ملفاً واحداً. يقدّم فيه كل طرف مستنداته، ويُفحص كل مستند فور وصوله، ويصبح الملف جاهزاً للبيان الجمركي وللمراجعة الجمركية قبل وصول البضاعة.")}
+                {tx("Sila gives every shipment one file. Each party submits its documents into it, documents are compared with each other as they arrive so mismatches surface early, and the broker prepares the declaration from a complete file.",
+                  "تمنح صلة كل شحنة ملفاً واحداً. يقدّم فيه كل طرف مستنداته، وتُقارن المستندات ببعضها فور وصولها فتظهر التعارضات مبكراً، ويُعدّ المخلّص البيان من ملف مكتمل.")}
               </p>
             </div>
             <dl className="grid grid-cols-2 gap-x-8 gap-y-7">

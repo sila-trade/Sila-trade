@@ -174,20 +174,20 @@ export function EblPreview({ state = "endorsed", size = "md" }: { state?: "endor
   const tx = useTx();
   const done = state === "surrendered" ? 4 : 2;
   const steps = [
-    [tx("Issued by Pearl Gulf Line to Ningbo Everbright Lighting", "أصدرها خط اللؤلؤ الخليجي إلى نينغبو إيفربرايت"), tx("on board, Ningbo-Zhoushan", "على متن السفينة، نينغبو-تشوشان")],
-    [tx("Endorsed to Gulf Horizon Trading", "ظُهّرت إلى الأفق الخليجي للتجارة"), tx("title passes to the buyer", "تنتقل الملكية إلى المشتري")],
-    [tx("Surrendered to Gulf Maritime Agencies for delivery", "سُلّمت البوليصة إلى الخليج للوكالات البحرية لاستلام البضاعة"), tx("the carrier's agent in Kuwait", "وكيل الناقل في الكويت")],
-    [tx("Delivery order added to the file", "أُضيف إذن التسليم إلى الملف"), tx("the broker declares against it", "يقدّم المخلّص البيان على أساسه")],
+    [tx("Issued by Pearl Gulf Line to Ningbo Everbright Lighting", "أصدرها خط اللؤلؤ الخليجي إلى نينغبو إيفربرايت"), tx("when the goods were loaded", "عند تحميل البضاعة")],
+    [tx("Passed to Gulf Horizon Trading", "انتقلت إلى الأفق الخليجي للتجارة"), tx("the buyer", "المشتري")],
+    [tx("Handed to Gulf Maritime Agencies", "سُلّمت إلى الخليج للوكالات البحرية"), tx("the shipping line's agent in Kuwait", "وكيل الخط الملاحي في الكويت")],
+    [tx("Delivery order issued", "صدر إذن التسليم"), tx("the goods can be collected", "يمكن استلام البضاعة")],
   ];
   return (
-    <Frame size={size} label={tx("Example electronic bill of lading and its title history", "مثال على بوليصة شحن إلكترونية وسجل ملكيتها")}
+    <Frame size={size} label={tx("Example electronic bill of lading and who has held it", "مثال على بوليصة شحن إلكترونية ومن حملها")}
       title={<>{tx("Electronic bill of lading", "بوليصة الشحن الإلكترونية")} <span className="ms-1"><Id className="font-normal text-faint">PGLU6284410350</Id></span></>}
-      foot={tx("Issued on the carrier's eBL platform. The file shows who holds title and every endorsement.", "صدرت على منصة الناقل الإلكترونية، ويُظهر الملف حامل البوليصة وكل تظهير.")}>
+      foot={tx("Issued on the shipping line's platform. The file shows who holds it and every handover.", "صدرت على منصة الخط الملاحي، ويُظهر الملف من يحملها وكل انتقال.")}>
       <div className="px-5 py-4">
-        <div className="text-micro text-muted">{tx("Current holder", "الحامل الحالي")}</div>
+        <div className="text-micro text-muted">{tx("Held by", "تحملها الآن")}</div>
         <div className="text-[16px] font-semibold">
           {state === "surrendered" ? tx("Gulf Maritime Agencies", "الخليج للوكالات البحرية") : tx("Gulf Horizon Trading", "الأفق الخليجي للتجارة")}
-          <span className="text-[13px] font-normal text-muted"> · {state === "surrendered" ? tx("surrendered for delivery", "سُلّمت لاستلام البضاعة") : tx("to order", "لأمر")}</span>
+          <span className="text-[13px] font-normal text-muted"> · {state === "surrendered" ? tx("handed over for delivery", "سُلّمت لاستلام البضاعة") : tx("the buyer", "المشتري")}</span>
         </div>
         <ol className="mt-4 space-y-3">
           {steps.map(([a, b], i) => (
@@ -198,7 +198,7 @@ export function EblPreview({ state = "endorsed", size = "md" }: { state?: "endor
           ))}
         </ol>
         <div className="pointer-events-none mt-5 rounded-lg bg-accent-soft px-4 py-2.5 text-center text-[13px] font-medium text-accent-text">
-          {state === "surrendered" ? tx("Surrendered for delivery, 21 Oct · delivery order DO-SHU-26-0412", "سُلّمت البوليصة لاستلام البضاعة، 21 أكتوبر · إذن التسليم DO-SHU-26-0412") : tx("Ready to surrender for delivery when the ship arrives", "جاهزة للتسليم لاستلام البضاعة عند وصول السفينة")}
+          {state === "surrendered" ? tx("Handed over 21 Oct · delivery order DO-SHU-26-0412", "سُلّمت في 21 أكتوبر · إذن التسليم DO-SHU-26-0412") : tx("Ready to hand to the agent when the ship arrives", "جاهزة للتسليم إلى الوكيل عند وصول السفينة")}
         </div>
       </div>
     </Frame>

@@ -20,7 +20,7 @@ export default function Api() {
           next={[
             { title: tx("REST API", "واجهة REST البرمجية"), body: tx("Open shipment files, submit documents and read the checklist from your own systems.", "افتح ملفات الشحنات وقدّم المستندات واقرأ القائمة من أنظمتك."), when: tx("Next stage", "المرحلة التالية") },
             { title: tx("Webhooks", "الإشعارات البرمجية (Webhooks)"), body: tx("Events when a document is submitted, a check fails or a file is ready to declare.", "أحداث عند تقديم مستند أو فشل فحص أو جاهزية الملف للبيان."), when: tx("Next stage", "المرحلة التالية") },
-            { title: tx("DCSA eBL messages", "رسائل DCSA للبوالص الإلكترونية"), body: tx("Issuance and surrender from carriers, and transfers between eBL platforms.", "الإصدار والتسليم من الناقلين، والنقل بين منصات البوالص الإلكترونية."), when: tx("Later stage · as carriers connect", "مرحلة لاحقة · مع ربط الناقلين") },
+            { title: tx("DCSA eBL messages", "رسائل DCSA للبوالص الإلكترونية"), body: tx("eBLs issued and handed over straight from shipping lines, and moved between eBL platforms.", "الإصدار والتسليم من الناقلين، والنقل بين منصات البوالص الإلكترونية."), when: tx("Later stage · as carriers connect", "مرحلة لاحقة · مع ربط الناقلين") },
             { title: tx("Structured invoices and packing lists", "فواتير وقوائم تعبئة مهيكلة"), body: tx("Invoices and packing lists as data (JSON, UN/EDIFACT) instead of PDFs.", "الفواتير وقوائم التعبئة بيانات مهيكلة بصيغة JSON أو UN/EDIFACT بدلاً من ملفات PDF."), when: tx("Next stage", "المرحلة التالية") },
           ]} />
         <div className="mt-8">

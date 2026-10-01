@@ -13,8 +13,8 @@ export default function Brokers() {
   return (
     <SitePage>
       <PageHero
-        title={tx("Your clients' documents, checked and ready for MicroClear", "مستندات عملائك مفحوصة وجاهزة لنظام مايكروكلير")}
-        sub={tx("Your clients' suppliers and forwarders submit into the file. Sila checks every document and lays out the declaration in MicroClear's order. You still file in MicroClear, copying each value from a checked sheet instead of retyping it from scans. Free for licensed brokers.", "يقدّم موردو عملائك ووكلاء الشحن مستنداتهم في الملف، وتفحص صلة كل مستند وترتّب البيان بترتيب مايكروكلير. وتقدّم البيان في مايكروكلير كما اليوم، فتنسخ كل قيمة من ورقة مفحوصة بدلاً من إعادة كتابتها من الصور. مجاناً للمخلّصين المرخّصين.")}
+        title={tx("Your clients' documents in one file, with mismatches flagged early", "مستندات عملائك في ملف واحد، مع التنبيه المبكر إلى التعارضات")}
+        sub={tx("Your clients' suppliers and forwarders submit into the file. Sila compares the documents, flags mismatches and lays out the declaration in MicroClear's order. You still file in MicroClear, as the declarant, copying each value from the sheet instead of retyping it from scans. Free for licensed brokers.", "يقدّم موردو عملائك ووكلاء الشحن مستنداتهم في الملف، وتقارن صلة المستندات وتنبّه إلى التعارضات وترتّب البيان بترتيب مايكروكلير. وتقدّم البيان في مايكروكلير كما اليوم بصفتك مقدّم البيان، فتنسخ كل قيمة من الورقة بدلاً من إعادة كتابتها من الصور. مجاناً للمخلّصين المرخّصين.")}
         actions={<>
           <Link href="/contact/#brokers" className={btnLg.primary}>{tx("Register your brokerage", "سجّل مكتب التخليص")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <a href="#sheet" className={btnLg.secondary}>{tx("See the declaration sheet", "اطّلع على ورقة البيان")}</a>

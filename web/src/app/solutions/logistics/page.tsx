@@ -32,13 +32,13 @@ export default function Logistics() {
     {
       id: "agents", label: tx("Shipping agents", "الوكلاء الملاحيون"),
       job: tx("The delivery order, in the file", "إذن التسليم في الملف"),
-      ticks: [tx("The importer surrenders the eBL to you from the file, for the carrier you represent", "يسلّمك المستورد البوليصة الإلكترونية من الملف، عن الناقل الذي تمثله"), tx("After surrender, the delivery order is added to the same file and checked against the bill of lading", "بعد تسليم البوليصة يُضاف إذن التسليم إلى الملف نفسه ويُفحص مقابلها"), tx("Issuing delivery orders straight into the file comes next", "إصدار أذونات التسليم مباشرة في الملف يأتي لاحقاً")],
-      panel: modes(tx("Delivery order after surrender of the eBL or the paper originals", "إذن التسليم بعد تسليم البوليصة الإلكترونية أو الأصول الورقية"), tx("Release note from the airline's agent", "إذن الإفراج من وكيل شركة الطيران"), tx("Not used: road shipments clear at the border", "غير مستخدم: تُخلَّص الشحنات البرية في المنفذ")),
+      ticks: [tx("The importer hands you the eBL from the file, for the shipping line you represent", "يسلّمك المستورد البوليصة الإلكترونية من الملف، عن الخط الملاحي الذي تمثله"), tx("Your delivery order is then added to the same file, where the broker sees it", "ثم يُضاف إذن التسليم إلى الملف نفسه، حيث يراه المخلّص"), tx("Issuing delivery orders straight into the file comes next", "إصدار أذونات التسليم مباشرة في الملف يأتي لاحقاً")],
+      panel: modes(tx("Delivery order once the bill of lading is handed over, electronic or paper", "إذن التسليم بعد تسليم البوليصة، إلكترونية أو ورقية"), tx("Release note from the airline's agent", "إذن الإفراج من وكيل شركة الطيران"), tx("Not used: road shipments clear at the border", "غير مستخدم: تُخلَّص الشحنات البرية في المنفذ")),
     },
     {
       id: "carriers", label: tx("Carriers", "الناقلون"),
       job: tx("Your eBLs, with the shipment's other documents", "بوالصك الإلكترونية مع بقية مستندات الشحنة"),
-      ticks: [tx("eBLs issued on your platform, kept in the file with holder, endorsements and surrender", "البوالص الإلكترونية الصادرة على منصتك، محفوظة في الملف بحاملها وتظهيراتها وتسليمها"), tx("Switch to paper when a party can't receive an eBL, with the switch on the record", "التحويل إلى الورق عندما يتعذر على طرف استلام البوليصة، مع تسجيل التحويل في الملف"), tx("A direct connection over the DCSA standard comes later", "يأتي الربط المباشر وفق معيار DCSA لاحقاً")],
+      ticks: [tx("eBLs issued on your platform, kept in the file with who holds them and each handover", "البوالص الإلكترونية الصادرة على منصتك، محفوظة في الملف مع من يحملها وكل انتقال"), tx("Switch to paper when someone can't accept an eBL, with the switch recorded", "التحويل إلى الورق عندما يتعذر على طرف قبول البوليصة، مع تسجيل التحويل"), tx("A direct connection over the DCSA standard comes later", "يأتي الربط المباشر وفق معيار DCSA لاحقاً")],
       panel: modes(tx("Master eBL, to order or to a named consignee; sea waybill", "البوليصة الرئيسية الإلكترونية لأمر أو لمرسل إليه مسمّى؛ والبوليصة البحرية غير القابلة للتداول"), tx("Master air waybill", "بوليصة الشحن الجوي الرئيسية"), tx("FIATA multimodal bill for routes through Saudi and UAE ports", "بوليصة فياتا متعددة الوسائط للطرق عبر الموانئ السعودية والإماراتية")),
     },
   ];
@@ -46,7 +46,7 @@ export default function Logistics() {
     <SitePage>
       <PageHero
         title={tx("Transport documents in the shipment file", "مستندات النقل في ملف الشحنة نفسه")}
-        sub={tx("Submit bills of lading, air waybills and road consignment notes once, into the file every party works from. eBL holders, surrender and the delivery order are kept there too.", "قدّم بوالص الشحن والبوالص الجوية وسندات النقل البري مرة واحدة، في الملف الذي تعمل منه كل الأطراف. ويُحفظ فيه أيضاً حامل البوليصة الإلكترونية وتسليمها وإذن التسليم.")}
+        sub={tx("Submit bills of lading, air waybills and road consignment notes once, into the file every party works from. Who holds the eBL, each handover and the delivery order are kept there too.", "قدّم بوالص الشحن والبوالص الجوية وسندات النقل البري مرة واحدة، في الملف الذي تعمل منه كل الأطراف. ويُحفظ فيه أيضاً من يحمل البوليصة الإلكترونية وكل انتقال وإذن التسليم.")}
         actions={<>
           <Link href="/contact/#logistics" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/platform/ebl/" className={btnLg.secondary}>{tx("How eBLs work in Sila", "كيف تعمل البوالص الإلكترونية في صلة")}</Link>
@@ -66,11 +66,11 @@ export default function Logistics() {
       </Section>
 
       <Section>
-        <Split as="h2" title={tx("Surrender, then the delivery order", "تسليم البوليصة، ثم إذن التسليم")} visual={<EblPreview state="surrendered" size="lg" />}>
-          <p>{tx("Today the delivery order means a visit to the agent's counter with the original bill of lading. With the eBL in the file, the surrender and the delivery order sit in the same file as the declaration sheet.", "يعني إذن التسليم اليوم مراجعة مكتب الوكيل بأصل البوليصة. ومع البوليصة الإلكترونية في الملف يكون التسليم وإذن التسليم في ملف ورقة البيان نفسه.")}</p>
+        <Split as="h2" title={tx("Bill of lading in, delivery order out", "البوليصة إليك، وإذن التسليم منك")} visual={<EblPreview state="surrendered" size="lg" />}>
+          <p>{tx("Today the delivery order means a visit to the agent's counter with the original bill of lading. With the eBL in the file, the importer hands it to you there, and your delivery order sits in the same file as the declaration sheet.", "يعني إذن التسليم اليوم مراجعة مكتب الوكيل بأصل البوليصة. ومع البوليصة الإلكترونية في الملف يسلّمها المستورد إليك هناك، ويكون إذن التسليم في ملف ورقة البيان نفسه.")}</p>
           <Stepper vertical items={[
-            { title: tx("The importer surrenders the eBL", "يسلّم المستورد البوليصة"), body: tx("To you, the carrier's agent in Kuwait, from the file.", "إليك بصفتك وكيل الناقل في الكويت، من داخل الملف.") },
-            { title: tx("The delivery order is added", "يُضاف إذن التسليم"), body: tx("To the same file, checked against the bill of lading; the broker is told.", "إلى الملف نفسه ويُفحص مقابل البوليصة، ويُبلَّغ المخلّص.") },
+            { title: tx("The importer hands you the eBL", "يسلّمك المستورد البوليصة"), body: tx("You are the shipping line's agent in Kuwait; it happens in the file.", "بصفتك وكيل الخط الملاحي في الكويت، من داخل الملف.") },
+            { title: tx("The delivery order is added", "يُضاف إذن التسليم"), body: tx("You issue it into the same file, and the broker is told.", "تصدره في الملف نفسه، ويُبلَّغ المخلّص.") },
             { title: tx("The broker declares", "يقدّم المخلّص البيان"), body: tx("Against the delivery order, in MicroClear.", "على أساس إذن التسليم، في مايكروكلير.") },
           ]} />
           <More href="/platform/ebl/">{tx("How eBLs work in Sila", "كيف تعمل البوالص الإلكترونية في صلة")}</More>
@@ -81,8 +81,8 @@ export default function Logistics() {
         <TodayNext
           today={[
             { title: tx("Transport documents in the file", "مستندات النقل في الملف"), body: tx("The bill of lading, air waybill or road consignment note, checked against the invoice and packing list. Sea waybills and house bills are kept in the same file.", "بوليصة الشحن أو البوليصة الجوية أو سند النقل البري، مفحوصة مقابل الفاتورة وقائمة التعبئة. وتُحفظ البوالص البحرية غير القابلة للتداول والبوالص الفرعية في الملف نفسه.") },
-            { title: tx("eBL holder and surrender", "حامل البوليصة وتسليمها"), body: tx("Holder, endorsement history and surrender for delivery, kept with the shipment.", "الحامل وسجل التظهير وتسليم البوليصة لاستلام البضاعة، محفوظة مع الشحنة.") },
-            { title: tx("Delivery orders in the file", "أذونات التسليم في الملف"), body: tx("Added after surrender and checked against the bill of lading; the broker sees them at once.", "تُضاف بعد التسليم وتُفحص مقابل البوليصة، ويراها المخلّص فوراً.") },
+            { title: tx("Who holds the eBL", "من يحمل البوليصة"), body: tx("Who holds it now and every handover, kept with the shipment.", "من يحملها الآن وكل انتقال، محفوظة مع الشحنة.") },
+            { title: tx("Delivery orders in the file", "أذونات التسليم في الملف"), body: tx("Added once the bill of lading is handed over; the broker sees them at once.", "تُضاف بعد تسليم البوليصة، ويراها المخلّص فوراً.") },
           ]}
           next={[
             { title: tx("Delivery orders from shipping agents", "أذونات التسليم من الوكلاء الملاحيين"), body: tx("Shipping agents issue delivery orders straight into the file.", "يصدر الوكلاء الملاحيون أذونات التسليم مباشرة في الملف."), when: tx("Later stage · release and finance", "مرحلة لاحقة · الإفراج والتمويل") },

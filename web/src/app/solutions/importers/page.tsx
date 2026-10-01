@@ -14,21 +14,21 @@ export default function Importers() {
     <SitePage>
       <PageHero
         title={tx("Every shipment complete before it lands", "كل شحنة مكتملة قبل وصولها")}
-        sub={tx("Open a file for each import and Sila lists what Kuwait needs for it. Your supplier, forwarder and broker submit into the same file, every document is checked as it is submitted, so a missing or mismatched paper shows up before the goods arrive.", "افتح ملفاً لكل شحنة مستوردة فتعرض صلة ما تحتاجه الكويت لها. يقدّم المورد ووكيل الشحن والمخلّص في الملف نفسه، ويُفحص كل مستند فور تقديمه، فتظهر الورقة الناقصة أو غير المطابقة قبل وصول البضاعة.")}
+        sub={tx("Open a file for each import and Sila lists what Kuwait needs for it. Your supplier, forwarder and broker submit into the same file, documents are compared as they arrive, so a missing or mismatched paper shows up before the goods arrive.", "افتح ملفاً لكل شحنة مستوردة فتعرض صلة ما تحتاجه الكويت لها. يقدّم المورد ووكيل الشحن والمخلّص في الملف نفسه، وتُقارن المستندات فور وصولها، فتظهر الورقة الناقصة أو غير المطابقة قبل وصول البضاعة.")}
         actions={<>
           <Link href="/contact/#importers" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/platform/shipment-files/" className={btnLg.secondary}>{tx("How shipment files work", "كيف تعمل ملفات الشحنات")}</Link>
         </>}
         visual={<ShipmentsPreview size="lg" />} />
 
-      <Section tone="white" title={tx("What Sila does for importers", "ما تقدّمه صلة للمستوردين")} sub={tx("Documents are requested, received and checked in one file, so the declaration holds no surprises. You see the shipment as customs will, before it arrives.", "تُطلب المستندات وتُستلم وتُفحص في ملف واحد، فلا مفاجآت عند البيان. وترى الشحنة كما ستراها الجمارك، قبل وصولها.")}
+      <Section tone="white" title={tx("What Sila does for importers", "ما تقدّمه صلة للمستوردين")} sub={tx("Documents are requested, received and compared in one file, so mismatches show up before the declaration. You see the shipment as customs will, before it arrives.", "تُطلب المستندات وتُستلم وتُقارن في ملف واحد، فتظهر التعارضات قبل البيان. وترى الشحنة كما ستراها الجمارك، قبل وصولها.")}
         action={<More href="/platform/shipment-files/">{tx("How the file and checklist work", "كيف يعمل الملف والقائمة")}</More>}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={TimerReset} title={tx("Fewer holds at the port", "احتجاز أقل في الميناء")}>{tx("Document problems are found when each document is submitted, not when your broker files.", "تُكتشف مشكلات المستندات عند تقديم كل مستند، لا عند تقديم مخلّصك البيان.")}</Card>
           <Card icon={LayoutList} title={tx("One view of every shipment", "رؤية واحدة لكل شحناتك")}>{tx("Sea, air and land, every file with its stage and what it's waiting for.", "بحراً وجواً وبراً، كل ملف بمرحلته وما ينتظره.")}</Card>
           <Card icon={BriefcaseBusiness} title={tx("Your broker in the same file", "مخلّصك في الملف نفسه")}>{tx("Appoint your customs broker once; they work from the file you see, with a sheet ready for MicroClear.", "عيّن مخلّصك مرة واحدة، فيعمل من الملف الذي تراه بورقة جاهزة لمايكروكلير.")}</Card>
           <Card icon={FolderLock} title={tx("Company papers, verified once", "أوراق الشركة موثّقة مرة واحدة")}>{tx("Commercial registration, import licence and authorised signatory, verified once and added to every later file.", "السجل التجاري ورخصة الاستيراد والمفوض بالتوقيع، تُوثَّق مرة وتُضاف إلى كل ملف لاحق.")}</Card>
-          <Card icon={Anchor} title={tx("Title in the file", "الملكية في الملف")}>{tx("When your supplier endorses an eBL to you, the file shows it, and you surrender it for the delivery order from there.", "حين يظهّر المورد البوليصة الإلكترونية إليك يُظهر الملف ذلك، وتسلّمها من هناك مقابل إذن التسليم.")}</Card>
+          <Card icon={Anchor} title={tx("Bills of lading in the file", "بوالص الشحن في الملف")}>{tx("When your supplier passes you the electronic bill of lading, the file shows it, and you hand it to the shipping agent for the delivery order from there.", "حين ينقل إليك المورد بوليصة الشحن الإلكترونية يُظهر الملف ذلك، وتسلّمها من هناك إلى الوكيل الملاحي مقابل إذن التسليم.")}</Card>
           <Card icon={ShieldCheck} title={tx("Share with customs on your terms", "شارك مع الجمارك بشروطك")}>{tx("One customs post, while the file is open, with every view logged.", "منفذ جمركي واحد، طوال فترة فتح الملف، مع تسجيل كل اطلاع.")}</Card>
         </div>
       </Section>
