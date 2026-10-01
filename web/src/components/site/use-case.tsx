@@ -6,7 +6,6 @@ import { Photo } from "@/components/site/photo";
 import {
   BriefPreview, ChecksPreview, CustomsPreview, DeclarationPreview, DeskPreview, EblPreview, FilePreview, RequestPreview, ShipmentsPreview, VerifyPreview,
 } from "@/components/site/previews";
-import { Rail } from "@/components/site/rail";
 import { Card, Crumb, CtaBand, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
 import { PRICING } from "@/lib/site";
@@ -94,7 +93,7 @@ export function RoleCases({ role }: { role: Role }) {
   );
 }
 
-/** One use case, read like the home page: the opening paragraph, then three statements with the product under the first. */
+/** One use case: what it is beside the product, then its three points side by side, then related use cases. */
 export function UseCaseView({ slug }: { slug: string }) {
   const { L } = useT();
   const tx = useTx();
@@ -103,31 +102,41 @@ export function UseCaseView({ slug }: { slug: string }) {
   return (
     <SitePage>
       <div className={PAPER}>
-        <section className="mx-auto max-w-[1240px] px-5 pb-6 pt-10 sm:px-8 lg:pt-14">
+        <section className="mx-auto max-w-[1240px] px-5 pb-16 pt-10 sm:px-8 lg:pb-20 lg:pt-14">
           <Crumb />
-          <div className="rise max-w-[48rem]">
-            <h1 className="hx-1 text-fg">{L(u.title)}</h1>
-            <p className="story-p mt-6 text-fg/75">{L(u.intro)}</p>
-            <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap">
-              <Link href={contactFor(lead)} className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-              <Link href={ROLE[lead].href} className={btnLg.secondary}>{L(ROLE[lead].for)}</Link>
-            </div>
-            {others.length > 0 && (
-              <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-                {others.map((r) => <ArrowLink key={r} href={ROLE[r].href}>{L(ROLE[r].for)}</ArrowLink>)}
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-start lg:gap-16">
+            <div className="rise max-w-2xl">
+              <h1 className="hx-1 text-fg">{L(u.title)}</h1>
+              <p className="mt-5 text-lead text-muted">{L(u.intro)}</p>
+              <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
+                <Link href={contactFor(lead)} className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+                <Link href={ROLE[lead].href} className={btnLg.secondary}>{L(ROLE[lead].for)}</Link>
               </div>
-            )}
+              {others.length > 0 && (
+                <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+                  {others.map((r) => <ArrowLink key={r} href={ROLE[r].href}>{L(ROLE[r].for)}</ArrowLink>)}
+                </div>
+              )}
+            </div>
+            <div className="rise min-w-0 [animation-delay:120ms]">{PREVIEW[u.preview]()}</div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-[1240px] px-5 pt-14 sm:px-8 sm:pt-20">
-          <Rail items={u.points.map(([t, p], i) => ({ title: L(t), body: L(p), after: i === 0 ? PREVIEW[u.preview]() : undefined }))} />
+        <section className="border-t border-line bg-white">
+          <div className="mx-auto grid max-w-[1240px] grid-cols-1 gap-x-10 gap-y-12 px-5 py-14 sm:px-8 sm:py-20 md:grid-cols-3">
+            {u.points.map(([t, p]) => (
+              <div key={t.en} className="reveal border-t border-fg/15 pt-5">
+                <h2 className="text-[21px] font-semibold leading-snug tracking-[-0.015em] text-fg">{L(t)}</h2>
+                <p className="mt-3 text-body text-muted">{L(p)}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="border-t border-line">
-          <div className="mx-auto max-w-[1240px] px-5 py-16 sm:px-8 sm:py-20">
+          <div className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20">
             <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-              <h2 className="story-h text-fg">{tx("Related use cases", "حالات استخدام ذات صلة")}</h2>
+              <h2 className="hx-2 text-fg">{tx("Related use cases", "حالات استخدام ذات صلة")}</h2>
               <ArrowLink href="/use-cases/">{tx("All use cases", "كل حالات الاستخدام")}</ArrowLink>
             </div>
             <div className="grid grid-cols-1 gap-x-10 gap-y-12 md:grid-cols-3">
@@ -154,7 +163,7 @@ export function UseCaseIndex() {
           <Crumb here={tx("Use cases", "حالات الاستخدام")} />
           <div className="rise max-w-[48rem]">
             <h1 className="hx-1 text-fg">{tx("Use cases", "حالات الاستخدام")}</h1>
-            <p className="story-p mt-6 text-fg/75">
+            <p className="mt-5 text-lead text-muted">
               {tx("Everyone on a shipment works from the same file: the importer and its suppliers, the forwarder and the shipping agent, the customs broker, the customs authority and the bank. Each uses it for a different job.",
                 "يعمل كل أطراف الشحنة من الملف نفسه: المستورد ومورّدوه، ووكيل الشحن والوكيل الملاحي، والمخلّص الجمركي، والجهة الجمركية، والبنك. ويستخدمه كل منهم لمهمة مختلفة.")}
             </p>
@@ -166,7 +175,7 @@ export function UseCaseIndex() {
             <section key={r} id={r} className="reveal grid scroll-mt-24 grid-cols-1 gap-8 border-t border-line pt-12 [&+section]:mt-16 lg:grid-cols-[5fr_7fr] lg:gap-14">
               <Photo name={ROLE[r].photo} alt={L(ROLE[r].alt)} sizes="(min-width: 1024px) 480px, 92vw" className="block aspect-[4/3] self-start overflow-hidden rounded-[18px]" />
               <div>
-                <h2 className="story-h text-fg">{L(ROLE[r].name)}</h2>
+                <h2 className="hx-2 text-fg">{L(ROLE[r].name)}</h2>
                 <div className="mt-8 space-y-10">
                   {casesFor(r).map((u) => <CaseItem key={u.slug} u={u} />)}
                 </div>

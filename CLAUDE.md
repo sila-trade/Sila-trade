@@ -27,7 +27,7 @@ Every product, design and engineering decision should move us toward that goal. 
 
 ## Design
 A working product, not a slide deck. One light "ice" theme everywhere; never dark screens.
-- Website copy is professional and measured, at ameen-ae.com's length: a headline, a two-to-three-sentence paragraph, then statements of a heading and a short paragraph. No casual phrasing, no invented stories about example companies, no whitepaper length.
+- Website copy is professional and direct: say what Sila is, then brief what it does in one line per capability or use case; detail pages give a short paragraph per point. No long reading columns or process essays, no casual phrasing, no invented stories about example companies.
 - Use cases are jobs, grouped by user (importers, exporters, forwarders, brokers, customs, banks), never by cargo, route or mode.
 - Type: one sans family (Inter; IBM Plex Sans Arabic for Arabic). Headings are sentence case and semibold: no serif or calligraphic display faces, no all-caps, no italics for emphasis.
 - No decorative labels: no letter-spaced eyebrow tags above titles, numbered "(01)" markers, progress dots, rules or coordinates. A card has one title (plus an optional count and a one-line description).

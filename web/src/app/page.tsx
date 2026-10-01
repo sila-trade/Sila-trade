@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { Anchor, ArrowRight, FileCheck2, FileOutput, FileStack, Landmark, ScanSearch, Send, ShieldCheck } from "lucide-react";
 import { HeroVideo, ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
-import { Rail } from "@/components/site/rail";
 import { ArrowLink, RoleGrid } from "@/components/site/use-case";
 import { SignInLink, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
@@ -15,35 +14,41 @@ import { PRICING } from "@/lib/site";
 const PAPER = "bg-[#f7f9fc]";
 
 /**
- * The public home page, built like a website rather than an app (after ameen-ae.com): the sea film full screen,
- * four statements in one reading column, a real view of the product, the use cases by user, and the film again to close.
+ * The public home page, built like a website rather than an app: the sea film full screen, what Sila is in one paragraph
+ * and four facts, what the platform does in one line per capability, a real view of the product, the use cases by user,
+ * and the film again to close.
  * The home page names no country: Kuwait appears on the pages where it is product fact.
  */
 export default function Home() {
   const { L, lang } = useT();
   const tx = useTx();
 
-  const story = [
-    {
-      title: tx("One file for every shipment", "ملف واحد لكل شحنة"),
-      body: tx("Sila gives each shipment a single file, with the documents its destination requires for the origin, mode of transport and goods, and the party responsible for each. Suppliers, forwarders and brokers submit directly into the file, so nothing travels as an e-mail attachment or a photograph, and nothing is retyped.",
-        "تمنح صلة كل شحنة ملفاً واحداً، فيه المستندات التي يتطلبها بلد الوصول حسب المنشأ ووسيلة النقل والبضاعة، والجهة المسؤولة عن كل منها. ويقدّم الموردون ووكلاء الشحن والمخلّصون مستنداتهم في الملف مباشرة، فلا ينتقل شيء مرفقاً ببريد أو صورةً، ولا يُعاد كتابة شيء."),
-    },
-    {
-      title: tx("Checked on submission", "يُفحص فور تقديمه"),
-      body: tx("Every document is read and tested against the rest of the file as it is submitted: weights and packages, tariff codes, totals, the consignee, and invoice numbers already used elsewhere. A discrepancy goes back to the party that issued the document while there is still time to correct it.",
-        "يُقرأ كل مستند ويُطابق مع بقية الملف فور تقديمه: الأوزان والطرود، ورموز التعرفة، والمجاميع، والمرسل إليه، وأرقام الفواتير المستخدمة في ملفات أخرى. ويعود أي اختلاف إلى الجهة التي أصدرت المستند والوقت ما زال متاحاً لتصحيحه."),
-    },
-    {
-      title: tx("Ready for customs", "جاهز للجمارك"),
-      body: tx("The licensed broker prepares the declaration from checked data rather than retyping scans, and remains the declarant in the customs system. With the importer's consent, the customs post reviews the file before the goods arrive. The decision always remains with customs.",
-        "يُعدّ المخلّص المرخّص البيان من بيانات مفحوصة بدلاً من إعادة كتابة الصور، ويبقى مقدّم البيان في النظام الجمركي. وبموافقة المستورد يراجع المنفذ الجمركي الملف قبل وصول البضاعة، ويبقى القرار دائماً للجمارك."),
-    },
-    {
-      title: tx("One record for every party", "سجل واحد لكل الأطراف"),
-      body: tx("Importers and exporters, forwarders and shipping agents, customs brokers, customs authorities and banks work from the same signed record, by sea, air and land. Sila is free for licensed customs brokers and for customs officers.",
-        "يعمل المستوردون والمصدّرون، ووكلاء الشحن والوكلاء الملاحيون، والمخلّصون الجمركيون، والجهات الجمركية، والبنوك، من السجل الموقّع نفسه، بحراً وجواً وبراً. وصلة مجانية للمخلّصين الجمركيين المرخّصين ولموظفي الجمارك."),
-    },
+  /** what Sila is, in four facts */
+  const facts: [string, string][] = [
+    [tx("85", "85"), tx("document types, from invoices to eBLs", "نوعاً من المستندات، من الفواتير إلى البوالص الإلكترونية")],
+    [tx("6", "6"), tx("checks on every document, as it is submitted", "فحوصات على كل مستند فور تقديمه")],
+    [tx("Sea, air, land", "بحراً وجواً وبراً"), tx("every mode of transport, any origin", "كل وسائل النقل، ومن أي منشأ")],
+    [tx("Free", "مجاناً"), tx("for licensed customs brokers and customs officers", "للمخلّصين الجمركيين المرخّصين وموظفي الجمارك")],
+  ];
+
+  /** what the platform does, one line each */
+  const platform: { icon: typeof FileStack; title: string; body: string; href: string }[] = [
+    { icon: FileStack, href: "/platform/shipment-files/", title: tx("Shipment files", "ملفات الشحنات"),
+      body: tx("One file per shipment, with the documents it requires, who owes each one and by when.", "ملف لكل شحنة، فيه المستندات التي تتطلبها، ومن عليه كل منها، وموعده.") },
+    { icon: Send, href: "/use-cases/supplier-document-collection/", title: tx("Supplier requests", "طلبات الموردين"),
+      body: tx("Suppliers and forwarders submit through a secure link, with no account needed.", "يقدّم الموردون ووكلاء الشحن عبر رابط آمن، دون حاجة إلى حساب.") },
+    { icon: FileCheck2, href: "/platform/checks/", title: tx("Document checks", "فحص المستندات"),
+      body: tx("Weights, tariff codes, totals, consignee and reused invoices checked on every submission.", "الأوزان ورموز التعرفة والمجاميع والمرسل إليه والفواتير المكررة تُفحص عند كل تقديم.") },
+    { icon: FileOutput, href: "/use-cases/declaration-preparation/", title: tx("Declaration data", "بيانات البيان"),
+      body: tx("Declaration values from checked documents, approved by the licensed broker.", "قيم البيان من مستندات مفحوصة، باعتماد المخلّص المرخّص.") },
+    { icon: Landmark, href: "/use-cases/pre-arrival-review/", title: tx("Customs review", "المراجعة الجمركية"),
+      body: tx("Files shared with the customs post before arrival, with questions on record.", "ملفات تُشارك مع المنفذ الجمركي قبل الوصول، والأسئلة مسجّلة.") },
+    { icon: Anchor, href: "/platform/ebl/", title: tx("Electronic bills of lading", "بوالص الشحن الإلكترونية"),
+      body: tx("Title tracked in the file and surrendered for the delivery order.", "الملكية متابعة في الملف، والبوليصة تُسلَّم مقابل إذن التسليم.") },
+    { icon: ScanSearch, href: "/verify/", title: tx("Document verification", "التحقق من المستندات"),
+      body: tx("Any document verified by number, QR code or file, free and without an account.", "التحقق من أي مستند برقمه أو رمزه أو ملفه، مجاناً ودون حساب.") },
+    { icon: ShieldCheck, href: "/platform/security/", title: tx("Signatures and audit", "التوقيع والتدقيق"),
+      body: tx("Every document signed and fingerprinted, and every action on the record.", "كل مستند موقّع وله بصمة رقمية، وكل إجراء مسجّل.") },
   ];
 
   return (
@@ -65,17 +70,46 @@ export default function Home() {
             </p>
             <div className="mt-9 grid gap-3 sm:flex">
               <Link href="/contact/" className={cx(btnLg.primary, "landscape:bg-white landscape:text-navy-800 landscape:hover:bg-ice-50")}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-              <a href="#story" className={cx(btnLg.secondary, "landscape:border-white/45 landscape:bg-white/10 landscape:text-white landscape:backdrop-blur-sm landscape:hover:bg-white/20")}>{tx("How it works", "كيف تعمل")}</a>
+              <a href="#platform" className={cx(btnLg.secondary, "landscape:border-white/45 landscape:bg-white/10 landscape:text-white landscape:backdrop-blur-sm landscape:hover:bg-white/20")}>{tx("The platform", "المنصة")}</a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Four statements in one reading column, on a rail */}
-      <section id="story" className={cx("scroll-mt-16", PAPER)}>
+      {/* What Sila is, then what the platform does */}
+      <section id="platform" className={cx("scroll-mt-16", PAPER)}>
         <div className="mx-auto max-w-[1240px] px-5 pb-8 pt-16 sm:px-8 sm:pt-24">
-          <Rail items={story} />
-          <figure className="reveal mt-4 sm:ms-16">
+          <div className="reveal grid grid-cols-1 gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-end lg:gap-16">
+            <div className="max-w-2xl">
+              <h2 className="story-h text-fg">{tx("A shared platform for trade documents", "منصة مشتركة لمستندات التجارة")}</h2>
+              <p className="story-p mt-5 text-fg/75">
+                {tx("Sila gives every shipment one file. Each party submits its documents into it, every document is checked on arrival, and the file is ready for the customs declaration and for review by customs before the goods arrive.",
+                  "تمنح صلة كل شحنة ملفاً واحداً. يقدّم فيه كل طرف مستنداته، ويُفحص كل مستند فور وصوله، ويصبح الملف جاهزاً للبيان الجمركي وللمراجعة الجمركية قبل وصول البضاعة.")}
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-8 gap-y-7">
+              {facts.map(([k, v]) => (
+                <div key={v} className="border-t border-fg/15 pt-4">
+                  <dt className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[30px]">{k}</dt>
+                  <dd className="mt-1.5 text-small text-muted">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="mt-16 grid grid-cols-1 gap-x-8 gap-y-6 sm:mt-20 sm:grid-cols-2 sm:gap-y-10 lg:mt-24 lg:grid-cols-4">
+            {platform.map((it) => (
+              <Link key={it.href} href={it.href} className="reveal group block border-t border-fg/15 pt-4 sm:pt-5">
+                <div className="flex items-center gap-3 sm:block">
+                  <it.icon className="size-5 shrink-0 text-sea-600" strokeWidth={1.75} />
+                  <h3 className="text-[17px] font-semibold text-fg group-hover:underline sm:mt-4">{it.title}</h3>
+                </div>
+                <p className="mt-1.5 text-small text-muted">{it.body}</p>
+              </Link>
+            ))}
+          </div>
+
+          <figure className="reveal mt-20 lg:mt-24">
             <div className="rounded-[18px] bg-[linear-gradient(155deg,#16406f_0%,#0d2a4d_55%,#0a1f3b_100%)] p-2.5 shadow-float sm:p-4">
               <Photo name={lang === "ar" ? "app-file-ar" : "app-file"} sizes="(min-width: 1240px) 1100px, (min-width: 640px) 92vw, 200vw"
                 alt={tx("A shipment file in Sila: the submission checklist, who owes each document and by when, and reminders to the parties that owe them",
