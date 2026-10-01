@@ -68,7 +68,7 @@ function Profile() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader title={tx("Files", "الملفات")} count={c.files.length} sub={tx("Each open file, and the documents still needed from each party.", "كل ملف مفتوح، والمستندات التي ما زالت مطلوبة من كل طرف.")} />

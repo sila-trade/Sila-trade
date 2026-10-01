@@ -40,7 +40,7 @@ export default function TradeHome() {
         title={importer ? tx("Your shipments", "شحناتك") : tx("Your shipments to Kuwait", "شحناتك إلى الكويت")}
         sub={tx("What needs you, what's on the way, and what's due. Open a shipment for its steps and documents.", "ما ينتظرك، وما في الطريق، وما هو مستحق. افتح أي شحنة لترى خطواتها ومستنداتها.")}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           <NeedsYou me={me} files={files} extra={extra} />
           <Arriving me={me} files={files} title={importer ? undefined : tx("Your shipments, by arrival", "شحناتك حسب الوصول")} />

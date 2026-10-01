@@ -289,7 +289,7 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
 function HistoryTab({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <Card className="min-w-0">
         <CardHeader title={tx("History", "السجل")} sub={tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")} />
         <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
@@ -364,7 +364,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
 
       <div role="tabpanel" className="min-w-0">
         {tab === "overview" && (
-          <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
               <NextStep s={s} me={me} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onOpen={setSheetKey} />
               <Guide s={s} me={me} onOpen={setSheetKey} />
@@ -373,7 +373,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
           </div>
         )}
         {tab === "documents" && (
-          <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" ? setReturnKey : undefined} onRemind={remind} />
             </div>

@@ -38,7 +38,7 @@ export default function AdminHome() {
         <Stat label={tx("Open shipment files", "ملفات مفتوحة")} value={live.length} hint={tx(`${shared} shared with customs`, `${shared} مشاركة مع الجمارك`)} />
         <Stat label={tx("Sent by exporters directly", "أرسلها المصدّرون مباشرة")} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={tx("of documents, not forwarded by brokers", "من المستندات دون وسيط")} tone="ok" />
       </div>
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Card>
             <CardHeader title={tx("Files opened per day", "الملفات المفتوحة يومياً")} sub={tx("Shipment files opened on Sila, last 14 days.", "ملفات الشحن المفتوحة على صلة خلال آخر 14 يوماً.")} />

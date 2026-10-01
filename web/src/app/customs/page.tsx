@@ -66,7 +66,7 @@ export default function CustomsHome() {
         <Stat label={tx("Problems on shared files", "مشكلات في الملفات المشاركة")} value={problems.length} hint={tx("caught before filing", "اكتُشفت قبل البيان")} tone={problems.length ? "bad" : "ok"} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
           <CardHeader title={post === "all" ? tx("Due at your posts", "قادمة إلى منافذك") : tx(`Due at ${L(POSTS[post].name)}`, `قادمة إلى ${L(POSTS[post].name)}`)} count={open.length}
             sub={tx("Sorted by arrival. Ask the broker inside the file instead of calling.", "مرتبة حسب الوصول. اسأل المخلّص داخل الملف بدلاً من الاتصال.")}

@@ -139,7 +139,7 @@ export default function NewShipment() {
         ))}
       </ol>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="p-5 sm:p-6">
           {step === 0 && (
             <div className="space-y-6">

@@ -40,7 +40,7 @@ function Inner() {
     <>
       <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Home", "الرئيسية") }} />
       <PackSummary s={s} />
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           <Checklist s={s} me={me} onView={setView} readOnly />
           <Checks s={s} st={me.st} me={me} onView={setView} />

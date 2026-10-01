@@ -30,7 +30,7 @@ export default function Papers() {
     <>
       <PageHeader title={tx("Company papers", "أوراق الشركة")}
         sub={tx("Kept once and attached to every shipment file automatically. Your broker sees them without asking; Sila warns you before anything expires.", "تُحفظ مرة وتُرفق بكل ملف تلقائياً. يراها مخلّصك دون طلب، وتنبّهك صلة قبل انتهاء أي منها.")} />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <CardHeader title={tx("Company papers", "أوراق الشركة")} count={papers.length} />
           {papers.length === 0 ? <Empty icon="archive" title={tx("No company papers", "لا أوراق للشركة")} sub={me.org.country === "KW" ? undefined : tx("Kuwaiti importers keep their CR, import licence and signature authentication here. As an exporter, your verification is what buyers rely on.", "يحفظ المستوردون الكويتيون هنا السجل والرخصة واعتماد التوقيع. أما المصدّر فيعتمد المشترون على توثيقه.")} /> : (

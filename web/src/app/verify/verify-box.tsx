@@ -48,7 +48,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
   const byPrint = !!hit && hit.fingerprint === asked.trim().toLowerCase();
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
       <div className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
         <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
