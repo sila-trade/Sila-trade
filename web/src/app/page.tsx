@@ -1,267 +1,257 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, BarChart3, BookOpen, Eye, FileCheck2, FileSearch, History, KeyRound, Languages, BellRing, ScanSearch, Search, Users, Workflow } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { HeroVideo, type HeroSources } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
-import { ChecksPreview, CustomsPreview, DeclarationPreview, EblPreview, FilePreview, RequestPreview, ShareLogPreview, VerifyPreview } from "@/components/site/previews";
-import { Card, CtaBand, IconTile, More, Panel, Section, SitePage, SiteTabs, Ticks, useTx } from "@/components/site/shell";
-import { Badge, btnLg, cx } from "@/components/ui";
-import { FAMILIES, FAMILY, LIBRARY } from "@/lib/sila/library";
-import { PRICING, ROADMAP } from "@/lib/site";
+import { Photo } from "@/components/site/photo";
+import { SignInLink, SitePage, useTx } from "@/components/site/shell";
+import { btnLg, cx } from "@/components/ui";
+import { PRICING } from "@/lib/site";
 
 const master = (name: string) => ({ mp4: `/media/${name}.mp4`, webm: `/media/${name}.webm`, poster: `/media/${name}-poster.jpg` });
 const HERO: HeroSources = { landscape: master("hero-sea-landscape-hd"), portrait: master("hero-sea-portrait-preview") };
 
-/** The public home page: what Sila is, the story of one shipment, who it is for, and where it is going. */
+/** The reading surface below the film: a shade lighter than the app's ice, like paper. */
+const PAPER = "bg-[#f7f9fc]";
+
+/**
+ * The public home page, built like a website rather than an app (after ameen-ae.com): the sea film full screen,
+ * four statements in one reading column, a real view of the product, Kuwait, then use cases with photographs,
+ * and the film again to close.
+ */
 export default function Home() {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
 
-  const tour = [
+  const story = [
     {
-      id: "request", label: tx("Request from the supplier", "الطلب من المورد"), hint: tx("Importer and exporter", "المستورد والمصدّر"),
-      preview: <RequestPreview size="lg" />, href: "/platform/shipment-files/", link: tx("More on shipment files", "المزيد عن ملفات الشحنات"),
-      text: tx("The importer opens the file and Sila builds the Kuwait import checklist for its origin, mode and goods. The supplier gets a secure link to this one request and submits inside Sila, with no account needed.", "يفتح المستورد الملف فتبني صلة قائمة المستندات المطلوبة حسب المنشأ ووسيلة النقل والبضاعة. ويتلقى المورد رابطاً آمناً لهذا الطلب وحده، ويقدّم مستنداته داخل صلة دون حاجة إلى حساب."),
+      title: tx("One file for every shipment", "ملف واحد لكل شحنة"),
+      body: tx("Today a shipment's documents travel as e-mail attachments and phone photos, are retyped at every step, and reach customs as scans at the last moment. On Sila the importer opens one file, and Sila lists what Kuwait requires for its origin, mode and goods. The supplier, the forwarder and the broker submit straight into it.",
+        "تنتقل مستندات الشحنة اليوم مرفقات بريد وصوراً من الهاتف، وتُعاد كتابتها في كل خطوة، وتصل إلى الجمارك صوراً في اللحظة الأخيرة. وفي صلة يفتح المستورد ملفاً واحداً، وتعرض صلة ما تطلبه الكويت حسب منشأ الشحنة ووسيلة نقلها وبضاعتها. ويقدّم المورد ووكيل الشحن والمخلّص مستنداتهم فيه مباشرة."),
     },
     {
-      id: "check", label: tx("Check on submission", "الفحص عند التقديم"), hint: tx("Sila, for every party", "صلة، لكل الأطراف"),
-      preview: <ChecksPreview state="corrected" size="lg" />, href: "/platform/checks/", link: tx("More on document checks", "المزيد عن فحص المستندات"),
-      text: tx("Every document is read and cross-checked as soon as it is submitted. On 1 Oct the packing list's weight didn't match the invoice; the exporter corrected it on 3 Oct, 17 days before arrival, and the first version is kept on the record.", "يُقرأ كل مستند ويُطابق مع غيره فور تقديمه. في 1 أكتوبر لم يطابق وزن قائمة التعبئة الفاتورة، فصحّحه المصدّر في 3 أكتوبر قبل الوصول بـ17 يوماً، وبقيت النسخة الأولى محفوظة في السجل."),
+      title: tx("Checked as soon as it is submitted", "يُفحص فور تقديمه"),
+      body: tx("Every document is read and cross-checked against the rest of the file the moment it is submitted: weights and packages, HS codes, totals, the consignee, an invoice number already used on another file. A mismatch goes back to whoever sent it, while there is still time to put it right.",
+        "يُقرأ كل مستند ويُطابق مع بقية الملف لحظة تقديمه: الأوزان والطرود، ورموز النظام المنسق، والمجاميع، والمرسل إليه، ورقم فاتورة استُخدم في ملف آخر. ويعود أي اختلاف إلى من أرسل المستند، والوقت ما زال متاحاً لتصحيحه."),
     },
     {
-      id: "share", label: tx("Share with customs before arrival", "المشاركة مع الجمارك قبل الوصول"), hint: tx("Importer, with consent", "المستورد، بموافقته"),
-      preview: <ShareLogPreview size="lg" />, href: "/solutions/government/", link: tx("More for Kuwait Customs", "المزيد للجمارك"),
-      text: tx("From the day the file is opened, the importer can share it with the customs post the goods arrive at. Officers see the documents and checks as they come in, days before arrival, ask questions inside the file, and every view is logged.", "يمكن للمستورد مشاركة الملف مع المنفذ الجمركي الذي تصل إليه البضاعة منذ يوم فتحه. يرى موظفو الجمارك المستندات والفحوصات فور تقديمها وقبل وصول البضاعة بأيام، ويسألون داخل الملف، وكل اطلاع مسجّل."),
+      title: tx("Ready for MicroClear, and for customs", "جاهز لمايكروكلير وللجمارك"),
+      body: tx("The licensed broker files in MicroClear, Kuwait Customs' clearance system, from a checked declaration sheet instead of retyping scans. With the importer's consent, the customs post can open the file before the goods arrive. The decision stays with Kuwait Customs.",
+        "يقدّم المخلّص المرخّص البيان في نظام مايكروكلير للتخليص الجمركي من ورقة بيان مفحوصة بدلاً من إعادة كتابة الصور. وبموافقة المستورد يستطيع المنفذ الجمركي فتح الملف قبل وصول البضاعة. ويبقى القرار للإدارة العامة للجمارك."),
     },
     {
-      id: "title", label: tx("Title and delivery order", "الملكية وإذن التسليم"), hint: tx("Exporter, importer, carrier's agent", "المصدّر والمستورد ووكيل الناقل"),
-      preview: <EblPreview state="surrendered" size="lg" />, href: "/platform/ebl/", link: tx("More on electronic bills of lading", "المزيد عن البوالص الإلكترونية"),
-      text: tx("The exporter endorses the electronic bill of lading to the buyer instead of couriering originals, and the file shows who holds title. After surrender to the carrier's agent, the delivery order is added to the same file. Air waybills and road consignment notes go into the same file too.", "يظهّر المصدّر بوليصة الشحن الإلكترونية للمشتري بدلاً من إرسال الأصول بالبريد السريع، ويُظهر الملف حامل البوليصة. وبعد تسليمها لوكيل الناقل يُضاف إذن التسليم إلى الملف نفسه. وتدخل بوالص الشحن الجوي وسندات النقل البري الملف ذاته."),
-    },
-    {
-      id: "declare", label: tx("Declare in MicroClear", "البيان في مايكروكلير"), hint: tx("Customs broker", "المخلّص الجمركي"),
-      preview: <DeclarationPreview size="lg" />, href: "/solutions/brokers/", link: tx("More for customs brokers", "المزيد للمخلّصين الجمركيين"),
-      text: tx("The clerk prepares the declaration sheet in MicroClear order, every value from a checked document. The licensed broker approves it, keys it into MicroClear and records the declaration number in the file.", "يُعدّ مُعِدّ البيان ورقة البيان بترتيب مايكروكلير، وكل قيمة فيها من مستند مفحوص. ويعتمدها المخلّص المرخّص ويُدخلها في مايكروكلير ثم يسجّل رقم البيان في الملف."),
+      title: tx("For everyone on the shipment", "لكل أطراف الشحنة"),
+      body: tx("Importers and exporters, forwarders and shipping agents, customs brokers, Kuwait Customs and the banks that finance trade work from the same signed record, by sea, air and land. Sila is free for licensed customs brokers and for customs officers.",
+        "يعمل المستوردون والمصدّرون، ووكلاء الشحن والوكلاء الملاحيون، والمخلّصون الجمركيون، والإدارة العامة للجمارك، والبنوك التي تموّل التجارة، من السجل الموقّع نفسه، بحراً وجواً وبراً. وصلة مجانية للمخلّصين الجمركيين المرخّصين ولموظفي الجمارك."),
     },
   ];
 
-  const roles = [
+  const cases = [
     {
-      id: "brokers", label: tx("Customs brokers", "المخلّصون الجمركيون"),
-      promise: tx("Your clients' documents, checked and ready for MicroClear", "مستندات عملائك مفحوصة وجاهزة لنظام مايكروكلير"),
-      ticks: [tx("Client files by stage, so you see what needs you today", "ملفات العملاء حسب المرحلة، فترى ما يحتاجك اليوم"), tx("A declaration sheet in MicroClear order, from checked documents", "ورقة بيان بترتيب مايكروكلير من مستندات مفحوصة"), tx("Customs questions from every file in one place", "أسئلة الجمارك من كل الملفات في مكان واحد")],
-      start: tx("Free for every licensed brokerage. Your clients don't need to change anything to start.", "مجاني لكل مكتب تخليص مرخّص، ولا يحتاج عملاؤك إلى تغيير أي شيء للبدء."),
-      links: [["/solutions/brokers/", tx("For customs brokers", "للمخلّصين الجمركيين")], ["/contact/#brokers", tx("Register your brokerage", "سجّل مكتب التخليص")]],
+      photo: "land", alt: tx("Trucks on a desert highway", "شاحنات على طريق صحراوي"),
+      title: tx("A truck from Riyadh through Nuwaiseeb", "شاحنة من الرياض عبر النويصيب"),
+      body: tx("Dates and tahini by road. The road consignment note, the truck plate and the pre-clearance reference under Customs Instruction 24/2026 sit in one file, shared with the border post before the truck reaches it.",
+        "تمور وطحينة براً. سند النقل البري ولوحة الشاحنة ومرجع التخليص المسبق وفق التعميم الجمركي رقم 24 لسنة 2026 في ملف واحد، مشارك مع المنفذ الحدودي قبل وصول الشاحنة إليه."),
+      href: "/solutions/logistics/", link: tx("For forwarders and shipping agents", "لوكلاء الشحن والوكلاء الملاحيين"),
     },
     {
-      id: "importers", label: tx("Importers", "المستوردون"),
-      promise: tx("Every shipment complete before it lands", "كل شحنة مكتملة قبل وصولها"),
-      ticks: [tx("One file per import, with the Kuwait import checklist", "ملف لكل شحنة مستوردة مع قائمة المستندات المطلوبة"), tx("Your supplier submits by a secure link, no account needed", "يقدّم المورد عبر رابط آمن دون حاجة إلى حساب"), tx("Problems go back to whoever must correct them, before the declaration", "تعود المشكلات إلى من يلزمه تصحيحها قبل البيان")],
-      start: tx("Start with one shipment. Your company papers carry over to every later file.", "ابدأ بشحنة واحدة، وتنتقل أوراق شركتك إلى كل ملف لاحق."),
-      links: [["/solutions/importers/", tx("For importers", "للمستوردين")], ["/contact/#importers", tx("Talk to us", "تواصل معنا")]],
+      photo: "air", alt: tx("A cargo plane being loaded on the apron", "طائرة شحن تُحمَّل على ساحة المطار"),
+      title: tx("Air cargo into Kuwait International Airport", "شحن جوي إلى مطار الكويت الدولي"),
+      body: tx("Turmeric and chillies from Mumbai on an air waybill. The forwarder submits the transport documents, the food authority's papers are on the checklist, and the broker's sheet is ready when the flight lands.",
+        "كركم وفلفل من مومباي ببوليصة شحن جوي. يقدّم وكيل الشحن مستندات النقل، وأوراق هيئة الغذاء ضمن القائمة، وورقة المخلّص جاهزة حين تهبط الطائرة."),
+      href: "/resources/kuwait-import-requirements/", link: tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت"),
     },
     {
-      id: "exporters", label: tx("Exporters and suppliers", "المصدّرون والموردون"),
-      promise: tx("Get Kuwait's documents right the first time", "أرسل مستندات شحنتك إلى الكويت صحيحة من المرة الأولى"),
-      ticks: [tx("See exactly what Kuwait requires for this shipment", "اعرف بالضبط ما تطلبه الكويت لهذه الشحنة"), tx("A mismatch comes back to you straight away, not as a hold at the port", "يعود إليك أي اختلاف فوراً، لا احتجازاً في الميناء"), tx("Verify your company once; every document carries your verified name", "وثّق شركتك مرة واحدة، فيحمل كل مستند اسمك الموثّق")],
-      start: tx("Got a request from a buyer in Kuwait? Open the link and submit. No account needed.", "وصلك طلب من مشترٍ في الكويت؟ افتح الرابط وقدّم مستنداتك دون حاجة إلى حساب."),
-      links: [["/solutions/exporters/", tx("For exporters", "للمصدّرين")], ["/resources/kuwait-import-requirements/", tx("Kuwait import requirements", "متطلبات الاستيراد إلى الكويت")]],
+      photo: "exporter", alt: tx("A bright factory floor", "أرضية مصنع مضاءة"),
+      title: tx("A manufacturer answering a request from Kuwait", "مصنّع يرد على طلب من الكويت"),
+      body: tx("Pumps from Frankfurt. The exporter opens a secure link, sees exactly what Kuwait needs for this shipment, signs the invoice and the certificate of origin, and knows straight away if a document doesn't match.",
+        "مضخات من فرانكفورت. يفتح المصدّر رابطاً آمناً، ويرى بالضبط ما تحتاجه الكويت لهذه الشحنة، ويوقّع الفاتورة وشهادة المنشأ، ويعرف فوراً إن كان مستند لا يطابق."),
+      href: "/solutions/exporters/", link: tx("For exporters and suppliers", "للمصدّرين والموردين"),
     },
     {
-      id: "logistics", label: tx("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"),
-      promise: tx("Transport documents for every client, by sea, air and land", "مستندات النقل لكل عميل، بحراً وجواً وبراً"),
-      ticks: [tx("Submit bills of lading, air waybills and road consignment notes into each client's file", "قدّم بوالص الشحن والبوالص الجوية وسندات النقل البري في ملف كل عميل"), tx("The eBL holder and surrender, kept in the file", "حامل البوليصة الإلكترونية وتسليمها محفوظان في الملف"), tx("Every party on the file sees the status, so nobody calls to ask", "يرى كل أطراف الملف الحالة، فلا يتصل أحد ليسأل")],
-      start: tx("Delivery orders issued by shipping agents straight into the file come next.", "إصدار الوكلاء الملاحيين أذونات التسليم مباشرة في الملف يأتي لاحقاً."),
-      links: [["/solutions/logistics/", tx("For forwarders and shipping agents", "لوكلاء الشحن والوكلاء الملاحيين")], ["/platform/ebl/", tx("Electronic bills of lading", "البوالص الإلكترونية")]],
+      photo: "broker", alt: tx("Hands working at a laptop", "يدان تعملان على حاسوب محمول"),
+      title: tx("A brokerage clearing its clients' files", "مكتب تخليص ينجز ملفات عملائه"),
+      body: tx("Client files by stage, every value copied into MicroClear from a checked sheet, and customs' questions answered inside the file they concern. Free for every licensed brokerage.",
+        "ملفات العملاء حسب المرحلة، وكل قيمة تُنسخ إلى مايكروكلير من ورقة مفحوصة، وأسئلة الجمارك يُجاب عنها داخل الملف المعني. مجاناً لكل مكتب تخليص مرخّص."),
+      href: "/solutions/brokers/", link: tx("For customs brokers", "للمخلّصين الجمركيين"),
     },
     {
-      id: "banks", label: tx("Banks and trade finance", "البنوك والتمويل التجاري"),
-      promise: tx("Trade documents you can verify, not just read", "مستندات تجارية تتحقق منها لا تقرؤها فقط"),
-      ticks: [tx("Verify any Sila document by its number, free", "تحقق من أي مستند في صلة برقمه، مجاناً"), tx("Who submitted and signed it, and whether it has changed", "من قدّمه ووقّعه، وهل تغيّر"), tx("An invoice number reused on another file is flagged inside Sila", "يُنبَّه داخل صلة إلى رقم فاتورة استُخدم في ملف آخر")],
-      start: tx("Letter-of-credit presentation is on our roadmap. We want to design it with banks in Kuwait.", "تقديم المستندات بموجب الاعتمادات ضمن خريطة طريقنا، ونريد تصميمه مع البنوك في الكويت."),
-      links: [["/solutions/banks/", tx("For banks", "للبنوك")], ["/verify/", tx("Verify a document", "تحقق من مستند")]],
+      photo: "port", alt: tx("A container terminal under a blue sky", "محطة حاويات تحت سماء زرقاء"),
+      title: tx("A customs post that sees shipments before they arrive", "منفذ جمركي يرى الشحنات قبل وصولها"),
+      body: tx("Officers see the files shared with their post by arrival date, verify any document by its number, and ask the importer a question before the goods reach the quay. Nothing to integrate.",
+        "يرى موظفو الجمارك الملفات المشارَكة مع منفذهم حسب تاريخ الوصول، ويتحققون من أي مستند برقمه، ويسألون المستورد قبل أن تصل البضاعة إلى الرصيف. دون أي ربط تقني."),
+      href: "/solutions/government/", link: tx("For Kuwait Customs", "للإدارة العامة للجمارك"),
     },
-  ];
-
-  const tools: [typeof ScanSearch, string, string][] = [
-    [ScanSearch, tx("Verify any document", "التحقق من أي مستند"), tx("By its number on Sila Verify: whether it is registered, who signed it and when.", "برقمه عبر صفحة التحقق في صلة: هل هو مسجّل، ومن وقّعه ومتى.")],
-    [FileSearch, tx("Check report in the declaration", "تقرير الفحص مع البيان"), tx("The broker attaches a one-page report to the declaration in MicroClear.", "يرفق المخلّص تقريراً من صفحة واحدة بالبيان في مايكروكلير.")],
-    [Search, tx("Look up a shared shipment", "البحث عن شحنة مشارَكة"), tx("By declaration, bill of lading, air waybill, road note, container or truck plate.", "برقم البيان أو البوليصة أو البوليصة الجوية أو سند النقل البري أو الحاوية أو لوحة الشاحنة.")],
-    [BellRing, tx("Arrivals and questions", "الشحنات القادمة والأسئلة"), tx("Files shared with the post, by arrival date; questions answered inside the file.", "الملفات المشارَكة مع المنفذ حسب تاريخ الوصول، والأسئلة يُجاب عنها داخل الملف.")],
-    [BarChart3, tx("Monthly integrity brief", "الموجز الشهري لسلامة المستندات"), tx("For the head of the post, in aggregate: problems caught before filing, by type.", "لمدير المنفذ بأرقام مجمّعة: المشكلات المكتشفة قبل البيان حسب نوعها.")],
+    {
+      photo: "bank", alt: tx("Two people reviewing documents at a desk", "شخصان يراجعان مستندات على مكتب"),
+      title: tx("A bank verifying documents before it pays", "بنك يتحقق من المستندات قبل الدفع"),
+      body: tx("A trade-finance officer verifies an invoice by its number on Sila Verify: who submitted and signed it, when, and whether it has changed since. Free, with no account.",
+        "يتحقق موظف التمويل التجاري من الفاتورة برقمها عبر صفحة التحقق في صلة: من قدّمها ووقّعها، ومتى، وهل تغيّرت منذ ذلك. مجاناً ودون حساب."),
+      href: "/solutions/banks/", link: tx("For banks", "للبنوك"),
+    },
   ];
 
   return (
     <SitePage overlay>
-      {/* hero over the sea film, with a scrim on the reading side */}
-      <section className="relative overflow-hidden">
-        <HeroVideo sources={HERO} className="absolute inset-0" />
-        <div className="absolute inset-0 max-sm:hidden bg-[linear-gradient(90deg,rgb(245_248_252/0.94)_0%,rgb(245_248_252/0.7)_38%,rgb(245_248_252/0.1)_68%)] rtl:bg-[linear-gradient(270deg,rgb(245_248_252/0.94)_0%,rgb(245_248_252/0.7)_38%,rgb(245_248_252/0.1)_68%)]" />
-        <div className="absolute inset-0 sm:hidden bg-[linear-gradient(180deg,rgb(245_248_252/0.4)_0%,rgb(245_248_252/0.82)_16%,rgb(245_248_252/0.9)_44%,#f5f8fc_70%)]" />
-        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[rgb(245_248_252/0.55)] to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#f5f8fc] via-[rgb(245_248_252/0.7)] to-transparent" />
-        <div className="relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col justify-end px-5 pb-40 pt-28 sm:min-h-[88svh] sm:justify-center sm:px-8 sm:pb-48 lg:pb-56">
-          <div className="rise max-w-[40rem]">
-            <h1 className="hx-display text-navy-800">{tx("Kuwait's trade documents, in one file.", "مستندات التجارة الكويتية في ملف واحد.")}</h1>
-            <p className="mt-6 max-w-xl text-lead text-navy-800/80">
-              {tx("One shipment file per import, with the Kuwait import checklist. Every party submits into it, every document is checked as soon as it is submitted, and the broker gets a sheet ready for MicroClear, Kuwait Customs' clearance system.", "لكل شحنة مستوردة ملف واحد وقائمة بالمستندات التي تطلبها الكويت. يقدّم كل طرف مستنداته فيه، ويُفحص كل مستند فور تقديمه، ويتسلّم المخلّص ورقة بيان جاهزة لنظام مايكروكلير للتخليص الجمركي.")}
+      {/* The sea film, full screen. Its glass "SILA" sits left of centre, so on a wide screen the words stand on the
+          open sea to the right, and on a tall one beneath the letters. */}
+      <section className="relative isolate flex h-[100svh] min-h-[620px] flex-col overflow-hidden">
+        <HeroVideo sources={HERO} className="absolute inset-0 -z-10" />
+        <div className="absolute inset-0 -z-10 portrait:hidden bg-[linear-gradient(90deg,transparent_42%,rgb(8_28_56/0.3)_66%,rgb(8_28_56/0.5)_100%)]" />
+        <div className="absolute inset-x-0 top-0 -z-10 h-28 portrait:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.8),transparent)]" />
+        <div className="absolute inset-0 -z-10 landscape:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.1)_0%,rgb(247_249_252/0.3)_42%,rgb(247_249_252/0.92)_70%,#f7f9fc_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-[linear-gradient(180deg,transparent,#f7f9fc)]" />
+        <div className="mx-auto flex w-full max-w-[1240px] flex-1 px-5 pb-16 pt-28 sm:px-8 portrait:items-end portrait:sm:pb-24 landscape:items-center landscape:justify-end rtl:landscape:justify-start">
+          <div className="rise max-w-[36rem] landscape:w-[46%] landscape:min-w-[24rem]">
+            <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("Kuwait's trade documents, in one file.", "مستندات التجارة الكويتية في ملف واحد.")}</h1>
+            <p className="mt-6 text-[18px] leading-relaxed text-fg/75 landscape:text-white/90 sm:text-[20px]">
+              {tx("One shared file for every shipment into Kuwait, where every document is submitted, checked and ready for customs before the goods arrive.",
+                "ملف مشترك واحد لكل شحنة إلى الكويت، يُقدَّم فيه كل مستند ويُفحص ويصبح جاهزاً للجمارك قبل وصول البضاعة.")}
             </p>
-            <div className="mt-9 grid gap-3 sm:flex sm:flex-wrap">
-              <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-              <a href="#tour" className={btnLg.secondary}>{tx("See how it works", "شاهد كيف تعمل")}</a>
+            <div className="mt-9 grid gap-3 sm:flex">
+              <Link href="/contact/" className={cx(btnLg.primary, "landscape:bg-white landscape:text-navy-800 landscape:hover:bg-ice-50")}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+              <a href="#story" className={cx(btnLg.secondary, "landscape:border-white/45 landscape:bg-white/10 landscape:text-white landscape:backdrop-blur-sm landscape:hover:bg-white/20")}>{tx("How it works", "كيف تعمل")}</a>
             </div>
-            <p className="mt-6 text-caption text-navy-800/70">{tx("Free for customs brokers and customs officers · Sea, air and land · Arabic and English", "مجاناً للمخلّصين الجمركيين وموظفي الجمارك · بحراً وجواً وبراً · بالعربية والإنجليزية")}</p>
           </div>
         </div>
       </section>
 
-      {/* the product, overlapping the hero */}
-      <section className="relative z-10 -mt-28 sm:-mt-36 lg:-mt-44">
-        <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-            <div className="hidden sm:block"><FilePreview size="lg" /></div>
-            <div className="sm:hidden"><FilePreview compact /></div>
-            <div className="hidden lg:block"><ChecksPreview size="lg" /></div>
+      {/* Four statements in one reading column, on a rail */}
+      <section id="story" className={cx("scroll-mt-16", PAPER)}>
+        <div className="mx-auto max-w-[1240px] px-5 pb-8 pt-16 sm:px-8 sm:pt-24">
+          <Rail items={story} />
+          <figure className="reveal mt-4 sm:ms-16">
+            <div className="rounded-[18px] bg-[linear-gradient(155deg,#16406f_0%,#0d2a4d_55%,#0a1f3b_100%)] p-2.5 shadow-float sm:p-4">
+              <Photo name={lang === "ar" ? "app-file-ar" : "app-file"} sizes="(min-width: 1240px) 1100px, (min-width: 640px) 92vw, 200vw"
+                alt={tx("The shipment file SF-26-0412 in Sila: the Kuwait import checklist, who owes each document, the declaration and the share with customs",
+                  "ملف الشحنة SF-26-0412 في صلة: قائمة المستندات المطلوبة، ومن عليه كل مستند، والبيان، والمشاركة مع الجمارك")}
+                className="block aspect-[4/5] overflow-hidden rounded-[10px] sm:aspect-auto" imgClassName="object-[28%_0%] rtl:object-[72%_0%] sm:h-auto" />
+            </div>
+            <figcaption className="mt-4 max-w-2xl text-small text-muted">
+              {tx("The shipment file for LED lamps from Ningbo to Shuwaikh Port: the Kuwait import checklist, who owes each document and by when, and the file shared with customs before the ship arrives.",
+                "ملف شحنة مصابيح LED من نينغبو إلى ميناء الشويخ: قائمة المستندات المطلوبة، ومن عليه كل مستند ومتى، والملف مشارك مع الجمارك قبل وصول السفينة.")}
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* Kuwait */}
+      <section className="relative isolate overflow-hidden">
+        <div className="relative h-[46vh] min-h-[300px] sm:h-[64vh] sm:min-h-[440px] sm:max-h-[760px]">
+          <Photo name="kuwait" alt={tx("The Kuwait City skyline under a blue sky", "أفق مدينة الكويت تحت سماء زرقاء")} className="absolute inset-0 -z-10 block" imgClassName="object-[50%_70%]" />
+          <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0)_18%)] sm:bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0)_18%,rgb(247_249_252/0)_45%,rgb(6_18_42/0.62)_100%)]" />
+          <div className="mx-auto hidden h-full max-w-[1240px] items-end px-5 pb-16 sm:flex sm:px-8">
+            <KuwaitText className="text-white" muted="text-white/85" />
           </div>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-2xl text-caption text-muted">{tx("Example shipment SF-26-0412 on 1 Oct: the packing list's weight doesn't match the invoice, and the exporter is told inside Sila.", "شحنة مثال SF-26-0412 في 1 أكتوبر: وزن قائمة التعبئة لا يطابق الفاتورة، ويُبلَّغ المصدّر داخل صلة.")}</p>
-            <More href="/platform/shipment-files/">{tx("More on shipment files", "المزيد عن ملفات الشحنات")}</More>
+        </div>
+        <div className={cx("px-5 pb-4 pt-10 sm:hidden", PAPER)}>
+          <KuwaitText className="text-fg" muted="text-muted" />
+        </div>
+      </section>
+
+      {/* Use cases */}
+      <section className={PAPER}>
+        <div className="mx-auto max-w-[1240px] px-5 py-20 sm:px-8 sm:py-28">
+          <div className="reveal max-w-3xl">
+            <h2 className="story-h text-fg">{tx("Use cases", "حالات الاستخدام")}</h2>
+            <p className="story-p mt-4 text-muted">{tx("How Sila is used, shipment by shipment, by sea, air and land.", "كيف تُستخدم صلة، شحنة بشحنة، بحراً وجواً وبراً.")}</p>
+          </div>
+
+          <article className="reveal mt-14 grid grid-cols-1 items-center gap-8 lg:mt-16 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
+            <Link href="/platform/shipment-files/" className="group block overflow-hidden rounded-[18px]" tabIndex={-1} aria-hidden>
+              <Photo name="sea" alt="" sizes="(min-width: 1024px) 700px, 92vw" className="block aspect-[4/3] sm:aspect-[16/10]" imgClassName="transition duration-700 group-hover:scale-[1.03]" />
+            </Link>
+            <div>
+              <h3 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[32px]">{tx("A container from Ningbo to Shuwaikh Port", "حاوية من نينغبو إلى ميناء الشويخ")}</h3>
+              <p className="story-p mt-4 text-muted">
+                {tx("LED lamps by sea. The supplier submits through a secure link, a weight mismatch on the packing list is corrected 17 days before the ship arrives, the eBL is endorsed to the importer and surrendered for the delivery order, and the broker declares from checked data.",
+                  "مصابيح LED بحراً. يقدّم المورد عبر رابط آمن، ويُصحَّح اختلاف الوزن في قائمة التعبئة قبل وصول السفينة بـ17 يوماً، وتُظهَّر البوليصة الإلكترونية للمستورد ثم تُسلَّم لاستلام البضاعة بإذن التسليم، ويقدّم المخلّص البيان من بيانات مفحوصة.")}
+              </p>
+              <UseLink href="/platform/shipment-files/">{tx("How shipment files work", "كيف تعمل ملفات الشحنات")}</UseLink>
+            </div>
+          </article>
+
+          <div className="mt-20 grid grid-cols-1 gap-x-8 gap-y-16 sm:grid-cols-2 lg:mt-24 lg:grid-cols-3 lg:gap-x-10">
+            {cases.map((c) => (
+              <article key={c.photo} className="reveal flex flex-col">
+                <Link href={c.href} className="group block overflow-hidden rounded-[14px]" tabIndex={-1} aria-hidden>
+                  <Photo name={c.photo} alt="" sizes="(min-width: 1024px) 380px, (min-width: 640px) 46vw, 92vw" className="block aspect-[4/3]" imgClassName="transition duration-700 group-hover:scale-[1.04]" />
+                </Link>
+                <h3 className="mt-6 text-[21px] font-semibold leading-snug tracking-[-0.015em] text-fg">{c.title}</h3>
+                <p className="mt-3 text-body text-muted">{c.body}</p>
+                <UseLink href={c.href}>{c.link}</UseLink>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* facts about the product, not claims about a network */}
-      <section className="mt-14 border-y border-line bg-white sm:mt-20">
-        <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-8 px-5 py-10 sm:px-8 lg:grid-cols-4">
-          {([
-            [BookOpen, tx("85 document types", "85 نوعاً من المستندات"), tx("From the bill of lading to the halal certificate", "من بوليصة الشحن إلى شهادة الحلال")],
-            [FileCheck2, tx("Six checks on every file", "ستة فحوصات لكل ملف"), tx("Weights, HS codes, arithmetic, licence, reused invoices, senders", "الأوزان ورموز النظام المنسق والحسابات والرخصة والفواتير المكررة والمرسلون")],
-            [Users, tx("Every party, one file", "كل الأطراف، ملف واحد"), tx("Exporter, importer, forwarder, broker and customs", "المصدّر والمستورد ووكيل الشحن والمخلّص والجمارك")],
-            [Languages, tx("Made for Kuwait", "صُممت للكويت"), tx("Arabic and English, signed records, a full audit trail", "بالعربية والإنجليزية، سجلات موقّعة وسجل تدقيق كامل")],
-          ] as [typeof BookOpen, string, string][]).map(([Icon, t, d]) => (
-            <div key={t} className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-              <IconTile icon={Icon} />
-              <span><span className="block text-title font-semibold">{t}</span><span className="mt-0.5 hidden text-caption text-muted sm:block">{d}</span></span>
-            </div>
-          ))}
+      {/* The film again, to close */}
+      <section className="relative isolate overflow-hidden">
+        <HeroVideo sources={HERO} lazy className="absolute inset-0 -z-10" focus={{ landscape: "70% 55%", portrait: "50% 40%" }} />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0.55)_30%,rgb(247_249_252/0.35)_60%,rgb(247_249_252/0.85)_100%)]" />
+        <div className="mx-auto flex min-h-[78vh] max-w-[1240px] flex-col items-center justify-center px-5 py-24 text-center sm:px-8">
+          <h2 className="reveal hx-display max-w-3xl text-fg">{tx("Start with your next shipment", "ابدأ بشحنتك القادمة")}</h2>
+          <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-fg/75">{L(PRICING)}</p>
+          <div className="mt-9 grid w-full gap-3 sm:flex sm:w-auto sm:justify-center">
+            <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+            <Link href="/verify/" className={btnLg.secondary}>{tx("Verify a document", "تحقق من مستند")}</Link>
+          </div>
+          <SignInLink variant="text" className="mt-6 inline-block text-small font-medium text-fg/70 hover:text-fg" />
         </div>
       </section>
-
-      <Section id="tour" title={tx("How a shipment moves", "كيف تنتقل الشحنة")} sub={tx("Today documents travel as scans by e-mail and WhatsApp, and brokers retype every value. In Sila every party submits into one shipment file, and e-mail only carries the link.", "تنتقل المستندات اليوم صوراً عبر البريد وواتساب، ويعيد المخلّصون كتابة كل قيمة. في صلة يقدّم كل طرف مستنداته في ملف شحنة واحد، والبريد يحمل الرابط فقط.")}>
-        <SiteTabs orientation="vertical" label={tx("How a shipment moves", "كيف تنتقل الشحنة")} items={tour.map((t) => ({
-          id: t.id, label: t.label, hint: t.hint,
-          panel: (
-            <div className="space-y-6">
-              {t.preview}
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
-                <p className="max-w-2xl text-body text-muted">{t.text}</p>
-                <span className="shrink-0"><More href={t.href}>{t.link}</More></span>
-              </div>
-            </div>
-          ),
-        }))} />
-      </Section>
-
-      <Section tone="white" title={tx("Built for everyone on the file", "لكل أطراف الملف")} sub={tx("Importers, exporters, forwarders and brokers work on the same shipment file. Banks check its documents on Sila Verify, free.", "يعمل المستوردون والمصدّرون ووكلاء الشحن والمخلّصون على ملف الشحنة نفسه، وتتحقق البنوك من مستنداته مجاناً عبر صفحة التحقق في صلة.")}>
-        <SiteTabs label={tx("Who Sila is for", "لمن صُممت صلة")} items={roles.map((r) => ({
-          id: r.id, label: r.label,
-          panel: (
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
-              <div>
-                <h3 className="hx-3 text-fg">{r.promise}</h3>
-                <div className="mt-6"><Ticks items={r.ticks} /></div>
-              </div>
-              <div className="rounded-2xl border border-line bg-ice-50 p-6">
-                <div className="text-small font-semibold text-fg">{tx("How you start", "كيف تبدأ")}</div>
-                <p className="mt-2 text-small text-muted">{r.start}</p>
-                <div className="mt-5 flex flex-col gap-3">{r.links.map(([href, label]) => <More key={href} href={href}>{label}</More>)}</div>
-              </div>
-            </div>
-          ),
-        }))} />
-      </Section>
-
-      {/* Sila for Customs: the one full-bleed change of pace */}
-      <Section tone="deep" id="customs">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className="min-w-0">
-            <h2 className="hx-2 text-fg">{tx("For Kuwait Customs: free tools, nothing to integrate", "للجمارك: أدوات مجانية دون أي ربط تقني")}</h2>
-            <p className="mt-4 text-body text-muted">{tx("Tools that work from the first day, with no integration and no change to MicroClear. All it takes is Kuwait Customs' agreement to use them. The customs decision stays in MicroClear.", "أدوات تعمل من اليوم الأول دون ربط تقني ودون أي تغيير في مايكروكلير، ولا تحتاج إلا موافقة الإدارة العامة للجمارك على استخدامها. ويبقى القرار الجمركي في مايكروكلير.")}</p>
-            <ul className="mt-8 divide-y divide-line rounded-2xl border border-line bg-white/80">
-              {tools.map(([Icon, t, d]) => (
-                <li key={t} className="flex items-start gap-4 px-5 py-4">
-                  <Icon className="mt-0.5 size-5 shrink-0 text-sea-600" strokeWidth={1.75} />
-                  <span className="min-w-0"><span className="block text-small font-semibold text-fg">{t}</span><span className="block text-caption text-muted">{d}</span></span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-8 grid gap-3 sm:flex">
-              <Link href="/contact/#government" className={btnLg.primary}>{tx("Arrange a briefing", "اطلب إحاطة تعريفية")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
-              <Link href="/solutions/government/" className={btnLg.secondary}>{tx("Sila for Customs", "صلة للجمارك")}</Link>
-            </div>
-          </div>
-          <div className="min-w-0 max-sm:hidden"><CustomsPreview post="nuwaiseeb" size="lg" /></div>
-        </div>
-      </Section>
-
-      <Section title={tx("Trust built into every file", "الثقة مبنية في كل ملف")}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card icon={KeyRound} title={tx("Signed by an authorised signatory", "موقّع من المفوض بالتوقيع")}>{tx("A passkey on the signer's own device, and the file shows whether Sila has verified their company.", "مفتاح مرور على جهاز الموقّع نفسه، ويُظهر الملف هل وثّقت صلة شركته.")}</Card>
-          <Card icon={Eye} title={tx("Customs sees only what you share", "لا ترى الجمارك إلا ما تشاركه")}>{tx("One customs post, with the trader's consent, and every view logged in the file.", "منفذ جمركي واحد، بموافقة التاجر، وكل اطلاع مسجّل في الملف.")}</Card>
-          <Card icon={History} title={tx("A record nobody can rewrite", "سجل لا يمكن إعادة كتابته")}>{tx("Every event hash-chained to the one before. Nothing sent is overwritten, and documents are kept for ten years.", "كل حدث مرتبط بسابقه بسلسلة تجزئة. لا يُستبدل شيء أُرسل، وتُحفظ المستندات عشر سنوات.")}</Card>
-          <Card icon={Languages} title={tx("Arabic and English, end to end", "بالعربية والإنجليزية بالكامل")}>{tx("Every screen and notice, right to left as naturally as left to right.", "كل شاشة وإشعار يعمل من اليمين إلى اليسار بالسلاسة نفسها التي يعمل بها من اليسار إلى اليمين.")}</Card>
-        </div>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-2xl text-caption text-muted">{tx("ISO/IEC 27001 certification and an independent security assessment are on our roadmap. We'll publish certificates when we hold them.", "شهادة ISO/IEC 27001 وتقييم أمني مستقل ضمن خريطة طريقنا، وسننشر الشهادات عند حصولنا عليها.")}</p>
-          <More href="/platform/security/">{tx("Security and trust", "الأمان والثقة")}</More>
-        </div>
-      </Section>
-
-      <Section tone="white">
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className="min-w-0">
-            <h2 className="hx-2 text-fg">{tx("Every document a shipment to Kuwait may need", "كل مستند قد تحتاجه شحنة إلى الكويت")}</h2>
-            <p className="mt-4 text-body text-muted">{tx("Sila reads and cross-checks the core trade documents, signs and fingerprints the rest, and passes title documents from one holder to the next.", "تقرأ صلة المستندات التجارية الأساسية وتطابقها، وتوقّع البقية وتمنحها بصمة رقمية، وتنقل مستندات الملكية من حامل إلى آخر.")}</p>
-            <Panel className="mt-8" title={tx("Document library", "مكتبة المستندات")} count={LIBRARY.length} desc={tx("Eight families", "ثماني فئات")}>
-              <ul className="divide-y divide-line">
-                {FAMILIES.map((f) => (
-                  <li key={f}>
-                    <Link href={`/documents/#${f}`} className="group flex items-center justify-between gap-4 px-5 py-3 hover:bg-ice-50 sm:px-6">
-                      <span className="text-small font-medium text-fg">{L(FAMILY[f].name)}</span>
-                      <span className="flex items-center gap-3 text-caption tabular-nums text-faint">{LIBRARY.filter((e) => e.family === f).length}<ArrowRight className="size-4 transition group-hover:text-accent-text rtl:-scale-x-100" /></span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          </div>
-          <div className="min-w-0">
-            <h2 className="hx-2 text-fg">{tx("Anyone can verify a Sila document", "يمكن لأي شخص التحقق من مستند صلة")}</h2>
-            <p className="mt-4 text-body text-muted">{tx("Enter a Sila document number to see whether it is registered, who submitted and signed it, and when. No account needed.", "أدخل رقم مستند صلة لترى هل هو مسجّل، ومن قدّمه ووقّعه ومتى، دون حاجة إلى حساب.")}</p>
-            <div className="mt-8"><VerifyPreview /></div>
-            <div className="mt-6"><More href="/verify/">{tx("Verify a document", "تحقق من مستند")}</More></div>
-          </div>
-        </div>
-      </Section>
-
-      <Section flush title={tx("Where Sila is going", "إلى أين تتجه صلة")} sub={tx("Today Sila carries the documents between companies. Next, it connects them to the systems that move and release goods.", "تحمل صلة اليوم المستندات بين الشركات، وتربطها بعد ذلك بالأنظمة التي تنقل البضائع وتُفرج عنها.")}
-        action={<More href="/roadmap/">{tx("Read the roadmap", "اقرأ خريطة الطريق")}</More>}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {ROADMAP.map((st) => (
-            <Card key={st.key} title={L(st.name)} badge={st.live ? <Badge tone="ok">{tx("Live", "يعمل الآن")}</Badge> : undefined}
-              className={cx(st.live && "border-sea-300 shadow-raised")}>
-              {L(st.promise)}{!st.live && <span className="mt-2 block text-caption text-faint">{L(st.when)}</span>}
-            </Card>
-          ))}
-        </div>
-      </Section>
-
-      <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={L(PRICING)}
-        links={[
-          { href: "/contact/#brokers", label: <span className="flex items-center gap-3"><Workflow className="size-4 text-sea-600" />{tx("Bring your brokerage onto Sila, free", "انضم بمكتب التخليص إلى صلة مجاناً")}</span> },
-          { href: "/contact/#government", label: <span className="flex items-center gap-3"><ScanSearch className="size-4 text-sea-600" />{tx("Arrange a briefing for your post", "اطلب إحاطة لمنفذك الجمركي")}</span> },
-          { href: "/contact/#importers", label: <span className="flex items-center gap-3"><FileCheck2 className="size-4 text-sea-600" />{tx("Open files for your next shipments", "افتح ملفات لشحناتك القادمة")}</span> },
-        ]} />
     </SitePage>
+  );
+}
+
+function KuwaitText({ className, muted }: { className: string; muted: string }) {
+  const tx = useTx();
+  return (
+    <div className={cx("reveal max-w-2xl", className)}>
+      <h2 className="story-h">{tx("Built for Kuwait", "صُمّمت للكويت")}</h2>
+      <p className={cx("story-p mt-4", muted)}>
+        {tx("Shuwaikh and Shuaiba ports, Kuwait International Airport and the land borders, in Arabic and English. Kuwait Customs' requirements and MicroClear stay exactly as they are.",
+          "ميناءا الشويخ والشعيبة ومطار الكويت الدولي والمنافذ البرية، بالعربية والإنجليزية. وتبقى متطلبات الإدارة العامة للجمارك ونظام مايكروكلير كما هي تماماً.")}
+      </p>
+    </div>
+  );
+}
+
+function UseLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="group mt-5 inline-flex items-center gap-1.5 self-start border-b border-fg/25 pb-0.5 text-small font-medium text-fg transition hover:border-fg">
+      {children}<ArrowRight className="size-3.5 transition group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
+    </Link>
+  );
+}
+
+/** The statements on a thin rail; a statement's dot fills once it has been read into view. */
+function Rail({ items }: { items: { title: React.ReactNode; body: React.ReactNode }[] }) {
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  const [seen, setSeen] = useState(0);
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) setSeen((n) => Math.max(n, Number((e.target as HTMLElement).dataset.i) + 1));
+    }, { rootMargin: "0px 0px -35% 0px" });
+    refs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div className="relative ps-8 sm:ps-16">
+      <span aria-hidden className="absolute bottom-6 start-[5px] top-3 w-px bg-[rgb(6_18_42/0.14)] sm:start-[21px]" />
+      {items.map((it, i) => (
+        <div key={i}>
+          {i > 0 && <div aria-hidden className="rule-fade my-14 max-w-[44rem] sm:my-20" />}
+          <article ref={(el) => { refs.current[i] = el; }} data-i={i} className="reveal relative max-w-[44rem]">
+            <span aria-hidden className={cx("absolute -start-8 top-[0.55em] size-[11px] rounded-full border transition-colors duration-500 sm:-start-[49px]",
+              i < seen ? "border-sea-600 bg-sea-600" : "border-[rgb(6_18_42/0.25)] bg-[#f7f9fc]")} />
+            <h2 className="story-h text-fg">{it.title}</h2>
+            <p className="story-p mt-5 text-fg/75">{it.body}</p>
+          </article>
+        </div>
+      ))}
+      <div className="h-16 sm:h-24" />
+    </div>
   );
 }

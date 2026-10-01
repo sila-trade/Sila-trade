@@ -135,6 +135,53 @@ html[lang="ar"] .hx-3 {
   letter-spacing: 0;
   line-height: 1.35;
 }
+/* The landing page's reading column (after ameen-ae.com): one statement and one paragraph per block. */
+.story-h {
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.story-p {
+  font-size: 18px;
+  line-height: 1.75;
+}
+@media (min-width: 640px) {
+  .story-h { font-size: 38px; }
+  .story-p { font-size: 19.5px; }
+}
+@media (min-width: 1024px) {
+  .story-h { font-size: 44px; line-height: 1.12; }
+}
+html[lang="ar"] .story-h {
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+html[lang="ar"] .story-p {
+  line-height: 1.95;
+}
+/* A hairline that fades out at both ends, between story blocks */
+.rule-fade {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(6 18 42 / 0.16) 20%, rgb(6 18 42 / 0.16) 60%, transparent);
+}
+/* Sections rise in as they scroll into view, where the browser supports scroll-driven animation; otherwise they
+   simply show. Nothing is hidden waiting for a script. */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 40%;
+    }
+  }
+}
+
 .title {
   text-wrap: balance;
 }
