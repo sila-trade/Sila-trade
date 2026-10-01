@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import type { Bi } from "../i18n";
+import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
 import { addEvent, buildChecklist, dueAt, hash, isOpen, partiesOf, readDocument, recheck, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
@@ -162,10 +162,31 @@ export function createShipment(a: Actor, d: NewShipment): string {
  * Submit a document into a checklist slot: Sila reads it, fingerprints it, the sender signs it, and the checks run.
  * In the prototype the "file" is generated from the shipment's goods; the demo flaws stay until corrected.
  */
-/** What the sender confirms on a transport document as it is read: the sailing dates, and the agent at the arrival port. */
-export type Sailing = { dates?: { etd: string; eta: string }; agent?: string };
+/**
+ * What the sender confirms as the document is read: on a transport document the sailing dates and the agent at the
+ * arrival port; on the arrival notice the charges and the free days.
+ */
+export type Confirmed = { dates?: { etd: string; eta: string }; agent?: string; port?: { charges: number; freeUntil: string; returnBy: string } };
 
-export function submitDocument(a: Actor, shipId: string, key: string, file?: { name: string; size: number }, via: "member" | "link" = "member", sailing?: Sailing) {
+/** The shipping agent's one request: whatever it still owes on the file (the arrival notice, the delivery order). */
+function askAgent(st: State, s: Shipment, from: string) {
+  if (!s.agent || !st.orgs[s.agent]) return;
+  const keys = s.checklist.filter((i) => i.owner === s.agent && isOpen(i)).map((i) => i.key);
+  if (!keys.length) return;
+  const open = st.requests.find((r) => r.shipment === s.id && r.to === s.agent && r.state === "open");
+  if (open) { open.keys = [...new Set([...open.keys, ...keys])]; return; }
+  st.requests.push({ id: uid("REQ"), shipment: s.id, from, to: s.agent, keys, at: now(), token: uid("t").toLowerCase(), via: st.orgs[s.agent].member ? "sila" : "link", state: "open" });
+}
+
+/** Hand the agent-owned items to the agent once the file knows who it is. */
+function setAgent(st: State, s: Shipment, agent: string, from: string) {
+  if (s.agent) return;
+  s.agent = agent;
+  for (const i of s.checklist) if (isOpen(i) && st.rules.find((r) => r.id === i.rule)?.owner === "agent") i.owner = agent;
+  askAgent(st, s, from);
+}
+
+export function submitDocument(a: Actor, shipId: string, key: string, file?: { name: string; size: number }, via: "member" | "link" = "member", confirmed?: Confirmed) {
   update((st) => {
     const s = ship(st, shipId);
     const it = s.checklist.find((i) => i.key === key);
@@ -175,16 +196,12 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
     const flaws = (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
     if (flaws.length) s.demoFlaws = (s.demoFlaws ?? []).filter((f) => !flaws.includes(f)); // the corrected version comes next time
     // the transport document's sailing moves every deadline on the file
-    if (sailing?.dates && (sailing.dates.etd !== s.etd || sailing.dates.eta !== s.eta)) {
-      s.etd = sailing.dates.etd; s.eta = sailing.dates.eta;
+    if (confirmed?.dates && (confirmed.dates.etd !== s.etd || confirmed.dates.eta !== s.eta)) {
+      s.etd = confirmed.dates.etd; s.eta = confirmed.dates.eta;
       for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
     }
-    // the bill of lading names the carrier's agent at the arrival port, who issues the delivery order
-    if (sailing?.agent && !s.agent) {
-      s.agent = sailing.agent;
-      const d = s.checklist.find((i) => i.type === "DO" && isOpen(i));
-      if (d) d.owner = sailing.agent;
-    }
+    // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
+    if (confirmed?.agent) setAgent(st, s, confirmed.agent, s.importer);
     const type: DocType = it.type;
     const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via });
     if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
@@ -196,6 +213,8 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
     // the supplier's invoice fills in what the importer didn't have when it opened the file
     if (type === "INV") { s.refs.invoice ??= doc.number; if (!s.lines.length && doc.lines) s.lines = doc.lines; }
     if (type === "DO") s.refs.do ??= doc.number;
+    // the arrival notice sets what the agent charges and how long the goods and the container stay free
+    if (type === "ARRIVAL") s.port = { ...s.port, charges: confirmed?.port?.charges ?? doc.charges, freeUntil: confirmed?.port?.freeUntil ?? doc.freeUntil, returnBy: confirmed?.port?.returnBy ?? doc.returnBy };
     if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
     addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? "أُعيد تقديم" : "قُدّمت"} ${DOC[type].name.ar} ووُقّعت`), nameOf(st, a));
     recheck(st, s);
@@ -249,12 +268,8 @@ export function transferEbl(a: Actor, shipId: string, key: string, via: "member"
     st.docs[doc.id] = doc;
     it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined;
     if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
-    // the carrier's agent in Kuwait now issues the delivery order
-    if (!s.agent) {
-      s.agent = AGENT;
-      const d = s.checklist.find((i) => i.type === "DO" && isOpen(i));
-      if (d) d.owner = AGENT;
-    }
+    // the carrier's agent in Kuwait sends the arrival notice and issues the delivery order
+    setAgent(st, s, AGENT, s.importer);
     addEvent(s, t, b(`Electronic bill of lading endorsed to ${orgName(st, s.importer).en}, who now holds title`, `ظُهّرت بوليصة الشحن الإلكترونية إلى ${orgName(st, s.importer).ar} وأصبحت الملكية لها`), nameOf(st, a));
     recheck(st, s);
     closeRequest(st, s, a.org);
@@ -275,10 +290,8 @@ export function surrenderEbl(a: Actor, shipId: string, docId: string) {
     doc.ebl.state = "surrendered";
     doc.ebl.holder = to;
     addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, to).en}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${orgName(st, to).ar}`), nameOf(st, a));
-    // the agent gets one request, in Sila or by secure link, to issue the delivery order into the file
-    const dlv = s.checklist.find((i) => i.type === "DO" && isOpen(i) && i.owner === to);
-    if (dlv && !st.requests.some((r) => r.shipment === s.id && r.to === to && r.state === "open" && r.keys.includes(dlv.key)))
-      st.requests.push({ id: uid("REQ"), shipment: s.id, from: a.org, to, keys: [dlv.key], at: t, token: uid("t").toLowerCase(), via: st.orgs[to]?.member ? "sila" : "link", state: "open" });
+    // the agent, on its link, can now issue the delivery order
+    askAgent(st, s, a.org);
     tellParties(st, s, a.org, b(`eBL surrendered for delivery · ${s.id}`, `سُلّمت البوليصة لاستلام البضاعة · ${s.id}`), b(`to ${orgName(st, to).en}`, `إلى ${orgName(st, to).ar}`));
     audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id}`, `سلّم البوليصة الإلكترونية للملف ${s.id}`));
   });
@@ -463,10 +476,10 @@ export function approveDeclaration(a: Actor, shipId: string) {
   });
 }
 
-export function recordFiled(a: Actor, shipId: string, tempNo: string) {
+export function recordFiled(a: Actor, shipId: string, tempNo: string, duty?: number) {
   update((st) => {
     const s = ship(st, shipId);
-    s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now() };
+    s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now(), ...(duty ? { duty: { amount: duty } } : {}) };
     addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في مايكروكلير · ${tempNo}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
     if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`);
@@ -474,12 +487,38 @@ export function recordFiled(a: Actor, shipId: string, tempNo: string) {
   });
 }
 
-export function recordAudited(a: Actor, shipId: string, finalNo: string, outcome: Bi) {
+export function recordAudited(a: Actor, shipId: string, finalNo: string, outcome: Bi, inspection?: string) {
   update((st) => {
     const s = ship(st, shipId);
-    s.declaration = { ...s.declaration, state: "audited", finalNo, outcome, auditedAt: now() };
+    s.declaration = { ...s.declaration, state: "audited", finalNo, outcome, auditedAt: now(), inspection };
     addEvent(s, now(), b(`Audited · declaration ${finalNo}`, `دُقّق · البيان ${finalNo}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Audited · ${s.id}`, `دُقّق · ${s.id}`), outcome);
+  });
+}
+
+/**
+ * The steps at the port that happen outside Sila, recorded by whoever did them: the duty paid on the customs
+ * eServices, the agent's charges paid, an original bill of lading handed in, the goods collected, the empty container
+ * returned. Each is told to the file, and the agent gets its link as soon as it can issue the delivery order.
+ */
+export type PortStep = "duty" | "paid" | "original" | "collected" | "returned";
+export function recordPort(a: Actor, shipId: string, step: PortStep) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const t = now();
+    const what: Record<PortStep, Bi> = {
+      duty: b("Duty paid on the customs eServices", "دُفعت الرسوم في الخدمات الإلكترونية للجمارك"),
+      paid: b(`${owns(orgName(st, s.agent ?? "").en || "Shipping agent")} charges paid`, `دُفعت رسوم ${orgName(st, s.agent ?? "").ar || "الوكيل الملاحي"}`),
+      original: b("Original bill of lading handed in to the shipping agent", "سُلّم أصل بوليصة الشحن إلى الوكيل الملاحي"),
+      collected: b("Goods collected from the port", "استُلمت البضاعة من الميناء"),
+      returned: b("Empty container returned", "أُعيدت الحاوية فارغة"),
+    };
+    if (step === "duty") { if (!s.declaration.duty) return; s.declaration.duty.paidAt = t; }
+    else s.port = { ...s.port, [step === "paid" ? "paidAt" : step === "original" ? "originalAt" : step === "collected" ? "collectedAt" : "returnedAt"]: t };
+    addEvent(s, t, what[step], nameOf(st, a));
+    tellParties(st, s, a.org, b(`${what[step].en} · ${s.id}`, `${what[step].ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
+    if (step === "paid" || step === "original") askAgent(st, s, a.org);
+    audit(st, a, wsOf(st, a.org), b(`${what[step].en} (${s.id})`, `${what[step].ar} (${s.id})`));
   });
 }
 

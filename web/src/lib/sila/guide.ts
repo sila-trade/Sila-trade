@@ -79,6 +79,17 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     who: b("The broker, in MicroClear.", "المخلّص، في مايكروكلير."),
     when: b("Before the truck arrives. It lapses if the goods don't arrive within 30 days.", "قبل وصول الشاحنة، ويسقط إن لم تصل البضاعة خلال 30 يوماً."),
   },
+  ARRIVAL: {
+    what: b("The shipping agent's notice that the ship is due: what it charges before it releases the goods, and how long the goods and the container stay free.", "إشعار الوكيل الملاحي بقرب وصول السفينة: رسومه قبل الإفراج عن البضاعة، والمدة المجانية للبضاعة والحاوية."),
+    shows: [
+      b("The vessel, voyage and bill of lading number", "السفينة والرحلة ورقم البوليصة"),
+      b("The charges to pay before the delivery order: delivery order fee, port charges, and freight if it wasn't prepaid", "الرسوم المستحقة قبل إذن التسليم: رسم الإذن ورسوم الميناء وأجرة الشحن إن لم تُدفع مسبقاً"),
+      b("The last free day at the port, and the day the empty container must be back", "آخر يوم مجاني في الميناء، وموعد إعادة الحاوية فارغة"),
+    ],
+    who: b("The carrier's agent at the arrival port.", "وكيل الناقل في ميناء الوصول."),
+    when: b("A few days before the ship arrives.", "قبل وصول السفينة بأيام."),
+    tip: b("Storage starts after the free days at the port, and the shipping line charges for the container until it comes back empty. The file counts down both.", "تبدأ رسوم التخزين بعد الأيام المجانية في الميناء، ويحتسب الخط الملاحي أجرة الحاوية حتى تعود فارغة، ويعدّ الملف المدتين تنازلياً."),
+  },
   DO: {
     what: b("The shipping agent's release to collect the goods from the port. The declaration is made against it.", "إذن الوكيل الملاحي لاستلام البضاعة من الميناء، ويُقدَّم البيان مقابله."),
     who: b("The shipping agent, once the freight and local charges are paid and it receives the endorsed original bill of lading with a Civil ID copy, or the electronic bill of lading in Sila.", "الوكيل الملاحي، بعد دفع أجور الشحن والرسوم المحلية واستلامه أصل البوليصة المظهّر مع صورة البطاقة المدنية، أو البوليصة الإلكترونية في صلة."),

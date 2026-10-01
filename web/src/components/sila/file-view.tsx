@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Eye, FileSignature, Link2, Plus, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
-import { fmtDate } from "@/lib/format";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, Plus, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
+import { fmtDate, fmtFils } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
+import { requestMessage } from "@/lib/sila/request-message";
 import { requestItems, restoreFile, returnItem, setShared, unreadFor, updateDates } from "@/lib/sila/store";
 import type { DocType, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
@@ -115,7 +116,8 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
         {d.finalNo && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Declaration no.", "رقم البيان")}</dt><dd className="ltr font-mono">{d.finalNo}</dd></div>}
         {d.outcome && <div className="px-5 py-2.5 text-muted">{L(d.outcome)}</div>}
         {d.releasedAt && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Released", "الإفراج")}</dt><dd>{fmtDate(d.releasedAt, lang)}</dd></div>}
-        {d.state === "filed" && me.org.id === s.importer && <div className="bg-warn-soft px-5 py-2.5 text-warn">{tx("Approve the duty payment request on KGAC eServices.", "اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.")}</div>}
+        {d.duty && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Duty", "الرسوم")}</dt><dd>{fmtFils(d.duty.amount, lang)} · {d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}</dd></div>}
+        {d.inspection && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Inspection", "المعاينة")}</dt><dd>{fmtDate(d.inspection, lang)}</dd></div>}
         {d.state === "not_ready" && <div className="px-5 py-3 text-muted">{tx("Starts when every checklist item is checked.", "يبدأ عند التحقق من جميع بنود القائمة.")}</div>}
       </dl>
     </Card>
@@ -130,19 +132,21 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   if (!reqs.length) return null;
   return (
     <Card>
-      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Each party gets the request in Sila, or by a secure link if they are not on Sila yet.", "يصل الطلب لكل طرف في صلة، أو برابط آمن إن لم يكن مسجلاً بعد.")} />
+      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Each party has a link to exactly the documents it owes. Copy or e-mail the request: it lists them, what each must show, and the link.", "لكل طرف رابط بالمستندات المطلوبة منه بالضبط. انسخ الطلب أو أرسله بالبريد: فيه قائمتها وما يجب أن يتضمنه كل منها والرابط.")} />
       <ul className="divide-y divide-line">
         {reqs.map((r) => (
           <li key={r.id} className="space-y-1.5 px-5 py-3 text-[12.5px]">
             <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" /><span className="text-faint">{rel(r.at, lang)}</span></div>
             <div className="text-muted">{r.keys.map((k) => L(DOC[k as keyof typeof DOC]?.short ?? { en: k, ar: k })).join(" · ")}</div>
-            {r.via === "link" && (
-              <button onClick={() => { const url = `${location.origin}/request/?t=${r.token}`; navigator.clipboard?.writeText(url).catch(() => {}); setCopied(r.id); setTimeout(() => setCopied(""), 1500); }}
-                className="inline-flex items-center gap-1.5 text-[12.5px] text-muted hover:text-fg">
-                {copied === r.id ? <Check className="size-3.5 text-ok" /> : <Link2 className="size-3.5" />}{tx("Copy the secure link", "نسخ الرابط الآمن")}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
+              <button onClick={() => { const m = requestMessage(me.st, s, r, `${location.origin}/request/?t=${r.token}`); navigator.clipboard?.writeText(`${m.subject}\n\n${m.body}`).catch(() => {}); setCopied(r.id); setTimeout(() => setCopied(""), 1500); }}
+                className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text">
+                {copied === r.id ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}{copied === r.id ? tx("Copied", "نُسخ") : tx("Copy the request", "انسخ الطلب")}
               </button>
-            )}
-            <Link href={`/request/?t=${r.token}`} className={cx("inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text", r.via === "link" && "ms-3")}>{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
+              <a href={(() => { const m = requestMessage(me.st, s, r, `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r.token}`); return `mailto:${m.email}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; })()}
+                className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><Mail className="size-3.5" />{tx("E-mail it", "أرسله بالبريد")}</a>
+              <Link href={`/request/?t=${r.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
+            </div>
           </li>
         ))}
       </ul>
@@ -204,6 +208,10 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   // a reference shows once the document that carries it is in the file, not before
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && !!i.doc);
   const pay = PAYMENTS.find((p) => p.k === s.payment);
+  const port = s.port ?? {}, d = s.declaration;
+  const fils = (x: number) => fmtFils(x, lang);
+  const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
+  const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
   const [dates, setDates] = useState(false);
   const canDate = partiesOf(s).includes(me.org.id) && s.declaration.state !== "released";
   const rows: [React.ReactNode, React.ReactNode][] = ([
@@ -216,9 +224,17 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
+    [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
+    [tx("Shipping agent's charges", "رسوم الوكيل الملاحي"), port.charges !== undefined && `${fils(port.charges)}${port.paidAt ? tx(" · paid", " · مدفوعة") : ""}`],
+    [tx("Free at the port until", "مجاني في الميناء حتى"), port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
     [tx("Delivery order", "إذن التسليم"), sent("DO") && mono(s.refs.do)],
+    [tx("Duty", "الرسوم الجمركية"), d.duty && `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`],
+    [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
+    [tx("Collected", "الاستلام"), port.collectedAt && fmtDate(port.collectedAt, lang)],
+    [tx("Container back by", "إعادة الحاوية قبل"), s.refs.container && port.returnBy && port.collectedAt && !port.returnedAt && fmtDate(port.returnBy, lang)],
+    [tx("Container returned", "أُعيدت الحاوية"), port.returnedAt && fmtDate(port.returnedAt, lang)],
   ] as [React.ReactNode, React.ReactNode][]).filter(([, v]) => v);
   return (
     <div className="space-y-6">

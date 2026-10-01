@@ -43,7 +43,9 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   // the delivery order waits on the eBL its holder has to surrender: that makes it the holder's turn
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const ebl = blItem?.doc ? me.st.docs[blItem.doc]?.ebl : undefined;
-  const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id ? blItem!.doc : undefined;
+  // (once the shipping agent's arrival notice is in, if the file expects one)
+  const notice = s.checklist.find((i) => i.type === "ARRIVAL");
+  const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id && (!notice || !isOpen(notice)) ? blItem!.doc : undefined;
   const mine = (i: ChecklistItem) => i.owner === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);
   const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || a.dueAt.localeCompare(b.dueAt)) : [];
   const othersNow = open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));

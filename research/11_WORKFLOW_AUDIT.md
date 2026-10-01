@@ -106,3 +106,20 @@ Found on the phone walk-through; each is a concrete screen.
 
 15. Banks: presenting documents under cash against documents or an L/C.
 16. After clearance: duty receipts, amendments and refunds, broker billing.
+
+---
+
+## 7. Decisions, 2026-10-01 (after the second walk-through)
+
+Workspaces belong to the companies that sign in (trading company, broker, customs, Sila). Suppliers, forwarders and shipping agents act through their request link and upload what their own systems issue; Sila reads and checks it. Sila does not generate their documents.
+
+| Gap | Decision |
+|---|---|
+| Classification and duty | Integrate the public tariff: check each code read from the invoice, show its duty rate and the approvals it triggers, suggest a code where one is missing, estimate duty (labelled as an estimate). The broker confirms; MicroClear calculates. Demo: the real tariff lines for the demo goods. |
+| Asking the supplier | One request with exactly the documents the goods, origin, transport and terms need: "Copy the request" and "E-mail it" give a ready message with what each document must show, the due date and the upload link. The supplier's link shows the same how-to per document. Documents come back only through the link. |
+| Original documents | Track where the originals are: the supplier says how they were sent when it uploads the bill of lading (courier with tracking, through the bank, telex release or eBL); the guide tells the importer what that means for its payment terms; the importer marks them received. Banks later. |
+| Approvals from other agencies | No connection for now (the same line as customs: their decision stays in their system). The certificate stays a checklist document with a status the importer or broker updates (applied, inspection booked, approved, rejected); what the goods must comply with sits in its sheet. Connecting the agencies belongs to the single-window stage. |
+| Shipping | Vessel and voyage on the file; house and master bill of lading; the forwarder or agent updates the arrival date from its link. |
+| Arrival | The shipping agent uploads its arrival notice (charges and free days) on its link; the broker pays outside Sila, marks it paid and hands in the original; the agent then gets its link for the delivery order. |
+| After filing | Three lines the broker keeps current: duty (waiting for approval, paid), customs check (papers only, or inspection on a date), released; then collect by (end of free days) and return the empty container by. |
+| First-run setup | A separate demo per user, built later. |

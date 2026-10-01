@@ -69,10 +69,11 @@ export function Journey({ s }: { s: Shipment }) {
     { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(s.eta), done: arrived },
     { label: t("Declared", "قُدّم البيان"), when: declared ? day(d.filedAt) : t("after arrival", "بعد الوصول"), done: declared },
     { label: t("Released", "أُفرج عنها"), when: d.state === "released" ? day(d.releasedAt) : "", done: d.state === "released" },
+    { label: t("Collected", "استُلمت"), when: s.port?.collectedAt ? day(s.port.collectedAt) : d.state === "released" && s.port?.freeUntil ? t(`by ${day(s.port.freeUntil)}`, `قبل ${day(s.port.freeUntil)}`) : "", done: !!s.port?.collectedAt },
   ];
   const cur = steps.findIndex((x) => !x.done);
   return (
-    <ol className="grid grid-cols-5 gap-1.5 sm:gap-2" aria-label={t("Journey", "مسار الشحنة")}>
+    <ol className="grid grid-cols-6 gap-1.5 sm:gap-2" aria-label={t("Journey", "مسار الشحنة")}>
       {steps.map((x, i) => (
         <li key={i} className="min-w-0">
           <div className={cx("h-1 rounded-full", x.done ? "bg-sea-500" : i === cur ? (x.late ? "bg-warn" : "bg-sea-300") : "bg-line-strong")} />

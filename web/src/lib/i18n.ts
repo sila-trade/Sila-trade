@@ -156,3 +156,6 @@ export type DictKey = keyof typeof DICT;
 export function tr(lang: Lang, key: DictKey): string {
   return DICT[key][lang];
 }
+
+/** An English possessive: "Gulf Maritime Agencies'" but "Al-Mirqab's". */
+export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);

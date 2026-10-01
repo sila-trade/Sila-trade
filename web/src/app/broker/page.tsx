@@ -7,7 +7,7 @@ import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
 import { Card, cx, Empty, PageHeader } from "@/components/ui";
-import { isOpen, owedNow, stage } from "@/lib/sila/engine";
+import { isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 
 /**
@@ -19,7 +19,7 @@ export default function Desk() {
   const tx = useTx();
   const now = useNow();
   if (!me) return null;
-  const live = brokerFiles(me.st, me.org.id).filter((s) => stage(s) !== "released");
+  const live = brokerFiles(me.st, me.org.id).filter((s) => !isClosed(s));
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;

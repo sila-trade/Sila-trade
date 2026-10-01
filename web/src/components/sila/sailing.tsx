@@ -4,7 +4,7 @@ import { addDays, DAY } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { field, label } from "../ui";
+import { cx, field, label } from "../ui";
 import { useTx } from "./bits";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
@@ -33,6 +33,20 @@ export function SailingFields({ s, me, value, onChange }: { s: Shipment; me: Me;
           </select>
         </div>
       )}
+    </div>
+  );
+}
+
+export type NoticeValue = { charges: string; freeUntil: string; returnBy: string };
+
+/** The arrival notice as read, confirmed by the agent: its charges, and the free days at the port and for the container. */
+export function NoticeFields({ s, value, onChange }: { s: Shipment; value: NoticeValue; onChange: (v: NoticeValue) => void }) {
+  const tx = useTx();
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      <div><label className={label}>{tx("Charges (KWD)", "الرسوم (د.ك)")}</label><input inputMode="decimal" value={value.charges} onChange={(e) => onChange({ ...value, charges: e.target.value })} className={cx(field, "ltr tabular-nums")} /></div>
+      <div><label className={label}>{tx("Free at the port until", "مجاني في الميناء حتى")}</label><input type="date" min={kwDay(s.eta)} value={value.freeUntil} onChange={(e) => onChange({ ...value, freeUntil: e.target.value })} className={field} /></div>
+      {s.refs.container && <div><label className={label}>{tx("Container back by", "إعادة الحاوية قبل")}</label><input type="date" min={kwDay(s.eta)} value={value.returnBy} onChange={(e) => onChange({ ...value, returnBy: e.target.value })} className={field} /></div>}
     </div>
   );
 }

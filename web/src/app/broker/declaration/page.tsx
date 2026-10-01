@@ -4,11 +4,11 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, RotateCcw, ShieldAlert, TriangleAlert } from "lucide-react";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { OrgLine, RouteLine, StageBadge, useTx } from "@/components/sila/bits";
+import { OrgLine, RouteLine, StageBadge, useNow, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
-import { fmtDate, fmtNum } from "@/lib/format";
+import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, DECL_STATE, DOC } from "@/lib/sila/catalog";
 import { docOf, hash, isOpen, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -43,6 +43,9 @@ function Inner() {
   const [temp, setTemp] = useState<string | null>(null);
   const [final, setFinal] = useState<string | null>(null);
   const [outcome, setOutcome] = useState(0);
+  const [duty, setDuty] = useState<string | null>(null);
+  const [inspect, setInspect] = useState<string | null>(null);
+  const now = useNow();
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
@@ -66,14 +69,18 @@ function Inner() {
     { label: tx("Released", "أُفرج عنه"), at: d.releasedAt, done: d.state === "released" },
   ];
   const OUTCOMES = [
-    { en: "Audited, released after document check", ar: "دُقّق وأُفرج عنه بعد فحص المستندات" },
-    { en: "Audited, referred to physical inspection", ar: "دُقّق وأُحيل إلى المعاينة" },
-    { en: "Returned by the auditor for correction", ar: "أعاده المدقق للتصحيح" },
+    { en: "Papers only: cleared after the document check", ar: "المستندات فقط: أُجيز بعد فحص المستندات" },
+    { en: "Inspection: customs examines the goods", ar: "المعاينة: تعاين الجمارك البضاعة" },
+    { en: "Returned by customs for correction", ar: "أعادته الجمارك للتصحيح" },
   ];
   const fails = s.checks.filter((c) => c.state === "fail");
   // the numbers MicroClear gives back, filled in so each step takes one press; the broker can overwrite them
   const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(0, 7), 16) % 10_000_000).padStart(7, "0");
   const tempNo = temp ?? `TD-26-${digits("temp")}`;
+  // MicroClear's duty for the payment request, filled in as it would show it (about 5% of the value in dinars)
+  const KWD: Record<string, number> = { KWD: 1, USD: 0.307, EUR: 0.335, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
+  const dutyKwd = duty ?? String(Math.round((inv?.total ?? 0) * (KWD[s.currency] ?? 0.307) * 0.05 * 1000) / 1000);
+  const inspectOn = inspect ?? kwDay(Math.max(now, new Date(s.eta).getTime()) + 86_400_000);
   const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
   const restorable = s.createdAt <= st.seededAt;
   const reportId = reportIdOf(s);
@@ -124,15 +131,19 @@ function Inner() {
               {d.state === "approved" && <>
                 <p className="text-muted">{tx("Key the values into MicroClear, attach the filing package, submit, then record the temporary declaration number here.", "أدخل القيم في مايكروكلير وأرفق ملف التقديم وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
                 <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
-                <button disabled={!tempNo.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim())} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
+                <div><label className={label}>{tx("Duty to pay, as MicroClear calculated it (KWD)", "الرسوم المستحقة كما حسبها مايكروكلير (د.ك)")}</label><input inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} className={cx(field, "ltr tabular-nums")} /></div>
+                <p className="text-faint">{tx(`${L(imp.short)} is asked to approve and pay it on the customs eServices.`, `يُطلب من ${L(imp.short)} اعتمادها ودفعها في الخدمات الإلكترونية للجمارك.`)}</p>
+                <button disabled={!tempNo.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd) || undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
               </>}
               {d.state === "filed" && <>
                 <p className="text-muted">{tx("When MicroClear shows the audit result, record it here so the importer and customs see it.", "عند ظهور نتيجة التدقيق في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
                 <div><label className={label}>{tx("Declaration number", "رقم البيان")}</label><input value={finalNo} onChange={(e) => setFinal(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
-                <div><label className={label}>{tx("Outcome", "النتيجة")}</label><select value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
-                <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome])} className={cx(btn.primary, "w-full")}>{tx("Record the outcome", "سجّل النتيجة")}</button>
+                {d.duty && <p className={d.duty.paidAt ? "text-ok" : "text-warn"}>{d.duty.paidAt ? tx(`Duty paid · ${fmtFils(d.duty.amount, "en")}`, `دُفعت الرسوم · ${fmtFils(d.duty.amount, "ar")}`) : tx(`Duty not paid yet · ${fmtFils(d.duty.amount, "en")}`, `لم تُدفع الرسوم بعد · ${fmtFils(d.duty.amount, "ar")}`)}</p>}
+                <div><label className={label}>{tx("Customs check", "الفحص الجمركي")}</label><select value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
+                {outcome === 1 && <div><label className={label}>{tx("Inspection on", "موعد المعاينة")}</label><input type="date" value={inspectOn} onChange={(e) => setInspect(e.target.value)} className={field} /></div>}
+                <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome], outcome === 1 ? new Date(`${inspectOn}T09:00:00+03:00`).toISOString() : undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the result", "سجّل النتيجة")}</button>
               </>}
-              {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}</p><button onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
+              {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}{d.inspection ? tx(` · inspection on ${fmtDate(d.inspection, "en")}`, ` · المعاينة في ${fmtDate(d.inspection, "ar")}`) : ""}</p><button onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
               {d.state === "released" && <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Released", "أُفرج عنه")} · {fmtDate(d.releasedAt ?? "", lang)}</p>}
             </div>
             {restorable && (

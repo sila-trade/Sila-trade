@@ -46,6 +46,10 @@ export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "ex
   return s.broker ?? s.importer;
 }
 
+/** Finished: released, collected and, by sea in containers, the empty container back. */
+export const isClosed = (s: Pick<Shipment, "declaration" | "port" | "mode" | "refs">) =>
+  s.declaration.state === "released" && !!s.port?.collectedAt && (!!s.port.returnedAt || !(s.mode === "sea" && s.refs.container));
+
 /** Everyone on the file, in the order the goods meet them. */
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
   [s.exporter, s.forwarder, s.agent, s.importer, s.broker].filter((x): x is string => !!x);
@@ -77,6 +81,7 @@ export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.st
  */
 export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
   if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return addDays(s.etd, -1);
+  if (it.type === "ARRIVAL") return addDays(s.eta, -5);
   if (it.type === "DO") return addDays(s.eta, s.mode === "air" ? -1 : -3);
   return undefined;
 }
@@ -279,6 +284,11 @@ export function readDocument(
     case "BL": case "EBL": case "AWB": case "CMR":
       return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
     case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(s.eta, 10), ...opts.extra };
+    case "ARRIVAL": {
+      const boxes = (s.refs.container ?? "").split(",").filter((x) => x.trim()).length || 1;
+      const fils = (parseInt(hash(s.id + "an").slice(0, 4), 16) % 40) * 250; // the agent's figure, to the fils
+      return { ...base, vessel: s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length], charges: 145 + boxes * 95 + fils / 1000, freeUntil: addDays(s.eta, 5), returnBy: addDays(s.eta, 14), ...opts.extra };
+    }
     default: return { ...base, ...opts.extra };
   }
 }
@@ -314,6 +324,7 @@ export function docNumber(s: Shipment, type: DocType) {
     case "PL": return (s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`).replace("INV", "PL");
     case "COO": return `CO-${s.origin.country}-26-${hash(s.id + "co").slice(0, 6).toUpperCase()}`;
     case "BL": case "EBL": return s.refs.bl ?? `BL${k}`;
+    case "ARRIVAL": return `AN-${s.refs.bl ?? k}`;
     case "AWB": return s.refs.awb ?? `229-${k}`;
     case "CMR": return s.refs.cmr ?? `CMR-${k}`;
     case "DO": return s.refs.do ?? `DO-${s.post.slice(0, 3).toUpperCase()}-26-${k}`;

@@ -104,6 +104,9 @@ export type Doc = {
   note?: Bi;
   lowConfidence?: { field: string; read: string; confidence: number }; // sent to the review queue
   ebl?: Ebl; // electronic bill of lading: title and its history
+  charges?: number; // arrival notice: the agent's charges, KWD
+  freeUntil?: string; // arrival notice: free time at the port
+  returnBy?: string; // arrival notice: return the empty container by
 };
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
@@ -153,6 +156,22 @@ export type Declaration = {
   outcome?: Bi;
   auditedAt?: string;
   releasedAt?: string;
+  duty?: { amount: number; paidAt?: string }; // the payment request MicroClear raised, in KWD; the importer pays on the customs eServices
+  inspection?: string; // when customs inspects the goods, if the declaration was referred for inspection
+};
+
+/**
+ * The port side of an import, from the shipping agent's arrival notice to the empty container going back: what the
+ * agent charges and until when the goods and the container are free, and when each step was done.
+ */
+export type Port = {
+  charges?: number; // KWD, from the arrival notice
+  freeUntil?: string; // last free day at the port; storage charges start after
+  returnBy?: string; // return the empty container by this day; detention charges start after
+  paidAt?: string; // the agent's charges paid
+  originalAt?: string; // an original bill of lading handed in to the agent (paper)
+  collectedAt?: string;
+  returnedAt?: string;
 };
 
 export type Question = {
@@ -208,6 +227,7 @@ export type Shipment = {
   lines: Line[]; // the true goods (seed only; documents carry what was read)
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
+  port?: Port;
   checklist: ChecklistItem[];
   docs: string[];
   checks: Check[];

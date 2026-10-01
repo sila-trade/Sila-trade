@@ -1,4 +1,4 @@
-import type { Bi } from "../i18n";
+import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { addDays, addEvent, buildChecklist, hash, readDocument, recheck } from "./engine";
 import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 12;
+export const VERSION = 13;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -74,7 +74,8 @@ type Def = {
   id: string; goods: Bi; category: Shipment["category"]; mode: Shipment["mode"]; country: string; place: Bi; post: string;
   etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; agent?: string; broker: string;
   currency: string; incoterm: string; payment: Payment; lines: Line[]; refs: Shipment["refs"]; submit: Sub[];
-  flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number }; reviewed?: number;
+  flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number; dutyKwd?: number; dutyPaid?: number }; reviewed?: number;
+  port?: { paid?: number; collected?: number; returned?: number }; // days, relative to now
 };
 
 const DEFS: Def[] = [
@@ -122,15 +123,15 @@ const DEFS: Def[] = [
       line({ desc: b("Chest freezers, 300 L", "مجمدات أفقية، 300 لتر"), hs: "841830100000", qty: 90, unit: "pcs", unitPrice: 214, netKg: 3780, grossKg: 4230, packages: 90, origin: "TR" }),
     ],
     refs: { invoice: "JAD-26-7731", bl: "PGLU2690551", do: "DO-SWK-26-18820", container: "PGLU 448120-2" },
-    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "COC", at: -4, by: "gulf" }, { type: "DO", at: -1, by: "gma" }],
-    shared: true, reviewed: -3, decl: { state: "filed", tempNo: "TD-26-0884731", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1 } },
+    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "COC", at: -4, by: "gulf" }, { type: "ARRIVAL", at: -3, by: "gma" }, { type: "DO", at: -1, by: "gma" }],
+    shared: true, reviewed: -3, port: { paid: -2 }, decl: { state: "filed", tempNo: "TD-26-0884731", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1, dutyKwd: 1125.15 } },
   // released last week
   { id: "SF-26-0361", goods: b("Cotton woven fabrics", "أقمشة قطنية منسوجة"), category: "general", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
     etd: -30, eta: -10, created: -38, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",
     lines: [line({ desc: b("Cotton poplin, 150 cm, bleached", "قماش بوبلين قطني، 150 سم، مبيّض"), hs: "520821000000", qty: 42000, unit: "m", unitPrice: 1.36, netKg: 6300, grossKg: 6620, packages: 210, origin: "CN" })],
     refs: { invoice: "NEL-INV-2608-097", bl: "COSU6281902277", do: "DO-SWK-26-17204", container: "CSNU 690331-0" },
-    submit: [{ type: "INV", at: -32 }, { type: "PL", at: -32 }, { type: "COO", at: -31 }, { type: "BL", at: -30 }, { type: "DO", at: -9, by: "mirqab" }],
-    shared: true, reviewed: -12, decl: { state: "released", tempNo: "TD-26-0861150", finalNo: "KWI-26-1144902", preparedBy: "p-mona", approvedBy: "p-khalid", at: -9 } },
+    submit: [{ type: "INV", at: -32 }, { type: "PL", at: -32 }, { type: "COO", at: -31 }, { type: "BL", at: -30 }, { type: "ARRIVAL", at: -12, by: "mirqab" }, { type: "DO", at: -9, by: "mirqab" }],
+    shared: true, reviewed: -12, port: { paid: -10, collected: -6, returned: -3 }, decl: { state: "released", tempNo: "TD-26-0861150", finalNo: "KWI-26-1144902", preparedBy: "p-mona", approvedBy: "p-khalid", at: -9, dutyKwd: 876.8, dutyPaid: -9 } },
   // air, the forwarder still owes the air waybill
   { id: "SF-26-0409", goods: b("Gearbox transmission parts", "أجزاء نقل حركة لعلب التروس"), category: "general", mode: "air", country: "DE", place: b("Hamburg (HAM), Germany", "هامبورغ، ألمانيا"), post: "airport",
     etd: 1, eta: 2, created: -4, importer: "sahara", exporter: "hansa", forwarder: "wafra", broker: "mirqab", currency: "EUR", incoterm: "FCA Hamburg", payment: "open",
@@ -147,8 +148,8 @@ const DEFS: Def[] = [
     etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC30441", do: "DO-SWK-26-15519", container: "CMAU 300115-9" },
-    submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "COC", at: -30, by: "sahara" }, { type: "DO", at: -25, by: "bahar" }],
-    shared: true, reviewed: -28, decl: { state: "released", tempNo: "TD-26-0790344", finalNo: "KWI-26-1088120", at: -25 } },
+    submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "COC", at: -30, by: "sahara" }, { type: "ARRIVAL", at: -28, by: "bahar" }, { type: "DO", at: -25, by: "bahar" }],
+    shared: true, reviewed: -28, port: { paid: -26, collected: -22, returned: -16 }, decl: { state: "released", tempNo: "TD-26-0790344", finalNo: "KWI-26-1088120", at: -25, dutyKwd: 1330.6, dutyPaid: -25 } },
   { id: "SF-26-0416", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -17, eta: 3, created: -21, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 7200, unit: "m²", unitPrice: 6.1, netKg: 155200, grossKg: 157100, packages: 300, origin: "ES" })],
@@ -218,6 +219,8 @@ export function seed(nowIso = new Date().toISOString()): State {
   st.requests.push({ id: "REQ-0412", shipment: "SF-26-0412", from: "gulf", to: "ningbo", keys: ["INV", "PL", "COO", "BL"], at: at(-1, 11), token: "t-0412", via: "sila", state: "open" });
   st.requests.push({ id: "REQ-0405", shipment: "SF-26-0405", from: "mirqab", to: "izmir", keys: ["INV", "PL", "COO", "BL"], at: at(-6, 10), token: "izm-7f3k2", via: "link", state: "open" });
   st.requests.push({ id: "REQ-0409", shipment: "SF-26-0409", from: "mirqab", to: "wafra", keys: ["AWB"], at: at(-2, 15), token: "t-0409", via: "sila", state: "open" });
+  // the shipping agent on the demo file: its arrival notice when the ship is due, then the delivery order
+  st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["ARRIVAL", "DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open" });
 
   st.verifications = [
     { id: "KYB-0091", org: "izmir", at: at(-2, 16), state: "pending_review",
@@ -330,19 +333,36 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
       answer: { text: b("Yes: KUCAS certificate covers both models; see page 2.", "نعم، شهادة KUCAS تشمل الطرازين؛ انظر الصفحة 2."), by: "p-khalid", at: at(-3, 13) } });
   }
   if (d.decl) {
-    const { at: dayAt, ...rest } = d.decl;
+    const { at: dayAt, dutyKwd, dutyPaid, ...rest } = d.decl;
     s.declaration = { ...s.declaration, ...rest };
+    if (dutyKwd) s.declaration.duty = { amount: dutyKwd, paidAt: dutyPaid !== undefined ? at(dutyPaid, 13) : undefined };
+    if (dutyPaid !== undefined) addEvent(s, at(dutyPaid, 13), b("Duty paid on the customs eServices", "دُفعت الرسوم في الخدمات الإلكترونية للجمارك"), imp.short);
     const t = at(dayAt ?? 0, 9);
     if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, b("Declaration sheet prepared", "أُعدّ البيان"), st.people[rest.preparedBy].name); }
     if (rest.approvedBy) { s.declaration.approvedAt = t; addEvent(s, t, b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), st.people[rest.approvedBy].name); }
     if (rest.tempNo) { s.declaration.filedAt = at(dayAt ?? 0, 11); addEvent(s, s.declaration.filedAt, b(`Filed in MicroClear · ${rest.tempNo}`, `قُدّم في مايكروكلير · ${rest.tempNo}`), st.orgs[d.broker].short); }
     if (rest.finalNo) {
       s.declaration.auditedAt = at((dayAt ?? 0) + 1, 10); s.declaration.releasedAt = at((dayAt ?? 0) + 2, 12);
-      s.declaration.outcome = b("Audited, released after document check", "دُقّق وأُفرج عنه بعد فحص المستندات");
+      s.declaration.outcome = b("Papers only: cleared after the document check", "المستندات فقط: أُجيز بعد فحص المستندات");
       addEvent(s, s.declaration.auditedAt, b(`Audited · declaration ${rest.finalNo}`, `دُقّق · البيان ${rest.finalNo}`), st.orgs[d.broker].short);
       addEvent(s, s.declaration.releasedAt, b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من مايكروكلير)"), st.orgs[d.broker].short);
       s.customs.notes.push({ by: "p-noura", at: s.declaration.auditedAt, text: b(`MicroClear: declaration ${rest.finalNo} audited and released`, `مايكروكلير: البيان ${rest.finalNo} دُقّق وأُفرج عنه`) });
     }
+  }
+  // the port: the arrival notice set the charges and free days; the steps after it, as they happened
+  const an = s.checklist.find((i) => i.type === "ARRIVAL" && i.doc);
+  if (an) {
+    const doc = st.docs[an.doc!];
+    s.port = { charges: doc.charges, freeUntil: doc.freeUntil, returnBy: doc.returnBy };
+    const step = (k: "paidAt" | "collectedAt" | "returnedAt", day: number | undefined, what: Bi, who: Bi) => {
+      if (day === undefined) return;
+      s.port![k] = at(day, 12);
+      addEvent(s, s.port![k]!, what, who);
+    };
+    const agent = st.orgs[d.agent ?? ""]?.short ?? b("the shipping agent", "الوكيل الملاحي");
+    step("paidAt", d.port?.paid, b(`${owns(agent.en)} charges paid`, `دُفعت رسوم ${agent.ar}`), st.orgs[d.broker].short);
+    step("collectedAt", d.port?.collected, b("Goods collected from the port", "استُلمت البضاعة من الميناء"), st.orgs[d.broker].short);
+    step("returnedAt", d.port?.returned, b("Empty container returned", "أُعيدت الحاوية فارغة"), imp.short);
   }
   // keep the timeline in time order, and the hash chain over that order
   const events = [...s.events].sort((x, y) => x.at.localeCompare(y.at));

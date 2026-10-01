@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { DAY, isActionable, isOverdue, stage } from "@/lib/sila/engine";
+import { DAY, isActionable, isClosed, isOverdue, partiesOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -17,7 +17,7 @@ import { SubmitModal } from "./submit";
 export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
 
 /** The files this organisation is on and that are still moving. */
-export const liveFiles = (me: Me) => me.st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(me.org.id) && stage(s) !== "released");
+export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).includes(me.org.id) && !isClosed(s));
 
 /**
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line

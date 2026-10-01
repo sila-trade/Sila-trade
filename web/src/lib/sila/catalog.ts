@@ -147,6 +147,8 @@ export const RULES: Rule[] = [
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
   { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instruction 24/2026, land pre-clearance (note 13 §6.2)", "التعميم الجمركي رقم 24 لسنة 2026 للتخليص المسبق البري (ملاحظة 13 §6.2)"),
     note: b("Filed in MicroClear before the truck reaches the border; lapses after 30 days", "يُقدَّم في مايكروكلير قبل وصول الشاحنة؛ يسقط بعد 30 يوماً") },
+  { id: "M-ARR", layer: "mode", type: "ARRIVAL", owner: "agent", due: "before_declaration", when: { modes: ["sea"] }, active: true, source: b("Port practice before the delivery order (KPA delivery-order process, note 14 §2.3)", "الممارسة في الميناء قبل إذن التسليم (إجراء إذن التسليم لدى مؤسسة الموانئ، ملاحظة 14 §2.3)"),
+    note: b("The shipping agent's charges and the free days at the port", "رسوم الوكيل الملاحي والأيام المجانية في الميناء") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
     note: b("Issued by the shipping agent after arrival; the declaration is made against it", "يصدره الوكيل الملاحي بعد الوصول؛ يُقدَّم البيان مقابله") },
   // terms of sale: the seller insures the goods

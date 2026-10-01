@@ -4,7 +4,7 @@ import type { ChecklistItem, DocType, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "supplier" | "approvals" | "shipping" | "arrival" | "declaration" | "payment" | "release";
+export type StepKey = "papers" | "supplier" | "approvals" | "shipping" | "arrival" | "declaration" | "payment" | "release" | "collection";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
@@ -12,7 +12,7 @@ export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state:
 const PAPERS: DocType[] = ["IL", "CR", "SIG", "MANDATE"];
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
 const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH"];
-const ARRIVAL: DocType[] = ["DO", "PRE"];
+const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
 
 /**
  * The import as a sequence of steps, worked out from the file: company papers, the supplier's documents, approvals
@@ -44,8 +44,10 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   if (arrival.length) steps.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
   steps.push(
     { key: "declaration", who: s.broker ? [s.broker] : [], items: [], state: filed ? "done" : docsDone ? "now" : "upcoming", when: d.filedAt },
-    { key: "payment", who: [s.importer], items: [], state: d.state === "audited" || d.state === "released" ? "done" : d.state === "filed" ? "now" : "upcoming" },
-    { key: "release", who: [], items: [], state: d.state === "released" ? "done" : d.state === "audited" ? "now" : "upcoming", when: d.releasedAt },
+    { key: "payment", who: [s.importer], items: [], state: d.duty?.paidAt || d.state === "audited" || d.state === "released" ? "done" : d.state === "filed" ? "now" : "upcoming", when: d.duty?.paidAt },
+    { key: "release", who: [], items: [], state: d.state === "released" ? "done" : d.state === "audited" || (d.state === "filed" && !!d.duty?.paidAt) ? "now" : "upcoming", when: d.releasedAt ?? d.inspection },
+    { key: "collection", who: [s.broker ?? s.importer, ...(s.mode === "sea" && s.refs.container ? [s.importer] : [])].filter((x, i, a) => a.indexOf(x) === i), items: [],
+      state: s.port?.collectedAt && (s.port.returnedAt || !(s.mode === "sea" && s.refs.container)) ? "done" : d.state === "released" ? "now" : "upcoming", when: s.port?.returnedAt ?? s.port?.collectedAt ?? s.port?.freeUntil },
   );
   return steps;
 }
@@ -61,7 +63,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
     detail: b("The supplier sends the invoice, packing list and certificates before the goods ship. Each is checked against the others as it arrives.", "يرسل المورد الفاتورة وقائمة التعبئة والشهادات قبل الشحن، ويُطابَق كل منها مع البقية فور وصوله."),
   },
   approvals: {
-    title: b("Approvals from Kuwaiti authorities", "موافقات الجهات الكويتية"),
+    title: b("Approvals from other agencies", "موافقات الجهات الأخرى"),
     detail: b("Needed because of what the goods are. Tap each one to see who applies, where and when.", "مطلوبة بسبب نوع البضاعة. اضغط على كل منها لترى من يتقدّم بها وأين ومتى."),
   },
   shipping: {
@@ -85,7 +87,13 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
     detail: b("The importer approves the broker's payment request on the customs eServices and pays by KNET.", "يعتمد المستورد طلب الدفع من المخلّص في الخدمات الإلكترونية للجمارك ويدفع عبر كي نت."),
   },
   release: {
-    title: b("Audit and release", "التدقيق والإفراج"),
-    detail: b("Customs audits the declaration, may inspect the goods, and releases them. The decision is made in MicroClear.", "تدقق الجمارك البيان وقد تعاين البضاعة ثم تفرج عنها، ويُتخذ القرار في مايكروكلير."),
+    title: b("Customs check and release", "الفحص الجمركي والإفراج"),
+    detail: b("Customs checks the papers, or inspects the goods, and releases them. The decision is made in MicroClear; the broker records it here.", "تفحص الجمارك المستندات أو تعاين البضاعة ثم تفرج عنها. يُتخذ القرار في مايكروكلير ويسجّله المخلّص هنا."),
+  },
+  collection: {
+    title: b("Collection and the empty container", "الاستلام وإعادة الحاوية"),
+    air: b("Collection", "الاستلام"),
+    land: b("Collection", "الاستلام"),
+    detail: b("The goods leave the port with the delivery order and the release, before the free days run out. By sea, the empty container goes back to the shipping line by the date on the arrival notice.", "تخرج البضاعة من الميناء بإذن التسليم والإفراج قبل انتهاء الأيام المجانية، وفي الشحن البحري تعود الحاوية فارغة إلى الخط الملاحي بالموعد المذكور في إشعار الوصول."),
   },
 };

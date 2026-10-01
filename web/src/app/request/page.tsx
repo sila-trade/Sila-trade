@@ -2,16 +2,18 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, BadgeCheck, CircleCheck, FileUp, Lock, Wrench } from "lucide-react";
+import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FileUp, Lock, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { ItemBadge, OrgLine, RouteLine, rel, useTx } from "@/components/sila/bits";
+import { ItemBadge, OrgLine, RouteLine, rel, useNow, useTx } from "@/components/sila/bits";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { MILESTONE } from "@/lib/sila/catalog";
-import { isOpen } from "@/lib/sila/engine";
+import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
+import { SHEET, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
+import type { ChecklistItem } from "@/lib/sila/types";
 import { claimAccount, useSila } from "@/lib/sila/store";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
@@ -27,6 +29,8 @@ function Inner() {
   const { L, lang } = useT();
   const tx = useTx();
   const [key, setKey] = useState<string | null>(null);
+  const [how, setHow] = useState<string | null>(null);
+  const now = useNow();
   const [name, setName] = useState("");
   const [claimed, setClaimed] = useState(false);
   const req = st.requests.find((r) => r.token === token);
@@ -51,10 +55,16 @@ function Inner() {
   const items = s.checklist.filter((i) => i.owner === org.id && (req.keys.includes(i.key) || i.addedBy === "customs"));
   const left = items.filter(isOpen).length;
   const from = st.orgs[req.from];
-  // the shipping agent is asked for one thing: the delivery order, issued here
-  const issuing = org.id === s.agent && items.length > 0 && items.every((i) => i.type === "DO");
+  // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
+  const issuing = org.id === s.agent;
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
-  const surrendered = blItem?.doc ? st.docs[blItem.doc]?.ebl?.state === "surrendered" : false;
+  const blDoc = blItem?.doc ? st.docs[blItem.doc] : undefined;
+  const surrendered = blDoc?.ebl?.state === "surrendered";
+  const blocked = (it: ChecklistItem) => {
+    if (isLater(it, s, now)) return tx(`From ${fmtDate(availableFrom(it, s)!, "en")}`, `من ${fmtDate(availableFrom(it, s)!, "ar")}`);
+    if (issuing && it.type === "DO" && (!s.port?.paidAt || !(surrendered || s.port?.originalAt))) return !s.port?.paidAt ? tx("After your charges are paid", "بعد دفع رسومكم") : tx("After the bill of lading is handed in", "بعد تسليم بوليصة الشحن");
+    return "";
+  };
 
   return frame(
     <>
@@ -65,9 +75,9 @@ function Inner() {
           </Link>
         )}
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{org.member ? tx(`For ${L(org.short)}, also in your Sila inbox`, `لـ ${L(org.short)}، وفي صندوقك في صلة أيضاً`) : tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ ${L(org.short)}`)}</div>
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{issuing ? tx("Delivery order for a shipment", "إذن تسليم لشحنة") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{issuing ? tx("Arrival notice and delivery order", "إشعار الوصول وإذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
-          {issuing ? tx(`${L(from?.short ?? { en: "", ar: "" })} ${surrendered ? "surrendered the electronic bill of lading to you" : "is handing in an original bill of lading"}. Upload the delivery order here once your charges are paid; it goes straight into the shipment file and the broker declares against it.`, `${surrendered ? `سلّمتكم ${L(from?.short ?? { en: "", ar: "" })} بوليصة الشحن الإلكترونية` : `تسلّمكم ${L(from?.short ?? { en: "", ar: "" })} أصل بوليصة الشحن`}. ارفعوا إذن التسليم هنا بعد دفع رسومكم، فيدخل مباشرة إلى ملف الشحنة ويقدّم المخلّص البيان بموجبه.`)
+          {issuing ? tx(`When the ship is due, upload your arrival notice; ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} sees your charges and the free days. Once they have paid and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}, upload the delivery order. Both go straight into the shipment file.`, `عند قرب وصول السفينة ارفعوا إشعار الوصول، فيرى ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} رسومكم والأيام المجانية. وبعد الدفع و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"} ارفعوا إذن التسليم. يدخل كلاهما مباشرة إلى ملف الشحنة.`)
             : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila reads it, checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length} مستندات. ارفع كل مستند هنا: تقرؤه صلة وتطابقه مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
         </p>
       </div>
@@ -81,7 +91,7 @@ function Inner() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader title={issuing ? tx("Delivery order", "إذن التسليم") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Goes into the shipment file as soon as you sign it.", "يدخل ملف الشحنة فور توقيعك.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")} />
+        <CardHeader title={issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -91,10 +101,19 @@ function Inner() {
                   <div className="text-[14px] font-semibold">{L(it.label)}</div>
                   <div className="mt-0.5 text-[12px] text-muted">{L(MILESTONE[it.due].label)} · {fmtDate(it.dueAt, lang)} ({rel(it.dueAt, lang)})</div>
                   {rule && <div className="mt-0.5 text-[12px] text-faint">{L(rule.note)}</div>}
+                  {SHEET[it.type] && isOpen(it) && (
+                    <>
+                      <button onClick={() => setHow(how === it.key ? null : it.key)} aria-expanded={how === it.key} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+                        {tx("How to get it", "كيف تحصل عليه")}<ChevronDown className={cx("size-3.5 transition", how === it.key && "rotate-180")} />
+                      </button>
+                      {how === it.key && <HowTo sheet={SHEET[it.type]!} />}
+                    </>
+                  )}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
                 </div>
                 <ItemBadge it={it} />
-                {isOpen(it) ? <button onClick={() => setKey(it.key)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
+                {isOpen(it) && blocked(it) ? <span className="text-[12.5px] text-muted">{blocked(it)}</span>
+                  : isOpen(it) ? <button onClick={() => setKey(it.key)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
                   : <CircleCheck className="size-5 text-ok" />}
               </li>
             );
@@ -121,6 +140,20 @@ function Inner() {
       <p className="mt-6 text-center text-[11.5px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </>,
+  );
+}
+
+/** For the sender: what the document must show, who issues or stamps it, where, and a tip. */
+function HowTo({ sheet }: { sheet: Sheet }) {
+  const { L } = useT();
+  const tx = useTx();
+  return (
+    <div className="mt-2 space-y-2 rounded-xl bg-surface-2 px-3.5 py-3 text-[12.5px] leading-relaxed text-muted">
+      {sheet.shows && <div><span className="font-medium text-fg">{tx("It must show", "يجب أن يتضمن")}</span><ul className="mt-1 space-y-0.5">{sheet.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul></div>}
+      <div><span className="font-medium text-fg">{tx("Who issues it", "من يصدره")}</span> · {L(sheet.who)}</div>
+      {sheet.where && <div><span className="font-medium text-fg">{tx("Where", "أين")}</span> · {L(sheet.where)}</div>}
+      {sheet.tip && <div>{L(sheet.tip)}</div>}
+    </div>
   );
 }
 
