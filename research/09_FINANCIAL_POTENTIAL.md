@@ -11,7 +11,7 @@ This is the final version of a model that went through three independent critiqu
 - NPVs are to the end of 2026, over 2027–2050. A terminal value applies only to positive platform EBITDA; none of the three scenarios has any, so none carries a terminal value.
 - Confidence: **H** primary source; **M** secondary source or a derivation from H inputs; **L** projection or a single weak source. "Estimate" means my own derivation, with the working shown.
 - R1–R4 are the four research reports behind this note (CargoX price book, Kuwait market size, concession comparables, cost base). Where a figure carries weight, I cite the primary source they used.
-- The model is a script, not in the repository: `/tmp/claude-0/-home-user-CargoX/a988bc70-5995-5730-88fe-3e0400997532/scratchpad/finmodel2/` (`m2.py` engine; `rep.py`, `gen.py`, `sens2.py`, `conc.py`, `extra2.py` tables). Its cost engine is R4's `costmodel.py`, extended to run year by year to 2050.
+- The model is in `research/models/kuwait-financials/` (`m2.py` engine; `rep.py`, `gen.py`, `sens2.py`, `conc.py`, `extra2.py` tables). Its cost engine is R4's `costmodel.py`, extended to run year by year to 2050.
 
 ---
 
