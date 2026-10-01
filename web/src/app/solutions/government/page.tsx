@@ -14,14 +14,14 @@ export default function Government() {
     <SitePage>
       <PageHero
         title={tx("The file, ready before the goods land", "الملف جاهز قبل وصول البضائع")}
-        sub={tx("Signed, checked trade documents that can reach your customs post days before arrival, for sea, air and land. Free for officers, with nothing to integrate. The customs decision stays in your own system.", "مستندات تجارية موقّعة ومفحوصة يمكن أن تصل إلى منفذك الجمركي قبل الوصول بأيام، بحراً وجواً وبراً. مجاناً لموظفي الجمارك ودون أي ربط تقني. ويبقى القرار الجمركي في نظامكم.")}
+        sub={tx("Signed, checked trade documents that can reach your customs post days before arrival, for sea, air and land. Nothing to integrate. The customs decision stays in your own system.", "مستندات تجارية موقّعة ومفحوصة يمكن أن تصل إلى منفذك الجمركي قبل الوصول بأيام، بحراً وجواً وبراً. دون أي ربط تقني. ويبقى القرار الجمركي في نظامكم.")}
         actions={<>
           <Link href="/contact/#government" className={btnLg.primary}>{tx("Arrange a briefing", "اطلب إحاطة تعريفية")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/verify/" className={btnLg.secondary}>{tx("Verify a document", "تحقق من مستند")}</Link>
         </>}
         visual={<CustomsPreview size="lg" />} />
 
-      <Section tone="white" title={tx("Sila for Customs: free tools for officers", "صلة للجمارك: أدوات مجانية لموظفي الجمارك")} sub={tx("Tools that work from the first day, with no integration and no change to your clearance system. All it takes is your agreement to use them.", "أدوات تعمل من اليوم الأول دون ربط تقني ودون أي تغيير في نظام التخليص لديكم، ولا تحتاج إلا موافقتكم على استخدامها.")}>
+      <Section tone="white" title={tx("Sila for Customs: tools for officers", "صلة للجمارك: أدوات لموظفي الجمارك")} sub={tx("Tools that work from the first day, with no integration and no change to your clearance system. All it takes is your agreement to use them.", "أدوات تعمل من اليوم الأول دون ربط تقني ودون أي تغيير في نظام التخليص لديكم، ولا تحتاج إلا موافقتكم على استخدامها.")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <Card icon={ScanSearch} title={tx("Verify any document", "التحقق من أي مستند")} className="lg:col-span-2">{tx("Verify any Sila document by its number on Sila Verify: whether it is registered, who submitted and signed it, and when. Verify the file itself to see whether it has changed.", "تحقق من أي مستند في صلة برقمه: هل هو مسجّل، ومن قدّمه ووقّعه، ومتى. وتحقق من الملف نفسه لترى هل تغيّر.")}</Card>
           <Card icon={FileSearch} title={tx("Check report in the declaration", "تقرير الفحص مع البيان")} className="lg:col-span-2">{tx("Brokers attach a one-page Sila check report to the declaration. Officers see the cross-checks without a new system.", "يرفق المخلّصون تقرير فحص من صفحة واحدة بالبيان، فيرى موظفو الجمارك المطابقات دون نظام جديد.")}</Card>

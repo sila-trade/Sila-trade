@@ -8,7 +8,6 @@ import { Photo } from "@/components/site/photo";
 import { ArrowLink, RoleGrid } from "@/components/site/use-case";
 import { SignInLink, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
-import { PRICING } from "@/lib/site";
 
 
 /** The reading surface below the film: a shade lighter than the app's ice, like paper. */
@@ -26,10 +25,10 @@ export default function Home() {
 
   /** what Sila is, in four facts */
   const facts: [string, string][] = [
-    [tx("85", "85"), tx("document types, from invoices to eBLs", "نوعاً من المستندات، من الفواتير إلى البوالص الإلكترونية")],
+    [tx("One file", "ملف واحد"), tx("per shipment, shared by every party on it", "لكل شحنة، تتشاركه كل أطرافها")],
     [tx("6", "6"), tx("cross-checks on every document as it arrives", "مطابقات على كل مستند فور وصوله")],
     [tx("Sea, air, land", "بحراً وجواً وبراً"), tx("every mode of transport, any origin", "كل وسائل النقل، ومن أي منشأ")],
-    [tx("Free", "مجاناً"), tx("for licensed customs brokers and customs officers", "للمخلّصين الجمركيين المرخّصين وموظفي الجمارك")],
+    [tx("Arabic and English", "العربية والإنجليزية"), tx("every screen, right to left or left to right", "كل الشاشات، من اليمين إلى اليسار أو العكس")],
   ];
 
   /** what the platform does, one line each */
@@ -47,7 +46,7 @@ export default function Home() {
     { icon: Anchor, href: "/platform/ebl/", title: tx("Electronic bills of lading", "بوالص الشحن الإلكترونية"),
       body: tx("The bill of lading passes to the buyer, then to the shipping agent for the delivery order, inside the file.", "تنتقل البوليصة إلى المشتري، ثم إلى الوكيل الملاحي مقابل إذن التسليم، داخل الملف.") },
     { icon: ScanSearch, href: "/verify/", title: tx("Document verification", "التحقق من المستندات"),
-      body: tx("Any document verified by number, QR code or file, free and without an account.", "التحقق من أي مستند برقمه أو رمزه أو ملفه، مجاناً ودون حساب.") },
+      body: tx("Any document verified by number, QR code or file, without an account.", "التحقق من أي مستند برقمه أو رمزه أو ملفه، دون حساب.") },
     { icon: ShieldCheck, href: "/platform/security/", title: tx("Signatures and audit", "التوقيع والتدقيق"),
       body: tx("Every document signed and fingerprinted, and every action on the record.", "كل مستند موقّع وله بصمة رقمية، وكل إجراء مسجّل.") },
   ];
@@ -146,7 +145,7 @@ export default function Home() {
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#f7f9fc_0%,rgb(247_249_252/0.55)_30%,rgb(247_249_252/0.35)_60%,rgb(247_249_252/0.85)_100%)]" />
         <div className="mx-auto flex min-h-[78vh] max-w-[1240px] flex-col items-center justify-center px-5 py-24 text-center sm:px-8">
           <h2 className="reveal hx-display max-w-3xl text-fg">{tx("Start with your next shipment", "ابدأ بشحنتك القادمة")}</h2>
-          <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-fg/75">{L(PRICING)}</p>
+          <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-fg/75">{tx("Tell us how your shipments move today, and we'll set up your first file with you.", "أخبرنا كيف تنتقل شحناتك اليوم، ونجهّز معك ملفك الأول.")}</p>
           <div className="mt-9 grid w-full gap-3 sm:flex sm:w-auto sm:justify-center">
             <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
             <Link href="/verify/" className={btnLg.secondary}>{tx("Verify a document", "تحقق من مستند")}</Link>

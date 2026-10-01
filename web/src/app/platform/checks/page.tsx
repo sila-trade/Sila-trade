@@ -18,7 +18,7 @@ export default function Checks() {
           "عند إضافة مستند إلى ملف الشحنة تقارنه صلة بالمستندات الأخرى في الملف وتنبّه إلى ما لا يتطابق: وزن مختلف، أو مجموع غير صحيح، أو رقم فاتورة استُخدم من قبل. ويستطيع من قدّم المستند تصحيحه مبكراً. ويبقى المخلّص مسؤولاً عن البيان، والجمارك عن القرار.")}
         visual={<ChecksPreview size="lg" />} />
 
-      <Section tone="white" title={tx("What Sila flags", "ما تنبّه إليه صلة")} sub={tx("Six cross-checks on every file, free for every party.", "ست مطابقات على كل ملف، مجاناً لكل الأطراف.")}>
+      <Section tone="white" title={tx("What Sila flags", "ما تنبّه إليه صلة")} sub={tx("Six cross-checks on every file.", "ست مطابقات على كل ملف.")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Scale} title={tx("Weights or packages that differ", "أوزان أو طرود مختلفة")}>{tx("Gross weight or package count that differs between the invoice, the packing list and the transport document.", "وزن قائم أو عدد طرود يختلف بين الفاتورة وقائمة التعبئة ومستند النقل.")}</Card>
           <Card icon={Hash} title={tx("Incomplete HS codes", "رموز نظام منسق غير مكتملة")}>{tx("Invoice lines without a full 12-digit code in the GCC tariff format.", "بنود فاتورة دون رمز كامل من 12 رقماً بصيغة التعرفة الخليجية.")}</Card>
@@ -52,7 +52,7 @@ export default function Checks() {
       </Section>
 
       <Related />
-      <CtaBand title={tx("Catch mismatches early", "اكتشف التعارضات مبكراً")} sub={tx("The checks are free for every party on the file.", "الفحوصات مجانية لكل أطراف الملف.")} />
+      <CtaBand title={tx("Catch mismatches early", "اكتشف التعارضات مبكراً")} sub={tx("Every party on the file sees the same flags.", "يرى كل أطراف الملف التنبيهات نفسها.")} />
     </SitePage>
   );
 }

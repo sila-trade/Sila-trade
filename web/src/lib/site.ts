@@ -24,7 +24,7 @@ export const SITE_NAV: NavMenu[] = [
       { group: FILE, href: "/platform/shipment-files/", icon: FileStack, title: b("Shipment files", "ملفات الشحنات"), desc: b("One file per shipment, with its import checklist", "ملف لكل شحنة مع قائمة مستنداتها المطلوبة") },
       { group: FILE, href: "/platform/checks/", icon: FileCheck2, title: b("Document checks", "فحص المستندات"), desc: b("Mismatches between documents flagged as they arrive", "التنبيه إلى التعارضات بين المستندات فور وصولها") },
       { group: FILE, href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "بوالص الشحن الإلكترونية"), desc: b("From the shipping line to the delivery order", "من الخط الملاحي إلى إذن التسليم") },
-      { group: TRUST, href: "/verify/", icon: ScanSearch, title: b("Verify a document", "التحقق من مستند"), desc: b("Anyone can verify a Sila document, free", "يمكن لأي شخص التحقق من مستند صلة مجاناً") },
+      { group: TRUST, href: "/verify/", icon: ScanSearch, title: b("Verify a document", "التحقق من مستند"), desc: b("Anyone can verify a Sila document", "يمكن لأي شخص التحقق من مستند صلة") },
       { group: TRUST, href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة"), desc: b("Who sent it, what changed, and who sees it", "من أرسله، وما الذي تغيّر، ومن يراه") },
     ],
   },
@@ -71,10 +71,10 @@ export const RELATED: Record<string, string[]> = {
   "/about/": ["/faq/", "/contact/"],
 };
 
-/** The one pricing sentence used everywhere until a pricing page exists. */
+/** What the site says about price: nothing is promised; terms are agreed with each business. */
 export const PRICING = b(
-  "Free for licensed customs brokers and for customs officers. Document checks and verification are free for every party. For importers and exporters, talk to us.",
-  "مجاني للمخلّصين الجمركيين المرخّصين ولموظفي الجمارك. فحص المستندات والتحقق منها مجانيان لكل الأطراف. وللمستوردين والمصدّرين، تواصل معنا.",
+  "Pricing depends on your role and the shipments you handle. Talk to us and we'll set out the terms for your business.",
+  "يعتمد السعر على دورك والشحنات التي تتولاها. تواصل معنا لنعرض عليك الشروط المناسبة لعملك.",
 );
 
 export const CONTACT_EMAIL = "hello@sila.kw";

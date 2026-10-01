@@ -204,8 +204,8 @@ export const USE_CASES: UseCase[] = [
     title: b("Document verification", "التحقق من المستندات"),
     menu: b("Document verification", "التحقق من المستندات"),
     line: b("Any Sila document confirmed by its number, QR code or file: who issued it, when, and whether it has changed since.", "تأكيد أي مستند في صلة برقمه أو رمزه أو ملفه: من أصدره، ومتى، وهل تغيّر منذ ذلك."),
-    intro: b("Every document signed in Sila carries a fingerprint and a QR code. Anyone holding a copy, whether a bank, a customs officer or a buyer, can verify it on Sila Verify in seconds, free and without an account.",
-      "يحمل كل مستند موقّع في صلة بصمة رقمية ورمز استجابة سريعة. ويستطيع كل من يحمل نسخة، بنكاً كان أو موظف جمارك أو مشترياً، التحقق منه عبر صفحة التحقق في صلة خلال ثوانٍ، مجاناً ودون حساب."),
+    intro: b("Every document signed in Sila carries a fingerprint and a QR code. Anyone holding a copy, whether a bank, a customs officer or a buyer, can verify it on Sila Verify in seconds, without an account.",
+      "يحمل كل مستند موقّع في صلة بصمة رقمية ورمز استجابة سريعة. ويستطيع كل من يحمل نسخة، بنكاً كان أو موظف جمارك أو مشترياً، التحقق منه عبر صفحة التحقق في صلة خلال ثوانٍ، دون حساب."),
     points: [
       [b("Who stands behind it", "من يقف وراءه"),
         b("The document number shows whether it is registered on Sila, the company that submitted it, whether Sila has verified that company, and who signed it and when. For an eBL, it also shows who holds title now.",

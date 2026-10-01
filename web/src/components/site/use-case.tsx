@@ -8,7 +8,6 @@ import {
 } from "@/components/site/previews";
 import { Card, Crumb, CtaBand, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
-import { PRICING } from "@/lib/site";
 import { caseBySlug, caseHref, casesFor, ROLE, ROLES, type PreviewKey, type Role, type UseCase } from "@/lib/use-cases";
 
 /** The reading surface of the website pages: a shade lighter than the app's ice, like paper. */
@@ -145,7 +144,7 @@ export function UseCaseView({ slug }: { slug: string }) {
         </section>
       </div>
 
-      <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={L(PRICING)}
+      <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={tx("Tell us how your shipments move today, and we'll set up your first file with you.", "أخبرنا كيف تنتقل شحناتك اليوم، ونجهّز معك ملفك الأول.")}
         primary={{ href: contactFor(lead), label: tx("Talk to us", "تواصل معنا") }} secondary={{ href: "/verify/", label: tx("Verify a document", "تحقق من مستند") }} />
     </SitePage>
   );
@@ -184,7 +183,7 @@ export function UseCaseIndex() {
           ))}
         </div>
       </div>
-      <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={L(PRICING)} />
+      <CtaBand title={tx("Start with your next shipment", "ابدأ بشحنتك القادمة")} sub={tx("Tell us how your shipments move today, and we'll set up your first file with you.", "أخبرنا كيف تنتقل شحناتك اليوم، ونجهّز معك ملفك الأول.")} />
     </SitePage>
   );
 }

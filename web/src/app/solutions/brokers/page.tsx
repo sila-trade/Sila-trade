@@ -7,14 +7,14 @@ import { Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, Ti
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 
-/** Solutions: customs brokers. Free; clients' documents checked, and a declaration sheet ready to key in. */
+/** Solutions: customs brokers. Clients' documents checked, and a declaration sheet ready to key in. */
 export default function Brokers() {
   const tx = useTx();
   return (
     <SitePage>
       <PageHero
         title={tx("Your clients' documents in one file, with mismatches flagged early", "مستندات عملائك في ملف واحد، مع التنبيه المبكر إلى التعارضات")}
-        sub={tx("Suppliers and forwarders submit your clients' documents into one file. Sila flags mismatches and lays out the declaration in the order you key it. You still file it yourself, as the declarant. Free for licensed brokers.", "يقدّم الموردون ووكلاء الشحن مستندات عملائك في ملف واحد، وتنبّه صلة إلى التعارضات وترتّب البيان بترتيب إدخالك. وتبقى أنت مقدّم البيان كما اليوم. مجاناً للمخلّصين المرخّصين.")}
+        sub={tx("Suppliers and forwarders submit your clients' documents into one file. Sila flags mismatches and lays out the declaration in the order you key it. You still file it yourself, as the declarant.", "يقدّم الموردون ووكلاء الشحن مستندات عملائك في ملف واحد، وتنبّه صلة إلى التعارضات وترتّب البيان بترتيب إدخالك. وتبقى أنت مقدّم البيان كما اليوم.")}
         actions={<>
           <Link href="/contact/#brokers" className={btnLg.primary}>{tx("Register your brokerage", "سجّل مكتب التخليص")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <a href="#sheet" className={btnLg.secondary}>{tx("See the declaration sheet", "اطّلع على ورقة البيان")}</a>
@@ -62,7 +62,7 @@ export default function Brokers() {
 
       <RoleCases role="brokers" />
       <Related />
-      <CtaBand title={tx("Free for every licensed brokerage", "مجاني لكل مكتب تخليص مرخّص")} sub={tx("Start with a single client file. Your clients need to change nothing to begin.", "ابدأ بملف عميل واحد، ولا يحتاج عملاؤك إلى تغيير أي شيء للبدء.")}
+      <CtaBand title={tx("Bring your client files into Sila", "انقل ملفات عملائك إلى صلة")} sub={tx("Start with a single client file. Your clients need to change nothing to begin.", "ابدأ بملف عميل واحد، ولا يحتاج عملاؤك إلى تغيير أي شيء للبدء.")}
         primary={{ href: "/contact/#brokers", label: tx("Register your brokerage", "سجّل مكتب التخليص") }} />
     </SitePage>
   );

@@ -22,8 +22,8 @@ function Inner() {
     <SitePage>
       <PageHero
         title={tx("Verify a document", "تحقق من مستند")}
-        sub={tx("Received an invoice, a certificate or a bill of lading that went through Sila? Check it here: is it real, who sent it, and is your copy unchanged. Free, with no account.",
-          "استلمت فاتورة أو شهادة أو بوليصة شحن مرّت عبر صلة؟ تحقّق منها هنا: هل هي حقيقية، ومن أرسلها، وهل نسختك لم تتغير. مجاناً ودون حساب.")} />
+        sub={tx("Received an invoice, a certificate or a bill of lading that went through Sila? Check it here: is it real, who sent it, and is your copy unchanged. No account needed.",
+          "استلمت فاتورة أو شهادة أو بوليصة شحن مرّت عبر صلة؟ تحقّق منها هنا: هل هي حقيقية، ومن أرسلها، وهل نسختك لم تتغير. دون حاجة إلى حساب.")} />
 
       <section className="mx-auto -mt-4 max-w-[1240px] px-5 pb-12 sm:px-8 sm:pb-16 lg:pb-20">
         <VerifyBox initial={q} />

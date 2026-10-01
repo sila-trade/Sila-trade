@@ -20,7 +20,7 @@ export default function Security() {
       title: tx("Nothing changed in secret", "لا تغيير في الخفاء"), items: [
         [Fingerprint, tx("Altered copies show", "النسخ المعدّلة تنكشف"), tx("Each document gets a digital fingerprint when it is signed. If the file is changed later, even by one character, it no longer matches.", "يحصل كل مستند على بصمة رقمية عند توقيعه، فإن تغيّر الملف لاحقاً ولو بحرف واحد لم يعد يطابقها.")],
         [History, tx("A history no one can rewrite", "سجل لا يُعاد كتابته"), tx("Every action in a file is recorded in order. Nothing can be deleted or edited without it showing.", "يُسجَّل كل إجراء في الملف بترتيبه، ولا يمكن حذف شيء أو تعديله دون أن يظهر ذلك.")],
-        [Archive, tx("Earlier versions kept", "النسخ السابقة محفوظة"), tx("A correction adds a new version and the earlier one stays. Documents are kept for ten years.", "يضيف التصحيح نسخة جديدة وتبقى السابقة، وتُحفظ المستندات عشر سنوات.")],
+        [Archive, tx("Earlier versions kept", "النسخ السابقة محفوظة"), tx("A correction adds a new version and the earlier one stays.", "يضيف التصحيح نسخة جديدة وتبقى السابقة.")],
       ],
     },
     {
