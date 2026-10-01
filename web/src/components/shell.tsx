@@ -7,7 +7,7 @@ import { chooseWorkspace, logout, PERSONAS } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { isOpen, stage } from "@/lib/sila/engine";
-import { useMe, type Me } from "@/lib/sila/me";
+import { type Me } from "@/lib/sila/me";
 import { markRead, noticesFor, resetDemo } from "@/lib/sila/store";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
@@ -179,7 +179,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const isActive = (it: Item) => (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
   const sub = me.ws === "trade" && me.org.profile ? { importer: b("Importer · verified", "مستورد · موثّق"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
-    : me.ws === "broker" ? b(me.org.ids.brokerLicence ?? "Licensed brokerage", "مكتب تخليص مرخّص")
+    : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? b("Shuwaikh Port · pilot lane", "ميناء الشويخ · مسار التجربة")
     : b("Platform operator", "مشغّل المنصة");
 

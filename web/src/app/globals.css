@@ -92,6 +92,7 @@ html[lang="ar"] body {
 /* Display type: high-contrast serif, uppercase, italic emphasis (as in the brand deck) */
 .display {
   font-family: var(--font-display);
+  font-variant-numeric: lining-nums;
   font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1.02;

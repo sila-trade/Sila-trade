@@ -12,6 +12,7 @@ import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
 import { OrgLine, Progress, StageBadge, rel, useNow, useTx } from "./bits";
 
 /** The post an officer works at (the demo officers are all at the pilot post). */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const postOf = (_me: Me) => "shuwaikh";
 
 /** Shipments the trader shared with customs, for one post (need to know, 07 §4). */
@@ -110,8 +111,8 @@ export function PackSummary({ s }: { s: Shipment }) {
   return (
     <Card className="grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x rtl:sm:divide-x-reverse">
       <div className="p-4"><div className="eyebrow text-faint">{tx("Stage", "المرحلة")}</div><div className="mt-2"><StageBadge s={s} /></div></div>
-      <div className="p-4"><div className="eyebrow text-faint">{tx("Documents", "المستندات")}</div><div className="display mt-1 text-[26px] tabular-nums">{done}/{total}</div></div>
-      <div className="p-4"><div className="eyebrow text-faint">{tx("Notice given", "مدة الإشعار المسبق")}</div><div className="display mt-1 text-[26px] tabular-nums">{notice} <span className="text-[14px] text-muted">{tx("days", "يوماً")}</span></div></div>
+      <div className="p-4"><div className="eyebrow text-faint">{tx("Documents", "المستندات")}</div><div className="display mt-1 text-[26px] lining-nums tabular-nums">{done}/{total}</div></div>
+      <div className="p-4"><div className="eyebrow text-faint">{tx("Notice given", "مدة الإشعار المسبق")}</div><div className="display mt-1 text-[26px] lining-nums tabular-nums">{notice} <span className="text-[14px] text-muted">{tx("days", "يوماً")}</span></div></div>
       <div className="p-4"><div className="eyebrow text-faint">{tx("Arrives", "الوصول")}</div><div className="mt-1 text-[14px] font-semibold">{fmtDate(s.eta, lang)}</div><div className="text-[12px] text-muted">{left >= 0 ? tx(`in ${left} days`, `خلال ${left} أيام`) : tx("arrived", "وصل")} · {POSTS[s.post].name[lang]}</div></div>
     </Card>
   );

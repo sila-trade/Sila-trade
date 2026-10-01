@@ -88,7 +88,7 @@ export function Stat({ label, value, hint, icon, tone }: { label: React.ReactNod
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="eyebrow text-faint">{label}</div>
-          <div className="display mt-3 text-[40px] leading-none tabular-nums text-fg">{value}</div>
+          <div className="display mt-3 text-[40px] leading-none lining-nums tabular-nums text-fg">{value}</div>
           {hint && <div className={cx("mt-2 text-xs", tone ? TONE_TEXT[tone] : "text-muted")}>{hint}</div>}
         </div>
         {icon && <Icon3D name={icon} className="-me-1 -mt-1 size-16 shrink-0" />}

@@ -11,7 +11,6 @@ import { useT } from "@/components/i18n-provider";
 
 // Eight weeks of the pilot lane (sample history; the current week is computed from the live files).
 const WEEKS = [3, 5, 6, 8, 11, 13, 16];
-const CAUGHT = [1, 1, 2, 2, 3, 4, 4];
 
 /** The monthly integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). */
 export default function Brief() {

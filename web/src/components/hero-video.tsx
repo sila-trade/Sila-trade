@@ -41,7 +41,6 @@ export function HeroVideo({ sources, className, focus = { landscape: "30% 55%", 
       {/* first paint, before JS: the right still for the viewport's shape */}
       <picture>
         <source media={PORTRAIT} srcSet={sources.portrait.poster} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={sources.landscape.poster} alt="" className="absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: shape ? focus[shape] : undefined }} />
       </picture>

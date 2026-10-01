@@ -1,12 +1,12 @@
 import type { Bi } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { addDays, addEvent, buildChecklist, hash, readDocument, recheck } from "./engine";
-import type { DocType, Doc, Line, Mandate, Org, Paper, Person, Shipment, State } from "./types";
+import type { DocType, Doc, Line, Mandate, Org, Person, Shipment, State } from "./types";
 
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 5;
+export const VERSION = 6;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -26,9 +26,9 @@ const ORGS: Org[] = [
   { id: "levante", kind: "trading", profile: "exporter", name: b("Cerámica Levante S.L.", "سيراميكا ليفانتي"), short: b("Cerámica Levante", "سيراميكا ليفانتي"), country: "ES", city: b("Castellón, Spain", "كاستيون، إسبانيا"), verified: "verified", member: true, email: "export@ceramicalevante.es", ids: {} },
   { id: "wafra", kind: "trading", profile: "forwarder", name: b("Al-Wafra Logistics & Freight", "الوفرة للخدمات اللوجستية والشحن"), short: b("Al-Wafra Logistics", "الوفرة للشحن"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "air@alwafra.com.kw", ids: { cr: "CR 388104" } },
   // brokers
-  { id: "mirqab", kind: "broker", name: b("Al-Mirqab Customs Brokerage", "المرقاب للتخليص الجمركي"), short: b("Al-Mirqab Brokerage", "المرقاب للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "desk@almirqab.com.kw", ids: { cr: "CR 301877", brokerLicence: "Broker licence 2231" } },
-  { id: "bahar", kind: "broker", name: b("Al-Bahar Clearing Services", "البحر لخدمات التخليص"), short: b("Al-Bahar Clearing", "البحر للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "ops@albaharclearing.com.kw", ids: { brokerLicence: "Broker licence 1874" } },
-  { id: "fanar", kind: "broker", name: b("Al-Fanar Customs Clearance", "الفنار للتخليص الجمركي"), short: b("Al-Fanar Clearance", "الفنار للتخليص"), country: "KW", city: b("Shuaiba, Kuwait", "الشعيبة، الكويت"), verified: "pending", member: true, email: "info@alfanar-clear.com.kw", ids: { brokerLicence: "Broker licence 2417" } },
+  { id: "mirqab", kind: "broker", name: b("Al-Mirqab Customs Brokerage", "المرقاب للتخليص الجمركي"), short: b("Al-Mirqab Brokerage", "المرقاب للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "desk@almirqab.com.kw", ids: { cr: "CR 301877", brokerLicence: "CB-2231" } },
+  { id: "bahar", kind: "broker", name: b("Al-Bahar Clearing Services", "البحر لخدمات التخليص"), short: b("Al-Bahar Clearing", "البحر للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "ops@albaharclearing.com.kw", ids: { brokerLicence: "CB-1874" } },
+  { id: "fanar", kind: "broker", name: b("Al-Fanar Customs Clearance", "الفنار للتخليص الجمركي"), short: b("Al-Fanar Clearance", "الفنار للتخليص"), country: "KW", city: b("Shuaiba, Kuwait", "الشعيبة، الكويت"), verified: "pending", member: true, email: "info@alfanar-clear.com.kw", ids: { brokerLicence: "CB-2417" } },
   // customs and the operator
   { id: "kgac", kind: "customs", name: b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك"), short: b("Kuwait Customs", "الجمارك الكويتية"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "eservices@customs.gov.kw", ids: {} },
   { id: "sila", kind: "operator", name: b("Sila Operations", "عمليات صلة"), short: b("Sila", "صلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ops@sila.kw", ids: {} },
