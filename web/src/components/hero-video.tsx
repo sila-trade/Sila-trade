@@ -10,7 +10,7 @@ export type Shape = keyof Reel;
 
 const cut = (name: string, w: number, h: number): Cut => ({ h264: `/media/reel/${name}.mp4`, av1: `/media/reel/${name}.av1.mp4`, poster: `/media/reel/${name}.jpg`, w, h });
 /** The sea film behind the home page and sign-in. */
-export const SEA_REEL: Reel = { desk: cut("sea-desk", 1920, 1080), phone: cut("sea-phone", 540, 960) };
+export const SEA_REEL: Reel = { desk: cut("sea-desk", 1920, 1080), phone: cut("sea-phone", 1080, 1920) };
 
 export const PORTRAIT = "(max-aspect-ratio: 1/1)";
 const AV1 = 'video/mp4; codecs="av01.0.08M.08"';
