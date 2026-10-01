@@ -25,7 +25,7 @@ export const SITE_NAV: NavMenu[] = [
       { group: FILE, href: "/platform/checks/", icon: FileCheck2, title: b("Document checks", "فحص المستندات"), desc: b("Mismatches between documents flagged as they arrive", "التنبيه إلى التعارضات بين المستندات فور وصولها") },
       { group: FILE, href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "بوالص الشحن الإلكترونية"), desc: b("From the shipping line to the delivery order", "من الخط الملاحي إلى إذن التسليم") },
       { group: TRUST, href: "/verify/", icon: ScanSearch, title: b("Verify a document", "التحقق من مستند"), desc: b("Anyone can verify a Sila document", "يمكن لأي شخص التحقق من مستند صلة") },
-      { group: TRUST, href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة"), desc: b("Who sent it, what changed, and who sees it", "من أرسله، وما الذي تغيّر، ومن يراه") },
+      { group: TRUST, href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة"), desc: b("Records no one can rewrite, anchored to a public blockchain", "سجلات لا تُعاد كتابتها، مثبّتة على سلسلة كتل عامة") },
     ],
   },
   {

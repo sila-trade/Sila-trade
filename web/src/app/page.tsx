@@ -55,8 +55,8 @@ export default function Home() {
       body: tx("The bill of lading passes to the buyer, then to the shipping agent for the delivery order, inside the file.", "تنتقل البوليصة إلى المشتري، ثم إلى الوكيل الملاحي مقابل إذن التسليم، داخل الملف.") },
     { icon: ScanSearch, href: "/verify/", title: tx("Document verification", "التحقق من المستندات"),
       body: tx("Any document verified by number, QR code or file, without an account.", "التحقق من أي مستند برقمه أو رمزه أو ملفه، دون حساب.") },
-    { icon: ShieldCheck, href: "/platform/security/", title: tx("Signatures and audit", "التوقيع والتدقيق"),
-      body: tx("Every document signed and fingerprinted, and every action on the record.", "كل مستند موقّع وله بصمة رقمية، وكل إجراء مسجّل.") },
+    { icon: ShieldCheck, href: "/platform/security/", title: tx("A record no one can rewrite", "سجل لا يُعاد كتابته"),
+      body: tx("Every document fingerprinted, every action chained and anchored to a public blockchain.", "كل مستند له بصمة رقمية، وكل إجراء في سلسلة مثبّتة على سلسلة كتل عامة.") },
   ];
 
   return (
