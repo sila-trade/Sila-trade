@@ -18,7 +18,7 @@ export default function Security() {
     },
     {
       title: tx("The record", "السجل"), items: [
-        [Fingerprint, tx("Proof a document hasn't changed", "إثبات أن المستند لم يتغير"), tx("Each document is fingerprinted (SHA-256) when it is signed, so anyone can check it hasn't changed since.", "تُحسب لكل مستند بصمة رقمية (SHA-256) عند توقيعه، فيستطيع أي شخص أن يتحقق من أنه لم يتغير.")],
+        [Fingerprint, tx("Proof a document hasn't changed", "إثبات أن المستند لم يتغير"), tx("Each document is fingerprinted (SHA-256) when it is signed, so anyone can verify it hasn't changed since.", "تُحسب لكل مستند بصمة رقمية (SHA-256) عند توقيعه، فيستطيع أي شخص أن يتحقق من أنه لم يتغير.")],
         [History, tx("A timeline no one can rewrite", "سجل لا يمكن إعادة كتابته"), tx("Every event in a file is hash-chained to the one before, so a change anywhere breaks the chain.", "كل حدث في الملف مرتبط بسابقه بسلسلة تجزئة، فأي تغيير في أي موضع يكسر السلسلة.")],
         [Archive, tx("Every version kept", "كل الإصدارات محفوظة"), tx("Nothing sent is ever overwritten. Documents are kept for ten years.", "لا يُستبدل أي شيء أُرسل، وتُحفظ المستندات عشر سنوات.")],
       ],
