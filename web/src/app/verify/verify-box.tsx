@@ -53,30 +53,30 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
         <form onSubmit={(e) => { e.preventDefault(); run(q); }} className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" aria-label={tx("Document number or fingerprint", "رقم المستند أو البصمة الرقمية")} className={cx(field, "ps-10")} placeholder={tx("Document number or fingerprint", "رقم المستند أو البصمة الرقمية")} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" aria-label={tx("Document number", "رقم المستند")} className={cx(field, "ps-10")} placeholder={tx("Document number", "رقم المستند")} />
           </div>
           <button className={btn.primary} disabled={!q.trim()}><FileSearch className="size-4" />{tx("Verify", "تحقق")}</button>
         </form>
         <label className="mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-white/50 px-6 py-8 text-center hover:border-sea-400">
           <Upload className="size-6 text-sea-500" strokeWidth={1.5} />
-          <span className="text-[13px] font-semibold">{tx("Or choose the file you received", "أو اختر الملف الذي استلمته")}</span>
-          <span className="text-[12px] text-muted">{tx("Its fingerprint is computed here, in your browser. The file is never uploaded.", "تُحسب بصمته هنا في متصفحك ولا يُرفع الملف أبداً.")}</span>
+          <span className="text-[13px] font-semibold">{tx("Or choose the PDF you received", "أو اختر ملف PDF الذي استلمته")}</span>
+          <span className="text-[12px] text-muted">{tx("We check it is exactly the file that was signed. It stays on your device.", "نتحقق من أنه الملف نفسه الذي وُقّع، ويبقى على جهازك.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("Sila document numbers look like ", "تبدو أرقام مستندات صلة مثل ")}<span className="ltr">ABC-26-1234</span>{tx("; eBLs use the carrier's bill of lading number.", "، وتُستخدم للبوالص الإلكترونية أرقام بوالص الناقل.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("The number is printed on the document, for example ", "الرقم مطبوع على المستند، مثل ")}<span className="ltr">IL-2026-118834</span>{tx(". For a bill of lading, use its bill of lading number.", ". وللبوليصة استخدم رقم البوليصة.")}</p>
       </div>
 
       <div className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
         {phase === "idle" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center text-muted">
             <ShieldCheck className="size-10 text-sea-400" strokeWidth={1.3} />
-            <p className="max-w-xs text-[13px]">{tx("The result shows who submitted the document, who signed it, when, and whether it has changed since.", "تظهر النتيجة من قدّم المستند ومن وقّعه ومتى، وهل تغيّر منذ ذلك.")}</p>
+            <p className="max-w-xs text-[13px]">{tx("You will see who sent the document, who signed it, when, and whether your copy has changed.", "سترى من أرسل المستند ومن وقّعه ومتى، وهل تغيّرت نسختك.")}</p>
           </div>
         )}
         {phase === "checking" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
             <LoaderCircle className="size-8 animate-spin text-sea-500" />
-            <p className="text-[13px] font-medium">{tx("Checking the Sila record…", "جارٍ التحقق من سجل صلة…")}</p>
+            <p className="text-[13px] font-medium">{tx("Checking…", "جارٍ التحقق…")}</p>
             <p className="ltr max-w-[300px] truncate font-mono text-[11px] text-faint">{asked}</p>
           </div>
         )}
@@ -84,30 +84,30 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
             <CircleAlert className="size-10 text-warn" strokeWidth={1.4} />
             <div className="text-[15px] font-semibold">{tx("Not found on Sila", "غير موجود في صلة")}</div>
-            <p className="max-w-xs text-[12.5px] text-muted">{tx("Nothing on Sila matches this number or file. A changed file has a different fingerprint, so even one altered character shows up here.", "لا يطابق شيء في صلة هذا الرقم أو الملف. الملف المعدّل له بصمة مختلفة، فحتى تغيير حرف واحد يظهر هنا.")}</p>
+            <p className="max-w-xs text-[12.5px] text-muted">{tx("Nothing on Sila matches. Either the document never went through Sila, or this file has been changed since it was signed.", "لا يطابق شيء في صلة. فإما أن المستند لم يمر عبر صلة، أو أن هذا الملف تغيّر بعد توقيعه.")}</p>
           </div>
         )}
         {phase === "done" && hit && (
           <div className="rise">
             <div className={cx("flex items-center gap-2 text-[13px] font-semibold", newer ? "text-warn" : "text-ok")}>
               {newer ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
-              {newer ? tx("Registered, but replaced by a newer version", "مسجّل، لكن حلّت محله نسخة أحدث") : byPrint ? tx("Registered and unchanged", "مسجّل ولم يتغير") : tx("Registered on Sila", "مسجّل في صلة")}
+              {newer ? tx("Found, but a newer version exists", "موجود، لكن توجد نسخة أحدث") : byPrint ? tx("Genuine and unchanged", "أصلي ولم يتغير") : tx("Found on Sila", "موجود في صلة")}
             </div>
             <div className="title mt-3 text-[20px] text-fg">{L(DOC[hit.type].name)}</div>
             <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{hit.number}</span>{hit.version > 1 ? tx(` · v${hit.version}`, ` · الإصدار ${hit.version}`) : ""}</div>
             <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
-              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Submitted by", "مقدّم المستند")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(issuer?.short ?? { en: "—", ar: "—" })}{issuer?.verified === "verified" ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</dd></div>
-              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company verification", "توثيق الشركة")}</dt><dd>{issuer?.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Pending", "قيد التوثيق")}</dd></div>
+              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Sent by", "أرسله")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(issuer?.short ?? { en: "—", ar: "—" })}{issuer?.verified === "verified" ? <BadgeCheck className="size-3.5 text-sea-500" /> : <CircleAlert className="size-3.5 text-warn" />}</dd></div>
+              <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company checked by Sila", "تحققت صلة من الشركة")}</dt><dd>{issuer?.verified === "verified" ? tx("Yes", "نعم") : tx("Not yet", "ليس بعد")}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "الموقّع")}</dt><dd>{L(st.people[hit.person]?.name ?? { en: "—", ar: "—" })}</dd></div>
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "التاريخ")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
-              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Title", "الملكية")}</dt><dd className="text-end">{hit.ebl.state === "active" ? tx(`Held by ${st.orgs[hit.ebl.holder]?.short.en}`, `لدى ${st.orgs[hit.ebl.holder]?.short.ar}`) : hit.ebl.state === "surrendered" ? tx(`Surrendered for delivery to ${st.orgs[hit.ebl.holder]?.short.en}`, `سُلّمت البوليصة لاستلام البضاعة إلى ${st.orgs[hit.ebl.holder]?.short.ar}`) : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
-              {newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Current version", "النسخة الحالية")}</dt><dd>{tx(`v${newer.version}`, `الإصدار ${newer.version}`)} · {fmtDate(newer.at, lang)}</dd></div>}
+              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "تحمل البوليصة")}</dt><dd className="text-end">{hit.ebl.state === "active" ? tx(`${st.orgs[hit.ebl.holder]?.short.en}`, `${st.orgs[hit.ebl.holder]?.short.ar}`) : hit.ebl.state === "surrendered" ? tx(`Handed to ${st.orgs[hit.ebl.holder]?.short.en} for delivery`, `سُلّمت إلى ${st.orgs[hit.ebl.holder]?.short.ar} لاستلام البضاعة`) : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
+              {newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة")}</dt><dd>{tx(`v${newer.version}`, `الإصدار ${newer.version}`)} · {fmtDate(newer.at, lang)}</dd></div>}
             </dl>
             <div className="mt-5 flex items-center gap-4">
               <HashGlyph value={hit.fingerprint} className="size-20 shrink-0" />
-              <p className="ltr break-all text-start font-mono text-[10.5px] text-muted">sha256 {hit.fingerprint}</p>
+              <p className="text-start text-[11px] text-muted"><span className="block font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}</span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
             </div>
-            <p className="mt-4 text-[11.5px] text-faint">{byPrint ? tx("Sila shows that the document reached Sila from this sender and has not changed since. It does not replace customs' decision.", "تُثبت صلة أن المستند وصلها من هذا المرسل ولم يتغير منذ ذلك، ولا تحل محل قرار الجمارك.") : tx("Sila shows that a document with this number reached Sila from this sender. Your copy is the same only if its fingerprint matches the one above. Sila does not replace customs' decision.", "تُثبت صلة أن مستنداً بهذا الرقم وصلها من هذا المرسل، ولا تكون نسختك مطابقة إلا إذا طابقت بصمتها البصمة أعلاه. ولا تحل صلة محل قرار الجمارك.")}</p>
+            <p className="mt-4 text-[11.5px] text-faint">{byPrint ? tx("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفك هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه.") : tx("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختك لم تتغير اختر ملف PDF.")}</p>
           </div>
         )}
       </div>

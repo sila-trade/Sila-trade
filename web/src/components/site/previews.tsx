@@ -349,23 +349,22 @@ export function ShipmentsPreview({ view = "importer", size = "md" }: { view?: "i
 /** The file's audit trail: each event hash-chained to the one before. */
 export function AuditPreview({ size = "md" }: { size?: "md" | "lg" }) {
   const tx = useTx();
-  const rows: [string, string, string][] = [
-    [tx("1 Oct, 09:12", "1 أكتوبر، 09:12"), tx("File opened by Gulf Horizon Trading", "فتحت الأفق الخليجي للتجارة الملف"), "a41f…09c2"],
-    [tx("1 Oct, 09:40", "1 أكتوبر، 09:40"), tx("Commercial invoice signed and submitted by Ningbo Everbright Lighting", "وقّعت نينغبو إيفربرايت الفاتورة التجارية وقدّمتها"), "3f9a…0c21"],
-    [tx("1 Oct, 09:41", "1 أكتوبر، 09:41"), tx("Checks run: packing-list weight differs", "شُغّلت الفحوصات: وزن قائمة التعبئة مختلف"), "7be0…51d4"],
-    [tx("1 Oct, 10:02", "1 أكتوبر، 10:02"), tx("Shared with the Shuwaikh Port customs post", "شورك الملف مع منفذ ميناء الشويخ"), "c2d8…aa17"],
-    [tx("3 Oct, 08:15", "3 أكتوبر، 08:15"), tx("Packing list version 2 submitted; checks pass", "قُدّمت النسخة الثانية من قائمة التعبئة؛ الفحوصات سليمة"), "e915…3b60"],
+  const rows: [string, string][] = [
+    [tx("1 Oct, 09:12", "1 أكتوبر، 09:12"), tx("File opened by Gulf Horizon Trading", "فتحت الأفق الخليجي للتجارة الملف")],
+    [tx("1 Oct, 09:40", "1 أكتوبر، 09:40"), tx("Commercial invoice signed and sent by Ningbo Everbright Lighting", "وقّعت نينغبو إيفربرايت الفاتورة التجارية وأرسلتها")],
+    [tx("1 Oct, 09:41", "1 أكتوبر، 09:41"), tx("Mismatch flagged: packing-list weight differs", "تنبيه: وزن قائمة التعبئة مختلف")],
+    [tx("1 Oct, 10:02", "1 أكتوبر، 10:02"), tx("Shared with the Shuwaikh Port customs post", "شورك الملف مع منفذ ميناء الشويخ")],
+    [tx("3 Oct, 08:15", "3 أكتوبر، 08:15"), tx("Corrected packing list sent; earlier version kept", "أُرسلت قائمة التعبئة المصححة، والنسخة السابقة محفوظة")],
   ];
   return (
-    <Frame size={size} label={tx("Example audit trail of a shipment file", "مثال على سجل تدقيق ملف شحنة")}
-      title={<>{tx("Audit trail", "سجل التدقيق")} <span className="ms-1"><Id className="font-normal text-faint">SF-26-0412</Id></span></>}
-      foot={tx("Each event carries the fingerprint of the one before it, so a change anywhere breaks the chain.", "يحمل كل حدث بصمة الحدث الذي قبله، فأي تغيير في أي موضع يكسر السلسلة.")}>
+    <Frame size={size} label={tx("Example history of a shipment file", "مثال على سجل ملف شحنة")}
+      title={<>{tx("File history", "سجل الملف")} <span className="ms-1"><Id className="font-normal text-faint">SF-26-0412</Id></span></>}
+      foot={tx("Every action is recorded in order. Nothing can be deleted or edited without it showing.", "يُسجَّل كل إجراء بترتيبه، ولا يمكن حذف شيء أو تعديله دون أن يظهر ذلك.")}>
       <ol className="divide-y divide-line">
-        {rows.map(([when, what, h]) => (
-          <li key={h} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-0.5 px-5 py-3">
-            <span className="text-[13.5px] font-medium">{what}</span>
-            <span className="ltr row-span-2 self-center font-mono text-[11.5px] text-faint">{h}</span>
-            <span className="text-micro text-muted">{when}</span>
+        {rows.map(([when, what]) => (
+          <li key={what} className="px-5 py-3">
+            <span className="block text-[13.5px] font-medium">{what}</span>
+            <span className="block text-micro text-muted">{when}</span>
           </li>
         ))}
       </ol>
