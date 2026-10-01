@@ -1,0 +1,71 @@
+"use client";
+import { useState } from "react";
+import { CircleCheck, CircleDashed, CircleX } from "lucide-react";
+import { Badge, btn, Card, CardHeader, Empty, field, Modal, PageHeader, Tabs } from "@/components/ui";
+import { OrgLine, useTx } from "@/components/sila/bits";
+import { SignDrawer } from "@/components/sign-drawer";
+import { fmtDate } from "@/lib/format";
+import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
+import { useMe } from "@/lib/sila/me";
+import { decideVerification } from "@/lib/sila/store";
+import { useT } from "@/components/i18n-provider";
+
+/** Company and broker verification (KYB), reviewed by a person. A verified company is what makes a document trustworthy. */
+export default function Verifications() {
+  const me = useMe();
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [tab, setTab] = useState<"pending" | "done">("pending");
+  const [decide, setDecide] = useState<{ id: string; approve: boolean } | null>(null);
+  const [note, setNote] = useState("");
+  const [sign, setSign] = useState(false);
+  if (!me) return null;
+  const st = me.st;
+  const list = st.verifications.filter((v) => (tab === "pending" ? v.state === "pending_review" : v.state !== "pending_review"));
+  const target = decide ? st.verifications.find((v) => v.id === decide.id) : undefined;
+  return (
+    <>
+      <PageHeader eyebrow={tx("Sila operations · trust", "عمليات صلة · الثقة")} title={lang === "ar" ? <>توثيق <em>الشركات</em></> : <>Company <em>verification</em></>}
+        sub={tx("Kuwaiti companies: commercial registration, import licence and the KCCI-authenticated signatory. Brokers: the licence on KGAC's list. Foreign suppliers: registry extract and signatory, vouched for by the Kuwaiti party who invited them.", "الشركات الكويتية: السجل التجاري ورخصة الاستيراد والمفوض المعتمد من الغرفة. المخلّصون: الرخصة في قائمة الجمارك. الموردون الأجانب: مستخرج السجل والمفوض بتزكية الطرف الكويتي الذي دعاهم.")} />
+      <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: tx("To review", "للمراجعة"), count: st.verifications.filter((v) => v.state === "pending_review").length }, { value: "done", label: tx("Decided", "تم البت"), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
+      {list.length === 0 ? <Card><Empty icon="verify" title={tx("Nothing to review", "لا شيء للمراجعة")} /></Card> : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {list.map((v) => {
+            const o = st.orgs[v.org];
+            const inviter = st.requests.find((r) => r.to === v.org);
+            return (
+              <Card key={v.id}>
+                <CardHeader eyebrow={`${v.id} · ${fmtDate(v.at, lang)}`} title={<OrgLine org={o} />} sub={`${o.kind === "broker" ? tx("Customs brokerage", "مكتب تخليص") : o.profile ? L(PROFILE[o.profile]) : ""} · ${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })} · ${o.email}`}
+                  action={<Badge tone={v.state === "verified" ? "ok" : v.state === "rejected" ? "bad" : "warn"}>{v.state === "verified" ? tx("Verified", "موثّقة") : v.state === "rejected" ? tx("Rejected", "مرفوضة") : tx("To review", "للمراجعة")}</Badge>} />
+                <ul className="divide-y divide-line">
+                  {v.evidence.map((e, i) => (
+                    <li key={i} className="flex items-start gap-3 px-5 py-3">
+                      {e.ok === true ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : e.ok === false ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
+                      <div className="min-w-0"><div className="text-[13px] font-medium">{L(e.label)}</div><div className="text-[12px] text-muted">{L(e.note)}</div></div>
+                    </li>
+                  ))}
+                </ul>
+                {inviter && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{tx("Invited by", "دعاه")} {L(st.orgs[inviter.from]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{inviter.shipment}</span></div>}
+                {v.state === "pending_review" ? (
+                  <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
+                    <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: true }); }} className={btn.ok}>{tx("Verify", "توثيق")}</button>
+                    <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: false }); }} className={btn.danger}>{tx("Reject", "رفض")}</button>
+                  </div>
+                ) : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{L(st.people[v.decidedBy ?? ""]?.name ?? { en: "", ar: "" })} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
+              </Card>
+            );
+          })}
+        </div>
+      )}
+      <Modal open={!!decide && !sign} onClose={() => setDecide(null)} title={decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}
+        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!decide?.approve && !note.trim()} onClick={() => setSign(true)} className={decide?.approve ? btn.primary : btn.danger}>{tx("Continue to sign", "متابعة للتوقيع")}</button></>}>
+        <p className="mb-3 text-[12.5px] text-muted">{decide?.approve ? tx("Every document this company signs will show as coming from a verified company.", "ستظهر كل مستندات هذه الشركة صادرة عن شركة موثّقة.") : tx("The company sees your reason and can resubmit.", "ترى الشركة السبب ويمكنها إعادة التقديم.")}</p>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={field} placeholder={decide?.approve ? tx("Optional note", "ملاحظة اختيارية") : tx("Reason the company will see", "السبب الذي ستراه الشركة")} />
+      </Modal>
+      <SignDrawer open={sign} onClose={() => { setSign(false); setDecide(null); }} tone={decide?.approve ? "admin" : "danger"}
+        title={decide ? (decide.approve ? tx(`Verify ${target ? L(st.orgs[target.org].short) : ""}`, `توثيق ${target ? L(st.orgs[target.org].short) : ""}`) : tx(`Reject ${target ? L(st.orgs[target.org].short) : ""}`, `رفض ${target ? L(st.orgs[target.org].short) : ""}`)) : ""}
+        fields={target ? [{ label: tx("Company", "الشركة"), value: L(st.orgs[target.org].name) }, { label: tx("Case", "الحالة"), value: target.id, mono: true }, { label: tx("Decision", "القرار"), value: decide?.approve ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة") }, ...(note ? [{ label: tx("Note", "ملاحظة"), value: note }] : [])] : []}
+        onSigned={() => decide && decideVerification(me.actor, decide.id, decide.approve, note)} />
+    </>
+  );
+}

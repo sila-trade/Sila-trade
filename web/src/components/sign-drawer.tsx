@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Fingerprint, KeyRound, LoaderCircle, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import { useSession } from "@/lib/auth";
+import type { Bi } from "@/lib/i18n";
 import { hash as fakeHash } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
@@ -19,6 +20,8 @@ type Props = {
   fields: SignField[];
   tone?: SignTone;
   confirmLabel?: string;
+  /** who signs; defaults to the signed-in person (the request link has no session) */
+  signer?: { name: Bi; role: Bi; org: Bi };
 };
 
 
@@ -27,7 +30,7 @@ export function SignDrawer(props: Props) {
   return props.open ? <Panel {...props} /> : null;
 }
 
-function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel }: Props) {
+function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer }: Props) {
   const { t, L, lang } = useT();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const session = useSession();
@@ -38,7 +41,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const [signedAt, setSignedAt] = useState("");
 
   // the signatory is the signed-in person, acting for their organisation
-  const who = { name: me?.person.name ?? { en: "—", ar: "—" }, role: me?.person.role ?? { en: "", ar: "" }, org: me?.org.name ?? { en: "", ar: "" } };
+  const who = signer ?? { name: me?.person.name ?? { en: "—", ar: "—" }, role: me?.person.role ?? { en: "", ar: "" }, org: me?.org.name ?? { en: "", ar: "" } };
   const digest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const code = (parseInt(digest.slice(0, 2), 16) % 90) + 10;
   const sigId = `SIG-${digest.slice(8, 12).toUpperCase()}-${digest.slice(20, 26).toUpperCase()}`;

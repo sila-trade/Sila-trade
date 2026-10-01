@@ -259,6 +259,26 @@ export function inviteOrg(a: Actor, name: string, country: string, email: string
   return id;
 }
 
+/** A supplier who answered a request link finishes the pre-filled sign-up; Sila admin then verifies the company. */
+export function claimAccount(orgId: string, contactName: string) {
+  update((st) => {
+    const o = st.orgs[orgId];
+    if (!o) return;
+    o.member = true;
+    if (o.verified === "unverified") o.verified = "pending";
+    const p = Object.values(st.people).find((x) => x.org === orgId);
+    if (p && contactName.trim()) p.name = { en: contactName.trim(), ar: contactName.trim() };
+    if (!st.verifications.some((v) => v.org === orgId && v.state === "pending_review")) {
+      st.verifications.unshift({ id: uid("KYB"), org: orgId, at: now(), state: "pending_review", evidence: [
+        { label: b("Registry extract", "مستخرج السجل التجاري"), ok: null, note: b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") },
+        { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("To be checked", "للتحقق") },
+        { label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: b("Invited through a request link", "دُعي عبر رابط طلب") },
+      ] });
+    }
+    notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en} finished sign-up from a request link`, `${o.short.ar} أكمل التسجيل من رابط طلب`), "/admin/verifications/");
+  });
+}
+
 // ------------------------------------------------------------------ broker
 
 export function returnItem(a: Actor, shipId: string, key: string, reason: Bi) {
