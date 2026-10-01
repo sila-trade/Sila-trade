@@ -1,0 +1,107 @@
+"use client";
+import { useState } from "react";
+import { Handshake, ShieldCheck } from "lucide-react";
+import { useT } from "@/components/i18n-provider";
+import { OrgLine, useTx } from "@/components/sila/bits";
+import { SignDrawer } from "@/components/sign-drawer";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
+import { fmtDate } from "@/lib/format";
+import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
+import { stage } from "@/lib/sila/engine";
+import { useMe } from "@/lib/sila/me";
+import { appointBroker, endMandate, setMandateSharing } from "@/lib/sila/store";
+
+/** Partners: the broker appointment (client mandate) and the companies you trade with. */
+export default function Partners() {
+  const me = useMe();
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [pick, setPick] = useState("");
+  const [share, setShare] = useState(true);
+  const [sign, setSign] = useState(false);
+  if (!me) return null;
+  const st = me.st;
+  const importer = me.org.profile === "importer";
+  const mandates = st.mandates.filter((m) => m.importer === me.org.id);
+  const brokers = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.verified === "verified" && !mandates.some((m) => m.broker === o.id && m.state === "active"));
+  const files = st.shipments.filter((s) => [s.importer, s.exporter, s.forwarder].includes(me.org.id));
+  const others = [...new Set(files.flatMap((s) => [s.importer, s.exporter, s.forwarder].filter((x): x is string => !!x && x !== me.org.id)))].map((id) => st.orgs[id]).filter(Boolean);
+
+  return (
+    <>
+      <PageHeader eyebrow={L(me.org.short)} title={lang === "ar" ? <>الشركاء <em>والمخلّص</em></> : <>Partners <em>and broker</em></>}
+        sub={importer ? tx("Appoint your broker once: the appointment replaces the paper letter of representation, shares your company papers and records your consent to share files with customs.", "فوّض مخلّصك مرة: يحل التفويض محل كتاب التمثيل الورقي ويشارك أوراق شركتك ويسجّل موافقتك على مشاركة الملفات مع الجمارك.")
+          : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="space-y-6">
+          {importer && (
+            <Card>
+              <CardHeader eyebrow={tx("Customs broker", "المخلّص الجمركي")} title={tx("Appointments", "التفويضات")} sub={tx("Only licensed Kuwaiti brokers file declarations; Sila checks the licence against KGAC's list.", "يقدّم البيانات المخلّصون المرخّصون فقط؛ تتحقق صلة من الرخصة في قائمة الجمارك.")} />
+              {mandates.length === 0 ? <Empty icon="contacts" title={tx("No broker appointed", "لا مخلّص مفوّض")} /> : (
+                <ul className="divide-y divide-line">
+                  {mandates.map((m) => {
+                    const b = st.orgs[m.broker];
+                    return (
+                      <li key={m.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                        <div className="min-w-0 flex-1 basis-56">
+                          <OrgLine org={b} className="text-[14px] font-semibold" />
+                          <div className="mt-0.5 text-[12px] text-muted">{b.ids.brokerLicence} · {fmtDate(m.from, lang)} → {fmtDate(m.until, lang)}</div>
+                          {m.state === "active" && <div className="mt-0.5 text-[11.5px] text-faint">{tx(`${files.filter((s) => s.broker === m.broker && stage(s) !== "released").length} open files`, `${files.filter((s) => s.broker === m.broker && stage(s) !== "released").length} ملفات مفتوحة`)}</div>}
+                        </div>
+                        <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Pending", "بانتظار") : tx("Ended", "منتهٍ")}</Badge>
+                        {m.state === "active" && (
+                          <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
+                            <input type="checkbox" checked={m.shareWithCustoms} onChange={(e) => setMandateSharing(me.actor, m.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />
+                            <ShieldCheck className="size-3.5" />{tx("Share files with customs", "مشاركة الملفات مع الجمارك")}
+                          </label>
+                        )}
+                        {m.state === "active" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("End", "إنهاء")}</button>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {brokers.length > 0 && (
+                <div className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-4">
+                  <div className="min-w-[220px] flex-1">
+                    <div className="eyebrow mb-1.5 text-faint">{tx("Appoint a broker", "تفويض مخلّص")}</div>
+                    <select value={pick} onChange={(e) => setPick(e.target.value)} className={field}><option value="">{tx("Choose a licensed brokerage", "اختر مكتب تخليص مرخّصاً")}</option>{brokers.map((o) => <option key={o.id} value={o.id}>{L(o.short)} · {o.ids.brokerLicence}</option>)}</select>
+                  </div>
+                  <label className="flex items-center gap-2 pb-2.5 text-[12px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Share files with customs", "مشاركة الملفات مع الجمارك")}</label>
+                  <button disabled={!pick} onClick={() => setSign(true)} className={btn.primary}><Handshake className="size-4" />{tx("Sign appointment", "توقيع التفويض")}</button>
+                </div>
+              )}
+            </Card>
+          )}
+          <Card>
+            <CardHeader eyebrow={tx("Trading partners", "الشركاء التجاريون")} title={tx(`${others.length} companies`, `${others.length} شركات`)} sub={tx("From your shipment files. There is no public directory; you reach a company through a file.", "من ملفات شحناتك. لا يوجد دليل عام؛ تصل إلى الشركة عبر ملف.")} />
+            <ul className="divide-y divide-line">
+              {others.map((o) => (
+                <li key={o.id} className="flex items-center gap-4 px-5 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <OrgLine org={o} className="text-[13.5px] font-semibold" />
+                    <div className="mt-0.5 text-[12px] text-muted">{o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : ""} · {L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}</div>
+                  </div>
+                  <span className="text-[12px] text-muted">{tx(`${files.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(o.id)).length} files`, `${files.filter((s) => [s.importer, s.exporter, s.forwarder, s.broker].includes(o.id)).length} ملفات`)}</span>
+                  {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجل بعد")}</Badge>}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+        <Card className="h-fit p-5">
+          <div className="eyebrow text-faint">{tx("How it works", "كيف يعمل")}</div>
+          <ol className="mt-3 space-y-3 text-[12.5px] leading-relaxed text-muted">
+            <li><b className="text-fg">1.</b> {tx("You sign the appointment once (it carries the end-user letter).", "توقّع التفويض مرة (ويتضمن إقرار المستخدم النهائي).")}</li>
+            <li><b className="text-fg">2.</b> {tx("Your broker sees your company papers on every file, without asking.", "يرى مخلّصك أوراق شركتك في كل ملف دون طلب.")}</li>
+            <li><b className="text-fg">3.</b> {tx("With your consent, files on the pilot lane are shared with Kuwait Customs before arrival.", "بموافقتك تُشارك ملفات مسار التجربة مع الجمارك قبل الوصول.")}</li>
+            <li><b className="text-fg">4.</b> {tx("The broker still files the declaration in MicroClear.", "يبقى المخلّص من يقدّم البيان في المايكروكلير.")}</li>
+          </ol>
+        </Card>
+      </div>
+      <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
+        fields={[{ label: tx("Broker", "المخلّص"), value: pick ? L(st.orgs[pick].name) : "" }, { label: tx("Licence", "الرخصة"), value: pick ? st.orgs[pick].ids.brokerLicence ?? "" : "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Share with customs", "المشاركة مع الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, pick, share); setPick(""); }} />
+    </>
+  );
+}

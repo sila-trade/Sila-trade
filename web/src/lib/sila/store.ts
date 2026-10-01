@@ -1,0 +1,430 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import type { Bi } from "../i18n";
+import { DOC, POSTS } from "./catalog";
+import { addEvent, buildChecklist, hash, isOpen, readDocument, recheck, stage, uid } from "./engine";
+import { seed, VERSION } from "./seed";
+import type { ChecklistItem, DocType, Goods, Line, Mode, Notice, Shipment, State, Ws } from "./types";
+
+// One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
+// broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
+
+const KEY = "sila_state";
+const EVT = "sila-state";
+const b = (en: string, ar: string): Bi => ({ en, ar });
+const now = () => new Date().toISOString();
+
+let state: State | null = null;
+const listeners = new Set<() => void>();
+
+function load(): State {
+  if (state) return state;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw) as State;
+      if (s.v === VERSION) return (state = s);
+    }
+  } catch { /* storage blocked or corrupt: reseed */ }
+  state = seed();
+  persist();
+  return state;
+}
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
+}
+
+function emit() { listeners.forEach((l) => l()); }
+
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  const onStorage = (e: StorageEvent) => { if (e.key === KEY) { state = null; emit(); } };
+  window.addEventListener("storage", onStorage);
+  return () => { listeners.delete(cb); window.removeEventListener("storage", onStorage); };
+}
+
+const SERVER: State | null = null;
+export function useSila(): State {
+  return useSyncExternalStore(subscribe, load, () => (SERVER ?? (seedCache ??= seed("2026-10-01T09:00:00.000Z"))));
+}
+let seedCache: State | null = null;
+
+/** Apply a change to a deep copy, then save and notify every view. */
+function update(fn: (s: State) => void) {
+  const next = JSON.parse(JSON.stringify(load())) as State;
+  fn(next);
+  state = next;
+  persist();
+  window.dispatchEvent(new Event(EVT));
+  emit();
+}
+
+export function resetDemo() {
+  state = seed();
+  persist();
+  emit();
+}
+
+export type Actor = { org: string; person: string };
+
+const ship = (st: State, id: string) => st.shipments.find((s) => s.id === id)!;
+const nameOf = (st: State, a: Actor) => st.people[a.person]?.name ?? st.orgs[a.org]?.short ?? b("Someone", "طرف");
+const orgName = (st: State, id?: string) => (id ? st.orgs[id]?.short : undefined) ?? b("—", "—");
+
+function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string) {
+  st.notices.unshift({ id: uid("N"), ws, org, at: now(), title, body, href, read: false });
+}
+function audit(st: State, a: Actor, ws: Ws, what: Bi) {
+  const who = nameOf(st, a), org = orgName(st, a.org);
+  st.audit.unshift({ at: now(), who: b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`), what, ws });
+}
+const wsOf = (st: State, org: string): Ws => {
+  const k = st.orgs[org]?.kind;
+  return k === "broker" ? "broker" : k === "customs" ? "customs" : k === "operator" ? "admin" : "trade";
+};
+const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file/?id=${id}` : ws === "customs" ? `/customs/pack/?id=${id}` : `/trade/shipment/?id=${id}`);
+
+/** Tell every party on the file (except the one acting). */
+function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi) {
+  const parties = [s.importer, s.exporter, s.forwarder, s.broker].filter((x): x is string => !!x && x !== except);
+  for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id));
+}
+
+// ------------------------------------------------------------------ trading company
+
+export type NewShipment = {
+  goods: Bi; category: Goods; mode: Mode; country: string; place: Bi; post: string; etd: string; eta: string;
+  exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice: string; lines: Line[];
+  share: boolean; transportRef?: string;
+};
+
+export function createShipment(a: Actor, d: NewShipment): string {
+  let id = "";
+  update((st) => {
+    const num = 417 + st.shipments.filter((s) => s.createdBy === a.org && s.createdAt > st.seededAt).length;
+    id = `SF-26-0${num}`;
+    while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
+    const s: Shipment = {
+      id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place }, post: d.post, etd: d.etd, eta: d.eta,
+      importer: a.org, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, lines: d.lines,
+      refs: { invoice: d.invoice, ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
+      checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
+      events: [], createdAt: now(), createdBy: a.org,
+    };
+    s.checklist = buildChecklist(s, st.rules);
+    addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
+    for (const it of s.checklist) {
+      const paper = st.papers.find((p) => p.org === a.org && p.type === it.type);
+      const mandate = it.type === "MANDATE" ? st.mandates.find((m) => m.importer === a.org && m.broker === d.broker && m.state === "active") : undefined;
+      const doc = paper?.doc ?? mandate?.doc;
+      if (doc) { it.doc = doc; it.state = "checked"; s.docs.push(doc); }
+    }
+    if (d.share && d.broker) {
+      s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
+      addEvent(s, now(), b(`Shared with Kuwait Customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), nameOf(st, a));
+      notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${id} · ${d.goods.en} · ${POSTS[d.post].name.en}`, `${id} · ${d.goods.ar} · ${POSTS[d.post].name.ar}`), `/customs/pack/?id=${id}`);
+    }
+    st.shipments.unshift(s);
+    recheck(st, s);
+    const owed = s.checklist.filter((i) => i.owner === d.exporter && isOpen(i)).map((i) => i.key);
+    const exp = st.orgs[d.exporter];
+    st.requests.push({ id: uid("REQ"), shipment: id, from: a.org, to: d.exporter, keys: owed, at: now(), token: uid("t").toLowerCase(), via: exp?.member ? "sila" : "link", state: "open" });
+    notify(st, "trade", d.exporter, b(`${orgName(st, a.org).en} needs ${owed.length} documents`, `${orgName(st, a.org).ar} تطلب ${owed.length} مستندات`), b(`${id} · ${d.goods.en}`, `${id} · ${d.goods.ar}`), `/trade/shipment/?id=${id}`);
+    if (d.broker) notify(st, "broker", d.broker, b(`New file from ${orgName(st, a.org).en}`, `ملف جديد من ${orgName(st, a.org).ar}`), b(`${id} · ${d.goods.en}`, `${id} · ${d.goods.ar}`), `/broker/file/?id=${id}`);
+    audit(st, a, "trade", b(`Opened ${id}`, `فتح الملف ${id}`));
+  });
+  return id;
+}
+
+/**
+ * Submit a document into a checklist slot: Sila reads it, fingerprints it, the sender signs it, and the checks run.
+ * In the prototype the "file" is generated from the shipment's goods; the demo flaws stay until corrected.
+ */
+export function submitDocument(a: Actor, shipId: string, key: string, file?: { name: string; size: number }, via: "member" | "link" = "member") {
+  update((st) => {
+    const s = ship(st, shipId);
+    const it = s.checklist.find((i) => i.key === key);
+    if (!it) return;
+    const prev = it.doc ? st.docs[it.doc] : undefined;
+    const flawFor: Record<string, string> = { INV: "hs", PL: "weight" };
+    const flaws = (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
+    if (flaws.length) s.demoFlaws = (s.demoFlaws ?? []).filter((f) => !flaws.includes(f)); // the corrected version comes next time
+    const type: DocType = it.type;
+    const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via });
+    if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
+    if (file) doc.fingerprint = hash(`${file.name}|${file.size}|${doc.id}`);
+    st.docs[doc.id] = doc;
+    it.doc = doc.id;
+    it.state = "checked";
+    it.returnedBy = undefined;
+    if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
+    addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? "أُعيد تقديم" : "قُدّمت"} ${DOC[type].name.ar} ووُقّعت`), nameOf(st, a));
+    recheck(st, s);
+    // a customs question is answered when its document arrives
+    if (it.question) {
+      const q = s.customs.questions.find((x) => x.id === it.question);
+      if (q && q.state === "open") {
+        q.state = "answered";
+        q.answer = { text: b(`${DOC[type].name.en} submitted`, `قُدّمت ${DOC[type].name.ar}`), by: a.person, at: now(), doc: doc.id };
+        if (it.state === "checked") it.reason = undefined;
+        notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id} · ${DOC[type].name.en}`, `${s.id} · ${DOC[type].name.ar}`), `/customs/pack/?id=${s.id}`);
+      }
+    }
+    const req = st.requests.find((r) => r.shipment === s.id && r.to === a.org && r.state === "open");
+    if (req && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
+    const failed = s.checklist.find((i) => i.key === key)?.state === "needs_correction";
+    tellParties(st, s, a.org,
+      failed ? b(`${DOC[type].short.en} needs correction · ${s.id}`, `${DOC[type].short.ar} يحتاج تصحيحاً · ${s.id}`) : b(`${DOC[type].short.en} submitted · ${s.id}`, `قُدّم ${DOC[type].short.ar} · ${s.id}`),
+      failed && it.reason ? it.reason : b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
+    if (stage(s) === "ready" && s.broker) notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
+    audit(st, a, wsOf(st, a.org), b(`Submitted ${DOC[type].name.en} to ${s.id}`, `قدّم ${DOC[type].name.ar} إلى ${s.id}`));
+  });
+}
+
+/** Ask the party who owes items to submit them (inside Sila, or by request link if they are not a member). */
+export function requestItems(a: Actor, shipId: string, to: string, keys: string[]) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const o = st.orgs[to];
+    st.requests.push({ id: uid("REQ"), shipment: shipId, from: a.org, to, keys, at: now(), token: uid("t").toLowerCase(), via: o?.member ? "sila" : "link", state: "open" });
+    notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${keys.length} مستند`), b(`${s.id} · ${keys.map((k) => DOC[k as DocType]?.short.en ?? k).join(", ")}`, `${s.id} · ${keys.map((k) => DOC[k as DocType]?.short.ar ?? k).join("، ")}`), fileHref(wsOf(st, to), s.id));
+    addEvent(s, now(), b(`Reminder sent to ${orgName(st, to).en}`, `أُرسل تذكير إلى ${orgName(st, to).ar}`), nameOf(st, a));
+  });
+}
+
+export function setShared(a: Actor, shipId: string, shared: boolean) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.customs.shared = shared;
+    if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
+    addEvent(s, now(), shared ? b("Shared with Kuwait Customs", "شورك مع الجمارك") : b("Sharing with customs stopped", "أُوقفت المشاركة مع الجمارك"), nameOf(st, a));
+    if (shared) notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/customs/pack/?id=${s.id}`);
+    audit(st, a, wsOf(st, a.org), shared ? b(`Shared ${s.id} with customs`, `شارك ${s.id} مع الجمارك`) : b(`Stopped sharing ${s.id}`, `أوقف مشاركة ${s.id}`));
+  });
+}
+
+export function appointBroker(a: Actor, broker: string, shareWithCustoms: boolean) {
+  update((st) => {
+    const id = `MDT-${a.org.toUpperCase()}-${broker.toUpperCase()}`;
+    const docId = `DOC-${id}`;
+    st.docs[docId] = { id: docId, type: "MANDATE", number: id, issuer: a.org, submittedBy: a.org, person: a.person, at: now(), version: 1, fingerprint: hash(docId + now()), source: "papers", date: now(), holder: broker, validUntil: new Date(Date.now() + 365 * 864e5).toISOString() };
+    const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
+    if (m) Object.assign(m, { state: "active", from: now(), until: st.docs[docId].validUntil, shareWithCustoms, doc: docId });
+    else st.mandates.push({ id, importer: a.org, broker, state: "active", from: now(), until: st.docs[docId].validUntil!, shareWithCustoms, doc: docId });
+    notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers shared", "تفويض موقّع؛ أوراق الشركة مشاركة"), "/broker/clients/");
+    audit(st, a, "trade", b(`Appointed ${orgName(st, broker).en} as customs broker`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً`));
+  });
+}
+
+export function setMandateSharing(a: Actor, id: string, on: boolean) {
+  update((st) => {
+    const m = st.mandates.find((x) => x.id === id);
+    if (m) m.shareWithCustoms = on;
+    audit(st, a, "trade", on ? b(`Consented to share files with customs through ${orgName(st, m?.broker).en}`, `وافق على مشاركة الملفات مع الجمارك عبر ${orgName(st, m?.broker).ar}`) : b("Withdrew consent to share with customs", "سحب الموافقة على المشاركة مع الجمارك"));
+  });
+}
+
+/** A renewed company paper: the new version is used on every file from now on. */
+export function renewPaper(a: Actor, type: DocType) {
+  update((st) => {
+    const p = st.papers.find((x) => x.org === a.org && x.type === type);
+    if (!p) return;
+    const old = st.docs[p.doc];
+    const id = uid("DOC");
+    const valid = old?.validUntil ? new Date(Date.now() + 365 * 864e5).toISOString() : undefined;
+    st.docs[id] = { ...old, id, at: now(), date: now(), version: (old?.version ?? 1) + 1, supersedes: old?.id, fingerprint: hash(id + now()), validUntil: valid, person: a.person };
+    p.doc = id; p.validUntil = valid;
+    for (const s of st.shipments) for (const it of s.checklist) if (it.type === type && it.doc === old?.id && stage(s) !== "released" && s.declaration.state === "not_ready") { it.doc = id; s.docs.push(id); }
+    audit(st, a, "trade", b(`Renewed ${DOC[type].name.en}`, `جدّد ${DOC[type].name.ar}`));
+  });
+}
+
+export function endMandate(a: Actor, id: string) {
+  update((st) => {
+    const m = st.mandates.find((x) => x.id === id);
+    if (m) m.state = "ended";
+    audit(st, a, wsOf(st, a.org), b(`Ended mandate ${id}`, `أنهى التفويض ${id}`));
+  });
+}
+
+/** Add a supplier who is not on Sila yet: they get a request link by e-mail and submit inside Sila. */
+export function inviteOrg(a: Actor, name: string, country: string, email: string, profile: "exporter" | "forwarder" = "exporter"): string {
+  const id = `org-${uid("").toLowerCase().slice(1, 7)}`;
+  update((st) => {
+    st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {} };
+    st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, role: { en: "Supplier contact", ar: "جهة اتصال المورد" }, roleKey: "signatory", email };
+    audit(st, a, "trade", b(`Invited ${name} (${email})`, `دعا ${name} (${email})`));
+  });
+  return id;
+}
+
+// ------------------------------------------------------------------ broker
+
+export function returnItem(a: Actor, shipId: string, key: string, reason: Bi) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const it = s.checklist.find((i) => i.key === key);
+    if (!it) return;
+    it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
+    addEvent(s, now(), b(`${DOC[it.type].name.en} returned for correction`, `أُعيدت ${DOC[it.type].name.ar} للتصحيح`), nameOf(st, a));
+    notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `${DOC[it.type].short.ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id));
+  });
+}
+
+export function prepareDeclaration(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.declaration = { ...s.declaration, state: "draft", preparedBy: a.person, preparedAt: now() };
+    addEvent(s, now(), b("Declaration sheet prepared", "أُعدّ البيان"), nameOf(st, a));
+    audit(st, a, "broker", b(`Prepared the declaration for ${s.id}`, `أعدّ البيان للملف ${s.id}`));
+  });
+}
+
+export function approveDeclaration(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.declaration = { ...s.declaration, state: "approved", approvedBy: a.person, approvedAt: now() };
+    addEvent(s, now(), b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), nameOf(st, a));
+    audit(st, a, "broker", b(`Approved the declaration for ${s.id}`, `اعتمد البيان للملف ${s.id}`));
+  });
+}
+
+export function recordFiled(a: Actor, shipId: string, tempNo: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now() };
+    addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في المايكروكلير · ${tempNo}`), nameOf(st, a));
+    tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on KGAC eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
+    if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`);
+    audit(st, a, "broker", b(`Recorded MicroClear filing ${tempNo} on ${s.id}`, `سجّل البيان ${tempNo} على ${s.id}`));
+  });
+}
+
+export function recordAudited(a: Actor, shipId: string, finalNo: string, outcome: Bi) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.declaration = { ...s.declaration, state: "audited", finalNo, outcome, auditedAt: now() };
+    addEvent(s, now(), b(`Audited · declaration ${finalNo}`, `دُقّق · البيان ${finalNo}`), nameOf(st, a));
+    tellParties(st, s, a.org, b(`Audited · ${s.id}`, `دُقّق · ${s.id}`), outcome);
+  });
+}
+
+export function recordReleased(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.declaration = { ...s.declaration, state: "released", releasedAt: now() };
+    addEvent(s, now(), b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من المايكروكلير)"), nameOf(st, a));
+    tellParties(st, s, a.org, b(`Released · ${s.id}`, `أُفرج عنه · ${s.id}`), b("The goods can be collected", "يمكن استلام البضائع"));
+  });
+}
+
+export function answerQuestion(a: Actor, shipId: string, qid: string, text: Bi) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const q = s.customs.questions.find((x) => x.id === qid);
+    if (!q) return;
+    q.state = "answered";
+    q.answer = { text, by: a.person, at: now() };
+    const it = s.checklist.find((i) => i.question === qid);
+    if (it && isOpen(it)) s.checklist = s.checklist.filter((i) => i !== it); // answered in words: the extra item is no longer needed
+    addEvent(s, now(), b("Customs question answered", "أُجيب على سؤال الجمارك"), nameOf(st, a));
+    notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`), `/customs/pack/?id=${s.id}`);
+  });
+}
+
+// ------------------------------------------------------------------ customs
+
+export function viewPack(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const last = s.customs.views[s.customs.views.length - 1];
+    if (last && last.by === a.person && Date.now() - new Date(last.at).getTime() < 10 * 60_000) return;
+    s.customs.views.push({ by: a.person, at: now() });
+    audit(st, a, "customs", b(`Opened the pack for ${s.id}`, `فتح ملف ${s.id}`));
+  });
+}
+
+export function markReviewed(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.customs.reviewed = { by: a.person, at: now() };
+    addEvent(s, now(), b("Reviewed by Kuwait Customs before arrival", "راجعته الجمارك قبل الوصول"), b("Kuwait Customs", "الجمارك"));
+    tellParties(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed before arrival; prioritised in MicroClear on the pilot lane", "رُوجع قبل الوصول؛ أولوية في المايكروكلير على مسار التجربة"));
+    audit(st, a, "customs", b(`Marked ${s.id} reviewed before arrival`, `علّم ${s.id} كمراجَع قبل الوصول`));
+  });
+}
+
+/** An officer's question becomes a checklist item for whoever owes that document (07 §5.2). */
+export function askQuestion(a: Actor, shipId: string, text: Bi, type?: DocType) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const qid = uid("Q");
+    s.customs.questions.push({ id: qid, by: a.person, at: now(), text, type, state: "open" });
+    const base = type ? s.checklist.find((i) => i.type === type) : undefined;
+    const owner = base?.owner ?? s.broker ?? s.importer;
+    const item: ChecklistItem = {
+      key: `Q-${qid}`, type: type ?? "OTHER", label: type ? b(`${DOC[type].name.en} (customs question)`, `${DOC[type].name.ar} (سؤال الجمارك)`) : b("Answer to customs", "إجابة للجمارك"),
+      owner, due: "before_arrival", dueAt: new Date(Date.now() + 2 * 864e5).toISOString(), state: "to_submit", addedBy: "customs", reason: text, question: qid,
+    };
+    s.checklist.push(item);
+    addEvent(s, now(), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Kuwait Customs", "الجمارك"));
+    if (s.broker) notify(st, "broker", s.broker, b(`Customs question · ${s.id}`, `سؤال من الجمارك · ${s.id}`), text, `/broker/file/?id=${s.id}`);
+    if (owner !== s.broker) notify(st, wsOf(st, owner), owner, b(`Customs asks for a document · ${s.id}`, `الجمارك تطلب مستنداً · ${s.id}`), text, fileHref(wsOf(st, owner), s.id));
+    audit(st, a, "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`));
+  });
+}
+
+export function addNote(a: Actor, shipId: string, text: Bi) {
+  update((st) => {
+    const s = ship(st, shipId);
+    s.customs.notes.push({ by: a.person, at: now(), text });
+  });
+}
+
+// ------------------------------------------------------------------ Sila admin
+
+export function decideVerification(a: Actor, id: string, approve: boolean, note = "") {
+  update((st) => {
+    const v = st.verifications.find((x) => x.id === id);
+    if (!v || v.state !== "pending_review") return;
+    v.state = approve ? "verified" : "rejected"; v.note = note; v.decidedAt = now(); v.decidedBy = a.person;
+    const o = st.orgs[v.org];
+    if (o) { o.verified = approve ? "verified" : "unverified"; if (approve) o.member = true; }
+    for (const s of st.shipments) if ([s.importer, s.exporter, s.forwarder, s.broker].includes(v.org)) recheck(st, s);
+    if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "تم توثيق شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), "/trade/settings/");
+    audit(st, a, "admin", b(`${approve ? "Verified" : "Rejected"} ${o?.short.en}`, `${approve ? "وثّق" : "رفض"} ${o?.short.ar}`));
+  });
+}
+
+export function resolveReview(a: Actor, id: string, value?: string) {
+  update((st) => {
+    const r = st.reviews.find((x) => x.id === id);
+    if (!r || r.state !== "open") return;
+    r.state = value && value !== r.read ? "corrected" : "confirmed"; r.value = value ?? r.read;
+    const s = ship(st, r.shipment);
+    const it = s.checklist.find((i) => i.doc === r.doc);
+    if (it && it.state === "in_review") it.state = "checked";
+    const d = st.docs[r.doc];
+    if (d) d.lowConfidence = undefined;
+    recheck(st, s);
+    addEvent(s, now(), b(`Reading confirmed by Sila review (${r.field})`, `أكّدت مراجعة صلة القراءة (${r.field})`), b("Sila review", "مراجعة صلة"));
+    audit(st, a, "admin", b(`Confirmed the ${r.field} on ${s.id}`, `أكّد ${r.field} في ${s.id}`));
+  });
+}
+
+export function toggleRule(a: Actor, id: string) {
+  update((st) => {
+    const r = st.rules.find((x) => x.id === id);
+    if (!r) return;
+    r.active = !r.active;
+    audit(st, a, "admin", b(`${r.active ? "Turned on" : "Turned off"} rule ${id} (applies to new files)`, `${r.active ? "فعّل" : "أوقف"} القاعدة ${id} (للملفات الجديدة)`));
+  });
+}
+
+// ------------------------------------------------------------------ notifications
+
+export function markRead(ws: Ws, org: string) {
+  update((st) => { for (const n of st.notices) if (n.ws === ws && n.org === org) n.read = true; });
+}
+export const noticesFor = (st: State, ws: Ws, org: string): Notice[] => st.notices.filter((n) => n.ws === ws && n.org === org);

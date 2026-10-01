@@ -20,13 +20,14 @@ export default function Verify() {
 
 function Inner() {
   const { lang, t } = useT();
-  const q = useSearchParams().get("q") ?? "";
+  const sp = useSearchParams();
+  const q = sp.get("q") ?? sp.get("fp") ?? "";
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
 
   const steps = [
     { icon: Fingerprint, t: tx("Fingerprint", "البصمة"), d: tx("A SHA-256 fingerprint is computed in your browser. The file itself is never uploaded.", "تُحسب بصمة SHA-256 داخل متصفحك. لا يُرفع الملف نفسه أبداً.") },
-    { icon: Lock, t: tx("Ledger lookup", "البحث في السجل"), d: tx("The fingerprint or number is matched against the Sila evidence ledger.", "تُطابق البصمة أو الرقم مع سجل الأدلة في صلة.") },
-    { icon: Stamp, t: tx("Certificate", "الشهادة"), d: tx("You receive a certificate with the issuer, the anchored record and two time-stamp authorities.", "تحصل على شهادة تتضمن الجهة المصدرة والسجل المثبّت وجهتي ختم زمني.") },
+    { icon: Lock, t: tx("Sila record", "سجل صلة"), d: tx("The fingerprint or number is matched against the documents submitted into Sila.", "تُطابق البصمة أو الرقم مع المستندات المقدّمة في صلة.") },
+    { icon: Stamp, t: tx("Result", "النتيجة"), d: tx("Who submitted it, who signed it, when, whether the company is verified, and whether a newer version exists.", "من قدّمه ومن وقّعه ومتى، وهل الشركة موثّقة، وهل توجد نسخة أحدث.") },
   ];
 
   return (

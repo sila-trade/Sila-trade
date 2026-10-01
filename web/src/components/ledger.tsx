@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Anchor, Check, Clock3, Copy, LoaderCircle, ShieldCheck, ShieldAlert } from "lucide-react";
-import { fakeHash, type LedgerEvent } from "@/lib/mock";
+import { hash as fakeHash } from "@/lib/sila/engine";
+import type { LedgerEvent } from "@/lib/sila/types";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
 import { cx } from "./ui";

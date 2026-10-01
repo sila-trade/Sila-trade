@@ -1,11 +1,13 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import type { Ws } from "./sila/types";
 
-export type Workspace = "company" | "gov" | "admin";
-export type Session = { user: string; ws?: Workspace; exp: number };
+export type Workspace = Ws;
+/** Who is signed in: the workspace, the organisation and the person (in production an account opens one of these). */
+export type Session = { user: string; ws?: Ws; org?: string; person?: string; exp: number };
 
-const KEY = "sanad_session";
-const EVT = "sanad-session";
+const KEY = "sila_session";
+const EVT = "sila-session";
 const MAX_AGE_MS = 8 * 60 * 60 * 1000;
 
 // SHA-256 of "username:password" for the demo account, set at build time.
@@ -66,16 +68,27 @@ export async function login(user: string, pass: string): Promise<boolean> {
   return ok;
 }
 
-export function chooseWorkspace(ws: Workspace) {
+/** The demo account can open any persona; production accounts open their own. */
+export const PERSONAS: Record<Ws, { org: string; person: string }[]> = {
+  trade: [{ org: "gulf", person: "p-fatima" }, { org: "ningbo", person: "p-chen" }, { org: "wafra", person: "p-bader" }],
+  broker: [{ org: "mirqab", person: "p-khalid" }, { org: "mirqab", person: "p-mona" }],
+  customs: [{ org: "kgac", person: "p-noura" }, { org: "kgac", person: "p-fahad" }],
+  admin: [{ org: "sila", person: "p-mariam" }],
+};
+
+export function chooseWorkspace(ws: Ws, org?: string, person?: string) {
   const s = read();
-  if (s) write({ ...s, ws });
+  const p = PERSONAS[ws].find((x) => (!org || x.org === org) && (!person || x.person === person)) ?? PERSONAS[ws][0];
+  if (s) write({ ...s, ws, org: p.org, person: p.person });
 }
 
 export function logout() {
   write(null);
 }
 
+export const HOME: Record<Ws, string> = { trade: "/trade/", broker: "/broker/", customs: "/customs/", admin: "/admin/" };
+
 export function homeFor(s: Session | null | undefined) {
   if (!s) return "/login/";
-  return s.ws === "company" ? "/company/" : s.ws === "gov" ? "/gov/" : s.ws === "admin" ? "/admin/" : "/workspaces/";
+  return s.ws && s.org ? HOME[s.ws] : "/workspaces/";
 }

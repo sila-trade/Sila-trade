@@ -1,7 +1,7 @@
 // Screenshots of the static export for design review, on a laptop and a phone.
 // Usage (after `npx next build`): NODE_PATH=$(npm root -g) node scripts/shots.cjs <outdir> <ws>:<route> [<ws>:<route> …]
-//   ws = company | broker | customs | admin | none   (signs the demo session into that workspace first)
-//   optional env: LANG=ar (Arabic, right-to-left), ROLE=<customs role>, SIZES=desk,phone
+//   ws = trade | broker | customs | admin | none, optionally ws@org/person (e.g. trade@ningbo/p-chen, customs@kgac/p-fahad)
+//   optional env: LANG=ar (Arabic, right-to-left), SIZES=desk,phone, RESET=1 (fresh demo data)
 // Serves ./out on a local port, so no dev server is needed.
 const http = require("http");
 const fs = require("fs");
@@ -35,15 +35,19 @@ function serve() {
   const sizes = (process.env.SIZES || "desk,phone").split(",");
   const VIEW = { desk: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
   for (const t of targets) {
-    const [ws, route] = t.includes(":") ? t.split(/:(.*)/s) : ["none", t];
+    const [who, route] = t.includes(":") ? t.split(/:(.*)/s) : ["none", t];
+    const DEF = { trade: ["gulf", "p-fatima"], broker: ["mirqab", "p-khalid"], customs: ["kgac", "p-noura"], admin: ["sila", "p-mariam"] };
+    const [ws, rest] = who.split("@");
+    const [org, person] = rest ? rest.split("/") : DEF[ws] || [];
     for (const size of sizes) {
       const ctx = await browser.newContext({ viewport: VIEW[size], deviceScaleFactor: size === "phone" ? 2 : 1 });
-      await ctx.addInitScript(([ws, lang, role]) => {
+      await ctx.addInitScript(([ws, org, person, lang, reset]) => {
         try {
-          if (ws !== "none") localStorage.setItem("sanad_session", JSON.stringify({ user: "demo", ws, role: role || undefined, exp: Date.now() + 36e5 }));
+          if (ws !== "none") localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws, org, person, exp: Date.now() + 36e5 }));
           if (lang) localStorage.setItem("lang", lang);
+          if (reset && !sessionStorage.getItem("reset-done")) { localStorage.removeItem("sila_state"); sessionStorage.setItem("reset-done", "1"); }
         } catch {}
-      }, [ws, process.env.LANG === "ar" ? "ar" : "", process.env.ROLE || ""]);
+      }, [ws, org || "", person || "", process.env.LANG === "ar" ? "ar" : "", process.env.RESET === "1"]);
       const page = await ctx.newPage();
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -51,7 +55,7 @@ function serve() {
       await page.goto(base + route, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(700);
-      const name = `${ws}${route.replace(/[/?=&]+/g, "_")}-${size}${process.env.LANG === "ar" ? "-ar" : ""}.png`.replace(/_+-/, "-");
+      const name = `${ws}${org && org !== (DEF[ws] || [])[0] ? "-" + org : ""}${person && person !== (DEF[ws] || [])[1] ? "-" + person : ""}${route.replace(/[/?=&]+/g, "_")}-${size}${process.env.LANG === "ar" ? "-ar" : ""}.png`.replace(/_+-/, "-");
       await page.screenshot({ path: path.join(outdir, name), fullPage: true });
       console.log(name, errors.length ? `ERRORS: ${errors.slice(0, 3).join(" | ")}` : "ok");
       await ctx.close();

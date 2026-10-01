@@ -1,0 +1,321 @@
+import type { Bi } from "../i18n";
+import { DOC, POSTS, RULES } from "./catalog";
+import { addDays, addEvent, buildChecklist, hash, readDocument, recheck } from "./engine";
+import type { DocType, Doc, Line, Mandate, Org, Paper, Person, Shipment, State } from "./types";
+
+// Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
+// the moment the demo is (re)seeded, so the story always reads "now".
+
+export const VERSION = 5;
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+const ORGS: Org[] = [
+  // trading companies: Kuwaiti importers
+  { id: "gulf", kind: "trading", profile: "importer", name: b("Gulf Horizon Trading Co. W.L.L.", "شركة الأفق الخليجي للتجارة ذ.م.م"), short: b("Gulf Horizon Trading", "الأفق الخليجي"), country: "KW", city: b("Shuwaikh Industrial, Kuwait", "الشويخ الصناعية، الكويت"), verified: "verified", member: true, email: "imports@gulfhorizon.com.kw", ids: { cr: "CR 412086", importLicence: "IL-2026-118834" } },
+  { id: "dhow", kind: "trading", profile: "importer", name: b("Al-Dhow Foodstuff Company", "شركة الداو للمواد الغذائية"), short: b("Al-Dhow Foodstuff", "الداو للمواد الغذائية"), country: "KW", city: b("Al-Rai, Kuwait", "الري، الكويت"), verified: "verified", member: true, email: "ops@aldhow.com.kw", ids: { cr: "CR 377519", importLicence: "IL-2025-097311" } },
+  { id: "sahara", kind: "trading", profile: "importer", name: b("Sahara Building Materials Co.", "شركة الصحراء لمواد البناء"), short: b("Sahara Building Materials", "الصحراء لمواد البناء"), country: "KW", city: b("Amghara, Kuwait", "أمغرة، الكويت"), verified: "verified", member: true, email: "logistics@saharabm.com.kw", ids: { cr: "CR 455120", importLicence: "IL-2026-131902" } },
+  { id: "kap", kind: "trading", profile: "importer", name: b("Kuwait Auto Parts Co.", "شركة الكويت لقطع غيار السيارات"), short: b("Kuwait Auto Parts", "الكويت لقطع الغيار"), country: "KW", city: b("Al-Rai, Kuwait", "الري، الكويت"), verified: "verified", member: true, email: "import@kap.com.kw", ids: { cr: "CR 290144", importLicence: "IL-2026-120557" } },
+  // trading companies: foreign exporters and forwarders
+  { id: "ningbo", kind: "trading", profile: "exporter", name: b("Ningbo Everbright Lighting Co., Ltd.", "نينغبو إيفربرايت للإنارة المحدودة"), short: b("Ningbo Everbright Lighting", "نينغبو إيفربرايت"), country: "CN", city: b("Ningbo, Zhejiang, China", "نينغبو، تشجيانغ، الصين"), verified: "verified", member: true, email: "export@everbright-light.cn", ids: { chamber: "CCPIT-NB 33021" } },
+  { id: "mumbai", kind: "trading", profile: "exporter", name: b("Mumbai Spice Exports Pvt. Ltd.", "مومباي لتصدير التوابل"), short: b("Mumbai Spice Exports", "مومباي للتوابل"), country: "IN", city: b("Navi Mumbai, India", "نافي مومباي، الهند"), verified: "verified", member: true, email: "docs@mumbaispice.in", ids: {} },
+  { id: "izmir", kind: "trading", profile: "exporter", name: b("Izmir Steel Profiles A.Ş.", "إزمير لمقاطع الصلب"), short: b("Izmir Steel Profiles", "إزمير للصلب"), country: "TR", city: b("Izmir, Türkiye", "إزمير، تركيا"), verified: "pending", member: false, email: "export@izmirsteel.com.tr", ids: {} },
+  { id: "najd", kind: "trading", profile: "exporter", name: b("Najd Food Industries", "نجد للصناعات الغذائية"), short: b("Najd Food Industries", "نجد للأغذية"), country: "SA", city: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), verified: "verified", member: true, email: "export@najdfood.sa", ids: {} },
+  { id: "jebel", kind: "trading", profile: "exporter", name: b("Jebel Ali Distribution FZE", "جبل علي للتوزيع"), short: b("Jebel Ali Distribution", "جبل علي للتوزيع"), country: "AE", city: b("Jebel Ali Free Zone, Dubai", "المنطقة الحرة بجبل علي، دبي"), verified: "verified", member: true, email: "shipping@jadist.ae", ids: {} },
+  { id: "hansa", kind: "trading", profile: "exporter", name: b("Hansa Antriebstechnik GmbH", "هانزا لتقنيات نقل الحركة"), short: b("Hansa Antriebstechnik", "هانزا"), country: "DE", city: b("Hamburg, Germany", "هامبورغ، ألمانيا"), verified: "verified", member: true, email: "export@hansa-antrieb.de", ids: {} },
+  { id: "siam", kind: "trading", profile: "exporter", name: b("Siam Tyre Industry Co.", "سيام لصناعة الإطارات"), short: b("Siam Tyre Industry", "سيام للإطارات"), country: "TH", city: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), verified: "verified", member: true, email: "export@siamtyre.co.th", ids: {} },
+  { id: "levante", kind: "trading", profile: "exporter", name: b("Cerámica Levante S.L.", "سيراميكا ليفانتي"), short: b("Cerámica Levante", "سيراميكا ليفانتي"), country: "ES", city: b("Castellón, Spain", "كاستيون، إسبانيا"), verified: "verified", member: true, email: "export@ceramicalevante.es", ids: {} },
+  { id: "wafra", kind: "trading", profile: "forwarder", name: b("Al-Wafra Logistics & Freight", "الوفرة للخدمات اللوجستية والشحن"), short: b("Al-Wafra Logistics", "الوفرة للشحن"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "air@alwafra.com.kw", ids: { cr: "CR 388104" } },
+  // brokers
+  { id: "mirqab", kind: "broker", name: b("Al-Mirqab Customs Brokerage", "المرقاب للتخليص الجمركي"), short: b("Al-Mirqab Brokerage", "المرقاب للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "desk@almirqab.com.kw", ids: { cr: "CR 301877", brokerLicence: "Broker licence 2231" } },
+  { id: "bahar", kind: "broker", name: b("Al-Bahar Clearing Services", "البحر لخدمات التخليص"), short: b("Al-Bahar Clearing", "البحر للتخليص"), country: "KW", city: b("Shuwaikh Port, Kuwait", "ميناء الشويخ، الكويت"), verified: "verified", member: true, email: "ops@albaharclearing.com.kw", ids: { brokerLicence: "Broker licence 1874" } },
+  { id: "fanar", kind: "broker", name: b("Al-Fanar Customs Clearance", "الفنار للتخليص الجمركي"), short: b("Al-Fanar Clearance", "الفنار للتخليص"), country: "KW", city: b("Shuaiba, Kuwait", "الشعيبة، الكويت"), verified: "pending", member: true, email: "info@alfanar-clear.com.kw", ids: { brokerLicence: "Broker licence 2417" } },
+  // customs and the operator
+  { id: "kgac", kind: "customs", name: b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك"), short: b("Kuwait Customs", "الجمارك الكويتية"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "eservices@customs.gov.kw", ids: {} },
+  { id: "sila", kind: "operator", name: b("Sila Operations", "عمليات صلة"), short: b("Sila", "صلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ops@sila.kw", ids: {} },
+];
+
+const PEOPLE: Person[] = [
+  { id: "p-fatima", org: "gulf", name: b("Fatima Al-Sabah", "فاطمة الصباح"), role: b("Signatory · admin", "مفوضة بالتوقيع · مسؤولة"), roleKey: "signatory", email: "fatima@gulfhorizon.com.kw" },
+  { id: "p-yousef", org: "gulf", name: b("Yousef Al-Hajri", "يوسف الهاجري"), role: b("Logistics · preparer", "اللوجستيات · إعداد"), roleKey: "preparer", email: "yousef@gulfhorizon.com.kw" },
+  { id: "p-saud", org: "dhow", name: b("Saud Al-Otaibi", "سعود العتيبي"), role: b("Signatory", "مفوض بالتوقيع"), roleKey: "signatory", email: "saud@aldhow.com.kw" },
+  { id: "p-hamad", org: "sahara", name: b("Hamad Al-Shammari", "حمد الشمري"), role: b("Signatory", "مفوض بالتوقيع"), roleKey: "signatory", email: "hamad@saharabm.com.kw" },
+  { id: "p-kap", org: "kap", name: b("Talal Al-Ajmi", "طلال العجمي"), role: b("Signatory", "مفوض بالتوقيع"), roleKey: "signatory", email: "talal@kap.com.kw" },
+  { id: "p-chen", org: "ningbo", name: b("Chen Wei", "تشن وي"), role: b("Export manager · signatory", "مدير التصدير · مفوض بالتوقيع"), roleKey: "signatory", email: "chen.wei@everbright-light.cn" },
+  { id: "p-lina", org: "ningbo", name: b("Li Na", "لي نا"), role: b("Export documents", "مستندات التصدير"), roleKey: "preparer", email: "li.na@everbright-light.cn" },
+  { id: "p-priya", org: "mumbai", name: b("Priya Sharma", "بريا شارما"), role: b("Export documents", "مستندات التصدير"), roleKey: "signatory", email: "priya@mumbaispice.in" },
+  { id: "p-emre", org: "izmir", name: b("Emre Yılmaz", "أمره يلماز"), role: b("Export sales", "مبيعات التصدير"), roleKey: "signatory", email: "export@izmirsteel.com.tr" },
+  { id: "p-qahtani", org: "najd", name: b("Abdulrahman Al-Qahtani", "عبدالرحمن القحطاني"), role: b("Logistics", "اللوجستيات"), roleKey: "signatory", email: "a.qahtani@najdfood.sa" },
+  { id: "p-rashid", org: "jebel", name: b("Rashid Khan", "راشد خان"), role: b("Shipping", "الشحن"), roleKey: "signatory", email: "rashid@jadist.ae" },
+  { id: "p-jonas", org: "hansa", name: b("Jonas Weber", "يوناس فيبر"), role: b("Export", "التصدير"), roleKey: "signatory", email: "j.weber@hansa-antrieb.de" },
+  { id: "p-somchai", org: "siam", name: b("Somchai Prasert", "سومتشاي براسيرت"), role: b("Export", "التصدير"), roleKey: "signatory", email: "somchai@siamtyre.co.th" },
+  { id: "p-elena", org: "levante", name: b("Elena Ruiz", "إيلينا رويث"), role: b("Export", "التصدير"), roleKey: "signatory", email: "elena@ceramicalevante.es" },
+  { id: "p-bader", org: "wafra", name: b("Bader Al-Azmi", "بدر العازمي"), role: b("Air freight", "الشحن الجوي"), roleKey: "signatory", email: "bader@alwafra.com.kw" },
+  { id: "p-khalid", org: "mirqab", name: b("Khalid Al-Mirqab", "خالد المرقاب"), role: b("Licensed broker", "مخلّص جمركي مرخّص"), roleKey: "licensed", email: "khalid@almirqab.com.kw" },
+  { id: "p-mona", org: "mirqab", name: b("Mona Al-Kandari", "منى الكندري"), role: b("Clerk", "معقّبة"), roleKey: "clerk", email: "mona@almirqab.com.kw" },
+  { id: "p-ravi", org: "mirqab", name: b("Ravi Menon", "رافي مينون"), role: b("Clerk", "معقّب"), roleKey: "clerk", email: "ravi@almirqab.com.kw" },
+  { id: "p-ali", org: "bahar", name: b("Ali Al-Bahar", "علي البحر"), role: b("Licensed broker", "مخلّص جمركي مرخّص"), roleKey: "licensed", email: "ali@albaharclearing.com.kw" },
+  { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Shuwaikh Port", "موظفة جمركية · ميناء الشويخ"), roleKey: "officer", email: "n.almutairi@customs.gov.kw" },
+  { id: "p-enezi", org: "kgac", name: b("Abdullah Al-Enezi", "عبدالله العنزي"), role: b("Officer · inspection, Shuwaikh", "موظف جمركي · المعاينة، الشويخ"), roleKey: "officer", email: "a.alenezi@customs.gov.kw" },
+  { id: "p-fahad", org: "kgac", name: b("Fahad Al-Rashidi", "فهد الرشيدي"), role: b("Head · Shuwaikh Port customs", "رئيس جمرك ميناء الشويخ"), roleKey: "head", email: "f.alrashidi@customs.gov.kw" },
+  { id: "p-mariam", org: "sila", name: b("Mariam Al-Ali", "مريم العلي"), role: b("Reviewer", "مراجِعة"), roleKey: "reviewer", email: "mariam@sila.kw" },
+  { id: "p-omar", org: "sila", name: b("Omar Haddad", "عمر حداد"), role: b("Rules editor", "محرر القواعد"), roleKey: "rules", email: "omar@sila.kw" },
+];
+
+type L = Omit<Line, "value"> & { value?: number };
+const line = (l: L): Line => ({ ...l, value: l.value ?? Math.round(l.qty * l.unitPrice * 100) / 100 });
+
+type Sub = { type: DocType; at: number; by?: string; flaws?: string[]; review?: { field: string; read: string; confidence: number } };
+type Def = {
+  id: string; goods: Bi; category: Shipment["category"]; mode: Shipment["mode"]; country: string; place: Bi; post: string;
+  etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; broker: string;
+  currency: string; incoterm: string; lines: Line[]; refs: Shipment["refs"]; submit: Sub[];
+  flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number }; reviewed?: number;
+};
+
+const DEFS: Def[] = [
+  // the demo shipment: just opened; the exporter has a request waiting
+  { id: "SF-26-0412", goods: b("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة"), category: "regulated", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
+    etd: 3, eta: 19, created: -1, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh",
+    lines: [
+      line({ desc: b("LED panel lights 600×600 mm, 40 W", "ألواح إنارة LED مقاس 600×600 مم، 40 واط"), hs: "940542100000", qty: 2400, unit: "pcs", unitPrice: 9.8, netKg: 6240, grossKg: 6860, packages: 240, origin: "CN" }),
+      line({ desc: b("LED bulbs E27, 12 W", "مصابيح LED قاعدة E27، 12 واط"), hs: "853952000000", qty: 18000, unit: "pcs", unitPrice: 0.92, netKg: 1980, grossKg: 2340, packages: 150, origin: "CN" }),
+      line({ desc: b("Aluminium fittings and drivers", "تركيبات ومشغلات ألمنيوم"), hs: "940599900000", qty: 3000, unit: "sets", unitPrice: 2.7, netKg: 1520, grossKg: 1700, packages: 60, origin: "CN" }),
+    ],
+    refs: { invoice: "NEL-INV-2609-118", bl: "COSU6284410350", container: "CSNU 731204-6, CSNU 731219-4" }, submit: [], flaws: ["hs", "weight"], shared: true },
+  // ready to declare: the clerk prepared the declaration, the licensed broker still has to approve
+  { id: "SF-26-0398", goods: b("Turmeric and dried chillies", "كركم وفلفل حار مجفف"), category: "food", mode: "air", country: "IN", place: b("Mumbai (BOM), India", "مومباي، الهند"), post: "airport",
+    etd: -3, eta: 1, created: -9, importer: "dhow", exporter: "mumbai", forwarder: "wafra", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait",
+    lines: [
+      line({ desc: b("Turmeric powder, 25 kg bags", "كركم مطحون، أكياس 25 كغ"), hs: "091030100000", qty: 320, unit: "bags", unitPrice: 61, netKg: 8000, grossKg: 8160, packages: 320, origin: "IN" }),
+      line({ desc: b("Dried red chillies, whole", "فلفل أحمر مجفف، كامل"), hs: "090421100000", qty: 180, unit: "bags", unitPrice: 74, netKg: 3600, grossKg: 3690, packages: 180, origin: "IN" }),
+    ],
+    refs: { invoice: "MSE/EX/26/0457", awb: "229-41877302", do: "DO-AIR-26-30551" },
+    submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "COO", at: -5 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "FOOD", at: -1, by: "mirqab" }, { type: "DO", at: 0, by: "mirqab" }],
+    decl: { state: "draft", preparedBy: "p-mona", at: 0 } },
+  // waiting on a supplier who is not on Sila yet: request link sent, items overdue
+  { id: "SF-26-0405", goods: b("Hot-rolled steel profiles", "مقاطع حديدية مدرفلة على الساخن"), category: "regulated", mode: "sea", country: "TR", place: b("Aliağa, Izmir, Türkiye", "علي آغا، إزمير، تركيا"), post: "shuaiba",
+    etd: -1, eta: 16, created: -6, importer: "sahara", exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba",
+    lines: [
+      line({ desc: b("IPE 200 beams, S275JR", "جسور IPE 200 من فولاذ S275JR"), hs: "721633100000", qty: 180, unit: "t", unitPrice: 612, netKg: 180000, grossKg: 180400, packages: 90, origin: "TR" }),
+      line({ desc: b("UPN 160 channels", "مجاري UPN 160"), hs: "721631100000", qty: 64, unit: "t", unitPrice: 598, netKg: 64000, grossKg: 64150, packages: 32, origin: "TR" }),
+    ],
+    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [] },
+  // problems: the road note disagrees with the packing list
+  { id: "SF-26-0389", goods: b("Dates and tahini", "تمور وطحينة"), category: "food", mode: "land", country: "SA", place: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), post: "nuwaiseeb",
+    etd: -1, eta: 1, created: -5, importer: "dhow", exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Kuwait",
+    lines: [
+      line({ desc: b("Khalas dates, 5 kg cartons", "تمور خلاص، كراتين 5 كغ"), hs: "080410000000", qty: 2600, unit: "ctn", unitPrice: 42, netKg: 13000, grossKg: 13780, packages: 2600, origin: "SA" }),
+      line({ desc: b("Tahini, 12 × 900 g", "طحينة، 12 × 900 غ"), hs: "200819900000", qty: 700, unit: "ctn", unitPrice: 96, netKg: 7560, grossKg: 8120, packages: 700, origin: "SA" }),
+    ],
+    refs: { invoice: "NFI-26-11402", cmr: "SA-CMR-0098231", plate: "KSA 7734 TRD", pre: "PC-26-004418" },
+    submit: [{ type: "INV", at: -3 }, { type: "PL", at: -3 }, { type: "COO", at: -3 }, { type: "HEALTH", at: -2 }, { type: "CMR", at: -1, flaws: ["cmr-weight"] }, { type: "PRE", at: -1, by: "mirqab" }] },
+  // declared yesterday; customs reviewed it before arrival
+  { id: "SF-26-0377", goods: b("Refrigerators and freezers", "ثلاجات ومجمّدات"), category: "regulated", mode: "sea", country: "AE", place: b("Jebel Ali, UAE", "جبل علي، الإمارات"), post: "shuwaikh",
+    etd: -6, eta: -1, created: -14, importer: "gulf", exporter: "jebel", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh",
+    lines: [
+      line({ desc: b("Double-door refrigerators, 520 L", "ثلاجات بابين، 520 لتر"), hs: "841810100000", qty: 140, unit: "pcs", unitPrice: 386, netKg: 11200, grossKg: 12320, packages: 140, origin: "TR" }),
+      line({ desc: b("Chest freezers, 300 L", "مجمدات أفقية، 300 لتر"), hs: "841830100000", qty: 90, unit: "pcs", unitPrice: 214, netKg: 3780, grossKg: 4230, packages: 90, origin: "TR" }),
+    ],
+    refs: { invoice: "JAD-26-7731", bl: "MSCUJA905517", do: "DO-SWK-26-18820", container: "MSCU 448120-2" },
+    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6 }, { type: "COC", at: -4, by: "gulf" }, { type: "DO", at: -1, by: "mirqab" }],
+    shared: true, reviewed: -3, decl: { state: "filed", tempNo: "TD-26-0884731", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1 } },
+  // released last week
+  { id: "SF-26-0361", goods: b("Cotton woven fabrics", "أقمشة قطنية منسوجة"), category: "general", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
+    etd: -30, eta: -10, created: -38, importer: "gulf", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh",
+    lines: [line({ desc: b("Cotton poplin, 150 cm, bleached", "قماش بوبلين قطني، 150 سم، مبيّض"), hs: "520821000000", qty: 42000, unit: "m", unitPrice: 1.36, netKg: 6300, grossKg: 6620, packages: 210, origin: "CN" })],
+    refs: { invoice: "NEL-INV-2608-097", bl: "COSU6281902277", do: "DO-SWK-26-17204", container: "CSNU 690331-0" },
+    submit: [{ type: "INV", at: -32 }, { type: "PL", at: -32 }, { type: "COO", at: -31 }, { type: "BL", at: -30 }, { type: "DO", at: -9, by: "mirqab" }],
+    shared: true, reviewed: -12, decl: { state: "released", tempNo: "TD-26-0861150", finalNo: "KWI-26-1144902", preparedBy: "p-mona", approvedBy: "p-khalid", at: -9 } },
+  // air, the forwarder still owes the air waybill
+  { id: "SF-26-0409", goods: b("Gearbox transmission parts", "أجزاء نقل حركة لعلب التروس"), category: "general", mode: "air", country: "DE", place: b("Hamburg (HAM), Germany", "هامبورغ، ألمانيا"), post: "airport",
+    etd: 1, eta: 2, created: -4, importer: "sahara", exporter: "hansa", forwarder: "wafra", broker: "mirqab", currency: "EUR", incoterm: "FCA Hamburg",
+    lines: [line({ desc: b("Helical gear sets, hardened", "مجموعات تروس حلزونية مقساة"), hs: "848340900000", qty: 48, unit: "sets", unitPrice: 1240, netKg: 1150, grossKg: 1310, packages: 12, origin: "DE" })],
+    refs: { invoice: "HA-26-55102", awb: "176-90814455" },
+    submit: [{ type: "INV", at: -2 }, { type: "PL", at: -2 }, { type: "COO", at: -1, review: { field: "country of origin", read: "DE", confidence: 71 } }] },
+  // other brokers' files that customs sees at Shuwaikh
+  { id: "SF-26-0415", goods: b("Passenger car tyres", "إطارات سيارات ركاب"), category: "regulated", mode: "sea", country: "TH", place: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), post: "shuwaikh",
+    etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh",
+    lines: [line({ desc: b("Radial tyres 205/55 R16", "إطارات شعاعية 205/55 R16"), hs: "401110100000", qty: 3600, unit: "pcs", unitPrice: 31.5, netKg: 30240, grossKg: 30960, packages: 3600, origin: "TH" })],
+    refs: { invoice: "STI-EX-26-3318", bl: "ONEYLCB77120", container: "ONEU 552014-8, ONEU 552030-1" },
+    submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }], shared: true },
+  { id: "SF-26-0353", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
+    etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh",
+    lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
+    refs: { invoice: "CL-2026-0871", bl: "CMDUVLC30441", do: "DO-SWK-26-15519", container: "CMAU 300115-9" },
+    submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "COC", at: -30, by: "sahara" }, { type: "DO", at: -25, by: "bahar" }],
+    shared: true, reviewed: -28, decl: { state: "released", tempNo: "TD-26-0790344", finalNo: "KWI-26-1088120", at: -25 } },
+  { id: "SF-26-0416", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
+    etd: -17, eta: 3, created: -21, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh",
+    lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 7200, unit: "m²", unitPrice: 6.1, netKg: 155200, grossKg: 157100, packages: 300, origin: "ES" })],
+    refs: { invoice: "CL-2026-0871", bl: "CMDUVLC31187", container: "CMAU 301877-2" },
+    submit: [{ type: "INV", at: -18 }, { type: "PL", at: -18 }, { type: "COO", at: -17 }, { type: "BL", at: -16 }], shared: true },
+];
+
+const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: number }[] = [
+  { org: "gulf", type: "CR", number: "CR 412086", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+  { org: "gulf", type: "IL", number: "IL-2026-118834", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 210 },
+  { org: "gulf", type: "SIG", number: "KCCI-SA-2026-40417", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 150 },
+  { org: "dhow", type: "CR", number: "CR 377519", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+  { org: "dhow", type: "IL", number: "IL-2025-097311", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 24 },
+  { org: "dhow", type: "SIG", number: "KCCI-SA-2026-38810", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 96 },
+  { org: "sahara", type: "CR", number: "CR 455120", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+  { org: "sahara", type: "IL", number: "IL-2026-131902", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 290 },
+  { org: "sahara", type: "SIG", number: "KCCI-SA-2026-41177", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 240 },
+  { org: "kap", type: "CR", number: "CR 290144", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+  { org: "kap", type: "IL", number: "IL-2026-120557", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 180 },
+  { org: "kap", type: "SIG", number: "KCCI-SA-2026-39950", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 120 },
+];
+
+const MANDATES: { importer: string; broker: string; share: boolean; from: number; until: number }[] = [
+  { importer: "gulf", broker: "mirqab", share: true, from: -400, until: 330 },
+  { importer: "dhow", broker: "mirqab", share: false, from: -200, until: 165 },
+  { importer: "sahara", broker: "mirqab", share: true, from: -90, until: 275 },
+  { importer: "sahara", broker: "bahar", share: true, from: -300, until: 65 },
+  { importer: "kap", broker: "bahar", share: true, from: -150, until: 215 },
+];
+
+const signer = (org: string) => PEOPLE.find((p) => p.org === org && (p.roleKey === "signatory" || p.roleKey === "licensed"))?.id ?? PEOPLE.find((p) => p.org === org)!.id;
+
+export function seed(nowIso = new Date().toISOString()): State {
+  const now = new Date(nowIso).getTime();
+  const at = (days: number, hour = 9) => {
+    const d = new Date(now + days * 86_400_000);
+    d.setUTCHours(hour - 3, (days * 37) % 60, 0, 0); // Kuwait time
+    return d.toISOString();
+  };
+  const st: State = {
+    v: VERSION, seededAt: nowIso, orgs: {}, people: {}, docs: {}, shipments: [], papers: [], mandates: [], requests: [],
+    verifications: [], reviews: [], rules: JSON.parse(JSON.stringify(RULES)), notices: [], audit: [],
+  };
+  for (const o of ORGS) st.orgs[o.id] = { ...o };
+  for (const p of PEOPLE) st.people[p.id] = { ...p };
+
+  // company papers, kept once and reused on every file
+  for (const p of PAPERS) {
+    const id = `DOC-${p.org.toUpperCase()}-${p.type}`;
+    const doc: Doc = { id, type: p.type, number: p.number, issuer: p.org, submittedBy: p.org, person: signer(p.org), at: at(-120), version: 1,
+      fingerprint: hash(id + p.number), source: "papers", date: at(-120), holder: p.org, validUntil: p.valid ? at(p.valid) : undefined, issuingBody: p.by };
+    st.docs[id] = doc;
+    st.papers.push({ org: p.org, type: p.type, number: p.number, issuedBy: p.by, validUntil: doc.validUntil, doc: id });
+  }
+  for (const m of MANDATES) {
+    const id = `MDT-${m.importer.toUpperCase()}-${m.broker.toUpperCase()}`;
+    const docId = `DOC-${id}`;
+    st.docs[docId] = { id: docId, type: "MANDATE", number: id, issuer: m.importer, submittedBy: m.importer, person: signer(m.importer), at: at(m.from), version: 1, fingerprint: hash(docId), source: "papers", date: at(m.from), validUntil: at(m.until), holder: m.broker };
+    st.mandates.push({ id, importer: m.importer, broker: m.broker, state: "active", from: at(m.from), until: at(m.until), shareWithCustoms: m.share, doc: docId } as Mandate);
+  }
+  st.mandates.push({ id: "MDT-KAP-MIRQAB", importer: "kap", broker: "mirqab", state: "pending", from: at(0), until: at(365), shareWithCustoms: true });
+
+  for (const d of DEFS) st.shipments.push(buildShipment(st, d, at));
+  for (const s of st.shipments) recheck(st, s); // duplicate-invoice check needs every file
+
+  // the demo request to the exporter, and the request link to the supplier who is not on Sila yet
+  st.requests.push({ id: "REQ-0412", shipment: "SF-26-0412", from: "gulf", to: "ningbo", keys: ["INV", "PL", "COO", "BL"], at: at(-1, 11), token: "t-0412", via: "sila", state: "open" });
+  st.requests.push({ id: "REQ-0405", shipment: "SF-26-0405", from: "mirqab", to: "izmir", keys: ["INV", "PL", "COO", "BL"], at: at(-6, 10), token: "izm-7f3k2", via: "link", state: "open" });
+  st.requests.push({ id: "REQ-0409", shipment: "SF-26-0409", from: "mirqab", to: "wafra", keys: ["AWB"], at: at(-2, 15), token: "t-0409", via: "sila", state: "open" });
+
+  st.verifications = [
+    { id: "KYB-0091", org: "izmir", at: at(-2, 16), state: "pending_review",
+      evidence: [
+        { label: b("Trade registry extract (Izmir Chamber of Commerce)", "مستخرج السجل التجاري (غرفة تجارة إزمير)"), ok: true, note: b("Name, address and registry number match", "الاسم والعنوان ورقم السجل متطابقة") },
+        { label: b("Tax number", "الرقم الضريبي"), ok: true, note: b("Active, Izmir Tax Office", "فعّال، مكتب ضرائب إزمير") },
+        { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("Signature circular uploaded; check that Emre Yılmaz is listed", "تعميم التوقيعات مرفوع؛ تحقق من ورود اسم أمره يلماز") },
+        { label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: b("Invited by Al-Mirqab Brokerage for Sahara Building Materials", "دعته المرقاب للتخليص لصالح الصحراء لمواد البناء") },
+      ] },
+    { id: "KYB-0090", org: "fanar", at: at(-1, 10), state: "pending_review",
+      evidence: [
+        { label: b("Broker licence on KGAC's licensed-broker list", "رخصة المخلّص في قائمة الجمارك"), ok: true, note: b("Licence 2417, valid to 2027", "الرخصة 2417 سارية حتى 2027") },
+        { label: b("Commercial registration", "السجل التجاري"), ok: true, note: b("CR 501933, active", "السجل 501933 فعّال") },
+        { label: b("KCCI signature authentication", "اعتماد التوقيع"), ok: false, note: b("Expired last month; renewal requested", "منتهٍ منذ شهر؛ طُلب التجديد") },
+      ] },
+    { id: "KYB-0087", org: "siam", at: at(-40), state: "verified", decidedAt: at(-39), decidedBy: "p-mariam",
+      evidence: [{ label: b("Registry extract", "مستخرج السجل"), ok: true, note: b("Matches", "مطابق") }] },
+  ];
+
+  st.notices = [
+    { id: "N1", ws: "trade", org: "ningbo", at: at(-1, 11), title: b("Gulf Horizon Trading needs 4 documents", "الأفق الخليجي تطلب 4 مستندات"), body: b("SF-26-0412 · LED lamps · before shipping on " + new Date(at(3)).toUTCString().slice(5, 11), "SF-26-0412 · مصابيح LED · قبل الشحن"), href: "/trade/shipment/?id=SF-26-0412", read: false },
+    { id: "N2", ws: "trade", org: "gulf", at: at(-1, 11), title: b("Checklist ready: 10 documents", "القائمة جاهزة: 10 مستندات"), body: b("SF-26-0412 · 4 filled from your company papers", "SF-26-0412 · 4 من أوراق الشركة"), href: "/trade/shipment/?id=SF-26-0412", read: true },
+    { id: "N3", ws: "trade", org: "dhow", at: at(-2, 8), title: b("Import licence expires in 24 days", "رخصة الاستيراد تنتهي خلال 24 يوماً"), body: b("IL-2025-097311 · renew with MOCI", "IL-2025-097311 · جدّدها لدى وزارة التجارة"), href: "/trade/papers/", read: false },
+    { id: "N4", ws: "broker", org: "mirqab", at: at(0, 8), title: b("Declaration waiting for your approval", "بيان بانتظار اعتمادك"), body: b("SF-26-0398 · prepared by Mona Al-Kandari", "SF-26-0398 · أعدّته منى الكندري"), href: "/broker/declaration/?id=SF-26-0398", read: false },
+    { id: "N5", ws: "broker", org: "mirqab", at: at(-1, 14), title: b("Weight mismatch on SF-26-0389", "عدم تطابق الوزن في SF-26-0389"), body: b("The road consignment note disagrees with the packing list", "مستند النقل البري لا يطابق قائمة التعبئة"), href: "/broker/file/?id=SF-26-0389", read: false },
+    { id: "N6", ws: "broker", org: "mirqab", at: at(-1, 11), title: b("New file from Gulf Horizon Trading", "ملف جديد من الأفق الخليجي"), body: b("SF-26-0412 · LED lamps · sea, Shuwaikh", "SF-26-0412 · مصابيح LED · بحري، الشويخ"), href: "/broker/file/?id=SF-26-0412", read: true },
+    { id: "N7", ws: "customs", org: "kgac", at: at(-1, 11), title: b("New shared file for Shuwaikh", "ملف مشارك جديد لميناء الشويخ"), body: b("SF-26-0412 · LED lamps · arriving in 19 days", "SF-26-0412 · مصابيح LED · يصل خلال 19 يوماً"), href: "/customs/pack/?id=SF-26-0412", read: false },
+    { id: "N8", ws: "customs", org: "kgac", at: at(-2, 9), title: b("Duplicate invoice on a shared file", "فاتورة مكررة في ملف مشارك"), body: b("SF-26-0416 reuses invoice CL-2026-0871 from SF-26-0353", "SF-26-0416 يكرر الفاتورة CL-2026-0871 من SF-26-0353"), href: "/customs/pack/?id=SF-26-0416", read: false },
+    { id: "N9", ws: "admin", org: "sila", at: at(-2, 16), title: b("New verification to review", "توثيق جديد للمراجعة"), body: b("Izmir Steel Profiles · invited through a request link", "إزمير للصلب · عبر رابط طلب"), href: "/admin/verifications/", read: false },
+  ];
+
+  st.audit = [
+    { at: at(0, 8), who: b("Mona Al-Kandari (Al-Mirqab)", "منى الكندري (المرقاب)"), what: b("Prepared the declaration for SF-26-0398", "أعدّت البيان للملف SF-26-0398"), ws: "broker" },
+    { at: at(-1, 11), who: b("Fatima Al-Sabah (Gulf Horizon)", "فاطمة الصباح (الأفق الخليجي)"), what: b("Opened SF-26-0412 and shared it with Kuwait Customs", "فتحت الملف SF-26-0412 وشاركته مع الجمارك"), ws: "trade" },
+    { at: at(-3, 10), who: b("Noura Al-Mutairi (Kuwait Customs)", "نورة المطيري (الجمارك)"), what: b("Reviewed SF-26-0377 before arrival", "راجعت الملف SF-26-0377 قبل الوصول"), ws: "customs" },
+    { at: at(-39), who: b("Mariam Al-Ali (Sila)", "مريم العلي (صلة)"), what: b("Verified Siam Tyre Industry", "وثّقت سيام للإطارات"), ws: "admin" },
+  ];
+  return st;
+}
+
+function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => string): Shipment {
+  const s: Shipment = {
+    id: d.id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place }, post: d.post,
+    etd: at(d.etd, 10), eta: at(d.eta, 6), importer: d.importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker,
+    currency: d.currency, incoterm: d.incoterm, lines: d.lines, refs: d.refs, checklist: [], docs: [], checks: [],
+    declaration: { state: "not_ready" }, customs: { shared: !!d.shared, questions: [], notes: [], views: [] }, events: [],
+    createdAt: at(d.created, 11), createdBy: d.importer, demoFlaws: d.flaws,
+  };
+  s.checklist = buildChecklist(s, st.rules);
+  const imp = st.orgs[d.importer];
+  addEvent(s, s.createdAt, b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), imp.short);
+  // company papers and the broker appointment fill themselves
+  for (const it of s.checklist) {
+    const paper = st.papers.find((p) => p.org === d.importer && p.type === it.type);
+    const mandate = it.type === "MANDATE" ? st.mandates.find((m) => m.importer === d.importer && m.broker === d.broker) : undefined;
+    const docId = paper?.doc ?? mandate?.doc;
+    if (docId) { it.doc = docId; it.state = "checked"; s.docs.push(docId); }
+  }
+  addEvent(s, s.createdAt, b("Company papers and broker appointment attached", "أُرفقت أوراق الشركة وتفويض المخلّص"), imp.short);
+  if (d.shared) {
+    s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
+    addEvent(s, s.createdAt, b(`Shared with Kuwait Customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), imp.short);
+  }
+  for (const sub of d.submit) {
+    const it = s.checklist.find((i) => i.type === sub.type);
+    if (!it) continue;
+    const org = sub.by ?? it.owner;
+    const flaws = [...(sub.flaws ?? [])];
+    let doc = readDocument(s, sub.type, org, signer(org), at(sub.at, 10 + (s.docs.length % 6)), { flaws, source: "member" });
+    if (flaws.includes("cmr-weight")) doc = { ...doc, grossKg: (doc.grossKg ?? 0) + 1240 };
+    if (sub.review) doc = { ...doc, lowConfidence: sub.review };
+    st.docs[doc.id] = doc;
+    it.doc = doc.id; it.state = sub.review ? "in_review" : "checked"; s.docs.push(doc.id);
+    addEvent(s, doc.at, b(`${DOC[sub.type].name.en} submitted and signed`, `قُدّمت ${DOC[sub.type].name.ar} ووُقّعت`), st.orgs[org].short);
+    if (sub.review) st.reviews.push({ id: `RV-${s.id.slice(-4)}-${sub.type}`, shipment: s.id, doc: doc.id, field: sub.review.field, read: sub.review.read, confidence: sub.review.confidence, at: doc.at, state: "open" });
+  }
+  if (d.reviewed !== undefined) {
+    s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };
+    s.customs.views.push({ by: "p-noura", at: at(d.reviewed, 10) });
+    addEvent(s, at(d.reviewed, 10), b("Reviewed by Kuwait Customs before arrival", "راجعته الجمارك قبل الوصول"), b("Kuwait Customs", "الجمارك"));
+  }
+  if (d.id === "SF-26-0377") {
+    s.customs.questions.push({ id: "Q-0377-1", by: "p-noura", at: at(-3, 10), type: "COC", state: "answered",
+      text: b("Is the conformity certificate for both models (520 L and 300 L)?", "هل شهادة المطابقة تشمل الطرازين (520 لتر و300 لتر)؟"),
+      answer: { text: b("Yes: KUCAS certificate covers both models; see page 2.", "نعم، شهادة KUCAS تشمل الطرازين؛ انظر الصفحة 2."), by: "p-khalid", at: at(-3, 13) } });
+  }
+  if (d.decl) {
+    const { at: dayAt, ...rest } = d.decl;
+    s.declaration = { ...s.declaration, ...rest };
+    const t = at(dayAt ?? 0, 9);
+    if (rest.preparedBy) { s.declaration.preparedAt = t; addEvent(s, t, b("Declaration sheet prepared", "أُعدّ البيان"), st.people[rest.preparedBy].name); }
+    if (rest.approvedBy) { s.declaration.approvedAt = t; addEvent(s, t, b("Declaration approved by the licensed broker", "اعتمد المخلّص المرخّص البيان"), st.people[rest.approvedBy].name); }
+    if (rest.tempNo) { s.declaration.filedAt = at(dayAt ?? 0, 11); addEvent(s, s.declaration.filedAt, b(`Filed in MicroClear · ${rest.tempNo}`, `قُدّم في المايكروكلير · ${rest.tempNo}`), st.orgs[d.broker].short); }
+    if (rest.finalNo) {
+      s.declaration.auditedAt = at((dayAt ?? 0) + 1, 10); s.declaration.releasedAt = at((dayAt ?? 0) + 2, 12);
+      s.declaration.outcome = b("Audited, released after document check", "دُقّق وأُفرج عنه بعد فحص المستندات");
+      addEvent(s, s.declaration.auditedAt, b(`Audited · declaration ${rest.finalNo}`, `دُقّق · البيان ${rest.finalNo}`), st.orgs[d.broker].short);
+      addEvent(s, s.declaration.releasedAt, b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من المايكروكلير)"), st.orgs[d.broker].short);
+      s.customs.notes.push({ by: "p-noura", at: s.declaration.auditedAt, text: b(`MicroClear: declaration ${rest.finalNo} audited and released`, `المايكروكلير: البيان ${rest.finalNo} دُقّق وأُفرج عنه`) });
+    }
+  }
+  return s;
+}
+
+export const DEMO_IDS = { hero: "SF-26-0412" };
+export { addDays };

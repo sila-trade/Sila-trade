@@ -1,15 +1,15 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Fingerprint, KeyRound, LoaderCircle, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
-import { fakeHash, OFFICER } from "@/lib/mock";
-import type { Bi } from "@/lib/i18n";
 import { useSession } from "@/lib/auth";
+import { hash as fakeHash } from "@/lib/sila/engine";
+import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
 import { btn, cx, Dots } from "./ui";
 
 export type SignField = { label: string; value: string; mono?: boolean };
-export type SignTone = "company" | "gov" | "admin" | "danger";
+export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
 
 type Props = {
   open: boolean;
@@ -21,11 +21,6 @@ type Props = {
   confirmLabel?: string;
 };
 
-const SIGNER: Record<Exclude<SignTone, "danger">, { org: Bi; name: Bi; role: Bi }> = {
-  company: { org: { en: "Gulf Horizon Trading Co. W.L.L.", ar: "شركة الأفق الخليجي للتجارة ذ.م.م" }, name: { en: "Fatima Al-Sabah", ar: "فاطمة الصباح" }, role: { en: "Legal representative", ar: "الممثل القانوني" } },
-  gov: { org: { en: "Kuwait Customs", ar: "الإدارة العامة للجمارك" }, name: { en: OFFICER, ar: "ن. المطيري" }, role: { en: "Customs reviewer", ar: "مراجِعة جمركية" } },
-  admin: { org: { en: "Sila operations", ar: "عمليات صلة" }, name: { en: "Operations reviewer", ar: "مراجع العمليات" }, role: { en: "Platform operator", ar: "مشغّل المنصة" } },
-};
 
 /** Signing ceremony for every consequential action. Mounting a fresh panel on each open resets its state. */
 export function SignDrawer(props: Props) {
@@ -36,12 +31,14 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const { t, L, lang } = useT();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const session = useSession();
+  const me = useMe();
   const [method, setMethod] = useState<"passkey" | "mobileid">("passkey");
   const [agree, setAgree] = useState(false);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
   const [signedAt, setSignedAt] = useState("");
 
-  const who = SIGNER[tone === "danger" ? "gov" : tone];
+  // the signatory is the signed-in person, acting for their organisation
+  const who = { name: me?.person.name ?? { en: "—", ar: "—" }, role: me?.person.role ?? { en: "", ar: "" }, org: me?.org.name ?? { en: "", ar: "" } };
   const digest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const code = (parseInt(digest.slice(0, 2), 16) % 90) + 10;
   const sigId = `SIG-${digest.slice(8, 12).toUpperCase()}-${digest.slice(20, 26).toUpperCase()}`;
@@ -68,6 +65,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const eyebrow = tone === "gov" || tone === "danger"
     ? tx("Official act · Kuwait Customs", "إجراء رسمي · الجمارك")
     : tone === "admin" ? tx("Operator act · Sila operations", "إجراء تشغيلي · عمليات صلة")
+    : tone === "broker" ? tx("Licensed broker's signature", "توقيع المخلّص المرخّص")
     : tx("Company signature", "توقيع الشركة");
 
   return (

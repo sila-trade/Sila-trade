@@ -103,6 +103,7 @@ export type ChecklistItem = {
   addedBy: "rules" | "broker" | "customs";
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
+  returnedBy?: string; // person who sent it back for correction by hand
   fromPapers?: boolean;
 };
 
