@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Anchor, ArrowRight, FileCheck2, FileOutput, FileStack, Landmark, ScanSearch, Send, ShieldCheck } from "lucide-react";
+import { Anchor, ArrowRight, Check, FileCheck2, FileOutput, FileStack, Landmark, ScanSearch, Send, ShieldCheck, Ship } from "lucide-react";
 import { FilmHero } from "@/components/film-intro";
 import { ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
@@ -14,8 +14,8 @@ import { btnLg, cx } from "@/components/ui";
 const PAPER = "bg-[#f7f9fc]";
 
 /**
- * The public home page, built like a website rather than an app: the sea film opening the page full screen, what Sila is in one paragraph
- * and four facts, what the platform does in one line per capability, a real view of the product, the use cases by user,
+ * The public home page, built like a website rather than an app: the sea film opening the page full screen, what the one
+ * shared file gives trade and what it gives customs, what the platform does in one line per capability, a real view of the product, the use cases by user,
  * and the film again to close.
  * The home page names no country: Kuwait appears on the pages where it is product fact.
  */
@@ -23,12 +23,20 @@ export default function Home() {
   const { L, lang } = useT();
   const tx = useTx();
 
-  /** what Sila is, in four facts */
-  const facts: [string, string][] = [
-    [tx("One file", "ملف واحد"), tx("per shipment, shared by every party on it", "لكل شحنة، تتشاركه كل أطرافها")],
-    [tx("6", "6"), tx("cross-checks on every document as it arrives", "مطابقات على كل مستند فور وصوله")],
-    [tx("Sea, air, land", "بحراً وجواً وبراً"), tx("every mode of transport, any origin", "كل وسائل النقل، ومن أي منشأ")],
-    [tx("Arabic and English", "العربية والإنجليزية"), tx("every screen, right to left or left to right", "كل الشاشات، من اليمين إلى اليسار أو العكس")],
+  /** what the one shared file gives each side: only what the product does today */
+  const sides: { icon: typeof FileStack; title: string; lines: string[] }[] = [
+    { icon: Ship, title: tx("For importers, exporters and brokers", "للمستوردين والمصدّرين والمخلّصين"), lines: [
+      tx("Every document requested and submitted once, into one file", "كل مستند يُطلب ويُقدَّم مرة واحدة، في ملف واحد"),
+      tx("Mismatches flagged as each document arrives, not at the port", "التنبيه إلى التعارضات فور وصول كل مستند، لا في الميناء"),
+      tx("A declaration sheet built from checked values, ready to key in", "ورقة بيان من قيم مفحوصة، جاهزة للإدخال"),
+      tx("Sea, air and land, from any origin, in Arabic and English", "بحراً وجواً وبراً، ومن أي منشأ، بالعربية والإنجليزية"),
+    ] },
+    { icon: Landmark, title: tx("For customs", "للجمارك"), lines: [
+      tx("Shipment files shared with the post before the goods arrive, when the importer chooses", "ملفات الشحنات تُشارك مع المنفذ قبل وصول البضاعة، حين يختار المستورد"),
+      tx("Each document signed by the company that sent it, and verifiable by its number", "كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه برقمه"),
+      tx("The cross-checks and questions to the broker, on the record", "المطابقات والأسئلة الموجهة للمخلّص، مسجّلة"),
+      tx("Nothing to integrate; the decision stays with customs", "دون أي ربط تقني، ويبقى القرار للجمارك"),
+    ] },
   ];
 
   /** what the platform does, one line each */
@@ -81,22 +89,22 @@ export default function Home() {
       {/* What Sila is, then what the platform does */}
       <section id="platform" className={cx("scroll-mt-16", PAPER)}>
         <div className="mx-auto max-w-[1240px] px-5 pb-8 pt-16 sm:px-8 sm:pt-24">
-          <div className="reveal grid grid-cols-1 gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-end lg:gap-16">
-            <div className="max-w-2xl">
-              <h2 className="story-h text-fg">{tx("A shared platform for trade documents", "منصة مشتركة لمستندات التجارة")}</h2>
-              <p className="story-p mt-5 text-fg/75">
-                {tx("Sila gives every shipment one file. Each party submits its documents into it, documents are compared with each other as they arrive so mismatches surface early, and the broker prepares the declaration from a complete file.",
-                  "تمنح صلة كل شحنة ملفاً واحداً. يقدّم فيه كل طرف مستنداته، وتُقارن المستندات ببعضها فور وصولها فتظهر التعارضات مبكراً، ويُعدّ المخلّص البيان من ملف مكتمل.")}
-              </p>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-7">
-              {facts.map(([k, v]) => (
-                <div key={v} className="border-t border-fg/15 pt-4">
-                  <dt className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[30px]">{k}</dt>
-                  <dd className="mt-1.5 text-small text-muted">{v}</dd>
-                </div>
-              ))}
-            </dl>
+          <div className="reveal max-w-3xl">
+            <h2 className="story-h text-fg">{tx("What it gives trade and customs", "ما تقدّمه للتجارة والجمارك")}</h2>
+            <p className="story-p mt-5 text-fg/75">
+              {tx("The same shared file serves everyone on a shipment. Traders get their documents right before the goods arrive; customs sees them earlier, checked, and signed by the companies that sent them.",
+                "يخدم الملف المشترك نفسه كل أطراف الشحنة: يصحّح التجار مستنداتهم قبل وصول البضاعة، وتراها الجمارك مبكراً، مفحوصة وموقّعة من الشركات التي أرسلتها.")}
+            </p>
+          </div>
+          <div className="reveal mt-10 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2">
+            {sides.map((side) => (
+              <div key={side.title} className="border-t border-fg/15 pt-5">
+                <h3 className="flex items-center gap-2.5 text-[19px] font-semibold text-fg"><side.icon className="size-5 shrink-0 text-sea-600" strokeWidth={1.75} />{side.title}</h3>
+                <ul className="mt-4 space-y-3">
+                  {side.lines.map((l) => <li key={l} className="flex gap-3 text-[15.5px] leading-relaxed text-fg/80"><Check className="mt-1 size-4 shrink-0 text-sea-600" strokeWidth={2} />{l}</li>)}
+                </ul>
+              </div>
+            ))}
           </div>
 
           <div className="mt-16 grid grid-cols-1 gap-x-8 gap-y-6 sm:mt-20 sm:grid-cols-2 sm:gap-y-10 lg:mt-24 lg:grid-cols-4">
