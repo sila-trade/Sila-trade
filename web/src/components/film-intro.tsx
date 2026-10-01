@@ -157,7 +157,7 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
       {/* the film alone covers the screen: the header waits until the hero comes in */}
       {intro && <style>{".site-header{opacity:0;transform:translateY(-12px);pointer-events:none}"}</style>}
 
-      <div aria-hidden className={cx("overflow-hidden", intro ? "fixed inset-0 z-0" : "absolute inset-0 -z-10")}>
+      <div aria-hidden className={cx("overflow-hidden", intro ? "fixed inset-0 z-0" : "absolute inset-x-0 top-0 -z-10 h-full portrait:h-[100svh]")}>
         <picture>
           <source media={PORTRAIT} srcSet={reel.phone.poster} />
           <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />

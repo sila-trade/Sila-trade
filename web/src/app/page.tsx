@@ -54,15 +54,16 @@ export default function Home() {
   return (
     <SitePage overlay>
       {/* The sea film opens the page full screen, then settles into the hero (components/film-intro). Its glass "SILA"
-          sits left of centre, so on a wide screen the words stand on the open sea to the right, and on a tall one beneath. */}
-      <FilmHero className="flex h-[100svh] min-h-[620px] flex-col" focus={{ desk: "50% 55%", phone: "50% 50%" }}
+          sits left of centre, so on a wide screen the words stand on the open sea to the right; on a tall one they start below its
+          reflection, and the hero grows past the screen rather than run the words into the letters. */}
+      <FilmHero className="flex min-h-[100svh] flex-col portrait:bg-[#f7f9fc] landscape:h-[100svh] landscape:min-h-[620px]" focus={{ desk: "50% 55%", phone: "50% 50%" }}
         veil={<div className="absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgb(247_249_252/0.8),transparent)]" />}
         shade={<>
           <div className="absolute inset-0 portrait:hidden bg-[linear-gradient(90deg,transparent_42%,rgb(8_28_56/0.3)_66%,rgb(8_28_56/0.5)_100%)]" />
-          <div className="absolute inset-0 landscape:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.1)_0%,rgb(247_249_252/0.3)_42%,rgb(247_249_252/0.92)_70%,#f7f9fc_100%)]" />
+          <div className="absolute inset-x-0 top-0 h-[100svh] landscape:hidden bg-[linear-gradient(180deg,rgb(247_249_252/0.1)_0%,rgb(247_249_252/0.2)_36%,rgb(247_249_252/0.86)_52%,#f7f9fc_76%)]" />
           <div className="absolute inset-x-0 bottom-0 h-32 bg-[linear-gradient(180deg,transparent,#f7f9fc)]" />
         </>}>
-        <div className="mx-auto flex w-full max-w-[1240px] flex-1 px-5 pb-16 pt-28 sm:px-8 portrait:items-end portrait:sm:pb-24 landscape:items-center landscape:justify-end rtl:landscape:justify-start">
+        <div className="mx-auto flex w-full max-w-[1240px] flex-1 px-5 pb-16 pt-28 sm:px-8 portrait:items-start portrait:pt-[46svh] portrait:sm:pb-24 landscape:items-center landscape:justify-end rtl:landscape:justify-start">
           <div className="max-w-[36rem] landscape:w-[40%] landscape:min-w-[24rem]">
             <h1 className="hx-display text-fg landscape:text-white landscape:[text-shadow:0_2px_24px_rgb(8_28_56/0.25)] lg:text-[72px]">{tx("One system connecting trade and customs.", "منظومة واحدة تصل التجارة بالجمارك.")}</h1>
             <p className="mt-6 text-[18px] leading-relaxed text-fg/75 landscape:text-white/90 sm:text-[20px]">
