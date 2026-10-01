@@ -1,184 +1,173 @@
 "use client";
+import { ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PORTRAIT, pick, SEA_REEL, type Reel, type Shape } from "./hero-video";
-import { useT } from "./i18n-provider";
 import { cx } from "./ui";
 
-/**
- * Timing after ameen-ae.com's film: the film plays once at twice its speed, any activity (wheel, swipe, key, click)
- * takes it to four times, and once it has ended the page is released after a short hold, or at once on activity.
- */
-const BASE_RATE = 2;
-const RATE_MAX = 4;
-const HOLD_AFTER = 1400;
-/** nothing has played by now (autoplay refused and no touch, or no file plays): release the page */
-const WATCHDOG = 12000;
-/** a film that stalls part-way never keeps the page locked longer than this */
-const CEILING = 25000;
+/** how long the words, the shading and the header take to come in */
 const FADE = 700;
+/**
+ * After the gesture the page stays still at least this long, and until the flick's own momentum has died away (no wheel
+ * or touch for QUIET), so one flick of a trackpad or a finger never carries past the hero; never longer than LOCK_MAX.
+ */
+const SETTLE_LOCK = FADE + 250;
+const QUIET = 220;
+const LOCK_MAX = 2000;
+/** nothing has played by now (no file plays here): bring the hero in on its own */
+const WATCHDOG = 12000;
 
-type Phase = "intro" | "settled";
-
-/** A link, a control, or the header: activity there is the visitor using the page, not asking the film to move on. */
-function interactive(t: EventTarget | null) {
-  for (let n = t instanceof Element ? t : null; n && n !== document.body; n = n.parentElement) {
-    if (n.matches("a, button, input, select, textarea, summary, label, header, nav, [role=dialog]")) return true;
-  }
-  return false;
-}
+/** intro: the film alone, full screen; leaving: the hero coming in over it; settled: an ordinary page */
+type Phase = "intro" | "leaving" | "settled";
 
 /**
- * The home page's opening, with ameen-ae.com's mechanics: on arrival the film fills the screen and the page holds still
- * while it plays; activity speeds it up; when it ends (or on Skip film, or Escape) it settles into the hero as its last
- * frame, the hero's words and shading fade in, and the page scrolls. With reduced motion or data saver the hero opens
- * settled, on the still.
+ * The home page's opening. On arrival the film fills the whole screen, header included, and plays at its own speed on a
+ * seamless loop while the page holds still. One action (a scroll, a swipe, a tap or a key) brings the header, the shading
+ * and the hero's words in over the film, which keeps playing behind them, and the page scrolls from then on. With
+ * reduced motion or data saver, or a link to a section further down, the hero opens settled, on the still.
  */
 export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, className }: {
   reel?: Reel;
   focus: Record<Shape, string>;
-  /** always over the film (keeps the header legible) */
+  /** over the film once the header is in (keeps the header legible) */
   veil?: React.ReactNode;
   /** over the film once it has settled, behind the hero's words */
   shade?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
-  const { lang } = useT();
   const [phase, setPhase] = useState<Phase>("intro");
   const [shape, setShape] = useState<Shape | null>(null);
   const [src, setSrc] = useState<string | null>(null);
+  const box = useRef<HTMLElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
-  const done = useRef(false);
-  const ended = useRef(false);
-  const blocked = useRef(false);
-  const rate = useRef(BASE_RATE);
+  const begun = useRef(false);
+  const lastMove = useRef(0);
   const tried = useRef(new Set<string>());
-  const hold = useRef(0);
 
-  const settle = useCallback(() => {
-    if (done.current) return;
-    done.current = true;
-    clearTimeout(hold.current);
-    vid.current?.pause();
-    setPhase("settled");
+  /** the one action: the hero comes in, then the page is released once the gesture is over */
+  const begin = useCallback(() => {
+    if (begun.current) return;
+    begun.current = true;
+    setPhase("leaving");
+    const t0 = performance.now();
+    const release = () => {
+      const now = performance.now();
+      const wait = Math.max(SETTLE_LOCK - (now - t0), QUIET - (now - lastMove.current));
+      if (wait <= 0 || now - t0 >= LOCK_MAX) setPhase("settled"); else window.setTimeout(release, wait);
+    };
+    window.setTimeout(release, SETTLE_LOCK);
   }, []);
+  const open = useCallback(() => { begun.current = true; setPhase("settled"); }, []);
 
-  // the cut follows the screen's shape; reduced motion and data saver open on the still
+  // the cut follows the screen's shape; reduced motion, data saver and deep links open settled
   useEffect(() => {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches
       || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
     const s: Shape = matchMedia(PORTRAIT).matches ? "phone" : "desk";
-    const start = () => {
+    const init = () => {
       setShape(s);
-      if (still) { settle(); return; }
-      pick(reel[s]).then((u) => { if (!done.current) setSrc(u); });
+      if (still || location.hash.length > 1) open();
+      if (!still) pick(reel[s]).then(setSrc);
     };
-    start();
-  }, [reel, settle]);
+    init();
+  }, [reel, open]);
 
-  // while the film plays the page holds still, and activity moves the film on
+  // until the hero is in, the page holds still and the first action brings it in
+  const held = phase !== "settled";
   useEffect(() => {
-    if (phase !== "intro") return;
-    // the film opens the page from the top, as on a first visit
-    const y = 0;
+    // opened settled (a deep link keeps the browser's own scroll to its section)
+    if (!held || begun.current) return;
     window.scrollTo(0, 0);
     const b = document.body.style;
     const prev = { position: b.position, top: b.top, left: b.left, right: b.right, width: b.width, overflow: b.overflow };
-    Object.assign(b, { position: "fixed", top: `-${y}px`, left: "0", right: "0", width: "100%", overflow: "hidden" });
+    Object.assign(b, { position: "fixed", top: "0", left: "0", right: "0", width: "100%", overflow: "hidden" });
 
-    const start = () => {
-      const v = vid.current;
-      if (!v) return;
-      v.playbackRate = rate.current;
-      v.play().then(() => { blocked.current = false; }, (e: DOMException) => { if (e?.name === "NotAllowedError") blocked.current = true; });
-    };
-    const gesture = (e?: Event) => {
-      if (done.current) return;
-      if (e && interactive(e.target)) return;
-      if (e?.cancelable) e.preventDefault();
-      if (blocked.current) { start(); return; }
-      if (ended.current) { settle(); return; }
-      rate.current = RATE_MAX;
-      if (vid.current) vid.current.playbackRate = RATE_MAX;
-    };
+    const act = (e: Event) => { if (e.cancelable) e.preventDefault(); lastMove.current = performance.now(); begin(); };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { settle(); return; }
-      if (interactive(e.target)) return;
-      if ([" ", "PageDown", "ArrowDown", "Enter"].includes(e.key)) gesture(e);
+      if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+      if ([" ", "PageDown", "ArrowDown", "ArrowUp", "PageUp", "Home", "End"].includes(e.key)) e.preventDefault();
+      begin();
     };
-    const click = (e: MouseEvent) => gesture(e);
     const opts = { passive: false } as const;
-    addEventListener("wheel", gesture, opts);
-    addEventListener("touchmove", gesture, opts);
-    addEventListener("touchend", gesture, opts);
+    addEventListener("wheel", act, opts);
+    addEventListener("touchmove", act, opts);
+    addEventListener("touchend", act, opts);
     addEventListener("keydown", key);
-    addEventListener("click", click);
-    const watchdog = setTimeout(() => { const v = vid.current; if (!v || v.currentTime < 0.05) settle(); }, WATCHDOG);
-    const ceiling = setTimeout(settle, CEILING);
+    const watchdog = setTimeout(() => { const v = vid.current; if (!v || v.currentTime < 0.05) begin(); }, WATCHDOG);
     return () => {
-      removeEventListener("wheel", gesture);
-      removeEventListener("touchmove", gesture);
-      removeEventListener("touchend", gesture);
+      removeEventListener("wheel", act);
+      removeEventListener("touchmove", act);
+      removeEventListener("touchend", act);
       removeEventListener("keydown", key);
-      removeEventListener("click", click);
       clearTimeout(watchdog);
-      clearTimeout(ceiling);
       Object.assign(b, prev);
-      window.scrollTo(0, y);
+      window.scrollTo(0, 0);
     };
-  }, [phase, settle]);
+  }, [held, begin]);
 
-  // play the chosen file once it is set
+  // start the chosen file; Safari plays muted video without a tap only when it is muted and on screen
   useEffect(() => {
     const v = vid.current;
-    if (!v || !src || done.current) return;
-    // Safari plays muted video without a tap only when it is muted and on screen: never hide it while it starts
+    if (!v || !src) return;
     v.muted = true;
     v.setAttribute("muted", "");
-    v.defaultPlaybackRate = BASE_RATE;
-    v.playbackRate = rate.current;
-    v.play().catch((e: DOMException) => { if (e?.name === "NotAllowedError") blocked.current = true; });
-  }, [src]);
+    v.play().catch((e: DOMException) => { if (e?.name === "NotAllowedError") begin(); });
+  }, [src, begin]);
+
+  // once the page scrolls, the film plays only while the hero is on screen
+  useEffect(() => {
+    if (phase !== "settled" || !box.current) return;
+    const io = new IntersectionObserver(([en]) => {
+      const v = vid.current;
+      if (!v) return;
+      if (en.isIntersecting) v.play().catch(() => {}); else v.pause();
+    });
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, [phase, src]);
 
   const c = shape ? reel[shape] : reel.desk;
   const pos = shape ? focus[shape] : undefined;
   const intro = phase === "intro";
   return (
-    <section className={cx("relative isolate overflow-hidden", className)}>
-      <div aria-hidden className={cx("overflow-hidden", intro ? "fixed inset-0 z-0" : "absolute inset-0 -z-10")}>
+    <section ref={box} className={cx("relative isolate overflow-hidden", className)}>
+      {/* the film alone covers the screen: the header waits until the hero comes in */}
+      {intro && <style>{".site-header{opacity:0;pointer-events:none}"}</style>}
+
+      <div aria-hidden onClick={begin} className={cx("overflow-hidden", intro ? "fixed inset-0 z-0 cursor-pointer" : "absolute inset-0 -z-10")}>
         <picture>
           <source media={PORTRAIT} srcSet={reel.phone.poster} />
           <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
         </picture>
         {src && (
-          <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay playsInline preload="auto"
-            onPlay={(e) => { e.currentTarget.playbackRate = rate.current; }}
-            onCanPlay={(e) => { const v = e.currentTarget; if (v.paused && !done.current && !ended.current && !blocked.current) v.play().catch(() => {}); }}
-            onEnded={() => { ended.current = true; hold.current = window.setTimeout(settle, HOLD_AFTER / (rate.current / BASE_RATE)); }}
+          <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto"
+            onCanPlay={(e) => { const v = e.currentTarget; if (v.paused && phase !== "settled") v.play().catch(() => {}); }}
             onError={() => {
               const other = src === c.h264 ? c.av1 : c.h264;
               tried.current.add(src);
-              if (!tried.current.has(other) && !done.current) setSrc(other); else settle();
+              if (!tried.current.has(other)) setSrc(other); else { setSrc(null); begin(); }
             }}
-            className={cx("absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out", intro ? "opacity-100" : "opacity-0")}
+            className="absolute inset-0 h-full w-full object-cover"
             style={{ objectPosition: pos }} />
         )}
-        {veil}
+        <div className={cx("transition-opacity ease-out", intro ? "opacity-0" : "opacity-100")} style={{ transitionDuration: `${FADE}ms` }}>{veil}</div>
       </div>
 
       <div aria-hidden className={cx("absolute inset-0 -z-10 transition-opacity ease-out", intro ? "opacity-0" : "opacity-100")} style={{ transitionDuration: `${FADE}ms` }}>{shade}</div>
-      <div className={cx("film-words relative flex flex-1 flex-col transition-[opacity,transform] ease-out", intro ? "pointer-events-none translate-y-3 opacity-0" : "translate-y-0 opacity-100")}
+      <div className={cx("film-words relative flex flex-1 flex-col transition-[opacity,transform] ease-out", intro ? "pointer-events-none translate-y-6 opacity-0" : "translate-y-0 opacity-100")}
         style={{ transitionDuration: `${FADE}ms` }}>
         {children}
       </div>
 
-      {intro && (
-        <button type="button" onClick={settle}
-          className="fixed bottom-5 end-5 z-[60] rounded-lg border border-white/40 bg-[rgb(8_28_56/0.35)] px-3.5 py-2 text-small font-medium text-white backdrop-blur-sm transition hover:bg-[rgb(8_28_56/0.5)]">
-          {lang === "ar" ? "تخطّي الفيلم" : "Skip film"}
-        </button>
+      {/* scroll to go on */}
+      {held && (
+        <div aria-hidden className={cx("pointer-events-none fixed inset-x-0 bottom-7 z-[1] flex justify-center transition-opacity duration-300", intro ? "opacity-100" : "opacity-0")}>
+          <span className="film-cue grid size-11 place-items-center rounded-full border border-white/50 bg-[rgb(8_28_56/0.2)] text-white backdrop-blur-sm">
+            <ChevronDown className="size-5" strokeWidth={1.75} />
+          </span>
+        </div>
       )}
-      <noscript><style>{".film-words{opacity:1!important;transform:none!important;pointer-events:auto!important}"}</style></noscript>
+      <noscript><style>{".film-words{opacity:1!important;transform:none!important;pointer-events:auto!important}.site-header{opacity:1!important;pointer-events:auto!important}"}</style></noscript>
     </section>
   );
 }
