@@ -278,3 +278,30 @@ html[lang="ar"] main p {
   display: none !important;
   -webkit-appearance: none;
 }
+
+/* The filing package prints as one PDF: an A4 page per section, without the app around it */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body,
+  .bg-ice {
+    background: #fff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .pkg-page {
+    max-width: none !important;
+    padding: 0 !important;
+    break-after: page;
+  }
+  .pkg-page:last-child {
+    break-after: auto;
+  }
+  .pkg-page,
+  .pkg-page * {
+    box-shadow: none !important;
+  }
+}

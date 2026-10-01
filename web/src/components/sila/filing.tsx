@@ -1,0 +1,55 @@
+import { fmtDate, fmtNum } from "@/lib/format";
+import type { Bi, Lang } from "@/lib/i18n";
+import { COUNTRY, MODE, POSTS } from "@/lib/sila/catalog";
+import { docOf, hash } from "@/lib/sila/engine";
+import type { Doc, Org, Shipment, State } from "@/lib/sila/types";
+
+/** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
+export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean };
+
+type Words = { L: (b: Bi) => string; tx: (en: string, ar: string) => string; lang: Lang };
+
+/** The check report's number: the file and the last step of its history, so any later change gives a new number. */
+export const reportIdOf = (s: Shipment) =>
+  `SCR-${s.id.slice(3)}-${hash(s.id + (s.events[s.events.length - 1]?.hash ?? "")).slice(0, 6).toUpperCase()}`;
+
+/** The declaration header, in the order the broker keys it into MicroClear, each value from a checked document. */
+export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: Words): SheetRow[] {
+  const imp = st.orgs[s.importer];
+  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO"), il = docOf(st, s, "IL");
+  const tr = (["BL", "AWB", "CMR"] as const).map((t) => docOf(st, s, t)).find(Boolean);
+  const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE");
+  const n = (x: number) => fmtNum(x, lang);
+  return [
+    { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },
+    { k: tx("Customs post", "المركز الجمركي"), v: L(POSTS[s.post].name) },
+    { k: tx("Importer", "المستورد"), v: L(imp.name) },
+    { k: tx("Commercial registration", "السجل التجاري"), v: imp.ids.cr ?? "—", id: true },
+    { k: tx("Import licence", "رخصة الاستيراد"), v: il?.number ?? imp.ids.importLicence ?? "—", from: il, id: true },
+    { k: tx("Customs broker", "المخلّص الجمركي"), v: L(broker.name) },
+    { k: tx("Broker licence", "رخصة المخلّص"), v: broker.ids.brokerLicence ?? "—", id: true },
+    { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: tr, id: true },
+    s.mode === "land"
+      ? { k: tx("Pre-clearance reference", "مرجع التخليص المسبق"), v: pre?.number ?? "—", from: pre, id: true }
+      : { k: tx("Delivery order", "إذن التسليم"), v: dO?.number ?? "—", from: dO, id: true },
+    ...(s.mode === "air" ? [] : [{ k: s.mode === "land" ? tx("Truck plate", "لوحة الشاحنة") : tx("Containers", "الحاويات"), v: (s.mode === "land" ? tr?.plate : tr?.container) ?? "—", from: tr, id: true }]),
+    { k: tx("Country of origin", "بلد المنشأ"), v: L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country }), from: coo },
+    { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
+    { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
+    { k: tx("Terms · currency", "الشروط · العملة"), v: inv ? `${inv.incoterm} · ${inv.currency}` : "—", from: inv },
+    { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${n(pl.packages ?? 0)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
+  ];
+}
+
+/** The signed documents attached to the declaration: every document on the file's checklist, in checklist order. */
+export function filingDocs(st: State, s: Shipment): Doc[] {
+  const seen = new Set<string>();
+  const out: Doc[] = [];
+  for (const i of s.checklist) {
+    const d = i.doc ? st.docs[i.doc] : undefined;
+    if (!d || seen.has(d.id) || d.type === "DECL" || d.type === "CHECKREP") continue;
+    seen.add(d.id);
+    out.push(d);
+  }
+  return out;
+}

@@ -1,0 +1,195 @@
+"use client";
+import Link from "next/link";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, CircleCheck, CircleX, FileDown, ShieldAlert } from "lucide-react";
+import { useT } from "@/components/i18n-provider";
+import { Logo } from "@/components/logo";
+import { useTx } from "@/components/sila/bits";
+import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
+import { HashGlyph, Paper } from "@/components/sila/paper";
+import { btn, Card, cx, Empty } from "@/components/ui";
+import { fmtDate, fmtNum } from "@/lib/format";
+import { COUNTRY, DOC, MODE, POSTS } from "@/lib/sila/catalog";
+import { docOf } from "@/lib/sila/engine";
+import { useMe } from "@/lib/sila/me";
+
+/** One printed page of the package: a white A4 sheet on screen, a page of its own on paper. */
+function Page({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <section className={cx("pkg-page mx-auto w-full max-w-[794px] bg-white px-6 py-7 text-fg shadow-[0_20px_60px_-30px_rgb(6_18_42/0.4)] sm:px-10 sm:py-9", className)}>{children}</section>;
+}
+
+/**
+ * The filing package: what the broker attaches to the declaration in MicroClear, as one PDF. Page 1 is the check
+ * report (with the QR officers scan), page 2 the declaration values in entry order, then every signed document on the
+ * file. Sila isn't connected to MicroClear; this is what the broker takes there.
+ */
+function Inner() {
+  const id = useSearchParams().get("id") ?? "";
+  const me = useMe();
+  const { L, lang } = useT();
+  const tx = useTx();
+  if (!me) return null;
+  const st = me.st;
+  const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
+  if (!s) return <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} /></Card>;
+  const d = s.declaration;
+  const imp = st.orgs[s.importer];
+  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
+  const rows = sheetRows(st, s, me.org, { L, tx, lang });
+  const docs = filingDocs(st, s);
+  const reportId = reportIdOf(s);
+  const n = (x: number) => fmtNum(x, lang);
+  const who = (p?: string) => (p ? L(st.people[p]?.name ?? { en: "—", ar: "—" }) : "—");
+  const lines = inv?.lines ?? [];
+  const STATE = {
+    pass: { icon: CircleCheck, cls: "text-ok", label: tx("Matches", "مطابق") },
+    fail: { icon: CircleX, cls: "text-bad", label: tx("Mismatch", "غير مطابق") },
+    warn: { icon: ShieldAlert, cls: "text-warn", label: tx("To review", "للمراجعة") },
+    pending: { icon: ShieldAlert, cls: "text-faint", label: tx("Waiting", "بانتظار") },
+  } as const;
+  const facts: [string, React.ReactNode][] = [
+    [tx("Shipment file", "ملف الشحنة"), <span key="f" className="ltr font-mono">{s.id}</span>],
+    [tx("Importer", "المستورد"), <>{L(imp.name)}{imp.ids.cr && <span className="text-muted"> · <span className="ltr font-mono">{imp.ids.cr}</span></span>}</>],
+    [tx("Customs broker", "المخلّص الجمركي"), <>{L(me.org.name)}{me.org.ids.brokerLicence && <span className="text-muted"> · <span className="ltr font-mono">{me.org.ids.brokerLicence}</span></span>}</>],
+    [tx("Customs post", "المركز الجمركي"), <>{L(POSTS[s.post].name)} · {L(MODE[s.mode])}</>],
+    [tx("Goods", "البضاعة"), <>{L(s.goods)} · {L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country })}</>],
+    [tx("Prepared", "أُعدّ"), <>{who(d.preparedBy)}{d.preparedAt && <span className="text-muted"> · {fmtDate(d.preparedAt, lang, true)}</span>}</>],
+    [tx("Approved by the licensed broker", "اعتمده المخلّص المرخّص"), d.approvedBy ? <>{who(d.approvedBy)}<span className="text-muted"> · {fmtDate(d.approvedAt ?? "", lang, true)}</span></> : <span className="text-warn">{tx("Not yet approved", "لم يُعتمد بعد")}</span>],
+  ];
+
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 print:hidden">
+        <div className="min-w-0 max-w-2xl">
+          <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Filing package", "ملف التقديم")}</h1>
+          <p className="mt-1.5 text-[13.5px] text-muted">{tx(`What you attach to the declaration in MicroClear, as one PDF: the check report, the declaration values and the ${docs.length} signed documents. Save it as a PDF, then upload it with the declaration.`, `ما ترفقه بالبيان في مايكروكلير، في ملف PDF واحد: تقرير الفحص وقيم البيان و${docs.length} مستندات موقّعة. احفظه بصيغة PDF ثم ارفعه مع البيان.`)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/broker/declaration/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the sheet", "العودة إلى الورقة")}</Link>
+          <button onClick={() => window.print()} className={btn.primary}><FileDown className="size-4" />{tx("Save as PDF", "احفظ بصيغة PDF")}</button>
+        </div>
+      </div>
+
+      <div className="space-y-6 print:space-y-0">
+        {/* 1. the check report */}
+        <Page>
+          <div className="flex items-start justify-between gap-6 border-b border-line pb-4">
+            <div className="min-w-0">
+              <Logo lang={lang} size="sm" />
+              <h2 className="mt-3 text-[21px] font-semibold">{tx("Check report", "تقرير الفحص")}</h2>
+              <div className="ltr mt-1 font-mono text-[13px] text-muted">{reportId}</div>
+            </div>
+            <div className="shrink-0 text-center">
+              <HashGlyph value={reportId} className="size-20" />
+              <div className="mt-1.5 max-w-[9rem] text-[10.5px] leading-snug text-muted">{tx("Scan to see the documents behind this report", "امسح الرمز لرؤية المستندات خلف هذا التقرير")}</div>
+            </div>
+          </div>
+          <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-[12px] sm:grid-cols-2">
+            {facts.map(([k, v], i) => <div key={i}><dt className="text-[11.5px] text-muted">{k}</dt><dd className="mt-0.5">{v}</dd></div>)}
+          </dl>
+
+          <h3 className="mt-5 text-[14px] font-semibold">{tx("Cross-checks", "المطابقات")}</h3>
+          <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px]">
+            {s.checks.map((c) => {
+              const x = STATE[c.state];
+              return (
+                <li key={c.key} className="flex items-start gap-2.5 py-1.5">
+                  <x.icon className={cx("mt-0.5 size-4 shrink-0", x.cls)} />
+                  <div className="min-w-0 flex-1"><div className="font-medium">{L(c.label)}</div>{c.state !== "pass" && <div className="text-muted">{L(c.detail)}</div>}</div>
+                  <span className={cx("shrink-0 text-[11.5px] font-medium", x.cls)}>{x.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+
+          <h3 className="mt-5 text-[14px] font-semibold">{tx("Attached documents", "المستندات المرفقة")}</h3>
+          <div className="mt-1.5 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-[11.5px]">
+              <thead className="border-b border-line text-start text-muted"><tr>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Page", "الصفحة")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Document", "المستند")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Number", "الرقم")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Issued by", "أصدره")}</th>
+                <th className="py-1.5 text-start font-medium">{tx("Verification", "التحقق")}</th>
+              </tr></thead>
+              <tbody className="divide-y divide-line">
+                {docs.map((doc, i) => (
+                  <tr key={doc.id}>
+                    <td className="py-1 pe-3 tabular-nums text-muted">{i + 3}</td>
+                    <td className="py-1 pe-3">{L(DOC[doc.type].name)}{doc.version > 1 ? ` v${doc.version}` : ""}</td>
+                    <td className="ltr py-1 pe-3 text-start font-mono">{doc.number}</td>
+                    <td className="py-1 pe-3">{L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
+                    <td className="ltr py-1 text-start font-mono text-muted">{doc.fingerprint.slice(0, 12)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
+            {tx("Each document is signed by the company that sent it. Anyone can confirm a document and that it is unchanged at sila.kw/verify, by its number or verification code. The cross-checks compare the documents with each other; they do not certify that the shipment complies. The customs decision stays with customs.",
+              "كل مستند موقّع من الشركة التي أرسلته. ويستطيع أي شخص التأكد من المستند ومن أنه لم يتغير على sila.kw/verify برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بمطابقة الشحنة للقواعد. ويبقى القرار الجمركي للجمارك.")}
+          </p>
+        </Page>
+
+        {/* 2. the declaration values */}
+        <Page>
+          <h2 className="text-[18px] font-semibold">{tx("Declaration values", "قيم البيان")}</h2>
+          <p className="mt-1 text-[12px] text-muted">{tx("In the order they are keyed into MicroClear, each from the checked document named beside it.", "بترتيب إدخالها في مايكروكلير، وكل قيمة من المستند المفحوص المذكور بجانبها.")}</p>
+          <dl className="mt-4 divide-y divide-line border-y border-line text-[12.5px]">
+            {rows.map((r, i) => (
+              <div key={i} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 py-1.5">
+                <dt className="text-muted">{r.k}</dt>
+                <dd className={cx("min-w-0 break-words font-medium", r.id && r.v !== "—" && "ltr text-start font-mono text-[12px]")}>{r.v}</dd>
+                <span className="whitespace-nowrap text-[11px] text-faint">{r.from ? L(DOC[r.from.type].short) : ""}</span>
+              </div>
+            ))}
+          </dl>
+          <h3 className="mt-6 text-[14px] font-semibold">{tx("Items", "البنود")}</h3>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-[11.5px]">
+              <thead className="border-b border-line text-muted"><tr>
+                {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency ?? ""})`].map((h, i) => <th key={i} className={cx("py-1.5 pe-2 font-medium", i >= 3 ? "text-end" : "text-start")}>{h}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-line">
+                {lines.map((l, i) => (
+                  <tr key={i}>
+                    <td className="py-1.5 pe-2 text-muted">{i + 1}</td>
+                    <td className="py-1.5 pe-2">{L(l.desc)}</td>
+                    <td className="ltr py-1.5 pe-2 text-start font-mono">{l.hs}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {l.unit}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.netKg ?? l.netKg)}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.grossKg ?? l.grossKg)}</td>
+                    <td className="py-1.5 text-end tabular-nums">{n(l.value)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="border-t border-line-strong font-semibold"><tr>
+                <td className="py-1.5" colSpan={4}>{tx("Total", "الإجمالي")}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.netKg ?? lines.reduce((a, l) => a + l.netKg, 0))}</td>
+                <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0))}</td>
+                <td className="py-1.5 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
+              </tr></tfoot>
+            </table>
+          </div>
+        </Page>
+
+        {/* 3. every signed document on the file */}
+        {docs.map((doc, i) => (
+          <section key={doc.id} className="pkg-page mx-auto w-full max-w-[794px]">
+            <div className="mb-2 flex justify-between text-[11.5px] text-muted print:mb-3">
+              <span>{tx(`Attachment ${i + 1} of ${docs.length}`, `المرفق ${i + 1} من ${docs.length}`)} · {L(DOC[doc.type].name)}</span>
+              <span className="tabular-nums">{tx(`Page ${i + 3}`, `الصفحة ${i + 3}`)}</span>
+            </div>
+            <Paper doc={doc} st={st} />
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export default function PackagePage() {
+  return <Suspense fallback={null}><Inner /></Suspense>;
+}

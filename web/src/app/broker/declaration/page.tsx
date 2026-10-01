@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, Printer, RotateCcw, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, RotateCcw, ShieldAlert, TriangleAlert } from "lucide-react";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { OrgLine, RouteLine, StageBadge, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
+import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtNum } from "@/lib/format";
-import { COUNTRY, DECL_STATE, DOC, MODE, POSTS } from "@/lib/sila/catalog";
+import { COUNTRY, DECL_STATE, DOC } from "@/lib/sila/catalog";
 import { docOf, hash, isOpen, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased, restoreFile } from "@/lib/sila/store";
@@ -25,9 +26,13 @@ function CopyBtn({ value }: { value: string }) {
   );
 }
 
-/** The declaration sheet: the data for MicroClear, built from the checked documents, with the maker/checker steps. */
 /** each post's prefix on the final declaration number */
 const POST_CODE: Record<string, string> = { shuwaikh: "SHU", shuaiba: "SHB", airport: "KWI", nuwaiseeb: "NUW" };
+
+/**
+ * The declaration sheet: the data for MicroClear, built from the checked documents, with the maker/checker steps. Sila
+ * isn't connected to MicroClear: the broker keys the values there, attaches the filing package, and records the number.
+ */
 
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
@@ -45,34 +50,14 @@ function Inner() {
   const d = s.declaration;
   const k = stage(s);
   const imp = st.orgs[s.importer];
-  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO"), il = docOf(st, s, "IL");
-  const tr = (["BL", "AWB", "CMR"] as const).map((t) => docOf(st, s, t)).find(Boolean);
-  const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE");
+  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
   const licensed = me.role === "licensed";
   const lines = inv?.lines ?? [];
   const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(DOC[doc.type].short)}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
-  // id: true marks real identifiers (set in mono); everything else is plain text.
-  const header: { k: string; v: string; from?: React.ReactNode; id?: boolean }[] = [
-    { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },
-    { k: tx("Customs post", "المركز الجمركي"), v: L(POSTS[s.post].name) },
-    { k: tx("Importer", "المستورد"), v: L(imp.name) },
-    { k: tx("Commercial registration", "السجل التجاري"), v: imp.ids.cr ?? "—", id: true },
-    { k: tx("Import licence", "رخصة الاستيراد"), v: il?.number ?? imp.ids.importLicence ?? "—", from: src(il), id: true },
-    { k: tx("Customs broker", "المخلّص الجمركي"), v: L(me.org.name) },
-    { k: tx("Broker licence", "رخصة المخلّص"), v: me.org.ids.brokerLicence ?? "—", id: true },
-    { k: `${tx("Transport document", "مستند النقل")} (${L(MODE[s.mode])})`, v: tr?.number ?? "—", from: src(tr), id: true },
-    s.mode === "land"
-      ? { k: tx("Pre-clearance reference", "مرجع التخليص المسبق"), v: pre?.number ?? "—", from: src(pre), id: true }
-      : { k: tx("Delivery order", "إذن التسليم"), v: dO?.number ?? "—", from: src(dO), id: true },
-    ...(s.mode === "air" ? [] : [{ k: s.mode === "land" ? tx("Truck plate", "لوحة الشاحنة") : tx("Containers", "الحاويات"), v: (s.mode === "land" ? tr?.plate : tr?.container) ?? "—", from: src(tr), id: true }]),
-    { k: tx("Country of origin", "بلد المنشأ"), v: L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country }), from: src(coo) },
-    { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: src(inv), id: true },
-    { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: src(inv) },
-    { k: tx("Terms · currency", "الشروط · العملة"), v: inv ? `${inv.incoterm} · ${inv.currency}` : "—", from: src(inv) },
-    { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${n(pl.packages ?? 0)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: src(pl) },
-  ];
+  const header = sheetRows(st, s, me.org, { L, tx, lang });
+  const attached = filingDocs(st, s);
   const steps = [
     { label: tx("Prepared", "أُعدّ"), by: d.preparedBy, at: d.preparedAt, done: !!d.preparedBy },
     { label: tx("Approved", "اعتُمد"), by: d.approvedBy, at: d.approvedAt, done: !!d.approvedBy },
@@ -91,7 +76,8 @@ function Inner() {
   const tempNo = temp ?? `TD-26-${digits("temp")}`;
   const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
   const restorable = s.createdAt <= st.seededAt;
-  const reportId = `SCR-${s.id.slice(3)}-${hash(s.id + (s.events[s.events.length - 1]?.hash ?? "")).slice(0, 6).toUpperCase()}`;
+  const reportId = reportIdOf(s);
+  const pkg = `/broker/package/?id=${s.id}`;
 
   return (
     <>
@@ -136,7 +122,7 @@ function Inner() {
                   <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}>{tx("Approve and sign", "اعتمد ووقّع")}</button></>
                 : <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx("Waiting for the licensed broker to approve. Only the licensed broker can approve a declaration.", "بانتظار اعتماد المخلّص المرخّص. لا يعتمد البيان إلا المخلّص المرخّص.")}</p>)}
               {d.state === "approved" && <>
-                <p className="text-muted">{tx("Key the sheet into MicroClear, attach the check report, submit, then record the temporary declaration number here.", "أدخل الورقة في مايكروكلير وأرفق تقرير الفحص وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
+                <p className="text-muted">{tx("Key the values into MicroClear, attach the filing package, submit, then record the temporary declaration number here.", "أدخل القيم في مايكروكلير وأرفق ملف التقديم وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
                 <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
                 <button disabled={!tempNo.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim())} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
               </>}
@@ -170,13 +156,35 @@ function Inner() {
           )}
 
           <Card>
+            <CardHeader title={tx("Filing in MicroClear", "التقديم في مايكروكلير")} sub={tx("Sila isn't connected to MicroClear. You file there as you do today, with what Sila has prepared here.", "صلة غير مرتبطة بمايكروكلير. تقدّم البيان هناك كما تفعل اليوم، بما أعدّته صلة هنا.")} />
+            <ol className="divide-y divide-line text-[13px]">
+              <li className="flex gap-3 px-5 py-3">
+                <span className="w-4 shrink-0 tabular-nums text-faint">1</span>
+                <div><div className="font-semibold text-fg">{tx("The values", "القيم")}</div><p className="mt-0.5 text-muted">{tx("Below, in MicroClear's entry order. Copy each one into the declaration.", "أدناه، بترتيب الإدخال في مايكروكلير. انسخ كل قيمة إلى البيان.")}</p></div>
+              </li>
+              <li className="flex gap-3 px-5 py-3">
+                <span className="w-4 shrink-0 tabular-nums text-faint">2</span>
+                <div className="min-w-0">
+                  <div className="font-semibold text-fg">{tx("The filing package", "ملف التقديم")}</div>
+                  <p className="mt-0.5 text-muted">{tx(`One PDF to attach: the check report, the values and the ${attached.length} signed documents.`, `ملف PDF واحد للإرفاق: تقرير الفحص والقيم و${attached.length} مستندات موقّعة.`)}</p>
+                  <Link href={pkg} className={cx(btn.secondary, "mt-2.5")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
+                </div>
+              </li>
+              <li className="flex gap-3 px-5 py-3">
+                <span className="w-4 shrink-0 tabular-nums text-faint">3</span>
+                <div><div className="font-semibold text-fg">{tx("The temporary number", "الرقم المؤقت")}</div><p className="mt-0.5 text-muted">{tx("Once MicroClear accepts the declaration, record its number here, so everyone on the file sees it is declared.", "بعد قبول مايكروكلير للبيان سجّل رقمه هنا، ليرى كل أطراف الملف أنه قُدّم.")}</p></div>
+              </li>
+            </ol>
+          </Card>
+
+          <Card>
             <CardHeader title={tx("Header", "رأس البيان")} sub={tx("In the order you key it into MicroClear. Each value comes from a checked document, named beside it: copy and paste, no retyping.", "بترتيب الإدخال في مايكروكلير. كل قيمة من مستند متحقق منه مذكور بجانبها: انسخ والصق دون إعادة كتابة.")} />
             <dl className="divide-y divide-line text-[13px]">
               {header.map((h, i) => (
                 <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
                   <dt className="col-span-2 text-[12px] text-muted sm:col-span-1 sm:text-[13px]">{h.k}</dt>
                   <dd className={cx("min-w-0 break-words font-medium", h.id && h.v !== "—" && "ltr text-start font-mono text-[12.5px]")}>{h.v}</dd>
-                  <div className="flex items-center gap-1.5">{h.from}<CopyBtn value={h.v} /></div>
+                  <div className="flex items-center gap-1.5">{src(h.from)}<CopyBtn value={h.v} /></div>
                 </div>
               ))}
             </dl>
@@ -186,14 +194,14 @@ function Inner() {
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={tx("Check report", "تقرير الفحص")} sub={<><span className="ltr font-mono text-fg">{reportId}</span> · {tx("Attach this one page to the declaration in MicroClear. Officers scan the QR to see the documents behind it.", "أرفق هذه الصفحة بالبيان في مايكروكلير. يمسح الموظفون الرمز لرؤية المستندات خلفه.")}</>} />
+            <CardHeader title={tx("Check report", "تقرير الفحص")} sub={<><span className="ltr font-mono text-fg">{reportId}</span> · {tx("Page 1 of the filing package. Officers scan the QR to see the documents behind it.", "الصفحة الأولى من ملف التقديم. يمسح الموظفون الرمز لرؤية المستندات خلفه.")}</>} />
             <div className="flex items-start gap-4 px-5 py-4">
               <HashGlyph value={reportId} className="size-24 shrink-0" />
               <ul className="space-y-1.5 text-[12px]">
                 {s.checks.map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 text-bad" /> : <ShieldAlert className="size-3.5 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
               </ul>
             </div>
-            <div className="border-t border-line px-5 py-3"><button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print the check report", "اطبع تقرير الفحص")}</button></div>
+            <div className="border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link></div>
           </Card>
 
           <Card className="p-5 text-[12.5px] leading-relaxed text-muted">

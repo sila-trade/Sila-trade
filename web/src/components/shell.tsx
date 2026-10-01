@@ -193,9 +193,9 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
     : b("Platform operator", "مشغّل المنصة");
 
   return (
-    <div className="min-h-screen bg-ice">
+    <div className="min-h-screen bg-ice print:bg-white">
       <aside className={cx(
-        "fixed inset-y-0 start-0 z-40 flex w-[248px] flex-col border-e border-line bg-white/85 text-fg backdrop-blur-xl transition-transform",
+        "fixed inset-y-0 start-0 z-40 flex w-[248px] print:hidden flex-col border-e border-line bg-white/85 text-fg backdrop-blur-xl transition-transform",
         !open && "max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full",
       )}>
         <div className="flex h-[60px] items-center gap-3 px-5">
@@ -237,8 +237,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
       </aside>
       {open && <div className="fixed inset-0 z-30 bg-navy-950/40 lg:hidden" onClick={() => setOpen(false)} />}
 
-      <div className="lg:ps-[248px]">
-        <header className="sticky top-0 z-20 border-b border-line bg-white/70 backdrop-blur-xl">
+      <div className="lg:ps-[248px] print:ps-0">
+        <header className="sticky top-0 z-20 print:hidden border-b border-line bg-white/70 backdrop-blur-xl">
           <div className="mx-auto flex h-[60px] max-w-[1320px] items-center gap-2 px-4 sm:px-8">
             <button className="text-muted lg:hidden" onClick={() => setOpen(true)} aria-label={lang === "ar" ? "فتح القائمة" : "Open menu"}><Menu className="size-5" /></button>
             <span className="hidden truncate text-[13.5px] font-medium text-muted sm:block">{L(me.org.name)}</span>
@@ -250,7 +250,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-7 sm:px-8">{children}</main>
+        <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-7 sm:px-8 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
   );
