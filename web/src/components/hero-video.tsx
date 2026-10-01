@@ -77,13 +77,16 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
   }, [shape, still, reel]);
 
   // play only while on screen
+  // where autoplay is refused (iOS Low Power Mode), Safari still plays the same file as an image
+  const [asImage, setAsImage] = useState(false);
   useEffect(() => {
     const v = vid.current, el = box.current;
-    if (!v || !el || !src) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0 });
+    if (!v || !el || !src || asImage) return;
+    const refuse = (e: DOMException) => { if (e?.name === "NotAllowedError") setAsImage(true); };
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(refuse); else v.pause(); }, { threshold: 0 });
     io.observe(el);
     return () => io.disconnect();
-  }, [src]);
+  }, [src, asImage]);
 
   const c = shape ? reel[shape] : reel.desk;
   return (
@@ -92,11 +95,14 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
         <source media={PORTRAIT} srcSet={reel.phone.poster} />
         <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: shape ? focus[shape] : undefined }} />
       </picture>
-      {shape && !still && src && (
-        <video ref={vid} key={src} src={src} poster={c.poster} muted loop playsInline autoPlay preload="auto"
+      {shape && !still && src && !asImage && (
+        <video ref={vid} key={src} src={src} poster={c.poster} muted loop playsInline autoPlay preload="auto" disablePictureInPicture
           onError={() => { if (!tried.current.has(src === c.h264 ? c.av1 : c.h264)) { tried.current.add(src); setSrc(src === c.h264 ? c.av1 : c.h264); } }}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="film-video absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: focus[shape] }} />
+      )}
+      {shape && asImage && (
+        <img src={c.h264} alt="" onError={() => setAsImage(false)} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus[shape] }} />
       )}
     </div>
   );

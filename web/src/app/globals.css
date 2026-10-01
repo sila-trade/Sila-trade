@@ -269,20 +269,12 @@ html[lang="ar"] main p {
   }
 }
 
-/* The home film's cue: a slow drift down, saying "scroll" without a word */
-@keyframes film-cue {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(5px);
-  }
-}
-.film-cue {
-  animation: film-cue 2.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .film-cue {
-    animation: none;
-  }
+/* Background films never show the browser's own controls: no play button when autoplay is refused (iOS Low Power Mode,
+   data saver), only the still until the film plays */
+.film-video::-webkit-media-controls,
+.film-video::-webkit-media-controls-start-playback-button,
+.film-video::-webkit-media-controls-overlay-play-button,
+.film-video::-webkit-media-controls-panel {
+  display: none !important;
+  -webkit-appearance: none;
 }
