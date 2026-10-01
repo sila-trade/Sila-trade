@@ -26,7 +26,10 @@ export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land
 /** "in 3 days", "2 days ago", "today" */
 export function rel(iso: string, lang: Lang, now = nowCache) {
   const d = Math.round((new Date(iso).getTime() - now) / DAY);
-  if (lang === "ar") return d === 0 ? "اليوم" : d === 1 ? "غداً" : d === -1 ? "أمس" : d > 0 ? `خلال ${d} أيام` : `قبل ${-d} أيام`;
+  if (lang === "ar") {
+    const n = Math.abs(d), unit = n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`;
+    return d === 0 ? "اليوم" : d === 1 ? "غداً" : d === -1 ? "أمس" : d > 0 ? `خلال ${unit}` : `قبل ${unit}`;
+  }
   return d === 0 ? "today" : d === 1 ? "tomorrow" : d === -1 ? "yesterday" : d > 0 ? `in ${d} days` : `${-d} days ago`;
 }
 
@@ -124,7 +127,7 @@ export function Parties({ s, st }: { s: Shipment; st: State }) {
       {rows.filter(([, id]) => id).map(([k, id]) => (
         <div key={k} className="min-w-0">
           <dt className="eyebrow text-faint">{k}</dt>
-          <dd className="mt-1 text-[13px] font-medium text-fg"><OrgLine org={st.orgs[id!]} /></dd>
+          <dd className="mt-1 flex min-w-0 text-[13px] font-medium text-fg"><OrgLine org={st.orgs[id!]} className="max-w-full" /></dd>
         </div>
       ))}
     </dl>
@@ -143,7 +146,7 @@ export function countryName(cc: string, L: (b: Bi) => string) {
 export function ShipmentCard({ s, st, href, extra }: { s: Shipment; st: State; href: string; extra?: React.ReactNode }) {
   const { L, lang } = useT();
   return (
-    <Link href={href} className="glass group block rounded-2xl p-4 shadow-[0_12px_40px_-28px_rgb(6_18_42/0.35)] transition hover:border-line-strong hover:bg-white/80">
+    <Link href={href} className="glass group block min-w-0 rounded-2xl p-4 shadow-[0_12px_40px_-28px_rgb(6_18_42/0.35)] transition hover:border-line-strong hover:bg-white/80">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id}</div>

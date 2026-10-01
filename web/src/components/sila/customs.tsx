@@ -32,7 +32,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
           <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">
-          <Flag cc={s.origin.country} /><span className="truncate">{L(s.origin.place)}</span><span className="text-faint">→</span><span className="truncate">{L(POSTS[s.post].name)}</span>
+          <Flag cc={s.origin.country} /><span className="truncate">{L(s.origin.place)}</span><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} /><span className="text-faint">·</span><OrgLine org={st.orgs[s.broker ?? ""]} /></div>
       </div>

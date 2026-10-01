@@ -45,7 +45,7 @@ export default function Partners() {
                       <li key={m.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
                         <div className="min-w-0 flex-1 basis-56">
                           <OrgLine org={b} className="text-[14px] font-semibold" />
-                          <div className="mt-0.5 text-[12px] text-muted">{b.ids.brokerLicence} · {fmtDate(m.from, lang)} → {fmtDate(m.until, lang)}</div>
+                          <div className="mt-0.5 text-[12px] text-muted">{b.ids.brokerLicence} · {fmtDate(m.from, lang)} <span className="inline-block rtl:-scale-x-100">→</span> {fmtDate(m.until, lang)}</div>
                           {m.state === "active" && <div className="mt-0.5 text-[11.5px] text-faint">{tx(`${files.filter((s) => s.broker === m.broker && stage(s) !== "released").length} open files`, `${files.filter((s) => s.broker === m.broker && stage(s) !== "released").length} ملفات مفتوحة`)}</div>}
                         </div>
                         <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Pending", "بانتظار") : tx("Ended", "منتهٍ")}</Badge>

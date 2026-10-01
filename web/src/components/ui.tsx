@@ -32,7 +32,7 @@ export function Icon3D({ name, className, alt = "" }: { name: string; className?
 }
 
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cx("glass rounded-2xl shadow-[0_1px_0_rgb(255_255_255/0.5)_inset,0_12px_40px_-24px_rgb(6_18_42/0.35)]", className)}>{children}</div>;
+  return <div className={cx("glass min-w-0 rounded-2xl shadow-[0_1px_0_rgb(255_255_255/0.5)_inset,0_12px_40px_-24px_rgb(6_18_42/0.35)]", className)}>{children}</div>;
 }
 
 export function CardHeader({ title, action, sub, eyebrow }: { title: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; eyebrow?: React.ReactNode }) {

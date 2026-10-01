@@ -39,7 +39,7 @@ export default function Settings() {
         <Card>
           <CardHeader eyebrow={tx("Company", "الشركة")} title={L(o.name)} action={o.verified === "verified" ? <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-sea-600"><BadgeCheck className="size-4" />{tx("Verified", "موثّقة")}</span> : <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-warn"><CircleAlert className="size-4" />{tx("Pending", "قيد المراجعة")}</span>} />
           <dl className="divide-y divide-line text-[13px]">
-            {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[11rem_1fr] gap-3 px-5 py-3"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}
+            {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>)}
           </dl>
         </Card>
         <TeamCard me={me} roles={ROLES} />
