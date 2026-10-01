@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BriefcaseBusiness, Building2, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
@@ -76,6 +77,10 @@ export default function Workspaces() {
             </section>
           ))}
         </div>
+        <p className="mt-6 text-[13.5px] text-muted">
+          {lang === "ar" ? "شركة تجارية أو مكتب تخليص جديد؟ " : "A new trading company or brokerage? "}
+          <Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتك" : "Register your company"}</Link>
+        </p>
       </div>
     </main>
   );

@@ -174,3 +174,14 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the declaration.", "قبل البيان."),
   },
 };
+
+/**
+ * What to ask the supplier for instead of paper originals: with the goods already paid for, a telex release or sea
+ * waybill (no originals at all); otherwise an electronic bill of lading, transferred in the file.
+ */
+export function blPreference(s: { mode: string; payment?: string }): Bi | undefined {
+  if (s.mode !== "sea") return undefined;
+  return s.payment === "advance"
+    ? b("As the goods are paid in advance, please ask the line for a telex release or a sea waybill, or transfer an electronic bill of lading: no paper originals to courier.", "بما أن البضاعة مدفوعة مقدماً، يرجى طلب إفراج برقي أو بوليصة شحن بحري غير قابلة للتداول من الخط، أو نقل بوليصة إلكترونية: دون أصول ورقية للإرسال.")
+    : b("If the shipping line offers an electronic bill of lading, please transfer it through the link instead of couriering paper originals.", "إن كان الخط الملاحي يصدر بوليصة إلكترونية، يرجى نقلها عبر الرابط بدلاً من إرسال الأصول الورقية بالبريد.");
+}

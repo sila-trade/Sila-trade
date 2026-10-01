@@ -254,7 +254,15 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-7 sm:px-8 print:max-w-none print:p-0">{children}</main>
+        <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-7 sm:px-8 print:max-w-none print:p-0">
+          {me.org.verified === "pending" && (me.ws === "trade" || me.ws === "broker") && (
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-line bg-surface-solid/80 px-4 py-3 text-[13px] text-muted">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sea-600" />
+              <span>{lang === "ar" ? "تتحقق صلة من أوراق شركتك. يمكنك العمل في الأثناء، وتظهر شركتك قيد التحقق في المستندات حتى يكتمل." : "Sila is checking your company's papers. You can work meanwhile; your documents show your company as pending until it's verified."}</span>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

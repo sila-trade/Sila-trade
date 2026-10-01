@@ -81,6 +81,17 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
           {phase === "choose" && (
             <>
+              {it.type === "BL" && (
+                <>
+                  <div className="rounded-xl border border-sea-300 bg-white p-4 shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)]">
+                    <div className="text-[13.5px] font-semibold">{tx("The line issued an electronic bill of lading?", "أصدر الخط الملاحي بوليصة إلكترونية؟")}</div>
+                    <p className="mt-1 text-[12.5px] text-muted">{tx("Transfer it: title passes to the buyer the moment you endorse it, with no originals to courier and nothing held up at a bank.", "انقلها: تنتقل الملكية إلى المشتري فور تظهيرها، دون أصول تُرسل بالبريد أو تتأخر في بنك.")}</p>
+                    <button onClick={() => setPhase("ebl")} className={cx(btn.primary, "mt-3 w-full")}><ArrowRightLeft className="size-4" />{tx("Transfer the eBL", "انقل البوليصة الإلكترونية")}</button>
+                  </div>
+                  <div className="text-center text-[12.5px] text-faint">{tx("or send a paper bill of lading", "أو أرسل بوليصة ورقية")}</div>
+                </>
+              )}
+
               <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
                 <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختر الملف")}</span>
@@ -90,13 +101,6 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
                 <Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}
               </button>
-              {it.type === "BL" && (
-                <div className="rounded-xl border border-line p-4">
-                  <div className="text-[13.5px] font-semibold">{tx("The carrier issued an electronic bill of lading?", "أصدر الناقل بوليصة شحن إلكترونية؟")}</div>
-                  <p className="mt-1 text-[12.5px] text-muted">{tx("Transfer it instead of a scan. Title passes to the buyer when you endorse it, and the file shows the holder and every endorsement.", "انقلها بدلاً من نسخة ممسوحة. تنتقل الملكية إلى المشتري عند تظهيرها، ويُظهر الملف الحامل وكل تظهير.")}</p>
-                  <button onClick={() => setPhase("ebl")} className={cx(btn.secondary, "mt-3 w-full")}><ArrowRightLeft className="size-4" />{tx("Transfer the eBL", "انقل البوليصة الإلكترونية")}</button>
-                </div>
-              )}
             </>
           )}
 

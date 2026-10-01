@@ -6,12 +6,13 @@ import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FileUp, Lock, Wrench }
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { ItemBadge, OrgLine, RouteLine, rel, useNow, useTx } from "@/components/sila/bits";
+import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import { MILESTONE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
-import { SHEET, type Sheet } from "@/lib/sila/guide";
+import { blPreference, SHEET, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
@@ -61,6 +62,9 @@ function Inner() {
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const blDoc = blItem?.doc ? st.docs[blItem.doc] : undefined;
   const surrendered = blDoc?.ebl?.state === "surrendered";
+  // the supplier moves the ship date until the goods are loaded; the forwarder and the agent move the arrival
+  const canShip = (org.id === s.exporter || org.id === s.forwarder) && !s.checklist.some((i) => ["BL", "AWB", "CMR"].includes(i.type) && !!i.doc);
+  const canArrive = org.id === s.forwarder || org.id === s.agent;
   const blocked = (it: ChecklistItem) => {
     if (isLater(it, s, now)) return tx(`From ${fmtDate(availableFrom(it, s)!, "en")}`, `من ${fmtDate(availableFrom(it, s)!, "ar")}`);
     if (issuing && it.type === "DO" && (!s.port?.paidAt || !(surrendered || s.port?.originalAt || s.originals?.how === "telex"))) return !s.port?.paidAt ? tx("After your charges are paid", "بعد دفع رسومكم") : tx("After the bill of lading is handed in", "بعد تسليم بوليصة الشحن");
@@ -102,6 +106,7 @@ function Inner() {
                   <div className="text-[14px] font-semibold">{L(it.label)}</div>
                   <div className="mt-0.5 text-[12px] text-muted">{L(MILESTONE[it.due].label)} · {fmtDate(it.dueAt, lang)} ({rel(it.dueAt, lang)})</div>
                   {rule && <div className="mt-0.5 text-[12px] text-faint">{L(rule.note)}</div>}
+                  {it.type === "BL" && isOpen(it) && blPreference(s) && <div className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</div>}
                   {SHEET[it.type] && isOpen(it) && (
                     <>
                       <button onClick={() => setHow(how === it.key ? null : it.key)} aria-expanded={how === it.key} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
@@ -122,7 +127,8 @@ function Inner() {
         </ul>
       </Card>
 
-      {(org.id === s.forwarder || org.id === s.agent) && s.declaration.state !== "released" && <ArrivalUpdate s={s} me={me} />}
+      {s.declaration.state === "not_ready" && (canShip || canArrive) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
+      <BuyerMessages s={s} me={me} />
 
       {!org.member && <Card className="mt-6 p-6">
         {claimed ? (
@@ -146,22 +152,47 @@ function Inner() {
   );
 }
 
-/** The forwarder or agent moves the arrival date when the ship runs early or late; every deadline on the file follows. */
-function ArrivalUpdate({ s, me }: { s: Shipment; me: Me }) {
+/**
+ * Dates the party on the link knows best: the supplier the ship date, the agent the arrival, the forwarder both.
+ * Every deadline on the file moves with them, and everyone on it is told.
+ */
+function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boolean; arrive: boolean }) {
   const { lang } = useT();
   const tx = useTx();
-  const [day, setDay] = useState(kwDay(s.eta));
+  const [etd, setEtd] = useState(kwDay(s.etd));
+  const [eta, setEta] = useState(kwDay(s.eta));
   const [saved, setSaved] = useState(false);
+  const changed = etd !== kwDay(s.etd) || eta !== kwDay(s.eta);
+  const title = ship && arrive ? tx("The dates changed?", "تغيّرت المواعيد؟") : ship ? tx("The ship date changed?", "تغيّر موعد الشحن؟") : tx("The arrival date changed?", "تغيّر موعد الوصول؟");
+  const now = ship && arrive ? tx(`Ships ${fmtDate(s.etd, lang)}, arrives ${fmtDate(s.eta, lang)}.`, `الشحن ${fmtDate(s.etd, lang)}، الوصول ${fmtDate(s.eta, lang)}.`) : ship ? tx(`Ships ${fmtDate(s.etd, lang)}.`, `الشحن ${fmtDate(s.etd, lang)}.`) : tx(`Arrives ${fmtDate(s.eta, lang)}.`, `الوصول ${fmtDate(s.eta, lang)}.`);
   return (
     <Card className="mt-6 px-5 py-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-60">
-          <h2 className="text-[14px] font-semibold">{tx("The arrival date changed?", "تغيّر موعد الوصول؟")}</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved: arriving ${fmtDate(s.eta, lang)}. Everyone on the file was told.`, `حُفظ: الوصول ${fmtDate(s.eta, lang)}. أُبلغ كل أطراف الملف.`) : tx(`Now ${fmtDate(s.eta, lang)}. Every deadline on the file moves with it, and everyone on it is told.`, `حالياً ${fmtDate(s.eta, lang)}. تتحرك معه كل مواعيد الملف ويُبلَّغ كل أطرافه.`)}</p>
+          <h2 className="text-[14px] font-semibold">{title}</h2>
+          <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved. ${now} Everyone on the file was told.`, `حُفظ. ${now} أُبلغ كل أطراف الملف.`) : tx(`${now} Every deadline on the file moves with it, and everyone on it is told.`, `${now} تتحرك معه كل مواعيد الملف ويُبلَّغ كل أطرافه.`)}</p>
         </div>
-        <div className="w-44"><input type="date" min={kwDay(s.etd)} value={day} onChange={(e) => { setDay(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>
-        <button disabled={!day || day === kwDay(s.eta)} onClick={() => { updateDates(me.actor, s.id, s.etd, onDay(s.eta, day)); setSaved(true); }} className={btn.secondary}>{tx("Update", "حدّث")}</button>
+        {ship && <div className="w-44"><input type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
+        {arrive && <div className="w-44"><input type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>}
+        <button disabled={!changed || eta < etd} onClick={() => {
+          // a later sailing pushes the arrival back by the same days unless the arrival was changed too
+          const shift = eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;
+          const newEtd = onDay(s.etd, etd), newEta = shift ? new Date(new Date(s.eta).getTime() + shift * 86_400_000).toISOString() : onDay(s.eta, eta);
+          updateDates(me.actor, s.id, newEtd, newEta); setSaved(true);
+        }} className={btn.secondary}>{tx("Update", "حدّث")}</button>
       </div>
+    </Card>
+  );
+}
+
+/** Messages with the buyer about this shipment, from the link: questions, delays, anything that isn't a document. */
+function BuyerMessages({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  return (
+    <Card className="mt-6">
+      <CardHeader title={tx(`Messages with ${L(me.st.orgs[s.importer].short)}`, `الرسائل مع ${L(me.st.orgs[s.importer].short)}`)} sub={tx("About this shipment. Documents go in through the list above.", "حول هذه الشحنة. تُرسل المستندات عبر القائمة أعلاه.")} />
+      <Thread me={me} other={s.importer} shipment={s.id} className="h-[420px]" />
     </Card>
   );
 }

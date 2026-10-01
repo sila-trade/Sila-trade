@@ -46,13 +46,15 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   const arrival = items(ARRIVAL);
   const docsDone = s.checklist.every((i) => !isOpen(i));
 
-  const steps: Step[] = [
+  // the document steps in the order their dates fall; the customs steps always follow them
+  const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
-  if (approvals.length) steps.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
-  steps.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
-  if (arrival.length) steps.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
+  if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
+  docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
+  if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
+  const steps = docs.map((x, i) => ({ x, i })).sort((a, b) => (a.x.when ?? "").localeCompare(b.x.when ?? "") || a.i - b.i).map(({ x }) => x);
   steps.push(
     { key: "declaration", who: s.broker ? [s.broker] : [], items: [], state: filed ? "done" : docsDone ? "now" : "upcoming", when: d.filedAt },
     { key: "payment", who: [s.importer], items: [], state: d.duty?.paidAt || d.state === "audited" || d.state === "released" ? "done" : d.state === "filed" ? "now" : "upcoming", when: d.duty?.paidAt },
@@ -75,7 +77,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
   },
   approvals: {
     title: b("Approvals from other agencies", "موافقات الجهات الأخرى"),
-    detail: b("Needed because of what the goods are. Tap each one to see who applies, where and when.", "مطلوبة بسبب نوع البضاعة. اضغط على كل منها لترى من يتقدّم بها وأين ومتى."),
+    detail: b("Needed because of what the goods are, and due before the declaration. Apply early: some need an inspection or a sample. Tap each one to see who applies, where and when.", "مطلوبة بسبب نوع البضاعة، ويجب أن تكون جاهزة قبل البيان. قدّم مبكراً فبعضها يحتاج معاينة أو عينة. اضغط على كل منها لترى من يتقدّم بها وأين ومتى."),
   },
   shipping: {
     title: b("Loading", "التحميل"),

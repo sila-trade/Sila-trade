@@ -78,9 +78,9 @@ function Inner() {
   // the numbers MicroClear gives back, filled in so each step takes one press; the broker can overwrite them
   const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(0, 7), 16) % 10_000_000).padStart(7, "0");
   const tempNo = temp ?? `TD-26-${digits("temp")}`;
-  // the duty for the payment request, filled in from the tariff estimate; the broker types MicroClear's figure over it
+  // the duty for the payment request is MicroClear's figure, typed by the broker; Sila's estimate is shown beside it
   const est = dutyEstimate(lines, s);
-  const dutyKwd = duty ?? String(est.kwd);
+  const dutyKwd = duty ?? "";
   const inspectOn = inspect ?? kwDay(Math.max(now, new Date(s.eta).getTime()) + 86_400_000);
   const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
   const restorable = s.createdAt <= st.seededAt;
@@ -132,9 +132,10 @@ function Inner() {
               {d.state === "approved" && <>
                 <p className="text-muted">{tx("Key the values into MicroClear, attach the filing package, submit, then record the temporary declaration number here.", "أدخل القيم في مايكروكلير وأرفق ملف التقديم وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
                 <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
-                <div><label className={label}>{tx("Duty to pay, as MicroClear calculated it (KWD)", "الرسوم المستحقة كما حسبها مايكروكلير (د.ك)")}</label><input inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} className={cx(field, "ltr tabular-nums")} /></div>
+                <div><label className={label}>{tx("Duty to pay, as MicroClear calculated it (KWD)", "الرسوم المستحقة كما حسبها مايكروكلير (د.ك)")}</label><input inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} aria-label={tx("Duty to pay", "الرسوم المستحقة")} className={cx(field, "ltr tabular-nums")} />
+                  <p className="mt-1 text-faint">{tx(`Sila's estimate: ${fmtFils(est.kwd, "en")}`, `تقدير صلة: ${fmtFils(est.kwd, "ar")}`)}</p></div>
                 <p className="text-faint">{tx(`${L(imp.short)} is asked to approve and pay it on the customs eServices.`, `يُطلب من ${L(imp.short)} اعتمادها ودفعها في الخدمات الإلكترونية للجمارك.`)}</p>
-                <button disabled={!tempNo.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd) || undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
+                <button disabled={!tempNo.trim() || !(Number(dutyKwd) >= 0) || !dutyKwd.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd))} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
               </>}
               {d.state === "filed" && <>
                 <p className="text-muted">{tx("When MicroClear shows the audit result, record it here so the importer and customs see it.", "عند ظهور نتيجة التدقيق في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>

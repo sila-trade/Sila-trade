@@ -52,3 +52,13 @@ export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">) {
   const each = lines.map((l) => dutyLine(l, s));
   return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, confirm: each.some((x) => x.confirm), unknown: each.filter((x) => !x.tariff).length, each };
 }
+
+/**
+ * MicroClear's duty against Sila's estimate: far apart usually means a wrong code, a missed exemption or a value
+ * that doesn't match the invoice. Returns the difference as a share of the estimate when it is worth a look.
+ */
+export function dutyGap(actual: number, estimate: number) {
+  if (estimate <= 0 && actual <= 0) return undefined;
+  const gap = estimate > 0 ? (actual - estimate) / estimate : 1;
+  return Math.abs(gap) >= 0.25 ? gap : undefined;
+}

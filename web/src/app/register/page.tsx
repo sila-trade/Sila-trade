@@ -1,0 +1,121 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, BriefcaseBusiness, Building2, Check, FileUp, type LucideIcon } from "lucide-react";
+import { enterAs, HOME, useSession } from "@/lib/auth";
+import { registerCompany } from "@/lib/sila/store";
+import { useT } from "@/components/i18n-provider";
+import { LangToggle } from "@/components/lang-toggle";
+import { Logo } from "@/components/logo";
+import { btn, Card, cx, field, label } from "@/components/ui";
+
+type Kind = "trading" | "broker";
+
+/**
+ * Registration for the companies that work in Sila: a trading company or a customs brokerage registers itself with
+ * its commercial registration, licence and signatory, and starts work while Sila checks its papers. Customs officers
+ * don't register: the head of their post gives them access.
+ */
+export default function Register() {
+  const s = useSession();
+  const { lang } = useT();
+  const router = useRouter();
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const [kind, setKind] = useState<Kind | "">("");
+  const [f, setF] = useState({ name: "", cr: "", city: "", email: "", licence: "", person: "", role: "", personEmail: "" });
+  const [papers, setPapers] = useState<Record<string, string>>({});
+  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  useEffect(() => { if (s === null) router.replace("/login/"); }, [s, router]);
+  if (!s) return <main className="min-h-screen bg-ice" />;
+
+  const needs: { k: string; name: string }[] = kind === "broker"
+    ? [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "LIC", name: tx("Customs broker licence", "رخصة التخليص الجمركي") }]
+    : [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "IL", name: tx("Import licence", "رخصة الاستيراد") }];
+  const ok = !!kind && !!f.name.trim() && !!f.cr.trim() && f.email.includes("@") && (kind === "trading" || !!f.licence.trim())
+    && !!f.person.trim() && f.personEmail.includes("@") && needs.every((n) => papers[n.k]);
+  const submit = () => {
+    const r = registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, person: { name: f.person, role: f.role, email: f.personEmail } });
+    const ws = kind === "broker" ? "broker" : "trade";
+    enterAs(ws, r.org, r.person);
+    router.push(HOME[ws]);
+  };
+  const choice = (k: Kind, Icon: LucideIcon, title: string, desc: string) => (
+    <button onClick={() => setKind(k)} className={cx("flex items-start gap-3 rounded-xl border px-4 py-4 text-start transition", kind === k ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong")}>
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-sea-600"><Icon className="size-[18px]" strokeWidth={1.75} /></span>
+      <span><span className="block text-[14.5px] font-semibold text-fg">{title}</span><span className="mt-0.5 block text-[12.5px] text-muted">{desc}</span></span>
+    </button>
+  );
+  const input = (k: keyof typeof f, lab: string, opts: { ltr?: boolean; placeholder?: string } = {}) => (
+    <div><label className={label} htmlFor={`r-${k}`}>{lab}</label><input id={`r-${k}`} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} placeholder={opts.placeholder} className={cx(field, opts.ltr && "ltr")} /></div>
+  );
+
+  return (
+    <main className="min-h-screen bg-ice text-fg">
+      <header className="border-b border-line bg-white/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-[60px] max-w-[880px] items-center gap-3 px-4 sm:px-8">
+          <Logo lang={lang} size="sm" />
+          <LangToggle className="ms-auto rounded-lg text-muted hover:bg-surface-2" />
+        </div>
+      </header>
+      <div className="mx-auto max-w-[880px] px-4 pb-16 pt-8 sm:px-8">
+        <Link href="/workspaces/" className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Workspaces", "مساحات العمل")}</Link>
+        <h1 className="title text-[24px] sm:text-[28px]">{tx("Register your company", "سجّل شركتك")}</h1>
+        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx("For trading companies and customs brokerages. You can start straight away; Sila checks your papers meanwhile, and your documents show your company as verified once it has. Customs officers don't register here: the head of their post gives them access.", "للشركات التجارية ومكاتب التخليص الجمركي. يمكنك البدء فوراً، وتتحقق صلة من أوراقك في الأثناء، وتظهر شركتك موثّقة في مستنداتها بعد ذلك. لا يسجّل موظفو الجمارك هنا، بل يمنحهم رئيس المركز الصلاحية.")}</p>
+
+        <Card className="mt-6 space-y-6 p-5 sm:p-6">
+          <section>
+            <h2 className="text-[16px] font-semibold">{tx("What kind of company?", "ما نوع الشركة؟")}</h2>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {choice("trading", Building2, tx("Trading company", "شركة تجارية"), tx("You import goods: open shipments, get your suppliers' documents, appoint a broker.", "تستورد البضائع: افتح الشحنات واستلم مستندات الموردين وفوّض مخلّصاً."))}
+              {choice("broker", BriefcaseBusiness, tx("Customs brokerage", "مكتب تخليص جمركي"), tx("You clear goods for clients: files that fill themselves, and the declaration sheet.", "تخلّص البضائع لعملائك: ملفات تكتمل تلقائياً وورقة البيان."))}
+            </div>
+          </section>
+
+          {kind && <>
+            <section>
+              <h2 className="text-[16px] font-semibold">{tx("The company", "الشركة")}</h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">{input("name", tx("Legal name, as on the commercial registration", "الاسم القانوني كما في السجل التجاري"))}</div>
+                {input("cr", tx("Commercial registration number", "رقم السجل التجاري"), { ltr: true, placeholder: "CR 000000" })}
+                {input("licence", kind === "broker" ? tx("Customs broker licence number", "رقم رخصة التخليص الجمركي") : tx("Import licence number, if you have it", "رقم رخصة الاستيراد، إن وُجد"), { ltr: true })}
+                {input("city", tx("Area", "المنطقة"), { placeholder: tx("e.g. Shuwaikh Industrial", "مثال: الشويخ الصناعية") })}
+                {input("email", tx("Company e-mail", "بريد الشركة"), { ltr: true })}
+              </div>
+            </section>
+            <section>
+              <h2 className="text-[16px] font-semibold">{kind === "broker" ? tx("The licensed broker", "المخلّص المرخّص") : tx("Who signs for the company", "المفوض بالتوقيع")}</h2>
+              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("They approve declarations. Add clerks from Team once you're in.", "يعتمد البيانات، ويمكنك إضافة المعقّبين من الفريق بعد الدخول.") : tx("They sign documents and broker appointments. Add colleagues once you're in.", "يوقّع المستندات وتفويض المخلّص، ويمكنك إضافة الزملاء بعد الدخول.")}</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                {input("person", tx("Full name", "الاسم الكامل"))}
+                {input("role", tx("Role", "الصفة"), { placeholder: kind === "broker" ? tx("Licensed broker", "مخلّص مرخّص") : tx("General manager", "المدير العام") })}
+                {input("personEmail", tx("Their e-mail", "بريده"), { ltr: true })}
+              </div>
+            </section>
+            <section>
+              <h2 className="text-[16px] font-semibold">{tx("Your papers", "أوراقك")}</h2>
+              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("Sila checks them against the registry and with customs.", "تتحقق منها صلة مقابل السجل ولدى الجمارك.") : tx("Sila checks them against the registry. They then fill in every shipment file by themselves.", "تتحقق منها صلة مقابل السجل، ثم تملأ كل ملف شحنة تلقائياً.")}</p>
+              <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
+                {needs.map((n) => (
+                  <li key={n.k} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13.5px]">
+                    <span className="font-medium">{n.name}</span>
+                    {papers[n.k]
+                      ? <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ok"><Check className="size-4" />{papers[n.k]}</span>
+                      : <span className="flex gap-2">
+                          <label className={cx(btn.secondary, "cursor-pointer whitespace-nowrap px-3 py-1.5")}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}<input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; if (x) setPapers((p) => ({ ...p, [n.k]: x.name })); }} /></label>
+                          <button onClick={() => setPapers((p) => ({ ...p, [n.k]: tx("example document", "مستند مثال") }))} className={cx(btn.ghost, "whitespace-nowrap px-3 py-1.5")}>{tx("Use an example", "استخدم مثالاً")}</button>
+                        </span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+              <p className="text-[12.5px] text-muted">{tx("Your papers are used to verify your company and to fill in your files.", "تُستخدم أوراقك للتحقق من شركتك ولملء ملفاتك.")}</p>
+              <button disabled={!ok} onClick={submit} className={btn.primary}>{tx("Register and start", "سجّل وابدأ")}</button>
+            </div>
+          </>}
+        </Card>
+      </div>
+    </main>
+  );
+}

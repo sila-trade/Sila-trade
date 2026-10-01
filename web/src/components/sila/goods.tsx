@@ -3,7 +3,7 @@ import { CircleCheck, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtFils } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
-import { dutyEstimate } from "@/lib/sila/tariff";
+import { dutyEstimate, dutyGap } from "@/lib/sila/tariff";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
@@ -25,6 +25,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
     </Card>
   );
   const est = dutyEstimate(lines, s);
+  const gap = s.declaration.duty ? dutyGap(s.declaration.duty.amount, est.kwd) : undefined;
   const broker = me.ws === "broker" && s.broker === me.org.id;
   const by = s.codes ? me.st.people[s.codes.by] : undefined;
   return (
@@ -50,7 +51,13 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
         <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
-        <p className="mt-1 leading-relaxed text-faint">{tx("On the invoice value at an approximate exchange rate. Customs charges duty on the value with freight and insurance, and MicroClear makes the final calculation.", "على قيمة الفاتورة بسعر صرف تقريبي. تحتسب الجمارك الرسوم على القيمة مع الشحن والتأمين، ويجري مايكروكلير الحساب النهائي.")}</p>
+        <p className="mt-1 leading-relaxed text-faint">{tx("On the invoice value at an approximate exchange rate, to plan the cost before the goods arrive. Customs charges duty on the value with freight and insurance, and MicroClear makes the final calculation.", "على قيمة الفاتورة بسعر صرف تقريبي، لتخطيط التكلفة قبل وصول البضاعة. تحتسب الجمارك الرسوم على القيمة مع الشحن والتأمين، ويجري مايكروكلير الحساب النهائي.")}</p>
+        {s.declaration.duty && (
+          <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("MicroClear's figure", "رقم مايكروكلير")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
+        )}
+        {s.declaration.duty && gap !== undefined && (
+          <p className="mt-1.5 flex items-start gap-1.5 text-warn"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" />{tx(`${Math.round(Math.abs(gap) * 100)}% ${gap > 0 ? "above" : "below"} the estimate: worth checking the codes, the origin and the value before paying.`, `${gap > 0 ? "أعلى" : "أقل"} من التقدير بنسبة ${Math.round(Math.abs(gap) * 100)}%: يُستحسن مراجعة الرموز والمنشأ والقيمة قبل الدفع.`)}</p>
+        )}
         <div className="mt-3">
           {s.codes
             ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck className="size-4" />{tx(`Codes confirmed by ${L(by?.name ?? { en: "the broker", ar: "المخلّص" })}, ${fmtDate(s.codes.at, "en")}`, `أكّد الرموز ${L(by?.name ?? { en: "the broker", ar: "المخلّص" })}، ${fmtDate(s.codes.at, "ar")}`)}</span>

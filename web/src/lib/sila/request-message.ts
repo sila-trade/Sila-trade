@@ -1,7 +1,7 @@
 import { fmtDate } from "../format";
 import { DOC } from "./catalog";
 import { availableFrom, isOpen } from "./engine";
-import { SHEET } from "./guide";
+import { blPreference, SHEET } from "./guide";
 import type { ChecklistItem, Request, Shipment, State } from "./types";
 
 /** Where the reader writes Arabic: the request goes out in Arabic there, in English everywhere else. */
@@ -32,6 +32,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
     "",
     ...lines,
     "",
+    ...(items.some((i) => i.type === "BL") && blPreference(s) ? [blPreference(s)![lang], ""] : []),
     tx("Please upload each one at this secure link; no account is needed:", "يرجى رفع كل مستند عبر هذا الرابط الآمن، دون الحاجة إلى حساب:"),
     url,
     tx("Each document is checked as it arrives, and you are told straight away if anything needs fixing.", "يُفحص كل مستند فور وصوله، ونخبركم فوراً إن احتاج شيء إلى تصحيح."),

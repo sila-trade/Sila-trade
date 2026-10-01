@@ -494,6 +494,48 @@ export function claimAccount(orgId: string, contactName: string) {
   });
 }
 
+/** A company registering itself: a trading company (importer) or a customs brokerage, with its signatory and papers. */
+export type Registration = {
+  kind: "trading" | "broker"; name: string; cr: string; city: string; email: string; licence: string;
+  person: { name: string; role: string; email: string };
+};
+
+/**
+ * Registration: the company, its signatory and its papers go in at once; Sila checks them (the admin's verification
+ * queue) while the company starts work, its documents showing it as pending until it is verified.
+ */
+export function registerCompany(r: Registration): { org: string; person: string } {
+  const org = `org-${uid("").toLowerCase().slice(1, 8)}`, person = `p-${org.slice(4)}`;
+  update((st) => {
+    const t = now();
+    const name = { en: r.name.trim(), ar: r.name.trim() };
+    st.orgs[org] = {
+      id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: "KW", city: { en: r.city.trim() || "Kuwait", ar: r.city.trim() || "الكويت" },
+      verified: "pending", member: true, email: r.email.trim(),
+      ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() },
+    };
+    st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, roleKey: r.kind === "broker" ? "licensed" : "signatory", email: r.person.email.trim() };
+    // the papers it uploaded: the commercial registration, and the import licence for a trading company
+    const papers: { type: DocType; number: string; by: Bi }[] = [{ type: "CR", number: r.cr.trim(), by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") }];
+    if (r.kind === "trading" && r.licence.trim()) papers.push({ type: "IL", number: r.licence.trim(), by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") });
+    for (const p of papers) {
+      const id = uid("DOC");
+      st.docs[id] = { id, type: p.type, number: p.number, issuer: org, submittedBy: org, person, at: t, version: 1, fingerprint: hash(id + p.number), source: "papers", date: t, holder: org, issuingBody: p.by, validUntil: p.type === "IL" ? new Date(Date.now() + 365 * 864e5).toISOString() : undefined };
+      st.papers.push({ org, type: p.type, number: p.number, issuedBy: p.by, validUntil: st.docs[id].validUntil, doc: id });
+    }
+    st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [
+      { label: b("Commercial registration", "السجل التجاري"), ok: null, note: b(`${r.cr.trim()}: to be checked against the registry`, `${r.cr.trim()}: للتحقق مقابل السجل`) },
+      r.kind === "broker"
+        ? { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: b(`${r.licence.trim()}: to be checked with customs`, `${r.licence.trim()}: للتحقق لدى الجمارك`) }
+        : { label: b("Import licence", "رخصة الاستيراد"), ok: r.licence.trim() ? null : false, note: r.licence.trim() ? b(`${r.licence.trim()}: to be checked`, `${r.licence.trim()}: للتحقق`) : b("Not given yet", "لم تُقدَّم بعد") },
+      { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b(`${r.person.name.trim()}, ${r.person.email.trim()}`, `${r.person.name.trim()}، ${r.person.email.trim()}`) },
+    ] });
+    notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${r.name.trim()} registered as a ${r.kind === "broker" ? "customs brokerage" : "trading company"}`, `سجّلت ${r.name.trim()} ${r.kind === "broker" ? "كمكتب تخليص" : "كشركة تجارية"}`), "/admin/verifications/");
+    st.audit.unshift({ at: t, who: b(`${r.person.name.trim()} (${r.name.trim()})`, `${r.person.name.trim()} (${r.name.trim()})`), what: b("Registered the company", "سجّل الشركة"), ws: r.kind === "broker" ? "broker" : "trade" });
+  });
+  return { org, person };
+}
+
 // ------------------------------------------------------------------ broker
 
 export function returnItem(a: Actor, shipId: string, key: string, reason: Bi) {

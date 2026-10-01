@@ -82,6 +82,12 @@ export function chooseWorkspace(ws: Ws, org?: string, person?: string) {
   if (s) write({ ...s, ws, org: p.org, person: p.person });
 }
 
+/** Sign in as a company that just registered (it isn't one of the demo's workspaces). */
+export function enterAs(ws: Ws, org: string, person: string) {
+  const s = read();
+  if (s) write({ ...s, ws, org, person });
+}
+
 export function logout() {
   write(null);
 }
