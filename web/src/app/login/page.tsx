@@ -13,7 +13,7 @@ import { LoginForm } from "./login-form";
 // Backdrop: the glass SILA wordmark on the digital sea, rendered in Blender (brand/blender/sila_assets.py → hero-anim),
 // as two art-directed masters: landscape for laptops, portrait for phones.
 const master = (name: string) => ({ mp4: `/media/${name}.mp4`, webm: `/media/${name}.webm`, poster: `/media/${name}-poster.jpg` });
-const HERO: HeroSources = { landscape: master("hero-sea-landscape-preview"), portrait: master("hero-sea-portrait-preview") };
+const HERO: HeroSources = { landscape: master("hero-sea-landscape-hd"), portrait: master("hero-sea-portrait-preview") };
 
 export default function LoginPage() {
   const { t, lang } = useT();

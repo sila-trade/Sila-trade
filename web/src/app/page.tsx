@@ -10,7 +10,7 @@ import { FAMILIES, FAMILY, LIBRARY } from "@/lib/sila/library";
 import { PRICING, ROADMAP } from "@/lib/site";
 
 const master = (name: string) => ({ mp4: `/media/${name}.mp4`, webm: `/media/${name}.webm`, poster: `/media/${name}-poster.jpg` });
-const HERO: HeroSources = { landscape: master("hero-sea-landscape-preview"), portrait: master("hero-sea-portrait-preview") };
+const HERO: HeroSources = { landscape: master("hero-sea-landscape-hd"), portrait: master("hero-sea-portrait-preview") };
 
 /** The public home page: what Sila is, the story of one shipment, who it is for, and where it is going. */
 export default function Home() {
