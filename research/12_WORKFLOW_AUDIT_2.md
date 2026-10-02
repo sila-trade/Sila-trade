@@ -1,0 +1,67 @@
+# 12 — Workflow audit 2: every party, every function
+
+Written 2026-10-02, after the arrival-to-collection work. Method: a new import (SF-26-0417, office chairs and desks, sea Foshan → Shuwaikh, cash against documents, CIF, with a forwarder) was opened from nothing and taken through every party on a phone, logging what each person is told at each step; then every page and every store action was read for what it lets each party do. Severity: **blocker** (the flow stops), **wrong** (it says or allows something untrue), **missing** (a real job the party can't do), **polish** (works, reads badly).
+
+---
+
+## 1. What works end to end
+
+| Party | Works |
+|---|---|
+| Importer | Guided new shipment; one request per party (copy or e-mail it); next step on every file; the guide in date order; documents grouped by what can be done; originals (courier, bank, telex); surrendering the eBL; approvals tracked with reference and inspection date; goods and duty with the estimate; duty paid; container returned; change dates; messages |
+| Supplier (link) | Its own checklist with how to get each document; upload, read, confirm, sign; corrections shown straight away; eBL first; ship date; messages with the buyer; optional account |
+| Forwarder (link) | Bill of lading or air waybill with the sailing confirmed; by sea also the arrival notice and delivery order; arrival date |
+| Shipping agent (link) | Arrival notice with charges and free days; the delivery order once charges are paid and the bill is handed in or surrendered; arrival date |
+| Broker | Desk of next steps; client files; codes confirmed against the tariff; charges paid; original handed in; prepare (clerk) and approve (licensed); MicroClear's duty against the estimate; customs check and inspection date; release; collection |
+| Customs | One post at a time; files shared before arrival; look up and verify; questions to the broker inside the file; review; the post's numbers and brief |
+| Sila admin | Verification queue (registrations, invited suppliers); reading review queue; document rules on and off; audit log |
+
+---
+
+## 2. Gaps
+
+### Blocker (fixed in this pass)
+
+| # | Where | Gap |
+|---|---|---|
+| B1 | Importer, arrival | With the originals at the bank, the importer's "collect the originals" step was replaced by "the broker pays the charges" once the arrival notice came in, while the broker waited for those originals: nobody could move. **Fixed:** the importer's originals step now comes first. |
+
+### Wrong
+
+| # | Where | Gap |
+|---|---|---|
+| W1 | Broker, after filing | Release and collection can be recorded before the ship arrives, and the journey marks the goods "Arrived" as soon as they are declared. A declaration can be filed before arrival; release and collection can't happen before it. |
+| W2 | Supplier, forwarder, agent | They have no workspace any more, yet notices about their documents (a correction asked by the broker, a customs question) go to a workspace inbox nobody reads, and the importer's next step says "they were told inside Sila". They need the e-mail with their link, and the file should show it was sent. |
+| W3 | Broker messages | The broker can message the supplier, forwarder or agent from the file, but their link page only shows messages with the buyer, so the broker's messages are never seen. |
+| W4 | Importer, documents | The "Remind" button shows on the supplier's group minutes after the request went out, though the next step rightly says it's too soon. |
+| W5 | Declaration sheet | When every document is in, the sheet's next step is headed "Not ready". |
+
+### Missing
+
+| # | Where | Gap |
+|---|---|---|
+| M1 | Broker | A broker can't open a file for a client, or invite a client company to appoint it. Many importers leave all of this to their broker; brokers are the way in (free for brokers). |
+| M2 | Every company | No team management: a trading company can't add colleagues, a brokerage can't add clerks, and the head of a customs post can't give or remove an officer's access (the page is read-only). Registration tells companies to "add colleagues once you're in". |
+| M3 | Importer | A file can't be cancelled (opened by mistake, order cancelled) or have its details corrected after opening (supplier, goods, broker); only the dates change. |
+| M4 | New sea files | No container numbers are asked for or read when the bill of lading comes in, so the empty-container return never comes up on a new file. |
+| M5 | Customs | The officers page lists every customs person, not the post's own officers. |
+| M6 | Sila admin | Organisations are read-only: no suspending a company or fixing its details; no adding a document rule (only on and off). |
+
+### Polish
+
+| # | Where | Gap |
+|---|---|---|
+| P1 | Forwarder link | When the forwarder also handles arrival, the page is titled "Arrival notice and delivery order" though it owes the bill of lading first. |
+| P2 | Importer, waiting | "Waiting on Al-Wafra: bill of lading, arrival notice and delivery order" lists the delivery order before it can be issued. |
+| P3 | Invited suppliers | Their invoice numbers read "ORG-INV-…" (from an internal id) instead of the supplier's name. |
+| P4 | Trader views | Internal terms still show in places (hashes, "anchor batch", "pre-arrival lane"): the plain-language sweep. |
+
+---
+
+## 3. Fix order
+
+1. **Correctness:** W1 (release and collection only after arrival; "Arrived" from the date or the delivery order), W2 (e-mail log for link parties), W3 (the link shows messages from everyone on the file), W4, W5.
+2. **Brokers as the way in:** M1, opening a file for a client and inviting a client to appoint them.
+3. **Teams:** M2, adding and removing people for companies and brokerages, and officer access for the head of a post (with M5).
+4. **Files:** M3 (cancel, correct details), M4 (container numbers from the bill of lading).
+5. **Admin and polish:** M6, P1–P4.

@@ -140,6 +140,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const bl = blItem?.doc ? st.docs[blItem.doc] : undefined;
   // ---- the importer or broker, when the delivery order is the shipping agent's
   // (after anything that is the viewer's own to send or fix)
+  // the importer: the original bills of lading, wherever they travel, before the ship arrives
+  const originalsPlan = (): Plan | undefined => {
+  const orig = s.originals;
+  if (isImporter && orig && orig.how !== "telex" && !orig.receivedAt && bl && !bl.ebl && d.state === "not_ready") {
+    const received: Action = { kind: "port", step: "received", label: tx("Mark received", "سجّل الاستلام") };
+    return orig.how === "bank"
+      ? { tone: "do", title: tx("Collect the originals from your bank", "استلم الأصول من بنكك"), body: tx(`${s.payment === "lc" ? "Under the letter of credit, settle" : "Pay"} your bank against the documents to release them. ${broker} needs one original for the delivery order before the ship arrives on ${day(s.eta, "en")}.`, `${s.payment === "lc" ? "بموجب الاعتماد المستندي، سدّد" : "ادفع"} لبنكك مقابل المستندات ليفرج عنها. يحتاج ${broker} أصلاً واحداً لإذن التسليم قبل وصول السفينة في ${day(s.eta, "ar")}.`), primary: received, secondary: message(s.broker) }
+      : { tone: "wait", title: tx("The originals are on their way", "الأصول في الطريق"), body: tx(`${name(s.exporter)} sent them by courier${orig.ref ? ` (${orig.ref})` : ""}. Mark them received when they arrive, and give one to ${broker} for the delivery order. Next time, ask for an electronic bill of lading${s.payment === "advance" ? " or a telex release" : ""}: nothing to wait for.`, `أرسلتها ${name(s.exporter)} بالبريد السريع${orig.ref ? ` (${orig.ref})` : ""}. سجّل استلامها عند وصولها وسلّم أصلاً إلى ${broker} لإذن التسليم. في المرة القادمة اطلب بوليصة إلكترونية${s.payment === "advance" ? " أو إفراجاً برقياً" : ""}: لا شيء لانتظاره.`), primary: received, secondary: message(s.exporter) };
+  }
+  return undefined;
+  };
   // once the agent's arrival notice is in: pay its charges, hand in the bill of lading, then it issues the delivery order
   const notice = s.checklist.find((i) => i.type === "ARRIVAL");
   const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && !!st.orgs[s.agent ?? ""]?.member && (isBroker || isImporter) && d.state === "not_ready" && (!notice || !isOpen(notice)) && (!!notice || isActionable(dlv, s, now));
@@ -152,6 +163,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       body: tx(`You hold title. Surrender it to ${agentName}; they issue the delivery order into this file once their charges${charges ? ` (${charges})` : ""} are paid.${free}`, `الملكية لديك. سلّمها إلى ${agentName}، ويصدرون إذن التسليم في هذا الملف بعد دفع رسومهم${charges ? ` (${charges})` : ""}.${free}`),
       primary: { kind: "surrender", doc: bl!.id, label: tx(`Surrender to ${agentName}`, `سلّمها إلى ${agentName}`) }, secondary: message(s.agent),
     };
+    // the importer's originals come first: the broker can't hand one in until they're in
+    { const o = originalsPlan(); if (o) return o; }
     if (notice && !port.paidAt) return isBroker
       ? { tone: "do", title: tx(`Pay ${owns(agentName)} charges${charges ? `: ${charges}` : ""}`, `ادفع رسوم ${agentName}${charges ? `: ${charges}` : ""}`), body: tx(`From their arrival notice. Pay them as you usually do, then mark it here.${free}`, `من إشعار الوصول. ادفعها كالمعتاد ثم سجّل ذلك هنا.${free}`), primary: { kind: "port", step: "paid", label: tx("Mark as paid", "سجّل الدفع") }, secondary: { kind: "sheet", key: notice.key, label: tx("The arrival notice", "إشعار الوصول") } }
       : { tone: "wait", title: tx(`${broker} pays ${owns(agentName)} charges`, `يدفع ${broker} رسوم ${agentName}`), body: tx(`${charges ? `${charges}, from` : "From"} the arrival notice.${free}`, `${charges ? `${charges}، من` : "من"} إشعار الوصول.${free}`), primary: message(s.broker) };
@@ -217,13 +230,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return { tone: "wait", title: tx(`Waiting for ${agency}`, `بانتظار ${agency}`), body: tx(`You applied for ${doc(applied)} on ${day(p.appliedAt, "en")}${p.ref ? ` (${p.ref})` : ""}.${p.inspectionOn ? ` Inspection or sample on ${day(p.inspectionOn, "en")}.` : ""} When it's approved, submit the certificate. ${due(applied.dueAt, true)}.`, `قدّمت طلب ${doc(applied)} في ${day(p.appliedAt, "ar")}${p.ref ? ` (${p.ref})` : ""}.${p.inspectionOn ? ` المعاينة أو العينة في ${day(p.inspectionOn, "ar")}.` : ""} عند الموافقة قدّم الشهادة. ${due(applied.dueAt, true)}.`), primary: { kind: "submit", key: applied.key, label: tx("Submit the certificate", "قدّم الشهادة") }, secondary: { kind: "sheet", key: applied.key, label: tx("Details", "التفاصيل") } };
   }
   // the importer: the original bills of lading, wherever they travel, before the ship arrives
-  const orig = s.originals;
-  if (isImporter && orig && orig.how !== "telex" && !orig.receivedAt && bl && !bl.ebl && d.state === "not_ready") {
-    const received: Action = { kind: "port", step: "received", label: tx("Mark received", "سجّل الاستلام") };
-    return orig.how === "bank"
-      ? { tone: "do", title: tx("Collect the originals from your bank", "استلم الأصول من بنكك"), body: tx(`${s.payment === "lc" ? "Under the letter of credit, settle" : "Pay"} your bank against the documents to release them. ${broker} needs one original for the delivery order before the ship arrives on ${day(s.eta, "en")}.`, `${s.payment === "lc" ? "بموجب الاعتماد المستندي، سدّد" : "ادفع"} لبنكك مقابل المستندات ليفرج عنها. يحتاج ${broker} أصلاً واحداً لإذن التسليم قبل وصول السفينة في ${day(s.eta, "ar")}.`), primary: received, secondary: message(s.broker) }
-      : { tone: "wait", title: tx("The originals are on their way", "الأصول في الطريق"), body: tx(`${name(s.exporter)} sent them by courier${orig.ref ? ` (${orig.ref})` : ""}. Mark them received when they arrive, and give one to ${broker} for the delivery order. Next time, ask for an electronic bill of lading${s.payment === "advance" ? " or a telex release" : ""}: nothing to wait for.`, `أرسلتها ${name(s.exporter)} بالبريد السريع${orig.ref ? ` (${orig.ref})` : ""}. سجّل استلامها عند وصولها وسلّم أصلاً إلى ${broker} لإذن التسليم. في المرة القادمة اطلب بوليصة إلكترونية${s.payment === "advance" ? " أو إفراجاً برقياً" : ""}: لا شيء لانتظاره.`), primary: received, secondary: message(s.exporter) };
-  }
+  { const o = originalsPlan(); if (o) return o; }
   // a supplier or forwarder with nothing left to send
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منك الآن"),
