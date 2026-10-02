@@ -16,6 +16,14 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 08 | [CargoX parity](08_CARGOX_PARITY.md) | What CargoX does, where Sila stands, what we build and what we leave |
 | 09 | [Financial potential](09_FINANCIAL_POTENTIAL.md) | The money model for Kuwait: scenarios, gates and funding |
 | 10 | [Customs additions](10_CUSTOMS_ADDITIONS.md) | What to add once we have a relationship with customs, against CargoX's government offering, and in what order |
+| 11 | [Workflow audit](11_WORKFLOW_AUDIT.md) | A real import followed party by party against the procedure |
+| 12 | [Workflow audit 2](12_WORKFLOW_AUDIT_2.md) | Every party, every function, after arrival-to-collection |
+| 13 | [eBL in Sila](13_EBL_IN_SILA.md) | Issuing bills of lading in Sila, against CargoX's eBL |
+| 14 | [Workflow audit 3](14_WORKFLOW_AUDIT_3.md) | The demo, seat by seat |
+| 15 | [Tariff checks](15_TARIFF_CHECKS.md) | What goods are checked against: Kuwait's tariff, agencies, prohibitions, origin |
+| 16 | [Trade finance](16_TRADE_FINANCE.md) | Banks on a Kuwaiti import and the bank's link |
+| 17 | [MVP and stages](17_MVP_AND_STAGES.md) | Readiness, the MVP, later stages and the customs connection |
+| 18 | [Government value](18_GOVERNMENT_VALUE.md) | What customs gets from CargoX and from Sila, side by side, and how far Sila's value can grow |
 
 ## Summary in eight points
 

@@ -1,0 +1,75 @@
+# 18 · What customs gets: CargoX and Sila side by side
+
+Written 2 October 2026. The question: what does each platform actually give a customs authority, and how far can Sila's offer grow? It updates 08 §2.3, 10 §1–2 and 17 §4 with CargoX's current public material.
+
+## 1. The short answer
+
+CargoX's value to a government is not its software. It is a **mandated channel**: the law makes every importer's foreign supplier send the documents through it, the single window issues the reference it files against, and the data and decisions flow both ways. The officer-facing product is thin.
+
+Sila's value today is the reverse: a **deep officer product on a voluntary channel**. The checks, signals and tools are better than CargoX's, but they cover only the files traders choose to share at a pilot post, and nothing goes into or comes back from MicroClear.
+
+Value to customs is coverage × integration × depth. CargoX has the first two; Sila has the third.
+
+## 2. What CargoX gives governments
+
+| | What it is | Source |
+|---|---|---|
+| **A legal mandate behind it** | Egypt, Customs Law 207: advance cargo information compulsory for sea since 1 Oct 2021, air since 1 Jan 2026. Authorised by MTS (NAFEZA's operator) in March 2021; a long-term extension announced in March 2022 | 01 §9.1; CargoX, Mar 2022 |
+| **The authority's reference** | NAFEZA issues a 19-digit ACID to importer and exporter; documents are filed against it; unverified exporters are refused an ACID | 01 §9.1; 10 §1 |
+| **Documents from the source** | The foreign exporter signs and sends invoice, packing list, B/L or AWB and certificate of origin before departure (48 h before vessel arrival; 8 h before aircraft departure) | AEB 2024 |
+| **Validation against the single window** | The invoice template is validated live against NAFEZA before sending | 01 §9.1 |
+| **Declarations and payments** | Abu Dhabi: CargoX files the declaration itself and pays charges from the trader's customs account, with ADC's decisions back in 14 states | 01 §9.2 |
+| **Manifest data in the authority's format** | UAE federal (NAIC): certified pre-load cargo information provider, EDIFACT CUSCAR out, CONTRL and CUSRES back, outcomes load / do not load / RFI | 01 §9.3 |
+| **Customs-to-customs corridors** | Abu Dhabi Customs ↔ Shanghai (MoU 3 Dec 2025): export and import data compared across borders without a bilateral integration, each authority sees only what its mandate needs; shown at the 2026 WCO Technology Conference | CargoX corridor page |
+| **Authority-side features** | Receipt and trace of documents to origin, archive with history, configurable workflows, several agencies working in parallel, REST API into the single window, multilingual UI, white-label with government SSO | CargoX governments page; 01 §9.4 |
+| **Revenue without a budget** | Filing fees assigned to the exporter or the importer, so the authority pays nothing. In Egypt the exporter pays about USD 165 per shipment (USD 150 per shipment plus USD 3 per document, capped at USD 15; USD 15 one-time verification) | CargoX ACI page; AEB 2024 |
+| **Claimed results (Egypt)** | Release time 29 → 6 days; compliance cost USD 600+ → about USD 165; tax revenue +13% "immediately"; 26 government bodies and 30 ports connected; 14M+ documents | CargoX governments page |
+
+**Read the Egypt numbers carefully.** They are the results of the whole NAFEZA programme (the single window, the ACI law, 26 agencies joined up), published by CargoX. CargoX is the exporter's document leg of it. The agreement and the mandate did most of the work.
+
+**What CargoX does not give the officer** (07 §2; 10 §2): an authority account is a flag that hides commercial menus, plus three actions (issue, reject, accomplish). No officer and head roles, no posts, no pre-arrival queue with signals, no cross-file analysis, no questions that turn into the trader's checklist items, no integrity reporting.
+
+## 3. Side by side
+
+| What customs needs | CargoX | Sila today | Sila at L2 (data agreement) |
+|---|---|---|---|
+| **Coverage** | Every sea and air import into Egypt, by law | Files traders share at a pilot post | Every file on Sila, shared by default under the agreement |
+| **Reference** | Authority-issued ACID | Sila file ID plus the numbers the broker types | KGAC's reference returned into the file |
+| **Data into the risk engine** | Into NAFEZA; EDIFACT into NAIC | None: the officer reads in Sila | Pre-arrival dataset (WCO Data Model) into MicroClear's risk engine |
+| **Decisions back** | ACID, load/do-not-load, ADC's 14 states | Typed by the broker | Declaration number, duty, lane and release back from KGAC |
+| **Source documents** | Exporter-signed, before departure | Exporter-signed when the exporter uses Sila; the rest uploaded by the importer or broker | Same, with exporter verification (KYB) required |
+| **Checks on content** | Invoice template validation; optional AI pre-check paid by the trader | Weights, packages, codes, arithmetic, consignee, reused invoices, senders, Kuwait's tariff (codes, duty, agencies, prohibitions, PAI) | Same, plus every declared value checked against the signed invoice automatically |
+| **Officer tools** | Three actions | Pre-arrival queue, signals, review, questions, look-up and QR verify, integrity brief, posts, officers, access log, rule sign-off | Same, fed by KGAC's own status |
+| **Other agencies** | Parallel review by several agencies | Approvals tracked as checklist items (applied, inspection, certificate) | PAI, PAFN, PAAF read their own shipments |
+| **Across borders** | Corridors (Abu Dhabi ↔ Shanghai) | None | Stage 3 |
+| **Money for the state** | Fees on traders; undervaluation harder against a source invoice | None (free) | The valuation check is the money lever (§4) |
+
+## 4. How far Sila's value can go
+
+| | What it adds for customs | Value | Needs |
+|---|---|---|---|
+| **Now, no agreement** | 1. **Duty-free origin claims checked:** GCC and GAFTA exemptions flagged when the certificate isn't verified with the issuing chamber.<br>2. **Value benchmarks** by tariff code and origin from exporter-signed invoices across all files, replacing the single-file value-per-kilo signal.<br>3. **Relationship view:** one exporter shipping to many importers, reused invoices, new senders on regulated goods.<br>4. **Post-clearance audit pack:** each file's tamper-evident history for KGAC's audit unit. | Things no one in Kuwait can see today, across traders. Still advisory, still a sample | Nothing from government |
+| **L1: pilot letter, one post** | Brokers on the lane share by default; the post handles reviewed files first; a measured baseline (release time, queries per declaration, documents rejected at the counter) | Moderate, local, measurable: the evidence for L2 | A KGAC letter. Months |
+| **L2: data agreement with KGAC and GCS** | Pre-arrival data into MicroClear's risk engine; values, duty and outcomes back; agencies before arrival; the valuation check on every declaration | The real step: targeting before arrival, undervaluation caught against the source invoice, approvals ready on landing | Agreement, Kuwait hosting, security certification. 12–24 months |
+| **L3: recognition** | A KGAC instruction: pre-arrival filing through an accredited channel for sea and air (as 24/2026 already does on land), or a declaration channel as in Abu Dhabi | National coverage: where Sila matches CargoX, with the deeper officer product on top | The ~2030 MicroClear decision |
+
+**Where the money is.** Duty is charged on value, so undervaluation against a verified exporter invoice is the main revenue loss a document platform can close; Egypt's +13% claim is that lever at national scale. False origin claims are the second: GCC and GAFTA goods enter duty free only with a genuine certificate. Both need L2 to act on every declaration; items 1 and 2 above show them on Sila's own files first.
+
+**Where Sila can beat CargoX.** Kuwait has no sea or air advance-cargo rule yet (the sea manifest is due 36 hours after arrival, 06 §1). The GCC customs link and the Saudi pre-arrival link carry GCC-origin data (10 §2). The gap is non-GCC trade, every mode, with verified documents, and an officer product built for it. CargoX would arrive with a document pipe; Sila arrives with the pipe, the checks and the desk.
+
+## 5. Recommendation
+
+1. Present today's offer honestly as a free pre-arrival window on verified documents, and sell L1 on numbers measured at the post.
+2. Build next, in order: the L2 demo (the simulated KGAC connection, off by default per post, 17 §4), value benchmarks, origin-claim checks. They show customs integration and money, not visibility.
+3. Do not copy the fee model now. CargoX's fees work because the law makes the channel compulsory; Sila's principle is value before payment (05).
+
+## Sources
+
+- CargoX, ACI for governments: https://cargox.io/governments
+- CargoX, Advance Cargo Information: https://cargox.io/advance-cargo-information
+- CargoX, Digital Trade Corridor: https://cargox.io/digital-trade-corridor
+- CargoX, Abu Dhabi Customs and Shanghai E&P corridor: https://cargox.io/content-hub/cargox-abu-dhabi-customs-and-shanghai-ep-digital-trade-corridor
+- CargoX, 2026 WCO Technology Conference: https://cargox.io/content-hub/cargox-to-showcase-customs-to-customs-platform-at-2026-wco
+- CargoX, Egyptian government extends the project: https://cargox.io/content-hub/blockchain-blockbuster-egyptian-government-cargox
+- AEB, Reporting requirements: CargoX in Egypt: https://www.aeb.com/en/magazine/articles/egypt-cargox-aci-seafreight-airfreight.php
+- Abu Dhabi Customs, Shanghai corridor MoU: https://www.adcustoms.gov.ae/Media-Centre/News/MoU-to-develop-a-Trusted-Digital-Trade-Corridor-Connecting-Shanghai-and-Abu-Dhabi
