@@ -4,7 +4,7 @@ import type { Bi } from "../i18n";
 // its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
 
 export type Ws = "trade" | "broker" | "customs" | "admin";
-export type OrgKind = "trading" | "broker" | "customs" | "operator" | "carrier";
+export type OrgKind = "trading" | "broker" | "customs" | "operator" | "carrier" | "bank";
 export type Profile = "importer" | "exporter" | "forwarder";
 export type Mode = "sea" | "air" | "land";
 export type Milestone = "before_shipping" | "before_arrival" | "before_declaration";
@@ -221,6 +221,32 @@ export type Declaration = {
 export type Originals = { how: "courier" | "bank" | "telex"; ref?: string; receivedAt?: string };
 
 /**
+ * A letter of credit or a documentary collection at the importer's bank, which works on the file from its link
+ * (research/16). The bank examines the documents the credit or collection calls for against its terms, records
+ * compliance or discrepancies, and releases the documents to the importer once paid. Issuing the credit and moving
+ * the money stay in the bank's own systems.
+ */
+export type BankCase = {
+  org: string;
+  /** the credit's or the collection's number at the bank */
+  ref: string;
+  /** the credit's amount, or the collection's, in the file's currency */
+  amount: number;
+  /** a letter of credit: the latest date the goods may ship, and the expiry for presenting the documents */
+  latestShipment?: string;
+  expiry?: string;
+  /** the documents it calls for */
+  docs: DocType[];
+  /** waiting for the documents; examining them; discrepancies found; compliant (or the importer waived); released */
+  state: "waiting" | "examining" | "discrepant" | "complied" | "released";
+  discrepancies?: string;
+  waived?: { by: string; at: string };
+  readyAt?: string;
+  decided?: { by: string; at: string };
+  releasedAt?: string;
+};
+
+/**
  * The port side of an import, from the shipping agent's arrival notice to the empty container going back: what the
  * agent charges and until when the goods and the container are free, and when each step was done.
  */
@@ -301,6 +327,8 @@ export type Shipment = {
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
   originals?: Originals;
+  /** paid by letter of credit or against documents: the case at the importer's bank */
+  bank?: BankCase;
   codes?: { by: string; at: string }; // the broker confirmed the HS codes against the tariff
   port?: Port;
   checklist: ChecklistItem[];

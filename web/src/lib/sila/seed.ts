@@ -1,12 +1,13 @@
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
+import { bankDocsFor, bankDocsReady } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, readDocument, recheck } from "./engine";
 import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 21;
+export const VERSION = 22;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -35,6 +36,8 @@ const ORGS: Org[] = [
   // customs and the operator
   { id: "kgac", kind: "customs", name: b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك"), short: b("Customs", "الجمارك"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "eservices@customs.gov.kw", ids: {} },
   { id: "sila", kind: "operator", name: b("Sila Operations", "عمليات صلة"), short: b("Sila", "صلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ops@sila.kw", ids: {} },
+  // the importers' bank: works on files paid by letter of credit or against documents from its link
+  { id: "qibla", kind: "bank", name: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), short: b("Qibla Bank", "بنك القبلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: false, email: "tradefinance@qiblabank.com.kw", ids: { cr: "CR 118220" } },
 ];
 
 const PEOPLE: Person[] = [
@@ -67,6 +70,7 @@ const PEOPLE: Person[] = [
   { id: "p-nuwaiseeb", org: "kgac", name: b("Bandar Al-Mutairi", "بندر المطيري"), role: b("Head · Nuwaiseeb border customs", "رئيس جمرك منفذ النويصيب"), admin: true, email: "b.almutairi@customs.gov.kw", post: "nuwaiseeb" },
   { id: "p-mariam", org: "sila", name: b("Mariam Al-Ali", "مريم العلي"), role: b("Reviewer", "مراجِعة"), admin: true, email: "mariam@sila.kw" },
   { id: "p-omar", org: "sila", name: b("Omar Haddad", "عمر حداد"), role: b("Rules editor", "محرر القواعد"), email: "omar@sila.kw" },
+  { id: "p-dalal", org: "qibla", name: b("Dalal Al-Ajmi", "دلال العجمي"), role: b("Trade finance, documentary credits", "تمويل التجارة، الاعتمادات المستندية"), admin: true, email: "d.alajmi@qiblabank.com.kw" },
 ];
 
 type L = Omit<Line, "value"> & { value?: number };
@@ -79,6 +83,8 @@ type Def = {
   currency: string; incoterm: string; payment: Payment; lines: Line[]; refs: Shipment["refs"]; submit: Sub[];
   flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number; dutyKwd?: number; dutyPaid?: number }; reviewed?: number;
   port?: { paid?: number; collected?: number; returned?: number }; // days, relative to now
+  /** paid by letter of credit or against documents: the case at the importer's bank (days relative to now) */
+  bank?: { ref: string; amount: number; latest?: number; expiry?: number; ready?: number };
 };
 
 const DEFS: Def[] = [
@@ -108,7 +114,7 @@ const DEFS: Def[] = [
       line({ desc: b("IPE 200 beams, S275JR", "جسور IPE 200 من فولاذ S275JR"), hs: "721633100000", qty: 180, unit: "t", unitPrice: 612, netKg: 180000, grossKg: 180400, packages: 90, origin: "TR" }),
       line({ desc: b("UPN 160 channels", "مجاري UPN 160"), hs: "721631100000", qty: 64, unit: "t", unitPrice: 598, netKg: 64000, grossKg: 64150, packages: 32, origin: "TR" }),
     ],
-    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true },
+    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true, bank: { ref: "LC-26-QB-04417", amount: 150000, latest: 5, expiry: 25 } },
   // problems: the road note disagrees with the packing list
   { id: "SF-26-0389", goods: b("Dates and date molasses", "تمور ودبس تمر"), category: "food", mode: "land", country: "SA", place: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), post: "nuwaiseeb",
     etd: -1, eta: 1, created: -5, importer: "dhow", exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Kuwait", payment: "open",
@@ -146,7 +152,8 @@ const DEFS: Def[] = [
     etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh", payment: "cad",
     lines: [line({ desc: b("Radial tyres 205/55 R16", "إطارات شعاعية 205/55 R16"), hs: "401110100000", qty: 3600, unit: "pcs", unitPrice: 31.5, netKg: 30240, grossKg: 30960, packages: 3600, origin: "TH" })],
     refs: { invoice: "STI-EX-26-3318", bl: "ONEYLCB77120", container: "ONEU 552014-8, ONEU 552030-1" },
-    submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }], shared: true },
+    submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }], shared: true,
+    bank: { ref: "DC-26-QB-01188", amount: 113400, ready: -10 } },
   { id: "SF-26-0353", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
@@ -221,6 +228,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   // the demo request to the exporter, and the request link to the supplier who is not on Sila yet
   st.requests.push({ id: "REQ-0412", shipment: "SF-26-0412", from: "gulf", to: "ningbo", keys: ["INV", "PL", "COO", "BL"], at: at(-1, 11), token: "t-0412", via: "sila", state: "open", sent: at(-1, 11), opened: at(-1, 15) });
   st.requests.push({ id: "REQ-0405", shipment: "SF-26-0405", from: "mirqab", to: "izmir", keys: ["INV", "PL", "COO", "BL"], at: at(-6, 10), token: "izm-7f3k2", via: "link", state: "open", sent: at(-6, 10), opened: at(-5, 9) });
+  st.requests.push({ id: "REQ-0415-B", shipment: "SF-26-0415", from: "kap", to: "qibla", keys: [], at: at(-10, 14), token: "t-0415-bank", via: "link", state: "open", sent: at(-10, 14), opened: at(-9, 9) });
   st.requests.push({ id: "REQ-0409", shipment: "SF-26-0409", from: "mirqab", to: "wafra", keys: ["AWB"], at: at(-2, 15), token: "t-0409", via: "sila", state: "open", sent: at(-2, 15) });
   // the shipping agent on the demo file: its arrival notice when the ship is due, then the delivery order
   st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["ARRIVAL", "DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
@@ -230,6 +238,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b("Gulf Horizon Trading is waiting for 4 documents · SF-26-0412", "الأفق الخليجي بانتظار 4 مستندات · SF-26-0412"), "SF-26-0412", "t-0412");
   mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for 2 documents · SF-26-0412", "الأفق الخليجي بانتظار مستندين · SF-26-0412"), "SF-26-0412", "t-0412-a");
   mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b("Al-Mirqab Brokerage is waiting for 4 documents · SF-26-0405", "المرقاب للتخليص بانتظار 4 مستندات · SF-26-0405"), "SF-26-0405", "izm-7f3k2");
+  mail("ML-05", "qibla", "d.alajmi@qiblabank.com.kw", -10, 14, b("Documents ready to examine · DC-26-QB-01188 · SF-26-0415", "مستندات جاهزة للفحص · DC-26-QB-01188 · SF-26-0415"), "SF-26-0415", "t-0415-bank");
   mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار بوليصة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
   st.mails.sort((x, y) => y.at.localeCompare(x.at));
 
@@ -311,6 +320,13 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     if (docId) { it.doc = docId; it.state = "checked"; s.docs.push(docId); }
   }
   addEvent(s, s.createdAt, b("Company papers and broker appointment attached", "أُرفقت أوراق الشركة وتفويض المخلّص"), imp.short);
+  if (d.bank) {
+    s.bank = { org: "qibla", ref: d.bank.ref, amount: d.bank.amount, docs: bankDocsFor(s), state: "waiting",
+      ...(d.bank.latest !== undefined ? { latestShipment: at(d.bank.latest, 23) } : {}), ...(d.bank.expiry !== undefined ? { expiry: at(d.bank.expiry, 23) } : {}) };
+    // paper originals, through the banks
+    s.originals = { how: "bank" };
+    addEvent(s, s.createdAt, b(`${d.payment === "lc" ? "Letter of credit" : "Documentary collection"} ${d.bank.ref} with Qibla Bank`, `${d.payment === "lc" ? "اعتماد مستندي" : "تحصيل مستندي"} ${d.bank.ref} لدى بنك القبلة`), imp.short);
+  }
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
     addEvent(s, s.createdAt, b(`Shared with customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), imp.short);
@@ -342,6 +358,11 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     it.doc = doc.id; it.state = sub.review ? "in_review" : "checked"; s.docs.push(doc.id);
     addEvent(s, doc.at, sub.ebl ? b(`Electronic bill of lading endorsed to ${imp.short.en}, who now holds title`, `ظُهّرت بوليصة الشحن الإلكترونية إلى ${imp.short.ar} وأصبحت الملكية لها`) : b(`${DOC[sub.type].name.en} submitted and signed`, `قُدّمت ${DOC[sub.type].name.ar} ووُقّعت`), st.orgs[org].short);
     if (sub.review) st.reviews.push({ id: `RV-${s.id.slice(-4)}-${sub.type}`, shipment: s.id, doc: doc.id, field: sub.review.field, read: sub.review.read, confidence: sub.review.confidence, at: doc.at, state: "open" });
+  }
+  // every document the collection calls for is in: the bank has its link
+  if (s.bank && d.bank?.ready !== undefined && bankDocsReady(s)) {
+    s.bank.state = "examining"; s.bank.readyAt = at(d.bank.ready, 14);
+    addEvent(s, s.bank.readyAt, b(`Documents complete for documentary collection ${s.bank.ref}; Qibla Bank can examine them`, `اكتملت المستندات للتحصيل المستندي ${s.bank.ref}، ويمكن لبنك القبلة فحصها`), b("Sila", "صلة"));
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

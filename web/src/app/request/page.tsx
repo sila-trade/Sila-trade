@@ -18,6 +18,7 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, askLine, claimAccount, eblReady, endorseEbl, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
+import { BankView } from "@/components/sila/bank";
 import { SignDrawer } from "@/components/sign-drawer";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
@@ -61,6 +62,17 @@ function Inner() {
   if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتك معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصل مع صلة لإعادة تفعيله.`)} /></Card>);
   if (s.cancelled) return frame(<Card><Empty icon="inbox" title={tx(`${L(st.orgs[s.importer].short)} cancelled this shipment`, `ألغت ${L(st.orgs[s.importer].short)} هذه الشحنة`)} sub={tx(`${L(s.cancelled.reason)}. Nothing more is needed from you for it.`, `${L(s.cancelled.reason)}. لا شيء مطلوب منك بعد الآن لهذه الشحنة.`)} /></Card>);
   const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
+  // the importer's bank: the documents under its letter of credit or collection, not documents to upload
+  if (org.kind === "bank" && s.bank?.org === org.id) return frame(
+    <>
+      {(session?.ws === "trade" || session?.ws === "broker") && (
+        <Link href={`${HOME[session.ws!]}${session.ws === "trade" ? "shipment" : "file"}/?id=${s.id}`} className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2 text-[13px] text-muted hover:text-fg">
+          <ArrowLeft className="size-4 rtl:-scale-x-100" />{tx(`This is the page ${L(org.short)} sees. Back to ${s.id}`, `هذه الصفحة التي يراها ${L(org.short)}. العودة إلى ${s.id}`)}
+        </Link>
+      )}
+      <BankView s={s} me={me} />
+    </>
+  );
   const items = s.checklist.filter((i) => i.owner === org.id && (req.keys.includes(i.key) || i.addedBy === "customs"));
   const left = items.filter(isOpen).length;
   const from = st.orgs[req.from];

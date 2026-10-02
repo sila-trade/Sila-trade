@@ -2,8 +2,9 @@
 import { useSyncExternalStore } from "react";
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
-import { addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
+import { addDays, addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { agencyOf } from "./process";
+import { bankDocsFor, bankDocsReady, bankKind } from "./bank";
 import { loadTariff } from "./tariff";
 import { seed, VERSION } from "./seed";
 import { isAdmin } from "./roles";
@@ -179,6 +180,8 @@ export type NewShipment = {
   exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
   /** HS codes the importer knows, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
+  /** paid by letter of credit or against documents: the importer's bank */
+  bank?: string;
   share: boolean; transportRef?: string; payment?: Payment;
   /** A broker opening a file for a client who appointed it. */
   importer?: string;
@@ -205,6 +208,12 @@ export function createShipment(a: Actor, d: NewShipment): string {
     if (d.mode === "sea" && d.forwarder) s.agent = d.forwarder;
     s.checklist = buildChecklist(s, rulesAt(st, s.post));
     addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
+    // a letter of credit or a collection: the case at the importer's bank, which gets its link once the documents are in
+    if ((d.payment === "lc" || d.payment === "cad") && d.bank && st.orgs[d.bank]?.kind === "bank") {
+      s.bank = { org: d.bank, ref: `${d.payment === "lc" ? "LC" : "DC"}-26-${id.slice(-4)}`, amount: d.value ?? 0, docs: bankDocsFor(s), state: "waiting",
+        ...(d.payment === "lc" ? { latestShipment: addDays(d.etd, 7), expiry: addDays(d.eta, 14) } : {}) };
+      addEvent(s, now(), b(`${d.payment === "lc" ? "Letter of credit" : "Documentary collection"} ${s.bank.ref} with ${orgName(st, d.bank).en}`, `${d.payment === "lc" ? "اعتماد مستندي" : "تحصيل مستندي"} ${s.bank.ref} لدى ${orgName(st, d.bank).ar}`), nameOf(st, a));
+    }
     for (const it of s.checklist) {
       const paper = st.papers.find((p) => p.org === importer && p.type === it.type);
       const mandate = it.type === "MANDATE" ? st.mandates.find((m) => m.importer === importer && m.broker === d.broker && m.state === "active") : undefined;
@@ -309,6 +318,7 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
     if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
     addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? "أُعيد تقديم" : "قُدّمت"} ${DOC[type].name.ar} ووُقّعت`), nameOf(st, a));
     recheck(st, s);
+    syncBank(st, s);
     // a customs question is answered when its document arrives
     if (it.question) {
       const q = s.customs.questions.find((x) => x.id === it.question);
@@ -1022,6 +1032,73 @@ export function recordPort(a: Actor, shipId: string, step: PortStep) {
     tellParties(st, s, a.org, b(`${what[step].en} · ${s.id}`, `${what[step].ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
     if (step === "paid" || step === "original") askAgent(st, s, a.org);
     audit(st, a, wsOf(st, a.org), b(`${what[step].en} (${s.id})`, `${what[step].ar} (${s.id})`));
+  });
+}
+
+// ------------------------------------------------------------------ the importer's bank (research/16)
+
+/**
+ * Once every document a letter of credit or a collection calls for is in and checked, the bank gets its link to the
+ * file: Sila e-mails it, as it does a supplier.
+ */
+function syncBank(st: State, s: Shipment) {
+  const k = s.bank;
+  if (!k) return;
+  // a collection is for the invoice's amount: known once the invoice is in
+  if (!k.amount && s.payment === "cad") { const inv = s.checklist.find((i) => i.type === "INV" && i.doc); if (inv) k.amount = st.docs[inv.doc!]?.total ?? 0; }
+  if (k.state !== "waiting" || !bankDocsReady(s)) return;
+  k.state = "examining"; k.readyAt = now();
+  let req = st.requests.find((r) => r.shipment === s.id && r.to === k.org && r.state === "open");
+  if (!req) { req = { id: uid("REQ"), shipment: s.id, from: s.importer, to: k.org, keys: [], at: now(), token: uid("t").toLowerCase(), via: "link", state: "open" }; st.requests.push(req); }
+  addEvent(s, now(), b(`Documents complete for ${bankKind(s).en.toLowerCase()} ${k.ref}; ${orgName(st, k.org).en} can examine them`, `اكتملت المستندات لـ${bankKind(s).ar} ${k.ref}، ويمكن لـ${orgName(st, k.org).ar} فحصها`), b("Sila", "صلة"));
+  notify(st, "trade", k.org, b(`Documents ready to examine · ${k.ref}`, `مستندات جاهزة للفحص · ${k.ref}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`);
+  notify(st, "trade", s.importer, b(`Documents with ${orgName(st, k.org).en} · ${s.id}`, `المستندات لدى ${orgName(st, k.org).ar} · ${s.id}`), b(`Every document ${k.ref} calls for is in; the bank examines them.`, `اكتملت كل المستندات التي يطلبها ${k.ref}، ويفحصها البنك.`), `/trade/shipment/?id=${s.id}`);
+}
+
+/** The bank's examination: the documents comply, or the discrepancies it found. */
+export function bankDecide(a: Actor, shipId: string, comply: boolean, discrepancies?: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const k = s.bank;
+    if (!k || a.org !== k.org || !(k.state === "examining" || k.state === "discrepant")) return;
+    k.state = comply ? "complied" : "discrepant";
+    k.decided = { by: a.person, at: now() };
+    k.discrepancies = comply ? undefined : discrepancies?.trim();
+    const bank = orgName(st, k.org);
+    const what = comply ? b(`${bank.en}: the documents comply with ${k.ref}`, `${bank.ar}: المستندات مطابقة لـ${k.ref}`) : b(`${bank.en} found discrepancies under ${k.ref}`, `وجد ${bank.ar} اختلافات بموجب ${k.ref}`);
+    addEvent(s, now(), what, nameOf(st, a));
+    const body = comply ? b(`Pay the bank ${s.currency} ${k.amount.toLocaleString("en-GB")} to release the documents.`, `ادفع للبنك ${s.currency} ${k.amount.toLocaleString("en-GB")} ليفرج عن المستندات.`) : { en: k.discrepancies ?? "", ar: k.discrepancies ?? "" };
+    for (const o of [s.importer, s.broker].filter((x): x is string => !!x)) notify(st, wsOf(st, o), o, b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`), body, fileHref(wsOf(st, o), s.id));
+    if (!comply) notify(st, "trade", s.exporter, b(`Discrepancies under ${k.ref} · ${s.id}`, `اختلافات بموجب ${k.ref} · ${s.id}`), body, `/trade/shipment/?id=${s.id}`);
+  });
+}
+
+/** The importer accepts the documents despite the bank's discrepancies, so the bank can be paid and release them. */
+export function waiveDiscrepancies(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const k = s.bank;
+    if (!k || k.state !== "discrepant" || a.org !== s.importer) return;
+    k.state = "complied"; k.waived = { by: a.person, at: now() };
+    addEvent(s, now(), b(`Discrepancies under ${k.ref} waived by the importer`, `تنازل المستورد عن الاختلافات بموجب ${k.ref}`), nameOf(st, a));
+    notify(st, "trade", k.org, b(`Discrepancies waived · ${k.ref}`, `التنازل عن الاختلافات · ${k.ref}`), b(`${orgName(st, s.importer).en} accepts the documents; release them once paid.`, `تقبل ${orgName(st, s.importer).ar} المستندات؛ أفرج عنها بعد الدفع.`), `/trade/shipment/?id=${s.id}`);
+    audit(st, a, wsOf(st, a.org), b(`Waived the discrepancies under ${k.ref} (${s.id})`, `تنازل عن الاختلافات بموجب ${k.ref} (${s.id})`));
+  });
+}
+
+/** Paid: the bank releases the documents to the importer. Paper originals are then in the importer's hands. */
+export function bankRelease(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const k = s.bank;
+    if (!k || a.org !== k.org || k.state !== "complied") return;
+    k.state = "released"; k.releasedAt = now();
+    if (s.originals?.how === "bank" && !s.originals.receivedAt) s.originals.receivedAt = now();
+    const bank = orgName(st, k.org);
+    addEvent(s, now(), b(`Paid under ${k.ref}; ${bank.en} released the documents to ${orgName(st, s.importer).en}`, `دُفع بموجب ${k.ref}، وأفرج ${bank.ar} عن المستندات إلى ${orgName(st, s.importer).ar}`), nameOf(st, a));
+    const req = st.requests.find((r) => r.shipment === s.id && r.to === k.org && r.state === "open");
+    if (req) req.state = "done";
+    tellParties(st, s, a.org, b(`Documents released by ${bank.en} · ${s.id}`, `أفرج ${bank.ar} عن المستندات · ${s.id}`), b(`Paid under ${k.ref}`, `دُفع بموجب ${k.ref}`));
   });
 }
 

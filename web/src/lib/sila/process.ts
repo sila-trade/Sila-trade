@@ -6,7 +6,7 @@ import type { ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "supplier" | "approvals" | "shipping" | "arrival" | "declaration" | "payment" | "release" | "collection";
+export type StepKey = "papers" | "supplier" | "approvals" | "shipping" | "bank" | "arrival" | "declaration" | "payment" | "release" | "collection";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
@@ -93,6 +93,10 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   ];
   if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
+  if (s.bank) {
+    const k = s.bank.state;
+    docs.push({ key: "bank", who: [s.bank.org, s.importer], items: [], state: filed || k === "released" ? "done" : k === "waiting" ? "upcoming" : "now", when: s.bank.releasedAt ?? s.bank.readyAt ?? s.etd });
+  }
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
   const steps = docs.map((x, i) => ({ x, i })).sort((a, b) => (a.x.when ?? "").localeCompare(b.x.when ?? "") || a.i - b.i).map(({ x }) => x);
   steps.push(
@@ -125,6 +129,10 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
     air: b("The flight and the air waybill", "الرحلة وبوليصة الشحن الجوي"),
     land: b("The truck and the road consignment note", "الشاحنة وسند النقل البري"),
     detail: b("When the goods are loaded, the transport document is issued and comes into the file.", "عند تحميل البضاعة يصدر مستند النقل ويصل إلى الملف."),
+  },
+  bank: {
+    title: b("Payment through the bank", "الدفع عبر البنك"),
+    detail: b("The importer's bank examines the documents its letter of credit or collection calls for, against its terms. Once they comply (or the importer waives the discrepancies) and it is paid, it releases them to the importer.", "يفحص بنك المستورد المستندات التي يطلبها الاعتماد أو التحصيل مقابل شروطه. وعند مطابقتها (أو تنازل المستورد عن الاختلافات) والدفع، يفرج عنها للمستورد."),
   },
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),

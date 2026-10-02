@@ -64,7 +64,7 @@ export function NewShipment() {
     exporter: "", newName: "", newEmail: "", newCountry: "CN", forwarder: "", payment: "" as Payment | "",
     goods: "", kind: "" as Goods | "", hs: "", value: "", currency: "USD",
     mode: "sea" as Mode, place: "", post: "", etd: addDays(new Date().toISOString(), 7).slice(0, 10), eta: addDays(new Date().toISOString(), 28).slice(0, 10), incoterm: "",
-    broker: "", share: true, client: params.get("client") ?? "",
+    broker: "", share: true, client: params.get("client") ?? "", bank: "",
   });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const tariffIn = useTariff();
@@ -87,6 +87,10 @@ export function NewShipment() {
   const usual = new Set(st.shipments.filter((s) => s.importer === importer).map((s) => s.exporter));
   const suppliers = [...exporters.filter((o) => usual.has(o.id)), ...exporters.filter((o) => !usual.has(o.id))];
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
+  // paid through the banks: the importer's bank in Kuwait gets its link to the documents
+  const banks = Object.values(st.orgs).filter((o) => o.kind === "bank" && o.country === "KW");
+  const throughBank = (f.payment === "lc" || f.payment === "cad") && banks.length > 0;
+  const bank = banks.some((o) => o.id === f.bank) ? f.bank : banks[0]?.id ?? "";
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   const broker = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "";
   const mandate = brokers.find((m) => m.broker === broker);
@@ -133,7 +137,7 @@ export function NewShipment() {
       place: { en: f.place.trim() || (COUNTRY[country]?.en ?? country), ar: f.place.trim() || (COUNTRY[country]?.ar ?? country) }, post,
       etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), exporter, forwarder: f.forwarder || undefined, broker: broker || undefined,
       currency: f.currency, incoterm: `${incoterm} ${named}`, codes: codes.length ? codes : undefined, value: Number(f.value) || undefined,
-      share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined,
+      share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined, bank: throughBank ? bank : undefined,
       importer: forBroker ? importer : undefined,
     });
     router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -208,6 +212,13 @@ export function NewShipment() {
                     </button>
                   ))}
                 </div>
+                {throughBank && (
+                  <div className="mt-4 max-w-sm">
+                    <label className={label} htmlFor="bank">{forBroker ? tx(`${clientName}'s bank`, `بنك ${clientName}`) : tx("Your bank", "بنكك")}</label>
+                    <select id="bank" value={bank} onChange={(e) => set({ bank: e.target.value })} className={field}>{banks.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}</select>
+                    <p className="mt-1 text-[12px] text-muted">{tx(`Once every document the ${f.payment === "lc" ? "letter of credit" : "collection"} calls for is in, Sila sends the bank a link to examine them. Nothing to send by courier.`, `عند اكتمال المستندات التي يطلبها ${f.payment === "lc" ? "الاعتماد" : "التحصيل"}، ترسل صلة إلى البنك رابطاً لفحصها، دون إرسال شيء بالبريد السريع.`)}</p>
+                  </div>
+                )}
               </div>
               <div className="max-w-sm">
                 <label className={label}>{tx("Forwarder, if one is booked", "وكيل الشحن، إن حُجز مع أحد")}</label>

@@ -14,6 +14,7 @@ import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } 
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
+import { BANK_STATE } from "@/lib/sila/bank";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -135,7 +136,8 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [copied, setCopied] = useState("");
-  const reqs = me.st.requests.filter((r) => r.shipment === s.id && r.state === "open" && (r.from === me.org.id || me.ws === "broker" || me.org.id === s.importer));
+  // requests for documents (the bank's link is in the key facts: it examines documents, it doesn't send them)
+  const reqs = me.st.requests.filter((r) => r.shipment === s.id && r.state === "open" && me.st.orgs[r.to]?.kind !== "bank" && (r.from === me.org.id || me.ws === "broker" || me.org.id === s.importer));
   if (!reqs.length) return null;
   return (
     <Card>
@@ -232,6 +234,9 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const fils = (x: number) => fmtFils(x, lang);
   const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
+  // the bank's link, for the importer and the broker to see what it sees
+  const bankReq = s.bank && (me.org.id === s.importer || me.org.id === s.broker) ? me.st.requests.find((r) => r.shipment === s.id && r.to === s.bank!.org) : undefined;
+  const bankLink = bankReq ? `/request/?t=${bankReq.token}` : undefined;
   // the duty estimate from the supplier's invoice, until MicroClear's figure is in
   const invLines = docOf(me.st, s, "INV")?.lines ?? [];
   const est = invLines.length ? dutyEstimate(invLines, s) : undefined;
@@ -246,6 +251,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
     [tx("Terms", "شرط التسليم"), s.incoterm],
     [tx("Payment", "الدفع"), pay && L(pay.name)],
+    [tx("Bank", "البنك"), s.bank && <>{L(me.st.orgs[s.bank.org]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{s.bank.ref}</span><span className="block text-muted">{L(BANK_STATE[s.bank.state])}{bankLink ? <> · <Link href={bankLink} className="text-accent-text hover:underline">{tx("See what the bank sees", "ما يراه البنك")}</Link></> : null}</span></>],
     [tx("Invoice", "الفاتورة"), sent("INV") && mono(s.refs.invoice)],
     [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
