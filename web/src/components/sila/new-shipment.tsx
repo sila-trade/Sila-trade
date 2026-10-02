@@ -244,8 +244,8 @@ export function NewShipment() {
                 )}
               </div>
               <div className="max-w-sm">
-                <label className={label}>{tx("Forwarder, if one is booked", "وكيل الشحن، إن حُجز مع أحد")}</label>
-                <select value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{tx("None, or not yet", "لا يوجد، أو ليس بعد")}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}</select>
+                <label className={label} htmlFor="forwarder">{tx("Forwarder, if one is booked", "وكيل الشحن، إن حُجز مع أحد")}</label>
+                <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{tx("None, or not yet", "لا يوجد، أو ليس بعد")}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}</select>
               </div>
             </div>
           )}

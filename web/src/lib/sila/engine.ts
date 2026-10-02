@@ -430,6 +430,7 @@ export function readDocument(
     case "COO": return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: CHAMBER[s.origin.country] ?? b("Chamber of commerce", "غرفة التجارة"), ...opts.extra };
     case "BL": case "EBL": case "AWB": case "CMR":
       return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
+    case "KTIR": return { ...base, issuingBody: b("PAI-approved certification and inspection body", "جهة اعتماد وفحص معتمدة لدى الهيئة العامة للصناعة"), ...opts.extra };
     case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(s.eta, 10), ...opts.extra };
     case "ARRIVAL": {
       const boxes = (s.refs.container ?? "").split(",").filter((x) => x.trim()).length || 1;

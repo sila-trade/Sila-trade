@@ -122,11 +122,22 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     who: b("You sign it once, in Partners.", "توقّعه مرة واحدة من صفحة الشركاء."),
     when: b("Covers every file until you end it.", "يغطي كل ملف حتى تنهيه."),
   },
+  KTIR: {
+    what: b("A PAI-approved inspection body's report that this shipment conforms to Kuwait's standards. PAI issues the certificate of conformity on it.", "تقرير جهة فحص معتمدة لدى الهيئة العامة للصناعة بمطابقة هذه الشحنة للمواصفات الكويتية، وتصدر الهيئة شهادة المطابقة بناءً عليه."),
+    shows: [
+      b("The exporter, the importer and the goods, matching the invoice", "المصدّر والمستورد والبضاعة، مطابقين للفاتورة"),
+      b("The product's registration with the inspection body", "تسجيل المنتج لدى جهة الفحص"),
+      b("The inspection date and the inspection body's PAI approval", "تاريخ الفحص واعتماد جهة الفحص لدى الهيئة"),
+    ],
+    who: b("The exporter books a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV): the product is tested and registered once, then each shipment is inspected before it leaves.", "يحجز المصدّر جهة فحص معتمدة لدى الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV): يُختبر المنتج ويُسجّل مرة واحدة، ثم تُفحص كل شحنة قبل مغادرتها."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+    tip: b("Without it, PAI inspects and samples the goods at the Kuwaiti port, and they wait there for the lab results.", "من دونه تفحص الهيئة البضاعة وتأخذ عينات في الميناء الكويتي، وتنتظر البضاعة نتائج المختبر."),
+  },
   COC: {
-    what: b("The Public Authority for Industry's certificate that products on its conformity list (electrical goods, tyres, steel, tiles and more, each under a ministerial decree) meet the standards. Issued digitally since December 2024.", "شهادة الهيئة العامة للصناعة بأن المنتجات المدرجة في قائمة المطابقة (الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري) مطابقة للمواصفات، وتصدر رقمياً منذ ديسمبر 2024."),
-    who: b("You apply to the Public Authority for Industry (KUCAS), with the manufacturer's test reports or product certificates.", "تتقدّم أنت إلى الهيئة العامة للصناعة (KUCAS) مع تقارير اختبار المصنّع أو شهادات المنتج."),
+    what: b("The Public Authority for Industry's certificate that releases regulated goods at the port: electrical goods, tyres, steel, tiles and more, each under a ministerial decree. Digital since December 2024.", "شهادة الهيئة العامة للصناعة التي تُفرج عن السلع الخاضعة في الميناء: الأجهزة الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري. رقمية منذ ديسمبر 2024."),
+    who: b("The importer, or its broker, applies to the Public Authority for Industry with the exporter's technical inspection report.", "يتقدّم المستورد أو مخلّصه إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
     where: b("PAI standards and conformity services (ksm.pai.gov.kw)", "خدمات المواصفات والمطابقة لدى الهيئة (ksm.pai.gov.kw)"),
-    when: b("Before the declaration. Ask the supplier for the test reports now, so the application isn't waiting on them.", "قبل البيان. اطلب تقارير الاختبار من المورد الآن كي لا ينتظرها الطلب."),
+    when: b("Once the inspection report is in, before the declaration.", "بعد وصول تقرير الفحص، وقبل البيان."),
   },
   TYPE: {
     what: b("CITRA's approval for telecom and radio equipment to be used in Kuwait: phones, routers, transmitters and the other lines Kuwait's tariff lists under CITRA.", "اعتماد هيئة الاتصالات وتقنية المعلومات للأجهزة اللاسلكية وأجهزة الاتصالات للاستخدام في الكويت: الهواتف وأجهزة التوجيه والمرسلات وغيرها مما تدرجه التعرفة الكويتية تحت الهيئة."),

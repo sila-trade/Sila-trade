@@ -60,6 +60,8 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     ARRIVAL: v("send it when the ship is due", "أرسله عند اقتراب السفينة", "sends it when the ship is due", "يرسله عند اقتراب السفينة"),
     DO: v("issue it once the bill of lading is surrendered and the charges are paid", "أصدره بعد تسليم البوليصة ودفع الرسوم", "issues it once the bill of lading is surrendered and the charges are paid", "يصدره بعد تسليم البوليصة ودفع الرسوم"),
     INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
+    KTIR: v("book the inspection with a PAI-approved body (SGS, Bureau Veritas, Intertek or TÜV)", "احجز الفحص لدى جهة معتمدة من الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)", "books the inspection with a PAI-approved body (SGS, Bureau Veritas, Intertek or TÜV)", "يحجز الفحص لدى جهة معتمدة من الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)"),
+    COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
     PRE: v("file the pre-clearance in MicroClear", "قدّم التخليص المسبق في مايكروكلير", "files the pre-clearance in MicroClear", "يقدّم التخليص المسبق في مايكروكلير"),
   };
   const how = GETS[it.type] ?? (isApproval(it.type) ? v(`apply to ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `تقدّم إلى ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `applies to ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `يتقدّم إلى ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`) : v("get it", "احصل عليه", "provides it", "يقدّمه"));
@@ -72,6 +74,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     DO: tx("The goods are collected from the port with it", "تُستلم البضاعة من الميناء بموجبه"),
     CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: tx("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
+    KTIR: s.importer === me.org.id ? tx("You apply to PAI with it for the certificate of conformity", "تتقدّم به إلى الهيئة لشهادة المطابقة") : tx(`${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "المستورد" })} applies to PAI with it for the certificate of conformity`, `يتقدّم به ${L(me.st.orgs[s.importer]?.short ?? { en: "المستورد", ar: "المستورد" })} إلى الهيئة لشهادة المطابقة`),
   };
   const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
 

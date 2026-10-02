@@ -7,7 +7,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 23;
+export const VERSION = 24;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -132,7 +132,7 @@ const DEFS: Def[] = [
       line({ desc: b("Chest freezers, 300 L", "مجمدات أفقية، 300 لتر"), hs: "841830000000", qty: 90, unit: "pcs", unitPrice: 214, netKg: 3780, grossKg: 4230, packages: 90, origin: "TR" }),
     ],
     refs: { invoice: "JAD-26-7731", bl: "PGLU2690551", do: "DO-SWK-26-18820", container: "PGLU 448120-2" },
-    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "COC", at: -4, by: "gulf" }, { type: "AGENCY", at: -4, by: "mirqab" }, { type: "ARRIVAL", at: -3, by: "gma" }, { type: "DO", at: -1, by: "gma" }],
+    submit: [{ type: "INV", at: -9 }, { type: "PL", at: -9 }, { type: "COO", at: -8 }, { type: "BL", at: -6, ebl: { surrendered: -2 } }, { type: "KTIR", at: -10 }, { type: "COC", at: -4, by: "gulf" }, { type: "AGENCY", at: -4, by: "mirqab" }, { type: "ARRIVAL", at: -3, by: "gma" }, { type: "DO", at: -1, by: "gma" }],
     shared: true, reviewed: -3, port: { paid: -2 }, decl: { state: "filed", tempNo: "TD-26-0884731", preparedBy: "p-ravi", approvedBy: "p-khalid", at: -1, dutyKwd: 1125.15 } },
   // released last week
   { id: "SF-26-0361", goods: b("Cotton woven fabrics", "أقمشة قطنية منسوجة"), category: "general", mode: "sea", country: "CN", place: b("Ningbo-Zhoushan, China", "نينغبو-تشوشان، الصين"), post: "shuwaikh",
@@ -152,19 +152,19 @@ const DEFS: Def[] = [
     etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh", payment: "cad",
     lines: [line({ desc: b("Radial tyres 205/55 R16", "إطارات شعاعية 205/55 R16"), hs: "401110100000", qty: 3600, unit: "pcs", unitPrice: 31.5, netKg: 30240, grossKg: 30960, packages: 3600, origin: "TH" })],
     refs: { invoice: "STI-EX-26-3318", bl: "ONEYLCB77120", container: "ONEU 552014-8, ONEU 552030-1" },
-    submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }], shared: true,
+    submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }, { type: "KTIR", at: -13 }], shared: true,
     bank: { ref: "DC-26-QB-01188", amount: 113400, ready: -10 } },
   { id: "SF-26-0353", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC30441", do: "DO-SWK-26-15519", container: "CMAU 300115-9" },
-    submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "COC", at: -30, by: "sahara" }, { type: "ARRIVAL", at: -28, by: "bahar" }, { type: "DO", at: -25, by: "bahar" }],
+    submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "KTIR", at: -50 }, { type: "COC", at: -30, by: "sahara" }, { type: "ARRIVAL", at: -28, by: "bahar" }, { type: "DO", at: -25, by: "bahar" }],
     shared: true, reviewed: -28, port: { paid: -26, collected: -22, returned: -16 }, decl: { state: "released", tempNo: "TD-26-0790344", finalNo: "KWI-26-1088120", at: -25, dutyKwd: 1330.6, dutyPaid: -25 } },
   { id: "SF-26-0416", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -17, eta: 3, created: -21, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 7200, unit: "m²", unitPrice: 6.1, netKg: 155200, grossKg: 157100, packages: 300, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC31187", container: "CMAU 301877-2" },
-    submit: [{ type: "INV", at: -18 }, { type: "PL", at: -18 }, { type: "COO", at: -17 }, { type: "BL", at: -16 }], shared: true },
+    submit: [{ type: "INV", at: -18 }, { type: "PL", at: -18 }, { type: "COO", at: -17 }, { type: "BL", at: -16 }, { type: "KTIR", at: -19 }], shared: true },
 ];
 
 const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: number }[] = [
@@ -274,8 +274,8 @@ export function seed(nowIso = new Date().toISOString()): State {
   // conversations between the brokerage and its clients, suppliers and forwarders, each about a file
   const msg = (id: string, from: string, by: string, to: string, day: number, hour: number, text: Bi, shipment?: string, type?: DocType, read = true) =>
     st.messages.push({ id, from, by, to, at: at(day, hour), text, shipment, type, read });
-  msg("M-01", "mirqab", "p-mona", "gulf", -1, 12, b("The LED lamps need a KUCAS conformity certificate before arrival. Can you ask Ningbo to apply for it now? It usually takes about a week.", "تحتاج مصابيح LED إلى شهادة مطابقة KUCAS قبل الوصول. هل يمكنكم الطلب من نينغبو التقدم بها الآن؟ تستغرق عادة نحو أسبوع."), "SF-26-0412", "COC");
-  msg("M-02", "gulf", "p-fatima", "mirqab", -1, 13, b("Done. Chen Wei says they will apply this week and submit the invoice and packing list by Thursday.", "تم. يقول تشن وي إنهم سيتقدمون بها هذا الأسبوع ويقدّمون الفاتورة وقائمة التعبئة قبل الخميس."), "SF-26-0412");
+  msg("M-01", "mirqab", "p-mona", "gulf", -1, 12, b("The LED lamps need a KUCAS technical inspection report from Ningbo before they ship; then we apply to PAI for the certificate. Can you ask Ningbo to book the inspection now? It usually takes about a week.", "تحتاج مصابيح LED إلى تقرير فحص فني (KUCAS) من نينغبو قبل شحنها، ثم نتقدّم إلى الهيئة للشهادة. هل يمكنكم الطلب من نينغبو حجز الفحص الآن؟ يستغرق عادة نحو أسبوع."), "SF-26-0412", "KTIR");
+  msg("M-02", "gulf", "p-fatima", "mirqab", -1, 13, b("Done. Chen Wei says they will book the inspection this week and submit the invoice and packing list by Thursday.", "تم. يقول تشن وي إنهم سيحجزون الفحص هذا الأسبوع ويقدّمون الفاتورة وقائمة التعبئة قبل الخميس."), "SF-26-0412");
   msg("M-03", "mirqab", "p-khalid", "gulf", 0, 7, b("Filed yesterday in MicroClear as TD-26-0884731. Please approve the duty payment request on KGAC eServices today so we can collect tomorrow.", "قُدّم أمس في مايكروكلير برقم TD-26-0884731. يرجى اعتماد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك اليوم لنستلم غداً."), "SF-26-0377", undefined, false);
   msg("M-04", "mirqab", "p-mona", "dhow", -1, 14, b("The road consignment note shows 1,240 kg more than the packing list. Is Najd correcting the note, or was more loaded?", "يُظهر سند النقل البري 1,240 كغ أكثر من قائمة التعبئة. هل ستصحح نجد السند أم حُمّلت كمية أكبر؟"), "SF-26-0389", "CMR");
   msg("M-05", "dhow", "p-saud", "mirqab", 0, 7, b("Najd says the weighbridge figure includes the pallets. They are reissuing the note today with the same weight as the packing list.", "تقول نجد إن وزن الميزان يشمل المنصات، وستعيد إصدار السند اليوم بالوزن نفسه في قائمة التعبئة."), "SF-26-0389", "CMR", false);
