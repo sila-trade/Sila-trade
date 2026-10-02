@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { isActionable, isOpen } from "./engine";
-import { agencyName } from "./tariff";
+import { agencyName, agencyRef } from "./tariff";
 import { GOODS, MODE } from "./catalog";
 import type { ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
 
@@ -28,9 +28,8 @@ export const AGENCY: Partial<Record<DocType, Bi>> = {
 /** Who grants an approval: the agencies Kuwait's tariff names for the goods, or the usual one for its type. */
 export function agencyOf(it: Pick<ChecklistItem, "type" | "agencies">): Bi | undefined {
   if (it.agencies?.length) {
-    const names = it.agencies.map(agencyName);
-    const en = (n: string) => /^another\b/i.test(n) ? "another government agency" : n.startsWith("Kuwait Petroleum") ? n : `the ${n}`;
-    return { en: names.map((n) => en(n.en)).join(" and "), ar: names.map((n) => n.ar).join(" و") };
+    const names = it.agencies.map(agencyRef);
+    return { en: names.map((n) => n.en).join(" and "), ar: names.map((n) => n.ar).join(" و") };
   }
   return AGENCY[it.type];
 }

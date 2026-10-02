@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { DOC, GCC, GOODS, PAPER_TYPES, RULES } from "./catalog";
-import { agencyName, type KwLine, lineOf, tariffLines, tariffReady } from "./tariff";
+import { agencyName, agencyRef, type KwLine, lineOf, tariffLines, tariffReady } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -89,7 +89,7 @@ export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistIte
 export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   const agencies = kw && r.when.agencies ? tariffMatch(r, kw).agencies : [];
   const name = r.type === "AGENCY" && agencies.length
-    ? { en: `Release from ${agencies.map((a) => agencyName(a).en).join(" and ")}`, ar: `إفراج ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
+    ? { en: `Release from ${agencies.map((a) => agencyRef(a).en).join(" and ")}`, ar: `إفراج ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
     : DOC[r.type].name;
   return {
     key: r.type,
@@ -470,8 +470,8 @@ export function goodsOf(kw: KwLine[]): Goods {
   if (needs([2])) return kw.some((l) => /^(02|160[12])/.test(l.code)) ? "meat" : "food";
   if (needs([1, 24, 26])) return "agri";
   if (needs([4, 29, 37, 38])) return "medical";
-  if (kw.some((l) => /^(8517|852[5-9])/.test(l.code))) return "radio";
-  if (needs([14, 30, 31, 32, 81, 88])) return "chemicals";
+  if (needs([28])) return "radio";
+  if (needs([14, 30, 32, 81, 88])) return "chemicals";
   if (needs([5, 51, 52]) || kw.some((l) => l.decree !== undefined)) return "regulated";
   return "general";
 }

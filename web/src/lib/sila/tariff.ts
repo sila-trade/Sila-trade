@@ -147,6 +147,13 @@ export function conformityOf(l: KwLine): Bi | undefined {
   return d ? { en: `KUCAS conformity, decree ${d}`, ar: `مطابقة KUCAS، القرار ${d}` } : { en: "KUCAS conformity", ar: "مطابقة KUCAS" };
 }
 
+/** An agency named in a sentence: "the Ministry of Health", "Kuwait Petroleum Corporation", "another government agency". */
+export function agencyRef(id: number): Bi {
+  const n = agencyName(id);
+  const en = /^another\b/i.test(n.en) ? "another government agency" : /^(Kuwait Petroleum|Central Bank)/.test(n.en) ? (n.en.startsWith("Central") ? `the ${n.en}` : n.en) : `the ${n.en}`;
+  return { en, ar: n.ar };
+}
+
 /** An agency by KGAC's number, in both languages. */
 export function agencyName(id: number): Bi {
   const a = (full?.d ?? CORE).agencies[String(id)];

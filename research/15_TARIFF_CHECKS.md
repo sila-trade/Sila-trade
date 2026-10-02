@@ -22,7 +22,9 @@ The checks stay advisory: the broker confirms the codes, MicroClear calculates t
 
 KGAC's own sites (customs.gov.kw, kgac.gov.kw) don't answer from outside Kuwait, so the tariff comes from the published copy. Before production the data should come from KGAC directly (the same agency numbers), and be refreshed when KGAC changes it.
 
-hscode-kw.com's database allows 500 connections an hour across all its visitors. The download is paced at one request every 15 seconds, one per group of ten headings, so it never takes the site down for anyone else.
+**What was downloaded:** all 1,222 HS headings, 13,312 twelve-digit lines, 35 agencies. Duty: 11,568 lines at 5%, 1,711 free, 33 at 100% (tobacco and others). 115 lines are prohibited. 1,207 lines fall under PAI's conformity list.
+
+**How:** hscode-kw.com's database allows 500 connections an hour across all its visitors, and its search returns at most 150 rows. The download queried a group of ten headings at a time, paced at one request every 12 seconds, and split any answer that hit 150 rows into narrower queries until each was complete (about 400 requests in all). A first, faster run hit the hourly limit and was stopped.
 
 ## Agencies to checklist items
 
@@ -32,11 +34,12 @@ hscode-kw.com's database allows 500 connections an hour across all its visitors.
 | 1, 24 | PAAF, animal health | Agriculture permit (broker), veterinary certificate (exporter) |
 | 26 | PAAF, plant resources | Agriculture permit (broker), phytosanitary certificate (exporter) |
 | 4, 29, 37, 38 | Ministry of Health (drugs, rodent control, radiation) | Medical clearance (broker) |
-| 5, 51, 52, and PAI's conformity list | Public Authority for Industry | KUCAS certificate of conformity (importer) |
-| 14, 30, 31, 32, 81, 88 | Environment Public Authority (chemical safety, ozone, waste), Fire Force, Interior forensic labs, Defence CWC committee | Chemical import approval (importer); safety data sheet (exporter) |
-| 8, 15, 71, 99 | Interior, Kuwait Petroleum Corporation, Information (artistic works), another agency | Release from that agency (broker), named on the item |
+| 5, 51, 52, 53, and PAI's conformity list | Public Authority for Industry | KUCAS certificate of conformity (importer) |
+| 28 | CITRA | Type approval (importer) |
+| 14, 30, 32, 81, 88 | Environment Public Authority (chemical safety, waste), Fire Force, Interior forensic labs, Defence CWC committee | Chemical import approval (importer); safety data sheet (exporter) |
+| 7, 8, 10, 11, 12, 13, 15, 19, 27, 31, 71, 72, 82, 83, 85, 86, 99 | Information (media), Interior (explosives, weapons, security systems, vehicle inspection, forgery), Central Bank, Communications, Defence, Civil Aviation, Kuwait Petroleum Corporation, National Council for Culture, precious metals, Environment Public Authority (ozone), another agency | Release from that agency (broker), named on the item |
 
-Halal certificates follow the meat chapters (0201–0210, 1601, 1602); CITRA type approval follows 8517 and 8525–8529, since the tariff doesn't name CITRA.
+Halal certificates follow the meat chapters (0201–0210, 1601, 1602), since the tariff doesn't name a halal body.
 
 ## How the checklist uses it
 

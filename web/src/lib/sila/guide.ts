@@ -129,7 +129,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the declaration. Ask the supplier for the test reports now, so the application isn't waiting on them.", "قبل البيان. اطلب تقارير الاختبار من المورد الآن كي لا ينتظرها الطلب."),
   },
   TYPE: {
-    what: b("Approval for radio and telecom equipment to be used in Kuwait.", "اعتماد الأجهزة اللاسلكية وأجهزة الاتصالات للاستخدام في الكويت."),
+    what: b("CITRA's approval for telecom and radio equipment to be used in Kuwait: phones, routers, transmitters and the other lines Kuwait's tariff lists under CITRA.", "اعتماد هيئة الاتصالات وتقنية المعلومات للأجهزة اللاسلكية وأجهزة الاتصالات للاستخدام في الكويت: الهواتف وأجهزة التوجيه والمرسلات وغيرها مما تدرجه التعرفة الكويتية تحت الهيئة."),
     who: b("You apply to CITRA with the manufacturer's test reports.", "تتقدّم إلى هيئة الاتصالات وتقنية المعلومات مع تقارير اختبار المصنّع."),
     when: b("Before the declaration.", "قبل البيان."),
   },

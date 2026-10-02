@@ -93,12 +93,12 @@ export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
  * of Kuwait's tariff. Once the codes are known, the tariff's own agencies decide the approvals.
  */
 export const GOODS: Record<Goods, { name: Bi; hs: string[]; agency?: Bi; line: string }> = {
-  general: { name: b("General goods", "بضائع عامة"), hs: [], line: "940330000000" },
+  general: { name: b("General goods", "بضائع عامة"), hs: [], line: "940330100000" },
   food: { name: b("Food and drink", "أغذية ومشروبات"), hs: ["04", "07", "08", "09", "10", "11", "15", "16", "17", "18", "19", "20", "21", "22"], agency: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), line: "190531000000" },
   meat: { name: b("Meat and poultry", "لحوم ودواجن"), hs: ["02", "1601", "1602"], agency: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), line: "020714000015" },
   agri: { name: b("Plants, seeds and live animals", "نباتات وبذور وحيوانات حية"), hs: ["01", "06", "1209"], agency: b("Public Authority for Agriculture Affairs and Fish Resources", "الهيئة العامة لشؤون الزراعة والثروة السمكية"), line: "060290009999" },
   medical: { name: b("Medicines and medical devices", "أدوية وأجهزة طبية"), hs: ["30", "9018", "9021"], agency: b("Ministry of Health", "وزارة الصحة"), line: "300490919999" },
-  regulated: { name: b("Electrical goods, tyres, toys, building materials", "أجهزة كهربائية وإطارات وألعاب ومواد بناء"), hs: ["8418", "8450", "8516", "8539", "9405", "4011", "9503", "6907", "7216"], agency: b("Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"), line: "853952000000" },
+  regulated: { name: b("Electrical goods, tyres, toys, building materials", "أجهزة كهربائية وإطارات وألعاب ومواد بناء"), hs: ["8418", "8450", "8516", "8539", "9405", "4011", "9503", "6907", "7216"], agency: b("Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"), line: "853952000001" },
   radio: { name: b("Radio and telecom equipment", "أجهزة لاسلكية واتصالات"), hs: ["8517", "8525", "8526", "8527", "8528", "8529"], agency: b("CITRA", "هيئة الاتصالات وتقنية المعلومات"), line: "851713000000" },
   chemicals: { name: b("Chemicals", "مواد كيميائية"), hs: ["28", "29", "38"], agency: b("Environment Public Authority", "الهيئة العامة للبيئة"), line: "382499800000" },
 };
@@ -174,16 +174,16 @@ export const RULES: Rule[] = [
     note: b("PAAF's animal health or plant resources release", "إفراج إدارة الصحة الحيوانية أو قطاع الثروة النباتية") },
   { id: "G-MOH", layer: "goods", type: "MOH", owner: "broker", due: "before_declaration", when: { goods: ["medical"], agencies: [4, 29, 37, 38] }, active: true, source: b("Kuwait's customs tariff, and MOH's customs clearance e-service (note 13 §6.4)", "التعرفة الجمركية الكويتية، وخدمة التخليص لدى وزارة الصحة (ملاحظة 13 §6.4)"),
     note: b("Clearance for medicines, medical devices, tobacco and radiation sources", "تخليص الأدوية والأجهزة الطبية والتبغ والمصادر المشعة") },
-  { id: "G-COC", layer: "goods", type: "COC", owner: "importer", due: "before_declaration", when: { goods: ["regulated"], agencies: [5, 51, 52], conformity: true }, active: true, source: b("PAI's list of goods under conformity, with the ministerial decrees (ksm.pai.gov.kw); KUCAS digital since Dec 2024", "قائمة الهيئة العامة للصناعة للسلع الخاضعة للمطابقة مع القرارات الوزارية؛ KUCAS رقمية منذ ديسمبر 2024"),
+  { id: "G-COC", layer: "goods", type: "COC", owner: "importer", due: "before_declaration", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("PAI's list of goods under conformity, with the ministerial decrees (ksm.pai.gov.kw); KUCAS digital since Dec 2024", "قائمة الهيئة العامة للصناعة للسلع الخاضعة للمطابقة مع القرارات الوزارية؛ KUCAS رقمية منذ ديسمبر 2024"),
     note: b("KUCAS certificate of conformity", "شهادة المطابقة من KUCAS") },
-  { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], hs: ["8517", "8525", "8526", "8527", "8529"] }, active: true, source: b("CITRA type approval (note 13 §6.4)", "اعتماد النوع لدى هيئة الاتصالات"),
+  { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], agencies: [28] }, active: true, source: S.tariff,
     note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") },
-  { id: "G-CHEM", layer: "goods", type: "CHEM", owner: "importer", due: "before_declaration", when: { goods: ["chemicals"], agencies: [14, 30, 31, 32, 81, 88] }, active: true, source: S.tariff,
+  { id: "G-CHEM", layer: "goods", type: "CHEM", owner: "importer", due: "before_declaration", when: { goods: ["chemicals"], agencies: [14, 30, 32, 81, 88] }, active: true, source: S.tariff,
     note: b("The Environment Public Authority's approval; precursors and scheduled chemicals also need the Interior or Defence committee", "موافقة الهيئة العامة للبيئة؛ والسلائف والمواد المجدولة تحتاج أيضاً إلى لجنة الداخلية أو الدفاع") },
-  { id: "G-SDS", layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"], agencies: [30, 31, 32, 81, 88] }, active: true, source: S.oga,
+  { id: "G-SDS", layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"], agencies: [30, 32, 81, 88] }, active: true, source: S.oga,
     note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") },
-  { id: "G-AGENCY", layer: "goods", type: "AGENCY", owner: "broker", due: "before_declaration", when: { agencies: [8, 15, 71, 99] }, active: true, source: S.tariff,
-    note: b("The release the tariff names, such as Kuwait Petroleum Corporation's or the Ministry of Information's", "الإفراج الذي تذكره التعرفة، مثل إفراج مؤسسة البترول الكويتية أو وزارة الإعلام") },
+  { id: "G-AGENCY", layer: "goods", type: "AGENCY", owner: "broker", due: "before_declaration", when: { agencies: [7, 8, 10, 11, 12, 13, 15, 19, 27, 31, 71, 72, 82, 83, 85, 86, 99] }, active: true, source: S.tariff,
+    note: b("The release the tariff names: fuels (Kuwait Petroleum Corporation), printed and recorded media (Ministry of Information), gold and watches (precious metals), aircraft (Civil Aviation), weapons and vehicle parts (Interior) and others", "الإفراج الذي تذكره التعرفة: الوقود (مؤسسة البترول الكويتية)، والمطبوعات والمصنفات (وزارة الإعلام)، والذهب والساعات (المعادن الثمينة)، والطائرات (الطيران المدني)، والأسلحة وقطع المركبات (الداخلية) وغيرها") },
 ];
 
 export const HS_NAME: Record<string, Bi> = {
