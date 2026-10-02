@@ -1,58 +1,117 @@
 "use client";
 import { useRef, useState } from "react";
-import { FileUp, Sparkles } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
+import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
-import { FAMILIES, FAMILY, HANDLING, LIBRARY } from "@/lib/sila/library";
+import { isOpen } from "@/lib/sila/engine";
+import { extrasFor, type FileRole, GENERAL, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
 import { addDocument } from "@/lib/sila/store";
 import type { DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, field, label, Modal } from "../ui";
-import { useTx } from "./bits";
+import { btn, cx, Modal } from "../ui";
+import { ItemBadge, rel, useNow, useTx } from "./bits";
+
+/** The role the signed-in company plays on this file, if it adds documents to it. */
+function roleOn(s: Shipment, me: Me): FileRole | undefined {
+  if (me.ws === "broker") return "broker";
+  if (s.importer === me.org.id) return "importer";
+  if (s.exporter === me.org.id) return "exporter";
+  if (s.forwarder === me.org.id) return "forwarder";
+  return undefined;
+}
 
 /**
- * Add any document from the library to a shipment file, outside the checklist (research/08 §2.1).
- * Title documents arrive by transfer, and checklist documents through their checklist item, so neither is offered here.
+ * Add a document to a shipment file, starting from what the company owes on it: its open checklist items (submitted
+ * through their own step), then the documents its role adds itself for this transport, goods, terms and stage, then a
+ * covering letter, note, verified copy or anything else. Title documents arrive by transfer, so none is offered here.
  */
-export function AddDocument({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
-  const { L } = useT();
+export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; me: Me; open: boolean; onClose: () => void; onSubmit?: (key: string) => void }) {
+  const { L, lang } = useT();
   const tx = useTx();
-  const onChecklist = new Set<DocType>(s.checklist.map((i) => i.type));
-  const options = LIBRARY.filter((e) => e.handling !== "title" && !e.later && !onChecklist.has(e.type));
+  const now = useNow();
+  const role = roleOn(s, me);
+  const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => a.dueAt.localeCompare(c.dueAt));
+  const extras = role ? extrasFor(s, role, now) : [];
+  const general = LIBRARY.filter((e) => GENERAL.includes(e.type));
   const [type, setType] = useState<DocType | "">("");
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [ready, setReady] = useState(false);
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const entry = options.find((e) => e.type === type);
-  const close = () => { setType(""); setFile(null); setReady(false); setSign(false); onClose(); };
+  const entry = LIBRARY.find((e) => e.type === type);
+  const back = () => { setType(""); setFile(null); setReady(false); };
+  const close = () => { back(); setSign(false); onClose(); };
+  const heading = "text-[13px] font-semibold text-fg";
 
   return (
     <>
       <Modal open={open && !sign} onClose={close} title={tx("Add a document", "إضافة مستند")}
-        footer={<>
-          <button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!type || !ready} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
-        </>}>
-        <div className="space-y-4">
-          <p className="text-[13px] text-muted">{tx(`Anything else this shipment needs, signed by ${L(me.org.short)} and visible to everyone on the file. Documents on the checklist are submitted from their checklist item.`, `أي مستند آخر تحتاجه الشحنة، بتوقيع ${L(me.org.short)} ومرئي لكل أطراف الملف. مستندات القائمة تُقدَّم من بندها في القائمة.`)}</p>
-          <div>
-            <label className={label}>{tx("Document type", "نوع المستند")}</label>
-            <select value={type} onChange={(e) => setType(e.target.value as DocType)} className={field}>
-              <option value="">{tx("Choose a document type", "اختر نوع المستند")}</option>
-              {FAMILIES.map((f) => {
-                const list = options.filter((e) => e.family === f);
-                return list.length ? <optgroup key={f} label={L(FAMILY[f].name)}>{list.map((e) => <option key={e.type} value={e.type}>{L(e.name)}</option>)}</optgroup> : null;
-              })}
-            </select>
-            {entry && <p className="mt-2 text-[12.5px] text-muted">{L(entry.desc)} <span className="text-faint">{L(HANDLING[entry.handling].name)}.</span></p>}
+        footer={entry ? <>
+          <button onClick={back} className={btn.ghost}>{tx("Back", "رجوع")}</button>
+          <button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
+        </> : <button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
+        {!entry ? (
+          <div className="space-y-6">
+            {onSubmit && (
+              <section>
+                <h3 className={heading}>{tx("Still needed from you", "مطلوب منك")}<span className="ms-1.5 font-normal tabular-nums text-faint">{owed.length}</span></h3>
+                {owed.length ? (
+                  <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
+                    {owed.map((it) => (
+                      <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5">
+                        <span className="min-w-0 flex-1 basis-44">
+                          <span className="block text-[13px] font-medium">{L(it.label)}</span>
+                          <span className="block text-[12px] text-muted">{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>
+                        </span>
+                        <ItemBadge it={it} />
+                        <button onClick={() => { close(); onSubmit(it.key); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
+                          {it.state === "needs_correction" ? tx("Send a correction", "أرسل التصحيح") : tx("Submit", "قدّم")}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-1 text-[12.5px] text-muted">{tx("Nothing on the checklist is waiting on you.", "لا شيء في القائمة بانتظارك.")}</p>}
+              </section>
+            )}
+            {extras.length > 0 && (
+              <section>
+                <h3 className={heading}>{tx("Also for this shipment", "أيضاً لهذه الشحنة")}</h3>
+                <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
+                  {extras.map((e) => (
+                    <li key={e.type}>
+                      <button onClick={() => setType(e.type)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-start hover:bg-surface-2">
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] font-medium">{L(e.name)}</span>
+                          <span className="line-clamp-1 block text-[12px] text-muted">{L(e.desc)}</span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <section>
+              <h3 className={heading}>{tx("Something else", "مستند آخر")}</h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {general.map((e) => <button key={e.type} onClick={() => setType(e.type)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{L(e.name)}</button>)}
+              </div>
+            </section>
           </div>
-          {type && (
-            ready ? (
+        ) : (
+          <div className="space-y-4">
+            <button onClick={back} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text"><ArrowLeft className="size-3.5 rtl:-scale-x-100" />{tx("All documents", "كل المستندات")}</button>
+            <div>
+              <h3 className="text-[15px] font-semibold">{L(entry.name)}</h3>
+              <p className="mt-1 text-[12.5px] text-muted">{L(entry.desc)}</p>
+              {entry.kuwait && <p className="mt-1 text-[12.5px] text-muted">{L(entry.kuwait)}</p>}
+            </div>
+            {ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
-                <span className="font-medium">{file?.name ?? tx(`Example ${L(DOC[type].name).toLowerCase()}`, `${L(DOC[type].name)} مثال`)}</span>
-                <span className="block text-[12px] text-muted">{tx("Ready to sign. It is fingerprinted when you sign; nothing sent can be changed.", "جاهز للتوقيع. يُبصم عند التوقيع ولا يمكن تعديل ما يُرسل.")}</span>
+                <span className="font-medium">{file?.name ?? tx(`Example ${L(DOC[entry.type].name).toLowerCase()}`, `${L(DOC[entry.type].name)} مثال`)}</span>
+                <span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span>
               </div>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
@@ -60,16 +119,16 @@ export function AddDocument({ s, me, open, onClose }: { s: Shipment; me: Me; ope
                 <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>
                 <input ref={input} type="file" className="hidden" accept=".pdf,image/*,.xml,.json" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile({ name: f.name, size: f.size }); setReady(true); } }} />
               </div>
-            )
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </Modal>
-      {type && (
+      {entry && (
         <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"}
-          title={tx(`${DOC[type].name.en} for ${s.id}`, `${DOC[type].name.ar} للملف ${s.id}`)}
-          fields={[{ label: tx("Document", "المستند"), value: L(DOC[type].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
+          title={tx(`${DOC[entry.type].name.en} for ${s.id}`, `${DOC[entry.type].name.ar} للملف ${s.id}`)}
+          fields={[{ label: tx("Document", "المستند"), value: L(DOC[entry.type].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
           confirmLabel={tx("Sign and add", "وقّع وأضف")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
-          onSigned={() => { addDocument(me.actor, s.id, type, file ?? undefined); close(); }} />
+          onSigned={() => { addDocument(me.actor, s.id, entry.type, file ?? undefined); close(); }} />
       )}
     </>
   );

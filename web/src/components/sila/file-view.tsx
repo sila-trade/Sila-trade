@@ -47,7 +47,7 @@ export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: 
   );
 }
 
-export function DocumentsCard({ s, me, onView }: { s: Shipment; me: Me; onView: (id: string) => void }) {
+export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me; onView: (id: string) => void; onSubmit?: (key: string) => void }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [adding, setAdding] = useState(false);
@@ -59,9 +59,9 @@ export function DocumentsCard({ s, me, onView }: { s: Shipment; me: Me; onView: 
   if (!docs.length && !canAdd) return null;
   return (
     <Card>
-      <CardHeader title={tx("Other documents", "مستندات أخرى")} count={docs.length || undefined} sub={tx("Added beyond the checklist, and earlier versions. Nothing sent can be changed.", "ما أُضيف خارج القائمة، والإصدارات السابقة. لا يمكن تعديل ما أُرسل.")}
+      <CardHeader title={tx("Other documents", "مستندات أخرى")} count={docs.length || undefined} sub={tx("Added beyond the checklist, and earlier versions.", "ما أُضيف خارج القائمة، والإصدارات السابقة.")}
         action={canAdd ? <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add", "إضافة")}</button> : undefined} />
-      <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
+      <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} onSubmit={onSubmit} />
       {!docs.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None yet. Add any other document the parties need, such as a contract or an inspection report.", "لا شيء بعد. أضف أي مستند آخر تحتاجه الأطراف، مثل عقد أو تقرير فحص.")}</p>}
       <ul className="divide-y divide-line">
         {docs.map((d) => (
@@ -470,7 +470,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             <div className="min-w-0">
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" ? setReturnKey : undefined} onRemind={remind} />
             </div>
-            <div className="space-y-6"><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} /></div>
+            <div className="space-y-6"><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /></div>
           </div>
         )}
         {tab === "goods" && <div className="max-w-[760px]"><GoodsCard s={s} me={me} /></div>}

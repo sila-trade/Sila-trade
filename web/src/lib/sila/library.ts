@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import type { DocType } from "./types";
+import type { DocType, Goods, Mode, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -281,3 +281,64 @@ export const HANDLING: Record<Handling, { name: Bi; desc: Bi }> = {
 };
 
 export const entryOf = (t: DocType) => LIBRARY.find((e) => e.type === t)!;
+
+/** The role a company plays on a shipment file. */
+export type FileRole = "importer" | "exporter" | "forwarder" | "broker";
+
+/**
+ * Who adds each document to a file themselves, beyond its checklist. A document no role adds here reaches the file
+ * from whoever issues it: through its checklist item, a request link, or a transfer.
+ */
+const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
+  PO: ["importer"], CONTRACT: ["importer", "exporter"], INTENT: ["importer", "exporter"],
+  INSCERT: ["importer", "exporter"], REMIT: ["importer"], LOI: ["importer"],
+  INSPECTION: ["importer", "exporter"], SURVEY: ["importer", "forwarder"], DMG: ["importer", "broker", "forwarder"], CLAIM: ["importer"],
+  PROFORMA: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
+  DUALUSE: ["exporter"], FREESALE: ["exporter"], SDS: ["exporter"], WARRANTY: ["exporter"], DGD: ["exporter"], PAYREQ: ["exporter"],
+  BKRQ: ["exporter"], SI: ["exporter"], EXPORTDECL: ["exporter", "forwarder"], VGM: ["exporter", "forwarder"],
+  BKCF: ["forwarder"], MATE: ["forwarder"], MANIFEST: ["forwarder"], HAWB: ["forwarder"], DN: ["forwarder"], TIR: ["forwarder"],
+  DECL: ["broker"], RELEASE: ["broker"], DUTY: ["broker", "importer"], GATE: ["broker"],
+};
+
+/** Documents that belong to one kind of transport. */
+const FOR_MODES: Partial<Record<DocType, Mode[]>> = {
+  BL: ["sea"], EBL: ["sea"], HBL: ["sea"], BIMCO: ["sea"], SWB: ["sea"], TELEX: ["sea"], MATE: ["sea"], VGM: ["sea"], LOI: ["sea"],
+  ARRIVAL: ["sea"], GATE: ["sea"], AWB: ["air"], HAWB: ["air"], CMR: ["land"], PRE: ["land"], TIR: ["land"], CIM: [],
+};
+
+/** Documents that belong to some goods only. */
+const FOR_GOODS: Partial<Record<DocType, Goods[]>> = {
+  SDS: ["chemicals"], DGD: ["chemicals"], FUMIGATION: ["agri", "food"], COA: ["food", "chemicals", "medical"], FREESALE: ["food", "medical"],
+  DUALUSE: ["chemicals", "radio", "regulated"],
+};
+
+/** Documents anyone on a file can add: a covering letter, a note, a verified copy of a paper original. */
+export const GENERAL: DocType[] = ["COVER", "NOTE", "VCOPY", "OTHER"];
+
+/** Where the file stands decides some documents: customs papers once declared, damage and claims once the goods are in. */
+function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
+  const d = s.declaration;
+  if (t === "DECL" || t === "DUTY") return !!d.tempNo;
+  if (t === "RELEASE" || t === "GATE") return !!(d.releasedAt || d.finalNo);
+  if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return new Date(s.eta).getTime() <= now;
+  // who insures: the buyer, unless the seller does under CIF or CIP
+  const sellerInsures = /^(CIF|CIP)/.test(s.incoterm);
+  if (t === "INSPOL" || t === "INSCERT") return role === "importer" ? !sellerInsures : sellerInsures;
+  if (t === "REMIT") return s.payment === "advance";
+  // an indemnity to the carrier stands in for an original bill of lading that hasn't reached Kuwait by arrival
+  if (t === "LOI") return new Date(s.eta).getTime() - now <= 7 * 86_400_000;
+  if (t === "PAYREQ") return s.payment === "advance" || s.payment === "open";
+  return true;
+}
+
+/** The documents a company adds to this file itself, beyond the checklist: its role's, for this transport, goods, terms and stage. */
+export function extrasFor(s: Shipment, role: FileRole, now: number): LibraryEntry[] {
+  const onChecklist = new Set<DocType>(s.checklist.map((i) => i.type));
+  const order: Family[] = ["commercial", "finance", "customs", "certificates", "transport", "origin", "company", "general"];
+  return LIBRARY.filter((e) => e.handling !== "title" && !e.later && !onChecklist.has(e.type) && !GENERAL.includes(e.type)
+    && (ADDED_BY[e.type] ?? []).includes(role)
+    && (!FOR_MODES[e.type] || FOR_MODES[e.type]!.includes(s.mode))
+    && (!FOR_GOODS[e.type] || FOR_GOODS[e.type]!.includes(s.category))
+    && inTime(e.type, s, role, now))
+    .sort((a, c) => order.indexOf(a.family) - order.indexOf(c.family));
+}
