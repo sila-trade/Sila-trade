@@ -42,10 +42,10 @@ Written 2026-10-02, after the arrival-to-collection work. Method: a new import (
 | # | Where | Gap |
 |---|---|---|
 | M1 | Broker | A broker can't open a file for a client, or invite a client company to appoint it. Many importers leave all of this to their broker; brokers are the way in (free for brokers). |
-| M2 | Every company | No team management: a trading company can't add colleagues, a brokerage can't add clerks, and the head of a customs post can't give or remove an officer's access (the page is read-only). Registration tells companies to "add colleagues once you're in". |
+| M2 | Every company | No team management: a trading company can't add colleagues, a brokerage can't add clerks, and the head of a customs post can't give or remove an officer's access (the page is read-only). Registration tells companies to "add colleagues once you're in". **Fixed:** see §4. |
 | M3 | Importer | A file can't be cancelled (opened by mistake, order cancelled) or have its details corrected after opening (supplier, goods, broker); only the dates change. |
 | M4 | New sea files | No container numbers are asked for or read when the bill of lading comes in, so the empty-container return never comes up on a new file. |
-| M5 | Customs | The officers page lists every customs person, not the post's own officers. |
+| M5 | Customs | The officers page lists every customs person, not the post's own officers. **Fixed:** the post's officers and the post's access log only. |
 | M6 | Sila admin | Organisations are read-only: no suspending a company or fixing its details; no adding a document rule (only on and off). |
 
 ### Polish
@@ -66,3 +66,25 @@ Written 2026-10-02, after the arrival-to-collection work. Method: a new import (
 3. **Teams:** M2, adding and removing people for companies and brokerages, and officer access for the head of a post (with M5).
 4. **Files:** M3 (cancel, correct details), M4 (container numbers from the bill of lading).
 5. **Admin and polish:** M6, P1–P4.
+
+---
+
+## 4. Decisions after the audit
+
+**Business to business only, for now.** Every account belongs to a registered company: a trading company (importer) or a customs brokerage, plus customs posts and Sila. A private person importing for themselves doesn't get an account in the first stages; their broker opens the file for them (M1). Suppliers, forwarders and shipping agents keep working through request links.
+
+**Two roles per company, one runs the team.**
+
+| Company | Runs the team | Works files |
+|---|---|---|
+| Trading company | Signatory: signs documents and broker appointments, adds and removes people | Staff: opens files, requests and checks documents, uploads, pays, messages |
+| Brokerage | Licensed broker: approves declarations, answers customs, adds and removes people; needs their own licence | Clerk: works client files, prepares declaration sheets, pays charges, hands in originals |
+| Customs post | Head of post: the post's numbers and brief, gives and removes officer access at the post; appointed by the administration | Officer: looks up, verifies, reviews shared files for the post, asks brokers |
+
+How it works (built):
+- Adding someone sends an invitation; they show as **Invited** until they first sign in.
+- A new signatory, or a new licensed broker (with their licence number), goes to Sila's verification queue and shows as **Being checked**; until Sila confirms them they work as staff or clerk, so an unchecked person can't sign or approve a declaration. If Sila doesn't confirm them, they stay in the other role.
+- Nobody changes or removes themselves, and a company always keeps at least one person who runs the team.
+- Removing someone ends their access; their name stays on what they did.
+- A head of post adds officers to their own post only and sees only that post's officers and access log.
+- The account menu lists the real team (and, for customs, the other posts).

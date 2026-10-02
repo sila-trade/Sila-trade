@@ -3,15 +3,9 @@ import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { TeamCard } from "@/components/sila/team";
 import { useMe } from "@/lib/sila/me";
+import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
 
-const b = (en: string, ar: string) => ({ en, ar });
-const ROLES = [
-  { key: "licensed", name: b("Licensed broker", "مخلّص مرخّص"), can: b("Approves declarations with a signature, shares files with customs, answers customs", "يعتمد البيانات بالتوقيع ويشارك الملفات مع الجمارك ويجيب الجمارك") },
-  { key: "clerk", name: b("Clerk", "معقّب"), can: b("Prepares files and declaration sheets, reminds parties, returns documents for correction", "يعدّ الملفات وأوراق البيان ويذكّر الأطراف ويعيد المستندات للتصحيح") },
-  { key: "admin", name: b("Admin", "مسؤول"), can: b("Office details, users and roles", "بيانات المكتب والمستخدمون والأدوار") },
-  { key: "viewer", name: b("Viewer", "مطّلع"), can: b("Sees every client file; can't act", "يرى كل ملفات العملاء دون إجراء") },
-];
 
 /** The brokerage team: maker/checker between clerks and the licensed broker. */
 export default function Team() {
@@ -21,13 +15,13 @@ export default function Team() {
   if (!me) return null;
   const st = me.st;
   const files = st.shipments.filter((s) => s.broker === me.org.id);
-  const clerks = Object.values(st.people).filter((p) => p.org === me.org.id);
+  const clerks = teamOf(st, me.person);
   return (
     <>
       <PageHeader title={tx("Team", "الفريق")}
         sub={tx("Clerks prepare; the licensed broker approves. Only the licensed broker's signature releases a declaration to be keyed into MicroClear.", "يُعدّ المعقّبون ويعتمد المخلّص المرخّص. لا يُدخل البيان في مايكروكلير إلا بعد توقيع المخلّص المرخّص.")} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <TeamCard me={me} roles={ROLES} />
+        <TeamCard me={me} />
         <Card className="h-fit">
           <CardHeader title={tx("Declarations by person", "البيانات حسب الشخص")} />
           <ul className="divide-y divide-line">

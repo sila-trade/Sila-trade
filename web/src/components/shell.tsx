@@ -7,13 +7,14 @@ import {
   LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, RotateCcw, ScanSearch, ShieldCheck,
   UserCog, Users, UsersRound, X,
 } from "lucide-react";
-import { chooseWorkspace, logout, PERSONAS } from "@/lib/auth";
+import { chooseWorkspace, enterAs, logout, PERSONAS } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { owedNow, stage } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
-import { markRead, noticesFor, resetDemo, unreadFor } from "@/lib/sila/store";
+import { teamOf } from "@/lib/sila/roles";
+import { joined, markRead, noticesFor, resetDemo, unreadFor } from "@/lib/sila/store";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
@@ -128,7 +129,7 @@ function Notifications({ me }: { me: Me }) {
   );
 }
 
-/** The account menu: who you are, your team (brokerages), other workspaces, start over, sign out. */
+/** The account menu: who you are, your team (or the post's officers, and the other posts), other workspaces, start over, sign out. */
 function Account({ me }: { me: Me }) {
   const { L, lang } = useT();
   const [open, setOpen] = useState(false);
@@ -139,7 +140,7 @@ function Account({ me }: { me: Me }) {
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
-  const team = PERSONAS[me.ws];
+  const team = teamOf(me.st, me.person);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const initials = L(me.person.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
@@ -161,14 +162,24 @@ function Account({ me }: { me: Me }) {
           </div>
           {team.length > 1 && (
             <div className="border-b border-line py-1">
-              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{me.ws === "customs" ? tx("Switch post", "تبديل المنفذ") : tx("Switch to a team member", "التبديل إلى عضو في الفريق")}</div>
-              {team.map((p) => {
-                const person = me.st.people[p.person];
-                const active = p.person === me.person.id;
+              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{me.ws === "customs" ? tx("Switch to an officer", "التبديل إلى موظف") : tx("Switch to a team member", "التبديل إلى عضو في الفريق")}</div>
+              {team.map((p) => (
+                <button key={p.id} onClick={() => { enterAs(me.ws, p.org, p.id); if (p.invited) joined(p.id); setOpen(false); router.push(`/${me.ws}/`); }} className={row}>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{L(p.name)}</span><span className="block truncate text-[12px] text-muted">{L(p.role)}</span></span>
+                  {p.id === me.person.id && <Check className="size-4 text-sea-500" />}
+                </button>
+              ))}
+            </div>
+          )}
+          {me.ws === "customs" && (
+            <div className="border-b border-line py-1">
+              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{tx("Switch post", "تبديل المنفذ")}</div>
+              {PERSONAS.customs.map((x) => {
+                const p = me.st.people[x.person];
                 return (
-                  <button key={p.person} onClick={() => { chooseWorkspace(me.ws, p.org, p.person); setOpen(false); router.push(`/${me.ws}/`); }} className={row}>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{L(person.name)}</span><span className="block truncate text-[12px] text-muted">{L(person.role)}</span></span>
-                    {active && <Check className="size-4 text-sea-500" />}
+                  <button key={x.person} onClick={() => { chooseWorkspace("customs", x.org, x.person); setOpen(false); router.push("/customs/"); }} className={row}>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.post ? L(POSTS[p.post].name) : L(p.name)}</span><span className="block truncate text-[12px] text-muted">{L(p.name)}</span></span>
+                    {p.post === me.person.post && <Check className="size-4 text-sea-500" />}
                   </button>
                 );
               })}

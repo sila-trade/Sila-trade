@@ -24,7 +24,13 @@ export type Org = {
   ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string };
 };
 
-export type Person = { id: string; org: string; name: Bi; role: Bi; roleKey: string; email: string };
+/**
+ * Someone at a company (or a customs post). `post`: the customs post an officer works at (none for the pre-arrival
+ * desk). `licence`: a licensed broker's own licence. `invited`: added by a colleague and not signed in yet. `checking`:
+ * a new signatory or licensed broker Sila is still checking (they work as staff or clerk until it has). `left`: access
+ * removed; kept so the file history still names them.
+ */
+export type Person = { id: string; org: string; name: Bi; role: Bi; roleKey: string; email: string; post?: string; licence?: string; invited?: string; checking?: string; left?: string };
 
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
 export const DOC_TYPES = [
@@ -268,6 +274,8 @@ export type Verification = {
   org: string;
   at: string;
   state: "pending_review" | "verified" | "rejected";
+  /** A person's check (a new signatory or licensed broker at a company already in Sila), not the company's. */
+  person?: string;
   evidence: { label: Bi; ok: boolean | null; note: Bi }[];
   note?: string;
   decidedAt?: string;
@@ -316,7 +324,8 @@ export type Message = {
   read: boolean; // read by the receiving organisation
 };
 
-export type AuditEntry = { at: string; who: Bi; what: Bi; ws: Ws };
+/** `post`: for customs, the post it concerns (the file's post, or the officer's), so each head sees their own. */
+export type AuditEntry = { at: string; who: Bi; what: Bi; ws: Ws; post?: string };
 
 export type State = {
   v: number;

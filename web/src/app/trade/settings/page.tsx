@@ -7,13 +7,6 @@ import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 
-const b = (en: string, ar: string) => ({ en, ar });
-const ROLES = [
-  { key: "signatory", name: b("Signatory", "مفوض بالتوقيع"), can: b("Signs and sends documents into files; for Kuwaiti companies, the KCCI-authenticated signatory", "يوقّع ويرسل المستندات؛ للشركات الكويتية المفوض المعتمد من الغرفة") },
-  { key: "preparer", name: b("Preparer", "معدّ"), can: b("Uploads and prepares documents; a signatory sends them", "يرفع المستندات ويعدّها؛ يرسلها المفوض") },
-  { key: "admin", name: b("Admin", "مسؤول"), can: b("Company details, users and roles, broker appointments", "بيانات الشركة والمستخدمون والأدوار وتفويض المخلّصين") },
-  { key: "viewer", name: b("Viewer", "مطّلع"), can: b("Sees every file and document; can't send", "يرى كل الملفات والمستندات دون إرسال") },
-];
 
 export default function Settings() {
   const me = useMe();
@@ -42,7 +35,7 @@ export default function Settings() {
             {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>)}
           </dl>
         </Card>
-        <TeamCard me={me} roles={ROLES} />
+        <TeamCard me={me} />
       </div>
     </>
   );

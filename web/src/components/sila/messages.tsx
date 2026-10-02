@@ -309,7 +309,7 @@ export function Inbox({ me, base, other }: { me: Me; base: string; other?: strin
     ? [[tx("Clients", "العملاء"), shown.filter((c) => c.client)], [tx("Suppliers and forwarders", "الموردون ووكلاء الشحن"), shown.filter((c) => !c.client)]]
     : [["", shown]];
   const profile = me.ws === "broker" && sel?.client ? `/broker/clients/?id=${sel.org.id}` : undefined;
-  const people = sel ? Object.values(me.st.people).filter((p) => p.org === sel.org.id).map((p) => L(p.name)).join(", ") : "";
+  const people = sel ? Object.values(me.st.people).filter((p) => p.org === sel.org.id && !p.left).map((p) => L(p.name)).join(", ") : "";
 
   if (contacts.length === 0) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={tx("You can message anyone you share a file with.", "يمكنك مراسلة أي طرف تشاركه ملفاً.")} /></Card>;
   return (

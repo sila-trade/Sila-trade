@@ -16,7 +16,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
   const to = st.orgs[r.to], from = st.orgs[r.from];
   const lang = ARABIC.includes(to?.country ?? "") ? "ar" : "en";
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  const sender = Object.values(st.people).find((p) => p.org === r.from && (p.roleKey === "signatory" || p.roleKey === "licensed"));
+  const sender = Object.values(st.people).find((p) => p.org === r.from && !p.left && (p.roleKey === "signatory" || p.roleKey === "licensed"));
   const items = r.keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i && isOpen(i));
   const lines = items.map((it, n) => {
     const g = SHEET[it.type], rule = st.rules.find((x) => x.id === it.rule);

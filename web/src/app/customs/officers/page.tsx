@@ -5,13 +5,9 @@ import { TeamCard } from "@/components/sila/team";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { useMe } from "@/lib/sila/me";
+import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
 
-const b = (en: string, ar: string) => ({ en, ar });
-const ROLES = [
-  { key: "officer", name: b("Officer", "موظف جمركي"), can: b("Auditors, inspectors, gate officers: look up and scan, review shared files before arrival, ask brokers, note MicroClear outcomes", "المدققون والمعاينون وموظفو البوابات: البحث والمسح ومراجعة الملفات قبل الوصول وسؤال المخلّصين وتسجيل نتائج مايكروكلير") },
-  { key: "head", name: b("Head", "رئيس"), can: b("The post's numbers, the integrity brief and each officer's activity", "أرقام المركز والتقرير الرقابي ونشاط كل موظف") },
-];
 
 /** Officers and access, for the head: who may see what, and every view logged (Exec. Regs Arts 3–4). */
 export default function Officers() {
@@ -22,14 +18,14 @@ export default function Officers() {
   if (me.role !== "head") return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
   const st = me.st;
   const files = sharedAt(st, postOf(me));
-  const people = Object.values(st.people).filter((p) => p.org === me.org.id);
-  const log = st.audit.filter((a) => a.ws === "customs");
+  const people = teamOf(st, me.person);
+  const log = st.audit.filter((a) => a.ws === "customs" && a.post === postOf(me));
   return (
     <>
       <PageHeader title={tx("Officers and access", "الموظفون والصلاحيات")}
         sub={tx("Officers see only files traders share, for their own post. Every view is logged, and the trader can see it.", "يرى الموظفون الملفات المشاركة لمركزهم فقط. كل اطلاع مسجّل ويراه التاجر.")} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <TeamCard me={me} roles={ROLES} />
+        <TeamCard me={me} />
         <div className="space-y-6">
           <Card>
             <CardHeader title={tx("Activity by officer", "النشاط حسب الموظف")} />

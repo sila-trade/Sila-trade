@@ -4,7 +4,8 @@ import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
 import { addEvent, buildChecklist, dueAt, hash, isOpen, partiesOf, readDocument, recheck, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
-import type { ChecklistItem, Doc, DocType, Goods, Line, Message, Mode, Notice, Payment, Shipment, State, Ws } from "./types";
+import { managesTeam, roleOf, ROLES, teamOf } from "./roles";
+import type { ChecklistItem, DocType, Goods, Line, Message, Mode, Notice, Payment, Person, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
 // broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
@@ -96,9 +97,9 @@ const orgName = (st: State, id?: string) => (id ? st.orgs[id]?.short : undefined
 function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string) {
   st.notices.unshift({ id: uid("N"), ws, org, at: now(), title, body, href, read: false });
 }
-function audit(st: State, a: Actor, ws: Ws, what: Bi) {
+function audit(st: State, a: Actor, ws: Ws, what: Bi, post?: string) {
   const who = nameOf(st, a), org = orgName(st, a.org);
-  st.audit.unshift({ at: now(), who: b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`), what, ws });
+  st.audit.unshift({ at: now(), who: b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`), what, ws, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
 }
 const wsOf = (st: State, org: string): Ws => {
   const k = st.orgs[org]?.kind;
@@ -536,6 +537,89 @@ export function registerCompany(r: Registration): { org: string; person: string 
   return { org, person };
 }
 
+// ------------------------------------------------------------------ teams
+
+/** Runs the team: holds the role, and Sila has checked them. */
+const runs = (st: State, ws: Ws, p?: Person): p is Person => !!p && !p.left && !p.checking && managesTeam(ws, p.roleKey);
+
+export type NewMember = { name: string; email: string; roleKey: string; licence?: string };
+
+/** The check Sila runs on a new signatory (the company's authorised signatories) or licensed broker (their licence). */
+function checkPerson(st: State, p: Person) {
+  const o = st.orgs[p.org];
+  const id = uid("KYB");
+  const broker = p.roleKey === "licensed";
+  st.verifications.unshift({ id, org: p.org, person: p.id, at: now(), state: "pending_review", evidence: [
+    broker
+      ? { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: b(`${p.licence ?? ""}: to be checked with customs`, `${p.licence ?? ""}: للتحقق لدى الجمارك`) }
+      : { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b(`${p.name.en}: to be checked against the company's authorised signatories`, `${p.name.ar}: للتحقق مقابل المفوضين المعتمدين للشركة`) },
+    { label: b("Added by", "أضافه"), ok: true, note: b(`A ${broker ? "licensed broker" : "signatory"} of ${o.short.en}`, `${broker ? "مخلّص مرخّص" : "مفوض بالتوقيع"} في ${o.short.ar}`) },
+  ] });
+  p.checking = id;
+  notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en} added ${p.name.en} as a ${broker ? "licensed broker" : "signatory"}`, `أضافت ${o.short.ar} ${p.name.ar} ${broker ? "مخلّصاً مرخّصاً" : "مفوضاً بالتوقيع"}`), "/admin/verifications/");
+}
+
+/**
+ * Adding a colleague: they get an e-mail invitation to set their sign-in and show as invited until they first sign in.
+ * The head of a customs post gives officer access at that post. A new signatory or licensed broker works as staff or
+ * clerk until Sila has checked them.
+ */
+export function addMember(a: Actor, m: NewMember): string {
+  const id = `p-${uid("").toLowerCase().slice(1, 9)}`;
+  update((st) => {
+    const by = st.people[a.person];
+    const ws = wsOf(st, a.org);
+    const role = roleOf(ws, m.roleKey);
+    if (!runs(st, ws, by) || !role || (ws === "customs" && role.manages)) return;
+    const name = { en: m.name.trim(), ar: m.name.trim() };
+    const p: Person = { id, org: a.org, name, role: role.name, roleKey: role.key, email: m.email.trim(), invited: now(),
+      post: ws === "customs" ? by.post : undefined, licence: role.key === "licensed" ? m.licence?.trim() : undefined };
+    if (ws === "customs" && p.post) p.role = b(`${role.name.en} · ${POSTS[p.post].name.en}`, `${role.name.ar} · ${POSTS[p.post].name.ar}`);
+    st.people[id] = p;
+    if (role.manages) checkPerson(st, p);
+    audit(st, a, ws, b(`Added ${name.en} (${p.email}) as ${role.name.en.toLowerCase()}`, `أضاف ${name.ar} (${p.email}) بصفة ${role.name.ar}`));
+  });
+  return id;
+}
+
+/** Changing someone's role. At least one person who runs the team stays; nobody changes their own role. */
+export function changeRole(a: Actor, personId: string, roleKey: string, licence?: string) {
+  update((st) => {
+    const by = st.people[a.person], p = st.people[personId];
+    const ws = wsOf(st, a.org);
+    const role = roleOf(ws, roleKey);
+    if (!runs(st, ws, by) || !p || p.org !== a.org || p.id === by.id || !role || p.roleKey === roleKey || ws === "customs") return;
+    if (managesTeam(ws, p.roleKey) && !role.manages && teamOf(st, p).filter((x) => managesTeam(ws, x.roleKey)).length < 2) return;
+    p.roleKey = role.key; p.role = role.name;
+    if (role.key === "licensed") p.licence = licence?.trim() || p.licence;
+    if (role.manages) checkPerson(st, p);
+    else if (p.checking) {
+      // the check no longer applies: they hold the other role now
+      st.verifications = st.verifications.filter((x) => x.id !== p.checking || x.state !== "pending_review");
+      p.checking = undefined;
+    }
+    audit(st, a, ws, b(`Made ${p.name.en} ${role.name.en.toLowerCase()}`, `جعل ${p.name.ar} ${role.name.ar}`));
+  });
+}
+
+/** Removing someone's access. Their name stays on what they did; at least one person who runs the team stays. */
+export function removeMember(a: Actor, personId: string) {
+  update((st) => {
+    const by = st.people[a.person], p = st.people[personId];
+    const ws = wsOf(st, a.org);
+    if (!runs(st, ws, by) || !p || p.org !== a.org || p.id === by.id || (ws === "customs" && (p.post !== by.post || managesTeam(ws, p.roleKey)))) return;
+    if (managesTeam(ws, p.roleKey) && teamOf(st, p).filter((x) => managesTeam(ws, x.roleKey)).length < 2) return;
+    p.left = now();
+    if (p.checking) { st.verifications = st.verifications.filter((x) => x.id !== p.checking || x.state !== "pending_review"); p.checking = undefined; }
+    audit(st, a, ws, b(`Removed ${p.name.en}'s access`, `ألغى صلاحية ${p.name.ar}`), p.post);
+  });
+}
+
+/** An invited colleague signing in for the first time. */
+export function joined(personId: string) {
+  update((st) => { const p = st.people[personId]; if (p?.invited) p.invited = undefined; });
+}
+
 // ------------------------------------------------------------------ broker
 
 export function returnItem(a: Actor, shipId: string, key: string, reason: Bi) {
@@ -646,7 +730,7 @@ export function viewPack(a: Actor, shipId: string) {
     const last = s.customs.views[s.customs.views.length - 1];
     if (last && last.by === a.person && Date.now() - new Date(last.at).getTime() < 10 * 60_000) return;
     s.customs.views.push({ by: a.person, at: now() });
-    audit(st, a, "customs", b(`Opened the pack for ${s.id}`, `فتح ملف ${s.id}`));
+    audit(st, a, "customs", b(`Opened the pack for ${s.id}`, `فتح ملف ${s.id}`), s.post);
   });
 }
 
@@ -656,7 +740,7 @@ export function markReviewed(a: Actor, shipId: string) {
     s.customs.reviewed = { by: a.person, at: now() };
     addEvent(s, now(), b("Reviewed by customs before arrival", "راجعته الجمارك قبل الوصول"), b("Customs", "الجمارك"));
     tellParties(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed by customs before arrival. The customs decision stays in MicroClear.", "رُوجع من الجمارك قبل الوصول، ويبقى القرار الجمركي في مايكروكلير."));
-    audit(st, a, "customs", b(`Marked ${s.id} reviewed before arrival`, `علّم ${s.id} كمراجَع قبل الوصول`));
+    audit(st, a, "customs", b(`Marked ${s.id} reviewed before arrival`, `علّم ${s.id} كمراجَع قبل الوصول`), s.post);
   });
 }
 
@@ -676,7 +760,7 @@ export function askQuestion(a: Actor, shipId: string, text: Bi, type?: DocType) 
     addEvent(s, now(), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Customs", "الجمارك"));
     if (s.broker) notify(st, "broker", s.broker, b(`Customs question · ${s.id}`, `سؤال من الجمارك · ${s.id}`), text, `/broker/file/?id=${s.id}`);
     if (owner !== s.broker) notify(st, wsOf(st, owner), owner, b(`Customs asks for a document · ${s.id}`, `الجمارك تطلب مستنداً · ${s.id}`), text, fileHref(wsOf(st, owner), s.id));
-    audit(st, a, "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`));
+    audit(st, a, "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`), s.post);
   });
 }
 
@@ -694,6 +778,18 @@ export function decideVerification(a: Actor, id: string, approve: boolean, note 
     const v = st.verifications.find((x) => x.id === id);
     if (!v || v.state !== "pending_review") return;
     v.state = approve ? "verified" : "rejected"; v.note = note; v.decidedAt = now(); v.decidedBy = a.person;
+    if (v.person) {
+      const p = st.people[v.person];
+      if (!p) return;
+      p.checking = undefined;
+      const ws = wsOf(st, v.org);
+      const what = ws === "broker" ? b("licensed broker", "مخلّصاً مرخّصاً") : b("signatory", "مفوضاً بالتوقيع");
+      // not confirmed: they keep working in the other role
+      if (!approve) { const r = ROLES[ws].find((x) => !x.manages); if (r) { p.roleKey = r.key; p.role = r.name; } }
+      notify(st, ws, v.org, approve ? b(`${p.name.en} is confirmed as ${what.en}`, `اعتُمد ${p.name.ar} ${what.ar}`) : b(`${p.name.en} was not confirmed as ${what.en}`, `لم يُعتمد ${p.name.ar} ${what.ar}`), approve ? b(ws === "broker" ? "They can now approve declarations." : "They can now sign for the company.", ws === "broker" ? "يمكنه الآن اعتماد البيانات." : "يمكنه الآن التوقيع عن الشركة.") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), ws === "broker" ? "/broker/team/" : "/trade/settings/");
+      audit(st, a, "admin", b(`${approve ? "Confirmed" : "Did not confirm"} ${p.name.en} (${st.orgs[v.org]?.short.en})`, `${approve ? "أكّد" : "لم يؤكد"} ${p.name.ar} (${st.orgs[v.org]?.short.ar})`));
+      return;
+    }
     const o = st.orgs[v.org];
     if (o) { o.verified = approve ? "verified" : "unverified"; if (approve) o.member = true; }
     for (const s of st.shipments) if (partiesOf(s).includes(v.org)) recheck(st, s);
