@@ -88,16 +88,19 @@ export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
   { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays against the documents; they reach you through the bank.", "يدفع بنكك مقابل المستندات، وتصلك عبره.") },
 ];
 
-/** Goods types: which HS chapters usually fall in them (indicative; KGAC's per-HS configuration is the authority). */
-export const GOODS: Record<Goods, { name: Bi; hs: string[]; agency?: Bi }> = {
-  general: { name: b("General goods", "بضائع عامة"), hs: [] },
-  food: { name: b("Food and drink", "أغذية ومشروبات"), hs: ["04", "07", "08", "09", "10", "11", "15", "16", "17", "18", "19", "20", "21", "22"], agency: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية") },
-  meat: { name: b("Meat and poultry", "لحوم ودواجن"), hs: ["02", "1601", "1602"], agency: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية") },
-  agri: { name: b("Plants, seeds and live animals", "نباتات وبذور وحيوانات حية"), hs: ["01", "06", "1209"], agency: b("Public Authority for Agriculture and Fish Resources", "الهيئة العامة لشؤون الزراعة والثروة السمكية") },
-  medical: { name: b("Medicines and medical devices", "أدوية وأجهزة طبية"), hs: ["30", "9018", "9021"], agency: b("Ministry of Health", "وزارة الصحة") },
-  regulated: { name: b("Electrical goods, tyres, toys, building materials", "أجهزة كهربائية وإطارات وألعاب ومواد بناء"), hs: ["8418", "8450", "8516", "8539", "9405", "4011", "9503", "6907", "7216"], agency: b("Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)") },
-  radio: { name: b("Radio and telecom equipment", "أجهزة لاسلكية واتصالات"), hs: ["8517", "8525", "8526", "8527", "8528", "8529"], agency: b("CITRA", "هيئة الاتصالات وتقنية المعلومات") },
-  chemicals: { name: b("Chemicals", "مواد كيميائية"), hs: ["28", "29", "38"], agency: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+/**
+ * Goods types, for an importer who doesn't know the codes yet: the chapters that usually fall in them, and a usual line
+ * of Kuwait's tariff. Once the codes are known, the tariff's own agencies decide the approvals.
+ */
+export const GOODS: Record<Goods, { name: Bi; hs: string[]; agency?: Bi; line: string }> = {
+  general: { name: b("General goods", "بضائع عامة"), hs: [], line: "940330000000" },
+  food: { name: b("Food and drink", "أغذية ومشروبات"), hs: ["04", "07", "08", "09", "10", "11", "15", "16", "17", "18", "19", "20", "21", "22"], agency: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), line: "190531000000" },
+  meat: { name: b("Meat and poultry", "لحوم ودواجن"), hs: ["02", "1601", "1602"], agency: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), line: "020714000015" },
+  agri: { name: b("Plants, seeds and live animals", "نباتات وبذور وحيوانات حية"), hs: ["01", "06", "1209"], agency: b("Public Authority for Agriculture Affairs and Fish Resources", "الهيئة العامة لشؤون الزراعة والثروة السمكية"), line: "060290009999" },
+  medical: { name: b("Medicines and medical devices", "أدوية وأجهزة طبية"), hs: ["30", "9018", "9021"], agency: b("Ministry of Health", "وزارة الصحة"), line: "300490919999" },
+  regulated: { name: b("Electrical goods, tyres, toys, building materials", "أجهزة كهربائية وإطارات وألعاب ومواد بناء"), hs: ["8418", "8450", "8516", "8539", "9405", "4011", "9503", "6907", "7216"], agency: b("Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"), line: "853952000000" },
+  radio: { name: b("Radio and telecom equipment", "أجهزة لاسلكية واتصالات"), hs: ["8517", "8525", "8526", "8527", "8528", "8529"], agency: b("CITRA", "هيئة الاتصالات وتقنية المعلومات"), line: "851713000000" },
+  chemicals: { name: b("Chemicals", "مواد كيميائية"), hs: ["28", "29", "38"], agency: b("Environment Public Authority", "الهيئة العامة للبيئة"), line: "382499800000" },
 };
 export const GOODS_ORDER: Goods[] = ["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"];
 
@@ -114,6 +117,7 @@ const S = {
   kgac: b("KGAC declaration process (note 14 §1.3)", "إجراءات البيان لدى الجمارك (ملاحظة 14 §1.3)"),
   reg: b("KGAC eServices registration (note 14 §1.2)", "التسجيل في الخدمات الإلكترونية للجمارك (ملاحظة 14 §1.2)"),
   oga: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification, note 13 §6.2, §6.4)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة، ملاحظة 13 §6.2، §6.4)"),
+  tariff: b("Kuwait's customs tariff: the agencies whose release each 12-digit line needs", "التعرفة الجمركية الكويتية: الجهات التي يحتاج كل بند من 12 رقماً إلى إفراجها"),
 };
 
 /**
@@ -155,27 +159,31 @@ export const RULES: Rule[] = [
   // terms of sale: the seller insures the goods
   { id: "T-INS", layer: "terms", type: "INSCERT", owner: "exporter", due: "before_shipping", when: { incoterms: ["CIF", "CIP"] }, active: true, source: b("Incoterms 2020, CIF and CIP: the seller insures the goods in transit", "مصطلحات التجارة الدولية 2020، CIF وCIP: يؤمّن البائع البضاعة أثناء النقل"),
     note: b("The seller's cargo insurance, at least 110% of the invoice value", "تأمين البائع على البضاعة، بما لا يقل عن 110% من قيمة الفاتورة") },
-  // goods type
-  { id: "G-FOOD", layer: "goods", type: "FOOD", owner: "broker", due: "before_declaration", when: { goods: ["food", "meat"] }, active: true, source: S.oga,
+  // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
+  { id: "G-FOOD", layer: "goods", type: "FOOD", owner: "broker", due: "before_declaration", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("PAFN food import and release procedure", "إجراء استيراد وإفراج الأغذية لدى الهيئة") },
-  { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"] }, active: true, source: S.oga,
+  { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") },
-  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"] }, active: true, source: b("PAFN halal food import guide, Aug 2025 (note 13 §6.4 [K64])", "دليل استيراد الأغذية الحلال، أغسطس 2025"),
+  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"], hs: ["0201", "0202", "0204", "0206", "0207", "0208", "0210", "1601", "1602"] }, active: true, source: b("PAFN halal food import guide, Aug 2025 (note 13 §6.4 [K64])", "دليل استيراد الأغذية الحلال، أغسطس 2025"),
     note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") },
-  { id: "G-PHYTO", layer: "goods", type: "PHYTO", owner: "exporter", due: "before_shipping", when: { goods: ["agri"] }, active: true, source: S.oga,
-    note: b("Phytosanitary (plants) or veterinary (animals) certificate", "شهادة صحة نباتية أو بيطرية") },
-  { id: "G-PAAF", layer: "goods", type: "PAAF", owner: "broker", due: "before_arrival", when: { goods: ["agri"] }, active: true, source: S.oga,
-    note: b("Agricultural, veterinary or plant permit", "تصريح زراعي أو بيطري أو نباتي") },
-  { id: "G-MOH", layer: "goods", type: "MOH", owner: "broker", due: "before_declaration", when: { goods: ["medical"] }, active: true, source: b("MOH customs clearance e-service, SPCMS (note 13 §6.4)", "خدمة التخليص لدى وزارة الصحة (ملاحظة 13 §6.4)"),
-    note: b("Clearance for medicines and medical devices", "تخليص الأدوية والأجهزة الطبية") },
-  { id: "G-COC", layer: "goods", type: "COC", owner: "importer", due: "before_declaration", when: { goods: ["regulated"] }, active: true, source: b("PAI/KUCAS conformity, digital since Dec 2024 (note 14 §1.3 [I35])", "مطابقة KUCAS، رقمية منذ ديسمبر 2024 (ملاحظة 14 §1.3)"),
+  { id: "G-PHYTO", layer: "goods", type: "PHYTO", owner: "exporter", due: "before_shipping", when: { goods: ["agri"], agencies: [26] }, active: true, source: S.tariff,
+    note: b("Issued by the exporting country's plant protection authority", "تصدرها جهة وقاية النبات في الدولة المصدّرة") },
+  { id: "G-VET", layer: "goods", type: "VET", owner: "exporter", due: "before_shipping", when: { agencies: [1, 24] }, active: true, source: S.tariff,
+    note: b("Issued by the exporting country's veterinary authority", "تصدرها الجهة البيطرية في الدولة المصدّرة") },
+  { id: "G-PAAF", layer: "goods", type: "PAAF", owner: "broker", due: "before_arrival", when: { goods: ["agri"], agencies: [1, 24, 26] }, active: true, source: S.tariff,
+    note: b("PAAF's animal health or plant resources release", "إفراج إدارة الصحة الحيوانية أو قطاع الثروة النباتية") },
+  { id: "G-MOH", layer: "goods", type: "MOH", owner: "broker", due: "before_declaration", when: { goods: ["medical"], agencies: [4, 29, 37, 38] }, active: true, source: b("Kuwait's customs tariff, and MOH's customs clearance e-service (note 13 §6.4)", "التعرفة الجمركية الكويتية، وخدمة التخليص لدى وزارة الصحة (ملاحظة 13 §6.4)"),
+    note: b("Clearance for medicines, medical devices, tobacco and radiation sources", "تخليص الأدوية والأجهزة الطبية والتبغ والمصادر المشعة") },
+  { id: "G-COC", layer: "goods", type: "COC", owner: "importer", due: "before_declaration", when: { goods: ["regulated"], agencies: [5, 51, 52], conformity: true }, active: true, source: b("PAI's list of goods under conformity, with the ministerial decrees (ksm.pai.gov.kw); KUCAS digital since Dec 2024", "قائمة الهيئة العامة للصناعة للسلع الخاضعة للمطابقة مع القرارات الوزارية؛ KUCAS رقمية منذ ديسمبر 2024"),
     note: b("KUCAS certificate of conformity", "شهادة المطابقة من KUCAS") },
-  { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"] }, active: true, source: b("CITRA type approval (note 13 §6.4)", "اعتماد النوع لدى هيئة الاتصالات"),
+  { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], hs: ["8517", "8525", "8526", "8527", "8529"] }, active: true, source: b("CITRA type approval (note 13 §6.4)", "اعتماد النوع لدى هيئة الاتصالات"),
     note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") },
-  { id: "G-CHEM", layer: "goods", type: "CHEM", owner: "importer", due: "before_declaration", when: { goods: ["chemicals"] }, active: true, source: b("MOCI chemical import licences (note 14 §4.1)", "رخص استيراد المواد الكيميائية (ملاحظة 14 §4.1)"),
-    note: b("Chemical import licence from MOCI", "رخصة استيراد مواد كيميائية من وزارة التجارة") },
-  { id: "G-SDS", layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"] }, active: true, source: S.oga,
+  { id: "G-CHEM", layer: "goods", type: "CHEM", owner: "importer", due: "before_declaration", when: { goods: ["chemicals"], agencies: [14, 30, 31, 32, 81, 88] }, active: true, source: S.tariff,
+    note: b("The Environment Public Authority's approval; precursors and scheduled chemicals also need the Interior or Defence committee", "موافقة الهيئة العامة للبيئة؛ والسلائف والمواد المجدولة تحتاج أيضاً إلى لجنة الداخلية أو الدفاع") },
+  { id: "G-SDS", layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"], agencies: [30, 31, 32, 81, 88] }, active: true, source: S.oga,
     note: b("Safety data sheet for each product", "صحيفة بيانات السلامة لكل منتج") },
+  { id: "G-AGENCY", layer: "goods", type: "AGENCY", owner: "broker", due: "before_declaration", when: { agencies: [8, 15, 71, 99] }, active: true, source: S.tariff,
+    note: b("The release the tariff names, such as Kuwait Petroleum Corporation's or the Ministry of Information's", "الإفراج الذي تذكره التعرفة، مثل إفراج مؤسسة البترول الكويتية أو وزارة الإعلام") },
 ];
 
 export const HS_NAME: Record<string, Bi> = {
@@ -185,7 +193,7 @@ export const HS_NAME: Record<string, Bi> = {
   "0904": b("Pepper and chillies", "فلفل وفلفل حار"),
   "7216": b("Steel profiles", "مقاطع حديدية"),
   "0804": b("Dates", "تمور"),
-  "2008": b("Tahini and nut pastes", "طحينة ومعاجين"),
+  "2009": b("Date molasses", "دبس تمر"),
   "8418": b("Refrigerators", "ثلاجات"),
   "5208": b("Cotton fabrics", "أقمشة قطنية"),
   "8483": b("Transmission parts", "أجزاء نقل الحركة"),

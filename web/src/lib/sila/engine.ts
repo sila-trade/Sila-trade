@@ -1,6 +1,7 @@
 import type { Bi } from "../i18n";
 import { DOC, GCC, GOODS, PAPER_TYPES, RULES } from "./catalog";
-import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
+import { agencyName, type KwLine, lineOf, tariffLines, tariffReady } from "./tariff";
+import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -28,13 +29,26 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">) {
   return addDays(s.eta, 1);
 }
 
-export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { incoterm?: string }) {
+/** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
+const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.agencies || r.when.hs || r.when.conformity);
+/** The tariff lines that bring a goods rule in, with the agencies behind it. */
+function tariffMatch(r: Rule, kw: KwLine[]) {
+  const agencies = [...new Set(kw.flatMap((l) => l.agencies.filter((a) => r.when.agencies?.includes(a))))].sort((x, y) => x - y);
+  const hit = agencies.length > 0 || kw.some((l) => r.when.hs?.some((p) => l.code.startsWith(p))) || (!!r.when.conformity && kw.some((l) => l.decree !== undefined));
+  return { hit, agencies };
+}
+
+/**
+ * Whether a rule applies to a file. `kw` is the file's goods lines in Kuwait's tariff, when every one of them is a
+ * line of it: then the agencies the tariff names decide the approvals, not the type of goods the importer chose.
+ */
+export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { incoterm?: string }, kw?: KwLine[]) {
   if (!r.active) return false;
   if (r.when.incoterms && !r.when.incoterms.some((t) => (s.incoterm ?? "").toUpperCase().startsWith(t))) return false;
   if (r.when.modes && !r.when.modes.includes(s.mode)) return false;
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
   if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country)) return false;
-  if (r.when.goods && !r.when.goods.includes(s.category)) return false;
+  if (aboutGoods(r)) return kw ? tariffMatch(r, kw).hit : !!r.when.goods?.includes(s.category);
   return true;
 }
 
@@ -67,10 +81,20 @@ export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[
 
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
-  return rules.filter((r) => ruleApplies(r, s)).map((r) => ({
+  const kw = tariffLines(s.lines);
+  return rules.filter((r) => ruleApplies(r, s, kw)).map((r) => itemFor(r, s, kw));
+}
+
+/** A checklist item for a rule; the agencies the tariff names for the goods name who grants it. */
+export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
+  const agencies = kw && r.when.agencies ? tariffMatch(r, kw).agencies : [];
+  const name = r.type === "AGENCY" && agencies.length
+    ? { en: `Release from ${agencies.map((a) => agencyName(a).en).join(" and ")}`, ar: `إفراج ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
+    : DOC[r.type].name;
+  return {
     key: r.type,
     type: r.type,
-    label: DOC[r.type].name,
+    label: name,
     owner: ownerOf(r.owner, s),
     due: r.due,
     dueAt: dueAt(r.due, s),
@@ -79,7 +103,40 @@ export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistIte
     layer: r.layer,
     addedBy: "rules" as const,
     fromPapers: PAPER_TYPES.includes(r.type),
-  }));
+    ...(agencies.length ? { agencies } : {}),
+  };
+}
+
+/**
+ * Once every goods line on the invoice (or, before it, the codes the importer gave) is a line of Kuwait's tariff,
+ * the agencies it names decide the approvals: the ones they call for are added, open ones they don't are dropped
+ * (never one already applied for or submitted). Returns what changed, for the file's history. Filed files stay as
+ * they were.
+ */
+export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
+  const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
+  if (s.cancelled || ["filed", "audited", "released"].includes(s.declaration.state)) return out;
+  const inv = docOf(st, s, "INV");
+  const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
+  if (!kw) return out;
+  s.category = goodsOf(kw);
+  const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw));
+  for (const r of want) {
+    const it = s.checklist.find((i) => i.rule === r.id) ?? s.checklist.find((i) => i.type === r.type);
+    if (it) {
+      // the agencies may be named now that the codes are known
+      const fresh = itemFor(r, s, kw);
+      if (it.addedBy === "rules" && JSON.stringify(fresh.agencies ?? []) !== JSON.stringify(it.agencies ?? [])) { it.agencies = fresh.agencies; it.label = fresh.label; }
+      continue;
+    }
+    const add = itemFor(r, s, kw);
+    s.checklist.push(add);
+    out.added.push(add);
+  }
+  const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === "goods" && i.state === "to_submit" && !i.doc && !i.progress && !want.some((r) => r.id === i.rule);
+  out.dropped = s.checklist.filter(drop);
+  if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
+  return out;
 }
 
 export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && new Date(it.dueAt).getTime() < now;
@@ -183,13 +240,27 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: kgOk && pkOk ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });
     }
   }
-  // 2. HS codes are valid 12-digit GCC codes
-  if (!inv) checks.push({ key: "hs", label: b("HS codes are valid 12-digit GCC codes", "رموز النظام المنسق صحيحة (12 رقماً)"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
-  else {
-    const bad = (inv.lines ?? []).filter((l) => !/^\d{12}$/.test(l.hs));
-    checks.push({ key: "hs", label: b("HS codes are valid 12-digit GCC codes", "رموز النظام المنسق صحيحة (12 رقماً)"), state: bad.length ? "fail" : "pass",
-      detail: bad.length ? b(`${bad.map((l) => `${l.hs} (${l.hs.length} digits)`).join(", ")} on the invoice`, `${bad.map((l) => `${l.hs} (${l.hs.length} أرقام)`).join("، ")} في الفاتورة`)
-        : (() => { const n = (inv.lines ?? []).length; return b(n === 1 ? "1 line, 12 digits" : `${n} lines, all 12 digits`, n === 1 ? "بند واحد، 12 رقماً" : n === 2 ? "بندان، كلاهما 12 رقماً" : `${n} بنود، جميعها 12 رقماً`); })(), docs: [inv.id] });
+  // 2. HS codes are lines of Kuwait's 12-digit tariff (the format alone until the tariff has loaded)
+  {
+    const label = b("HS codes are in Kuwait's tariff", "رموز النظام المنسق موجودة في التعرفة الكويتية");
+    if (!inv) checks.push({ key: "hs", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
+    else {
+      const lines = inv.lines ?? [];
+      const short = lines.filter((l) => !/^\d{12}$/.test(l.hs));
+      const unknown = tariffReady() ? lines.filter((l) => /^\d{12}$/.test(l.hs) && !lineOf(l.hs)) : [];
+      const banned = tariffReady() ? lines.filter((l) => (lineOf(l.hs)?.prohibited.length ?? 0) > 0) : [];
+      const n = lines.length;
+      const detail = short.length
+        ? b(`${short.map((l) => `${l.hs} (${l.hs.length} digits)`).join(", ")} on the invoice: Kuwait's tariff has 12-digit lines`, `${short.map((l) => `${l.hs} (${l.hs.length} أرقام)`).join("، ")} في الفاتورة: بنود التعرفة الكويتية من 12 رقماً`)
+        : unknown.length
+          ? b(`${unknown.map((l) => l.hs).join(", ")} ${unknown.length === 1 ? "isn't a line" : "aren't lines"} in Kuwait's tariff`, `${unknown.map((l) => l.hs).join("، ")} ليس بنداً في التعرفة الكويتية`)
+          : banned.length
+            ? b(`${banned.map((l) => l.hs).join(", ")}: import prohibited (${banned.flatMap((l) => lineOf(l.hs)!.prohibited).map((a) => agencyName(a).en).join(", ")})`, `${banned.map((l) => l.hs).join("، ")}: الاستيراد ممنوع (${banned.flatMap((l) => lineOf(l.hs)!.prohibited).map((a) => agencyName(a).ar).join("، ")})`)
+            : tariffReady()
+              ? b(n === 1 ? "1 line, found in Kuwait's tariff" : `${n} lines, all found in Kuwait's tariff`, n === 1 ? "بند واحد، موجود في التعرفة الكويتية" : n === 2 ? "بندان، كلاهما في التعرفة الكويتية" : `${n} بنود، جميعها في التعرفة الكويتية`)
+              : b(n === 1 ? "1 line, 12 digits" : `${n} lines, all 12 digits`, n === 1 ? "بند واحد، 12 رقماً" : n === 2 ? "بندان، كلاهما 12 رقماً" : `${n} بنود، جميعها 12 رقماً`);
+      checks.push({ key: "hs", label, state: short.length || unknown.length || banned.length ? "fail" : "pass", detail, docs: [inv.id] });
+    }
   }
   // 3. invoice arithmetic
   if (!inv) checks.push({ key: "math", label: b("Invoice adds up", "حسابات الفاتورة صحيحة"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
@@ -376,10 +447,33 @@ const VESSEL = ["COSCO Shipping Taurus", "MSC Aurora", "Al Murabba", "Maersk Ken
  */
 export function linesOf(s: Shipment): Line[] {
   if (s.lines.length) return s.lines;
-  const h = parseInt(hash(s.id).slice(0, 6), 16);
-  const hs = (GOODS[s.category].hs[0] ?? "940330").padEnd(12, "0").slice(0, 12);
-  const packages = 40 + (h % 160), qty = packages * 10, unitPrice = 8 + (h % 40);
-  return [{ desc: s.goods, hs, qty, unit: "pcs", unitPrice, value: qty * unitPrice, netKg: packages * 22, grossKg: packages * 25, packages, origin: s.origin.country }];
+  return standInLines(s.id, s.goods, s.origin.country, [GOODS[s.category].line]);
+}
+
+/**
+ * Goods lines for codes the importer gave when it opened the file (or the usual line for the type of goods), with
+ * quantities and weights to stand in for the supplier's; the value, when the importer gave one, spread across them.
+ */
+export function standInLines(id: string, goods: Bi, origin: string, codes: string[], value?: number): Line[] {
+  return codes.map((hs, i) => {
+    const h = parseInt(hash(i ? `${id}${i}` : id).slice(0, 6), 16);
+    const packages = 40 + (h % 160), qty = packages * 10;
+    const unitPrice = value ? Math.round((value / codes.length / qty) * 100) / 100 : 8 + (h % 40);
+    const desc = codes.length > 1 ? { en: `${goods.en} (${i + 1})`, ar: `${goods.ar} (${i + 1})` } : goods;
+    return { desc, hs, qty, unit: "pcs", unitPrice, value: Math.round(qty * unitPrice * 100) / 100, netKg: packages * 22, grossKg: packages * 25, packages, origin };
+  });
+}
+
+/** The type of goods the agencies in Kuwait's tariff point to, for a file whose codes are known. */
+export function goodsOf(kw: KwLine[]): Goods {
+  const needs = (ids: number[]) => kw.some((l) => l.agencies.some((a) => ids.includes(a)));
+  if (needs([2])) return kw.some((l) => /^(02|160[12])/.test(l.code)) ? "meat" : "food";
+  if (needs([1, 24, 26])) return "agri";
+  if (needs([4, 29, 37, 38])) return "medical";
+  if (kw.some((l) => /^(8517|852[5-9])/.test(l.code))) return "radio";
+  if (needs([14, 30, 31, 32, 81, 88])) return "chemicals";
+  if (needs([5, 51, 52]) || kw.some((l) => l.decree !== undefined)) return "regulated";
+  return "general";
 }
 const CHAMBER: Record<string, Bi> = {
   CN: b("CCPIT Ningbo (China Council for the Promotion of International Trade)", "المجلس الصيني لتنمية التجارة الدولية، نينغبو"),

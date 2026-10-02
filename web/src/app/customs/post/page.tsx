@@ -7,8 +7,9 @@ import { useTx } from "@/components/sila/bits";
 import { postOf } from "@/components/sila/customs";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { DOC, GOODS, LAYER, MODE, POSTS } from "@/lib/sila/catalog";
+import { DOC, LAYER, MODE, POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
+import { whenOf } from "@/lib/sila/process";
 import { approvePostRules, setPostConfig } from "@/lib/sila/store";
 import type { Layer, Rule } from "@/lib/sila/types";
 
@@ -34,7 +35,7 @@ export default function PostSettings() {
   const rules = st.rules.filter((r) => r.active && (!r.when.modes || r.when.modes.includes(mode)));
   const pending = c.approved ? rules.filter((r) => r.layer !== "baseline" && !c.off.includes(r.id) && !c.approved!.rules.includes(r.id)) : [];
   const on = (r: Rule) => r.layer === "baseline" || !c.off.includes(r.id);
-  const when = (r: Rule) => [r.when.origin === "gcc" ? tx("GCC origin", "منشأ خليجي") : r.when.origin === "non_gcc" ? tx("Non-GCC origin", "منشأ غير خليجي") : "", r.when.goods?.map((g) => L(GOODS[g].name)).join(" / "), r.when.incoterms?.join(" / ")].filter(Boolean).join(" · ") || tx("Every import", "كل استيراد");
+  const when = (r: Rule) => L(whenOf(r));
   const approver = c.approved ? st.people[c.approved.by] : undefined;
 
   return (

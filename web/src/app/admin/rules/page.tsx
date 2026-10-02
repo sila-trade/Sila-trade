@@ -5,6 +5,7 @@ import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader } from "@/co
 import { useTx } from "@/components/sila/bits";
 import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
+import { whenOf } from "@/lib/sila/process";
 import { addRule, toggleRule } from "@/lib/sila/store";
 import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type Mode, type Rule } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
@@ -32,11 +33,7 @@ export default function Rules() {
   const owners: Rule["owner"][] = ["exporter", "forwarder", "importer", "broker", "agent"];
   const ownerName = (o: Rule["owner"]) => (o === "broker" ? tx("Broker", "المخلّص") : o === "agent" ? tx("Shipping agent", "الوكيل الملاحي") : L(PROFILE[o]));
   const used = (id: string) => st.shipments.filter((s) => s.checklist.some((i) => i.rule === id)).length;
-  const when = (r: (typeof st.rules)[number]) => [
-    r.when.modes?.map((m) => L(MODE[m])).join(" / "),
-    r.when.origin === "gcc" ? tx("GCC origin", "منشأ خليجي") : r.when.origin === "non_gcc" ? tx("Non-GCC origin", "منشأ غير خليجي") : "",
-    r.when.goods?.map((g) => L(GOODS[g].name)).join(" / "),
-  ].filter(Boolean).join(" · ") || tx("Every import", "كل استيراد");
+  const when = (r: (typeof st.rules)[number]) => L(whenOf(r));
   return (
     <>
       <PageHeader title={tx("Document rules", "قواعد المستندات")}

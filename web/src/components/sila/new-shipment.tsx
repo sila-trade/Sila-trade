@@ -5,14 +5,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useTx } from "./bits";
+import { TariffCodes, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, GOODS, GOODS_ORDER, MILESTONE, MILESTONES, PAYMENTS, POSTS, goodsFor } from "@/lib/sila/catalog";
-import { addDays, buildChecklist, rulesAt } from "@/lib/sila/engine";
-import { tariffOf } from "@/lib/sila/tariff";
+import { addDays, buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
+import { tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { createShipment, inviteOrg } from "@/lib/sila/store";
-import type { Goods, Line, Mode, Payment, Shipment } from "@/lib/sila/types";
+import type { Goods, Mode, Payment, Shipment } from "@/lib/sila/types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
@@ -66,6 +67,7 @@ export function NewShipment() {
     broker: "", share: true, client: params.get("client") ?? "",
   });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const tariffIn = useTariff();
 
   const st = me?.st;
   if (!me || !st) return null;
@@ -89,7 +91,11 @@ export function NewShipment() {
   const broker = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "";
   const mandate = brokers.find((m) => m.broker === broker);
   const hsList = f.hs.split(/[\s,;]+/).map((x) => x.replace(/\D/g, "")).filter(Boolean);
-  const category: Goods = hsList.length && !f.kind ? goodsFor(hsList) : (f.kind || "general");
+  // codes that are all lines of Kuwait's tariff decide the type of goods and the approvals; otherwise the importer's choice
+  const kw = tariffLines(hsList.map((hs) => ({ hs })));
+  // goods Kuwait prohibits can't be imported, so no file opens for them
+  const codesOk = !hsList.length || (!!kw && !kw.some((l) => l.prohibited.length)) || !tariffIn;
+  const category: Goods = kw ? goodsOf(kw) : hsList.length && !f.kind ? goodsFor(hsList) : (f.kind || "general");
   const country = f.exporter === "__new" ? f.newCountry : st.orgs[f.exporter]?.country ?? "CN";
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === f.mode);
   const post = POSTS[f.post]?.mode === f.mode ? f.post : posts[0][0];
@@ -100,7 +106,7 @@ export function NewShipment() {
   const draft: Shipment = {
     id: "draft", goods: { en: f.goods, ar: f.goods }, category, mode: f.mode, origin: { country, place: { en: f.place, ar: f.place } }, post,
     etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), importer: importer || "x", exporter: f.exporter || "x", forwarder: f.forwarder || undefined, broker: broker || undefined,
-    currency: f.currency, incoterm, lines: [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
+    currency: f.currency, incoterm, lines: kw ? standInLines("draft", { en: f.goods, ar: f.goods }, country, hsList) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id,
   };
   const checklist = buildChecklist(draft, rulesAt(st, post));
@@ -110,7 +116,7 @@ export function NewShipment() {
   const ok: Record<Step, boolean> = {
     client: !!importer,
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && f.newEmail.includes("@"))) && !!f.payment,
-    goods: !!f.goods.trim() && (!!f.kind || hsList.length > 0),
+    goods: !!f.goods.trim() && (!!f.kind || hsList.length > 0) && codesOk,
     transport: !!f.etd && !!f.eta && f.eta >= f.etd,
     broker: true,
   };
@@ -120,16 +126,13 @@ export function NewShipment() {
     // the named place: where the seller hands over (E and F terms) or where it pays the carriage to (C and D terms)
     const named = /^[EF]/.test(incoterm) ? (f.place.trim().split(",")[0] || (COUNTRY[country]?.en ?? country)) : POSTS[post].name.en.split(" ")[0];
     const exporter = f.exporter === "__new" ? inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
-    // HS codes, when the importer knows them, become the goods lines; otherwise the supplier's invoice supplies them
-    const lines: Line[] = hsList.map((hs, i) => {
-      const value = Math.round((Number(f.value) || 0) / hsList.length);
-      return { desc: { en: `${f.goods}${hsList.length > 1 ? ` (${i + 1})` : ""}`, ar: `${f.goods}${hsList.length > 1 ? ` (${i + 1})` : ""}` }, hs: hs.padEnd(12, "0").slice(0, 12), qty: 0, unit: "pcs", unitPrice: 0, value, netKg: 0, grossKg: 0, packages: 0, origin: country };
-    }).filter(() => Number(f.value) > 0);
+    // HS codes, when the importer knows them, stand in for the goods lines until the supplier's invoice supplies them
+    const codes = hsList.map((hs) => (kw || !tariffIn ? hs.padEnd(12, "0").slice(0, 12) : hs));
     const id = createShipment(me.actor, {
       goods: { en: f.goods.trim(), ar: f.goods.trim() }, category, mode: f.mode, country,
       place: { en: f.place.trim() || (COUNTRY[country]?.en ?? country), ar: f.place.trim() || (COUNTRY[country]?.ar ?? country) }, post,
       etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), exporter, forwarder: f.forwarder || undefined, broker: broker || undefined,
-      currency: f.currency, incoterm: `${incoterm} ${named}`, lines: lines.length ? lines : undefined,
+      currency: f.currency, incoterm: `${incoterm} ${named}`, codes: codes.length ? codes : undefined, value: Number(f.value) || undefined,
       share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined,
       importer: forBroker ? importer : undefined,
     });
@@ -221,21 +224,21 @@ export function NewShipment() {
               </div>
               <div>
                 <h3 className="text-[14px] font-semibold">{tx("What kind of goods?", "ما نوع البضاعة؟")}</h3>
-                <p className="mt-1 text-[13px] text-muted">{tx("Some goods need an approval from a Kuwaiti authority. Sila adds it to the steps and tells you how to get it.", "بعض البضائع تحتاج موافقة جهة كويتية، وتضيفها صلة إلى الخطوات وتخبرك كيف تحصل عليها.")}</p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {kw
+                  ? <p className="mt-1 text-[13px] text-muted">{tx(`From the codes, Kuwait's tariff decides the approvals: ${L(GOODS[category].name).toLowerCase()}. They are in the list on the right.`, `من الرموز تحدد التعرفة الكويتية الموافقات: ${L(GOODS[category].name)}. تجدها في القائمة.`)}</p>
+                  : <p className="mt-1 text-[13px] text-muted">{tx("Some goods need an approval from a Kuwaiti authority. Sila adds it to the steps and tells you how to get it. With the HS codes, Kuwait's tariff decides it line by line.", "بعض البضائع تحتاج موافقة جهة كويتية، وتضيفها صلة إلى الخطوات وتخبرك كيف تحصل عليها. ومع رموز النظام المنسق تحددها التعرفة الكويتية بنداً بنداً.")}</p>}
+                {!kw && <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {GOODS_ORDER.map((g) => (
                     <button key={g} onClick={() => set({ kind: g })} className={choice(category === g && (!!f.kind || hsList.length > 0))}>
                       <span className="block font-medium text-fg">{L(GOODS[g].name)}</span>
                       {GOODS[g].agency && <span className="mt-0.5 block text-[12px] text-muted">{tx("Needs", "تحتاج")} {L(GOODS[g].agency!)}</span>}
                     </button>
                   ))}
-                </div>
+                </div>}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div><label className={label}>{tx("HS codes, if you know them", "رموز النظام المنسق، إن كنت تعرفها")}</label><input value={f.hs} onChange={(e) => set({ hs: e.target.value })} className={cx(field, "ltr font-mono")} placeholder="9403 30" />{hsList.length > 0
-                  ? <ul className="mt-1 space-y-0.5 text-[12px]">{hsList.map((h) => { const x = tariffOf(h); return <li key={h} className={x ? "text-muted" : "text-warn"}><span className="ltr font-mono">{h}</span> · {x ? `${L(x.desc)} · ${x.rate}%${x.confirm ? tx(", may be duty-free", "، قد تكون معفاة") : ""}` : tx("not in the tariff extract; your broker checks it", "غير موجود في مستخرج التعرفة؛ يتحقق منه مخلّصك")}</li>; })}</ul>
-                  : <p className="mt-1 text-[12px] text-faint">{tx("Optional. Your broker confirms them from the supplier's invoice.", "اختياري، ويؤكدها مخلّصك من فاتورة المورد.")}</p>}</div>
-                <div><label className={label}>{tx("Approximate value, if you know it", "القيمة التقريبية، إن كنت تعرفها")}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{["USD", "EUR", "KWD", "CNY", "AED", "SAR"].map((c) => <option key={c}>{c}</option>)}</select><input value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
+                <TariffCodes value={f.hs} onChange={(hs) => set({ hs })} hint={tx("Optional. Your broker confirms them from the supplier's invoice.", "اختياري، ويؤكدها مخلّصك من فاتورة المورد.")} />
+                <div className="min-w-0"><label className={label}>{tx("Approximate value, if you know it", "القيمة التقريبية، إن كنت تعرفها")}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{["USD", "EUR", "KWD", "CNY", "AED", "SAR"].map((c) => <option key={c}>{c}</option>)}</select><input value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
               </div>
             </div>
           )}
@@ -336,7 +339,7 @@ export function NewShipment() {
                   <ul className="divide-y divide-line">
                     {items.map((i) => (
                       <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-                        <span className="min-w-0"><span className="block truncate font-medium">{L(DOC[i.type].name)}</span><span className="block truncate text-[12px] text-muted">{i.owner === me.org.id ? tx("You", "أنت") : i.owner === importer && forBroker ? clientName : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
+                        <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{i.owner === me.org.id ? tx("You", "أنت") : i.owner === importer && forBroker ? clientName : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
                         {(i.type === "CR" || i.type === "IL" || i.type === "SIG" || (i.type === "MANDATE" && mandate)) && <span className="shrink-0 text-[12px] text-ok">{forBroker ? tx("from their papers", "من أوراقهم") : tx("from your papers", "من أوراقك")}</span>}
                       </li>
                     ))}

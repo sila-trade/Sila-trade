@@ -124,7 +124,7 @@ export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
               <li key={s.id + i.key}>
                 <Link href={`${fileLink(me, s.id)}#documents`} className="block px-5 py-3 hover:bg-surface-2">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{L(DOC[i.type].name)}</span>
+                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{L(i.label)}</span>
                     <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{late ? tx("overdue", "متأخر") : rel(i.dueAt, lang)}</span>
                   </span>
                   <span className="mt-0.5 block truncate text-[12px] text-muted">{i.owner === me.org.id ? tx("You", "أنت") : L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" })} · {L(s.goods)}</span>

@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 20;
+export const VERSION = 21;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -96,7 +96,7 @@ const DEFS: Def[] = [
     etd: -2, eta: 0, created: -9, importer: "dhow", exporter: "mumbai", forwarder: "wafra", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait", payment: "open",
     lines: [
       line({ desc: b("Turmeric powder, 25 kg bags", "كركم مطحون، أكياس 25 كغ"), hs: "091030100000", qty: 320, unit: "bags", unitPrice: 61, netKg: 8000, grossKg: 8160, packages: 320, origin: "IN" }),
-      line({ desc: b("Dried red chillies, whole", "فلفل أحمر مجفف، كامل"), hs: "090421100000", qty: 180, unit: "bags", unitPrice: 74, netKg: 3600, grossKg: 3690, packages: 180, origin: "IN" }),
+      line({ desc: b("Dried red chillies, whole", "فلفل أحمر مجفف، كامل"), hs: "090421000000", qty: 180, unit: "bags", unitPrice: 74, netKg: 3600, grossKg: 3690, packages: 180, origin: "IN" }),
     ],
     refs: { invoice: "MSE/EX/26/0457", awb: "229-41877302", do: "DO-AIR-26-30551" },
     submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "COO", at: -5 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "FOOD", at: -1, by: "mirqab" }, { type: "DO", at: 0, by: "mirqab" }],
@@ -110,14 +110,14 @@ const DEFS: Def[] = [
     ],
     refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true },
   // problems: the road note disagrees with the packing list
-  { id: "SF-26-0389", goods: b("Dates and tahini", "تمور وطحينة"), category: "food", mode: "land", country: "SA", place: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), post: "nuwaiseeb",
+  { id: "SF-26-0389", goods: b("Dates and date molasses", "تمور ودبس تمر"), category: "food", mode: "land", country: "SA", place: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), post: "nuwaiseeb",
     etd: -1, eta: 1, created: -5, importer: "dhow", exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Kuwait", payment: "open",
     lines: [
-      line({ desc: b("Khalas dates, 5 kg cartons", "تمور خلاص، كراتين 5 كغ"), hs: "080410000000", qty: 2600, unit: "ctn", unitPrice: 42, netKg: 13000, grossKg: 13780, packages: 2600, origin: "SA" }),
-      line({ desc: b("Tahini, 12 × 900 g", "طحينة، 12 × 900 غ"), hs: "200819900000", qty: 700, unit: "ctn", unitPrice: 96, netKg: 7560, grossKg: 8120, packages: 700, origin: "SA" }),
+      line({ desc: b("Khalas dates, 5 kg cartons", "تمور خلاص، كراتين 5 كغ"), hs: "080410290000", qty: 2600, unit: "ctn", unitPrice: 42, netKg: 13000, grossKg: 13780, packages: 2600, origin: "SA" }),
+      line({ desc: b("Date molasses, 12 × 900 g", "دبس تمر، 12 × 900 غ"), hs: "200989110000", qty: 700, unit: "ctn", unitPrice: 96, netKg: 7560, grossKg: 8120, packages: 700, origin: "SA" }),
     ],
     refs: { invoice: "NFI-26-11402", cmr: "SA-CMR-0098231", plate: "KSA 7734 TRD", pre: "PC-26-004418" },
-    submit: [{ type: "INV", at: -3 }, { type: "PL", at: -3 }, { type: "COO", at: -3 }, { type: "HEALTH", at: -2 }, { type: "CMR", at: -1, flaws: ["cmr-weight"] }, { type: "PRE", at: -1, by: "mirqab" }], shared: true },
+    submit: [{ type: "INV", at: -3 }, { type: "PL", at: -3 }, { type: "COO", at: -3 }, { type: "HEALTH", at: -2 }, { type: "PHYTO", at: -2 }, { type: "PAAF", at: -1, by: "mirqab" }, { type: "CMR", at: -1, flaws: ["cmr-weight"] }, { type: "PRE", at: -1, by: "mirqab" }], shared: true },
   // declared yesterday; customs reviewed it before arrival
   { id: "SF-26-0377", goods: b("Refrigerators and freezers", "ثلاجات ومجمّدات"), category: "regulated", mode: "sea", country: "AE", place: b("Jebel Ali, UAE", "جبل علي، الإمارات"), post: "shuwaikh",
     etd: -6, eta: -1, created: -14, importer: "gulf", exporter: "jebel", agent: "gma", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "advance",

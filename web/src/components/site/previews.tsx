@@ -145,7 +145,7 @@ export function CustomsPreview({ post = "shuwaikh", size = "md" }: { post?: "shu
     ["SF-26-0415", tx("Passenger car tyres", "إطارات سيارات ركاب"), tx("Laem Chabang → Shuwaikh · arrives 6 Oct", "لايم تشابانغ ← الشويخ · الوصول 6 أكتوبر"), tx("Checks pass", "الفحوصات سليمة"), "ok"],
     ["SF-26-0412", tx("LED lamps and lighting fittings", "مصابيح LED وتركيبات إنارة"), tx("Ningbo → Shuwaikh · arrives 20 Oct", "نينغبو ← الشويخ · الوصول 20 أكتوبر"), tx("Checks pass", "الفحوصات سليمة"), "ok"],
   ] : [
-    ["SF-26-0389", tx("Dates and tahini", "تمور وطحينة"), tx("Riyadh → Nuwaiseeb by truck · today", "الرياض ← النويصيب بالشاحنة · اليوم"), tx("1 problem", "مشكلة واحدة"), "bad"],
+    ["SF-26-0389", tx("Dates and date molasses", "تمور ودبس تمر"), tx("Riyadh → Nuwaiseeb by truck · today", "الرياض ← النويصيب بالشاحنة · اليوم"), tx("1 problem", "مشكلة واحدة"), "bad"],
     ["SF-26-0419", tx("Bottled drinking water", "مياه شرب معبأة"), tx("Dammam → Nuwaiseeb by truck · tomorrow", "الدمام ← النويصيب بالشاحنة · غداً"), tx("Checks pass", "الفحوصات سليمة"), "ok"],
     ["SF-26-0421", tx("Concrete blocks", "طابوق إسمنتي"), tx("Jubail → Nuwaiseeb by truck · 3 Oct", "الجبيل ← النويصيب بالشاحنة · 3 أكتوبر"), tx("Checks pass", "الفحوصات سليمة"), "ok"],
   ];
@@ -259,7 +259,7 @@ export function DeskPreview({ size = "md" }: { size?: "md" | "lg" }) {
   const tx = useTx();
   const cols: [string, string, [string, string, string][]][] = [
     [tx("Collecting", "جمع المستندات"), "bg-info", [["SF-26-0412", tx("LED lamps", "مصابيح LED"), tx("Waiting for 3 documents", "بانتظار 3 مستندات")], ["SF-26-0405", tx("Steel profiles", "مقاطع حديدية"), tx("Waiting for 2 documents", "بانتظار مستندين")], ["SF-26-0409", tx("Gearbox parts", "أجزاء علب التروس"), tx("Waiting for the air waybill", "بانتظار بوليصة الشحن الجوي")]]],
-    [tx("Problems", "مشكلات"), "bg-bad", [["SF-26-0389", tx("Dates and tahini", "تمور وطحينة"), tx("Road consignment note to correct", "سند النقل البري بحاجة إلى تصحيح")]]],
+    [tx("Problems", "مشكلات"), "bg-bad", [["SF-26-0389", tx("Dates and date molasses", "تمور ودبس تمر"), tx("Road consignment note to correct", "سند النقل البري بحاجة إلى تصحيح")]]],
     [tx("Ready", "جاهز"), "bg-ok", [["SF-26-0398", tx("Turmeric and chillies", "كركم وفلفل"), tx("Approve the declaration", "اعتمد البيان")]]],
   ];
   return (

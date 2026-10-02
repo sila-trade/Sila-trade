@@ -2,7 +2,9 @@
 import { useSyncExternalStore } from "react";
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
-import { addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, rulesAt, stage, uid } from "./engine";
+import { addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
+import { agencyOf } from "./process";
+import { loadTariff } from "./tariff";
 import { seed, VERSION } from "./seed";
 import { isAdmin } from "./roles";
 import type { BlForm, BlKind, ChecklistItem, DocType, Goods, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
@@ -40,6 +42,7 @@ function emit() { listeners.forEach((l) => l()); }
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
+  loadTariff().then(applyTariffEverywhere);
   const onStorage = (e: StorageEvent) => { if (e.key === KEY) { state = null; emit(); } };
   window.addEventListener("storage", onStorage);
   return () => { listeners.delete(cb); window.removeEventListener("storage", onStorage); };
@@ -59,6 +62,35 @@ function update(fn: (s: State) => void) {
   persist();
   window.dispatchEvent(new Event(EVT));
   emit();
+}
+
+/**
+ * Kuwait's tariff decides which agencies release the goods. On each file whose codes are all lines of it, add the
+ * approvals they call for and drop the open ones they don't; record it in the file's history and tell whoever owes
+ * the new document (adding it to their open request).
+ */
+function applyTariff(st: State, s: Shipment) {
+  const { added, dropped } = retariff(st, s);
+  const sila = b("Sila", "صلة");
+  for (const it of added) {
+    const by = agencyOf(it);
+    addEvent(s, now(), b(`Added from Kuwait's tariff: ${it.label.en}${it.agencies?.length && by ? `, released by ${by.en}` : ""}`, `أُضيف من التعرفة الكويتية: ${it.label.ar}${it.agencies?.length && by ? `، تُفرج عنه ${by.ar}` : ""}`), sila);
+    const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
+    if (req && !req.keys.includes(it.key)) req.keys.push(it.key);
+    notify(st, wsOf(st, it.owner), it.owner, b(`Also needed: ${it.label.en} · ${s.id}`, `مطلوب أيضاً: ${it.label.ar} · ${s.id}`), b("Kuwait's tariff calls for it on these goods", "تشترطه التعرفة الكويتية لهذه البضاعة"), fileHref(wsOf(st, it.owner), s.id));
+  }
+  for (const it of dropped) {
+    addEvent(s, now(), b(`No longer needed: ${it.label.en}; Kuwait's tariff doesn't call for it on these codes`, `لم يعد مطلوباً: ${it.label.ar}؛ لا تشترطه التعرفة الكويتية لهذه الرموز`), sila);
+    for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((k) => k !== it.key);
+  }
+}
+
+/** Once the full tariff has loaded: apply it to every file and run the checks again (codes now checked line by line). */
+let tariffApplied = false;
+function applyTariffEverywhere() {
+  if (tariffApplied || typeof window === "undefined") return;
+  tariffApplied = true;
+  update((st) => { for (const s of st.shipments) { applyTariff(st, s); recheck(st, s); } });
 }
 
 export function resetDemo() {
@@ -145,6 +177,8 @@ function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi
 export type NewShipment = {
   goods: Bi; category: Goods; mode: Mode; country: string; place: Bi; post: string; etd: string; eta: string;
   exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
+  /** HS codes the importer knows, and the approximate value: the goods lines until the supplier's invoice */
+  codes?: string[]; value?: number;
   share: boolean; transportRef?: string; payment?: Payment;
   /** A broker opening a file for a client who appointed it. */
   importer?: string;
@@ -161,7 +195,8 @@ export function createShipment(a: Actor, d: NewShipment): string {
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
     const s: Shipment = {
       id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place }, post: d.post, etd: d.etd, eta: d.eta,
-      importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, lines: d.lines ?? [], payment: d.payment,
+      importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, payment: d.payment,
+      lines: d.lines ?? (d.codes?.length ? standInLines(id, d.goods, d.country, d.codes, d.value) : []),
       refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
       checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
       events: [], createdAt: now(), createdBy: a.org,
@@ -265,7 +300,7 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
     it.state = "checked";
     it.returnedBy = undefined;
     // the supplier's invoice fills in what the importer didn't have when it opened the file
-    if (type === "INV") { s.refs.invoice ??= doc.number; if (!s.lines.length && doc.lines) s.lines = doc.lines; }
+    if (type === "INV") { s.refs.invoice ??= doc.number; if (!s.lines.length && doc.lines) s.lines = doc.lines; applyTariff(st, s); }
     if (type === "DO") s.refs.do ??= doc.number;
     // a paper bill of lading: how its originals travel to the buyer
     if (confirmed?.originals && (type === "BL" || type === "CMR")) s.originals = { ...confirmed.originals };
@@ -532,7 +567,7 @@ export function trackApproval(a: Actor, shipId: string, key: string, step: { ref
     const it = s.checklist.find((i) => i.key === key);
     if (!it || !isOpen(it)) return;
     const t = now();
-    const name = DOC[it.type].name;
+    const name = it.label;
     if ("inspectionOn" in step) {
       if (!it.progress) return;
       it.progress.inspectionOn = step.inspectionOn;
@@ -553,7 +588,7 @@ export function confirmCodes(a: Actor, shipId: string) {
   update((st) => {
     const s = ship(st, shipId);
     s.codes = { by: a.person, at: now() };
-    addEvent(s, now(), b("HS codes confirmed against the tariff", "أُكّدت رموز النظام المنسق مقابل التعرفة"), nameOf(st, a));
+    addEvent(s, now(), b("HS codes confirmed against Kuwait's tariff", "أُكّدت رموز النظام المنسق مقابل التعرفة الكويتية"), nameOf(st, a));
     tellParties(st, s, a.org, b(`Codes confirmed · ${s.id}`, `أُكّدت الرموز · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
     audit(st, a, wsOf(st, a.org), b(`Confirmed the HS codes on ${s.id}`, `أكّد رموز ${s.id}`));
   });
@@ -918,7 +953,7 @@ export function returnItem(a: Actor, shipId: string, key: string, reason: Bi) {
     const it = s.checklist.find((i) => i.key === key);
     if (!it) return;
     it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
-    addEvent(s, now(), b(`${DOC[it.type].name.en} returned for correction`, `أُعيدت ${DOC[it.type].name.ar} للتصحيح`), nameOf(st, a));
+    addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيدت ${it.label.ar} للتصحيح`), nameOf(st, a));
     notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `${DOC[it.type].short.ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id));
   });
 }

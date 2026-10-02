@@ -11,6 +11,7 @@ import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
 import { OrgLine, Progress, StageBadge, rel, useNow, useTx } from "./bits";
+import { TariffNote } from "./tariff-codes";
 
 /** The posts an officer covers: their own post, or every post for the pre-arrival desk (no post). */
 export const postsOf = (me: Me) => (me.person.post ? [me.person.post] : Object.keys(POSTS));
@@ -101,7 +102,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[11px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span></span>
+            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[11px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /></span>
             <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
           </div>
         ))}

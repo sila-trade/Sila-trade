@@ -6,7 +6,7 @@ import { DOC, POSTS } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
 import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { AGENCY, isApproval } from "@/lib/sila/process";
+import { agencyOf, isApproval } from "@/lib/sila/process";
 import { byLink, type PortStep, recordPort, surrenderEbl } from "@/lib/sila/store";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { type Bi, owns } from "@/lib/i18n";
@@ -88,9 +88,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const st = me.st, d = s.declaration, k = stage(s);
   const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
   /** a document name inside a sentence: "the certificate of origin" */
-  const doc = (i: ChecklistItem) => { const n = L(DOC[i.type].name); return lang === "en" ? `the ${n.charAt(0).toLowerCase()}${n.slice(1)}` : n; };
+  const doc = (i: ChecklistItem) => { const n = L(i.label); return lang === "en" ? `the ${n.charAt(0).toLowerCase()}${n.slice(1)}` : n; };
   const list = (items: ChecklistItem[]) => {
-    const names = items.map((i, n) => { const x = L(DOC[i.type].name); return lang === "en" && n > 0 ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x; });
+    const names = items.map((i, n) => { const x = L(i.label); return lang === "en" && n > 0 ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x; });
     if (lang === "ar") return names.join("، ");
     return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   };
@@ -231,7 +231,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const applied = open.filter((i) => i.owner === me.org.id && i.progress).sort(byDue)[0];
   if (applied && d.state === "not_ready") {
     const p = applied.progress!;
-    const agency = AGENCY[applied.type] ? L(AGENCY[applied.type]!) : tx("the agency", "الجهة");
+    const agency = agencyOf(applied) ? L(agencyOf(applied)!) : tx("the agency", "الجهة");
     return { tone: "wait", title: tx(`Waiting for ${agency}`, `بانتظار ${agency}`), body: tx(`You applied for ${doc(applied)} on ${day(p.appliedAt, "en")}${p.ref ? ` (${p.ref})` : ""}.${p.inspectionOn ? ` Inspection or sample on ${day(p.inspectionOn, "en")}.` : ""} When it's approved, submit the certificate. ${due(applied.dueAt, true)}.`, `قدّمت طلب ${doc(applied)} في ${day(p.appliedAt, "ar")}${p.ref ? ` (${p.ref})` : ""}.${p.inspectionOn ? ` المعاينة أو العينة في ${day(p.inspectionOn, "ar")}.` : ""} عند الموافقة قدّم الشهادة. ${due(applied.dueAt, true)}.`), primary: { kind: "submit", key: applied.key, label: tx("Submit the certificate", "قدّم الشهادة") }, secondary: { kind: "sheet", key: applied.key, label: tx("Details", "التفاصيل") } };
   }
   // the importer: the original bills of lading, wherever they travel, before the ship arrives

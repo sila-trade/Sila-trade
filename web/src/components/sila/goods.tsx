@@ -3,19 +3,29 @@ import { CircleCheck, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtFils } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
-import { dutyEstimate, dutyGap } from "@/lib/sila/tariff";
+import { conformityOf, dutyEstimate, dutyGap, lineName } from "@/lib/sila/tariff";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
 import { useTx } from "./bits";
+import { useTariff } from "./tariff-codes";
 
 /**
  * The goods as the supplier's invoice lists them, against the GCC tariff: what each code is, its duty rate here, the
  * agency it needs, and an estimate of the duty. The broker confirms the codes; MicroClear makes the final calculation.
  */
+/** Customs values goods with the freight and insurance to Kuwait: what the invoice's terms already include. */
+function valueNote(incoterm: string) {
+  const t = incoterm.toUpperCase();
+  if (/^(CIF|CIP|DAP|DPU|DDP)/.test(t)) return { en: "Under these terms the invoice already includes the freight and insurance to Kuwait, which customs values the goods with.", ar: "بهذه الشروط تشمل الفاتورة الشحن والتأمين حتى الكويت، وعليهما تُقيّم الجمارك البضاعة." };
+  if (/^(CFR|CPT)/.test(t)) return { en: "Customs values the goods with insurance as well; under these terms the invoice includes the freight but not the insurance.", ar: "تُقيّم الجمارك البضاعة مع التأمين أيضاً؛ وبهذه الشروط تشمل الفاتورة الشحن دون التأمين." };
+  return { en: "Customs values the goods with the freight and insurance to Kuwait, which these terms leave out of the invoice, so the duty will be higher.", ar: "تُقيّم الجمارك البضاعة مع الشحن والتأمين حتى الكويت، وهما خارج الفاتورة بهذه الشروط، فتكون الرسوم أعلى." };
+}
+
 export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
+  const ready = useTariff();
   const inv = s.checklist.find((i) => i.type === "INV" && i.doc);
   const lines = inv ? me.st.docs[inv.doc!]?.lines ?? [] : [];
   if (!lines.length) return (
@@ -30,7 +40,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
   const by = s.codes ? me.st.people[s.codes.by] : undefined;
   return (
     <Card>
-      <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} count={lines.length} sub={tx("From the supplier's invoice, against the GCC tariff.", "من فاتورة المورد، مقابل التعرفة الخليجية.")} />
+      <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} count={lines.length} sub={tx("From the supplier's invoice, against Kuwait's tariff.", "من فاتورة المورد، مقابل التعرفة الكويتية.")} />
       <ul className="divide-y divide-line">
         {est.each.map((x, i) => {
           const l = lines[i];
@@ -41,17 +51,18 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
                 <span className="min-w-0 font-medium text-fg">{L(l.desc)}</span>
                 <span className="shrink-0 tabular-nums text-fg">{x.gcc ? tx("0% · GCC origin", "0% · منشأ خليجي") : `${x.rate}%`}</span>
               </div>
-              <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[11.5px]", short && "text-bad")}>{l.hs}</span> · {x.tariff ? L(x.tariff.desc) : <span className="text-warn">{tx("not in the tariff extract; the broker checks it", "غير موجود في مستخرج التعرفة؛ يتحقق منه المخلّص")}</span>}</div>
+              <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[11.5px]", (short || (ready && !x.tariff)) && "text-bad")}>{l.hs}</span> · {x.tariff ? L(lineName(x.tariff)) : !ready ? tx("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية") : <span className="text-bad">{tx("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>}</div>
               {short && <div className="mt-0.5 text-bad">{tx(`Needs all 12 digits (has ${l.hs.length})`, `يحتاج 12 رقماً (فيه ${l.hs.length})`)}</div>}
-              {x.confirm && <div className="mt-0.5 text-warn">{tx("Many foods are duty-free: the broker confirms the rate", "كثير من الأغذية معفاة: يؤكد المخلّص النسبة")}</div>}
-              {x.agency && <div className="mt-0.5 text-faint">{tx("Needs", "يحتاج")} {L(x.agency)}</div>}
+              {x.specific && <div className="mt-0.5 text-warn">{tx(`Specific duty: ${x.tariff!.note}. Estimated at 5%.`, `رسوم نوعية: ${x.tariff!.note}. التقدير على 5%.`)}</div>}
+              {x.prohibited.length > 0 && <div className="mt-0.5 font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({x.prohibited.map(L).join(tx(", ", "، "))})</div>}
+              {(x.agencies.length > 0 || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[x.agencies.length ? `${tx("Released by", "تُفرج عنه")} ${x.agencies.map(L).join(tx(", ", "، "))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}
             </li>
           );
         })}
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
         <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
-        <p className="mt-1 leading-relaxed text-faint">{tx("On the invoice value at an approximate exchange rate, to plan the cost before the goods arrive. Customs charges duty on the value with freight and insurance, and MicroClear makes the final calculation.", "على قيمة الفاتورة بسعر صرف تقريبي، لتخطيط التكلفة قبل وصول البضاعة. تحتسب الجمارك الرسوم على القيمة مع الشحن والتأمين، ويجري مايكروكلير الحساب النهائي.")}</p>
+        <p className="mt-1 leading-relaxed text-faint">{tx("On the invoice value at an approximate exchange rate, to plan the cost before the goods arrive.", "على قيمة الفاتورة بسعر صرف تقريبي، لتخطيط التكلفة قبل وصول البضاعة.")} {L(valueNote(s.incoterm))} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
         {s.declaration.duty && (
           <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("MicroClear's figure", "رقم مايكروكلير")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}
@@ -62,7 +73,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
           {s.codes
             ? <span className="inline-flex items-center gap-1.5 text-ok"><CircleCheck className="size-4" />{tx(`Codes confirmed by ${L(by?.name ?? { en: "the broker", ar: "المخلّص" })}, ${fmtDate(s.codes.at, "en")}`, `أكّد الرموز ${L(by?.name ?? { en: "the broker", ar: "المخلّص" })}، ${fmtDate(s.codes.at, "ar")}`)}</span>
             : broker
-              ? <button disabled={lines.some((l) => l.hs.length !== 12)} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{tx("Confirm the codes", "أكّد الرموز")}</button>
+              ? <button disabled={lines.some((l) => l.hs.length !== 12) || (ready && est.unknown > 0) || est.each.some((x) => x.prohibited.length > 0)} onClick={() => confirmCodes(me.actor, s.id)} className={cx(btn.secondary, "w-full")}><CircleCheck className="size-4" />{tx("Confirm the codes", "أكّد الرموز")}</button>
               : <span className="inline-flex items-center gap-1.5 text-muted"><TriangleAlert className="size-4 text-faint" />{tx("Your broker confirms the codes before declaring.", "يؤكد مخلّصك الرموز قبل البيان.")}</span>}
         </div>
       </div>

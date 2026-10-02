@@ -11,6 +11,8 @@ import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC, HS_NAME } from "@/lib/sila/catalog";
+import { lineName, lineOf } from "@/lib/sila/tariff";
+import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import { DAY, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 
@@ -25,6 +27,7 @@ function Profile() {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
+  useTariff();
   const [sel, setSel] = useState<{ id: string; key: string } | null>(null);
   // the clients themselves are on the desk; without a client, go there
   useEffect(() => { if (!id) router.replace("/broker/"); }, [id, router]);
@@ -125,7 +128,7 @@ function Profile() {
               <ul className="divide-y divide-line text-[12.5px]">
                 {[...hs].map(([code, n]) => (
                   <li key={code} className="flex items-center justify-between gap-3 px-5 py-2.5">
-                    <span className="min-w-0"><span className="ltr font-mono text-[12px]">{code}</span> <span className="text-muted">{L(HS_NAME[code.slice(0, 4)] ?? { en: "", ar: "" })}</span></span>
+                    <span className="min-w-0"><span className="ltr font-mono text-[12px]">{dotted(code)}</span> <span className="text-muted">{L(lineOf(code) ? lineName(lineOf(code)!) : HS_NAME[code.slice(0, 4)] ?? { en: "", ar: "" })}</span></span>
                     <span className="shrink-0 text-faint">{tx(`${n} file${n === 1 ? "" : "s"}`, `${n} ملفات`)}</span>
                   </li>
                 ))}

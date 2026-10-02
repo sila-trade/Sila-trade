@@ -123,7 +123,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Covers every file until you end it.", "يغطي كل ملف حتى تنهيه."),
   },
   COC: {
-    what: b("The Public Authority for Industry's certificate that regulated products (electrical goods, tyres, toys, building materials) meet the standards. Issued digitally since December 2024.", "شهادة الهيئة العامة للصناعة بأن المنتجات الخاضعة للتنظيم (الكهربائية والإطارات والألعاب ومواد البناء) مطابقة للمواصفات، وتصدر رقمياً منذ ديسمبر 2024."),
+    what: b("The Public Authority for Industry's certificate that products on its conformity list (electrical goods, tyres, steel, tiles and more, each under a ministerial decree) meet the standards. Issued digitally since December 2024.", "شهادة الهيئة العامة للصناعة بأن المنتجات المدرجة في قائمة المطابقة (الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري) مطابقة للمواصفات، وتصدر رقمياً منذ ديسمبر 2024."),
     who: b("You apply to the Public Authority for Industry (KUCAS), with the manufacturer's test reports or product certificates.", "تتقدّم أنت إلى الهيئة العامة للصناعة (KUCAS) مع تقارير اختبار المصنّع أو شهادات المنتج."),
     where: b("PAI standards and conformity services (ksm.pai.gov.kw)", "خدمات المواصفات والمطابقة لدى الهيئة (ksm.pai.gov.kw)"),
     when: b("Before the declaration. Ask the supplier for the test reports now, so the application isn't waiting on them.", "قبل البيان. اطلب تقارير الاختبار من المورد الآن كي لا ينتظرها الطلب."),
@@ -134,8 +134,8 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the declaration.", "قبل البيان."),
   },
   CHEM: {
-    what: b("A licence to import controlled chemicals.", "رخصة لاستيراد المواد الكيميائية الخاضعة للرقابة."),
-    who: b("The Ministry of Commerce and Industry, on your application.", "وزارة التجارة والصناعة، بطلب منك."),
+    what: b("The approval to import a chemical Kuwait's tariff lists under the Environment Public Authority. Precursors and chemicals scheduled under the Chemical Weapons Convention also need the Interior or Defence committee.", "موافقة استيراد مادة كيميائية تدرجها التعرفة الكويتية تحت الهيئة العامة للبيئة. وتحتاج السلائف والمواد المجدولة في اتفاقية الأسلحة الكيميائية أيضاً إلى لجنة الداخلية أو الدفاع."),
+    who: b("You apply to the agencies the tariff names, with the safety data sheets.", "تتقدّم إلى الجهات التي تذكرها التعرفة، مع صحائف بيانات السلامة."),
     when: b("Before the declaration.", "قبل البيان."),
   },
   SDS: {
@@ -154,9 +154,19 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
   },
   PHYTO: {
-    what: b("The exporting country's plant or animal health certificate.", "شهادة الصحة النباتية أو الحيوانية من بلد التصدير."),
-    who: b("The plant or veterinary authority in the exporting country.", "جهة الزراعة أو البيطرة في بلد التصدير."),
+    what: b("The exporting country's certificate that plants and plant products are free of pests. PAAF's plant resources sector releases them against it.", "شهادة بلد التصدير بخلو النباتات ومنتجاتها من الآفات، ويُفرج عنها قطاع الثروة النباتية في الهيئة العامة للزراعة بموجبها."),
+    who: b("The plant protection authority in the exporting country, through the exporter.", "جهة وقاية النبات في بلد التصدير، عبر المصدّر."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
+  VET: {
+    what: b("The exporting country's certificate that live animals or animal products meet health rules. PAAF's animal health department releases them against it.", "شهادة بلد التصدير بمطابقة الحيوانات الحية أو المنتجات الحيوانية للاشتراطات الصحية، وتُفرج عنها إدارة الصحة الحيوانية في الهيئة العامة للزراعة بموجبها."),
+    who: b("The veterinary authority in the exporting country, through the exporter.", "الجهة البيطرية في بلد التصدير، عبر المصدّر."),
+    when: b("Before the goods ship.", "قبل شحن البضاعة."),
+  },
+  AGENCY: {
+    what: b("A release Kuwait's tariff requires from another agency for these goods, such as Kuwait Petroleum Corporation for fuels or the Ministry of Information for recorded media.", "إفراج تشترطه التعرفة الكويتية من جهة أخرى لهذه البضاعة، مثل مؤسسة البترول الكويتية للوقود أو وزارة الإعلام للمصنفات."),
+    who: b("Requested by the broker from the agency the item names.", "يطلبه المخلّص من الجهة المذكورة في البند."),
+    when: b("Before the declaration.", "قبل البيان."),
   },
   FOOD: {
     what: b("The Public Authority for Food and Nutrition's release for food. Samples may be taken for testing before release.", "إفراج الهيئة العامة للغذاء والتغذية عن الأغذية، وقد تُسحب عينات للفحص قبل الإفراج."),
@@ -164,12 +174,12 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the declaration is released.", "قبل الإفراج عن البيان."),
   },
   PAAF: {
-    what: b("An agricultural, plant or veterinary import permit.", "تصريح استيراد زراعي أو نباتي أو بيطري."),
+    what: b("The release from the Public Authority for Agriculture Affairs and Fish Resources: its plant resources sector for plants and produce, its animal health department for animals and animal products.", "إفراج الهيئة العامة لشؤون الزراعة والثروة السمكية: قطاع الثروة النباتية للنباتات والمنتجات الزراعية، وإدارة الصحة الحيوانية للحيوانات ومنتجاتها."),
     who: b("Requested by the broker from the Public Authority for Agriculture Affairs and Fish Resources.", "يطلبه المخلّص من الهيئة العامة لشؤون الزراعة والثروة السمكية."),
     when: b("Before the goods arrive.", "قبل وصول البضاعة."),
   },
   MOH: {
-    what: b("The Ministry of Health's clearance for medicines and medical devices.", "تخليص وزارة الصحة للأدوية والأجهزة الطبية."),
+    what: b("The Ministry of Health's clearance: medicines and herbal products, medical devices, tobacco, pest control products and radiation sources, as Kuwait's tariff lists them.", "تخليص وزارة الصحة: الأدوية والمنتجات العشبية والأجهزة الطبية والتبغ ومبيدات القوارض والمصادر المشعة، كما تدرجها التعرفة الكويتية."),
     who: b("Requested by the broker through the Ministry of Health's clearance e-service.", "يطلبه المخلّص عبر خدمة التخليص الإلكترونية لوزارة الصحة."),
     when: b("Before the declaration.", "قبل البيان."),
   },

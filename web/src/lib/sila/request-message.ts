@@ -22,7 +22,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
     const g = sheetFor(it.type, s.mode), rule = st.rules.find((x) => x.id === it.rule);
     const when = it.type === "DO" ? tx("when the goods arrive", "عند وصول البضاعة") : availableFrom(it, s) ? tx("once the goods are loaded", "بعد تحميل البضاعة") : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`);
     const shows = g?.shows?.length ? `${tx("Must show", "يجب أن يتضمن")}: ${g.shows.map((x) => x[lang]).join(tx("; ", "؛ "))}.` : rule ? `${rule.note[lang]}.` : "";
-    return [`${n + 1}. ${DOC[it.type].name[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");
+    return [`${n + 1}. ${it.label[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");
   });
   const subject = tx(`Documents for ${s.goods.en} · ${s.id}`, `مستندات ${s.goods.ar} · ${s.id}`);
   const body = [

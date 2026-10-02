@@ -30,7 +30,7 @@ export default function Brief() {
   const avg = Math.round(notice.reduce((a, b) => a + b, 0) / Math.max(1, notice.length));
   const kinds = ["weights", "hs", "math", "consignee", "duplicate", "issuer"] as const;
   const label: Record<(typeof kinds)[number], string> = {
-    weights: tx("Weights or packages disagree", "عدم تطابق الأوزان أو الطرود"), hs: tx("Invalid HS code", "رمز نظام منسق غير صحيح"), math: tx("Invoice doesn't add up", "خطأ في حساب الفاتورة"),
+    weights: tx("Weights or packages disagree", "عدم تطابق الأوزان أو الطرود"), hs: tx("HS code not in Kuwait's tariff, or goods prohibited", "رمز غير موجود في التعرفة الكويتية أو بضاعة ممنوعة"), math: tx("Invoice doesn't add up", "خطأ في حساب الفاتورة"),
     consignee: tx("Consignee isn't the licence holder", "المرسل إليه ليس صاحب الرخصة"), duplicate: tx("Invoice reused on another file", "فاتورة مكررة في ملف آخر"), issuer: tx("Sender not yet verified", "مرسل غير موثّق بعد"),
   };
   const counts = kinds.map((k) => ({ k, n: files.filter((s) => s.checks.some((c) => c.key === k && (c.state === "fail" || c.state === "warn"))).length }));

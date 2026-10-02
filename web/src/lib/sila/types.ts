@@ -54,7 +54,7 @@ export const DOC_TYPES = [
   // origin
   "COO", "GCCO", "GAFTA",
   // certificates, permits and approvals
-  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "COC", "TYPE", "CHEM", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
+  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA",
   // company papers
@@ -191,6 +191,7 @@ export type ChecklistItem = {
   returnedBy?: string; // person who sent it back for correction by hand
   fromPapers?: boolean;
   progress?: { appliedAt: string; ref?: string; inspectionOn?: string }; // an approval from another agency, while it is processed
+  agencies?: number[]; // the agencies Kuwait's tariff names for the goods, by KGAC's numbers, when they decided the item
 };
 
 export type CheckState = "pass" | "warn" | "fail" | "pending";
@@ -365,7 +366,12 @@ export type Rule = {
   type: DocType;
   owner: Profile | "broker" | "agent";
   due: Milestone;
-  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc"; goods?: Goods[]; incoterms?: string[] };
+  /**
+   * When the rule applies. The goods conditions read Kuwait's tariff once every goods line is a line of it: `agencies`
+   * (KGAC's numbers for the agencies whose release a line needs), `hs` (codes the lines fall under) and `conformity`
+   * (a line on PAI's conformity list). Until then, `goods` (the type of goods the importer chose) stands in for them.
+   */
+  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc"; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[] };
   source: Bi;
   note: Bi;
   active: boolean;

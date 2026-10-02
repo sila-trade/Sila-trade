@@ -67,7 +67,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "تصحيح وإعادة تقديم") : tx("Submit", "تقديم")} · {L(DOC[it.type].name)}</>}
+      <Modal open={!sign} onClose={onClose} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "تصحيح وإعادة تقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           <button disabled={!sailOk || !noticeOk} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
@@ -139,8 +139,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
         </div>
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"}
-        title={tx(`${DOC[it.type].name.en} for ${s.id}`, `${DOC[it.type].name.ar} للملف ${s.id}`)}
-        fields={[{ label: tx("Document", "المستند"), value: L(DOC[it.type].name) }, { label: tx("Number", "الرقم"), value: preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
+        title={tx(`${it.label.en} for ${s.id}`, `${it.label.ar} للملف ${s.id}`)}
+        fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
         confirmLabel={tx("Sign and send", "وقّع وأرسل")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
         onSigned={() => { submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed); onClose(); }} />
     </>

@@ -67,7 +67,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                           <li key={it.key} className="border-b border-line last:border-b-0">
                             <button onClick={() => onOpen(it.key)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-start hover:bg-surface-2">
                               <span className="min-w-0 flex-1">
-                                <span className="block text-[13px] font-medium leading-snug text-fg">{L(DOC[it.type].name)}</span>
+                                <span className="block text-[13px] font-medium leading-snug text-fg">{L(it.label)}</span>
                                 <span className="block truncate text-[12px] text-muted">
                                   {it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })}
                                   {isOpen(it) && <> · {wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)}</>}

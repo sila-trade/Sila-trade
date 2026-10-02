@@ -4,7 +4,7 @@ import { BellRing, Eye, FileUp, MessagesSquare, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { availableFrom, isDueSoon, isLater, isOpen } from "@/lib/sila/engine";
-import { AGENCY, isApproval } from "@/lib/sila/process";
+import { agencyOf, isApproval } from "@/lib/sila/process";
 import { trackApproval } from "@/lib/sila/store";
 import { sheetFor } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -39,7 +39,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     <div><h3 className="text-[12.5px] font-semibold text-fg">{title}</h3><div className="mt-1 text-[13.5px] leading-relaxed text-muted">{body}</div></div>
   );
   return (
-    <Modal open onClose={onClose} title={L(DOC[it.type].name)}
+    <Modal open onClose={onClose} title={L(it.label)}
       footer={<>
         {it.doc && <button onClick={() => { onClose(); onView(it.doc!); }} className={btn.secondary}><Eye className="size-4" />{tx("Open what was sent", "افتح ما أُرسل")}</button>}
         {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx(`Message ${L(owner.short)}`, `راسل ${L(owner.short)}`)}</button>}
@@ -86,7 +86,7 @@ function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: stri
   const [ref, setRef] = useState("");
   const [on, setOn] = useState("");
   const p = it.progress;
-  const agency = AGENCY[it.type] ? L(AGENCY[it.type]!) : tx("the agency", "الجهة");
+  const agency = agencyOf(it) ? L(agencyOf(it)!) : tx("the agency", "الجهة");
   return (
     <div className="rounded-xl border border-line px-3.5 py-3 text-[13px]">
       <h3 className="text-[12.5px] font-semibold text-fg">{tx("The application", "الطلب")}</h3>

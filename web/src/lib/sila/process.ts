@@ -1,6 +1,8 @@
 import type { Bi } from "../i18n";
 import { isActionable, isOpen } from "./engine";
-import type { ChecklistItem, DocType, Mode, Shipment } from "./types";
+import { agencyName } from "./tariff";
+import { GOODS, MODE } from "./catalog";
+import type { ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -11,18 +13,56 @@ export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state:
 
 const PAPERS: DocType[] = ["IL", "CR", "SIG", "MANDATE"];
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
-const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH"];
+const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH", "AGENCY"];
 /** An approval from another agency: applied for, sometimes inspected or sampled, then a certificate. */
 export const isApproval = (t: DocType) => APPROVALS.includes(t);
 /** The agency that grants each approval. */
 export const AGENCY: Partial<Record<DocType, Bi>> = {
   COC: b("the Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"),
-  TYPE: b("the Public Authority for Industry", "الهيئة العامة للصناعة"),
-  CHEM: b("the Ministry of Commerce and Industry", "وزارة التجارة والصناعة"),
+  TYPE: b("the Communication and Information Technology Regulatory Authority (CITRA)", "هيئة الاتصالات وتقنية المعلومات"),
+  CHEM: b("the Environment Public Authority", "الهيئة العامة للبيئة"),
   FOOD: b("the Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"),
   PAAF: b("the Public Authority for Agriculture and Fish Resources", "الهيئة العامة لشؤون الزراعة والثروة السمكية"),
   MOH: b("the Ministry of Health", "وزارة الصحة"),
 };
+/** Who grants an approval: the agencies Kuwait's tariff names for the goods, or the usual one for its type. */
+export function agencyOf(it: Pick<ChecklistItem, "type" | "agencies">): Bi | undefined {
+  if (it.agencies?.length) {
+    const names = it.agencies.map(agencyName);
+    const en = (n: string) => /^another\b/i.test(n) ? "another government agency" : n.startsWith("Kuwait Petroleum") ? n : `the ${n}`;
+    return { en: names.map((n) => en(n.en)).join(" and "), ar: names.map((n) => n.ar).join(" و") };
+  }
+  return AGENCY[it.type];
+}
+/** When a rule applies, in words: transport, origin and terms, then the goods (the tariff's agencies, and the type of goods until the codes are known). */
+export function whenOf(r: Rule): Bi {
+  const w = r.when;
+  const list = (xs: string[], or: string) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} ${or} ${xs[xs.length - 1]}` : xs[0] ?? "";
+  const goodsEn = [
+    w.agencies?.length ? `released by ${list(w.agencies.map((a) => agencyName(a).en), "or")}` : "",
+    w.hs?.length ? `under ${w.hs.join(", ")}` : "",
+    w.conformity ? "on PAI's conformity list" : "",
+  ].filter(Boolean);
+  const goodsAr = [
+    w.agencies?.length ? `تُفرج عنها ${list(w.agencies.map((a) => agencyName(a).ar), "أو")}` : "",
+    w.hs?.length ? `ضمن ${w.hs.join("، ")}` : "",
+    w.conformity ? "في قائمة المطابقة لدى الهيئة العامة للصناعة" : "",
+  ].filter(Boolean);
+  const before = w.goods?.length ? { en: w.goods.map((g) => GOODS[g].name.en).join(" / "), ar: w.goods.map((g) => GOODS[g].name.ar).join(" / ") } : undefined;
+  const en = [
+    w.modes?.map((m) => MODE[m].en).join(" / "),
+    w.origin === "gcc" ? "GCC origin" : w.origin === "non_gcc" ? "Non-GCC origin" : "",
+    w.incoterms?.join(" / "),
+    goodsEn.length ? `Goods ${goodsEn.join(" or ")}${before ? ` (before the codes are known: ${before.en})` : ""}` : before?.en,
+  ].filter(Boolean).join(" · ");
+  const ar = [
+    w.modes?.map((m) => MODE[m].ar).join(" / "),
+    w.origin === "gcc" ? "منشأ خليجي" : w.origin === "non_gcc" ? "منشأ غير خليجي" : "",
+    w.incoterms?.join(" / "),
+    goodsAr.length ? `بضائع ${goodsAr.join(" أو ")}${before ? ` (قبل معرفة الرموز: ${before.ar})` : ""}` : before?.ar,
+  ].filter(Boolean).join(" · ");
+  return en ? { en, ar } : b("Every import", "كل استيراد");
+}
 const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
 
 /**
