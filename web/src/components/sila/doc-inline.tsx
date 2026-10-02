@@ -1,6 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import Link from "next/link";
 import { FileDown, ShieldCheck, X } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -9,33 +8,7 @@ import type { State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { useTx } from "./bits";
-import { Paper } from "./paper";
-
-/**
- * Save documents as a PDF: they are laid out one per A4 page, alone (the page around them doesn't print), and the
- * browser's print dialog saves them. An optional cover page goes first.
- */
-export function PrintDocs({ ids, st, cover, onDone }: { ids: string[]; st: State; cover?: React.ReactNode; onDone: () => void }) {
-  const [ready, setReady] = useState(false);
-  const finish = useRef(onDone);
-  useEffect(() => { finish.current = onDone; });
-  useEffect(() => {
-    document.body.dataset.print = "docs";
-    const done = () => { delete document.body.dataset.print; finish.current(); };
-    window.addEventListener("afterprint", done, { once: true });
-    // the pages mount, then print
-    const t = setTimeout(() => { setReady(true); window.print(); }, 150);
-    return () => { clearTimeout(t); window.removeEventListener("afterprint", done); delete document.body.dataset.print; };
-  }, []);
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <div className="print-root" aria-hidden={!ready}>
-      {cover && <section className="pkg-page bg-white">{cover}</section>}
-      {ids.map((id) => st.docs[id] && <section key={id} className="pkg-page bg-white"><Paper doc={st.docs[id]} st={st} /></section>)}
-    </div>,
-    document.body,
-  );
-}
+import { Paper, PrintDocs } from "./paper";
 
 /**
  * A document shown where it is discussed: embedded under the line that reads it, with who sent it, a download, and
@@ -56,7 +29,8 @@ export function DocInline({ id, st, onClose }: { id: string; st: State; onClose?
         <Link href={`/verify/?fp=${doc.fingerprint}`} className="inline-flex items-center gap-1 font-medium text-fg hover:text-accent-text"><ShieldCheck className="size-3.5" />{tx("Verify", "تحقق")}</Link>
         {onClose && <button onClick={onClose} className="rounded p-0.5 text-faint hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>}
       </div>
-      <div className="max-h-[560px] overflow-y-auto px-2 py-4 sm:px-5"><div className={cx("origin-top")}><Paper doc={doc} st={st} /></div></div>
+      {/* in full on a phone (no box scrolling inside the page); a scrolling window on wider screens */}
+      <div className="px-2 py-4 sm:max-h-[560px] sm:overflow-y-auto sm:px-5"><Paper doc={doc} st={st} /></div>
       {printing > 0 && <PrintDocs key={printing} ids={[id]} st={st} onDone={() => setPrinting(0)} />}
     </div>
   );

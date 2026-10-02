@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
-import { Check, CircleAlert, Copy, PackageCheck, Printer, ShieldCheck, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
@@ -82,11 +83,14 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const isGoods = doc.type === "INV" || doc.type === "PL" || doc.type === "COO";
   const isTransport = doc.type === "BL" || doc.type === "EBL" || doc.type === "AWB" || doc.type === "CMR";
   const n = (x: number) => fmtNum(x, lang);
+  // packages and weights, each figure kept on one line when they wrap
+  const weights = (pk: number, net: number, gross: number) => [tx(`${n(pk)} packages`, `${n(pk)} طرد`), tx(`net ${n(net)} kg`, `الصافي ${n(net)} كغ`), tx(`gross ${n(gross)} kg`, `القائم ${n(gross)} كغ`)]
+    .map((x, i) => <span key={i} className="whitespace-nowrap">{i > 0 && "· "}{x}</span>);
 
   return (
-    <div className="relative mx-auto w-full max-w-[760px] bg-white text-fg shadow-[0_30px_80px_-30px_rgb(6_18_42/0.45)]">
+    <div className="@container relative mx-auto w-full max-w-[760px] bg-white text-fg shadow-[0_30px_80px_-30px_rgb(6_18_42/0.45)]">
       <div className="h-1 bg-navy-700" />
-      <div className="flex flex-wrap items-start justify-between gap-4 px-7 pb-5 pt-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 px-4 pb-5 pt-6 @xl:px-7">
         <div className="min-w-0">
           <div className="text-[15px] font-semibold">{L(issuer?.name ?? { en: "—", ar: "—" })}</div>
           <div className="mt-0.5 text-[12px] text-muted">{L(issuer?.city ?? { en: "", ar: "" })}</div>
@@ -99,7 +103,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </div>
       </div>
 
-      <div className="mx-7 grid grid-cols-1 border-s border-t border-line-strong sm:grid-cols-2">
+      <div className="mx-4 grid grid-cols-1 border-s border-t border-line-strong @md:grid-cols-2 @xl:mx-7">
         {isGoods && <>
           <Box label={tx("Exporter / seller", "المصدّر / البائع")}>{L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
           <Box label={tx("Consignee / buyer", "المرسل إليه / المشتري")}>{L(imp?.name ?? { en: "—", ar: "—" })}{imp?.ids.importLicence && <div className="text-[11.5px] text-muted">{tx("Import licence", "رخصة الاستيراد")} {imp.ids.importLicence}</div>}</Box>
@@ -113,7 +117,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           <Box label={tx("Consignee", "المرسل إليه")}>{L(st.orgs[doc.consignee ?? ""]?.name ?? { en: "—", ar: "—" })}</Box>
           <Box label={doc.type === "BL" || doc.type === "EBL" ? tx("Vessel", "السفينة") : doc.type === "AWB" ? tx("Flight", "الرحلة") : tx("Truck plate", "لوحة الشاحنة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={tx("From → to", "من / إلى")}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
-          {doc.container && <Box label={tx("Containers", "الحاويات")} className="sm:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
+          {doc.container && <Box label={tx("Containers", "الحاويات")} className="@md:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
           <Box label={tx("Packages", "الطرود")}>{n(doc.packages ?? 0)}</Box>
           <Box label={tx("Gross weight", "الوزن القائم")}>{n(doc.grossKg ?? 0)} kg</Box>
         </>}
@@ -125,9 +129,32 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </>}
       </div>
 
+      {/* on a narrow paper (a phone, a side column) the lines stack, one per row, so nothing hides behind a sideways scroll */}
       {isGoods && lines.length > 0 && (
-        <div className="mx-7 overflow-x-auto border-x border-b border-line-strong">
-          <table className="w-full min-w-[560px] text-[12px]">
+        <div className="mx-4 border-x border-b border-line-strong text-[12px] @xl:hidden">
+          <ul className="divide-y divide-line">
+            {lines.map((l, i) => (
+              <li key={i} className="px-3 py-2.5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">{L(l.desc)}</span>
+                  {doc.type === "INV" && <span className="shrink-0 font-medium tabular-nums">{n(l.value)}</span>}
+                </div>
+                <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11.5px] text-muted">
+                  <span className={cx("ltr font-mono", l.hs.length !== 12 && "bg-bad-soft text-bad")}>{l.hs}</span>
+                  {doc.type === "INV" && <span className="ltr tabular-nums">{n(l.qty)} {l.unit} × {l.unitPrice.toFixed(2)}</span>}
+                  {doc.type === "PL" && <span className="flex flex-wrap gap-x-1 tabular-nums">{weights(l.packages, l.netKg, l.grossKg)}</span>}
+                  {doc.type === "COO" && <span>{tx(`Origin ${l.origin}`, `المنشأ ${l.origin}`)}</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {doc.type === "INV" && <div className="flex justify-between gap-3 border-t-2 border-line-strong px-3 py-2.5 font-semibold"><span>{tx("Total", "الإجمالي")} · {doc.incoterm}</span><span className="tabular-nums">{doc.currency} {n(doc.total ?? 0)}</span></div>}
+          {doc.type === "PL" && <div className="border-t-2 border-line-strong px-3 py-2.5 font-semibold"><div>{tx("Total", "الإجمالي")}</div><div className="mt-0.5 flex flex-wrap gap-x-1 tabular-nums">{weights(doc.packages ?? 0, doc.netKg ?? 0, doc.grossKg ?? 0)}</div></div>}
+        </div>
+      )}
+      {isGoods && lines.length > 0 && (
+        <div className="mx-7 hidden overflow-x-auto border-x border-b border-line-strong @xl:block">
+          <table className="w-full min-w-[500px] text-[12px]">
             <thead className="bg-ice-50"><tr className="text-faint">
               <th className="subhead border-b border-line-strong px-3 py-2.5 text-start font-medium">{tx("Description", "الوصف")}</th>
               <th className="subhead border-b border-line-strong px-3 py-2.5 text-start font-medium">{tx("HS code", "الرمز")}</th>
@@ -140,7 +167,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
                 <tr key={i}>
                   <td className="px-3 py-2.5">{L(l.desc)}</td>
                   <td className={cx("ltr px-3 py-2.5 text-start font-mono text-[11.5px]", l.hs.length !== 12 && "bg-bad-soft text-bad")}>{l.hs}</td>
-                  {doc.type === "INV" && <><td className="px-3 py-2.5 text-end tabular-nums">{n(l.qty)} {l.unit}</td><td className="px-3 py-2.5 text-end tabular-nums">{l.unitPrice.toFixed(2)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.value)}</td></>}
+                  {doc.type === "INV" && <><td className="px-3 py-2.5 text-end tabular-nums"><span className="ltr">{n(l.qty)} {l.unit}</span></td><td className="px-3 py-2.5 text-end tabular-nums">{l.unitPrice.toFixed(2)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.value)}</td></>}
                   {doc.type === "PL" && <><td className="px-3 py-2.5 text-end tabular-nums">{n(l.packages)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.netKg)}</td><td className="px-3 py-2.5 text-end tabular-nums">{n(l.grossKg)}</td></>}
                   {doc.type === "COO" && <td className="px-3 py-2.5 text-end">{l.origin}</td>}
                 </tr>
@@ -152,7 +179,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-end justify-between gap-6 px-7 pb-7 pt-6">
+      <div className="flex flex-wrap items-end justify-between gap-6 px-4 pb-7 pt-6 @xl:px-7">
         <div className="flex items-end gap-5">
           <Seal text={L(issuer?.short ?? { en: "Sila", ar: "صلة" })} initials={initials} />
           <div>
@@ -233,11 +260,39 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   );
 }
 
+/**
+ * Save documents as a PDF: they are laid out one per A4 page, alone (the page around them doesn't print), and the
+ * browser's print dialog saves them. An optional cover page goes first.
+ */
+export function PrintDocs({ ids, st, cover, onDone }: { ids: string[]; st: State; cover?: React.ReactNode; onDone: () => void }) {
+  const [ready, setReady] = useState(false);
+  const finish = useRef(onDone);
+  useEffect(() => { finish.current = onDone; });
+  useEffect(() => {
+    document.body.dataset.print = "docs";
+    const done = () => { delete document.body.dataset.print; finish.current(); };
+    window.addEventListener("afterprint", done, { once: true });
+    // the pages mount, then print
+    const t = setTimeout(() => { setReady(true); window.print(); }, 150);
+    return () => { clearTimeout(t); window.removeEventListener("afterprint", done); delete document.body.dataset.print; };
+  }, []);
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="print-root" aria-hidden={!ready}>
+      {cover && <section className="pkg-page bg-white">{cover}</section>}
+      {ids.map((id) => st.docs[id] && <section key={id} className="pkg-page bg-white"><Paper doc={st.docs[id]} st={st} /></section>)}
+    </div>,
+    document.body,
+  );
+}
+
 /** Document viewer: the paper plus where it came from. */
 export function DocModal({ docId, st, onClose, me }: { docId: string | null; st: State; onClose: () => void; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [copied, setCopied] = useState(false);
+  // a counter, so every tap prints again even where the browser never says the last print finished
+  const [printing, setPrinting] = useState(0);
   const doc = docId ? st.docs[docId] : undefined;
   if (!doc) return null;
   const from = st.orgs[doc.submittedBy];
@@ -253,10 +308,16 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   return (
     <div className="fixed inset-0 z-50 flex">
       <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClick={onClose} />
-      <div className="rise relative ms-auto flex h-full w-full max-w-[1180px] flex-col overflow-hidden bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row">
-        <button onClick={onClose} className="absolute end-4 top-4 z-10 rounded-lg bg-white/80 p-2 text-muted shadow hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
-        <div className="flex-1 overflow-y-auto px-4 py-10 sm:px-8"><Paper doc={doc} st={st} /></div>
-        <aside className="w-full shrink-0 overflow-y-auto border-t border-line bg-white/70 p-6 backdrop-blur-xl lg:w-[360px] lg:border-s lg:border-t-0">
+      {/* on a phone the document and where it came from scroll as one page; side by side from lg */}
+      <div role="dialog" aria-modal="true" aria-label={L(DOC[doc.type].name)} className="rise relative ms-auto flex h-full w-full max-w-[1180px] flex-col overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row lg:overflow-hidden">
+        {/* a phone keeps the name and the close above the document while it scrolls */}
+        <div className="sticky top-0 z-10 flex shrink-0 items-center gap-3 border-b border-line bg-white/85 py-2 pe-2 ps-4 backdrop-blur-xl lg:hidden">
+          <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{L(DOC[doc.type].name)} <span className="ltr font-mono text-[12px] font-normal text-muted">{doc.number}</span></span>
+          <button onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
+        </div>
+        <button onClick={onClose} className="absolute end-4 top-4 z-10 hidden rounded-lg bg-white/80 p-2 text-muted shadow hover:text-fg lg:block" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
+        <div className="shrink-0 px-3 pb-8 pt-5 sm:px-8 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:py-10"><Paper doc={doc} st={st} /></div>
+        <aside className="w-full shrink-0 border-t border-line bg-white/70 p-6 backdrop-blur-xl lg:w-[360px] lg:overflow-y-auto lg:border-s lg:border-t-0">
           <h3 className="text-[15px] font-semibold">{L(DOC[doc.type].name)}</h3>
           <p className="mt-0.5 text-[12.5px] text-muted">{tx("Where this document came from", "مصدر هذا المستند")}</p>
           <dl className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
@@ -272,13 +333,14 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href={`/verify/?fp=${doc.fingerprint}`} className={btn.secondary}><ShieldCheck className="size-4" />{tx("Verify publicly", "تحقق علني")}</Link>
-            <button onClick={() => window.print()} className={btn.ghost}><Printer className="size-4" />{tx("Print copy", "طباعة نسخة")}</button>
+            <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{tx("Download", "تنزيل")}</button>
           </div>
           {doc.lowConfidence && (
             <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Sila is double-checking the ${doc.lowConfidence.field} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `تراجع صلة ${doc.lowConfidence.field} (قُرئت "${doc.lowConfidence.read}" بثقة ${doc.lowConfidence.confidence}%).`)}</p>
           )}
         </aside>
       </div>
+      {printing > 0 && <PrintDocs key={printing} ids={[doc.id]} st={st} onDone={() => setPrinting(0)} />}
     </div>
   );
 }

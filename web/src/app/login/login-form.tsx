@@ -44,7 +44,7 @@ export function LoginForm() {
         )}
         <div>
           <label htmlFor="username" className={label}>{t("username")}</label>
-          <input id="username" name="username" autoComplete="username" required autoFocus className={field} />
+          <input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required autoFocus className={field} />
         </div>
         <div>
           <label htmlFor="password" className={label}>{t("password")}</label>

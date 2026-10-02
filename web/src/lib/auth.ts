@@ -67,7 +67,9 @@ export function useSession(): Session | null | undefined {
   return useSyncExternalStore(subscribe, snapshot, () => undefined);
 }
 
-export async function login(user: string, pass: string): Promise<boolean> {
+export async function login(name: string, pass: string): Promise<boolean> {
+  // usernames ignore case (phones capitalise the first letter); passwords don't
+  const user = name.trim().toLowerCase();
   const h = await sha256(`${user}:${pass}`);
   if (DEMO_HASH.length === 64 && h === DEMO_HASH) { write({ user, exp: Date.now() + MAX_AGE_MS }); return true; }
   if (h === CUSTOMS_HASH) { write({ user, scope: "customs", exp: Date.now() + MAX_AGE_MS }); return true; }
