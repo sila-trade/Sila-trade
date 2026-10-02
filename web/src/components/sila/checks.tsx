@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, TriangleAlert } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { CHECK_STATE, DOC } from "@/lib/sila/catalog";
@@ -10,6 +11,7 @@ import type { Check, CheckState, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx } from "../ui";
 import { OrgLine, StageBadge, useTx } from "./bits";
+import { DocInline } from "./doc-inline";
 import { postsOf } from "./customs";
 
 const ICON: Record<CheckState, typeof CircleCheck> = { pass: CircleCheck, warn: TriangleAlert, fail: CircleX, pending: CircleDashed };
@@ -51,10 +53,12 @@ const INFO: Record<string, { compares: Bi; why: Bi; next: Bi }> = {
 };
 
 /** Sila's checks across the documents (07 §5.3): advice only, each showing what it compared and, when it fails, what it means. */
-export function Checks({ s, st, me, onView }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void }) {
+export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView?: (docId: string) => void }) {
   const { L } = useT();
   const tx = useTx();
   const fails = s.checks.filter((c) => c.state === "fail").length;
+  // the documents a check compared open in place, under it
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
@@ -74,7 +78,18 @@ export function Checks({ s, st, me, onView }: { s: Shipment; st?: State; me?: Me
               <div className="min-w-0 flex-1">
                 <div className="text-[13.5px] font-medium"><span className="sr-only">{L(CHECK_STATE[c.state].label)}: </span>{L(c.label)}</div>
                 <p className={cx("mt-0.5 text-[12.5px] leading-relaxed", c.state === "fail" ? "text-bad" : c.state === "warn" ? "text-warn" : "text-muted")}>{L(c.detail)}</p>
-                {flagged && st && <Explain c={c} s={s} st={st} me={me} onView={onView} />}
+                {flagged && st && <Explain c={c} s={s} st={st} me={me} />}
+                {st && c.docs.some((d) => st.docs[d]) && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {c.docs.filter((d) => st.docs[d]).map((d) => (
+                      <button key={d} onClick={() => setOpen(open === `${c.key}:${d}` ? null : `${c.key}:${d}`)} aria-expanded={open === `${c.key}:${d}`}
+                        className={cx("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px] font-medium transition", open === `${c.key}:${d}` ? "border-sea-300 bg-ice-100 text-fg" : "border-line bg-surface text-muted hover:text-fg")}>
+                        <FileText className="size-3.5" />{L(DOC[st.docs[d].type].short)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {st && c.docs.map((d) => open === `${c.key}:${d}` && <DocInline key={d} id={d} st={st} onClose={() => setOpen(null)} />)}
               </div>
             </li>
           );
@@ -85,7 +100,7 @@ export function Checks({ s, st, me, onView }: { s: Shipment; st?: State; me?: Me
 }
 
 /** The explanation under a failed or flagged check: the other file (for a reused invoice), why it matters, who acts next. */
-function Explain({ c, s, st, me, onView }: { c: Check; s: Shipment; st: State; me?: Me; onView?: (docId: string) => void }) {
+function Explain({ c, s, st, me }: { c: Check; s: Shipment; st: State; me?: Me }) {
   const { L } = useT();
   const tx = useTx();
   const info = INFO[c.key];
@@ -110,15 +125,6 @@ function Explain({ c, s, st, me, onView }: { c: Check; s: Shipment; st: State; m
           </Fact>
         )}
       </dl>
-      {onView && c.docs.length > 0 && c.state === "fail" && (
-        <div className="flex flex-wrap gap-2 border-t border-line bg-white/70 px-3.5 py-2.5">
-          {c.docs.slice(0, 3).map((d) => (
-            <button key={d} onClick={() => onView(d)} className="rounded-md border border-line px-2.5 py-1 text-[12px] font-medium text-muted hover:border-line-strong hover:text-fg">
-              {tx("Open", "فتح")} {st.docs[d] ? L(DOC[st.docs[d].type].name).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) : ""}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

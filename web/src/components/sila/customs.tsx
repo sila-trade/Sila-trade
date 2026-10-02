@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { CircleAlert, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
+import { CircleAlert, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { docOf, stage } from "@/lib/sila/engine";
@@ -12,6 +12,7 @@ import { useT } from "../i18n-provider";
 import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
 import { OrgLine, Progress, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
+import { DocInline } from "./doc-inline";
 
 /** The posts an officer covers: their own post, or every post for the pre-arrival desk (no post). */
 export const postsOf = (me: Me) => (me.person.post ? [me.person.post] : Object.keys(POSTS));
@@ -86,6 +87,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [declared, setDeclared] = useState("");
+  const [showInv, setShowInv] = useState(false);
   const inv = docOf(st, s, "INV");
   const exp = st.orgs[s.exporter];
   if (!inv) return (
@@ -106,6 +108,12 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
             <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
           </div>
         ))}
+      </div>
+      <div className="border-t border-line px-5 py-3">
+        <button onClick={() => setShowInv(!showInv)} aria-expanded={showInv} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+          <FileText className="size-3.5" />{showInv ? tx("Hide the invoice", "إخفاء الفاتورة") : tx("Open the invoice as signed", "افتح الفاتورة كما وُقّعت")}
+        </button>
+        {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}
       </div>
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
         <label className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-medium text-muted"><Scale className="size-3.5" />{tx("Value declared in MicroClear", "القيمة المصرّح بها في مايكروكلير")}</label>

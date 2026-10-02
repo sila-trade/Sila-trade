@@ -35,7 +35,8 @@ export const BANK_STATE: Record<BankCase["state"], Bi> = {
  * dates (a letter of credit), the buyer named on the transport document, and whether the documents agree with each
  * other. `ok` is null while a document is missing.
  */
-export function againstTerms(st: Pick<State, "docs">, s: Shipment): { label: Bi; ok: boolean | null; detail: Bi }[] {
+export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[] };
+export function againstTerms(st: Pick<State, "docs">, s: Shipment): TermRow[] {
   const k = s.bank;
   if (!k) return [];
   const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -43,26 +44,27 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment): { label: Bi;
   const dayAr = (iso: string) => new Date(iso).toLocaleDateString("ar-KW", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuwait", numberingSystem: "latn" });
   const inv = docOf(st, s, "INV");
   const tr = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
-  const rows: { label: Bi; ok: boolean | null; detail: Bi }[] = [];
+  const rows: TermRow[] = [];
   const lc = s.payment === "lc";
   // the amount: an invoice may not exceed a credit; a collection is for the invoice's amount
   rows.push(inv
     ? { label: b("Amount", "المبلغ"), ok: lc ? (inv.total ?? 0) <= k.amount + 0.005 : Math.abs((inv.total ?? 0) - k.amount) < 0.5,
-      detail: b(`Invoice ${s.currency} ${fmt(inv.total ?? 0)}; ${lc ? "credit" : "collection"} ${s.currency} ${fmt(k.amount)}`, `الفاتورة ${s.currency} ${fmt(inv.total ?? 0)}؛ ${lc ? "الاعتماد" : "التحصيل"} ${s.currency} ${fmt(k.amount)}`) }
-    : { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة") });
+      detail: b(`Invoice ${s.currency} ${fmt(inv.total ?? 0)}; ${lc ? "credit" : "collection"} ${s.currency} ${fmt(k.amount)}`, `الفاتورة ${s.currency} ${fmt(inv.total ?? 0)}؛ ${lc ? "الاعتماد" : "التحصيل"} ${s.currency} ${fmt(k.amount)}`), docs: [inv.id] }
+    : { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
   if (lc && k.latestShipment) rows.push(tr
-    ? { label: b("Shipped in time", "الشحن في موعده"), ok: tr.date <= k.latestShipment, detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`) }
-    : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`) });
+    ? { label: b("Shipped in time", "الشحن في موعده"), ok: tr.date <= k.latestShipment, detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }
+    : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });
   if (lc && k.expiry) rows.push(k.readyAt
-    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: k.readyAt <= k.expiry, detail: b(`Complete on ${day(k.readyAt)}; the credit expires ${day(k.expiry)}`, `اكتملت في ${dayAr(k.readyAt)}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`) }
-    : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: b(`The credit expires ${day(k.expiry)}`, `ينتهي الاعتماد في ${dayAr(k.expiry)}`) });
+    ? { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: k.readyAt <= k.expiry, detail: b(`Complete on ${day(k.readyAt)}; the credit expires ${day(k.expiry)}`, `اكتملت في ${dayAr(k.readyAt)}؛ ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] }
+    : { label: b("Presented before expiry", "التقديم قبل انتهاء الصلاحية"), ok: null, detail: b(`The credit expires ${day(k.expiry)}`, `ينتهي الاعتماد في ${dayAr(k.expiry)}`), docs: [] });
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === "consignee");
-  rows.push({ label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: consignee ? (consignee.state === "pending" ? null : consignee.state === "pass") : null, detail: consignee?.detail ?? b("Waiting for the transport document", "بانتظار مستند النقل") });
+  rows.push({ label: b("Buyer on the transport document", "المشتري في مستند النقل"), ok: consignee ? (consignee.state === "pending" ? null : consignee.state === "pass") : null, detail: consignee?.detail ?? b("Waiting for the transport document", "بانتظار مستند النقل"), docs: consignee?.docs ?? [] });
   // the documents agree with one another: Sila's own checks
   const fails = s.checks.filter((c) => c.state === "fail" && c.key !== "consignee");
   const pending = s.checks.some((c) => c.state === "pending");
   rows.push({ label: b("Documents agree with each other", "اتساق المستندات فيما بينها"), ok: fails.length ? false : pending ? null : true,
-    detail: fails.length ? { en: fails.map((c) => c.label.en).join("; "), ar: fails.map((c) => c.label.ar).join("؛ ") } : pending ? b("Some checks wait for documents", "بعض الفحوصات بانتظار مستندات") : b("Weights, packages, codes and arithmetic agree", "الأوزان والطرود والرموز والحسابات متطابقة") });
+    detail: fails.length ? { en: fails.map((c) => c.label.en).join("; "), ar: fails.map((c) => c.label.ar).join("؛ ") } : pending ? b("Some checks wait for documents", "بعض الفحوصات بانتظار مستندات") : b("Weights, packages, codes and arithmetic agree", "الأوزان والطرود والرموز والحسابات متطابقة"),
+    docs: [...new Set((fails.length ? fails : s.checks.filter((c) => c.key === "weights" || c.key === "math")).flatMap((c) => c.docs))] });
   return rows;
 }

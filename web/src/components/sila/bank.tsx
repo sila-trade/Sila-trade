@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Check, CircleCheck, Eye, Landmark, Lock, Minus, X } from "lucide-react";
+import { Check, ChevronDown, CircleCheck, FileText, Landmark, Lock, Minus, X } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { againstTerms, bankItems, bankKind, BANK_STATE } from "@/lib/sila/bank";
 import { DOC } from "@/lib/sila/catalog";
@@ -11,7 +11,8 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field } from "../ui";
 import { ItemBadge, OrgLine, RouteLine, useTx } from "./bits";
-import { DocModal } from "./paper";
+import { DocInline, DownloadAll } from "./doc-inline";
+import { Logo } from "../logo";
 
 const TONE = { waiting: "neutral", examining: "info", discrepant: "bad", complied: "ok", released: "ok" } as const;
 
@@ -23,7 +24,9 @@ const TONE = { waiting: "neutral", examining: "info", discrepant: "bad", complie
 export function BankView({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const [view, setView] = useState<string | null>(null);
+  // the one document open in place: under a line of the terms, or in the list
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (k: string) => setOpen(open === k ? null : k);
   const [text, setText] = useState("");
   const [sign, setSign] = useState<"comply" | "discrepant" | "release" | null>(null);
   const k = s.bank!;
@@ -33,6 +36,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
   const items = bankItems(s);
   const presented = items.filter((x) => x.item?.doc).length;
   const rows = againstTerms(st, s);
+  const presentedIds = items.map((x) => x.item?.doc).filter((x): x is string => !!x);
   const money = (n: number) => `${s.currency} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
   const importer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }), exporter = L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" });
   const facts: [string, React.ReactNode][] = [
@@ -43,11 +47,29 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
     ...(k.latestShipment ? [[tx("Latest shipment", "آخر موعد للشحن"), fmtDate(k.latestShipment, lang)] as [string, React.ReactNode]] : []),
     ...(k.expiry ? [[tx("Expiry", "انتهاء الصلاحية"), fmtDate(k.expiry, lang)] as [string, React.ReactNode]] : []),
   ];
+  // the first page of "Download all": the case, the terms against the documents, and the decision so far
+  const cover = (
+    <div className="text-fg">
+      <div className="flex items-start justify-between gap-6 border-b border-line pb-4">
+        <div><Logo lang={lang} size="sm" /><h2 className="mt-3 text-[21px] font-semibold">{L(bankKind(s))} <span className="ltr font-mono">{k.ref}</span></h2><div className="mt-1 text-[13px] text-muted">{L(s.goods)} · <span className="ltr font-mono">{s.id}</span></div></div>
+        <div className="text-end text-[12px] text-muted">{L(me.org.name)}<br />{fmtDate(new Date().toISOString(), lang, true)}</div>
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-2 text-[12px]">{facts.map(([label, v]) => <div key={label}><dt className="text-[11.5px] text-muted">{label}</dt><dd className="mt-0.5">{v}</dd></div>)}</dl>
+      <h3 className="mt-6 text-[14px] font-semibold">{tx("Against the terms", "مقابل الشروط")}</h3>
+      <ul className="mt-2 divide-y divide-line border-y border-line text-[12px]">{rows.map((r) => <li key={r.label.en} className="flex gap-3 py-2"><span className={cx("w-16 shrink-0 font-medium", r.ok === null ? "text-faint" : r.ok ? "text-ok" : "text-bad")}>{r.ok === null ? tx("Waiting", "بانتظار") : r.ok ? tx("Agrees", "مطابق") : tx("Differs", "مختلف")}</span><span><span className="font-medium">{L(r.label)}</span> · {L(r.detail)}</span></li>)}</ul>
+      <h3 className="mt-6 text-[14px] font-semibold">{tx("Documents", "المستندات")}</h3>
+      <ol className="mt-2 list-decimal ps-5 text-[12px]">{presentedIds.map((id) => <li key={id}>{L(DOC[st.docs[id].type].name)} · {L(st.orgs[st.docs[id].submittedBy]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">sha256 {st.docs[id].fingerprint.slice(0, 16)}…</span></li>)}</ol>
+      <p className="mt-6 text-[12px] text-muted">{L(BANK_STATE[k.state])}{k.discrepancies ? ` · ${k.discrepancies}` : ""}</p>
+    </div>
+  );
   return (
     <>
       <div className="rise">
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(me.org.short)}`, `رابط آمن لـ${L(me.org.short)}`)}</div>
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{kind} <span className="ltr font-mono text-[0.8em]">{k.ref}</span></h1>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{kind} <span className="ltr font-mono text-[0.8em]">{k.ref}</span></h1>
+          <DownloadAll ids={presentedIds} st={st} cover={cover} label={tx(`Download all documents (${presentedIds.length})`, `تنزيل كل المستندات (${presentedIds.length})`)} />
+        </div>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx(`Every document the ${lc ? "credit" : "collection"} calls for, read against its terms and against each other. The examination and the decision are yours; Sila records them in the shipment file.`, `كل مستند يطلبه ${lc ? "الاعتماد" : "التحصيل"}، مقروءاً مقابل شروطه ومقابل بعضه. الفحص والقرار لكم، وتسجّلهما صلة في ملف الشحنة.`)}</p>
       </div>
 
@@ -64,10 +86,24 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
           <Card>
             <CardHeader title={tx("Against the terms", "مقابل الشروط")} sub={tx("What the documents say, against what the bank holds.", "ما تقوله المستندات، مقابل ما لدى البنك.")} />
             <ul className="divide-y divide-line">
-              {rows.map((r) => (
+              {rows.map((r, n) => (
                 <li key={r.label.en} className="flex items-start gap-3 px-5 py-3 text-[13px]">
                   {r.ok === null ? <Minus className="mt-0.5 size-4 shrink-0 text-faint" /> : r.ok ? <Check className="mt-0.5 size-4 shrink-0 text-ok" /> : <X className="mt-0.5 size-4 shrink-0 text-bad" />}
-                  <span className="min-w-0"><span className="block font-medium text-fg">{L(r.label)}</span><span className={cx("block text-[12.5px]", r.ok === false ? "text-bad" : "text-muted")}>{L(r.detail)}</span></span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block font-medium text-fg">{L(r.label)}</span>
+                    <span className={cx("block text-[12.5px]", r.ok === false ? "text-bad" : "text-muted")}>{L(r.detail)}</span>
+                    {r.docs.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {r.docs.filter((id) => st.docs[id]).map((id) => (
+                          <button key={id} onClick={() => toggle(`t${n}:${id}`)} aria-expanded={open === `t${n}:${id}`}
+                            className={cx("inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px] font-medium transition", open === `t${n}:${id}` ? "border-sea-300 bg-ice-100 text-fg" : "border-line bg-surface text-muted hover:text-fg")}>
+                            <FileText className="size-3.5" />{L(DOC[st.docs[id].type].short)}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {r.docs.map((id) => open === `t${n}:${id}` && <DocInline key={id} id={id} st={st} onClose={() => setOpen(null)} />)}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -77,13 +113,16 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
             <CardHeader title={tx("Documents", "المستندات")} sub={tx(`${presented} of ${items.length} in. What the ${lc ? "credit" : "collection"} calls for, each signed by its sender.`, `${presented} من ${items.length} مقدّمة. ما يطلبه ${lc ? "الاعتماد" : "التحصيل"}، وكلٌّ موقّع من مرسله.`)} />
             <ul className="divide-y divide-line">
               {items.map(({ type, item }) => (
-                <li key={type} className="flex items-center gap-3 px-5 py-3">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-medium">{L(item?.label ?? DOC[type].name)}</span>
-                    <span className="block truncate text-[12px] text-muted">{item?.doc ? <>{L(st.orgs[st.docs[item.doc]?.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(st.docs[item.doc]?.at, lang)}</> : tx("Not in the file yet", "لم يصل إلى الملف بعد")}</span>
-                  </span>
-                  {item && <ItemBadge it={item} />}
-                  {item?.doc && <button onClick={() => setView(item.doc!)} className={cx(btn.ghost, "px-2 py-1")} aria-label={tx("View", "عرض")}><Eye className="size-4" /></button>}
+                <li key={type} className="px-5 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium">{L(item?.label ?? DOC[type].name)}</span>
+                      <span className="block truncate text-[12px] text-muted">{item?.doc ? <>{L(st.orgs[st.docs[item.doc]?.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(st.docs[item.doc]?.at, lang)}</> : tx("Not in the file yet", "لم يصل إلى الملف بعد")}</span>
+                    </span>
+                    {item && <ItemBadge it={item} />}
+                    {item?.doc && <button onClick={() => toggle(`d:${item.doc}`)} aria-expanded={open === `d:${item.doc}`} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{open === `d:${item.doc}` ? tx("Hide", "إخفاء") : tx("Open", "افتح")}<ChevronDown className={cx("size-4 transition", open === `d:${item.doc}` && "rotate-180")} /></button>}
+                  </div>
+                  {item?.doc && open === `d:${item.doc}` && <DocInline id={item.doc} st={st} onClose={() => setOpen(null)} />}
                 </li>
               ))}
             </ul>
@@ -119,7 +158,6 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
         </Card>
       </div>
 
-      <DocModal docId={view} st={st} me={me} onClose={() => setView(null)} />
       <SignDrawer open={!!sign} onClose={() => setSign(null)} tone="company"
         signer={{ name: me.person.name, role: me.person.role, org: me.org.short }}
         title={sign === "release" ? tx(`Release the documents under ${k.ref}`, `الإفراج عن المستندات بموجب ${k.ref}`) : sign === "comply" ? tx(`Documents comply with ${k.ref}`, `مطابقة المستندات لـ${k.ref}`) : tx(`Discrepancies under ${k.ref}`, `اختلافات بموجب ${k.ref}`)}
