@@ -90,7 +90,7 @@ function Notifications({ me }: { me: Me }) {
   const { L, lang } = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const list = noticesFor(me.st, me.ws, me.org.id);
+  const list = noticesFor(me.st, me.ws, me.org.id, me.person);
   const unread = list.filter((n) => !n.read).length;
   useEffect(() => {
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
@@ -99,7 +99,7 @@ function Notifications({ me }: { me: Me }) {
   }, []);
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => { setOpen(!open); if (!open && unread) setTimeout(() => markRead(me.ws, me.org.id), 1500); }} className="relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={lang === "ar" ? "الإشعارات" : "Notifications"}>
+      <button onClick={() => { setOpen(!open); if (!open && unread) setTimeout(() => markRead(me.ws, me.org.id, me.person.id), 1500); }} className="relative rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={lang === "ar" ? "الإشعارات" : "Notifications"}>
         <Bell className="size-[18px]" />
         {unread > 0 && <span className="absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-sea-500 px-1 text-[10px] font-semibold text-white">{unread}</span>}
       </button>
@@ -179,7 +179,7 @@ function Account({ me }: { me: Me }) {
                 const p = me.st.people[x.person];
                 return (
                   <button key={x.person} onClick={() => { chooseWorkspace("customs", x.org, x.person); setOpen(false); router.push("/customs/"); }} className={row}>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.post ? L(POSTS[p.post].name) : L(p.name)}</span><span className="block truncate text-[12px] text-muted">{L(p.name)}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.post ? L(POSTS[p.post].name) : tx("Every post (pre-arrival desk)", "كل المنافذ (مكتب ما قبل الوصول)")}</span><span className="block truncate text-[12px] text-muted">{L(p.name)}</span></span>
                     {p.post === me.person.post && <Check className="size-4 text-sea-500" />}
                   </button>
                 );

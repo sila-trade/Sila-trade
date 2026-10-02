@@ -99,7 +99,7 @@ const orgName = (st: State, id?: string) => (id ? st.orgs[id]?.short : undefined
  * shipping agent has no workspace: Sila e-mails them instead, with the link to their request for that file, and keeps
  * a record of the e-mail on the file.
  */
-function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string) {
+function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string }) {
   if (byLink(st, org)) {
     const shipment = href.match(/[?&]id=([^&]+)/)?.[1];
     const reqs = st.requests.filter((r) => r.to === org && r.shipment === shipment);
@@ -108,7 +108,7 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
     if (req && !req.sent) req.sent = now();
     return;
   }
-  st.notices.unshift({ id: uid("N"), ws, org, at: now(), title, body, href, read: false });
+  st.notices.unshift({ id: uid("N"), ws, org, at: now(), title, body, href, read: false, ...to });
 }
 /** Works from request links, with no workspace: suppliers, forwarders and shipping agents. */
 export const byLink = (st: State, org: string) => {
@@ -179,7 +179,7 @@ export function createShipment(a: Actor, d: NewShipment): string {
     if (d.share && d.broker) {
       s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
       addEvent(s, now(), b(`Shared with customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), nameOf(st, a));
-      notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${id} · ${d.goods.en} · ${POSTS[d.post].name.en}`, `${id} · ${d.goods.ar} · ${POSTS[d.post].name.ar}`), `/customs/pack/?id=${id}`);
+      notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${id} · ${d.goods.en} · ${POSTS[d.post].name.en}`, `${id} · ${d.goods.ar} · ${POSTS[d.post].name.ar}`), `/customs/pack/?id=${id}`, { post: d.post });
     }
     st.shipments.unshift(s);
     recheck(st, s);
@@ -281,7 +281,7 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
         q.state = "answered";
         q.answer = { text: b(`${DOC[type].name.en} submitted`, `قُدّمت ${DOC[type].name.ar}`), by: a.person, at: now(), doc: doc.id };
         if (it.state === "checked") it.reason = undefined;
-        notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id} · ${DOC[type].name.en}`, `${s.id} · ${DOC[type].name.ar}`), `/customs/pack/?id=${s.id}`);
+        notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id} · ${DOC[type].name.en}`, `${s.id} · ${DOC[type].name.ar}`), `/customs/pack/?id=${s.id}`, { post: s.post });
       }
     }
     const req = st.requests.find((r) => r.shipment === s.id && r.to === a.org && r.state === "open");
@@ -607,7 +607,7 @@ export function cancelShipment(a: Actor, shipId: string, reason: string) {
     for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
     addEvent(s, now(), b(`File cancelled: ${why.en}`, `أُلغي الملف: ${why.ar}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why);
-    if (s.customs.shared) notify(st, "customs", "kgac", b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, `/customs/pack/?id=${s.id}`);
+    if (s.customs.shared) notify(st, "customs", "kgac", b(`Cancelled · ${s.id}`, `أُلغي · ${s.id}`), why, `/customs/pack/?id=${s.id}`, { post: s.post });
     audit(st, a, wsOf(st, a.org), b(`Cancelled ${s.id}`, `ألغى ${s.id}`));
   });
 }
@@ -682,7 +682,7 @@ export function setShared(a: Actor, shipId: string, shared: boolean) {
     s.customs.shared = shared;
     if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
     addEvent(s, now(), shared ? b("Shared with customs", "شورك مع الجمارك") : b("Sharing with customs stopped", "أُوقفت المشاركة مع الجمارك"), nameOf(st, a));
-    if (shared) notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/customs/pack/?id=${s.id}`);
+    if (shared) notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${s.id} · ${s.goods.en} · ${POSTS[s.post].name.en}`, `${s.id} · ${s.goods.ar} · ${POSTS[s.post].name.ar}`), `/customs/pack/?id=${s.id}`, { post: s.post });
     audit(st, a, wsOf(st, a.org), shared ? b(`Shared ${s.id} with customs`, `شارك ${s.id} مع الجمارك`) : b(`Stopped sharing ${s.id}`, `أوقف مشاركة ${s.id}`));
   });
 }
@@ -939,7 +939,7 @@ export function recordFiled(a: Actor, shipId: string, tempNo: string, duty?: num
     s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now(), ...(duty ? { duty: { amount: duty } } : {}) };
     addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في مايكروكلير · ${tempNo}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
-    if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`);
+    if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`, { post: s.post });
     audit(st, a, "broker", b(`Recorded MicroClear filing ${tempNo} on ${s.id}`, `سجّل البيان ${tempNo} على ${s.id}`));
   });
 }
@@ -1002,7 +1002,7 @@ export function answerQuestion(a: Actor, shipId: string, qid: string, text: Bi) 
     const it = s.checklist.find((i) => i.question === qid);
     if (it && isOpen(it)) s.checklist = s.checklist.filter((i) => i !== it); // answered in words: the extra item is no longer needed
     addEvent(s, now(), b("Customs question answered", "أُجيب على سؤال الجمارك"), nameOf(st, a));
-    notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`), `/customs/pack/?id=${s.id}`);
+    notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`), `/customs/pack/?id=${s.id}`, { post: s.post });
   });
 }
 
@@ -1025,7 +1025,7 @@ export function assignFile(a: Actor, shipId: string, officer: string | null) {
     const by = st.people[a.person], p = officer ? st.people[officer] : undefined;
     if (!isAdmin(by) || by.org !== a.org || !s.customs.shared || s.post !== by.post || (officer && (!p || p.left || p.post !== by.post))) return;
     s.customs.assignee = officer ?? undefined;
-    if (p) notify(st, "customs", a.org, b(`Assigned to ${p.name.en} · ${s.id}`, `أُسند إلى ${p.name.ar} · ${s.id}`), b(`${s.goods.en}, arriving ${s.eta.slice(0, 10)}`, `${s.goods.ar}، يصل ${s.eta.slice(0, 10)}`), `/customs/pack/?id=${s.id}`);
+    if (p) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), b(`${s.goods.en}, arriving ${s.eta.slice(0, 10)}. From ${by.name.en}.`, `${s.goods.ar}، يصل ${s.eta.slice(0, 10)}. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id });
     audit(st, a, "customs", officer && p ? b(`Assigned ${s.id} to ${p.name.en}`, `أسند ${s.id} إلى ${p.name.ar}`) : b(`Took back ${s.id}`, `استعاد ${s.id}`), s.post);
   });
 }
@@ -1202,7 +1202,10 @@ export const unreadFor = (st: State, org: string, shipment?: string) =>
 
 // ------------------------------------------------------------------ notifications
 
-export function markRead(ws: Ws, org: string) {
-  update((st) => { for (const n of st.notices) if (n.ws === ws && n.org === org) n.read = true; });
+/** A notice is for this person: their company's, and at customs their post's (the pre-arrival desk sees every post) or their own. */
+const forPerson = (n: Notice, ws: Ws, org: string, person?: Person) =>
+  n.ws === ws && n.org === org && (!n.person || n.person === person?.id) && (!n.post || !person?.post || n.post === person.post);
+export function markRead(ws: Ws, org: string, person?: string) {
+  update((st) => { for (const n of st.notices) if (forPerson(n, ws, org, person ? st.people[person] : undefined)) n.read = true; });
 }
-export const noticesFor = (st: State, ws: Ws, org: string): Notice[] => st.notices.filter((n) => n.ws === ws && n.org === org);
+export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Notice[] => st.notices.filter((n) => forPerson(n, ws, org, person));

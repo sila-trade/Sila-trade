@@ -370,7 +370,8 @@ export type Rule = {
   active: boolean;
 };
 
-export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean };
+/** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */
+export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string };
 
 /**
  * A message between two organisations on Sila, usually about one shipment file and sometimes one document in it.
