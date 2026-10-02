@@ -5,7 +5,7 @@ import { useT } from "@/components/i18n-provider";
 import { SignDrawer } from "@/components/sign-drawer";
 import { useTx } from "@/components/sila/bits";
 import { postOf } from "@/components/sila/customs";
-import { btn, Card, CardHeader, cx, field, label, PageHeader } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, PageHeader, TabBar } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC, LAYER, MODE, POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -25,6 +25,7 @@ export default function PostSettings() {
   const { L } = useT();
   const tx = useTx();
   const [sign, setSign] = useState(false);
+  const [layer, setLayer] = useState<Layer>("baseline");
   if (!me) return null;
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
   const st = me.st;
@@ -37,6 +38,7 @@ export default function PostSettings() {
   const on = (r: Rule) => r.layer === "baseline" || !c.off.includes(r.id);
   const when = (r: Rule) => L(whenOf(r));
   const approver = c.approved ? st.people[c.approved.by] : undefined;
+  const layers = LAYERS.filter((x) => rules.some((r) => r.layer === x));
 
   return (
     <>
@@ -44,7 +46,9 @@ export default function PostSettings() {
         sub={tx("What files arriving here must carry, and how early they should be shared. You sign them; Sila applies them to new files.", "ما يجب أن تحمله الملفات الواصلة إلى هنا، ومتى تُشارك. توقّعها أنت، وتطبّقها صلة على الملفات الجديدة.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
-          {LAYERS.map((layer) => {
+          <TabBar label={tx("Rules by layer", "القواعد حسب الطبقة")} value={layers.includes(layer) ? layer : layers[0]} onChange={setLayer}
+            items={layers.map((x) => { const n = pending.filter((r) => r.layer === x).length; return { value: x, label: L(LAYER[x]), count: n || rules.filter((r) => r.layer === x).length, tone: n ? "warn" as const : undefined }; })} />
+          {[layers.includes(layer) ? layer : layers[0]].map((layer) => {
             const list = rules.filter((r) => r.layer === layer);
             if (!list.length) return null;
             return (
@@ -67,15 +71,7 @@ export default function PostSettings() {
             );
           })}
         </div>
-        <div className="space-y-6 xl:sticky xl:top-24 xl:self-start">
-          <Card>
-            <CardHeader title={tx("Notice", "الإشعار المسبق")} />
-            <div className="px-5 py-4 text-[13px]">
-              <label className={label} htmlFor="notice">{tx("Days before arrival a file should be shared", "عدد الأيام قبل الوصول لمشاركة الملف")}</label>
-              <input id="notice" type="number" min={1} max={30} value={c.notice} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(1, Math.min(30, Number(e.target.value) || 1)) })} className={cx(field, "w-28")} />
-              <p className="mt-2 text-[12.5px] text-muted">{tx("Files shared later than this show a signal. By law the sea manifest is due up to 36 hours after arrival.", "تظهر إشارة على الملفات المشاركة بعد ذلك. وبحكم القانون يُستحق بيان الحمولة البحري حتى 36 ساعة بعد الوصول.")}</p>
-            </div>
-          </Card>
+        <div className="space-y-6 max-xl:order-first xl:sticky xl:top-24 xl:self-start">
           <Card>
             <CardHeader title={tx("Your signature", "توقيعك")} />
             <div className="space-y-3 px-5 py-4 text-[13px]">
@@ -83,6 +79,14 @@ export default function PostSettings() {
                 ? <p className="text-muted">{tx(`Signed by ${L(approver?.name ?? { en: "", ar: "" })} on ${fmtDate(c.approved.at, "en")}: ${c.approved.rules.length} rules.`, `وقّعها ${L(approver?.name ?? { en: "", ar: "" })} في ${fmtDate(c.approved.at, "ar")}: ${c.approved.rules.length} قاعدة.`)}{pending.length ? tx(` ${pending.length} new from Sila wait for your signature.`, ` ${pending.length} جديدة من صلة بانتظار توقيعك.`) : ""}</p>
                 : <p className="text-muted">{tx("Not signed yet: every rule Sila keeps applies here until you sign.", "لم توقّع بعد: تنطبق هنا كل قواعد صلة حتى توقّع.")}</p>}
               <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}>{tx("Sign the rules for this post", "وقّع قواعد هذا المركز")}</button>
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title={tx("Notice", "الإشعار المسبق")} />
+            <div className="px-5 py-4 text-[13px]">
+              <label className={label} htmlFor="notice">{tx("Days before arrival a file should be shared", "عدد الأيام قبل الوصول لمشاركة الملف")}</label>
+              <input id="notice" type="number" min={1} max={30} value={c.notice} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(1, Math.min(30, Number(e.target.value) || 1)) })} className={cx(field, "w-28")} />
+              <p className="mt-2 text-[12.5px] text-muted">{tx("Files shared later than this show a signal. By law the sea manifest is due up to 36 hours after arrival.", "تظهر إشارة على الملفات المشاركة بعد ذلك. وبحكم القانون يُستحق بيان الحمولة البحري حتى 36 ساعة بعد الوصول.")}</p>
             </div>
           </Card>
         </div>

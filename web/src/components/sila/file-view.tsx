@@ -12,7 +12,8 @@ import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } from "../ui";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
-import { addDays, DAY, isOpen, partiesOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
+import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -49,13 +50,18 @@ export function DocumentsCard({ s, me, onView }: { s: Shipment; me: Me; onView: 
   const { L, lang } = useT();
   const tx = useTx();
   const [adding, setAdding] = useState(false);
-  const docs = s.docs.map((id) => me.st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
+  // the checklist already lists each item's current document: here, the rest (documents added beyond it, and earlier
+  // versions of corrected ones)
+  const current = new Set(s.checklist.map((i) => i.doc).filter(Boolean));
+  const docs = s.docs.filter((id) => !current.has(id)).map((id) => me.st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
   const canAdd = me.ws === "broker" || partiesOf(s).includes(me.org.id);
+  if (!docs.length && !canAdd) return null;
   return (
     <Card>
-      <CardHeader title={tx("Documents", "المستندات")} count={docs.length} sub={tx("Every version is kept; nothing sent can be changed.", "تُحفظ كل الإصدارات؛ لا يمكن تعديل ما أُرسل.")}
+      <CardHeader title={tx("Other documents", "مستندات أخرى")} count={docs.length || undefined} sub={tx("Added beyond the checklist, and earlier versions. Nothing sent can be changed.", "ما أُضيف خارج القائمة، والإصدارات السابقة. لا يمكن تعديل ما أُرسل.")}
         action={canAdd ? <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add", "إضافة")}</button> : undefined} />
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
+      {!docs.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None yet. Add any other document the parties need, such as a contract or an inspection report.", "لا شيء بعد. أضف أي مستند آخر تحتاجه الأطراف، مثل عقد أو تقرير فحص.")}</p>}
       <ul className="divide-y divide-line">
         {docs.map((d) => (
           <li key={d.id}>
@@ -168,8 +174,8 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-type TabId = "overview" | "documents" | "checks" | "messages" | "customs" | "history";
-const TAB_IDS: TabId[] = ["overview", "documents", "checks", "messages", "customs", "history"];
+type TabId = "overview" | "documents" | "goods" | "checks" | "messages" | "customs" | "history";
+const TAB_IDS: TabId[] = ["overview", "documents", "goods", "checks", "messages", "customs", "history"];
 /** older links to a file's tabs */
 const OLD_TAB: Record<string, TabId> = { checklist: "documents", details: "history" };
 const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
@@ -226,6 +232,9 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const fils = (x: number) => fmtFils(x, lang);
   const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
+  // the duty estimate from the supplier's invoice, until MicroClear's figure is in
+  const invLines = docOf(me.st, s, "INV")?.lines ?? [];
+  const est = invLines.length ? dutyEstimate(invLines, s) : undefined;
   const [dates, setDates] = useState(false);
   const [fix, setFix] = useState<"details" | "cancel" | null>(null);
   const canDate = partiesOf(s).includes(me.org.id) && s.declaration.state !== "released" && !s.cancelled;
@@ -248,7 +257,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Shipping agent's charges", "رسوم الوكيل الملاحي"), port.charges !== undefined && `${fils(port.charges)}${port.paidAt ? tx(" · paid", " · مدفوعة") : ""}`],
     [tx("Free at the port until", "مجاني في الميناء حتى"), port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
     [tx("Delivery order", "إذن التسليم"), sent("DO") && mono(s.refs.do)],
-    [tx("Duty", "الرسوم الجمركية"), d.duty && `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`],
+    [tx("Duty", "الرسوم الجمركية"), d.duty ? `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}` : est && <a href="#goods" className="text-accent-text hover:underline">{tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`)}</a>],
     [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
     [tx("Collected", "الاستلام"), port.collectedAt && fmtDate(port.collectedAt, lang)],
     [tx("Container back by", "إعادة الحاوية قبل"), s.refs.container && port.returnBy && port.collectedAt && !port.returnedAt && fmtDate(port.returnBy, lang)],
@@ -273,7 +282,6 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
           </div>
         )}
       </Card>
-      <GoodsCard s={s} me={me} />
       {dates && <DatesModal s={s} me={me} onClose={() => setDates(false)} />}
       {fix === "details" && <DetailsModal s={s} me={me} onClose={() => setFix(null)} />}
       {fix === "cancel" && <CancelModal s={s} me={me} onClose={() => setFix(null)} />}
@@ -414,9 +422,13 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const fails = s.checks.filter((c) => c.state === "fail").length;
   const openQs = s.customs.questions.filter((q) => q.state === "open").length;
   const unreadMsgs = unreadFor(me.st, me.org.id, s.id);
+  // invoice lines whose code is short, isn't a line of Kuwait's tariff, or is prohibited
+  const invLines = docOf(me.st, s, "INV")?.lines ?? [];
+  const badLines = invLines.filter((l) => { const t = lineOf(l.hs); return l.hs.length !== 12 || (tariffReady() && !t) || (t?.prohibited.length ?? 0) > 0; }).length;
   const tabs: { id: TabId; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { id: "overview", label: tx("Overview", "نظرة عامة") },
     { id: "documents", label: tx("Documents", "المستندات"), count: open.length || undefined, tone: mine ? "warn" : undefined },
+    { id: "goods", label: tx("Goods and duty", "البضاعة والرسوم"), count: badLines || undefined, tone: badLines ? "bad" : undefined },
     { id: "checks", label: tx("Checks", "الفحوصات"), count: fails || undefined, tone: fails ? "bad" : undefined },
     { id: "messages", label: tx("Messages", "الرسائل"), count: unreadMsgs || undefined },
     { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
@@ -455,6 +467,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             <div className="space-y-6"><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} /></div>
           </div>
         )}
+        {tab === "goods" && <div className="max-w-[760px]"><GoodsCard s={s} me={me} /></div>}
         {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
         {tab === "messages" && <MessagesTab key={msgWith ?? "first"} s={s} me={me} initial={msgWith} />}
         {tab === "customs" && (

@@ -316,7 +316,7 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
         q.state = "answered";
         q.answer = { text: b(`${DOC[type].name.en} submitted`, `قُدّمت ${DOC[type].name.ar}`), by: a.person, at: now(), doc: doc.id };
         if (it.state === "checked") it.reason = undefined;
-        notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id} · ${DOC[type].name.en}`, `${s.id} · ${DOC[type].name.ar}`), `/customs/pack/?id=${s.id}`, { post: s.post });
+        notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id} · ${DOC[type].name.en}`, `${s.id} · ${DOC[type].name.ar}`), `/customs/pack/?id=${s.id}#questions`, { post: s.post });
       }
     }
     const req = st.requests.find((r) => r.shipment === s.id && r.to === a.org && r.state === "open");
@@ -1046,7 +1046,7 @@ export function answerQuestion(a: Actor, shipId: string, qid: string, text: Bi) 
     const it = s.checklist.find((i) => i.question === qid);
     if (it && isOpen(it)) s.checklist = s.checklist.filter((i) => i !== it); // answered in words: the extra item is no longer needed
     addEvent(s, now(), b("Customs question answered", "أُجيب على سؤال الجمارك"), nameOf(st, a));
-    notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`), `/customs/pack/?id=${s.id}`, { post: s.post });
+    notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`), `/customs/pack/?id=${s.id}#questions`, { post: s.post });
   });
 }
 

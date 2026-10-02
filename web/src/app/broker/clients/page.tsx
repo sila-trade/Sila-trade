@@ -8,7 +8,7 @@ import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { ClientFiles, clientsOf } from "@/components/sila/client";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
-import { Badge, btn, Card, CardHeader, cx, Empty } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, TabBar } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC, HS_NAME } from "@/lib/sila/catalog";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -29,6 +29,8 @@ function Profile() {
   const now = useNow();
   useTariff();
   const [sel, setSel] = useState<{ id: string; key: string } | null>(null);
+  // on a phone the files, the conversation and the client's details take turns
+  const [view, setView] = useState<"files" | "messages" | "details">(() => (typeof window !== "undefined" && window.location.hash === "#messages" ? "messages" : "files"));
   // the clients themselves are on the desk; without a client, go there
   useEffect(() => { if (!id) router.replace("/broker/"); }, [id, router]);
   if (!me || !id) return null;
@@ -72,15 +74,22 @@ function Profile() {
         </div>
       </div>
 
+      <div className="xl:hidden">
+        <TabBar label={tx("Client", "العميل")} value={view} onChange={setView} items={[
+          { value: "files", label: tx("Files", "الملفات"), count: c.files.length },
+          ...(org.member ? [{ value: "messages" as const, label: tx("Messages", "الرسائل"), count: unread || undefined }] : []),
+          { value: "details", label: tx("Appointment and papers", "التفويض والأوراق") },
+        ]} />
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 space-y-6">
-          <Card>
+        <div className={cx("min-w-0 space-y-6", view === "details" && "max-xl:hidden")}>
+          <Card className={cx(view !== "files" && "max-xl:hidden")}>
             <CardHeader title={tx("Files", "الملفات")} count={c.files.length} sub={tx("Each open file, and the documents still needed from each party.", "كل ملف مفتوح، والمستندات التي ما زالت مطلوبة من كل طرف.")}
               action={c.mandate?.state === "active" ? <Link href={`/broker/new/?client=${c.id}`} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><FilePlus2 className="size-4" />{tx("Open a file", "افتح ملفاً")}</Link> : undefined} />
             <ClientFiles me={me} files={c.files} onSubmit={(file, key) => setSel({ id: file, key })} />
           </Card>
           {org.member && (
-            <div id="messages" className="scroll-mt-20">
+            <div id="messages" className={cx("scroll-mt-20", view !== "messages" && "max-xl:hidden")}>
               <Card className="overflow-hidden">
                 <CardHeader title={tx("Messages", "الرسائل")} count={unread || undefined} sub={tx(`Your conversation with ${L(org.short)}, each message tied to its file.`, `محادثتك مع ${L(org.short)}، وكل رسالة مرتبطة بملفها.`)} />
                 <Thread key={id} me={me} other={id} files={c.files} className="h-[460px]" />
@@ -89,7 +98,7 @@ function Profile() {
           )}
         </div>
 
-        <div className="space-y-6">
+        <div className={cx("space-y-6", view !== "details" && "max-xl:hidden")}>
           {m && (
             <Card>
               <CardHeader title={tx("Appointment", "التفويض")} />

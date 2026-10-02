@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -10,7 +10,15 @@ import { addRule, toggleRule } from "@/lib/sila/store";
 import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type Mode, type Rule } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 
-const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods"];
+const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
+/** What each layer adds to a file's checklist. */
+const LAYER_HINT: Record<Layer, { en: string; ar: string }> = {
+  baseline: { en: "Every import, whatever the goods or the route.", ar: "كل استيراد، أياً كانت البضاعة أو الطريق." },
+  origin: { en: "By where the goods come from: inside the GCC or outside it.", ar: "بحسب منشأ البضاعة: داخل دول الخليج أو خارجها." },
+  mode: { en: "By how the goods travel: sea, air or road.", ar: "بحسب وسيلة النقل: بحري أو جوي أو بري." },
+  goods: { en: "By the agencies Kuwait's tariff names for each line; by the type of goods until the codes are known.", ar: "بحسب الجهات التي تذكرها التعرفة الكويتية لكل بند، وبنوع البضاعة حتى تُعرف الرموز." },
+  terms: { en: "By the terms of sale on the invoice.", ar: "بحسب شروط البيع في الفاتورة." },
+};
 
 /** Kuwait's document rules: the source of every checklist (07 §5.2). In the pilot, KGAC approves them for its lane. */
 export default function Rules() {
@@ -18,6 +26,7 @@ export default function Rules() {
   const { L } = useT();
   const tx = useTx();
   const [adding, setAdding] = useState(false);
+  const [layer, setLayer] = useState<Layer>("baseline");
   const blank = { type: "HEALTH" as DocType, layer: "goods" as Layer, mode: "sea" as Mode, origin: "non_gcc" as "gcc" | "non_gcc", goods: "food" as Goods, owner: "exporter" as Rule["owner"], due: "before_arrival" as Milestone, note: "", source: "" };
   const [f, setF] = useState(blank);
   if (!me) return null;
@@ -54,12 +63,14 @@ export default function Rules() {
         </div>
         <p className="mt-3 text-[12.5px] text-muted">{tx("New files get it from now on; files already open keep their checklist.", "تحصل عليها الملفات الجديدة من الآن، وتحتفظ الملفات المفتوحة بقائمتها.")}</p>
       </Modal>
+      <TabBar label={tx("Rules by layer", "القواعد حسب الطبقة")} value={layer} onChange={setLayer}
+        items={LAYERS.map((x) => ({ value: x, label: L(LAYER[x]), count: st.rules.filter((r) => r.layer === x).length }))} />
       <div className="space-y-6">
-        {LAYERS.map((layer) => {
+        {[layer].map((layer) => {
           const rules = st.rules.filter((r) => r.layer === layer);
           return (
             <Card key={layer}>
-              <CardHeader title={L(LAYER[layer])} count={rules.length} />
+              <CardHeader title={L(LAYER[layer])} count={rules.length} sub={L(LAYER_HINT[layer])} />
               <ul className="divide-y divide-line">
                 {rules.map((r) => (
                   <li key={r.id} className={cx("flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-3.5", !r.active && "opacity-55")}>

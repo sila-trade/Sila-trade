@@ -1,21 +1,21 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCheck, Eye } from "lucide-react";
+import { CheckCheck, ChevronRight, Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
-import { useTx } from "@/components/sila/bits";
+import { Parties, useNow, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
-import { InvoiceCompare, PackSummary } from "@/components/sila/customs";
+import { InvoiceCompare } from "@/components/sila/customs";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
 import { Questions } from "@/components/sila/questions";
 import { SignDrawer } from "@/components/sign-drawer";
-import { Badge, btn, Card, CardHeader, cx, Empty, field } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, TabBar } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
-import { stage } from "@/lib/sila/engine";
+import { isOpen, progress, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { assignFile, markReviewed, viewPack } from "@/lib/sila/store";
 import { signalsOf } from "@/lib/sila/signals";
@@ -24,87 +24,182 @@ import { fmtFils } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 
-/** The verified pack behind a shared file, for customs: read-only documents, checks, the exporter's invoice, questions. */
+type Tab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
+const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "history"];
+const tabFrom = (h: string): Tab | undefined => (TABS as string[]).includes(h) ? (h as Tab) : undefined;
+
+/**
+ * A shared file, for customs, one question per tab: what to do with it and what to look at (review), the documents,
+ * the goods and their value against Kuwait's tariff, the checks, the questions to the broker, and its history.
+ * Read-only: the decision stays in MicroClear.
+ */
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
   const me = useMe();
-  const { L, lang } = useT();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
-  const [sign, setSign] = useState(false);
+  const [tab, setTab] = useState<Tab>(() => tabFrom(typeof window === "undefined" ? "" : window.location.hash.slice(1)) ?? "review");
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onHash = () => { const t = tabFrom(window.location.hash.slice(1)); if (t) setTab(t); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const s = me?.st.shipments.find((x) => x.id === id && x.customs.shared);
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
   if (!s) return <Card><Empty icon="verify" title={tx("Not shared with customs", "غير مشارك مع الجمارك")} sub={tx("Customs only sees files the trader shares. A document's QR can still be verified on its own.", "ترى الجمارك الملفات التي يشاركها التاجر فقط. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
-  const st = me.st;
-  const pilot = POSTS[s.post].pilot;
-  const before = ["collecting", "problems", "ready"].includes(stage(s));
+  const go = (t: Tab, reveal = false) => {
+    setTab(t);
+    history.replaceState(null, "", `#${t}`);
+    const top = bar.current ? bar.current.getBoundingClientRect().top + window.scrollY - 61 : 0;
+    if (reveal || window.scrollY > top) window.scrollTo({ top, behavior: reveal ? "smooth" : "auto" });
+  };
+  const open = s.checklist.filter(isOpen).length;
+  const fails = s.checks.filter((c) => c.state === "fail").length;
+  const openQs = s.customs.questions.filter((q) => q.state === "open").length;
+  const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
+    { value: "review", label: tx("Review", "المراجعة") },
+    { value: "documents", label: tx("Documents", "المستندات"), count: open || undefined },
+    { value: "goods", label: tx("Goods and value", "البضاعة والقيمة") },
+    { value: "checks", label: tx("Checks", "الفحوصات"), count: fails || undefined, tone: fails ? "bad" : undefined },
+    { value: "questions", label: tx("Questions", "الأسئلة"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
+    { value: "history", label: tx("History", "السجل") },
+  ];
   return (
     <>
       <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Home", "الرئيسية") }} />
-      <PackSummary s={s} />
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-6">
-          <SignalsCard s={s} me={me} />
-          <Checklist s={s} me={me} onView={setView} readOnly />
-          <Checks s={s} st={me.st} me={me} onView={setView} />
-          <Questions s={s} me={me} />
-          <Card>
-            <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
-            <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
-          </Card>
-        </div>
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} sub={pilot ? tx("The customs decision stays in MicroClear.", "ويبقى القرار الجمركي في نظام مايكروكلير.") : undefined} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
-            <div className="space-y-3 px-5 py-4 text-[12.5px]">
-              <Assign s={s} me={me} />
-              {s.customs.reviewed ? (
-                <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
-              ) : before ? (
-                <>
-                  <p className="text-muted">{tx("Check the documents and the problems found. Ask the broker anything unclear before the goods land.", "راجع المستندات والمشكلات المكتشفة واسأل المخلّص عن أي غموض قبل الوصول.")}</p>
-                  <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّم كمراجَع قبل الوصول")}</button>
-                </>
-              ) : <p className="text-muted">{tx("The declaration is in MicroClear; record its outcome below.", "البيان في مايكروكلير؛ سجّل نتيجته أدناه.")}</p>}
+      <TabBar label={tx("Shared file", "الملف المشارك")} value={tab} onChange={go} barRef={bar} items={tabs} />
+      <div role="tabpanel" className="min-w-0">
+        {tab === "review" && (
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="min-w-0 space-y-6">
+              <ReviewCard s={s} me={me} />
+              <SignalsCard s={s} me={me} onGo={(t) => go(t, true)} />
             </div>
-          </Card>
-          <InvoiceCompare s={s} st={st} />
-          <DeclarationCard s={s} me={me} />
-          <DocumentsCard s={s} me={me} onView={setView} />
-          <Card>
-            <CardHeader title={tx("Access log", "سجل الاطلاع")} count={s.customs.views.length} sub={tx("Every customs view is logged and visible to the trader.", "كل اطلاع جمركي مسجّل ومرئي للتاجر.")} action={<Eye className="size-4 text-faint" />} />
-            <ul className="divide-y divide-line text-[12.5px]">
-              {[...s.customs.views].reverse().slice(0, 6).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
-            </ul>
-          </Card>
-        </div>
+            <div className="space-y-6">
+              <PackFacts s={s} me={me} />
+              <DeclarationCard s={s} me={me} />
+            </div>
+          </div>
+        )}
+        {tab === "documents" && (
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="min-w-0"><Checklist s={s} me={me} onView={setView} readOnly /></div>
+            <DocumentsCard s={s} me={me} onView={setView} />
+          </div>
+        )}
+        {tab === "goods" && <div className="max-w-[760px]"><InvoiceCompare s={s} st={me.st} /></div>}
+        {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setView} />}
+        {tab === "questions" && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
+        {tab === "history" && (
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <Card>
+              <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
+              <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
+            </Card>
+            <AccessLog s={s} me={me} />
+          </div>
+        )}
       </div>
-      <DocModal docId={view} st={st} onClose={() => setView(null)} />
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Pre-arrival review of ${s.id}`, `مراجعة قبل الوصول للملف ${s.id}`)}
-        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Post", "المركز"), value: L(POSTS[s.post].name) }, { label: tx("Meaning", "المعنى"), value: tx("Documents reviewed before arrival. Not a clearance decision.", "رُوجعت المستندات قبل الوصول. ليس قرار إفراج.") }]}
-        confirmLabel={tx("Sign review", "توقيع المراجعة")} onSigned={() => markReviewed(me.actor, s.id)} />
+      <DocModal docId={view} st={me.st} onClose={() => setView(null)} />
     </>
   );
 }
 
-/** Sila's signals on the file, most serious first. Advisory: the decision stays in MicroClear. */
-function SignalsCard({ s, me }: { s: Shipment; me: Me }) {
+/** What to do with the file now: who it's assigned to, and the review before the goods arrive. */
+function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [sign, setSign] = useState(false);
+  const pilot = POSTS[s.post].pilot;
+  const before = ["collecting", "problems", "ready"].includes(stage(s));
+  return (
+    <Card>
+      <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} sub={pilot ? tx("The customs decision stays in MicroClear.", "ويبقى القرار الجمركي في نظام مايكروكلير.") : undefined} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
+      <div className="space-y-3 px-5 py-4 text-[12.5px]">
+        <Assign s={s} me={me} />
+        {s.customs.reviewed ? (
+          <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
+        ) : before ? (
+          <>
+            <p className="text-muted">{tx("Look at the signals below, then the documents and checks. Ask the broker anything unclear before the goods land.", "اطّلع على المؤشرات أدناه، ثم المستندات والفحوصات، واسأل المخلّص عن أي غموض قبل الوصول.")}</p>
+            <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّم كمراجَع قبل الوصول")}</button>
+          </>
+        ) : <p className="text-muted">{tx("Declared in MicroClear; the broker records the outcome here.", "قُدّم البيان في مايكروكلير، ويسجّل المخلّص نتيجته هنا.")}</p>}
+      </div>
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Pre-arrival review of ${s.id}`, `مراجعة قبل الوصول للملف ${s.id}`)}
+        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Post", "المركز"), value: L(POSTS[s.post].name) }, { label: tx("Meaning", "المعنى"), value: tx("Documents reviewed before arrival. Not a clearance decision.", "رُوجعت المستندات قبل الوصول. ليس قرار إفراج.") }]}
+        confirmLabel={tx("Sign review", "توقيع المراجعة")} onSigned={() => markReviewed(me.actor, s.id)} />
+    </Card>
+  );
+}
+
+/** The facts an officer weighs: how complete the file is, how much notice the post had, and who is on it. */
+function PackFacts({ s, me }: { s: Shipment; me: Me }) {
+  const { lang } = useT();
+  const tx = useTx();
+  const now = useNow();
+  const { done, total } = progress(s);
+  const notice = Math.round((new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000);
+  const left = Math.round((new Date(s.eta).getTime() - now) / 86_400_000);
+  const rows: [string, React.ReactNode][] = [
+    [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)} · {left >= 0 ? tx(`in ${left} days`, `خلال ${left} أيام`) : tx("arrived", "وصل")}</>],
+    [tx("Documents in", "المستندات المقدّمة"), tx(`${done} of ${total}`, `${done} من ${total}`)],
+    [tx("Notice given", "مدة الإشعار المسبق"), <>{tx(`${notice} days`, `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("shared", "شورك")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
+    [tx("Terms", "شرط التسليم"), s.incoterm],
+  ];
+  return (
+    <Card>
+      <CardHeader title={tx("Key facts", "أهم المعلومات")} />
+      <dl className="divide-y divide-line text-[12.5px]">
+        {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
+      </dl>
+      <div className="border-t border-line px-5 py-4"><Parties s={s} st={me.st} /></div>
+    </Card>
+  );
+}
+
+/** Every customs view of the file, which the trader sees too. */
+function AccessLog({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  return (
+    <Card>
+      <CardHeader title={tx("Access log", "سجل الاطلاع")} count={s.customs.views.length} sub={tx("Every customs view is logged and visible to the trader.", "كل اطلاع جمركي مسجّل ومرئي للتاجر.")} action={<Eye className="size-4 text-faint" />} />
+      <ul className="divide-y divide-line text-[12.5px]">
+        {[...s.customs.views].reverse().slice(0, 12).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(me.st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
+      </ul>
+    </Card>
+  );
+}
+
+/** Sila's signals on the file, most serious first, each with the tab that shows its evidence. Advisory. */
+function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => void }) {
   const { L } = useT();
   const tx = useTx();
   const sig = signalsOf(me.st, s);
+  // where the evidence for each signal is
+  const where = (key: string): [Tab, string] | undefined =>
+    key.startsWith("check-") ? ["checks", tx("See the check", "اعرض الفحص")]
+      : key.startsWith("value-") || key === "origin" ? ["goods", tx("See the goods", "اعرض البضاعة")]
+        : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرض المستندات")]
+          : undefined;
   return (
     <Card>
-      <CardHeader title={tx("Signals", "المؤشرات")} count={sig.length} sub={tx("What Sila's checks and records found, most serious first. Advisory: the decision stays in MicroClear.", "ما وجدته فحوصات صلة وسجلاتها، الأهم أولاً. استرشادية: يبقى القرار في مايكروكلير.")} />
+      <CardHeader title={tx("What to look at", "ما يستحق النظر")} count={sig.length} sub={tx("What Sila's checks and records found, most serious first.", "ما وجدته فحوصات صلة وسجلاتها، الأهم أولاً.")} />
       {sig.length ? (
         <ul className="divide-y divide-line">
-          {sig.map((x) => (
-            <li key={x.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
-              <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("High", "مرتفع") : x.level === "medium" ? tx("Medium", "متوسط") : tx("Low", "منخفض")}</Badge>
-              <span className="min-w-0">{L(x.text)}</span>
-            </li>
-          ))}
+          {sig.map((x) => {
+            const w = where(x.key);
+            return (
+              <li key={x.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
+                <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("High", "مرتفع") : x.level === "medium" ? tx("Medium", "متوسط") : tx("Low", "منخفض")}</Badge>
+                <span className="min-w-0 flex-1">{L(x.text)}{w && <button onClick={() => onGo(w[0])} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{w[1]}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}</span>
+              </li>
+            );
+          })}
         </ul>
       ) : <p className="px-5 py-4 text-[13px] text-muted">{tx("Nothing found: the checks pass and the sender is verified.", "لا شيء: الفحوصات سليمة والمرسل موثّق.")}</p>}
     </Card>

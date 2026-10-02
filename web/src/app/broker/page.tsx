@@ -7,8 +7,8 @@ import { OrgLine, rel, StageBadge, useNow, useTx } from "@/components/sila/bits"
 import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
-import { btn, Card, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
-import { isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
+import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
+import { DAY, isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { inviteClient } from "@/lib/sila/store";
 
@@ -21,12 +21,15 @@ export default function Desk() {
   const tx = useTx();
   const now = useNow();
   const [inviting, setInviting] = useState(false);
+  // on a phone the three lists take turns; on a wide screen they sit side by side
+  const [view, setView] = useState<"clients" | "arriving" | "due">("clients");
   const [inv, setInv] = useState({ name: "", email: "" });
   if (!me) return null;
   const live = brokerFiles(me.st, me.org.id).filter((s) => !isClosed(s));
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
+  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && new Date(i.dueAt).getTime() - now < 14 * DAY)).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
     [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, "مستندات عليك"), "text-warn"],
@@ -51,8 +54,15 @@ export default function Desk() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           <NeedsYou me={me} files={live} />
-          <section>
-            <h2 className="mb-3 text-[15px] font-semibold">{tx("Clients", "العملاء")}</h2>
+          <div className="xl:hidden">
+            <TabBar label={tx("Desk", "المكتب")} value={view} onChange={setView} items={[
+              { value: "clients", label: tx("Clients", "العملاء"), count: clients.length },
+              { value: "arriving", label: tx("Arriving", "الوصول"), count: live.length || undefined },
+              { value: "due", label: tx("Due soon", "قريباً"), count: dueCount || undefined },
+            ]} />
+          </div>
+          <section className={cx(view !== "clients" && "max-xl:hidden")}>
+            <h2 className="mb-3 text-[15px] font-semibold max-xl:sr-only">{tx("Clients", "العملاء")}</h2>
             {clients.length === 0 ? <Card><Empty icon="queue" title={tx("No clients yet", "لا عملاء بعد")} sub={tx("Clients appear here when they appoint you.", "يظهر العملاء هنا عندما يفوّضونك.")} /></Card> : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {clients.map((c) => <ClientCard key={c.id} me={me} c={c} />)}
@@ -61,8 +71,8 @@ export default function Desk() {
           </section>
         </div>
         <div className="space-y-6">
-          <Arriving me={me} files={live} title={tx("Arriving, all clients", "الوصول، لكل العملاء")} />
-          <DueSoon me={me} files={live} />
+          <div className={cx(view !== "arriving" && "max-xl:hidden")}><Arriving me={me} files={live} title={tx("Arriving, all clients", "الوصول، لكل العملاء")} /></div>
+          <div className={cx(view !== "due" && "max-xl:hidden")}><DueSoon me={me} files={live} /></div>
         </div>
       </div>
       <Modal open={inviting} onClose={() => setInviting(false)} title={tx("Invite a client", "ادعُ عميلاً")}

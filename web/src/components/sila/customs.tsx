@@ -4,13 +4,13 @@ import { useState } from "react";
 import { CircleAlert, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
-import { docOf, progress, stage } from "@/lib/sila/engine";
+import { docOf, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { ATTENTION_RANK, attentionOf, signalsOf } from "@/lib/sila/signals";
 import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
-import { OrgLine, Progress, StageBadge, rel, useNow, useTx } from "./bits";
+import { OrgLine, Progress, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 
 /** The posts an officer covers: their own post, or every post for the pre-arrival desk (no post). */
@@ -123,24 +123,6 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
         )}
         <p className="mt-2 text-[11.5px] text-faint">{tx("The exporter signed this invoice in Sila before shipping; nobody in between can swap it.", "وقّع المصدّر هذه الفاتورة في صلة قبل الشحن؛ لا يمكن لأحد بينهما استبدالها.")}</p>
       </div>
-    </Card>
-  );
-}
-
-/** Small summary of a shared file: stage, completeness, days of notice. */
-export function PackSummary({ s }: { s: Shipment }) {
-  const { lang } = useT();
-  const tx = useTx();
-  const now = useNow();
-  const { done, total } = progress(s);
-  const notice = Math.round((new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000);
-  const left = Math.round((new Date(s.eta).getTime() - now) / 86_400_000);
-  return (
-    <Card className="grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x rtl:sm:divide-x-reverse">
-      <div className="p-4"><div className="subhead">{tx("Stage", "المرحلة")}</div><div className="mt-1.5"><StageBadge s={s} /></div></div>
-      <div className="p-4"><div className="subhead">{tx("Documents in", "المستندات المقدّمة")}</div><div className="title mt-1 text-[20px] tabular-nums">{done} <span className="text-[14px] font-normal text-muted">{tx(`of ${total}`, `من ${total}`)}</span></div></div>
-      <div className="p-4"><div className="subhead">{tx("Notice given", "مدة الإشعار المسبق")}</div><div className="title mt-1 text-[20px] tabular-nums">{notice} <span className="text-[14px] font-normal text-muted">{tx("days", "يوماً")}</span></div></div>
-      <div className="p-4"><div className="subhead">{tx("Arrives", "الوصول")}</div><div className="mt-1 text-[14px] font-semibold">{fmtDate(s.eta, lang)}</div><div className="text-[12.5px] text-muted">{left >= 0 ? tx(`in ${left} days`, `خلال ${left} أيام`) : tx("arrived", "وصل")} · {POSTS[s.post].name[lang]}</div></div>
     </Card>
   );
 }

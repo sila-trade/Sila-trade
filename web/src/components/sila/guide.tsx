@@ -35,13 +35,14 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   };
   return (
     <Card>
-      <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} sub={tx("Every step in order. Tap a document to see exactly what it needs.", "كل خطوة بترتيبها. اضغط على أي مستند لترى ما يحتاجه بالضبط.")} />
+      <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} sub={tx("Every step in order; the ones under way are open. Tap a document to see exactly what it needs.", "كل خطوة بترتيبها، والجارية منها مفتوحة. اضغط على أي مستند لترى ما يحتاجه بالضبط.")} />
       <ol className="divide-y divide-line">
         {steps.map((st) => {
           const Icon = st.state === "done" ? CircleCheck : st.state === "now" ? CircleDot : Circle;
           const line = status(st);
-          // finished steps fold to one line; tap to see their documents
-          const folded = st.state === "done" && st.items.length > 0 && !shown[st.key];
+          // only the steps under way stay open: finished and later ones fold to a line, and open on a tap
+          const folded = st.state !== "now" && !shown[st.key];
+          const toggle = () => setShown({ ...shown, [st.key]: !shown[st.key] });
           return (
             <li key={st.key} className={cx("px-5 py-4", st.state === "now" && "bg-sea-300/[0.06]")}>
               <div className="flex items-start gap-3">
@@ -52,11 +53,16 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                     {st.when && <span className="text-[12px] text-faint">{fmtDate(st.when, lang)}</span>}
                   </div>
                   {st.who.length > 0 && <div className="mt-0.5 text-[12.5px] text-muted">{tx("By", "بواسطة")} {who(st)}</div>}
-                  {st.state !== "done" && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
+                  {st.state !== "done" && !folded && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
                   {st.state === "done" && st.items.length > 0 && (
-                    <button onClick={() => setShown({ ...shown, [st.key]: !shown[st.key] })} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+                    <button onClick={toggle} aria-expanded={!folded} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
                       {tx(`${st.items.length} document${st.items.length === 1 ? "" : "s"}, all in`, `${st.items.length} مستندات، كلها مقدّمة`)}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
+                    </button>
+                  )}
+                  {st.state === "upcoming" && (
+                    <button onClick={toggle} aria-expanded={!folded} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+                      {st.items.length ? tx(`What happens, ${st.items.length} document${st.items.length === 1 ? "" : "s"}`, `ما يحدث، ${st.items.length} مستندات`) : tx("What happens", "ما يحدث")}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
                     </button>
                   )}
                   {st.items.length > 0 && !folded && (

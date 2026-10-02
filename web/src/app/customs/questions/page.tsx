@@ -27,7 +27,7 @@ export default function CustomsQuestions() {
           <ul className="divide-y divide-line">
             {rows.map(({ s, q }) => (
               <li key={q.id}>
-                <Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-4 hover:bg-surface-2">
+                <Link href={`/customs/pack/?id=${s.id}#questions`} className="block px-5 py-4 hover:bg-surface-2">
                   <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                     <ShieldQuestion className="size-4 text-mark" />
                     <span className="ltr font-mono text-[11.5px]">{s.id}</span>
