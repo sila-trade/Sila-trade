@@ -46,7 +46,7 @@ function Inner() {
             <input value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400"
               placeholder={tx("e.g. TD-26-0884731, PGLU2690551, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690551")} />
           </div>
-          <button className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
+          <button disabled={!q.trim()} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
           <button type="button" onClick={() => { setScan(true); setScanned(null); }} className={btn.secondary}><QrCode className="size-4" />{tx("Scan", "مسح")}</button>
         </form>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">

@@ -146,7 +146,7 @@ export function NewShipment() {
       <ol className="mb-5 grid grid-cols-4 gap-1.5 sm:gap-2" aria-label={tx("Steps", "الخطوات")}>
         {keys.map((k, i) => (
           <li key={i}>
-            <button onClick={() => i < step || valid.slice(0, i).every(Boolean) ? setStep(i) : undefined} className="block w-full text-start">
+            <button disabled={i === step || !(i < step || valid.slice(0, i).every(Boolean))} aria-current={i === step ? "step" : undefined} onClick={() => setStep(i)} className="block w-full text-start disabled:cursor-default">
               <span className={cx("block h-1 rounded-full", i < step ? "bg-sea-500" : i === step ? "bg-sea-300" : "bg-line-strong")} />
               <span className={cx("mt-1.5 flex items-center gap-1 text-[12.5px]", i === step ? "font-semibold text-fg" : i < step ? "text-muted" : "text-faint")}>{i < step && <Check className="size-3.5 text-sea-500" />}{L(STEP_NAME[k])}</span>
             </button>

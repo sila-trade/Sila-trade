@@ -51,7 +51,7 @@ export default function CustomsHome() {
             <input value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400"
               placeholder={tx("Declaration, B/L, AWB, road note, container, plate or document number", "رقم البيان أو البوليصة أو الحاوية أو اللوحة أو المستند")} />
           </div>
-          <button className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
+          <button disabled={!q.trim()} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
           <Link href="/customs/lookup/?scan=1" className={btn.secondary}><QrCode className="size-4" />{tx("Scan a QR", "مسح رمز QR")}</Link>
         </form>
       </Card>
