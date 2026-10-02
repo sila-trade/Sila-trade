@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { BellRing, Eye, FileUp, MessagesSquare, Wrench } from "lucide-react";
+import { BellRing, Check, ChevronDown, Eye, FileUp, MessagesSquare, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
-import { availableFrom, isDueSoon, isLater, isOpen } from "@/lib/sila/engine";
+import { originGroup } from "@/lib/sila/catalog";
+import { availableFrom, isDueSoon, isLater, isOpen, isOverdue } from "@/lib/sila/engine";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { trackApproval } from "@/lib/sila/store";
 import { sheetFor } from "@/lib/sila/guide";
@@ -11,68 +11,148 @@ import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal } from "../ui";
-import { ItemBadge, OrgLine, rel, useNow, useTx } from "./bits";
+import { ItemBadge, OrgLine, useNow, useTx } from "./bits";
+
+type StepState = "done" | "now" | "next" | "problem";
 
 /**
- * Everything about one document on this file, in plain words: what it is, what it must show, who provides it, where
- * it comes from and when, with the one action that moves it on (submit it, remind or message whoever owes it, or
- * open what was sent).
+ * One document on this file, for whoever opens it: what happens now and whether it is theirs to do (with the action
+ * that moves it on), the steps from whoever provides it to whoever uses it, and, for the one who submits it, what it
+ * must show. What the document is and where it comes from fold away underneath.
  */
 export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, onMessage, onView }: {
   s: Shipment; me: Me; itemKey: string | null; onClose: () => void;
   onSubmit: (key: string) => void; onRemind: (owner: string, keys: string[]) => void; onMessage: (org: string) => void; onView: (doc: string) => void;
 }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
+  const [about, setAbout] = useState(false);
   const it = itemKey ? s.checklist.find((i) => i.key === itemKey) : undefined;
   if (!it) return null;
   const g = sheetFor(it.type, s.mode);
   const rule = me.st.rules.find((r) => r.id === it.rule);
   const mine = it.owner === me.org.id;
   const owner = me.st.orgs[it.owner];
+  const ownerName = mine ? tx("You", "أنت") : L(owner?.short ?? { en: "", ar: "" });
   const later = isLater(it, s, now);
   const open = isOpen(it);
   const from = availableFrom(it, s);
+  const doc = it.doc ? me.st.docs[it.doc] : undefined;
   const canChase = !mine && open && !later && (me.ws === "broker" || me.org.id === s.importer);
-  const section = (title: string, body: React.ReactNode) => (
-    <div><h3 className="text-[12.5px] font-semibold text-fg">{title}</h3><div className="mt-1 text-[13.5px] leading-relaxed text-muted">{body}</div></div>
-  );
+  const day = (iso: string) => fmtDate(iso, lang);
+  const broker = me.st.orgs[s.broker ?? ""];
+  const brokerName = L(broker?.short ?? { en: "the broker", ar: "المخلّص" });
+
+  // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
+  const group = originGroup(s.origin.country);
+  const v = (youEn: string, youAr: string, theyEn: string, theyAr: string) => ({ you: tx(youEn, youAr), they: tx(theyEn, theyAr) });
+  const GETS: Partial<Record<string, { you: string; they: string }>> = {
+    INV: v("issue and sign it", "أصدرها ووقّعها", "issues and signs it", "يصدرها ويوقّعها"),
+    PL: v("issue and stamp it", "أصدرها واختمها", "issues and stamps it", "يصدرها ويختمها"),
+    COO: group === "gcc" ? v("get the GCC certificate from the chamber", "احصل على الشهادة الخليجية من الغرفة", "gets the GCC certificate from the chamber", "يحصل على الشهادة الخليجية من الغرفة")
+      : group === "arab" ? v("get the Arab certificate from the chamber", "احصل على الشهادة العربية من الغرفة", "gets the Arab certificate from the chamber", "يحصل على الشهادة العربية من الغرفة")
+        : v("get it from the chamber, legalised by the Kuwaiti embassy", "احصل عليها من الغرفة مصدّقة من السفارة الكويتية", "gets it from the chamber, legalised by the Kuwaiti embassy", "يحصل عليها من الغرفة مصدّقة من السفارة الكويتية"),
+    BL: v("get it from the shipping line once the goods are loaded", "احصل عليها من الخط الملاحي بعد تحميل البضاعة", "gets it from the shipping line once the goods are loaded", "يحصل عليها من الخط الملاحي بعد تحميل البضاعة"),
+    EBL: v("pass the eBL on in Sila", "انقل البوليصة الإلكترونية في صلة", "passes the eBL on in Sila", "ينقل البوليصة الإلكترونية في صلة"),
+    AWB: v("get it from the airline when the goods fly", "احصل عليها من شركة الطيران عند الإقلاع", "gets it from the airline when the goods fly", "يحصل عليها من شركة الطيران عند الإقلاع"),
+    CMR: v("fill it in with the road carrier as the truck leaves", "عبّئه مع الناقل البري عند انطلاق الشاحنة", "fills it in with the road carrier as the truck leaves", "يعبّئه مع الناقل البري عند انطلاق الشاحنة"),
+    ARRIVAL: v("send it when the ship is due", "أرسله عند اقتراب السفينة", "sends it when the ship is due", "يرسله عند اقتراب السفينة"),
+    DO: v("issue it once the bill of lading is surrendered and the charges are paid", "أصدره بعد تسليم البوليصة ودفع الرسوم", "issues it once the bill of lading is surrendered and the charges are paid", "يصدره بعد تسليم البوليصة ودفع الرسوم"),
+    INSCERT: v("insure the goods and get the certificate", "أمّن البضاعة واحصل على الشهادة", "insures the goods and sends the certificate", "يؤمّن البضاعة ويرسل الشهادة"),
+    PRE: v("file the pre-clearance in MicroClear", "قدّم التخليص المسبق في مايكروكلير", "files the pre-clearance in MicroClear", "يقدّم التخليص المسبق في مايكروكلير"),
+  };
+  const how = GETS[it.type] ?? (isApproval(it.type) ? v(`apply to ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `تقدّم إلى ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `applies to ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `يتقدّم إلى ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`) : v("get it", "احصل عليه", "provides it", "يقدّمه"));
+  // who uses it next, and for what
+  const brokerIsMe = s.broker === me.org.id;
+  const uses: Partial<Record<string, string>> = {
+    BL: brokerIsMe ? tx("You present it to the shipping agent for the delivery order", "تقدّمها للوكيل الملاحي مقابل إذن التسليم") : tx(`${brokerName} presents it to the shipping agent for the delivery order`, `يقدّمها ${brokerName} للوكيل الملاحي مقابل إذن التسليم`),
+    EBL: tx("Surrendered to the shipping agent for the delivery order", "تُسلَّم للوكيل الملاحي مقابل إذن التسليم"),
+    ARRIVAL: tx("The importer pays the agent's charges, then the delivery order follows", "يدفع المستورد رسوم الوكيل، ثم يصدر إذن التسليم"),
+    DO: tx("The goods are collected from the port with it", "تُستلم البضاعة من الميناء بموجبه"),
+    CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
+    PRE: tx("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
+  };
+  const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
+
+  const steps: { text: string; when?: string; state: StepState }[] = [
+    {
+      text: it.fromPapers ? tx("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? tx(`You ${how.you} and submit it here`, `${how.you} ثم قدّم المستند هنا`) : tx(`${ownerName} ${how.they} and submits it here`, `${ownerName} ${how.they} ثم يقدّم المستند هنا`),
+      when: doc ? day(doc.at) : later && from ? tx(`from ${day(from)}`, `من ${day(from)}`) : tx(`by ${day(it.dueAt)}`, `بحلول ${day(it.dueAt)}`),
+      state: doc ? "done" : later ? "next" : "now",
+    },
+    {
+      text: it.state === "needs_correction" ? tx(`Returned to ${mine ? "you" : ownerName} for correction`, `أُعيد ${mine ? "إليك" : `إلى ${ownerName}`} للتصحيح`) : tx("Checked against the rest of the file", "يُفحص مقابل بقية الملف"),
+      state: it.state === "checked" ? "done" : it.state === "in_review" ? "now" : it.state === "needs_correction" ? "problem" : "next",
+    },
+    { text: use, state: s.declaration.state === "released" || (s.declaration.tempNo && it.type !== "DO") ? "done" : "next" },
+  ];
+
+  // what happens now, for the person reading
+  const nowText = !open
+    ? tx(`${it.state === "in_review" ? "Being read" : "Checked"}${doc ? ` · sent ${day(doc.at)}` : ""}. Nothing to do.`, `${it.state === "in_review" ? "قيد القراءة" : "تم الفحص"}${doc ? ` · أُرسل ${day(doc.at)}` : ""}. لا شيء مطلوب.`)
+    : mine
+      ? it.state === "needs_correction" ? tx("Returned to you. Send a corrected version.", "أُعيد إليك. أرسل نسخة مصحّحة.")
+        : later ? tx(`Your step, from ${from ? day(from) : day(it.dueAt)}: ${how.you} and submit it.`, `خطوتك، من ${from ? day(from) : day(it.dueAt)}: ${how.you} ثم قدّم المستند.`)
+          : tx(`Your step: ${how.you} and submit it by ${day(it.dueAt)}.`, `خطوتك: ${how.you} ثم قدّم المستند بحلول ${day(it.dueAt)}.`)
+      : it.state === "needs_correction" ? tx(`Returned to ${ownerName} for correction. Nothing for you to do.`, `أُعيد إلى ${ownerName} للتصحيح. لا شيء مطلوب منك.`)
+        : later ? tx(`Nothing for you to do yet. ${ownerName} submits it ${from ? `from ${day(from)}` : `by ${day(it.dueAt)}`}.`, `لا شيء مطلوب منك الآن. يقدّم ${ownerName} المستند ${from ? `من ${day(from)}` : `بحلول ${day(it.dueAt)}`}.`)
+          : isOverdue(it, now) ? tx(`Overdue from ${ownerName} since ${day(it.dueAt)}. Remind them.`, `متأخر من ${ownerName} منذ ${day(it.dueAt)}. ذكّرهم.`)
+            : tx(`Waiting on ${ownerName}, due ${day(it.dueAt)}. Nothing for you to do.`, `بانتظار ${ownerName}، الموعد ${day(it.dueAt)}. لا شيء مطلوب منك.`);
+  const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
+
   return (
-    <Modal open onClose={onClose} title={L(it.label)}
-      footer={<>
-        {it.doc && <button onClick={() => { onClose(); onView(it.doc!); }} className={btn.secondary}><Eye className="size-4" />{tx("Open what was sent", "افتح ما أُرسل")}</button>}
-        {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx(`Message ${L(owner.short)}`, `راسل ${L(owner.short)}`)}</button>}
-        {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx("Remind", "ذكّر")}</button>}
-        {mine && open && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
-      </>}>
+    <Modal open onClose={onClose} title={L(it.label)} footer={<button onClick={onClose} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-surface-2 px-3.5 py-3 text-[13px]">
-          <ItemBadge it={it} />
-          <span className="inline-flex items-center gap-1.5">{mine ? <span className="font-medium text-fg">{tx("From you", "منك")}</span> : <><span className="text-muted">{tx("From", "من")}</span><OrgLine org={owner} className="font-medium text-fg" /></>}</span>
-          <span className="text-muted">
-            {!open && it.doc ? tx(`Sent ${fmtDate(me.st.docs[it.doc]?.at ?? "", "en")}`, `أُرسل ${fmtDate(me.st.docs[it.doc]?.at ?? "", "ar")}`)
-              : later && from ? tx(`Can be sent from ${fmtDate(from, "en")}`, `يمكن إرساله من ${fmtDate(from, "ar")}`)
-                : tx(`Due ${fmtDate(it.dueAt, "en")} (${rel(it.dueAt, "en")})`, `الموعد ${fmtDate(it.dueAt, "ar")} (${rel(it.dueAt, "ar")})`)}
-          </span>
+        <div className={cx("rounded-xl border px-4 py-3.5", tone)}>
+          <div className="flex flex-wrap items-center gap-2"><ItemBadge it={it} /><span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">{mine ? tx("Yours to provide", "عليك تقديمه") : <>{tx("From", "من")} <OrgLine org={owner} className="font-medium text-fg" /></>}</span></div>
+          <p className="mt-2 text-[14px] font-medium leading-snug text-fg">{nowText}</p>
+          {it.state === "needs_correction" && it.reason && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(it.reason)}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {mine && open && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
+            {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx(`Remind ${ownerName}`, `ذكّر ${ownerName}`)}</button>}
+            {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسل")}</button>}
+            {doc && <button onClick={() => { onClose(); onView(doc.id); }} className={btn.secondary}><Eye className="size-4" />{tx("Open", "افتح")}</button>}
+          </div>
         </div>
+
         {isApproval(it.type) && open && <Progress s={s} me={me} itemKey={it.key} mine={mine} />}
-        {it.state === "needs_correction" && it.reason && (
-          <div className="flex items-start gap-2 rounded-xl bg-bad-soft px-3.5 py-3 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" /><span>{L(it.reason)}</span></div>
-        )}
-        {g ? (
-          <>
-            {section(tx("What it is", "ما هو"), L(g.what))}
-            {g.shows && section(tx("It must show", "يجب أن يتضمن"), (
-              <ul className="space-y-1">{g.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul>
+
+        <div>
+          <h3 className="text-[12.5px] font-semibold text-fg">{tx("Steps", "الخطوات")}</h3>
+          <ol className="mt-2 space-y-2.5">
+            {steps.map((x, i) => (
+              <li key={i} className="flex items-start gap-3 text-[13px]">
+                <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
+                  x.state === "done" ? "bg-ok text-white" : x.state === "now" ? "bg-navy-800 text-white" : x.state === "problem" ? "bg-bad text-white" : "border border-line-strong text-faint")}>
+                  {x.state === "done" ? <Check className="size-3" /> : i + 1}
+                </span>
+                <span className="min-w-0 flex-1"><span className={cx(x.state === "next" ? "text-muted" : "font-medium text-fg")}>{x.text}</span>{x.when && <span className="text-muted"> · {x.when}</span>}</span>
+              </li>
             ))}
-            {section(tx("Who provides it", "من يقدّمه"), L(g.who))}
-            {g.where && section(tx("Where", "أين"), L(g.where))}
-            {section(tx("When", "متى"), L(g.when))}
-            {g.tip && <p className="rounded-xl border border-line px-3.5 py-3 text-[13px] leading-relaxed text-muted">{L(g.tip)}</p>}
-          </>
-        ) : rule ? section(tx("What it needs", "ما يلزم"), L(rule.note)) : null}
-        {rule && <p className="text-[12px] text-faint">{tx("Required by", "مطلوب بموجب")}: {L(rule.source)}</p>}
+          </ol>
+        </div>
+
+        {mine && open && g?.shows && (
+          <div>
+            <h3 className="text-[12.5px] font-semibold text-fg">{tx("Check before you submit", "تحقق قبل التقديم")}</h3>
+            <ul className="mt-1.5 space-y-1 text-[13px] text-muted">{g.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul>
+          </div>
+        )}
+
+        {(g || rule) && (
+          <div className="border-t border-line pt-3">
+            <button onClick={() => setAbout(!about)} aria-expanded={about} className="flex w-full items-center justify-between text-[12.5px] font-semibold text-fg">
+              {tx("About this document", "عن هذا المستند")}<ChevronDown className={cx("size-4 text-faint transition", about && "rotate-180")} />
+            </button>
+            {about && (
+              <div className="mt-2 space-y-2 text-[13px] leading-relaxed text-muted">
+                {g ? <><p>{L(g.what)}</p>{!(mine && open) && g.shows && <ul className="space-y-1">{g.shows.map((x) => <li key={x.en} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-faint" />{L(x)}</li>)}</ul>}<p>{L(g.who)}</p>{g.tip && <p>{L(g.tip)}</p>}</> : rule && <p>{L(rule.note)}</p>}
+                {rule && <p className="text-[12px] text-faint">{tx("Required by", "مطلوب بموجب")}: {L(rule.source)}</p>}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </Modal>
   );
