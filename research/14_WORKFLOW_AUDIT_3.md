@@ -30,6 +30,8 @@ Written 2026-10-02, after the customs refinements went live. The question: does 
 
 The link sweep found no broken page, no link into another workspace and no leaked code text on 152 workspace pages and every request link (with its bill of lading editor) in both languages. The button sweep clicked 672 buttons from a fresh demo: no errors; the only buttons with no effect were a tab already selected, a removal behind a confirmation, "start this file again" on an untouched file, and the two below (P4, P5). The same file shows the same stage and dates to the importer, the broker and customs.
 
+The walks are now regression tests: the customs refinements (42 checks), the client invitation with Sila admin, look-up and verify (10), and the road, air and customs-question routes (10), alongside the earlier suites.
+
 ---
 
 ## 2. Gaps found and fixed
