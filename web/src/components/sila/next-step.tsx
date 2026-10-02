@@ -153,17 +153,20 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const req = st.requests.find((r) => r.shipment === s.id && r.to === k.org);
     const see: Action | undefined = req ? { kind: "link", href: `/request/?t=${req.token}`, label: tx(`See what ${bank} sees`, `ما يراه ${bank}`) } : undefined;
     const amount = `${s.currency} ${k.amount.toLocaleString("en-GB")}`;
-    if (k.state === "examining") return { tone: "wait", title: tx(`${bank} is examining the documents`, `يفحص ${bank} المستندات`), body: tx(`Every document ${k.ref} calls for is in. The bank records here whether they comply; then ${isImporter ? "you pay" : `${name(s.importer)} pays`} to release them.`, `اكتملت كل المستندات التي يطلبها ${k.ref}. يسجّل البنك هنا مطابقتها، ثم ${isImporter ? "تدفع أنت" : `تدفع ${name(s.importer)}`} ليُفرج عنها.`), primary: see };
+    // the bank may work outside Sila: the importer records the originals it collected, which closes the case
+    const collected: Action | undefined = isImporter && s.originals && !s.originals.receivedAt ? { kind: "port", step: "received", label: tx("Originals collected from the bank", "استُلمت الأصول من البنك") } : undefined;
+    if (k.state === "examining") return { tone: "wait", title: tx(`${bank} is examining the documents`, `يفحص ${bank} المستندات`), body: tx(`Every document ${k.ref} calls for is in. The bank records here whether they comply; then ${isImporter ? "you pay" : `${name(s.importer)} pays`} to release them.`, `اكتملت كل المستندات التي يطلبها ${k.ref}. يسجّل البنك هنا مطابقتها، ثم ${isImporter ? "تدفع أنت" : `تدفع ${name(s.importer)}`} ليُفرج عنها.`), primary: see, secondary: collected };
     if (k.state === "discrepant") return isImporter
       ? { tone: "fix", title: tx(`${bank} found discrepancies`, `وجد ${bank} اختلافات`), body: tx(`${k.discrepancies ?? ""}. Waive them to pay and take the documents, or ask ${name(s.exporter)} to correct them.`, `${k.discrepancies ?? ""}. تنازل عنها لتدفع وتستلم المستندات، أو اطلب من ${name(s.exporter)} تصحيحها.`), primary: { kind: "waive", label: tx("Waive the discrepancies", "تنازل عن الاختلافات") }, secondary: message(s.exporter) ?? see }
       : { tone: "wait", title: tx(`Discrepancies at ${bank}`, `اختلافات لدى ${bank}`), body: tx(`${k.discrepancies ?? ""}. ${name(s.importer)} waives them, or ${name(s.exporter)} corrects the documents.`, `${k.discrepancies ?? ""}. تتنازل ${name(s.importer)} عنها، أو تصحح ${name(s.exporter)} المستندات.`), primary: message(s.importer) ?? see };
     if (k.state === "complied") return isImporter
-      ? { tone: "do", title: tx(`Pay ${bank} to release the documents`, `ادفع لـ${bank} ليفرج عن المستندات`), body: tx(`${amount} under ${k.ref}. Pay as you usually do; the bank releases the documents here once it's paid, and ${broker} can then get the delivery order.`, `${amount} بموجب ${k.ref}. ادفع كالمعتاد، ويفرج البنك عن المستندات هنا بعد الدفع، ويحصل ${broker} بعدها على إذن التسليم.`), primary: see }
+      ? { tone: "do", title: tx(`Pay ${bank} to release the documents`, `ادفع لـ${bank} ليفرج عن المستندات`), body: tx(`${amount} under ${k.ref}. Pay as you usually do; the bank releases the documents here once it's paid, and ${broker} can then get the delivery order.`, `${amount} بموجب ${k.ref}. ادفع كالمعتاد، ويفرج البنك عن المستندات هنا بعد الدفع، ويحصل ${broker} بعدها على إذن التسليم.`), primary: see, secondary: collected }
       : { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to pay ${bank}`, `بانتظار دفع ${name(s.importer)} لـ${bank}`), body: tx(`The documents comply with ${k.ref}. The bank releases them once paid; you need one original for the delivery order.`, `المستندات مطابقة لـ${k.ref}. يفرج البنك عنها بعد الدفع، وتحتاج أصلاً لإذن التسليم.`), primary: message(s.importer) ?? see };
     return undefined;
   };
   const originalsPlan = (): Plan | undefined => {
-  { const k = bankPlan(); if (k) return k; }
+  // the importer's bank holds the documents; the broker's own steps (the agent's charges) go on meanwhile
+  if (isImporter) { const k = bankPlan(); if (k) return k; }
   const orig = s.originals;
   if (isImporter && orig && orig.how !== "telex" && !orig.receivedAt && bl && !bl.ebl && d.state === "not_ready") {
     const received: Action = { kind: "port", step: "received", label: tx("Mark received", "سجّل الاستلام") };

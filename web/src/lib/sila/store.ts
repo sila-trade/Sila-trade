@@ -1026,7 +1026,12 @@ export function recordPort(a: Actor, shipId: string, step: PortStep) {
       returned: b("Empty container returned", "أُعيدت الحاوية فارغة"),
     };
     if (step === "duty") { if (!s.declaration.duty) return; s.declaration.duty.paidAt = t; }
-    else if (step === "received") { if (!s.originals) return; s.originals.receivedAt = t; }
+    else if (step === "received") {
+      if (!s.originals) return;
+      s.originals.receivedAt = t;
+      // collected from the bank outside Sila: the bank's case is done
+      if (s.bank && s.bank.state !== "released") { s.bank.state = "released"; s.bank.releasedAt = t; }
+    }
     else s.port = { ...s.port, [step === "paid" ? "paidAt" : step === "original" ? "originalAt" : step === "collected" ? "collectedAt" : "returnedAt"]: t };
     addEvent(s, t, what[step], nameOf(st, a));
     tellParties(st, s, a.org, b(`${what[step].en} · ${s.id}`, `${what[step].ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
