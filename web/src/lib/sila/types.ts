@@ -277,7 +277,8 @@ export type Request = {
  * Sila): what it was about, and the link it carried. Only Sila's own e-mails are here; what people send from their own
  * mailbox, Sila can't see.
  */
-export type Mail = { id: string; at: string; to: string; email: string; shipment?: string; subject: Bi; token?: string };
+/** An e-mail Sila sent: `token` for a request link, `href` for another link in it (a client's invitation to register). */
+export type Mail = { id: string; at: string; to: string; email: string; shipment?: string; subject: Bi; token?: string; href?: string };
 
 export type Shipment = {
   id: string;

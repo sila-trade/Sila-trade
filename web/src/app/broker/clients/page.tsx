@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, FilePlus2, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, FilePlus2, ShieldCheck, ShieldOff } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { ClientFiles, clientsOf } from "@/components/sila/client";
@@ -57,7 +57,8 @@ function Profile() {
         <Link href="/broker/" className={cx(btn.ghost, "-ms-3 mb-2")}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Client files", "ملفات العملاء")}</Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="title text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
-          {m && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Appointed", "مفوَّض") : m.state === "pending" ? tx("Waiting for the client's signature", "بانتظار توقيع العميل") : tx("Appointment ended", "انتهى التفويض")}</Badge>}
+          {m && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? tx("Waiting for the client's signature", "بانتظار توقيع العميل") : tx("Invited", "مدعوّ")) : tx("Appointment ended", "انتهى التفويض")}</Badge>}
+          {m?.state === "pending" && !org.member && <Link href={`/register/?invite=${org.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-text">{tx("See their invitation", "ما تلقّوه")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
         </div>
         <div className="mt-1.5 text-[13px] text-muted">
           {[org.ids.cr, org.ids.importLicence && `${tx("Import licence", "رخصة الاستيراد")} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}

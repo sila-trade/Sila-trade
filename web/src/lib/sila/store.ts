@@ -753,7 +753,7 @@ export function inviteClient(a: Actor, name: string, email: string): string {
     const n = { en: name.trim(), ar: name.trim() };
     st.orgs[id] = { id, kind: "trading", profile: "importer", name: n, short: n, country: "KW", city: b("Kuwait", "الكويت"), verified: "unverified", member: false, email: email.trim(), ids: {} };
     st.mandates.push({ id: uid("MDT"), importer: id, broker: a.org, state: "pending", from: now(), until: new Date(Date.now() + 365 * 864e5).toISOString(), shareWithCustoms: false });
-    st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila, to appoint them as your customs broker`, `يدعوكم ${orgName(st, a.org).ar} إلى صلة لتفويضه مخلّصاً جمركياً لكم`) });
+    st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila, to appoint them as your customs broker`, `يدعوكم ${orgName(st, a.org).ar} إلى صلة لتفويضه مخلّصاً جمركياً لكم`) , href: `/register/?invite=${id}` });
     audit(st, a, "broker", b(`Invited ${n.en} (${email.trim()}) as a client`, `دعا ${n.ar} (${email.trim()}) كعميل`));
   });
   return id;
@@ -789,8 +789,14 @@ export type Registration = {
  * Registration: the company, its signatory and its papers go in at once; Sila checks them (the admin's verification
  * queue) while the company starts work, its documents showing it as pending until it is verified.
  */
-export function registerCompany(r: Registration): { org: string; person: string } {
-  const org = `org-${uid("").toLowerCase().slice(1, 8)}`, person = `p-${org.slice(4)}`;
+/**
+ * A company registers. `invite`: a trading company a broker invited (07 M1) completes the company the invitation
+ * created, so the broker's pending appointment is waiting for its signature.
+ */
+export function registerCompany(r: Registration, invite?: string): { org: string; person: string } {
+  const cur = load();
+  const invited = invite && cur.orgs[invite] && !cur.orgs[invite].member && cur.orgs[invite].kind === "trading" && r.kind === "trading" ? invite : undefined;
+  const org = invited ?? `org-${uid("").toLowerCase().slice(1, 8)}`, person = `p-${org.slice(4)}`;
   update((st) => {
     const t = now();
     const name = { en: r.name.trim(), ar: r.name.trim() };
@@ -816,6 +822,8 @@ export function registerCompany(r: Registration): { org: string; person: string 
       { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b(`${r.person.name.trim()}, ${r.person.email.trim()}`, `${r.person.name.trim()}، ${r.person.email.trim()}`) },
     ] });
     notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${r.name.trim()} registered as a ${r.kind === "broker" ? "customs brokerage" : "trading company"}`, `سجّلت ${r.name.trim()} ${r.kind === "broker" ? "كمكتب تخليص" : "كشركة تجارية"}`), "/admin/verifications/");
+    // the broker who invited them hears they're on Sila; the appointment waits for their signature
+    for (const m of st.mandates.filter((x) => x.importer === org && x.state === "pending")) notify(st, "broker", m.broker, b(`${r.name.trim()} registered on Sila`, `سجّلت ${r.name.trim()} في صلة`), b("They can now sign your appointment as their broker.", "يمكنهم الآن توقيع تفويضكم مخلّصاً لهم."), "/broker/clients/");
     st.audit.unshift({ at: t, who: b(`${r.person.name.trim()} (${r.name.trim()})`, `${r.person.name.trim()} (${r.name.trim()})`), what: b("Registered the company", "سجّل الشركة"), ws: r.kind === "broker" ? "broker" : "trade" });
   });
   return { org, person };

@@ -27,9 +27,9 @@ const OPTIONS: Option[] = [
     desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },
 ];
 
-/** Customs posts, each opened as its head. */
-const POST_HEADS: { person: string; post: string }[] = [
-  { person: "p-fahad", post: "shuwaikh" }, { person: "p-shuaiba", post: "shuaiba" }, { person: "p-airport", post: "airport" }, { person: "p-nuwaiseeb", post: "nuwaiseeb" },
+/** Customs posts, each opened as its head, and the pre-arrival desk that covers every post. */
+const POST_HEADS: { person: string; post?: string }[] = [
+  { person: "p-fahad", post: "shuwaikh" }, { person: "p-shuaiba", post: "shuaiba" }, { person: "p-airport", post: "airport" }, { person: "p-nuwaiseeb", post: "nuwaiseeb" }, { person: "p-noura" },
 ];
 
 export default function Workspaces() {
@@ -82,7 +82,7 @@ export default function Workspaces() {
                 <div className="-mt-2 mb-3">
                   <label htmlFor="ws-post" className={label}>{lang === "ar" ? "المنفذ" : "Post"}</label>
                   <select id="ws-post" value={post} onChange={(e) => setPost(e.target.value)} className={field}>
-                    {POST_HEADS.map((h) => <option key={h.person} value={h.person}>{L(POSTS[h.post].name)}</option>)}
+                    {POST_HEADS.map((h) => <option key={h.person} value={h.person}>{h.post ? L(POSTS[h.post].name) : lang === "ar" ? "كل المنافذ (مكتب ما قبل الوصول)" : "Every post (pre-arrival desk)"}</option>)}
                   </select>
                 </div>
               )}

@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, BriefcaseBusiness, Building2, Check, FileUp, type LucideIcon } from "lucide-react";
 import { enterAs, HOME, useSession } from "@/lib/auth";
-import { registerCompany } from "@/lib/sila/store";
+import { registerCompany, useSila } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
@@ -18,12 +18,21 @@ type Kind = "trading" | "broker";
  * don't register: the head of their post gives them access.
  */
 export default function Register() {
+  return <Suspense fallback={<main className="min-h-screen bg-ice" />}><Inner /></Suspense>;
+}
+
+function Inner() {
   const s = useSession();
-  const { lang } = useT();
+  const { L, lang } = useT();
   const router = useRouter();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  const [kind, setKind] = useState<Kind | "">("");
-  const [f, setF] = useState({ name: "", cr: "", city: "", email: "", licence: "", person: "", role: "", personEmail: "" });
+  // a broker's invitation: the company it created, waiting to be completed
+  const st = useSila();
+  const invite = useSearchParams().get("invite") ?? "";
+  const inv = invite && st.orgs[invite] && !st.orgs[invite].member && st.orgs[invite].kind === "trading" ? st.orgs[invite] : undefined;
+  const by = inv ? st.orgs[st.mandates.find((m) => m.importer === inv.id && m.state === "pending")?.broker ?? ""] : undefined;
+  const [kind, setKind] = useState<Kind | "">(inv ? "trading" : "");
+  const [f, setF] = useState({ name: inv?.name.en ?? "", cr: "", city: "", email: inv?.email ?? "", licence: "", person: "", role: "", personEmail: "" });
   const [papers, setPapers] = useState<Record<string, string>>({});
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   useEffect(() => { if (s === null) router.replace("/login/"); }, [s, router]);
@@ -35,10 +44,11 @@ export default function Register() {
   const ok = !!kind && !!f.name.trim() && !!f.cr.trim() && f.email.includes("@") && (kind === "trading" || !!f.licence.trim())
     && !!f.person.trim() && f.personEmail.includes("@") && needs.every((n) => papers[n.k]);
   const submit = () => {
-    const r = registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, person: { name: f.person, role: f.role, email: f.personEmail } });
+    const r = registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, person: { name: f.person, role: f.role, email: f.personEmail } }, inv?.id);
     const ws = kind === "broker" ? "broker" : "trade";
     enterAs(ws, r.org, r.person);
-    router.push(HOME[ws]);
+    // invited by a broker: straight to signing the appointment
+    router.push(inv && kind === "trading" ? "/trade/partners/" : HOME[ws]);
   };
   const choice = (k: Kind, Icon: LucideIcon, title: string, desc: string) => (
     <button onClick={() => setKind(k)} className={cx("flex items-start gap-3 rounded-xl border px-4 py-4 text-start transition", kind === k ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong")}>
@@ -63,6 +73,7 @@ export default function Register() {
         <h1 className="title text-[24px] sm:text-[28px]">{tx("Register your company", "سجّل شركتك")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx("For trading companies and customs brokerages. You can start straight away; Sila checks your papers meanwhile, and your documents show your company as verified once it has. Customs officers don't register here: the head of their post gives them access.", "للشركات التجارية ومكاتب التخليص الجمركي. يمكنك البدء فوراً، وتتحقق صلة من أوراقك في الأثناء، وتظهر شركتك موثّقة في مستنداتها بعد ذلك. لا يسجّل موظفو الجمارك هنا، بل يمنحهم رئيس المركز الصلاحية.")}</p>
 
+        {inv && by && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعت ${L(by.name)} شركة ${L(inv.name)} إلى صلة لتفويضها مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           <section>
             <h2 className="text-[16px] font-semibold">{tx("What kind of company?", "ما نوع الشركة؟")}</h2>
