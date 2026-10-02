@@ -55,7 +55,7 @@ function Inner() {
   const k = stage(s);
   const imp = st.orgs[s.importer];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
-  const licensed = me.role === "licensed";
+  const licensed = me.licensed;
   const lines = inv?.lines ?? [];
   const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(DOC[doc.type].short)}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
@@ -122,7 +122,7 @@ function Inner() {
             <CardHeader title={tx("Next step", "الخطوة التالية")} sub={L(DECL_STATE[d.state].label)} />
             <div className="space-y-3 px-5 py-4 text-[12.5px]">
               {d.state === "not_ready" && (k === "ready"
-                ? <><p className="text-muted">{tx("Every document is in and checked. A clerk prepares the sheet; the licensed broker approves it.", "كل المستندات مقدّمة ومتحقق منها. يعدّ المعقّب الورقة ويعتمدها المخلّص المرخّص.")}</p>
+                ? <><p className="text-muted">{tx("Every document is in and checked. Anyone on the team prepares the sheet; a licensed broker approves it.", "كل المستندات مقدّمة ومتحقق منها. يعدّ أي عضو في الفريق الورقة ويعتمدها مخلّص مرخّص.")}</p>
                   <button onClick={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</button></>
                 : <p className="text-muted">{tx("Waiting for the checklist.", "بانتظار القائمة.")}</p>)}
               {d.state === "draft" && (licensed

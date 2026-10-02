@@ -7,7 +7,7 @@ import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
 
 
-/** The brokerage team: maker/checker between clerks and the licensed broker. */
+/** The brokerage team: everyone prepares, a licensed broker approves (maker and checker). */
 export default function Team() {
   const me = useMe();
   const { L, lang } = useT();
@@ -15,17 +15,17 @@ export default function Team() {
   if (!me) return null;
   const st = me.st;
   const files = st.shipments.filter((s) => s.broker === me.org.id);
-  const clerks = teamOf(st, me.person);
+  const team = teamOf(st, me.person);
   return (
     <>
       <PageHeader title={tx("Team", "الفريق")}
-        sub={tx("Clerks prepare; the licensed broker approves. Only the licensed broker's signature releases a declaration to be keyed into MicroClear.", "يُعدّ المعقّبون ويعتمد المخلّص المرخّص. لا يُدخل البيان في مايكروكلير إلا بعد توقيع المخلّص المرخّص.")} />
+        sub={tx("Anyone on the team prepares; a licensed broker approves. Only a licensed broker's signature releases a declaration to be keyed into MicroClear.", "يُعدّ أي عضو في الفريق ويعتمد مخلّص مرخّص. لا يُدخل البيان في مايكروكلير إلا بعد توقيع مخلّص مرخّص.")} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <TeamCard me={me} />
         <Card className="h-fit">
           <CardHeader title={tx("Declarations by person", "البيانات حسب الشخص")} />
           <ul className="divide-y divide-line">
-            {clerks.map((p) => {
+            {team.map((p) => {
               const prepared = files.filter((s) => s.declaration.preparedBy === p.id);
               const approved = files.filter((s) => s.declaration.approvedBy === p.id);
               const clients = [...new Set(prepared.map((s) => s.importer))];

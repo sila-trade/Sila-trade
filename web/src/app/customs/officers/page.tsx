@@ -15,7 +15,7 @@ export default function Officers() {
   const { L, lang } = useT();
   const tx = useTx();
   if (!me) return null;
-  if (me.role !== "head") return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
+  if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
   const st = me.st;
   const files = sharedAt(st, postOf(me));
   const people = teamOf(st, me.person);

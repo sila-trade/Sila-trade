@@ -32,7 +32,7 @@ export default function CustomsHome() {
   const questions = files.flatMap((s) => s.customs.questions.map((x) => ({ s, x }))).filter(({ x }) => x.state === "open");
   const notice = files.map((s) => (new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
   const avgNotice = notice.length ? Math.round(notice.reduce((a, b) => a + b, 0) / notice.length) : 0;
-  const head = me.role === "head";
+  const head = me.admin;
   const arriving7 = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
 
   return (

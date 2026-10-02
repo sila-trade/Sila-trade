@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 16;
+export const VERSION = 17;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -38,35 +38,35 @@ const ORGS: Org[] = [
 ];
 
 const PEOPLE: Person[] = [
-  { id: "p-fatima", org: "gulf", name: b("Fatima Al-Mutawa", "فاطمة المطوع"), role: b("General manager · signatory", "المديرة العامة · مفوضة بالتوقيع"), roleKey: "signatory", email: "fatima@gulfhorizon.com.kw" },
-  { id: "p-yousef", org: "gulf", name: b("Yousef Al-Hajri", "يوسف الهاجري"), role: b("Logistics", "اللوجستيات"), roleKey: "preparer", email: "yousef@gulfhorizon.com.kw" },
-  { id: "p-saud", org: "dhow", name: b("Saud Al-Otaibi", "سعود العتيبي"), role: b("Signatory", "مفوض بالتوقيع"), roleKey: "signatory", email: "saud@aldhow.com.kw" },
-  { id: "p-hamad", org: "sahara", name: b("Hamad Al-Shammari", "حمد الشمري"), role: b("Signatory", "مفوض بالتوقيع"), roleKey: "signatory", email: "hamad@saharabm.com.kw" },
-  { id: "p-kap", org: "kap", name: b("Talal Al-Ajmi", "طلال العجمي"), role: b("Signatory", "مفوض بالتوقيع"), roleKey: "signatory", email: "talal@kap.com.kw" },
-  { id: "p-chen", org: "ningbo", name: b("Chen Wei", "تشن وي"), role: b("Export manager · signatory", "مدير التصدير · مفوض بالتوقيع"), roleKey: "signatory", email: "chen.wei@everbright-light.cn" },
-  { id: "p-lina", org: "ningbo", name: b("Li Na", "لي نا"), role: b("Export documents", "مستندات التصدير"), roleKey: "preparer", email: "li.na@everbright-light.cn" },
-  { id: "p-priya", org: "mumbai", name: b("Priya Sharma", "بريا شارما"), role: b("Export documents", "مستندات التصدير"), roleKey: "signatory", email: "priya@mumbaispice.in" },
-  { id: "p-emre", org: "izmir", name: b("Emre Yılmaz", "أمره يلماز"), role: b("Export sales", "مبيعات التصدير"), roleKey: "signatory", email: "export@izmirsteel.com.tr" },
-  { id: "p-qahtani", org: "najd", name: b("Abdulrahman Al-Qahtani", "عبدالرحمن القحطاني"), role: b("Logistics", "اللوجستيات"), roleKey: "signatory", email: "a.qahtani@najdfood.sa" },
-  { id: "p-rashid", org: "jebel", name: b("Rashid Khan", "راشد خان"), role: b("Shipping", "الشحن"), roleKey: "signatory", email: "rashid@jadist.ae" },
-  { id: "p-jonas", org: "hansa", name: b("Jonas Weber", "يوناس فيبر"), role: b("Export", "التصدير"), roleKey: "signatory", email: "j.weber@hansa-antrieb.de" },
-  { id: "p-somchai", org: "siam", name: b("Somchai Prasert", "سومتشاي براسيرت"), role: b("Export", "التصدير"), roleKey: "signatory", email: "somchai@siamtyre.co.th" },
-  { id: "p-elena", org: "levante", name: b("Elena Ruiz", "إيلينا رويث"), role: b("Export", "التصدير"), roleKey: "signatory", email: "elena@ceramicalevante.es" },
-  { id: "p-bader", org: "wafra", name: b("Bader Al-Azmi", "بدر العازمي"), role: b("Air freight", "الشحن الجوي"), roleKey: "signatory", email: "bader@alwafra.com.kw" },
-  { id: "p-pearl", org: "pearl", name: b("Anita Rao", "أنيتا راو"), role: b("Documentation", "المستندات"), roleKey: "signatory", email: "ebl@pearlgulfline.ae" },
-  { id: "p-gma", org: "gma", name: b("Yaqoub Al-Saleh", "يعقوب الصالح"), role: b("Delivery orders", "أذونات التسليم"), roleKey: "signatory", email: "do@gulfmaritime.com.kw" },
-  { id: "p-khalid", org: "mirqab", name: b("Khalid Al-Mirqab", "خالد المرقاب"), role: b("Licensed broker", "مخلّص جمركي مرخّص"), roleKey: "licensed", email: "khalid@almirqab.com.kw", licence: "CB-2231-01" },
-  { id: "p-mona", org: "mirqab", name: b("Mona Al-Kandari", "منى الكندري"), role: b("Clerk", "معقّبة"), roleKey: "clerk", email: "mona@almirqab.com.kw" },
-  { id: "p-ravi", org: "mirqab", name: b("Ravi Menon", "رافي مينون"), role: b("Clerk", "معقّب"), roleKey: "clerk", email: "ravi@almirqab.com.kw" },
-  { id: "p-ali", org: "bahar", name: b("Ali Al-Bahar", "علي البحر"), role: b("Licensed broker", "مخلّص جمركي مرخّص"), roleKey: "licensed", email: "ali@albaharclearing.com.kw", licence: "CB-1874-01" },
-  { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Pre-arrival desk, all posts", "موظفة جمركية · مكتب ما قبل الوصول، كل المنافذ"), roleKey: "officer", email: "n.almutairi@customs.gov.kw" },
-  { id: "p-enezi", org: "kgac", name: b("Abdullah Al-Enezi", "عبدالله العنزي"), role: b("Officer · inspection, Shuwaikh", "موظف جمركي · المعاينة، الشويخ"), roleKey: "officer", email: "a.alenezi@customs.gov.kw", post: "shuwaikh" },
-  { id: "p-fahad", org: "kgac", name: b("Fahad Al-Rashidi", "فهد الرشيدي"), role: b("Head · Shuwaikh Port customs", "رئيس جمرك ميناء الشويخ"), roleKey: "head", email: "f.alrashidi@customs.gov.kw", post: "shuwaikh" },
-  { id: "p-shuaiba", org: "kgac", name: b("Mishari Al-Dousari", "مشاري الدوسري"), role: b("Head · Shuaiba Port customs", "رئيس جمرك ميناء الشعيبة"), roleKey: "head", email: "m.aldousari@customs.gov.kw", post: "shuaiba" },
-  { id: "p-airport", org: "kgac", name: b("Hessa Al-Fadhli", "حصة الفضلي"), role: b("Head · Air cargo customs, Kuwait International Airport", "رئيسة جمرك الشحن الجوي، مطار الكويت الدولي"), roleKey: "head", email: "h.alfadhli@customs.gov.kw", post: "airport" },
-  { id: "p-nuwaiseeb", org: "kgac", name: b("Bandar Al-Mutairi", "بندر المطيري"), role: b("Head · Nuwaiseeb border customs", "رئيس جمرك منفذ النويصيب"), roleKey: "head", email: "b.almutairi@customs.gov.kw", post: "nuwaiseeb" },
-  { id: "p-mariam", org: "sila", name: b("Mariam Al-Ali", "مريم العلي"), role: b("Reviewer", "مراجِعة"), roleKey: "reviewer", email: "mariam@sila.kw" },
-  { id: "p-omar", org: "sila", name: b("Omar Haddad", "عمر حداد"), role: b("Rules editor", "محرر القواعد"), roleKey: "rules", email: "omar@sila.kw" },
+  { id: "p-fatima", org: "gulf", name: b("Fatima Al-Mutawa", "فاطمة المطوع"), role: b("General manager · signatory", "المديرة العامة · مفوضة بالتوقيع"), admin: true, email: "fatima@gulfhorizon.com.kw" },
+  { id: "p-yousef", org: "gulf", name: b("Yousef Al-Hajri", "يوسف الهاجري"), role: b("Logistics", "اللوجستيات"), email: "yousef@gulfhorizon.com.kw" },
+  { id: "p-saud", org: "dhow", name: b("Saud Al-Otaibi", "سعود العتيبي"), role: b("Signatory", "مفوض بالتوقيع"), admin: true, email: "saud@aldhow.com.kw" },
+  { id: "p-hamad", org: "sahara", name: b("Hamad Al-Shammari", "حمد الشمري"), role: b("Signatory", "مفوض بالتوقيع"), admin: true, email: "hamad@saharabm.com.kw" },
+  { id: "p-kap", org: "kap", name: b("Talal Al-Ajmi", "طلال العجمي"), role: b("Signatory", "مفوض بالتوقيع"), admin: true, email: "talal@kap.com.kw" },
+  { id: "p-chen", org: "ningbo", name: b("Chen Wei", "تشن وي"), role: b("Export manager · signatory", "مدير التصدير · مفوض بالتوقيع"), admin: true, email: "chen.wei@everbright-light.cn" },
+  { id: "p-lina", org: "ningbo", name: b("Li Na", "لي نا"), role: b("Export documents", "مستندات التصدير"), email: "li.na@everbright-light.cn" },
+  { id: "p-priya", org: "mumbai", name: b("Priya Sharma", "بريا شارما"), role: b("Export documents", "مستندات التصدير"), admin: true, email: "priya@mumbaispice.in" },
+  { id: "p-emre", org: "izmir", name: b("Emre Yılmaz", "أمره يلماز"), role: b("Export sales", "مبيعات التصدير"), admin: true, email: "export@izmirsteel.com.tr" },
+  { id: "p-qahtani", org: "najd", name: b("Abdulrahman Al-Qahtani", "عبدالرحمن القحطاني"), role: b("Logistics", "اللوجستيات"), admin: true, email: "a.qahtani@najdfood.sa" },
+  { id: "p-rashid", org: "jebel", name: b("Rashid Khan", "راشد خان"), role: b("Shipping", "الشحن"), admin: true, email: "rashid@jadist.ae" },
+  { id: "p-jonas", org: "hansa", name: b("Jonas Weber", "يوناس فيبر"), role: b("Export", "التصدير"), admin: true, email: "j.weber@hansa-antrieb.de" },
+  { id: "p-somchai", org: "siam", name: b("Somchai Prasert", "سومتشاي براسيرت"), role: b("Export", "التصدير"), admin: true, email: "somchai@siamtyre.co.th" },
+  { id: "p-elena", org: "levante", name: b("Elena Ruiz", "إيلينا رويث"), role: b("Export", "التصدير"), admin: true, email: "elena@ceramicalevante.es" },
+  { id: "p-bader", org: "wafra", name: b("Bader Al-Azmi", "بدر العازمي"), role: b("Air freight", "الشحن الجوي"), admin: true, email: "bader@alwafra.com.kw" },
+  { id: "p-pearl", org: "pearl", name: b("Anita Rao", "أنيتا راو"), role: b("Documentation", "المستندات"), admin: true, email: "ebl@pearlgulfline.ae" },
+  { id: "p-gma", org: "gma", name: b("Yaqoub Al-Saleh", "يعقوب الصالح"), role: b("Delivery orders", "أذونات التسليم"), admin: true, email: "do@gulfmaritime.com.kw" },
+  { id: "p-khalid", org: "mirqab", name: b("Khalid Al-Mirqab", "خالد المرقاب"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "khalid@almirqab.com.kw", licence: "CB-2231-01" },
+  { id: "p-mona", org: "mirqab", name: b("Mona Al-Kandari", "منى الكندري"), role: b("Declarations", "البيانات"), email: "mona@almirqab.com.kw" },
+  { id: "p-ravi", org: "mirqab", name: b("Ravi Menon", "رافي مينون"), role: b("Port representative", "مندوب الميناء"), email: "ravi@almirqab.com.kw" },
+  { id: "p-ali", org: "bahar", name: b("Ali Al-Bahar", "علي البحر"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "ali@albaharclearing.com.kw", licence: "CB-1874-01" },
+  { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Pre-arrival desk, all posts", "موظفة جمركية · مكتب ما قبل الوصول، كل المنافذ"), email: "n.almutairi@customs.gov.kw" },
+  { id: "p-enezi", org: "kgac", name: b("Abdullah Al-Enezi", "عبدالله العنزي"), role: b("Officer · inspection, Shuwaikh", "موظف جمركي · المعاينة، الشويخ"), email: "a.alenezi@customs.gov.kw", post: "shuwaikh" },
+  { id: "p-fahad", org: "kgac", name: b("Fahad Al-Rashidi", "فهد الرشيدي"), role: b("Head · Shuwaikh Port customs", "رئيس جمرك ميناء الشويخ"), admin: true, email: "f.alrashidi@customs.gov.kw", post: "shuwaikh" },
+  { id: "p-shuaiba", org: "kgac", name: b("Mishari Al-Dousari", "مشاري الدوسري"), role: b("Head · Shuaiba Port customs", "رئيس جمرك ميناء الشعيبة"), admin: true, email: "m.aldousari@customs.gov.kw", post: "shuaiba" },
+  { id: "p-airport", org: "kgac", name: b("Hessa Al-Fadhli", "حصة الفضلي"), role: b("Head · Air cargo customs, Kuwait International Airport", "رئيسة جمرك الشحن الجوي، مطار الكويت الدولي"), admin: true, email: "h.alfadhli@customs.gov.kw", post: "airport" },
+  { id: "p-nuwaiseeb", org: "kgac", name: b("Bandar Al-Mutairi", "بندر المطيري"), role: b("Head · Nuwaiseeb border customs", "رئيس جمرك منفذ النويصيب"), admin: true, email: "b.almutairi@customs.gov.kw", post: "nuwaiseeb" },
+  { id: "p-mariam", org: "sila", name: b("Mariam Al-Ali", "مريم العلي"), role: b("Reviewer", "مراجِعة"), admin: true, email: "mariam@sila.kw" },
+  { id: "p-omar", org: "sila", name: b("Omar Haddad", "عمر حداد"), role: b("Rules editor", "محرر القواعد"), email: "omar@sila.kw" },
 ];
 
 type L = Omit<Line, "value"> & { value?: number };
@@ -91,7 +91,7 @@ const DEFS: Def[] = [
       line({ desc: b("Aluminium fittings and drivers", "تركيبات ومشغلات ألمنيوم"), hs: "940599900000", qty: 3000, unit: "sets", unitPrice: 2.7, netKg: 1520, grossKg: 1700, packages: 60, origin: "CN" }),
     ],
     refs: { invoice: "NEL-INV-2609-118", bl: "PGLU6284410350", container: "PGLU 731204-6, PGLU 731219-4" }, submit: [], flaws: ["hs", "weight"], shared: true },
-  // ready to declare: the clerk prepared the declaration, the licensed broker still has to approve
+  // ready to declare: Mona prepared the declaration, the licensed broker still has to approve
   { id: "SF-26-0398", goods: b("Turmeric and dried chillies", "كركم وفلفل حار مجفف"), category: "food", mode: "air", country: "IN", place: b("Mumbai (BOM), India", "مومباي، الهند"), post: "airport",
     etd: -3, eta: 1, created: -9, importer: "dhow", exporter: "mumbai", forwarder: "wafra", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait", payment: "open",
     lines: [
@@ -183,7 +183,7 @@ const MANDATES: { importer: string; broker: string; share: boolean; from: number
   { importer: "kap", broker: "bahar", share: true, from: -150, until: 215 },
 ];
 
-const signer = (org: string) => PEOPLE.find((p) => p.org === org && (p.roleKey === "signatory" || p.roleKey === "licensed"))?.id ?? PEOPLE.find((p) => p.org === org)!.id;
+const signer = (org: string) => PEOPLE.find((p) => p.org === org && p.admin)?.id ?? PEOPLE.find((p) => p.org === org)!.id;
 
 export function seed(nowIso = new Date().toISOString()): State {
   const now = new Date(nowIso).getTime();

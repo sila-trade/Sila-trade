@@ -13,7 +13,7 @@ import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { owedNow, stage } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
-import { teamOf } from "@/lib/sila/roles";
+import { teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, resetDemo, unreadFor } from "@/lib/sila/store";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
@@ -67,8 +67,8 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/customs/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
     ] },
     { title: b("Post", "المركز"), items: [
-      { href: "/customs/brief", label: b("Integrity brief", "التقرير الرقابي"), icon: BarChart3, show: (me) => me.role === "head" },
-      { href: "/customs/officers", label: b("Officers and access", "الموظفون والصلاحيات"), icon: UserCog, show: (me) => me.role === "head" },
+      { href: "/customs/brief", label: b("Integrity brief", "التقرير الرقابي"), icon: BarChart3, show: (me) => me.admin },
+      { href: "/customs/officers", label: b("Officers and access", "الموظفون والصلاحيات"), icon: UserCog, show: (me) => me.admin },
     ] },
   ],
   admin: [
@@ -150,7 +150,7 @@ function Account({ me }: { me: Me }) {
         <span className="grid size-8 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
         <span className="hidden min-w-0 text-start md:block">
           <span className="block max-w-[180px] truncate text-[12.5px] font-semibold leading-tight">{L(me.person.name)}</span>
-          <span className="block max-w-[180px] truncate text-[11.5px] leading-tight text-muted">{L(me.person.role)}</span>
+          <span className="block max-w-[180px] truncate text-[11.5px] leading-tight text-muted">{L(titleOf(me.ws, me.person))}</span>
         </span>
         <ChevronDown className="size-3.5 text-faint" />
       </button>
@@ -158,14 +158,14 @@ function Account({ me }: { me: Me }) {
         <div className="rise absolute end-0 top-12 z-40 w-[280px] overflow-hidden rounded-xl border border-line bg-surface-solid shadow-2xl">
           <div className="border-b border-line px-4 py-3">
             <div className="truncate text-[13.5px] font-semibold">{L(me.person.name)}</div>
-            <div className="truncate text-[12px] text-muted">{L(me.person.role)} · {L(me.org.short)}</div>
+            <div className="truncate text-[12px] text-muted">{L(titleOf(me.ws, me.person))} · {L(me.org.short)}</div>
           </div>
           {team.length > 1 && (
             <div className="border-b border-line py-1">
               <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{me.ws === "customs" ? tx("Switch to an officer", "التبديل إلى موظف") : tx("Switch to a team member", "التبديل إلى عضو في الفريق")}</div>
               {team.map((p) => (
                 <button key={p.id} onClick={() => { enterAs(me.ws, p.org, p.id); if (p.invited) joined(p.id); setOpen(false); router.push(`/${me.ws}/`); }} className={row}>
-                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{L(p.name)}</span><span className="block truncate text-[12px] text-muted">{L(p.role)}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{L(p.name)}</span><span className="block truncate text-[12px] text-muted">{L(titleOf(me.ws, p))}</span></span>
                   {p.id === me.person.id && <Check className="size-4 text-sea-500" />}
                 </button>
               ))}

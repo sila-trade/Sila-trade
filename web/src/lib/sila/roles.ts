@@ -4,38 +4,59 @@ import type { Person, State, Ws } from "./types";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
- * The roles inside each kind of company, kept to two each. Sila is business to business: every account belongs to a
- * registered company (or, for customs, to a post), and the people in it hold one of these roles. The first role of
- * each set runs the team.
+ * What people can do. Sila is business to business: every account belongs to a registered company (or, for
+ * customs, to a post), and everyone in it works all of its files. Two switches add to that: an admin adds and removes
+ * people (at customs, the head of the post), and at a brokerage a licensed broker approves declarations.
  */
-export type Role = { key: string; name: Bi; can: Bi; manages?: boolean };
+export type Access = { member: { name: Bi; can: Bi }; admin: { name: Bi; can: Bi }; licensed?: { name: Bi; can: Bi } };
 
-export const ROLES: Record<Ws, Role[]> = {
-  trade: [
-    { key: "signatory", name: b("Signatory", "مفوض بالتوقيع"), can: b("Everything, plus signing documents, appointing brokers and running the team. Sila checks a new signatory against the company's authorised signatories.", "كل شيء، إضافة إلى توقيع المستندات وتفويض المخلّصين وإدارة الفريق. تتحقق صلة من كل مفوض جديد مقابل المفوضين المعتمدين للشركة."), manages: true },
-    { key: "preparer", name: b("Staff", "موظف"), can: b("Opens shipment files, requests and checks documents, uploads, pays and messages.", "يفتح ملفات الشحن ويطلب المستندات ويراجعها ويرفعها ويدفع ويراسل."), },
-  ],
-  broker: [
-    { key: "licensed", name: b("Licensed broker", "مخلّص مرخّص"), can: b("Approves declarations, answers customs and runs the team. Needs their own customs broker licence.", "يعتمد البيانات ويجيب الجمارك ويدير الفريق، ويلزمه رخصة تخليص جمركي باسمه."), manages: true },
-    { key: "clerk", name: b("Clerk", "معقّب"), can: b("Works client files, prepares declaration sheets, pays charges and hands in originals.", "يعمل على ملفات العملاء ويعدّ أوراق البيان ويدفع الرسوم ويسلّم الأصول."), },
-  ],
-  customs: [
-    { key: "head", name: b("Head of post", "رئيس المركز"), can: b("The post's numbers and brief, and its officers' access. Appointed by the customs administration.", "أرقام المركز وتقريره وصلاحيات موظفيه، ويعيّنه قطاع الجمارك."), manages: true },
-    { key: "officer", name: b("Officer", "موظف جمركي"), can: b("Looks up and verifies, reviews files shared for the post, asks brokers.", "يبحث ويتحقق ويراجع الملفات المشاركة للمركز ويسأل المخلّصين."), },
-  ],
-  admin: [
-    { key: "reviewer", name: b("Reviewer", "مراجِع"), can: b("Verifies companies and reviews readings.", "يوثّق الشركات ويراجع القراءات.") },
-    { key: "rules", name: b("Rules editor", "محرر القواعد"), can: b("Turns document rules on and off.", "يفعّل قواعد المستندات ويوقفها.") },
-  ],
+export const ACCESS: Record<Ws, Access> = {
+  trade: {
+    member: { name: b("Everyone", "الجميع"), can: b("Opens shipment files, requests and checks documents, pays and messages.", "يفتح ملفات الشحن ويطلب المستندات ويراجعها ويدفع ويراسل.") },
+    admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
+  },
+  broker: {
+    member: { name: b("Everyone", "الجميع"), can: b("Works every client file: checks documents, prepares declaration sheets, pays charges, hands in originals, records the customs check and release.", "يعمل على كل ملفات العملاء: يراجع المستندات ويعدّ أوراق البيان ويدفع الرسوم ويسلّم الأصول ويسجّل الفحص الجمركي والإفراج.") },
+    admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
+    licensed: { name: b("Licensed broker", "مخلّص مرخّص"), can: b("Also approves declarations. Needs their own customs broker licence, which Sila checks.", "ويعتمد البيانات أيضاً، ويلزمه رخصة تخليص جمركي باسمه تتحقق منها صلة.") },
+  },
+  customs: {
+    member: { name: b("Officer", "موظف جمركي"), can: b("Looks up and verifies, reviews the files shared for the post, asks brokers.", "يبحث ويتحقق ويراجع الملفات المشاركة للمركز ويسأل المخلّصين.") },
+    admin: { name: b("Head of post", "رئيس المركز"), can: b("Also sees the post's numbers and brief, and gives and removes officers' access. Appointed by the customs administration.", "ويطّلع على أرقام المركز وتقريره ويمنح صلاحيات الموظفين ويلغيها، ويعيّنه قطاع الجمارك.") },
+  },
+  admin: {
+    member: { name: b("Everyone", "الجميع"), can: b("Reviews verifications and readings, and turns document rules on and off.", "يراجع التوثيقات والقراءات ويفعّل قواعد المستندات ويوقفها.") },
+    admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
+  },
 };
 
-export const roleOf = (ws: Ws, key: string) => ROLES[ws].find((r) => r.key === key);
-export const managesTeam = (ws: Ws, key: string) => !!roleOf(ws, key)?.manages;
+export const isAdmin = (p?: Person) => !!p && !!p.admin && !p.left;
+/** Approves declarations: holds a licence Sila has checked. */
+export const isLicensed = (p?: Person) => !!p && !!p.licence && !p.checking && !p.left;
 
 /** Who works together: the company's people, or for customs the post's people (the pre-arrival desk has no post). */
 export function teamOf(st: State, p: Pick<Person, "org" | "post">): Person[] {
   return Object.values(st.people).filter((x) => x.org === p.org && !x.left && x.post === p.post);
 }
 
-/** The roles someone may give: a head of post gives officer access only (heads are appointed by the administration). */
-export const grantable = (ws: Ws) => (ws === "customs" ? ROLES.customs.filter((r) => !r.manages) : ROLES[ws]);
+/** A person's access in words: "Admin · Licensed broker", or the plain member name. */
+export function accessOf(ws: Ws, p: Person): Bi {
+  const a = ACCESS[ws];
+  const parts = [p.admin ? a.admin.name : undefined, ws === "broker" && p.licence ? a.licensed?.name : undefined].filter(Boolean) as Bi[];
+  if (!parts.length) return ws === "customs" ? a.member.name : b("Member", "عضو");
+  return { en: parts.map((x) => x.en).join(" · "), ar: parts.map((x) => x.ar).join(" · ") };
+}
+
+/** Job title and access in one line, each word once: "Declarations · Admin", "Licensed broker · Admin", "Member". */
+export function titleOf(ws: Ws, p: Person): Bi {
+  // customs titles already say it all ("Head · Shuwaikh Port customs")
+  if (ws === "customs" && p.role.en) return p.role;
+  const join = (lang: "en" | "ar") => {
+    const parts = [...p.role[lang].split(" · "), ...accessOf(ws, p)[lang].split(" · ")].map((x) => x.trim()).filter(Boolean);
+    const seen = new Set<string>();
+    const out = parts.filter((x) => { const k = x.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    // "Member" only when there's nothing else to say
+    return (out.length > 1 ? out.filter((x) => x !== (lang === "en" ? "Member" : "عضو")) : out).join(" · ");
+  };
+  return { en: join("en"), ar: join("ar") };
+}

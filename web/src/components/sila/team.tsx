@@ -3,77 +3,70 @@ import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import { POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { grantable, managesTeam, ROLES, roleOf, teamOf } from "@/lib/sila/roles";
-import { addMember, changeRole, removeMember } from "@/lib/sila/store";
+import { ACCESS, isAdmin, teamOf, titleOf } from "@/lib/sila/roles";
+import { addMember, removeMember, setAccess } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label } from "../ui";
 import { useTx } from "./bits";
 
 /**
- * The people who work together in Sila: a company's team, or for customs the officers of one post. Whoever runs the
- * team (a signatory, a licensed broker, the head of the post) adds people, changes their role and removes access;
- * everyone else sees who is on it and what each role does.
+ * The people who work together in Sila: a company's team, or for customs the officers of one post. Everyone works all
+ * of the company's files; an admin (the head, at a customs post) adds and removes people, and at a brokerage a
+ * licensed broker approves declarations.
  */
 export function TeamCard({ me }: { me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const roles = ROLES[me.ws];
-  const manage = managesTeam(me.ws, me.role);
-  const customs = me.ws === "customs";
-  const people = teamOf(me.st, me.person).sort((a, b) => Number(managesTeam(me.ws, b.roleKey)) - Number(managesTeam(me.ws, a.roleKey)));
-  const lead = roles.find((r) => r.manages)!;
+  const access = ACCESS[me.ws];
+  const customs = me.ws === "customs", broker = me.ws === "broker";
+  const people = teamOf(me.st, me.person).sort((a, b) => Number(!!b.admin) - Number(!!a.admin) || Number(!!b.licence) - Number(!!a.licence));
   const post = customs && me.person.post ? POSTS[me.person.post] : undefined;
 
-  const [adding, setAdding] = useState(false);
-  const blank = { name: "", email: "", roleKey: grantable(me.ws).find((r) => !r.manages)?.key ?? "", licence: "" };
+  const blank = { name: "", email: "", title: "", admin: false, licensed: false, licence: "" };
   const [f, setF] = useState(blank);
+  const [adding, setAdding] = useState(false);
   const [sent, setSent] = useState("");
-  const [promote, setPromote] = useState<{ id: string; licence: string } | null>(null);
-  const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && !!f.roleKey && (f.roleKey !== "licensed" || !!f.licence.trim());
+  const [licence, setLicence] = useState<{ id: string; value: string } | null>(null);
+  const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && (!f.licensed || !!f.licence.trim());
   const add = () => {
-    addMember(me.actor, f);
+    addMember(me.actor, { name: f.name, email: f.email, title: f.title, admin: f.admin, licence: f.licensed ? f.licence : undefined });
     setSent(f.email.trim());
     setF(blank);
     setAdding(false);
   };
-  const setRole = (id: string, key: string) => {
-    const p = me.st.people[id];
-    if (key === "licensed" && !p.licence) return setPromote({ id, licence: "" });
-    changeRole(me.actor, id, key);
-  };
 
   const sub = customs
-    ? manage ? tx(`The officers at ${post ? L(post.name) : "your post"}. Give or remove their access here; heads of post are appointed by the customs administration.`, `موظفو ${post ? L(post.name) : "مركزك"}. امنح صلاحياتهم أو ألغها من هنا؛ ويعيّن قطاع الجمارك رؤساء المراكز.`)
+    ? me.admin ? tx(`The officers at ${post ? L(post.name) : "your post"}. Give or remove their access here; heads of post are appointed by the customs administration.`, `موظفو ${post ? L(post.name) : "مركزك"}. امنح صلاحياتهم أو ألغها من هنا؛ ويعيّن قطاع الجمارك رؤساء المراكز.`)
       : tx("The officers at your post. The head of the post gives and removes access.", "موظفو مركزك. يمنح رئيس المركز الصلاحيات ويلغيها.")
-    : manage ? tx("Add colleagues and choose their role. Each gets an e-mail to set their sign-in.", "أضف زملاءك واختر دور كل منهم. يصل كلاً منهم بريد لإعداد دخوله.")
-      : tx(`A ${L(lead.name).toLowerCase()} adds people and changes roles.`, `يضيف ${L(lead.name)} الأشخاص ويغيّر الأدوار.`);
+    : me.admin ? tx("Everyone works all of the company's files. Each person gets an e-mail to set their sign-in.", "يعمل الجميع على كل ملفات الشركة، ويصل كل شخص بريد لإعداد دخوله.")
+      : tx("Everyone works all of the company's files. An admin adds and removes people.", "يعمل الجميع على كل ملفات الشركة، ويضيف المسؤول الأشخاص ويزيلهم.");
+
+  const check = (id: string, checked: boolean, on: (v: boolean) => void, name: string, hint: string) => (
+    <label htmlFor={id} className="flex cursor-pointer items-start gap-2.5 text-[12.5px]">
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => on(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />
+      <span><span className="block text-[13px] font-semibold">{name}</span><span className="text-muted">{hint}</span></span>
+    </label>
+  );
 
   return (
     <Card>
       <CardHeader title={customs ? tx("Officers", "الموظفون") : tx("Team", "الفريق")} count={people.length} sub={sub}
-        action={manage && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? tx("Add an officer", "أضف موظفاً") : tx("Add a person", "أضف شخصاً")}</button> : undefined} />
+        action={me.admin && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? tx("Add an officer", "أضف موظفاً") : tx("Add a person", "أضف شخصاً")}</button> : undefined} />
 
       {adding && (
         <div className="space-y-3 border-b border-line bg-ice-50/60 px-5 py-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div><label className={label} htmlFor="tm-name">{tx("Full name", "الاسم الكامل")}</label><input id="tm-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
             <div><label className={label} htmlFor="tm-email">{customs ? tx("Government e-mail", "البريد الحكومي") : tx("Work e-mail", "بريد العمل")}</label><input id="tm-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
+            <div><label className={label} htmlFor="tm-title">{tx("Job title, if you like", "المسمى الوظيفي، اختياري")}</label><input id="tm-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
           </div>
           {!customs && (
-            <fieldset>
-              <legend className={label}>{tx("Role", "الدور")}</legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {grantable(me.ws).map((r) => (
-                  <label key={r.key} className={cx("flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-[12.5px]", f.roleKey === r.key ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-white/60")}>
-                    <input type="radio" name="tm-role" checked={f.roleKey === r.key} onChange={() => setF({ ...f, roleKey: r.key })} className="mt-0.5 accent-sea-500" />
-                    <span><span className="block text-[13px] font-semibold">{L(r.name)}</span><span className="text-muted">{L(r.can)}</span></span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {check("tm-admin", f.admin, (v) => setF({ ...f, admin: v }), L(access.admin.name), L(access.admin.can))}
+              {broker && access.licensed && check("tm-licensed", f.licensed, (v) => setF({ ...f, licensed: v }), L(access.licensed.name), L(access.licensed.can))}
+            </div>
           )}
-          {f.roleKey === "licensed" && <div className="max-w-xs"><label className={label} htmlFor="tm-licence">{tx("Their customs broker licence number", "رقم رخصة التخليص الجمركي الخاصة به")}</label><input id="tm-licence" value={f.licence} onChange={(e) => setF({ ...f, licence: e.target.value })} className={cx(field, "ltr")} /></div>}
-          {roleOf(me.ws, f.roleKey)?.manages && <p className="text-[12.5px] text-muted">{f.roleKey === "licensed" ? tx("Sila checks the licence with customs. Until then they work as a clerk.", "تتحقق صلة من الرخصة لدى الجمارك، ويعمل حتى ذلك معقّباً.") : tx("Sila checks them against the company's authorised signatories. Until then they work as staff.", "تتحقق صلة منه مقابل المفوضين المعتمدين للشركة، ويعمل حتى ذلك موظفاً.")}</p>}
+          {f.licensed && <div className="max-w-xs"><label className={label} htmlFor="tm-licence">{tx("Their customs broker licence number", "رقم رخصة التخليص الجمركي الخاصة به")}</label><input id="tm-licence" value={f.licence} onChange={(e) => setF({ ...f, licence: e.target.value })} className={cx(field, "ltr")} /></div>}
           <div className="flex flex-wrap gap-2">
             <button disabled={!ok} onClick={add} className={btn.primary}>{tx("Send the invitation", "أرسل الدعوة")}</button>
             <button onClick={() => { setAdding(false); setF(blank); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
@@ -85,34 +78,34 @@ export function TeamCard({ me }: { me: Me }) {
       <ul className="divide-y divide-line">
         {people.map((p) => {
           const you = p.id === me.person.id;
-          const canEdit = manage && !you && !customs;
-          const canRemove = manage && !you && (!customs || !managesTeam(me.ws, p.roleKey));
+          const edit = me.admin && !you && !customs;
+          const remove = me.admin && !you && (!customs || !isAdmin(p));
           return (
             <li key={p.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy-700 text-[11.5px] font-semibold text-white">{L(p.name).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
-                <span className="min-w-0 flex-1 basis-40">
+                <span className="min-w-0 flex-1 basis-48">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate text-[13.5px] font-semibold">{L(p.name)}{you && <span className="font-normal text-faint"> · {tx("you", "أنت")}</span>}</span>
                     {p.invited && <Badge tone="neutral">{tx("Invited", "مدعو")}</Badge>}
-                    {p.checking && <Badge tone="warn">{tx("Being checked", "قيد التحقق")}</Badge>}
+                    {p.checking && <Badge tone="warn">{tx("Licence being checked", "الرخصة قيد التحقق")}</Badge>}
                   </span>
-                  <span className="ltr block truncate text-start text-[11.5px] text-muted">{p.email}{p.licence ? ` · ${p.licence}` : ""}</span>
+                  <span className="block truncate text-[12px] text-muted">{L(titleOf(me.ws, p))}</span>
+                  <span className="ltr block truncate text-start text-[11.5px] text-faint">{p.email}{p.licence ? ` · ${p.licence}` : ""}</span>
                 </span>
-                <span className="flex items-center gap-2">
-                  {canEdit
-                    ? <select aria-label={tx(`Role of ${L(p.name)}`, `دور ${L(p.name)}`)} value={p.roleKey} onChange={(e) => setRole(p.id, e.target.value)} className={cx(field, "w-auto py-1.5 text-[12.5px]")}>
-                        {roles.map((r) => <option key={r.key} value={r.key}>{L(r.name)}</option>)}
-                      </select>
-                    : <span className="text-[12.5px] text-muted">{L(roleOf(me.ws, p.roleKey)?.name ?? p.role)}</span>}
-                  {canRemove && <button onClick={() => { if (confirm(tx(`Remove ${L(p.name)}'s access? Their name stays on what they did.`, `إلغاء صلاحية ${L(p.name)}؟ يبقى اسمه على ما قام به.`))) removeMember(me.actor, p.id); }} className={cx(btn.ghost, "px-2 py-1.5 text-[12.5px]")}>{tx("Remove", "إزالة")}</button>}
-                </span>
+                {(edit || remove) && (
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {edit && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.admin} onChange={(e) => setAccess(me.actor, p.id, { admin: e.target.checked })} aria-label={tx(`${L(p.name)} is an admin`, `${L(p.name)} مسؤول`)} className="size-4 accent-sea-500" />{L(access.admin.name)}</label>}
+                    {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: "" }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={tx(`${L(p.name)} is a licensed broker`, `${L(p.name)} مخلّص مرخّص`)} className="size-4 accent-sea-500" />{tx("Licensed", "مرخّص")}</label>}
+                    {remove && <button onClick={() => { if (confirm(tx(`Remove ${L(p.name)}'s access? Their name stays on what they did.`, `إلغاء صلاحية ${L(p.name)}؟ يبقى اسمه على ما قام به.`))) removeMember(me.actor, p.id); }} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Remove", "إزالة")}</button>}
+                  </span>
+                )}
               </div>
-              {promote?.id === p.id && (
+              {licence?.id === p.id && !p.licence && (
                 <div className="mt-3 flex flex-wrap items-end gap-2 ps-11">
-                  <div><label className={label} htmlFor="tm-promote">{tx("Their customs broker licence number", "رقم رخصة التخليص الجمركي الخاصة به")}</label><input id="tm-promote" value={promote.licence} onChange={(e) => setPromote({ ...promote, licence: e.target.value })} className={cx(field, "ltr w-48")} /></div>
-                  <button disabled={!promote.licence.trim()} onClick={() => { changeRole(me.actor, p.id, "licensed", promote.licence); setPromote(null); }} className={btn.primary}>{tx("Make licensed broker", "اجعله مخلّصاً مرخّصاً")}</button>
-                  <button onClick={() => setPromote(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+                  <div><label className={label} htmlFor="tm-promote">{tx("Their customs broker licence number", "رقم رخصة التخليص الجمركي الخاصة به")}</label><input id="tm-promote" value={licence.value} onChange={(e) => setLicence({ ...licence, value: e.target.value })} className={cx(field, "ltr w-48")} /></div>
+                  <button disabled={!licence.value.trim()} onClick={() => { setAccess(me.actor, p.id, { licence: licence.value }); setLicence(null); }} className={btn.primary}>{tx("Send for checking", "أرسلها للتحقق")}</button>
+                  <button onClick={() => setLicence(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
                 </div>
               )}
             </li>
@@ -120,9 +113,9 @@ export function TeamCard({ me }: { me: Me }) {
         })}
       </ul>
       <div className="border-t border-line px-5 py-4">
-        <div className="mb-2 text-[13px] font-semibold">{tx("What each role can do", "صلاحيات كل دور")}</div>
+        <div className="mb-2 text-[13px] font-semibold">{tx("What people can do", "ما يمكن لكل شخص فعله")}</div>
         <dl className="space-y-2">
-          {roles.map((r) => <div key={r.key} className="text-[12.5px]"><dt className="inline font-medium">{L(r.name)}: </dt><dd className="inline text-muted">{L(r.can)}</dd></div>)}
+          {[access.member, access.admin, ...(access.licensed ? [access.licensed] : [])].map((r) => <div key={r.name.en} className="text-[12.5px]"><dt className="inline font-medium">{L(r.name)}: </dt><dd className="inline text-muted">{L(r.can)}</dd></div>)}
         </dl>
       </div>
     </Card>

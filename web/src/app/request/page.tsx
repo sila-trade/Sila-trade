@@ -53,7 +53,7 @@ function Inner() {
   );
 
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
-  const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, role: "signatory", st };
+  const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
   const items = s.checklist.filter((i) => i.owner === org.id && (req.keys.includes(i.key) || i.addedBy === "customs"));
   const left = items.filter(isOpen).length;
   const from = st.orgs[req.from];

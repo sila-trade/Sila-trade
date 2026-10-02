@@ -4,7 +4,7 @@ import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
 import { addEvent, buildChecklist, dueAt, hash, isOpen, partiesOf, readDocument, recheck, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
-import { managesTeam, roleOf, ROLES, teamOf } from "./roles";
+import { isAdmin } from "./roles";
 import type { ChecklistItem, DocType, Goods, Line, Message, Mode, Notice, Payment, Person, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
@@ -469,7 +469,7 @@ export function inviteOrg(a: Actor, name: string, country: string, email: string
   const id = `org-${uid("").toLowerCase().slice(1, 7)}`;
   update((st) => {
     st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {} };
-    st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, role: { en: "Supplier contact", ar: "جهة اتصال المورد" }, roleKey: "signatory", email };
+    st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, role: { en: "Supplier contact", ar: "جهة اتصال المورد" }, admin: true, email };
     audit(st, a, "trade", b(`Invited ${name} (${email})`, `دعا ${name} (${email})`));
   });
   return id;
@@ -515,7 +515,7 @@ export function registerCompany(r: Registration): { org: string; person: string 
       verified: "pending", member: true, email: r.email.trim(),
       ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() },
     };
-    st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, roleKey: r.kind === "broker" ? "licensed" : "signatory", email: r.person.email.trim() };
+    st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
     // the papers it uploaded: the commercial registration, and the import licence for a trading company
     const papers: { type: DocType; number: string; by: Bi }[] = [{ type: "CR", number: r.cr.trim(), by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") }];
     if (r.kind === "trading" && r.licence.trim()) papers.push({ type: "IL", number: r.licence.trim(), by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") });
@@ -539,78 +539,76 @@ export function registerCompany(r: Registration): { org: string; person: string 
 
 // ------------------------------------------------------------------ teams
 
-/** Runs the team: holds the role, and Sila has checked them. */
-const runs = (st: State, ws: Ws, p?: Person): p is Person => !!p && !p.left && !p.checking && managesTeam(ws, p.roleKey);
+export type NewMember = { name: string; email: string; title?: string; admin?: boolean; licence?: string };
 
-export type NewMember = { name: string; email: string; roleKey: string; licence?: string };
-
-/** The check Sila runs on a new signatory (the company's authorised signatories) or licensed broker (their licence). */
-function checkPerson(st: State, p: Person) {
+/** Sila checks a broker's own licence with customs before they can approve declarations. */
+function checkLicence(st: State, p: Person) {
   const o = st.orgs[p.org];
   const id = uid("KYB");
-  const broker = p.roleKey === "licensed";
   st.verifications.unshift({ id, org: p.org, person: p.id, at: now(), state: "pending_review", evidence: [
-    broker
-      ? { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: b(`${p.licence ?? ""}: to be checked with customs`, `${p.licence ?? ""}: للتحقق لدى الجمارك`) }
-      : { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b(`${p.name.en}: to be checked against the company's authorised signatories`, `${p.name.ar}: للتحقق مقابل المفوضين المعتمدين للشركة`) },
-    { label: b("Added by", "أضافه"), ok: true, note: b(`A ${broker ? "licensed broker" : "signatory"} of ${o.short.en}`, `${broker ? "مخلّص مرخّص" : "مفوض بالتوقيع"} في ${o.short.ar}`) },
+    { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: b(`${p.licence ?? ""}: to be checked with customs`, `${p.licence ?? ""}: للتحقق لدى الجمارك`) },
+    { label: b("Added by", "أضافه"), ok: true, note: b(`An admin of ${o.short.en}`, `مسؤول في ${o.short.ar}`) },
   ] });
   p.checking = id;
-  notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en} added ${p.name.en} as a ${broker ? "licensed broker" : "signatory"}`, `أضافت ${o.short.ar} ${p.name.ar} ${broker ? "مخلّصاً مرخّصاً" : "مفوضاً بالتوقيع"}`), "/admin/verifications/");
+  notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en}: ${p.name.en}'s broker licence`, `${o.short.ar}: رخصة ${p.name.ar}`), "/admin/verifications/");
+}
+/** Drop a licence check that no longer applies. */
+function dropCheck(st: State, p: Person) {
+  if (p.checking) st.verifications = st.verifications.filter((x) => x.id !== p.checking || x.state !== "pending_review");
+  p.checking = undefined;
 }
 
 /**
  * Adding a colleague: they get an e-mail invitation to set their sign-in and show as invited until they first sign in.
- * The head of a customs post gives officer access at that post. A new signatory or licensed broker works as staff or
- * clerk until Sila has checked them.
+ * The head of a customs post gives officer access at that post. A broker's licence is checked by Sila before they
+ * approve declarations.
  */
 export function addMember(a: Actor, m: NewMember): string {
   const id = `p-${uid("").toLowerCase().slice(1, 9)}`;
   update((st) => {
     const by = st.people[a.person];
     const ws = wsOf(st, a.org);
-    const role = roleOf(ws, m.roleKey);
-    if (!runs(st, ws, by) || !role || (ws === "customs" && role.manages)) return;
+    if (!isAdmin(by) || by.org !== a.org) return;
     const name = { en: m.name.trim(), ar: m.name.trim() };
-    const p: Person = { id, org: a.org, name, role: role.name, roleKey: role.key, email: m.email.trim(), invited: now(),
-      post: ws === "customs" ? by.post : undefined, licence: role.key === "licensed" ? m.licence?.trim() : undefined };
-    if (ws === "customs" && p.post) p.role = b(`${role.name.en} · ${POSTS[p.post].name.en}`, `${role.name.ar} · ${POSTS[p.post].name.ar}`);
+    const licence = ws === "broker" ? m.licence?.trim() || undefined : undefined;
+    const title = m.title?.trim();
+    const p: Person = { id, org: a.org, name, email: m.email.trim(), invited: now(),
+      role: title ? { en: title, ar: title } : ws === "customs" && by.post ? b(`Officer · ${POSTS[by.post].name.en}`, `موظف جمركي · ${POSTS[by.post].name.ar}`) : b("", ""),
+      admin: ws === "customs" ? undefined : m.admin || undefined, licence, post: ws === "customs" ? by.post : undefined };
     st.people[id] = p;
-    if (role.manages) checkPerson(st, p);
-    audit(st, a, ws, b(`Added ${name.en} (${p.email}) as ${role.name.en.toLowerCase()}`, `أضاف ${name.ar} (${p.email}) بصفة ${role.name.ar}`));
+    if (licence) checkLicence(st, p);
+    audit(st, a, ws, b(`Added ${name.en} (${p.email})`, `أضاف ${name.ar} (${p.email})`), p.post);
   });
   return id;
 }
 
-/** Changing someone's role. At least one person who runs the team stays; nobody changes their own role. */
-export function changeRole(a: Actor, personId: string, roleKey: string, licence?: string) {
+/** Turning someone's admin or licence on or off. Admins change others, not themselves; customs heads are appointed. */
+export function setAccess(a: Actor, personId: string, change: { admin?: boolean; licence?: string | null }) {
   update((st) => {
     const by = st.people[a.person], p = st.people[personId];
     const ws = wsOf(st, a.org);
-    const role = roleOf(ws, roleKey);
-    if (!runs(st, ws, by) || !p || p.org !== a.org || p.id === by.id || !role || p.roleKey === roleKey || ws === "customs") return;
-    if (managesTeam(ws, p.roleKey) && !role.manages && teamOf(st, p).filter((x) => managesTeam(ws, x.roleKey)).length < 2) return;
-    p.roleKey = role.key; p.role = role.name;
-    if (role.key === "licensed") p.licence = licence?.trim() || p.licence;
-    if (role.manages) checkPerson(st, p);
-    else if (p.checking) {
-      // the check no longer applies: they hold the other role now
-      st.verifications = st.verifications.filter((x) => x.id !== p.checking || x.state !== "pending_review");
-      p.checking = undefined;
+    if (!isAdmin(by) || !p || p.left || p.org !== a.org || p.id === by.id || ws === "customs") return;
+    if (change.admin !== undefined) {
+      p.admin = change.admin || undefined;
+      audit(st, a, ws, change.admin ? b(`Made ${p.name.en} an admin`, `جعل ${p.name.ar} مسؤولاً`) : b(`${p.name.en} is no longer an admin`, `لم يعد ${p.name.ar} مسؤولاً`));
     }
-    audit(st, a, ws, b(`Made ${p.name.en} ${role.name.en.toLowerCase()}`, `جعل ${p.name.ar} ${role.name.ar}`));
+    if (change.licence !== undefined && ws === "broker") {
+      dropCheck(st, p);
+      p.licence = change.licence?.trim() || undefined;
+      if (p.licence) checkLicence(st, p);
+      audit(st, a, ws, p.licence ? b(`Added ${p.name.en}'s broker licence ${p.licence}`, `أضاف رخصة ${p.name.ar} ${p.licence}`) : b(`${p.name.en} no longer approves declarations`, `لم يعد ${p.name.ar} يعتمد البيانات`));
+    }
   });
 }
 
-/** Removing someone's access. Their name stays on what they did; at least one person who runs the team stays. */
+/** Removing someone's access. Their name stays on what they did. A head of post removes officers of that post only. */
 export function removeMember(a: Actor, personId: string) {
   update((st) => {
     const by = st.people[a.person], p = st.people[personId];
     const ws = wsOf(st, a.org);
-    if (!runs(st, ws, by) || !p || p.org !== a.org || p.id === by.id || (ws === "customs" && (p.post !== by.post || managesTeam(ws, p.roleKey)))) return;
-    if (managesTeam(ws, p.roleKey) && teamOf(st, p).filter((x) => managesTeam(ws, x.roleKey)).length < 2) return;
+    if (!isAdmin(by) || !p || p.left || p.org !== a.org || p.id === by.id || (ws === "customs" && (p.post !== by.post || p.admin))) return;
     p.left = now();
-    if (p.checking) { st.verifications = st.verifications.filter((x) => x.id !== p.checking || x.state !== "pending_review"); p.checking = undefined; }
+    dropCheck(st, p);
     audit(st, a, ws, b(`Removed ${p.name.en}'s access`, `ألغى صلاحية ${p.name.ar}`), p.post);
   });
 }
@@ -782,12 +780,11 @@ export function decideVerification(a: Actor, id: string, approve: boolean, note 
       const p = st.people[v.person];
       if (!p) return;
       p.checking = undefined;
+      // not confirmed: they keep working on files, without approving declarations
+      if (!approve) p.licence = undefined;
       const ws = wsOf(st, v.org);
-      const what = ws === "broker" ? b("licensed broker", "مخلّصاً مرخّصاً") : b("signatory", "مفوضاً بالتوقيع");
-      // not confirmed: they keep working in the other role
-      if (!approve) { const r = ROLES[ws].find((x) => !x.manages); if (r) { p.roleKey = r.key; p.role = r.name; } }
-      notify(st, ws, v.org, approve ? b(`${p.name.en} is confirmed as ${what.en}`, `اعتُمد ${p.name.ar} ${what.ar}`) : b(`${p.name.en} was not confirmed as ${what.en}`, `لم يُعتمد ${p.name.ar} ${what.ar}`), approve ? b(ws === "broker" ? "They can now approve declarations." : "They can now sign for the company.", ws === "broker" ? "يمكنه الآن اعتماد البيانات." : "يمكنه الآن التوقيع عن الشركة.") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), ws === "broker" ? "/broker/team/" : "/trade/settings/");
-      audit(st, a, "admin", b(`${approve ? "Confirmed" : "Did not confirm"} ${p.name.en} (${st.orgs[v.org]?.short.en})`, `${approve ? "أكّد" : "لم يؤكد"} ${p.name.ar} (${st.orgs[v.org]?.short.ar})`));
+      notify(st, ws, v.org, approve ? b(`${p.name.en}'s broker licence is confirmed`, `اعتُمدت رخصة ${p.name.ar}`) : b(`${p.name.en}'s broker licence was not confirmed`, `لم تُعتمد رخصة ${p.name.ar}`), approve ? b("They can now approve declarations.", "يمكنه الآن اعتماد البيانات.") : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), "/broker/team/");
+      audit(st, a, "admin", b(`${approve ? "Confirmed" : "Did not confirm"} ${p.name.en}'s licence (${st.orgs[v.org]?.short.en})`, `${approve ? "أكّد" : "لم يؤكد"} رخصة ${p.name.ar} (${st.orgs[v.org]?.short.ar})`));
       return;
     }
     const o = st.orgs[v.org];

@@ -19,7 +19,7 @@ export default function Brief() {
   const tx = useTx();
   const now = useNow();
   if (!me) return null;
-  if (me.role !== "head") return <Card className="p-8 text-center text-muted">{tx("The brief is for the head of the post.", "التقرير مخصص لرئيس المركز.")}</Card>;
+  if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("The brief is for the head of the post.", "التقرير مخصص لرئيس المركز.")}</Card>;
   const st = me.st;
   const post = postOf(me);
   const files = sharedAt(st, post);

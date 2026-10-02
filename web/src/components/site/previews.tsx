@@ -122,7 +122,7 @@ export function DeclarationPreview({ size = "md" }: { size?: "md" | "lg" }) {
   return (
     <Frame size={size} label={tx("Example declaration sheet for SF-26-0412", "مثال على ورقة البيان للملف SF-26-0412")}
       title={<>{tx("Declaration sheet", "ورقة البيان")} <span className="ms-1"><Id className="font-normal text-faint">SF-26-0412</Id></span></>}
-      foot={tx("Prepared by the clerk, approved and signed by the licensed broker, then keyed into the customs system.", "يعدّها مُعِدّ البيان ويعتمدها المخلّص المرخّص بتوقيعه، ثم تُدخل في نظام الجمارك.")}>
+      foot={tx("Prepared by the team, approved and signed by a licensed broker, then keyed into the customs system.", "يعدّها الفريق ويعتمدها مخلّص مرخّص بتوقيعه، ثم تُدخل في نظام الجمارك.")}>
       <dl className="divide-y divide-line">
         {rows.map(([k, v, from]) => (
           <div key={k} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto] items-center gap-3 px-5 py-2.5 text-[13px] sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto]">

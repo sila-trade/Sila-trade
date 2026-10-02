@@ -8,7 +8,7 @@ import { availableFrom, isActionable, isDueSoon, isLater, isOpen, stage } from "
 import type { Me } from "@/lib/sila/me";
 import { AGENCY, isApproval } from "@/lib/sila/process";
 import { type PortStep, recordPort, surrenderEbl } from "@/lib/sila/store";
-import { teamOf } from "@/lib/sila/roles";
+import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { type Bi, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -187,8 +187,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       : { tone: "do", title: tx("Record the customs check", "سجّل الفحص الجمركي"), body: tx(`${d.duty ? "Duty paid. " : ""}When MicroClear shows the result (papers only, or an inspection), record it with the declaration number.`, `${d.duty ? "دُفعت الرسوم. " : ""}حين تظهر النتيجة في مايكروكلير (فحص المستندات فقط أو المعاينة)، سجّلها مع رقم البيان.`), primary: { kind: "link", href: sheet, label: tx("Record the customs check", "سجّل الفحص الجمركي") } };
     if (d.state === "approved") return { tone: "do", title: tx("Declare it in MicroClear", "قدّم البيان في مايكروكلير"), body: tx("Key the values from the declaration sheet, attach the filing package, then record the temporary number here.", "أدخل القيم من ورقة البيان وأرفق ملف التقديم، ثم سجّل الرقم المؤقت هنا."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
     if (d.state === "draft") {
-      const licensed = teamOf(st, me.person).find((p) => p.roleKey === "licensed" && !p.checking);
-      return me.role === "licensed"
+      const licensed = teamOf(st, me.person).find(isLicensed);
+      return me.licensed
         ? { tone: "do", title: tx("Approve the declaration", "اعتمد البيان"), body: tx(`Prepared by ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. Check the values against the documents and sign.`, `أعدّه ${L(st.people[d.preparedBy!]?.name ?? { en: "", ar: "" })}. راجع القيم مقابل المستندات ثم وقّع.`), primary: { kind: "link", href: sheet, label: tx("Review and approve", "راجع واعتمد") } }
         : { tone: "wait", title: tx(`Waiting for ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })} to approve`, `بانتظار اعتماد ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })}`), body: tx("The declaration is prepared. Only the licensed broker can approve it.", "البيان مُعدّ، ولا يعتمده إلا المخلّص المرخّص."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
     }

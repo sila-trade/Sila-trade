@@ -85,7 +85,7 @@ export default function Register() {
             </section>
             <section>
               <h2 className="text-[16px] font-semibold">{kind === "broker" ? tx("The licensed broker", "المخلّص المرخّص") : tx("Who signs for the company", "المفوض بالتوقيع")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("They approve declarations. Add clerks from Team once you're in.", "يعتمد البيانات، ويمكنك إضافة المعقّبين من الفريق بعد الدخول.") : tx("They sign documents and broker appointments. Add colleagues once you're in.", "يوقّع المستندات وتفويض المخلّص، ويمكنك إضافة الزملاء بعد الدخول.")}</p>
+              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("They approve declarations and run the team. Add colleagues from Team once you're in.", "يعتمد البيانات ويدير الفريق، ويمكنك إضافة الزملاء من الفريق بعد الدخول.") : tx("They sign for the company and run the team. Add colleagues once you're in.", "يوقّع عن الشركة ويدير الفريق، ويمكنك إضافة الزملاء بعد الدخول.")}</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 {input("person", tx("Full name", "الاسم الكامل"))}
                 {input("role", tx("Role", "الصفة"), { placeholder: kind === "broker" ? tx("Licensed broker", "مخلّص مرخّص") : tx("General manager", "المدير العام") })}

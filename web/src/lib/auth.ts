@@ -68,7 +68,7 @@ export async function login(user: string, pass: string): Promise<boolean> {
   return ok;
 }
 
-/** One person per workspace. A brokerage is a team (licensed broker and clerk), so its members can switch inside. */
+/** Who you enter each workspace as. Inside, the account menu switches between the people of the team. */
 export const PERSONAS: Record<Ws, { org: string; person: string }[]> = {
   trade: [{ org: "gulf", person: "p-fatima" }],
   broker: [{ org: "mirqab", person: "p-khalid" }, { org: "mirqab", person: "p-mona" }],
