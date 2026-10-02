@@ -70,6 +70,8 @@ Where Sila is ahead, and should say so loudly:
 
 **Why eBL belongs in Sila's story now, not only at stage 3.** Kuwait's release chain is: the shipping agent issues the delivery order against the endorsed original B/L or sea waybill (note 14 §12). That is exactly where an eBL ends: surrender for delivery → delivery order. Sila already has the delivery order on the checklist. So the eBL is not a separate product for Sila; it is **the transport document of the shipment file, with title**. Legally (note 13 §3.2, §10): non-negotiable eBLs, sea waybills and electronic delivery orders are usable now under Law 20/2014 as amended by DL 148/2025; negotiable eBLs work under a rulebook with English law/ETDA and a switch-to-paper fallback; a Kuwaiti-law eBL needs a decree-law or a designated register under new Art. 3. Sila should offer itself as that register.
 
+**Update (2 Oct 2026): Sila issues bills of lading itself** (research/13): the forwarder or the shipping line drafts it in Sila from the file, the shipper checks it, and it is issued as an eBL, a sea waybill or paper; the eBL is transferred, surrendered or amended in Sila. The phasing below is kept for the record; PINT and P&I approval remain production work.
+
 **Phasing.** Now: show the eBL in the file with its title chain and surrender (the light post). Stage 2: read-only eBL status from the platform where it lives (holder, surrendered or not), keyed by B/L number. Stage 3: Sila as a PINT-connected eBL platform with control, rulebook and P&I approval.
 
 ### 2.3 Government and customs

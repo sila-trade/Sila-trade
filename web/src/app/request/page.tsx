@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FileUp, Lock, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { ItemBadge, OrgLine, RouteLine, rel, useNow, useTx } from "@/components/sila/bits";
@@ -16,7 +16,9 @@ import { blPreference, SHEET, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { claimAccount, openedLink, updateDates, useSila } from "@/lib/sila/store";
+import { answerBl, askLine, claimAccount, eblReady, endorseEbl, openedLink, updateDates, useSila } from "@/lib/sila/store";
+import { BlPaper } from "@/components/sila/bill";
+import { SignDrawer } from "@/components/sign-drawer";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 
@@ -71,6 +73,8 @@ function Inner() {
   // the supplier moves the ship date until the goods are loaded; the forwarder and the agent move the arrival
   const canShip = (org.id === s.exporter || org.id === s.forwarder) && !s.checklist.some((i) => ["BL", "AWB", "CMR"].includes(i.type) && !!i.doc);
   const canArrive = org.id === s.forwarder || org.id === s.agent;
+  // a forwarder (for its house bill) or a shipping line issues the bill of lading in Sila
+  const issuesBl = org.id !== s.exporter && (org.kind === "carrier" || org.profile === "forwarder");
   const blocked = (it: ChecklistItem) => {
     if (isLater(it, s, now)) return tx(`From ${fmtDate(availableFrom(it, s)!, "en")}`, `من ${fmtDate(availableFrom(it, s)!, "ar")}`);
     const waits = org.id === s.agent && it.type === "DO" ? orderWaits(s, st) : undefined;
@@ -102,6 +106,8 @@ function Inner() {
         <div className="mt-2"><RouteLine s={s} /></div>
       </Card>
 
+      {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
+      {org.id === s.exporter && <EblHeld s={s} me={me} />}
       <Card className="mt-6">
         <CardHeader title={issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")} />
         <ul className="divide-y divide-line">
@@ -122,10 +128,12 @@ function Inner() {
                       {how === it.key && <HowTo sheet={SHEET[it.type]!} />}
                     </>
                   )}
+                  {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
                 </div>
                 <ItemBadge it={it} />
-                {isOpen(it) && blocked(it) ? <span className="text-[12.5px] text-muted">{blocked(it)}</span>
+                {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <BlAction s={s} token={token} />
+                  : isOpen(it) && blocked(it) ? <span className="text-[12.5px] text-muted">{blocked(it)}</span>
                   : isOpen(it) ? <button onClick={() => setKey(it.key)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
                   : <CircleCheck className="size-5 text-ok" />}
               </li>
@@ -142,8 +150,8 @@ function Inner() {
           <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Sila is verifying your company. Once verified, every Kuwaiti buyer sees your documents as coming from a verified company.", "تتحقق صلة من شركتك. بعد التوثيق يرى كل المشترين في الكويت مستنداتك صادرة عن شركة موثّقة.")}</p></div></div>
         ) : (
           <>
-            <h2 className="text-[15px] font-semibold">{tx("Keep a free Sila account (optional)", "احتفظ بحساب مجاني في صلة (اختياري)")}</h2>
-            <p className="mt-1 text-[12.5px] text-muted">{tx("Verified once, it works for every buyer in Kuwait, and next time the request lands in your Sila inbox.", "يُوثّق مرة ويصلح لكل المشترين في الكويت، وفي المرة القادمة يصل الطلب إلى صندوقك في صلة.")}</p>
+            <h2 className="text-[15px] font-semibold">{tx("Verify your company (optional)", "وثّق شركتك (اختياري)")}</h2>
+            <p className="mt-1 text-[12.5px] text-muted">{tx("Verified once, for every buyer: your documents show your company as verified, and you can hold and pass on electronic bills of lading.", "يُوثّق مرة لكل المشترين: تظهر شركتك موثّقة في مستنداتك، ويمكنك حيازة البوالص الإلكترونية ونقلها.")}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
               <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
@@ -216,6 +224,95 @@ function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
         </div>
       )}
       <Thread me={me} other={with_} shipment={s.id} className="h-[420px]" />
+    </Card>
+  );
+}
+
+/** The issuer's way into the bill of lading, and where it stands. */
+function BlAction({ s, token }: { s: Shipment; token: string }) {
+  const tx = useTx();
+  const state = s.bl?.state;
+  if (state === "checking") return <span className="text-[12.5px] text-muted">{tx("With the shipper to check", "لدى الشاحن للمراجعة")}</span>;
+  return <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the bill of lading", "أصدر بوليصة الشحن") : state === "approved" ? tx("Issue it", "أصدرها") : state === "changes" ? tx("Make the change", "أجرِ التعديل") : tx("Continue", "تابع")}</Link>;
+}
+
+/** No forwarder: the supplier names the shipping line, which issues the bill of lading in Sila from its own link. */
+function AskLine({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const lines = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && o.country !== "KW");
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ line: lines[0]?.id ?? "__new", name: "", email: "", country: s.origin.country });
+  const ok = f.line !== "__new" || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email));
+  return (
+    <div className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
+      <span className="text-muted">{tx("Ask the shipping line to issue it in Sila: no originals to courier, and the buyer sees it straight away.", "اطلب من الخط الملاحي إصدارها في صلة: لا أصول تُرسل بالبريد، ويراها المشتري فوراً.")}</span>
+      {!open ? <button onClick={() => setOpen(true)} className="ms-1 font-medium text-accent-text">{tx("Name the line", "سمِّ الخط")}</button> : (
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <select aria-label={tx("Shipping line", "الخط الملاحي")} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={field}>
+            {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
+            <option value="__new">{tx("Another line", "خط آخر")}</option>
+          </select>
+          {f.line === "__new" && <><input aria-label={tx("Line's name", "اسم الخط")} placeholder={tx("Line's name", "اسم الخط")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /><input aria-label={tx("Documentation e-mail", "بريد المستندات")} placeholder="docs@line.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr sm:col-span-2")} /></>}
+          <button disabled={!ok} onClick={() => askLine(me.actor, s.id, f.line === "__new" ? { name: f.name, email: f.email, country: f.country } : f.line)} className={cx(btn.primary, "sm:col-span-2")}>{tx("Ask them to issue it in Sila", "اطلب منهم إصدارها في صلة")}</button>
+        </div>
+      )}
+      <div className="mt-1 text-faint">{tx("Or upload the paper bill the line gave you.", "أو ارفع البوليصة الورقية التي أعطاك إياها الخط.")}</div>
+    </div>
+  );
+}
+
+/** The shipper checks the draft bill of lading: approve it, or ask for a change. */
+function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [change, setChange] = useState(false);
+  const [note, setNote] = useState("");
+  const issuer = L(me.st.orgs[s.bl!.issuer]?.short ?? { en: "", ar: "" });
+  return (
+    <Card className="mt-6 border-sea-300">
+      <CardHeader title={tx("Check the draft bill of lading", "راجع مسودة بوليصة الشحن")} sub={tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجع الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`)} />
+      <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
+      <div className="space-y-2 border-t border-line px-5 py-4">
+        {change ? <>
+          <label className={label} htmlFor="bl-change">{tx("What should change", "ما الذي يجب تعديله")}</label>
+          <textarea id="bl-change" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
+          <div className="flex flex-wrap gap-2"><button disabled={!note.trim()} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{tx("Send to the issuer", "أرسل إلى المُصدِر")}</button><button onClick={() => setChange(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div>
+        </> : <div className="flex flex-wrap gap-2">
+          <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{tx("Approve the draft", "اعتمد المسودة")}</button>
+          <button onClick={() => setChange(true)} className={btn.secondary}>{tx("Ask for a change", "اطلب تعديلاً")}</button>
+        </div>}
+      </div>
+    </Card>
+  );
+}
+
+/** The supplier holds the eBL: transfer it to the buyer once paid. */
+function EblHeld({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [sign, setSign] = useState(false);
+  const [terms, setTerms] = useState(!!me.org.eblTerms);
+  const it = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
+  const doc = it?.doc ? me.st.docs[it.doc] : undefined;
+  if (!doc?.ebl) return null;
+  const buyer = L(me.st.orgs[s.importer].short);
+  const held = doc.ebl.holder === me.org.id && doc.ebl.state === "active";
+  return (
+    <Card className={cx("mt-6", held && "border-sea-300")}>
+      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديك البوليصة الإلكترونية لهذه الشحنة") : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")}
+        sub={held ? (s.payment === "open" || !s.payment ? tx(`Transfer it to ${buyer} once you've been paid: title passes the moment you sign.`, `انقلها إلى ${buyer} بعد أن يصلك الدفع: تنتقل الملكية لحظة توقيعك.`) : tx(`Transfer it to ${buyer}: title passes the moment you sign.`, `انقلها إلى ${buyer}: تنتقل الملكية لحظة توقيعك.`))
+          : tx(`Transferred to ${L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}.`, `نُقلت إلى ${L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}.`)} />
+      {held && <div className="space-y-2 px-5 py-4">
+        {!me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
+        <button disabled={!terms || !eblReady(me.st, me.org.id)} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><ArrowRightLeft className="size-4" />{tx(`Transfer to ${buyer}`, `انقلها إلى ${buyer}`)}</button>
+        {!eblReady(me.st, me.org.id) && <p className="text-[12.5px] text-warn">{tx("Verify your company first (below).", "وثّق شركتك أولاً (أدناه).")}</p>}
+      </div>}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
+        title={tx(`Endorse and transfer eBL ${doc.number} to ${buyer}`, `تظهير البوليصة ${doc.number} ونقلها إلى ${buyer}`)}
+        fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "أصدرها"), value: L(me.st.orgs[doc.ebl.carrier]?.name ?? { en: "", ar: "" }) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
+        confirmLabel={tx("Endorse and transfer", "ظهّر وانقل")}
+        onSigned={() => endorseEbl(me.actor, s.id, doc.id, terms)} />
     </Card>
   );
 }

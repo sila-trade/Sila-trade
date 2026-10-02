@@ -22,6 +22,8 @@ export type Org = {
   member: boolean; // false: reached only by request links so far
   email: string;
   ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string };
+  /** Accepted Sila's eBL terms (needed to issue or hold an eBL). */
+  eblTerms?: string;
   /** Suspended by Sila (a registry or licence problem): its people can't act until it is reinstated. */
   suspended?: { at: string; reason: string };
 };
@@ -118,14 +120,48 @@ export type Doc = {
 };
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
-export type EblStep = { at: string; kind: "issued" | "endorsed" | "surrendered" | "paper"; by: string; to: string };
+export type EblStep = { at: string; kind: "issued" | "endorsed" | "surrendered" | "paper" | "amended"; by: string; to: string; note?: string };
 export type Ebl = {
   carrier: string; // org id of the issuing carrier
   form: "to_order" | "straight";
   state: "active" | "surrendered" | "paper";
   holder: string; // org id holding title now
-  platform: Bi; // where it was issued; it reached Sila over the DCSA standard
+  platform: Bi; // where it was issued: Sila, or another platform it came from over the DCSA standard
   steps: EblStep[];
+};
+
+/** How a bill of lading prepared in Sila is issued: an eBL to order (title), a sea waybill (no title) or paper. */
+export type BlKind = "ebl" | "swb" | "paper";
+
+/**
+ * A bill of lading the carrier side prepares and issues in Sila (research/13): the forwarder for a house bill, or the
+ * shipping line. Pre-filled from the file; the shipper checks the draft; the issuer signs it as an eBL, a sea waybill
+ * or paper. After issue, the holder can ask for an amendment, which the issuer makes as a new version.
+ */
+export type BlForm = {
+  issuer: string;
+  house: boolean;
+  source: "form" | "pdf";
+  state: "draft" | "checking" | "changes" | "approved" | "issued";
+  number: string;
+  shipper: string;
+  consignee: string;
+  toOrder: boolean;
+  notify: string;
+  vessel: string;
+  voyage: string;
+  pol: string;
+  pod: string;
+  onBoard: string;
+  containers: { no: string; seal: string }[]; // none: part of a shared container
+  goods: { desc: string; packages: number; kind: string; grossKg: number; cbm: number; hs: string }[];
+  marks: string;
+  freight: "prepaid" | "collect";
+  kind?: BlKind;
+  notes: { at: string; by: string; text: string }[]; // the shipper's change requests, the holder's amendment requests
+  version: number;
+  doc?: string;
+  amend?: { at: string; by: string; text: string };
 };
 
 export type ItemState = "to_submit" | "in_review" | "checked" | "needs_correction";
@@ -266,6 +302,10 @@ export type Shipment = {
   demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
   /** Cancelled before it was declared (opened by mistake, the order fell through): kept, with the reason. */
   cancelled?: { at: string; by: string; reason: Bi };
+  /** The shipping line, when the supplier named it to issue the bill of lading in Sila. */
+  line?: string;
+  /** The bill of lading being prepared and issued in Sila. */
+  bl?: BlForm;
 };
 
 export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "cancelled";

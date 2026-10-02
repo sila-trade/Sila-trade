@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRightLeft, FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
+import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDay } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { readDocument } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { CARRIER, submitDocument, transferEbl } from "@/lib/sila/store";
+import { submitDocument } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
@@ -24,7 +24,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const tx = useTx();
   const it = s.checklist.find((i) => i.key === itemKey);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
-  const [phase, setPhase] = useState<"choose" | "reading" | "read" | "ebl">("choose");
+  const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
   const [sail, setSail] = useState<SailingValue>({ etd: kwDay(s.etd), eta: kwDay(s.eta), containers: readContainers(s) });
   const [notice, setNotice] = useState<Partial<NoticeValue>>({});
@@ -68,9 +68,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   return (
     <>
       <Modal open={!sign} onClose={onClose} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "تصحيح وإعادة تقديم") : tx("Submit", "تقديم")} · {L(DOC[it.type].name)}</>}
-        footer={phase === "read" || phase === "ebl" ? <>
+        footer={phase === "read" ? <>
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={phase === "read" && (!sailOk || !noticeOk)} onClick={() => setSign(true)} className={btn.primary}>{phase === "ebl" ? tx("Endorse and transfer", "ظهّر وانقل") : tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
+          <button disabled={!sailOk || !noticeOk} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
@@ -81,16 +81,6 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
           {phase === "choose" && (
             <>
-              {it.type === "BL" && (
-                <>
-                  <div className="rounded-xl border border-sea-300 bg-white p-4 shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)]">
-                    <div className="text-[13.5px] font-semibold">{tx("The line issued an electronic bill of lading?", "أصدر الخط الملاحي بوليصة إلكترونية؟")}</div>
-                    <p className="mt-1 text-[12.5px] text-muted">{tx("Transfer it: title passes to the buyer the moment you endorse it, with no originals to courier and nothing held up at a bank.", "انقلها: تنتقل الملكية إلى المشتري فور تظهيرها، دون أصول تُرسل بالبريد أو تتأخر في بنك.")}</p>
-                    <button onClick={() => setPhase("ebl")} className={cx(btn.primary, "mt-3 w-full")}><ArrowRightLeft className="size-4" />{tx("Transfer the eBL", "انقل البوليصة الإلكترونية")}</button>
-                  </div>
-                  <div className="text-center text-[12.5px] text-faint">{tx("or send a paper bill of lading", "أو أرسل بوليصة ورقية")}</div>
-                </>
-              )}
 
               <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
@@ -113,21 +103,6 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             </div>
           )}
 
-          {phase === "ebl" && (
-            <div>
-              <div className="mb-2 text-[13px] font-semibold">{tx("Found on the carrier's platform", "وُجدت على منصة الناقل")}</div>
-              <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid text-[12.5px]">
-                {[
-                  [tx("eBL number", "رقم البوليصة"), preview.number],
-                  [tx("Carrier", "الناقل"), L(me.st.orgs[CARRIER].name)],
-                  [tx("Held by", "الحائز الآن"), L(me.org.short)],
-                  [tx("Form", "الشكل"), tx("To order", "لأمر")],
-                  [tx("Endorse to", "التظهير إلى"), L(me.st.orgs[s.importer].name)],
-                ].map(([k, v]) => <div key={k} className="grid grid-cols-[9rem_1fr] gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words font-medium">{v}</dd></div>)}
-              </dl>
-              <p className="mt-3 text-[12px] text-muted">{tx("Once endorsed, the buyer holds title and you keep a view-only copy. They surrender it to the carrier's agent in Kuwait for the delivery order.", "بعد التظهير تصبح الملكية للمشتري وتحتفظ بنسخة للاطلاع. يسلّمها المشتري لوكيل الناقل في الكويت مقابل إذن التسليم.")}</p>
-            </div>
-          )}
 
           {phase === "read" && (
             <div>
@@ -163,19 +138,11 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           )}
         </div>
       </Modal>
-      {phase === "ebl" ? (
-        <SignDrawer open={sign} onClose={() => setSign(false)} tone="company"
-          title={tx(`Endorse the eBL for ${s.id} to ${me.st.orgs[s.importer].short.en}`, `تظهير البوليصة الإلكترونية للملف ${s.id} إلى ${me.st.orgs[s.importer].short.ar}`)}
-          fields={[{ label: tx("eBL", "البوليصة"), value: preview.number, mono: true }, { label: tx("Carrier", "الناقل"), value: L(me.st.orgs[CARRIER].name) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
-          confirmLabel={tx("Endorse and transfer", "ظهّر وانقل")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
-          onSigned={() => { transferEbl(me.actor, s.id, it.key, via); onClose(); }} />
-      ) : (
       <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"}
         title={tx(`${DOC[it.type].name.en} for ${s.id}`, `${DOC[it.type].name.ar} للملف ${s.id}`)}
         fields={[{ label: tx("Document", "المستند"), value: L(DOC[it.type].name) }, { label: tx("Number", "الرقم"), value: preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
         confirmLabel={tx("Sign and send", "وقّع وأرسل")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
         onSigned={() => { submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed); onClose(); }} />
-      )}
     </>
   );
 }

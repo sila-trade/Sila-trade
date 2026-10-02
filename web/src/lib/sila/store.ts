@@ -2,10 +2,10 @@
 import { useSyncExternalStore } from "react";
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
-import { addEvent, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readContainers, readDocument, recheck, stage, uid } from "./engine";
+import { addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
 import { isAdmin } from "./roles";
-import type { ChecklistItem, DocType, Goods, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
+import type { BlForm, BlKind, ChecklistItem, DocType, Goods, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
 // broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
@@ -298,43 +298,13 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
 // ------------------------------------------------------------------ electronic bills of lading (research/08 §2.2)
 
 /** The carrier that issues eBLs on the demo routes, and its agent in Kuwait who issues delivery orders. */
-export const CARRIER = "pearl", AGENT = "gma";
+export const AGENT = "gma";
 
 function closeRequest(st: State, s: Shipment, org: string) {
   const req = st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open");
   if (req && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
 }
 
-/** The exporter transfers the carrier's eBL into the file instead of a scan: it is endorsed to the importer, who now holds title. */
-export function transferEbl(a: Actor, shipId: string, key: string, via: "member" | "link" = "member") {
-  update((st) => {
-    const s = ship(st, shipId);
-    const it = s.checklist.find((i) => i.key === key);
-    if (!it) return;
-    const t = now();
-    const doc = readDocument(s, "EBL", a.org, a.person, t, { source: via, issuer: CARRIER });
-    doc.issuingBody = st.orgs[CARRIER].name;
-    doc.ebl = {
-      carrier: CARRIER, form: "to_order", state: "active", holder: s.importer, platform: b("Pearl Gulf Line eBL", "منصة خط اللؤلؤ الخليجي"),
-      steps: [
-        { at: new Date(Date.now() - 2 * 3600_000).toISOString(), kind: "issued", by: CARRIER, to: a.org },
-        { at: t, kind: "endorsed", by: a.org, to: s.importer },
-      ],
-    };
-    st.docs[doc.id] = doc;
-    it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined;
-    if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
-    // the eBL lists the containers, each to be returned empty after collection
-    if (!s.refs.container) s.refs.container = readContainers(s) || undefined;
-    // the carrier's agent in Kuwait sends the arrival notice and issues the delivery order
-    setAgent(st, s, AGENT, s.importer);
-    addEvent(s, t, b(`Electronic bill of lading endorsed to ${orgName(st, s.importer).en}, who now holds title`, `ظُهّرت بوليصة الشحن الإلكترونية إلى ${orgName(st, s.importer).ar} وأصبحت الملكية لها`), nameOf(st, a));
-    recheck(st, s);
-    closeRequest(st, s, a.org);
-    tellParties(st, s, a.org, b(`eBL received · ${s.id}`, `وصلت البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${orgName(st, s.importer).en}`, `الملكية لدى ${orgName(st, s.importer).ar}`));
-    audit(st, a, wsOf(st, a.org), b(`Transferred the eBL for ${s.id}`, `نقل البوليصة الإلكترونية للملف ${s.id}`));
-  });
-}
 
 /** The title holder surrenders the eBL for delivery; the carrier's agent issues the delivery order into the file. */
 export function surrenderEbl(a: Actor, shipId: string, docId: string) {
@@ -366,6 +336,174 @@ export function eblToPaper(a: Actor, shipId: string, docId: string) {
     doc.ebl.state = "paper";
     addEvent(s, t, b("eBL switched to paper; the carrier issues paper originals", "حُوّلت البوليصة إلى ورقية ويصدر الناقل الأصول الورقية"), nameOf(st, a));
     audit(st, a, wsOf(st, a.org), b(`Switched the eBL for ${s.id} to paper`, `حوّل البوليصة الإلكترونية للملف ${s.id} إلى ورقية`));
+  });
+}
+
+// ------------------------------------------------------------------ bills of lading issued in Sila (research/13)
+
+const blItemOf = (s: Shipment) => s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+
+/**
+ * The supplier names the shipping line that issues the bill of lading in Sila (when no forwarder does): the line's
+ * documentation desk gets its own link, and the bill of lading is now theirs to issue.
+ */
+export function askLine(a: Actor, shipId: string, line: string | { name: string; email: string; country: string }) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const it = blItemOf(s);
+    if (!it || it.owner !== a.org || !isOpen(it)) return;
+    let id = typeof line === "string" ? line : "";
+    if (typeof line !== "string") {
+      id = `org-${uid("").toLowerCase().slice(1, 7)}`;
+      const n = { en: line.name.trim(), ar: line.name.trim() };
+      st.orgs[id] = { id, kind: "carrier", name: n, short: n, country: line.country, city: b("", ""), verified: "unverified", member: false, email: line.email.trim(), ids: {} };
+      st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: line.email.split("@")[0], ar: line.email.split("@")[0] }, role: b("Documentation", "المستندات"), admin: true, email: line.email.trim() };
+    }
+    if (!st.orgs[id]) return;
+    s.line = id;
+    it.owner = id;
+    closeRequest(st, s, a.org);
+    st.requests.push({ id: uid("REQ"), shipment: s.id, from: a.org, to: id, keys: [it.key], at: now(), token: uid("t").toLowerCase(), via: "link", state: "open" });
+    notify(st, "trade", id, b(`${orgName(st, a.org).en} asks you to issue the bill of lading in Sila`, `يطلب ${orgName(st, a.org).ar} إصدار بوليصة الشحن في صلة`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`);
+    addEvent(s, now(), b(`${orgName(st, id).en} asked to issue the bill of lading in Sila`, `طُلب من ${orgName(st, id).ar} إصدار بوليصة الشحن في صلة`), nameOf(st, a));
+    tellParties(st, s, a.org, b(`Bill of lading: ${orgName(st, id).en} issues it · ${s.id}`, `بوليصة الشحن: يصدرها ${orgName(st, id).ar} · ${s.id}`), b("In Sila", "في صلة"));
+  });
+}
+
+/** The issuer starts the bill of lading: from Sila's form, or from its own PDF that Sila reads into the same form. */
+export function startBl(a: Actor, shipId: string, source: BlForm["source"]) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const it = blItemOf(s);
+    if (!it || it.owner !== a.org || s.bl) return;
+    s.bl = blDraft(st, s, a.org, source);
+    addEvent(s, now(), source === "pdf" ? b("Bill of lading read from the issuer's PDF", "قُرئت بوليصة الشحن من ملف المُصدِر") : b("Bill of lading started in Sila", "بدأ إعداد بوليصة الشحن في صلة"), nameOf(st, a));
+  });
+}
+
+/** The issuer saves the draft (or the amendment). */
+export function saveBl(a: Actor, shipId: string, patch: Partial<BlForm>) {
+  update((st) => {
+    const s = ship(st, shipId);
+    if (!s.bl || s.bl.issuer !== a.org || !(s.bl.state === "draft" || s.bl.state === "changes")) return;
+    const { vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to } = patch;
+    s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to }).filter(([, v]) => v !== undefined)) };
+  });
+}
+
+/** The draft goes to the shipper to check. */
+export function sendBlForCheck(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    if (!s.bl || s.bl.issuer !== a.org || (s.bl.state !== "draft" && s.bl.state !== "changes")) return;
+    s.bl.state = "checking";
+    notify(st, "trade", s.bl.shipper, b(`Check the draft bill of lading · ${s.id}`, `راجع مسودة بوليصة الشحن · ${s.id}`), b(`From ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), `/trade/shipment/?id=${s.id}`);
+    addEvent(s, now(), b(`Draft bill of lading sent to ${orgName(st, s.bl.shipper).en} to check`, `أُرسلت مسودة البوليصة إلى ${orgName(st, s.bl.shipper).ar} للمراجعة`), nameOf(st, a));
+  });
+}
+
+/** The shipper approves the draft or asks for a change. */
+export function answerBl(a: Actor, shipId: string, approve: boolean, note = "") {
+  update((st) => {
+    const s = ship(st, shipId);
+    if (!s.bl || s.bl.shipper !== a.org || s.bl.state !== "checking") return;
+    s.bl.state = approve ? "approved" : "changes";
+    if (note.trim()) s.bl.notes.push({ at: now(), by: a.person, text: note.trim() });
+    notify(st, "trade", s.bl.issuer, approve ? b(`Draft bill of lading approved · ${s.id}`, `اعتُمدت مسودة البوليصة · ${s.id}`) : b(`Change asked on the bill of lading · ${s.id}`, `طُلب تعديل على البوليصة · ${s.id}`), { en: note.trim() || "Ready to issue.", ar: note.trim() || "جاهزة للإصدار." }, `/trade/shipment/?id=${s.id}`);
+    addEvent(s, now(), approve ? b(`${orgName(st, a.org).en} approved the draft bill of lading`, `اعتمد ${orgName(st, a.org).ar} مسودة البوليصة`) : b(`${orgName(st, a.org).en} asked for a change: ${note.trim()}`, `طلب ${orgName(st, a.org).ar} تعديلاً: ${note.trim()}`), nameOf(st, a));
+  });
+}
+
+/** Can this company hold or issue an eBL: verified, having accepted Sila's eBL terms (or accepting them now). */
+export const eblReady = (st: State, org: string) => st.orgs[org]?.verified === "verified";
+
+/**
+ * The issuer signs the bill of lading: an eBL to order issued to the shipper, a sea waybill to the consignee, or a
+ * paper bill Sila prints for the issuer to sign and courier. An amendment the holder asked for is issued as a new
+ * version of the same bill, with the holder unchanged.
+ */
+export function issueBl(a: Actor, shipId: string, kind: BlKind, acceptTerms = false) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const bl = s.bl;
+    const it = blItemOf(s);
+    if (!bl || !it || bl.issuer !== a.org) return;
+    const amending = !!bl.doc && bl.state !== "issued";
+    if (!amending && bl.state !== "approved") return;
+    if (kind === "ebl" && (!eblReady(st, a.org) || !eblReady(st, bl.toOrder ? bl.shipper : bl.consignee))) return;
+    if (kind === "ebl" && acceptTerms) st.orgs[a.org].eblTerms ??= now();
+    const t = now();
+    const containers = bl.containers.map((c) => c.no).join(", ") || undefined;
+    if (amending) {
+      const doc = st.docs[bl.doc!];
+      doc.version += 1; doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers;
+      doc.packages = bl.goods.reduce((n, g) => n + g.packages, 0); doc.grossKg = bl.goods.reduce((n, g) => n + g.grossKg, 0);
+      doc.fingerprint = hash(`${doc.id}|v${doc.version}|${t}`);
+      if (doc.ebl) doc.ebl.steps.push({ at: t, kind: "amended", by: a.org, to: doc.ebl.holder, note: bl.amend?.text });
+      bl.version += 1; bl.state = "issued"; bl.amend = undefined;
+      s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
+      addEvent(s, t, b(`Bill of lading ${bl.number} amended (version ${bl.version})`, `عُدّلت البوليصة ${bl.number} (الإصدار ${bl.version})`), nameOf(st, a));
+      tellParties(st, s, a.org, b(`Bill of lading amended · ${s.id}`, `عُدّلت بوليصة الشحن · ${s.id}`), b(`Version ${bl.version}`, `الإصدار ${bl.version}`));
+      return;
+    }
+    const type: DocType = kind === "ebl" ? "EBL" : kind === "swb" ? "SWB" : "BL";
+    const doc = readDocument(s, type, a.org, a.person, t, { source: "link", issuer: a.org, number: bl.number });
+    doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers; doc.consignee = bl.consignee;
+    doc.packages = bl.goods.reduce((n, g) => n + g.packages, 0); doc.grossKg = bl.goods.reduce((n, g) => n + g.grossKg, 0);
+    doc.issuingBody = st.orgs[a.org].name;
+    const holder = bl.toOrder ? bl.shipper : bl.consignee;
+    if (kind === "ebl") doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder }] };
+    st.docs[doc.id] = doc;
+    it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined;
+    if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
+    bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
+    s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
+    // paper travels as originals, by courier or through the banks; an eBL or a sea waybill needs none
+    s.originals = kind === "paper" ? { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" } : undefined;
+    // the forwarder issues the delivery order for its house bill; the line's agent in Kuwait for the line's
+    if (s.mode === "sea") setAgent(st, s, bl.house ? a.org : AGENT, s.importer);
+    addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
+      : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت بوليصة الشحن البحري ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
+      : b(`Paper bill of lading ${bl.number} issued; the originals travel ${s.originals?.how === "bank" ? "through the banks" : "by courier"}`, `صدرت بوليصة ورقية ${bl.number}، وتُرسل الأصول ${s.originals?.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}`), nameOf(st, a));
+    recheck(st, s);
+    closeRequest(st, s, a.org);
+    tellParties(st, s, a.org, b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), kind === "ebl" ? b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`) : kind === "swb" ? b("Sea waybill: no originals needed", "بوليصة شحن بحري: لا حاجة إلى أصول") : b("Paper: the originals follow", "ورقية: تتبعها الأصول"));
+    audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));
+  });
+}
+
+/** The holder endorses and transfers the eBL to the buyer (the supplier, once paid). */
+export function endorseEbl(a: Actor, shipId: string, docId: string, acceptTerms = false) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const doc = st.docs[docId];
+    if (!doc?.ebl || doc.ebl.holder !== a.org || doc.ebl.state !== "active" || !eblReady(st, a.org) || !eblReady(st, s.importer)) return;
+    if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
+    const t = now();
+    doc.ebl.steps.push({ at: t, kind: "endorsed", by: a.org, to: s.importer });
+    doc.ebl.holder = s.importer;
+    addEvent(s, t, b(`eBL endorsed to ${orgName(st, s.importer).en}, who now holds title`, `ظُهّرت البوليصة الإلكترونية إلى ${orgName(st, s.importer).ar} وأصبحت الملكية لها`), nameOf(st, a));
+    tellParties(st, s, a.org, b(`eBL transferred · ${s.id}`, `نُقلت البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${orgName(st, s.importer).en}`, `الملكية لدى ${orgName(st, s.importer).ar}`));
+    audit(st, a, wsOf(st, a.org), b(`Transferred the eBL for ${s.id}`, `نقل البوليصة الإلكترونية للملف ${s.id}`));
+  });
+}
+
+/** The holder asks the issuer to amend the bill of lading (a wrong consignee, a changed port). */
+export function askAmendment(a: Actor, shipId: string, text: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const doc = s.bl?.doc ? st.docs[s.bl.doc] : undefined;
+    if (!s.bl || !doc || s.bl.amend || !text.trim()) return;
+    const holder = doc.ebl ? doc.ebl.state === "active" && doc.ebl.holder === a.org : a.org === s.importer || a.org === s.broker;
+    if (!holder) return;
+    s.bl.amend = { at: now(), by: a.person, text: text.trim() };
+    s.bl.notes.push({ at: now(), by: a.person, text: text.trim() });
+    s.bl.state = "draft";
+    notify(st, "trade", s.bl.issuer, b(`Amendment asked on bill of lading ${s.bl.number}`, `طُلب تعديل البوليصة ${s.bl.number}`), { en: text.trim(), ar: text.trim() }, `/trade/shipment/?id=${s.id}`);
+    // the issuer works from its link again
+    const it = blItemOf(s);
+    if (it && !st.requests.some((r) => r.shipment === s.id && r.to === s.bl!.issuer && r.state === "open")) st.requests.push({ id: uid("REQ"), shipment: s.id, from: a.org, to: s.bl.issuer, keys: [it.key], at: now(), token: uid("t").toLowerCase(), via: "link", state: "open" });
+    addEvent(s, now(), b(`Amendment asked: ${text.trim()}`, `طُلب تعديل: ${text.trim()}`), nameOf(st, a));
   });
 }
 

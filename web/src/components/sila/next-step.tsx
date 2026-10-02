@@ -4,7 +4,7 @@ import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hou
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import { SHEET } from "@/lib/sila/guide";
-import { availableFrom, hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage } from "@/lib/sila/engine";
+import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { AGENCY, isApproval } from "@/lib/sila/process";
 import { byLink, type PortStep, recordPort, surrenderEbl } from "@/lib/sila/store";
@@ -170,8 +170,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (notice && !port.paidAt) return isBroker
       ? { tone: "do", title: tx(`Pay ${owns(agentName)} charges${charges ? `: ${charges}` : ""}`, `ادفع رسوم ${agentName}${charges ? `: ${charges}` : ""}`), body: tx(`From their arrival notice. Pay them as you usually do, then mark it here.${free}`, `من إشعار الوصول. ادفعها كالمعتاد ثم سجّل ذلك هنا.${free}`), primary: { kind: "port", step: "paid", label: tx("Mark as paid", "سجّل الدفع") }, secondary: { kind: "sheet", key: notice.key, label: tx("The arrival notice", "إشعار الوصول") } }
       : { tone: "wait", title: tx(`${broker} pays ${owns(agentName)} charges`, `يدفع ${broker} رسوم ${agentName}`), body: tx(`${charges ? `${charges}, from` : "From"} the arrival notice.${free}`, `${charges ? `${charges}، من` : "من"} إشعار الوصول.${free}`), primary: message(s.broker) };
+    if (holder === s.exporter) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to transfer the eBL`, `بانتظار نقل ${name(holder)} للبوليصة الإلكترونية`), body: tx(`They hold title until paid, then transfer it ${isImporter ? "to you" : `to ${name(s.importer)}`}; it is then surrendered to ${agentName} for the delivery order.`, `يحتفظون بالملكية حتى الدفع ثم ينقلونها ${isImporter ? "إليك" : `إلى ${name(s.importer)}`}، وتُسلَّم بعدها إلى ${agentName} لإذن التسليم.`), primary: message(holder) };
     if (holder) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to surrender the eBL`, `بانتظار تسليم ${name(holder)} للبوليصة الإلكترونية`), body: tx(`${agentName} issues the delivery order once it is surrendered.`, `تصدر ${agentName} إذن التسليم بعد تسليمها.`), primary: message(holder) };
-    const telex = s.originals?.how === "telex";
+    // a sea waybill, like a telex release, needs no original
+    const telex = s.originals?.how === "telex" || bl?.type === "SWB";
     if (bl && !bl.ebl && !telex && s.originals && !s.originals.receivedAt && !port.originalAt) return isBroker
       ? { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to get the originals`, `بانتظار استلام ${name(s.importer)} للأصول`), body: s.originals.how === "bank" ? tx("They are at the importer's bank. You need one to hand in for the delivery order.", "الأصول لدى بنك المستورد، وتحتاج أصلاً لتسليمه مقابل إذن التسليم.") : tx(`On their way by courier${s.originals.ref ? ` (${s.originals.ref})` : ""}. You need one to hand in for the delivery order.`, `في الطريق بالبريد السريع${s.originals.ref ? ` (${s.originals.ref})` : ""}، وتحتاج أصلاً لتسليمه مقابل إذن التسليم.`), primary: message(s.importer) }
       : { tone: "do", title: s.originals.how === "bank" ? tx("Collect the originals from your bank", "استلم الأصول من بنكك") : tx("The originals are on their way", "الأصول في الطريق"), body: tx(`${broker} needs one to hand in to ${agentName} for the delivery order.`, `يحتاج ${broker} أصلاً لتسليمه إلى ${agentName} مقابل إذن التسليم.`), primary: { kind: "port", step: "received", label: tx("Mark received", "سجّل الاستلام") } };
@@ -242,6 +244,23 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       : tx(`Your documents are in. ${name(s.importer)} and ${broker} take it from here.`, `مستنداتك مقدّمة، وتتابع ${name(s.importer)} و${broker} من هنا.`),
     primary: message(s.importer),
   };
+  // the bill of lading being prepared in Sila: where it stands, while it's the only thing outstanding from others
+  const blf = s.bl;
+  if ((isImporter || isBroker) && blf && blf.state !== "issued" && othersNow.every((i) => i.type === "BL" || i.type === "EBL")) {
+    const issuer = name(blf.issuer), shipper = name(blf.shipper);
+    const amending = !!blf.doc;
+    return {
+      tone: "wait",
+      title: amending ? tx(`${issuer} is amending the bill of lading`, `يعدّل ${issuer} بوليصة الشحن`)
+        : blf.state === "checking" ? tx(`${shipper} is checking the draft bill of lading`, `يراجع ${shipper} مسودة بوليصة الشحن`)
+        : blf.state === "approved" ? tx(`${issuer} issues the bill of lading next`, `يصدر ${issuer} بوليصة الشحن تالياً`)
+        : tx(`${issuer} is preparing the bill of lading in Sila`, `يُعدّ ${issuer} بوليصة الشحن في صلة`),
+      body: amending ? tx(`Asked: ${blf.amend?.text ?? ""}. The amended bill replaces the old one as a new version.`, `المطلوب: ${blf.amend?.text ?? ""}. تحلّ البوليصة المعدّلة محل القديمة بإصدار جديد.`)
+        : blf.state === "changes" ? tx(`${shipper} asked for a change; ${issuer} is making it.`, `طلب ${shipper} تعديلاً ويجريه ${issuer}.`)
+        : tx(`Issued in Sila when the goods are loaded, around ${fmtDate(s.etd, "en")}: ${{ ebl: "an eBL the supplier transfers to the buyer once paid", swb: "a sea waybill, so no originals", paper: "on paper, the originals following" }[blf.kind ?? "ebl"]}.`, `تصدر في صلة عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}: ${{ ebl: "بوليصة إلكترونية ينقلها المورد إلى المشتري بعد الدفع", swb: "بوليصة شحن بحري، فلا أصول", paper: "ورقية تتبعها الأصول" }[blf.kind ?? "ebl"]}.`),
+      primary: message(blf.issuer),
+    };
+  }
   if (othersNow.length) {
     const owner = othersNow[0].owner;
     const all = othersNow.filter((i) => i.owner === owner);
@@ -268,7 +287,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       tone: "wait",
       title: tx(`Next: ${doc(i)}`, `التالي: ${doc(i)}`),
       body: transport
-        ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} adds it to the file. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}، وتضيفه ${name(i.owner)} إلى الملف. لا شيء عليك الآن.`)
+        ? (st.orgs[i.owner]?.kind === "carrier" || st.orgs[i.owner]?.profile === "forwarder"
+          ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} issues it in Sila. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}، ويصدره ${name(i.owner)} في صلة. لا شيء عليك الآن.`)
+          : tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} names the shipping line, which issues it in Sila, or adds the paper bill. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}. يسمّي ${name(i.owner)} الخط الملاحي ليصدره في صلة، أو يضيف البوليصة الورقية. لا شيء عليك الآن.`))
         : i.type === "DO" && i.owner === s.agent
           ? tx(`${name(s.agent)} issues it into this file when the goods arrive, around ${fmtDate(s.eta, "en")}, against an original bill of lading and their charges.`, `تصدره ${name(s.agent)} في هذا الملف عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}، مقابل أصل البوليصة ورسومها.`)
         : i.type === "DO"

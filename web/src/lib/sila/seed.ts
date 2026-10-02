@@ -1,12 +1,12 @@
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
-import { addDays, addEvent, buildChecklist, hash, readDocument, recheck } from "./engine";
+import { addDays, addEvent, blDraft, buildChecklist, hash, readDocument, recheck } from "./engine";
 import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 17;
+export const VERSION = 18;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -316,8 +316,11 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     if (sub.ebl) {
       // the carrier issued it to the shipper, who endorsed it to the importer; maybe already surrendered for delivery
       doc.issuingBody = st.orgs.pearl.name;
-      doc.ebl = { carrier: "pearl", form: "to_order", state: "active", holder: d.importer, platform: b("Pearl Gulf Line eBL", "منصة خط اللؤلؤ الخليجي"),
+      doc.ebl = { carrier: "pearl", form: "to_order", state: "active", holder: d.importer, platform: b("Sila", "صلة"),
         steps: [{ at: at(sub.at, 7), kind: "issued", by: "pearl", to: org }, { at: doc.at, kind: "endorsed", by: org, to: d.importer }] };
+      // issued in Sila by the line: its form, checked by the shipper, signed
+      s.bl = { ...blDraft(st, s, "pearl"), state: "issued", kind: "ebl", doc: doc.id, number: doc.number, vessel: doc.vessel ?? "", voyage: doc.voyage ?? "" };
+      s.line = "pearl";
       if (sub.ebl.surrendered !== undefined) {
         const t = at(sub.ebl.surrendered, 9);
         doc.ebl.steps.push({ at: t, kind: "surrendered", by: d.importer, to: "gma" });

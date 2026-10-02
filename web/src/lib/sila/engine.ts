@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { DOC, GCC, GOODS, PAPER_TYPES, RULES } from "./catalog";
-import type { Check, ChecklistItem, Doc, DocType, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -277,7 +277,36 @@ export function orderWaits(s: Shipment, st: Pick<State, "docs">): "charges" | "b
   if (!s.port?.paidAt) return "charges";
   const bl = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const doc = bl?.doc ? st.docs[bl.doc] : undefined;
-  return doc?.ebl?.state === "surrendered" || s.port?.originalAt || s.originals?.how === "telex" ? undefined : "bill";
+  return doc?.type === "SWB" || doc?.ebl?.state === "surrendered" || s.port?.originalAt || s.originals?.how === "telex" ? undefined : "bill";
+}
+
+/**
+ * How the bill of lading should be issued, from how the goods are paid: paid in advance, nobody needs to hold title
+ * (a sea waybill); on open account the supplier holds an eBL until paid; under cash against documents or a letter
+ * of credit the banks hold title, on paper until banks join Sila (research/13 §2).
+ */
+export const suggestKind = (s: Pick<Shipment, "payment">): BlKind => (s.payment === "advance" ? "swb" : s.payment === "cad" || s.payment === "lc" ? "paper" : "ebl");
+
+/** A new bill of lading, pre-filled from the file: the parties, ports, goods from the invoice, containers, freight. */
+export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: string, source: BlForm["source"] = "form"): BlForm {
+  const house = st.orgs[issuer]?.kind !== "carrier";
+  const initials = (st.orgs[issuer]?.short.en.match(/\b[A-Za-z]/g) ?? ["S"]).slice(0, 3).join("").toUpperCase();
+  const pl = s.checklist.find((i) => i.type === "PL" && i.doc);
+  const plDoc = pl?.doc ? st.docs[pl.doc] : undefined;
+  const lines = s.lines.length ? s.lines : plDoc?.lines ?? [];
+  const goods = lines.length
+    ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: "cartons", grossKg: l.grossKg, cbm: Math.round(l.grossKg / 18) / 10, hs: l.hs.slice(0, 6) }))
+    : [{ desc: s.goods.en, packages: plDoc?.packages ?? 0, kind: "packages", grossKg: plDoc?.grossKg ?? 0, cbm: 0, hs: "" }];
+  const boxes = readContainers(s).split(/[\s,;]+/).filter(Boolean);
+  const kind = suggestKind(s);
+  return {
+    issuer, house, source, state: "draft", number: `${initials}${house ? "H" : ""}${s.id.slice(-4)}26`,
+    shipper: s.exporter, consignee: s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
+    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place.en, pod: s.post, onBoard: s.etd,
+    containers: boxes.map((no, i) => ({ no, seal: `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` })),
+    goods, marks: `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase(),
+    freight: /^[CD]/.test(s.incoterm) ? "prepaid" : "collect", kind, notes: [], version: 1,
+  };
 }
 
 /** The request went out when the file opened: chasing it within 12 hours is too soon. */

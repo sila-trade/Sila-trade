@@ -55,11 +55,11 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     ],
     who: b("The shipping line issues it. When a forwarder consolidates the cargo, the forwarder issues you a house bill under the line's master bill, and at arrival sends the arrival notice and the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر لك بوليصة فرعية تحت البوليصة الرئيسية للخط، ويرسل عند الوصول إشعار الوصول وإذن التسليم."),
     when: b("When the goods are loaded. The originals then travel to the buyer by courier or through the bank, unless it is electronic.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنك، ما لم تكن إلكترونية."),
-    tip: b("With an electronic bill of lading, title passes to you inside the file, with nothing to courier.", "مع البوليصة الإلكترونية تنتقل الملكية إليك داخل الملف، دون إرسال بالبريد."),
+    tip: b("Issued in Sila as an eBL, title passes to you inside the file, with nothing to courier. Paid in advance, a sea waybill needs no originals at all.", "إذا صدرت في صلة إلكترونياً تنتقل الملكية إليك داخل الملف دون بريد. وإذا دُفعت مقدماً فبوليصة الشحن البحري لا تحتاج أصولاً أصلاً."),
   },
   EBL: {
-    what: b("An electronic bill of lading: the document of title, held and passed on inside Sila instead of by courier.", "بوليصة شحن إلكترونية: سند الملكية يُحفظ ويُنقل داخل صلة بدل البريد."),
-    who: b("The shipping line issues it on its platform; it reaches the file over the DCSA standard.", "يصدرها الخط الملاحي على منصته، وتصل إلى الملف وفق معيار DCSA."),
+    what: b("An electronic bill of lading: the document of title, issued and passed on in Sila instead of by courier.", "بوليصة شحن إلكترونية: سند الملكية يصدر ويُنقل في صلة بدل البريد."),
+    who: b("The shipping line, or the forwarder for a house bill, issues it in Sila.", "يصدرها الخط الملاحي، أو وكيل الشحن للبوليصة الفرعية، في صلة."),
     when: b("When the goods are loaded. The exporter passes it to you; you hand it to the shipping agent to collect the goods.", "عند تحميل البضاعة، ينقلها المصدّر إليك وتسلّمها أنت إلى الوكيل الملاحي لاستلام البضاعة."),
   },
   AWB: {
@@ -182,6 +182,8 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
 export function blPreference(s: { mode: string; payment?: string }): Bi | undefined {
   if (s.mode !== "sea") return undefined;
   return s.payment === "advance"
-    ? b("As the goods are paid in advance, please ask the line for a telex release or a sea waybill, or transfer an electronic bill of lading: no paper originals to courier.", "بما أن البضاعة مدفوعة مقدماً، يرجى طلب إفراج برقي أو بوليصة شحن بحري غير قابلة للتداول من الخط، أو نقل بوليصة إلكترونية: دون أصول ورقية للإرسال.")
-    : b("If the shipping line offers an electronic bill of lading, please transfer it through the link instead of couriering paper originals.", "إن كان الخط الملاحي يصدر بوليصة إلكترونية، يرجى نقلها عبر الرابط بدلاً من إرسال الأصول الورقية بالبريد.");
+    ? b("As the goods are paid in advance, a sea waybill is enough: ask the line or forwarder to issue it in Sila. No originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة شحن بحري: اطلب من الخط أو وكيل الشحن إصدارها في صلة، دون أصول للإرسال.")
+    : s.payment === "cad" || s.payment === "lc"
+      ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن بوليصة ورقية، وتمر الأصول عبر البنوك.")
+      : b("Ask the line or forwarder to issue an electronic bill of lading in Sila: you hold it until paid, then transfer it to the buyer in seconds.", "اطلب من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظ بها حتى الدفع ثم تنقلها إلى المشتري في ثوانٍ.");
 }

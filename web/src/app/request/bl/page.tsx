@@ -1,0 +1,180 @@
+"use client";
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, FilePen, FileUp, LoaderCircle, ScanText, Send, Sparkles } from "lucide-react";
+import { useT } from "@/components/i18n-provider";
+import { LangToggle } from "@/components/lang-toggle";
+import { Logo } from "@/components/logo";
+import { SignDrawer } from "@/components/sign-drawer";
+import { BlFields, BlPaper, useKinds } from "@/components/sila/bill";
+import { useTx } from "@/components/sila/bits";
+import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
+import { fmtDate } from "@/lib/format";
+import { PAYMENTS } from "@/lib/sila/catalog";
+import { suggestKind } from "@/lib/sila/engine";
+import { eblReady, issueBl, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
+import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
+
+/**
+ * The issuer's page for the bill of lading (research/13): the forwarder for a house bill, or the shipping line. It
+ * starts from Sila's form, pre-filled from the file, or from the issuer's own PDF; the shipper checks the draft; the
+ * issuer signs it as an eBL, a sea waybill or paper. An amendment the holder asks for comes back here.
+ */
+function Inner() {
+  const token = useSearchParams().get("t") ?? "";
+  const st = useSila();
+  const { lang } = useT();
+  const tx = useTx();
+  const req = st.requests.find((r) => r.token === token);
+  const s = req ? st.shipments.find((x) => x.id === req.shipment) : undefined;
+  const org = req ? st.orgs[req.to] : undefined;
+  const item = s?.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  const frame = (body: React.ReactNode) => (
+    <main className="min-h-screen bg-ice text-fg">
+      <header className="border-b border-line bg-white/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-[60px] max-w-[1180px] items-center gap-3 px-4 sm:px-8">
+          <Logo lang={lang} size="sm" />
+          <LangToggle className="ms-auto rounded-lg text-muted hover:bg-surface-2" />
+        </div>
+      </header>
+      <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 sm:px-8">{body}</div>
+    </main>
+  );
+  if (!req || !s || !org || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن إصدار البوليصة ليس من شأنكم.")} /></Card>);
+  return frame(<>
+    <Link href={`/request/?t=${token}`} className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the request", "العودة إلى الطلب")}</Link>
+    {s.bl ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} /> : <Start s={s} st={st} org={org.id} />}
+  </>);
+}
+
+/** Starting the bill: Sila's form, pre-filled, or the issuer's own PDF read into the same form. */
+function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [reading, setReading] = useState(false);
+  const person = Object.values(st.people).find((p) => p.org === org && !p.left)!;
+  useEffect(() => {
+    if (!reading) return;
+    const t = setTimeout(() => startBl({ org, person: person.id }, s.id, "pdf"), 1100);
+    return () => clearTimeout(t);
+  }, [reading, org, person.id, s.id]);
+  return (
+    <div className="mx-auto max-w-[760px]">
+      <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the bill of lading for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدر بوليصة الشحن لـ ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("It starts pre-filled from the shipment file: the parties, the ports, the goods and weights from the invoice and packing list. You add the vessel, the containers and seals, and send it to the shipper to check. Then you issue it with your signature.", "تبدأ معبّأة من ملف الشحنة: الأطراف والموانئ والبضاعة والأوزان من الفاتورة وقائمة التعبئة. تضيف السفينة والحاويات والأختام وترسلها للشاحن للمراجعة، ثم تصدرها بتوقيعك.")}</p>
+      {reading ? (
+        <Card className="mt-6 flex flex-col items-center gap-3 py-10 text-center">
+          <span className="relative grid size-16 place-items-center"><span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30" /><ScanText className="relative size-8 text-sea-600" strokeWidth={1.4} /></span>
+          <div className="text-[13.5px] font-semibold">{tx("Reading your bill of lading…", "جارٍ قراءة بوليصتكم…")}</div>
+          <LoaderCircle className="size-4 animate-spin text-faint" />
+        </Card>
+      ) : (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <button onClick={() => startBl({ org, person: person.id }, s.id, "form")} className="flex flex-col items-start gap-2 rounded-xl border border-sea-300 bg-white p-5 text-start shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)] hover:border-sea-400">
+            <FilePen className="size-6 text-sea-600" strokeWidth={1.6} />
+            <span className="text-[15px] font-semibold">{tx("Fill in the form", "املأ النموذج")}</span>
+            <span className="text-[13px] text-muted">{tx("Pre-filled from the file. Most of it is already there.", "معبّأ من الملف، ومعظمه جاهز.")}</span>
+          </button>
+          <div className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-solid/70 p-5">
+            <FileUp className="size-6 text-sea-600" strokeWidth={1.6} />
+            <span className="text-[15px] font-semibold">{tx("Start from your own PDF", "ابدأ من ملفكم")}</span>
+            <span className="text-[13px] text-muted">{tx("The bill your system prints. Sila reads it into the same form for you to check.", "البوليصة التي يطبعها نظامكم، تقرؤها صلة في النموذج نفسه لتراجعوه.")}</span>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <label className={cx(btn.secondary, "cursor-pointer px-3 py-1.5")}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}<input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) setReading(true); }} /></label>
+              <button onClick={() => setReading(true)} className={cx(btn.ghost, "px-3 py-1.5")}><Sparkles className="size-4" />{tx("Use an example", "استخدم مثالاً")}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The draft, its check by the shipper, and issuing it. */
+function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const kinds = useKinds();
+  const bl = s.bl!;
+  const [f, setF] = useState<BlForm>(bl);
+  const [kind, setKind] = useState<BlKind>(bl.kind ?? suggestKind(s));
+  const [terms, setTerms] = useState(!!st.orgs[org].eblTerms);
+  const [sign, setSign] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const person = Object.values(st.people).find((p) => p.org === org && !p.left)!;
+  const actor = { org, person: person.id };
+  const set = (p: Partial<BlForm>) => { setF((x) => ({ ...x, ...p })); setSaved(false); };
+  const shipper = L(st.orgs[bl.shipper]?.short ?? { en: "", ar: "" });
+  const amending = !!bl.doc && bl.state === "draft";
+  const editable = bl.state === "draft" || bl.state === "changes";
+  const ok = !!f.vessel.trim() && !!f.voyage.trim() && !!f.onBoard && f.goods.every((g) => g.desc.trim() && g.packages > 0) && f.containers.every((c) => c.no.trim() && c.seal.trim());
+  const holder = bl.toOrder ? bl.shipper : bl.consignee;
+  const eblBlocked = !eblReady(st, org) ? tx("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم") : !eblReady(st, holder) ? tx(`${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} isn't verified on Sila yet`, `${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} غير موثّقة في صلة بعد`) : "";
+  const pay = PAYMENTS.find((p) => p.k === s.payment);
+  const lastNote = bl.notes[bl.notes.length - 1];
+  const issuedDoc = bl.doc ? st.docs[bl.doc] : undefined;
+
+  const status = bl.state === "checking" ? tx(`With ${shipper} to check. You'll get an e-mail when they answer.`, `لدى ${shipper} للمراجعة، ويصلكم بريد عند ردّهم.`)
+    : bl.state === "changes" ? tx(`${shipper} asked for a change${lastNote ? `: "${lastNote.text}"` : ""}. Edit and send it again.`, `طلب ${shipper} تعديلاً${lastNote ? `: «${lastNote.text}»` : ""}. عدّلوها وأرسلوها مجدداً.`)
+    : bl.state === "approved" ? tx(`${shipper} approved the draft. Choose how to issue it.`, `اعتمد ${shipper} المسودة. اختاروا طريقة الإصدار.`)
+    : bl.state === "issued" ? tx(`Issued ${{ ebl: "as an eBL to order", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"]} on ${fmtDate(issuedDoc?.at ?? "", "en")}.${issuedDoc?.ebl ? ` Held by ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`, `صدرت ${kinds[bl.kind ?? "ebl"].name} في ${fmtDate(issuedDoc?.at ?? "", "ar")}.${issuedDoc?.ebl ? ` لدى ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`)
+    : amending ? tx(`Amendment asked${bl.amend ? `: "${bl.amend.text}"` : ""}. Make it, then reissue as version ${bl.version + 1}.`, `طُلب تعديل${bl.amend ? `: «${bl.amend.text}»` : ""}. أجروه ثم أعيدوا الإصدار بالإصدار ${bl.version + 1}.`)
+    : tx(`Draft${bl.source === "pdf" ? ", read from your PDF" : ""}. Check it, add the vessel, containers and seals, then send it to ${shipper} to check.`, `مسودة${bl.source === "pdf" ? " مقروءة من ملفكم" : ""}. راجعوها وأضيفوا السفينة والحاويات والأختام ثم أرسلوها إلى ${shipper} للمراجعة.`);
+
+  return (
+    <>
+      <h1 className="title text-[22px] sm:text-[26px]">{amending ? tx("Amend the bill of lading", "عدّل بوليصة الشحن") : tx("Bill of lading", "بوليصة الشحن")} <span className="ltr font-mono text-[15px] font-normal text-muted">{bl.number}</span></h1>
+      <p className="mt-1 text-[13.5px] text-muted"><span className="ltr font-mono">{s.id}</span> · {L(s.goods)}</p>
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
+        <div className="min-w-0 space-y-5">
+          <Card className={cx("px-5 py-4 text-[13.5px]", bl.state === "changes" ? "border-warn/40" : bl.state === "approved" ? "border-ok/40" : "")}>{status}</Card>
+          {bl.state === "approved" && (
+            <Card>
+              <CardHeader title={tx("Issue it", "أصدروها")} sub={pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid cash against documents", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggestKind(s)].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع مقابل المستندات", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggestKind(s)].name}.`) : undefined} />
+              <div className="space-y-2 px-5 py-4">
+                {(["ebl", "swb", "paper"] as BlKind[]).map((k) => {
+                  const off = k === "ebl" && !!eblBlocked;
+                  return (
+                    <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
+                      <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
+                      <span><span className="block font-semibold">{kinds[k].name}{k === suggestKind(s) ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}. ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا بوليصة شحن بحري أو ورقية في الأثناء.")}` : kinds[k].hint}</span></span>
+                    </label>
+                  );
+                })}
+                {kind === "ebl" && !st.orgs[org].eblTerms && <label className="flex items-start gap-2.5 pt-1 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
+                <button disabled={kind === "ebl" && (!terms || !!eblBlocked)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
+              </div>
+            </Card>
+          )}
+          <Card className="p-5">
+            <BlFields f={f} set={set} s={s} st={st} readOnly={!editable} />
+            {editable && (
+              <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
+                <button onClick={() => { saveBl(actor, s.id, f); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظ")}</button>
+                {amending
+                  ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, f); setSign(true); }} className={btn.primary}>{tx(`Reissue as version ${bl.version + 1}`, `أعيدوا الإصدار بالإصدار ${bl.version + 1}`)}</button>
+                  : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, f); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{tx(`Send to ${shipper} to check`, `أرسلوها إلى ${shipper} للمراجعة`)}</button>}
+                {!ok && <span className="text-[12.5px] text-muted">{tx("Vessel, voyage, on-board date, packages, containers and seals first.", "السفينة والرحلة وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
+              </div>
+            )}
+          </Card>
+        </div>
+        <div className="xl:sticky xl:top-6 xl:self-start">
+          <div className="mb-2 text-[13px] font-semibold">{tx("As it will be issued", "كما ستصدر")}</div>
+          <BlPaper f={f} st={st} kind={bl.state === "approved" ? kind : bl.kind ?? kind} />
+        </div>
+      </div>
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company"
+        signer={{ name: person.name, role: person.role, org: st.orgs[org].name }}
+        title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} بالإصدار ${bl.version + 1}`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
+        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "تصدر"), value: kinds[amending ? bl.kind ?? kind : kind].name }, { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
+        confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
+        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, terms)} />
+    </>
+  );
+}
+
+export default function Page() {
+  return <Suspense fallback={<main className="min-h-screen bg-ice" />}><Inner /></Suspense>;
+}

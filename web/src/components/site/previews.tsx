@@ -174,15 +174,15 @@ export function EblPreview({ state = "endorsed", size = "md" }: { state?: "endor
   const tx = useTx();
   const done = state === "surrendered" ? 4 : 2;
   const steps = [
-    [tx("Issued by Pearl Gulf Line to Ningbo Everbright Lighting", "أصدرها خط اللؤلؤ الخليجي إلى نينغبو إيفربرايت"), tx("when the goods were loaded", "عند تحميل البضاعة")],
+    [tx("Issued in Sila by Pearl Gulf Line to Ningbo Everbright Lighting", "أصدرها خط اللؤلؤ الخليجي في صلة إلى نينغبو إيفربرايت"), tx("after Ningbo checked the draft", "بعد مراجعة نينغبو للمسودة")],
     [tx("Passed to Gulf Horizon Trading", "انتقلت إلى الأفق الخليجي للتجارة"), tx("the buyer", "المشتري")],
-    [tx("Handed to Gulf Maritime Agencies", "سُلّمت إلى الخليج للوكالات البحرية"), tx("the shipping line's agent in Kuwait", "وكيل الخط الملاحي في الكويت")],
+    [tx("Handed to Gulf Maritime Agencies", "سُلّمت إلى الخليج للوكالات البحرية"), tx("the shipping line's agent at the port", "وكيل الخط الملاحي في الميناء")],
     [tx("Delivery order issued", "صدر إذن التسليم"), tx("the goods can be collected", "يمكن استلام البضاعة")],
   ];
   return (
     <Frame size={size} label={tx("Example electronic bill of lading and who has held it", "مثال على بوليصة شحن إلكترونية ومن حملها")}
       title={<>{tx("Electronic bill of lading", "بوليصة الشحن الإلكترونية")} <span className="ms-1"><Id className="font-normal text-faint">PGLU6284410350</Id></span></>}
-      foot={tx("Issued on the shipping line's platform. The file shows who holds it and every handover.", "صدرت على منصة الخط الملاحي، ويُظهر الملف من يحملها وكل انتقال.")}>
+      foot={tx("Issued in Sila by the shipping line. The file shows who holds it and every handover.", "أصدرها الخط الملاحي في صلة، ويُظهر الملف من يحملها وكل انتقال.")}>
       <div className="px-5 py-4">
         <div className="text-micro text-muted">{tx("Held by", "تحملها الآن")}</div>
         <div className="text-[16px] font-semibold">
@@ -236,7 +236,7 @@ export function RequestPreview({ size = "md" }: { size?: "md" | "lg" }) {
     [tx("Commercial invoice", "الفاتورة التجارية"), tx("12-digit HS codes, quantities and weights", "رموز النظام المنسق (12 رقماً) والكميات والأوزان"), true],
     [tx("Packing list", "قائمة التعبئة"), tx("Packages and weights per line", "الطرود والأوزان لكل بند"), true],
     [tx("Certificate of origin", "شهادة المنشأ"), tx("Legalised by the chamber and the Kuwaiti embassy", "مصدّقة من الغرفة والسفارة الكويتية"), false],
-    [tx("Bill of lading", "بوليصة الشحن"), tx("Upload a scan, or transfer the eBL", "ارفع نسخة أو انقل البوليصة الإلكترونية"), false],
+    [tx("Bill of lading", "بوليصة الشحن"), tx("Issued in Sila by the line, or upload the paper bill", "يصدرها الخط في صلة، أو ارفع البوليصة الورقية"), false],
   ];
   return (
     <Frame size={size} label={tx("Example document request sent to a supplier", "مثال على طلب مستندات أُرسل إلى مورد")} title={tx("Documents requested from you", "المستندات المطلوبة منك")}

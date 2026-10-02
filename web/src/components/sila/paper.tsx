@@ -7,11 +7,11 @@ import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { hash } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { AGENT, eblToPaper, surrenderEbl } from "@/lib/sila/store";
+import { AGENT, askAmendment, eblToPaper, surrenderEbl } from "@/lib/sila/store";
 import type { Doc, EblStep, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, cx } from "../ui";
+import { btn, cx, field } from "../ui";
 import { useTx } from "./bits";
 
 /** Deterministic QR-style glyph of a fingerprint (a visual stand-in for the printed verification code). */
@@ -178,6 +178,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [act, setAct] = useState<"surrender" | "paper" | null>(null);
+  const [amend, setAmend] = useState<string | null>(null);
   const e = doc.ebl!;
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   const STEP = {
@@ -185,6 +186,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
     endorsed: (x: EblStep) => tx(`Endorsed by ${name(x.by)} to ${name(x.to)}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}`),
     surrendered: (x: EblStep) => tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّم ${name(x.by)} البوليصة إلى ${name(x.to)} لاستلام البضاعة`),
     paper: (x: EblStep) => tx(`Switched to paper at ${name(x.by)}'s request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
+    amended: (x: EblStep) => tx(`Amended by ${name(x.by)}${x.note ? `: ${x.note}` : ""}`, `عدّلها ${name(x.by)}${x.note ? `: ${x.note}` : ""}`),
   };
   const holder = me && e.holder === me.org.id && e.state === "active";
   const ship = st.shipments.find((s) => s.id === doc.shipment);
@@ -209,8 +211,14 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       {holder && ship && (
         <div className="space-y-2 border-t border-line px-4 py-3">
           <button onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم مقابل الإفراج عن البضاعة")}</button>
-          <p className="text-[12px] text-muted">{tx(`${name(AGENT)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(AGENT)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)}</p>
+          <p className="text-[12px] text-muted">{tx(`${name(ship.agent ?? AGENT)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(ship.agent ?? AGENT)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)}</p>
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button>
+          {ship.bl?.doc === doc.id && (ship.bl.amend
+            ? <p className="text-[12px] text-muted">{tx(`Amendment asked: ${ship.bl.amend.text}`, `طُلب تعديل: ${ship.bl.amend.text}`)}</p>
+            : amend === null
+              ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{tx("Ask for an amendment", "اطلب تعديلاً")}</button>
+              : <div className="space-y-2"><textarea aria-label={tx("What should change", "ما الذي يجب تعديله")} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={tx("e.g. The notify party should be our broker", "مثال: يجب أن تكون جهة الإخطار مخلّصنا")} />
+                  <div className="flex gap-2"><button disabled={!amend.trim()} onClick={() => { askAmendment(me.actor, ship.id, amend); setAmend(null); }} className={btn.primary}>{tx("Send to the issuer", "أرسل إلى المُصدِر")}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div></div>)}
           <p className="text-[12px] text-faint">{tx("Endorsing to a bank arrives with banks joining Sila.", "التظهير لبنك متاح مع انضمام البنوك إلى صلة.")}</p>
         </div>
       )}

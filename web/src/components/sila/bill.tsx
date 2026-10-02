@@ -1,0 +1,163 @@
+"use client";
+import { useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import { fmtDate, fmtNum, kwDay } from "@/lib/format";
+import { COUNTRY, POSTS } from "@/lib/sila/catalog";
+import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
+import { useT } from "../i18n-provider";
+import { btn, cx, field, label } from "../ui";
+import { useTx } from "./bits";
+import { onDay } from "./sailing";
+
+/** What each way of issuing means, in a line. */
+export function useKinds() {
+  const tx = useTx();
+  return {
+    ebl: { name: tx("eBL to order", "بوليصة إلكترونية لأمر"), hint: tx("Title passes by transfer in Sila: the shipper holds it until paid, then hands it to the buyer in seconds.", "تنتقل الملكية بالنقل في صلة: يحتفظ بها الشاحن حتى الدفع ثم يسلّمها للمشتري في ثوانٍ.") },
+    swb: { name: tx("Sea waybill", "بوليصة شحن بحري"), hint: tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة للمرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
+    paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Sila prints it for you to sign; the originals travel by courier or through the banks, and the file tracks them.", "تطبعها صلة لتوقّعها، وتُرسل الأصول بالبريد أو عبر البنوك ويتابعها الملف.") },
+  } satisfies Record<BlKind, { name: string; hint: string }>;
+}
+
+/** The bill of lading as it will be issued: the paper the issuer, the shipper and later the holder see. */
+export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind?: BlKind; className?: string }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const n = (x: number) => fmtNum(x, lang);
+  const org = (id: string) => st.orgs[id];
+  const party = (id: string, order = false) => {
+    const o = org(id);
+    if (!o) return "—";
+    const country = COUNTRY[o.country] ? L(COUNTRY[o.country]) : "";
+    const city = o.city?.en ? L(o.city) : "";
+    return `${order ? tx("To the order of ", "لأمر ") : ""}${L(o.name)}${city ? `, ${city}` : ""}${country && !city.includes(country) ? `, ${country}` : ""}`;
+  };
+  const k = kind ?? f.kind ?? "ebl";
+  const title = k === "swb" ? tx("Sea waybill", "بوليصة شحن بحري") : f.house ? tx("House bill of lading", "بوليصة شحن فرعية") : tx("Bill of lading", "بوليصة شحن");
+  const box = (head: string, body: React.ReactNode, wide = false) => (
+    <div className={cx("border-line-strong px-3 py-2", wide && "col-span-2")}><div className="text-[10.5px] font-medium text-muted">{head}</div><div className="mt-0.5 text-[12px] leading-snug text-fg">{body}</div></div>
+  );
+  const pkgs = f.goods.reduce((a, g) => a + (Number(g.packages) || 0), 0), gross = f.goods.reduce((a, g) => a + (Number(g.grossKg) || 0), 0);
+  return (
+    <div className={cx("overflow-hidden rounded-xl border border-line-strong bg-white text-fg shadow-[0_10px_30px_-20px_rgb(6_18_42/0.4)]", className)}>
+      <div className="flex items-start justify-between gap-3 border-b border-line-strong px-3 py-3">
+        <div>
+          <div className="text-[15px] font-semibold">{title}</div>
+          <div className="text-[11.5px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{f.house ? tx(", as carrier's agent for the consolidation", "، بصفته وكيل الناقل للشحنة المجمّعة") : ""}</div>
+        </div>
+        <div className="text-end"><div className="text-[10.5px] text-muted">{tx("Number", "الرقم")}</div><div className="ltr font-mono text-[12.5px] font-semibold">{f.number}</div>{f.version > 1 && <div className="text-[10.5px] text-muted">{tx(`Version ${f.version}`, `الإصدار ${f.version}`)}</div>}</div>
+      </div>
+      <div className="grid grid-cols-2 divide-x divide-y divide-line-strong border-b border-line-strong rtl:divide-x-reverse [&>*]:border-line-strong">
+        {box(tx("Shipper", "الشاحن"), party(f.shipper), true)}
+        {box(tx("Consignee", "المرسل إليه"), party(f.consignee, f.toOrder && k !== "swb"), true)}
+        {box(tx("Notify party", "جهة الإخطار"), party(f.notify), true)}
+        {box(tx("Vessel and voyage", "السفينة والرحلة"), <span className="ltr">{[f.vessel, f.voyage].filter(Boolean).join(" · ") || "—"}</span>)}
+        {box(tx("Shipped on board", "شُحنت على متن السفينة"), f.onBoard ? fmtDate(f.onBoard, lang) : "—")}
+        {box(tx("Port of loading", "ميناء الشحن"), f.pol || "—")}
+        {box(tx("Port of discharge", "ميناء التفريغ"), POSTS[f.pod] ? `${L(POSTS[f.pod].name)}, ${tx("Kuwait", "الكويت")}` : f.pod)}
+      </div>
+      <div className="border-b border-line-strong px-3 py-2">
+        <div className="text-[10.5px] font-medium text-muted">{tx("Containers and seals", "الحاويات والأختام")}</div>
+        <div className="ltr mt-0.5 text-start font-mono text-[11.5px]">{f.containers.length ? f.containers.map((c) => `${c.no} / ${c.seal}`).join(" · ") : <span className="font-sans text-[12px] text-muted">{tx("Part of a shared container", "ضمن حاوية مشتركة")}</span>}</div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[420px] text-[11.5px]">
+          <thead className="border-b border-line-strong text-[10.5px] text-muted"><tr><th className="px-3 py-1.5 text-start font-medium">{tx("Marks", "العلامات")}</th><th className="px-3 py-1.5 text-start font-medium">{tx("Packages and goods", "الطرود والبضاعة")}</th><th className="px-3 py-1.5 text-end font-medium">{tx("Gross kg", "القائم كغ")}</th><th className="px-3 py-1.5 text-end font-medium">m³</th></tr></thead>
+          <tbody className="divide-y divide-line">
+            {f.goods.map((g, i) => (
+              <tr key={i}>
+                <td className="px-3 py-1.5 align-top text-muted">{i === 0 ? f.marks : ""}</td>
+                <td className="px-3 py-1.5 align-top">{n(Number(g.packages) || 0)} {g.kind} · {g.desc}{g.hs ? <span className="ltr text-muted"> · HS {g.hs}</span> : null}</td>
+                <td className="px-3 py-1.5 text-end align-top tabular-nums">{n(Number(g.grossKg) || 0)}</td>
+                <td className="px-3 py-1.5 text-end align-top tabular-nums">{n(Number(g.cbm) || 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{tx(`${n(pkgs)} packages`, `${n(pkgs)} طرد`)}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
+        </table>
+      </div>
+      <div className="grid grid-cols-2 divide-x divide-line-strong border-t border-line-strong rtl:divide-x-reverse">
+        {box(tx("Freight", "أجرة الشحن"), f.freight === "prepaid" ? tx("Prepaid", "مدفوعة مقدماً") : tx("Collect", "تُدفع عند الوصول"))}
+        {box(tx("Originals", "الأصول"), k === "ebl" ? tx("One electronic original, held in Sila", "أصل إلكتروني واحد محفوظ في صلة") : k === "swb" ? tx("None: non-negotiable", "لا يوجد: غير قابلة للتداول") : tx("Three (3)", "ثلاثة (3)"))}
+      </div>
+      <div className="border-t border-line-strong px-3 py-2 text-[10.5px] leading-relaxed text-muted">
+        {k === "ebl" ? tx("Issued electronically in Sila under Sila's eBL terms. Not valid on paper unless switched to paper by the carrier.", "صدرت إلكترونياً في صلة وفق شروط صلة للبوليصة الإلكترونية، ولا تصح ورقياً ما لم يحوّلها الناقل.")
+          : k === "swb" ? tx("Non-negotiable. Goods are delivered to the named consignee without surrender of an original.", "غير قابلة للتداول، وتُسلَّم البضاعة للمرسل إليه المسمّى دون تسليم أصل.")
+          : tx("Shipped on board in apparent good order. One original, duly endorsed, to be surrendered for delivery.", "شُحنت على متن السفينة بحالة ظاهرية سليمة، ويُسلَّم أصل واحد مظهّر مقابل التسليم.")}
+      </div>
+    </div>
+  );
+}
+
+/** The issuer's form: pre-filled from the file; the issuer adds the vessel, containers and seals and checks the rest. */
+export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Partial<BlForm>) => void; s: Shipment; st: State; readOnly?: boolean }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [shared, setShared] = useState(f.containers.length === 0);
+  const parties = [s.importer, ...(s.broker ? [s.broker] : [])];
+  const sec = (title: string, children: React.ReactNode) => (
+    <section className="border-t border-line pt-4 first:border-t-0 first:pt-0"><h3 className="mb-3 text-[14px] font-semibold">{title}</h3>{children}</section>
+  );
+  const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string } = {}) => (
+    <div><label className={label} htmlFor={id}>{lab}</label><input id={id} type={opts.type} disabled={readOnly} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
+  );
+  const goods = (i: number, p: Partial<BlForm["goods"][number]>) => set({ goods: f.goods.map((g, j) => (j === i ? { ...g, ...p } : g)) });
+  return (
+    <fieldset disabled={readOnly} className="space-y-5">
+      {sec(tx("Parties", "الأطراف"), (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2"><span className={label}>{tx("Shipper", "الشاحن")}</span><div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13.5px]">{L(st.orgs[f.shipper]?.name ?? { en: "", ar: "" })}</div></div>
+          <div><label className={label} htmlFor="bl-consignee">{tx("Consignee", "المرسل إليه")}</label>
+            <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value })} className={field}>{[s.importer].map((id) => <option key={id} value={id}>{L(st.orgs[id].name)}</option>)}</select>
+            <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{tx("To the order of the consignee (transferable)", "لأمر المرسل إليه (قابلة للنقل)")}</label>
+          </div>
+          <div><label className={label} htmlFor="bl-notify">{tx("Notify party", "جهة الإخطار")}</label>
+            <select id="bl-notify" value={f.notify} onChange={(e) => set({ notify: e.target.value })} className={field}>{parties.map((id) => <option key={id} value={id}>{L(st.orgs[id].name)}</option>)}</select></div>
+        </div>
+      ))}
+      {sec(tx("Transport", "النقل"), (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {inp("bl-vessel", tx("Vessel", "السفينة"), f.vessel, (v) => set({ vessel: v }))}
+          {inp("bl-voyage", tx("Voyage", "الرحلة"), f.voyage, (v) => set({ voyage: v.toUpperCase() }), { ltr: true })}
+          {inp("bl-pol", tx("Port of loading", "ميناء الشحن"), f.pol, (v) => set({ pol: v }))}
+          <div><label className={label} htmlFor="bl-pod">{tx("Port of discharge", "ميناء التفريغ")}</label>
+            <select id="bl-pod" value={f.pod} onChange={(e) => set({ pod: e.target.value })} className={field}>{Object.entries(POSTS).filter(([, p]) => p.mode === "sea").map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
+          {inp("bl-onboard", tx("Shipped on board", "تاريخ الشحن على متن السفينة"), f.onBoard ? kwDay(f.onBoard) : "", (v) => set({ onBoard: v ? onDay(f.onBoard || s.etd, v) : "" }), { type: "date" })}
+        </div>
+      ))}
+      {sec(tx("Containers and seals", "الحاويات والأختام"), (
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={shared} onChange={(e) => { setShared(e.target.checked); set({ containers: e.target.checked ? [] : [{ no: "", seal: "" }] }); }} className="size-4 accent-sea-500" />{tx("Part of a shared container (consolidated cargo)", "ضمن حاوية مشتركة (شحنة مجمّعة)")}</label>
+          {!shared && f.containers.map((c, i) => (
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+              {inp(`bl-c${i}`, i === 0 ? tx("Container number", "رقم الحاوية") : "", c.no, (v) => set({ containers: f.containers.map((x, j) => (j === i ? { ...x, no: v.toUpperCase() } : x)) }), { ltr: true })}
+              {inp(`bl-s${i}`, i === 0 ? tx("Seal", "الختم") : "", c.seal, (v) => set({ containers: f.containers.map((x, j) => (j === i ? { ...x, seal: v.toUpperCase() } : x)) }), { ltr: true })}
+              <button type="button" aria-label={tx("Remove the container", "أزل الحاوية")} onClick={() => set({ containers: f.containers.filter((_, j) => j !== i) })} className={cx(btn.ghost, "px-2 py-2")}><Minus className="size-4" /></button>
+            </div>
+          ))}
+          {!shared && <button type="button" onClick={() => set({ containers: [...f.containers, { no: "", seal: "" }] })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}><Plus className="size-4" />{tx("Add a container", "أضف حاوية")}</button>}
+        </div>
+      ))}
+      {sec(tx("Goods", "البضاعة"), (
+        <div className="space-y-3">
+          {f.goods.map((g, i) => (
+            <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-6">
+              <div className="sm:col-span-6">{inp(`bl-g${i}`, tx("Description", "الوصف"), g.desc, (v) => goods(i, { desc: v }))}</div>
+              <div className="sm:col-span-2">{inp(`bl-p${i}`, tx("Packages", "الطرود"), String(g.packages), (v) => goods(i, { packages: Number(v.replace(/\D/g, "")) || 0 }), { ltr: true })}</div>
+              <div className="sm:col-span-2">{inp(`bl-k${i}`, tx("Kind", "النوع"), g.kind, (v) => goods(i, { kind: v }))}</div>
+              <div className="sm:col-span-2">{inp(`bl-h${i}`, tx("HS code", "الرمز"), g.hs, (v) => goods(i, { hs: v.replace(/\D/g, "").slice(0, 6) }), { ltr: true })}</div>
+              <div className="sm:col-span-3">{inp(`bl-w${i}`, tx("Gross weight, kg", "الوزن القائم، كغ"), String(g.grossKg), (v) => goods(i, { grossKg: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
+              <div className="sm:col-span-3">{inp(`bl-m${i}`, tx("Volume, m³", "الحجم، م³"), String(g.cbm), (v) => goods(i, { cbm: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
+            </div>
+          ))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {inp("bl-marks", tx("Marks and numbers", "العلامات والأرقام"), f.marks, (v) => set({ marks: v }))}
+            <div><label className={label} htmlFor="bl-freight">{tx("Freight", "أجرة الشحن")}</label>
+              <select id="bl-freight" value={f.freight} onChange={(e) => set({ freight: e.target.value as BlForm["freight"] })} className={field}><option value="prepaid">{tx("Prepaid", "مدفوعة مقدماً")}</option><option value="collect">{tx("Collect", "تُدفع عند الوصول")}</option></select>
+              <p className="mt-1 text-[12px] text-faint">{tx(`From the terms: ${s.incoterm}`, `من شرط التسليم: ${s.incoterm}`)}</p></div>
+          </div>
+        </div>
+      ))}
+    </fieldset>
+  );
+}
