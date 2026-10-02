@@ -23,7 +23,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
-  const title = (st: Step) => L((st.key === "shipping" || st.key === "arrival") ? (STEP[st.key][s.mode] ?? STEP[st.key].title) : STEP[st.key].title);
+  const title = (st: Step) => L(STEP[st.key][s.mode] ?? STEP[st.key].title);
   const status = (st: Step): string | null => {
     if (st.key === "declaration") return d.state === "draft" ? tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص") : d.state === "approved" ? tx("Approved, being filed in MicroClear", "معتمد، قيد التقديم في مايكروكلير") : d.tempNo ? tx(`Filed as ${d.tempNo}`, `قُدّم برقم ${d.tempNo}`) : null;
     if (st.key === "payment") return st.state === "now" ? tx("Waiting for the importer to approve and pay on KGAC eServices", "بانتظار اعتماد المستورد والدفع في الخدمات الإلكترونية") : null;
@@ -49,7 +49,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                     {st.when && <span className="text-[12px] text-faint">{fmtDate(st.when, lang)}</span>}
                   </div>
                   {st.who.length > 0 && <div className="mt-0.5 text-[12.5px] text-muted">{tx("By", "بواسطة")} {who(st)}</div>}
-                  {st.state !== "done" && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detail)}</p>}
+                  {st.state !== "done" && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
                   {st.state === "done" && st.items.length > 0 && (
                     <button onClick={() => setShown({ ...shown, [st.key]: !shown[st.key] })} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">

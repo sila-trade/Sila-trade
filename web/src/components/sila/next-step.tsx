@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Wrench } from "lucide-react";
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { SHEET } from "@/lib/sila/guide";
+import { sheetFor } from "@/lib/sila/guide";
 import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { AGENCY, isApproval } from "@/lib/sila/process";
@@ -188,7 +188,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (d.state === "audited") return { tone: "do", title: tx("Record the release", "سجّل الإفراج"), body: tx(`Audited as ${d.finalNo}.${d.inspection ? ` Inspection on ${day(d.inspection, "en")}.` : ""} When customs releases the goods, record it so everyone on the file sees it.`, `دُقّق برقم ${d.finalNo}.${d.inspection ? ` المعاينة في ${day(d.inspection, "ar")}.` : ""} وعند إفراج الجمارك عن البضاعة سجّله ليراه كل أطراف الملف.`), primary: { kind: "link", href: sheet, label: tx("Record the release", "سجّل الإفراج") } };
     if (d.state === "filed") return d.duty && !d.duty.paidAt
       ? { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to pay the duty`, `بانتظار دفع ${name(s.importer)} للرسوم`), body: tx(`${fmtFils(d.duty.amount, "en")} on declaration ${d.tempNo}. Record the customs check when MicroClear shows it.`, `${fmtFils(d.duty.amount, "ar")} على البيان ${d.tempNo}. سجّل نتيجة الفحص الجمركي حين تظهر في مايكروكلير.`), primary: { kind: "link", href: sheet, label: tx("Record the customs check", "سجّل الفحص الجمركي") }, secondary: message(s.importer) }
-      : { tone: "do", title: tx("Record the customs check", "سجّل الفحص الجمركي"), body: tx(`${d.duty ? "Duty paid. " : ""}When MicroClear shows the result (papers only, or an inspection), record it with the declaration number.`, `${d.duty ? "دُفعت الرسوم. " : ""}حين تظهر النتيجة في مايكروكلير (فحص المستندات فقط أو المعاينة)، سجّلها مع رقم البيان.`), primary: { kind: "link", href: sheet, label: tx("Record the customs check", "سجّل الفحص الجمركي") } };
+      : { tone: "do", title: tx("Record the customs check", "سجّل الفحص الجمركي"), body: tx(`${d.duty ? (d.duty.amount ? "Duty paid. " : "No duty to pay. ") : ""}When MicroClear shows the result (papers only, or an inspection), record it with the declaration number.`, `${d.duty ? (d.duty.amount ? "دُفعت الرسوم. " : "لا رسوم مستحقة. ") : ""}حين تظهر النتيجة في مايكروكلير (فحص المستندات فقط أو المعاينة)، سجّلها مع رقم البيان.`), primary: { kind: "link", href: sheet, label: tx("Record the customs check", "سجّل الفحص الجمركي") } };
     if (d.state === "approved") return { tone: "do", title: tx("Declare it in MicroClear", "قدّم البيان في مايكروكلير"), body: tx("Key the values from the declaration sheet, attach the filing package, then record the temporary number here.", "أدخل القيم من ورقة البيان وأرفق ملف التقديم، ثم سجّل الرقم المؤقت هنا."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
     if (d.state === "draft") {
       const licensed = teamOf(st, me.person).find(isLicensed);
@@ -205,7 +205,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       : d.duty && !d.duty.paidAt
         ? { tone: "do", title: tx(`Pay the duty: ${fmtFils(d.duty.amount, "en")}`, `ادفع الرسوم: ${fmtFils(d.duty.amount, "ar")}`), body: tx(`${broker} declared it as ${d.tempNo} and raised the payment request. Approve it on the customs eServices and pay by KNET, then mark it paid here.`, `قدّم ${broker} البيان برقم ${d.tempNo} وأصدر طلب الدفع. اعتمده في الخدمات الإلكترونية للجمارك وادفع عبر كي نت، ثم سجّل الدفع هنا.`), primary: eservices, secondary: { kind: "port", step: "duty", label: tx("Mark as paid", "سجّل الدفع") } }
         : d.duty
-          ? { tone: "wait", title: tx("Waiting for the customs check", "بانتظار الفحص الجمركي"), body: tx(`Duty paid. Customs checks the papers or inspects the goods; ${broker} records the result here.`, `دُفعت الرسوم. تفحص الجمارك المستندات أو تعاين البضاعة، ويسجّل ${broker} النتيجة هنا.`), primary: message(s.broker) }
+          ? { tone: "wait", title: tx("Waiting for the customs check", "بانتظار الفحص الجمركي"), body: tx(`${d.duty.amount ? "Duty paid" : "No duty to pay"}. Customs checks the papers or inspects the goods; ${broker} records the result here.`, `${d.duty.amount ? "دُفعت الرسوم" : "لا رسوم مستحقة"}. تفحص الجمارك المستندات أو تعاين البضاعة، ويسجّل ${broker} النتيجة هنا.`), primary: message(s.broker) }
           : { tone: "do", title: tx("Approve the duty payment", "اعتمد دفع الرسوم"), body: tx(`${broker} declared it as ${d.tempNo}. Approve their payment request on the customs eServices and pay by KNET.`, `قدّم ${broker} البيان برقم ${d.tempNo}. اعتمد طلب الدفع في الخدمات الإلكترونية للجمارك وادفع عبر كي نت.`), primary: eservices, secondary: message(s.broker) };
   }
 
@@ -222,7 +222,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const holding = bl?.ebl?.state === "active" && bl.ebl.holder === me.org.id && !!dlv && isOpen(dlv) && dlv.owner === s.agent && isActionable(dlv, s, now) && arrivalIn;
     const waiting = [...new Set(othersNow.filter((x) => !(holding && x === dlv)).map((x) => x.owner))];
     const names = (ids: string[]) => (lang === "ar" ? ids.map(name).join(" و") : ids.length < 2 ? ids.map(name).join("") : `${ids.slice(0, -1).map(name).join(", ")} and ${name(ids[ids.length - 1])}`);
-    const how = SHEET[i.type]?.who;
+    const how = sheetFor(i.type, s.mode)?.who;
     // an approval: apply to the agency and note it, or submit the certificate if it's already granted
     const approval = isApproval(i.type);
     return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") } : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
@@ -289,11 +289,15 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       body: transport
         ? (st.orgs[i.owner]?.kind === "carrier" || st.orgs[i.owner]?.profile === "forwarder"
           ? tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} issues it in Sila. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}، ويصدره ${name(i.owner)} في صلة. لا شيء عليك الآن.`)
+          : i.type === "AWB"
+            ? tx(`Issued by the airline when the goods are booked on a flight, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} adds it here. Nothing for you to do yet.`, `تصدرها شركة الطيران عند حجز البضاعة على رحلة نحو ${fmtDate(s.etd, "ar")}، ويضيفها ${name(i.owner)} هنا. لا شيء عليك الآن.`)
+          : i.type === "CMR"
+            ? tx(`Made out when the truck is loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} adds it here. Nothing for you to do yet.`, `يُحرَّر عند تحميل الشاحنة نحو ${fmtDate(s.etd, "ar")}، ويضيفه ${name(i.owner)} هنا. لا شيء عليك الآن.`)
           : tx(`Issued when the goods are loaded, around ${fmtDate(s.etd, "en")}. ${name(i.owner)} names the shipping line, which issues it in Sila, or adds the paper bill. Nothing for you to do yet.`, `يصدر عند تحميل البضاعة نحو ${fmtDate(s.etd, "ar")}. يسمّي ${name(i.owner)} الخط الملاحي ليصدره في صلة، أو يضيف البوليصة الورقية. لا شيء عليك الآن.`))
         : i.type === "DO" && i.owner === s.agent
           ? tx(`${name(s.agent)} issues it into this file when the goods arrive, around ${fmtDate(s.eta, "en")}, against an original bill of lading and their charges.`, `تصدره ${name(s.agent)} في هذا الملف عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}، مقابل أصل البوليصة ورسومها.`)
         : i.type === "DO"
-          ? tx(`The shipping agent issues it when the goods arrive, around ${fmtDate(s.eta, "en")}. ${isBroker ? "Collect it then and add it here." : `${broker} collects it.`}`, `يصدره الوكيل الملاحي عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}. ${isBroker ? "استلمه حينها وأضفه هنا." : `يستلمه ${broker}.`}`)
+          ? tx(`${s.mode === "air" ? "The airline's cargo agent" : "The shipping agent"} issues it when the goods arrive, around ${fmtDate(s.eta, "en")}. ${isBroker ? "Collect it then and add it here." : `${broker} collects it.`}`, `يصدره ${s.mode === "air" ? "وكيل الشحن الجوي لشركة الطيران" : "الوكيل الملاحي"} عند وصول البضاعة نحو ${fmtDate(s.eta, "ar")}. ${isBroker ? "استلمه حينها وأضفه هنا." : `يستلمه ${broker}.`}`)
           : `${note(i)}${due(i.dueAt, true)}.`,
       primary: isBroker ? message(s.importer) : message(s.broker),
     };

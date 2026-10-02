@@ -256,7 +256,9 @@ export function NewShipment() {
                 <div><label className={label}>{tx("Leaves around", "يغادر نحو")}</label><input type="date" min={today} value={f.etd} onChange={(e) => set({ etd: e.target.value })} className={field} /></div>
                 <div><label className={label}>{tx("Arrives around", "يصل نحو")}</label><input type="date" min={f.etd} value={f.eta} onChange={(e) => set({ eta: e.target.value })} className={field} /></div>
               </div>
-              <p className="-mt-3 text-[12px] text-faint">{tx("Rough dates are fine. The forwarder or shipping line updates them once the goods are booked.", "التواريخ التقريبية كافية، ويحدّثها وكيل الشحن أو الخط الملاحي بعد الحجز.")}</p>
+              {f.eta < f.etd
+                ? <p className="-mt-3 text-[12.5px] text-bad">{tx("The arrival date is before the departure date.", "تاريخ الوصول قبل تاريخ المغادرة.")}</p>
+                : <p className="-mt-3 text-[12px] text-faint">{f.mode === "land" ? tx("Rough dates are fine. The supplier updates them when the truck leaves.", "التواريخ التقريبية كافية، ويحدّثها المورد عند انطلاق الشاحنة.") : f.mode === "air" ? tx("Rough dates are fine. The forwarder or airline updates them once the goods are booked.", "التواريخ التقريبية كافية، ويحدّثها وكيل الشحن أو شركة الطيران بعد الحجز.") : tx("Rough dates are fine. The forwarder or shipping line updates them once the goods are booked.", "التواريخ التقريبية كافية، ويحدّثها وكيل الشحن أو الخط الملاحي بعد الحجز.")}</p>}
               <div>
                 <h3 className="text-[14px] font-semibold">{tx("Who pays the transport?", "من يدفع النقل؟")}</h3>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">

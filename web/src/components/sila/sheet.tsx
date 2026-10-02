@@ -6,7 +6,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { availableFrom, isDueSoon, isLater, isOpen } from "@/lib/sila/engine";
 import { AGENCY, isApproval } from "@/lib/sila/process";
 import { trackApproval } from "@/lib/sila/store";
-import { SHEET } from "@/lib/sila/guide";
+import { sheetFor } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -27,7 +27,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const now = useNow();
   const it = itemKey ? s.checklist.find((i) => i.key === itemKey) : undefined;
   if (!it) return null;
-  const g = SHEET[it.type];
+  const g = sheetFor(it.type, s.mode);
   const rule = me.st.rules.find((r) => r.id === it.rule);
   const mine = it.owner === me.org.id;
   const owner = me.st.orgs[it.owner];

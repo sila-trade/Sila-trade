@@ -288,7 +288,7 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
     if (req && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
     const failed = s.checklist.find((i) => i.key === key)?.state === "needs_correction";
     tellParties(st, s, a.org,
-      failed ? b(`${DOC[type].short.en} needs correction · ${s.id}`, `${DOC[type].short.ar} يحتاج تصحيحاً · ${s.id}`) : b(`${DOC[type].short.en} submitted · ${s.id}`, `قُدّم ${DOC[type].short.ar} · ${s.id}`),
+      failed ? b(`${DOC[type].name.en} needs correction · ${s.id}`, `تصحيح مطلوب: ${DOC[type].name.ar} · ${s.id}`) : b(`${DOC[type].name.en} submitted · ${s.id}`, `مستند جديد: ${DOC[type].name.ar} · ${s.id}`),
       failed && it.reason ? it.reason : b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
     if (stage(s) === "ready" && s.broker) notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
     audit(st, a, wsOf(st, a.org), b(`Submitted ${DOC[type].name.en} to ${s.id}`, `قدّم ${DOC[type].name.ar} إلى ${s.id}`));
@@ -936,9 +936,10 @@ export function approveDeclaration(a: Actor, shipId: string) {
 export function recordFiled(a: Actor, shipId: string, tempNo: string, duty?: number) {
   update((st) => {
     const s = ship(st, shipId);
-    s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now(), ...(duty ? { duty: { amount: duty } } : {}) };
+    // no duty (GCC origin, or exempt goods): nothing for the importer to pay
+    s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now(), ...(duty !== undefined ? { duty: duty > 0 ? { amount: duty } : { amount: 0, paidAt: now() } } : {}) };
     addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في مايكروكلير · ${tempNo}`), nameOf(st, a));
-    tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
+    tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), duty === 0 ? b(`Temporary declaration ${tempNo}. No duty to pay.`, `البيان المؤقت ${tempNo}. لا رسوم مستحقة.`) : b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`));
     if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`, { post: s.post });
     audit(st, a, "broker", b(`Recorded MicroClear filing ${tempNo} on ${s.id}`, `سجّل البيان ${tempNo} على ${s.id}`));
   });

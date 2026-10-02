@@ -1,7 +1,7 @@
 import { fmtDate } from "../format";
 import { DOC } from "./catalog";
 import { availableFrom, isOpen } from "./engine";
-import { blPreference, SHEET } from "./guide";
+import { blPreference, sheetFor } from "./guide";
 import type { ChecklistItem, Request, Shipment, State } from "./types";
 
 /** Where the reader writes Arabic: the request goes out in Arabic there, in English everywhere else. */
@@ -19,7 +19,7 @@ export function requestMessage(st: State, s: Shipment, r: Request, url: string) 
   const sender = Object.values(st.people).find((p) => p.org === r.from && !p.left && p.admin);
   const items = r.keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i && isOpen(i));
   const lines = items.map((it, n) => {
-    const g = SHEET[it.type], rule = st.rules.find((x) => x.id === it.rule);
+    const g = sheetFor(it.type, s.mode), rule = st.rules.find((x) => x.id === it.rule);
     const when = it.type === "DO" ? tx("when the goods arrive", "عند وصول البضاعة") : availableFrom(it, s) ? tx("once the goods are loaded", "بعد تحميل البضاعة") : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`);
     const shows = g?.shows?.length ? `${tx("Must show", "يجب أن يتضمن")}: ${g.shows.map((x) => x[lang]).join(tx("; ", "؛ "))}.` : rule ? `${rule.note[lang]}.` : "";
     return [`${n + 1}. ${DOC[it.type].name[lang]} (${when})`, shows && `   ${shows}`, g?.who && `   ${g.who[lang]}`].filter(Boolean).join("\n");

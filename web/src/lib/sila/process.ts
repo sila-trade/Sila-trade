@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { isActionable, isOpen } from "./engine";
-import type { ChecklistItem, DocType, Shipment } from "./types";
+import type { ChecklistItem, DocType, Mode, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -66,7 +66,7 @@ export function stepsOf(s: Shipment, now: number): Step[] {
 }
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
-export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; detail: Bi }> = {
+export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
   papers: {
     title: b("Company papers and broker appointment", "أوراق الشركة وتفويض المخلّص"),
     detail: b("Your commercial registration, import licence and signature authentication, and your broker appointment, added from your company papers when the file opened.", "سجلك التجاري ورخصة الاستيراد واعتماد التوقيع وتفويض المخلّص، أُضيفت من أوراق شركتك عند فتح الملف."),
@@ -89,6 +89,10 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),
     land: b("Pre-clearance before the border", "التخليص المسبق قبل الحدود"),
+    detailBy: {
+      air: b("When the flight lands, the airline's cargo agent issues the delivery order once its charges are paid and the air waybill is presented.", "عند هبوط الرحلة يصدر الوكيل الشحن الجوي لشركة الطيران إذن التسليم بعد دفع رسومه وتقديم بوليصة الشحن الجوي."),
+      land: b("The broker files the declaration before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026), and adds the pre-clearance reference here.", "يقدّم المخلّص البيان قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ويضيف رقم التخليص المسبق هنا."),
+    },
     detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة أو البوليصة الإلكترونية."),
   },
   declaration: {
@@ -107,6 +111,10 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
     title: b("Collection and the empty container", "الاستلام وإعادة الحاوية"),
     air: b("Collection", "الاستلام"),
     land: b("Collection", "الاستلام"),
+    detailBy: {
+      air: b("The goods leave the airport cargo terminal with the delivery order and the release, before the free storage time runs out.", "تخرج البضاعة من مبنى الشحن الجوي بإذن التسليم والإفراج قبل انتهاء مدة التخزين المجانية."),
+      land: b("Once released, the truck leaves the border post and delivers the goods.", "بعد الإفراج تغادر الشاحنة المنفذ الحدودي وتسلّم البضاعة."),
+    },
     detail: b("The goods leave the port with the delivery order and the release, before the free days run out. By sea, the empty container goes back to the shipping line by the date on the arrival notice.", "تخرج البضاعة من الميناء بإذن التسليم والإفراج قبل انتهاء الأيام المجانية، وفي الشحن البحري تعود الحاوية فارغة إلى الخط الملاحي بالموعد المذكور في إشعار الوصول."),
   },
 };

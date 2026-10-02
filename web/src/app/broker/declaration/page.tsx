@@ -134,7 +134,7 @@ function Inner() {
                 <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
                 <div><label className={label}>{tx("Duty to pay, as MicroClear calculated it (KWD)", "الرسوم المستحقة كما حسبها مايكروكلير (د.ك)")}</label><input inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} aria-label={tx("Duty to pay", "الرسوم المستحقة")} className={cx(field, "ltr tabular-nums")} />
                   <p className="mt-1 text-faint">{tx(`Sila's estimate: ${fmtFils(est.kwd, "en")}`, `تقدير صلة: ${fmtFils(est.kwd, "ar")}`)}</p></div>
-                <p className="text-faint">{tx(`${L(imp.short)} is asked to approve and pay it on the customs eServices.`, `يُطلب من ${L(imp.short)} اعتمادها ودفعها في الخدمات الإلكترونية للجمارك.`)}</p>
+                <p className="text-faint">{dutyKwd.trim() && Number(dutyKwd) === 0 ? tx(`No duty: ${L(imp.short)} has nothing to pay.`, `لا رسوم: لا شيء على ${L(imp.short)} دفعه.`) : tx(`${L(imp.short)} is asked to approve and pay it on the customs eServices.`, `يُطلب من ${L(imp.short)} اعتمادها ودفعها في الخدمات الإلكترونية للجمارك.`)}</p>
                 <button disabled={!tempNo.trim() || !(Number(dutyKwd) >= 0) || !dutyKwd.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd))} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
               </>}
               {d.state === "filed" && <>

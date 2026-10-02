@@ -179,6 +179,23 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
  * What to ask the supplier for instead of paper originals: with the goods already paid for, a telex release or sea
  * waybill (no originals at all); otherwise an electronic bill of lading, transferred in the file.
  */
+/** By air the delivery order comes from the airline's cargo agent at the airport, against the air waybill. */
+const BY_MODE: Partial<Record<string, Partial<Record<DocType, Partial<Sheet>>>>> = {
+  air: {
+    DO: {
+      what: b("The airline's release to collect the goods from the airport cargo terminal. The declaration is made against it.", "إذن شركة الطيران لاستلام البضاعة من مبنى الشحن الجوي، ويُقدَّم البيان مقابله."),
+      who: b("The airline's cargo agent at the airport, once its charges are paid and the air waybill is presented.", "وكيل الشحن الجوي لشركة الطيران في المطار، بعد دفع رسومه وتقديم بوليصة الشحن الجوي."),
+      when: b("When the flight lands.", "عند هبوط الرحلة."),
+    },
+  },
+};
+/** What a document is, who issues it and when, for this file's transport. */
+export function sheetFor(type: DocType, mode: string): Sheet | undefined {
+  const g = SHEET[type];
+  const o = BY_MODE[mode]?.[type];
+  return g && o ? { ...g, ...o } : g;
+}
+
 export function blPreference(s: { mode: string; payment?: string }): Bi | undefined {
   if (s.mode !== "sea") return undefined;
   return s.payment === "advance"

@@ -12,7 +12,7 @@ import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui"
 import { fmtDate, kwDay } from "@/lib/format";
 import { MILESTONE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen, orderWaits } from "@/lib/sila/engine";
-import { blPreference, SHEET, type Sheet } from "@/lib/sila/guide";
+import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
@@ -125,7 +125,7 @@ function Inner() {
                       <button onClick={() => setHow(how === it.key ? null : it.key)} aria-expanded={how === it.key} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
                         {tx("How to get it", "كيف تحصل عليه")}<ChevronDown className={cx("size-3.5 transition", how === it.key && "rotate-180")} />
                       </button>
-                      {how === it.key && <HowTo sheet={SHEET[it.type]!} />}
+                      {how === it.key && <HowTo sheet={sheetFor(it.type, s.mode)!} />}
                     </>
                   )}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
