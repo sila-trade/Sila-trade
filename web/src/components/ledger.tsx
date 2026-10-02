@@ -22,7 +22,7 @@ function CopyHash({ value, label }: { value: string; label: string }) {
         setDone(true);
         setTimeout(() => setDone(false), 1400);
       }}
-      className="ltr group inline-flex items-center gap-1.5 font-mono text-[11.5px] text-faint transition hover:text-fg"
+      className="ltr group -my-1.5 inline-flex items-center gap-1.5 py-1.5 font-mono text-[11.5px] text-faint transition hover:text-fg"
       aria-label={label}
     >
       <span className="text-faint">sha256</span>

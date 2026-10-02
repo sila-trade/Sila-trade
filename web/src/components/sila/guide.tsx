@@ -58,12 +58,12 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                   {st.state !== "done" && !folded && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
                   {st.state === "done" && st.items.length > 0 && (
-                    <button onClick={toggle} aria-expanded={!folded} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+                    <button onClick={toggle} aria-expanded={!folded} className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-[12.5px] font-medium text-accent-text">
                       {tx(`${st.items.length} document${st.items.length === 1 ? "" : "s"}, all in`, `${st.items.length} مستندات، كلها مقدّمة`)}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
                     </button>
                   )}
                   {st.state === "upcoming" && (
-                    <button onClick={toggle} aria-expanded={!folded} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
+                    <button onClick={toggle} aria-expanded={!folded} className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-[12.5px] font-medium text-accent-text">
                       {st.items.length ? tx(`What happens, ${st.items.length} document${st.items.length === 1 ? "" : "s"}`, `ما يحدث، ${st.items.length} مستندات`) : tx("What happens", "ما يحدث")}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
                     </button>
                   )}

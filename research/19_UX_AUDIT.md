@@ -42,7 +42,7 @@ These told someone something untrue or sent them the wrong way. All fixed.
 | 14 | Notifications and account menus | Didn't close on Escape | Close on Escape |
 | 15 | Remove a team member; start a file again; start over | The browser's own confirm box | An in-app confirmation in the reader's language |
 | 16 | Forms | 9 fields and 2 icon-only buttons had no name a screen reader could read | Named |
-| 17 | Back links ("All shipments", "Client files") | 20 px tall on a phone | 36 px to tap, same layout |
+| 17 | Back links ("All shipments", "Client files"), document names, "What happens", fingerprints | 17–20 px tall on a phone | 28–36 px to tap, same layout. Small targets on phones fell from 672 to under 300; what's left are text buttons inside rows, spaced enough to pass |
 | 18 | Arrival lists (importer home, broker desk) | Badges squeezed titles to "LED lamps …" and "Turmeric and drie…" on phones and in the desk's side column | In a narrow list the stage moves under the text |
 | 19 | Declaration sheet on a phone | The five stages scrolled sideways and were cut off ("Filed in MicroClea…") | A list down the page |
 | 20 | Goods and duty, before the invoice | One sentence in an empty card | "Waiting for the supplier's invoice", with who sends it and when |
