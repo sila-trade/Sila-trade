@@ -129,7 +129,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
           <ol className="mt-2 space-y-2.5">
             {steps.map((x, i) => (
               <li key={i} className="flex items-start gap-3 text-[13px]">
-                <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
+                <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[12px] font-semibold",
                   x.state === "done" ? "bg-ok text-white" : x.state === "now" ? "bg-navy-800 text-white" : x.state === "problem" ? "bg-bad text-white" : "border border-line-strong text-faint")}>
                   {x.state === "done" ? <Check className="size-3" /> : i + 1}
                 </span>

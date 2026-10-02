@@ -22,7 +22,7 @@ function CopyHash({ value, label }: { value: string; label: string }) {
         setDone(true);
         setTimeout(() => setDone(false), 1400);
       }}
-      className="ltr group -my-1.5 inline-flex items-center gap-1.5 py-1.5 font-mono text-[11.5px] text-faint transition hover:text-fg"
+      className="ltr group -my-1.5 inline-flex items-center gap-1.5 py-1.5 font-mono text-[12px] text-faint transition hover:text-fg"
       aria-label={label}
     >
       <span className="text-faint">sha256</span>
@@ -101,7 +101,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0">
             <div className="font-semibold">{tx(`Nothing changed or removed: ${events.length} steps checked`, `لم يُغيَّر أو يُحذف شيء: تم التحقق من ${events.length} خطوات`)}</div>
-            <div className="ltr mt-0.5 truncate text-start font-mono text-[11px] opacity-80">root {short(root)}</div>
+            <div className="ltr mt-0.5 truncate text-start font-mono text-[12px] opacity-80">root {short(root)}</div>
           </div>
         </div>
       )}

@@ -99,7 +99,7 @@ function CtxChip({ ctx, me }: { ctx: Ctx; me: Me }) {
   const { L } = useT();
   const s = ctx.shipment ? me.st.shipments.find((x) => x.id === ctx.shipment) : undefined;
   const body = <><FileText className="size-3.5 shrink-0" />{s && <><span className="ltr shrink-0 whitespace-nowrap font-mono">{s.id}</span><span className="truncate">{L(s.goods)}</span></>}{s && ctx.type && <span aria-hidden className="shrink-0">·</span>}{ctx.type && <span className="min-w-0 truncate">{L(s ? DOC[ctx.type].short : DOC[ctx.type].name)}</span>}</>;
-  const cls = "mb-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-solid px-2.5 py-1 text-[11.5px] text-muted";
+  const cls = "mb-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-surface-solid px-2.5 py-1 text-[12px] text-muted";
   return s ? <Link href={fileHref(me, s.id)} className={cx(cls, "hover:border-sea-300 hover:text-fg")}>{body}</Link> : <span className={cls}>{body}</span>;
 }
 
@@ -129,17 +129,17 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
         <div className="rise absolute bottom-full start-0 z-20 mb-2 max-h-80 w-[min(360px,100%)] overflow-y-auto rounded-xl border border-line bg-surface-solid p-1.5 shadow-2xl">
           {!oneFile && files.length > 0 && (
             <>
-              <div className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-medium text-muted">{tx("Files", "الملفات")}</div>
+              <div className="px-2.5 pb-1 pt-1.5 text-[12px] font-medium text-muted">{tx("Files", "الملفات")}</div>
               {files.map((s) => (
                 <button key={s.id} type="button" onClick={() => { setFile(s.id); setType(""); if (!s.checklist.length) setOpen(false); }} className={cx(item, file === s.id && "bg-ice-100")}>
-                  <FileText className="size-4 shrink-0 text-faint" /><span className="min-w-0 flex-1 truncate">{L(s.goods)}</span><span className="ltr shrink-0 font-mono text-[11.5px] text-faint">{s.id}</span>
+                  <FileText className="size-4 shrink-0 text-faint" /><span className="min-w-0 flex-1 truncate">{L(s.goods)}</span><span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span>
                 </button>
               ))}
             </>
           )}
           {types.length > 0 && (
             <>
-              <div className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-muted">{tx("Documents in this file", "مستندات هذا الملف")}</div>
+              <div className="px-2.5 pb-1 pt-2 text-[12px] font-medium text-muted">{tx("Documents in this file", "مستندات هذا الملف")}</div>
               {types.map((t) => (
                 <button key={t} type="button" onClick={() => { setType(t); setOpen(false); }} className={item}>
                   <span className="min-w-0 flex-1 truncate">{L(DOC[t].name)}</span>
@@ -206,11 +206,11 @@ export function Thread({ me, other, shipment, files, types, className }: {
           const teammate = g.mine && g.by !== me.person.id;
           return (
             <div key={g.msgs[0].id}>
-              {g.day && <div className="py-3 text-center text-[11.5px] font-medium text-faint">{dayLabel(g.day, lang, now)}</div>}
+              {g.day && <div className="py-3 text-center text-[12px] font-medium text-faint">{dayLabel(g.day, lang, now)}</div>}
               <div className={cx("mt-2.5 flex items-end gap-2", g.mine && "justify-end")}>
                 {!g.mine && <Avatar id={g.by} name={person?.name ?? o?.short ?? { en: "", ar: "" }} className="mb-5 size-7 text-[10.5px]" />}
                 <div className={cx("flex min-w-0 max-w-[85%] flex-col sm:max-w-[72%]", g.mine ? "items-end" : "items-start")}>
-                  {(!g.mine || teammate) && <div className="mb-1 px-1 text-[11.5px] text-muted">{name(person?.name ?? me.st.orgs[g.msgs[0].from]?.short)}</div>}
+                  {(!g.mine || teammate) && <div className="mb-1 px-1 text-[12px] text-muted">{name(person?.name ?? me.st.orgs[g.msgs[0].from]?.short)}</div>}
                   {g.ctx && <CtxChip ctx={g.ctx} me={me} />}
                   <div className={cx("flex flex-col gap-0.5", g.mine ? "items-end" : "items-start")}>
                     {g.msgs.map((m, i) => (
@@ -220,7 +220,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
                       </div>
                     ))}
                   </div>
-                  <div className="mt-1 flex items-center gap-1 px-1 text-[11px] text-faint">
+                  <div className="mt-1 flex items-center gap-1 px-1 text-[12px] text-faint">
                     {fmtTime(g.msgs[g.msgs.length - 1].at, lang)}
                     {g.msgs.includes(lastMine!) && (lastMine!.read
                       ? <><CheckCheck className="size-3.5 text-sea-500" /><span className="sr-only">{tx("Read", "مقروءة")}</span></>
@@ -239,7 +239,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
             <div className="flex flex-wrap gap-1.5 px-2.5 pt-2.5">
               {!oneFile && linkedFile && (
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-ice-100 py-1 pe-1 ps-2.5 text-[12px] text-fg">
-                  <FileText className="size-3.5 shrink-0 text-sea-600" /><span className="ltr font-mono text-[11.5px]">{linkedFile.id}</span><span className="truncate">{L(linkedFile.goods)}</span>
+                  <FileText className="size-3.5 shrink-0 text-sea-600" /><span className="ltr font-mono text-[12px]">{linkedFile.id}</span><span className="truncate">{L(linkedFile.goods)}</span>
                   <button type="button" onClick={() => { setFile(""); setType(""); }} className="rounded-full p-0.5 text-muted hover:bg-white hover:text-fg" aria-label={tx("Remove", "إزالة")}><X className="size-3.5" /></button>
                 </span>
               )}
@@ -283,11 +283,11 @@ function ContactRow({ c, me, active, href }: { c: Contact; me: Me; active: boole
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className={cx("truncate text-[14px] text-fg", c.unread ? "font-semibold" : "font-medium")}>{L(c.org.short)}</span>
-          {c.last && <span className={cx("shrink-0 text-[11.5px]", c.unread ? "font-medium text-sea-600" : "text-faint")}>{fmtWhen(c.last.at, lang, now, false)}</span>}
+          {c.last && <span className={cx("shrink-0 text-[12px]", c.unread ? "font-medium text-sea-600" : "text-faint")}>{fmtWhen(c.last.at, lang, now, false)}</span>}
         </span>
         <span className="mt-0.5 flex items-center gap-2">
           <span className={cx("min-w-0 flex-1 truncate text-[13px]", c.unread ? "text-fg" : "text-muted")}>{preview}</span>
-          {c.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sea-600 px-1.5 text-[11px] font-semibold tabular-nums text-white">{c.unread}</span>}
+          {c.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{c.unread}</span>}
         </span>
       </span>
     </Link>

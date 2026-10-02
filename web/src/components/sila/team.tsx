@@ -85,7 +85,7 @@ export function TeamCard({ me }: { me: Me }) {
           return (
             <li key={p.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy-700 text-[11.5px] font-semibold text-white">{L(p.name).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{L(p.name).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>
                 <span className="min-w-0 flex-1 basis-48">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate text-[13.5px] font-semibold">{L(p.name)}{you && <span className="font-normal text-faint"> · {tx("you", "أنت")}</span>}</span>
@@ -93,7 +93,7 @@ export function TeamCard({ me }: { me: Me }) {
                     {p.checking && <Badge tone="warn">{tx("Licence being checked", "الرخصة قيد التحقق")}</Badge>}
                   </span>
                   <span className="block truncate text-[12px] text-muted">{L(titleOf(me.ws, p))}</span>
-                  <span className="ltr block truncate text-start text-[11.5px] text-faint">{p.email}{p.licence ? ` · ${p.licence}` : ""}</span>
+                  <span className="ltr block truncate text-start text-[12px] text-faint">{p.email}{p.licence ? ` · ${p.licence}` : ""}</span>
                 </span>
                 {(edit || remove) && (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

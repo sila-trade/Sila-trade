@@ -116,7 +116,7 @@ function Inner() {
                     <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium">{L(DOC[d.type].name)}</span> · <span className="ltr font-mono text-[12px]">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })}</span>
                     {st.shipments.find((x) => x.id === d.shipment)?.customs.shared || !d.shipment
                       ? <button onClick={() => setView(d.id)} className={cx(btn.ghost, "px-2.5 py-1.5")}>{tx("View", "عرض")}</button>
-                      : <span className="text-[11.5px] text-faint">{tx("Genuine; file not shared", "أصلي؛ الملف غير مشارك")}</span>}
+                      : <span className="text-[12px] text-faint">{tx("Genuine; file not shared", "أصلي؛ الملف غير مشارك")}</span>}
                   </li>
                 ))}
               </ul>

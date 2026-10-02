@@ -113,7 +113,7 @@ function Inner() {
 
       <Card className="mt-6 px-5 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0"><div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</div><div className="text-[15px] font-semibold">{L(s.goods)}</div></div>
+          <div className="min-w-0"><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</div><div className="text-[15px] font-semibold">{L(s.goods)}</div></div>
           <div className="text-[12.5px] text-muted">{tx("Buyer", "المشتري")}: <OrgLine org={st.orgs[s.importer]} className="font-medium text-fg" /></div>
         </div>
         <div className="mt-2"><RouteLine s={s} /></div>
@@ -174,7 +174,7 @@ function Inner() {
           </>
         )}
       </Card>}
-      <p className="mt-6 text-center text-[11.5px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
+      <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </>,
   );
@@ -231,7 +231,7 @@ function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
         <div className="scroll-row flex gap-1.5 overflow-x-auto border-b border-line px-4 py-2.5">
           {parties.map((id) => (
             <button key={id} onClick={() => setWith(id)} aria-pressed={id === with_} className={cx("shrink-0 rounded-lg px-3 py-1.5 text-[13px]", id === with_ ? "bg-ice-100 font-semibold text-fg" : "text-muted hover:bg-surface-2")}>
-              {L(me.st.orgs[id].short)}{unread(id) > 0 && <span className="ms-1.5 rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-fg">{unread(id)}</span>}
+              {L(me.st.orgs[id].short)}{unread(id) > 0 && <span className="ms-1.5 rounded-full bg-accent px-1.5 text-[12px] font-semibold text-accent-fg">{unread(id)}</span>}
             </button>
           ))}
         </div>

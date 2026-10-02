@@ -43,7 +43,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
       <div className="flex items-start justify-between gap-3 border-b border-line-strong px-3 py-3">
         <div>
           <div className="text-[15px] font-semibold">{title}</div>
-          <div className="text-[11.5px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{f.house ? tx(", as carrier's agent for the consolidation", "، بصفته وكيل الناقل للشحنة المجمّعة") : ""}</div>
+          <div className="text-[12px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{f.house ? tx(", as carrier's agent for the consolidation", "، بصفته وكيل الناقل للشحنة المجمّعة") : ""}</div>
         </div>
         <div className="text-end"><div className="text-[10.5px] text-muted">{tx("Number", "الرقم")}</div><div className="ltr font-mono text-[12.5px] font-semibold">{f.number}</div>{f.version > 1 && <div className="text-[10.5px] text-muted">{tx(`Version ${f.version}`, `الإصدار ${f.version}`)}</div>}</div>
       </div>
@@ -58,10 +58,10 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
       </div>
       <div className="border-b border-line-strong px-3 py-2">
         <div className="text-[10.5px] font-medium text-muted">{tx("Containers and seals", "الحاويات والأختام")}</div>
-        <div className="ltr mt-0.5 text-start font-mono text-[11.5px]">{f.containers.length ? f.containers.map((c) => `${c.no} / ${c.seal}`).join(" · ") : <span className="font-sans text-[12px] text-muted">{tx("Part of a shared container", "ضمن حاوية مشتركة")}</span>}</div>
+        <div className="ltr mt-0.5 text-start font-mono text-[12px]">{f.containers.length ? f.containers.map((c) => `${c.no} / ${c.seal}`).join(" · ") : <span className="font-sans text-[12px] text-muted">{tx("Part of a shared container", "ضمن حاوية مشتركة")}</span>}</div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] text-[11.5px]">
+        <table className="w-full min-w-[420px] text-[12px]">
           <thead className="border-b border-line-strong text-[10.5px] text-muted"><tr><th className="px-3 py-1.5 text-start font-medium">{tx("Marks", "العلامات")}</th><th className="px-3 py-1.5 text-start font-medium">{tx("Packages and goods", "الطرود والبضاعة")}</th><th className="px-3 py-1.5 text-end font-medium">{tx("Gross kg", "القائم كغ")}</th><th className="px-3 py-1.5 text-end font-medium">m³</th></tr></thead>
           <tbody className="divide-y divide-line">
             {f.goods.map((g, i) => (

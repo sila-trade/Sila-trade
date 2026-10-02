@@ -57,7 +57,7 @@ export default function Officers() {
           <CardHeader title={tx("Access log", "سجل الاطلاع")} count={log.length} sub={tx("Visible to the trader", "يراه التاجر")} />
           {log.length === 0 ? <Empty icon="verify" title={tx("Nothing logged yet", "لا شيء مسجّل بعد")} /> : (
             <ul className="divide-y divide-line text-[12.5px]">
-              {log.slice(0, 50).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[11px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}
+              {log.slice(0, 50).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[12px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}
             </ul>
           )}
         </Card>

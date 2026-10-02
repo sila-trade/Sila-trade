@@ -1,17 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, PencilLine, Plus, RotateCcw, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, GOODS_ORDER, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestMessage } from "@/lib/sila/request-message";
-import { cancelShipment, correctDetails, requestItems, restoreFile, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { cancelShipment, correctDetails, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import type { DocType, Goods, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar, useConfirm } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } from "../ui";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -71,7 +71,7 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
               <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
-                <span className="block truncate text-[11.5px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
+                <span className="block truncate text-[12px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
               </span>
               <Eye className="size-4 text-faint" />
             </button>
@@ -208,17 +208,17 @@ function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string
             return (
               <button key={o.id} onClick={() => setWith(o.id)}
                 className={cx("flex shrink-0 items-center gap-2.5 rounded-xl text-start transition max-lg:py-1.5 max-lg:pe-3 max-lg:ps-1.5 lg:px-2.5 lg:py-2", o.id === other ? "bg-ice-100" : "hover:bg-surface-2")}>
-                <Avatar id={o.id} name={o.short} className="size-8 text-[11.5px]" />
+                <Avatar id={o.id} name={o.short} className="size-8 text-[12px]" />
                 <span className="min-w-0 lg:flex-1">
                   <span className={cx("block truncate text-[13.5px] text-fg", n ? "font-semibold" : "font-medium")}>{L(o.short)}</span>
-                  <span className="block text-[11.5px] text-muted max-lg:hidden">{role(o.id)}</span>
+                  <span className="block text-[12px] text-muted max-lg:hidden">{role(o.id)}</span>
                 </span>
-                {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[11px] font-semibold tabular-nums text-white">{n}</span>}
+                {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
               </button>
             );
           })}
         </div>
-        <p className="px-4 pb-3 text-[11.5px] text-faint max-lg:hidden">{tx("Each conversation is private to your team and that party.", "كل محادثة خاصة بفريقك وذلك الطرف.")}</p>
+        <p className="px-4 pb-3 text-[12px] text-faint max-lg:hidden">{tx("Each conversation is private to your team and that party.", "كل محادثة خاصة بفريقك وذلك الطرف.")}</p>
       </div>
       <div className="flex min-h-0 flex-col">
         <Thread key={other} me={me} other={other} shipment={s.id} types={types} className="h-[min(620px,calc(100svh-400px))] min-h-[360px]" />
@@ -380,26 +380,13 @@ function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
 }
 
 /** Everything that happened on the file, in order and chained; and, for the example files, starting again. */
-function HistoryTab({ s, me }: { s: Shipment; me: Me }) {
+function HistoryTab({ s }: { s: Shipment; me: Me }) {
   const tx = useTx();
-  const [confirming, ask] = useConfirm();
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-      {confirming}
-      <Card className="min-w-0">
+    <Card className="min-w-0 max-w-4xl">
         <CardHeader title={tx("History", "السجل")} sub={tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")} />
         <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
-      </Card>
-      {s.createdAt <= me.st.seededAt && (
-        <div>
-          <Card className="px-5 py-4">
-            <button onClick={() => ask({ title: tx("Start this file again?", "البدء بهذا الملف من جديد؟"), body: tx("The file, its documents, requests and history go back to where they started.", "يعود الملف ومستنداته وطلباته وسجله إلى حيث بدأت."), confirm: tx("Start again", "ابدأ من جديد"), danger: true, run: () => restoreFile(s.id) })}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg hover:text-accent-text"><RotateCcw className="size-3.5" />{tx("Start this file again", "ابدأ هذا الملف من جديد")}</button>
-            <p className="mt-1 text-[12px] text-muted">{tx("Puts the file, its documents, requests and history back to where they started.", "يعيد الملف ومستنداته وطلباته وسجله إلى حيث بدأت.")}</p>
-          </Card>
-        </div>
-      )}
-    </div>
+    </Card>
   );
 }
 

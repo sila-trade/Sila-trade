@@ -152,7 +152,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
             {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
               : later ? <span>{laterText(it, s, me.st, lang)}</span>
                 : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
-            {doc && <span className="ltr font-mono text-[11px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
+            {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
             {doc?.ebl && <span className="font-medium text-sea-600">{doc.ebl.state === "active" ? tx(`eBL · title held by ${doc.ebl.holder === me.org.id ? "you" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`, `بوليصة إلكترونية · الملكية لدى ${doc.ebl.holder === me.org.id ? "كم" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`) : doc.ebl.state === "surrendered" ? tx("eBL · surrendered for delivery", "بوليصة إلكترونية · سُلّمت لاستلام البضاعة") : tx("eBL · switched to paper", "بوليصة إلكترونية · حُوّلت إلى ورقية")}</span>}
             {it.fromPapers && <span className="text-faint">{tx("from company papers", "من أوراق الشركة")}</span>}
           </div>

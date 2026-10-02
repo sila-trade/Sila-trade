@@ -42,7 +42,7 @@ export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: bo
   return (
     <span className={cx("flex min-w-0 flex-col items-start gap-0.5", !brief && "w-full")}>
       <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{label}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>
-      {!brief && sig[0] && <span className="line-clamp-1 max-w-full text-[11.5px] text-muted">{L(sig[0].text)}</span>}
+      {!brief && sig[0] && <span className="line-clamp-1 max-w-full text-[12px] text-muted">{L(sig[0].text)}</span>}
     </span>
   );
 }
@@ -58,7 +58,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
      <div className="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] items-center gap-x-4 gap-y-2 px-5 py-3.5 @3xl:grid-cols-[minmax(0,1fr)_8.5rem_12rem_6.5rem]">
       <div className="col-span-2 min-w-0 @3xl:col-span-1">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="ltr shrink-0 font-mono text-[11.5px] text-faint">{s.id}</span>
+          <span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span>
           <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">
@@ -69,10 +69,10 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
       <Progress s={s} />
       <div className="flex w-full min-w-0 flex-col items-start gap-1">
         <Attention s={s} st={st} />
-        <span className="text-[11.5px]">{s.customs.reviewed ? <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}{officer && <span className="text-faint"> · {L(officer.name).split(" ")[0]}</span>}</span>
+        <span className="text-[12px]">{s.customs.reviewed ? <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}{officer && <span className="text-faint"> · {L(officer.name).split(" ")[0]}</span>}</span>
       </div>
       <div className="col-span-2 text-[12.5px] @3xl:col-span-1 @3xl:text-end">
-        <span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[11.5px] text-muted @3xl:block">{rel(s.eta, lang)}</span>
+        <span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @3xl:block">{rel(s.eta, lang)}</span>
       </div>
      </div>
     </Link>
@@ -87,7 +87,7 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3 @xl:flex-nowrap">
         <div className="min-w-0 basis-full @xl:flex-1 @xl:basis-auto">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="ltr shrink-0 font-mono text-[11.5px] text-faint">{s.id}</span>
+            <span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span>
             <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
@@ -96,7 +96,7 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
           </div>
         </div>
         <Attention s={s} st={st} brief />
-        <span className="ms-auto shrink-0 text-end text-[12.5px] @xl:w-24"><span className="font-medium">{fmtDate(s.eta, lang)}</span><span className="block text-[11.5px] text-muted">{rel(s.eta, lang)}</span></span>
+        <span className="ms-auto shrink-0 text-end text-[12.5px] @xl:w-24"><span className="font-medium">{fmtDate(s.eta, lang)}</span><span className="block text-[12px] text-muted">{rel(s.eta, lang)}</span></span>
       </div>
     </Link>
   );
@@ -127,7 +127,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[11px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /></span>
+            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /></span>
             <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
           </div>
         ))}

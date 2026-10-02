@@ -14,7 +14,7 @@ import { POSTS } from "@/lib/sila/catalog";
 import { DAY, stage } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
 import { teamOf, titleOf } from "@/lib/sila/roles";
-import { joined, markRead, noticesFor, resetDemo, unreadFor } from "@/lib/sila/store";
+import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
@@ -23,7 +23,7 @@ import { nowMinute } from "./sila/bits";
 import { postsOf } from "./sila/customs";
 import { type Words } from "./sila/next-step";
 import { liveFiles, needsYou } from "./sila/overview";
-import { cx, useConfirm, useFocusTrap } from "./ui";
+import { cx, useFocusTrap } from "./ui";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
 type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me, w: Words) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
@@ -86,6 +86,7 @@ const NAV: Record<Ws, Group[]> = {
     { title: b("Platform", "المنصة"), items: [
       { href: "/admin/rules", label: b("Document rules", "قواعد المستندات"), icon: Files },
       { href: "/admin/audit", label: b("Audit log", "سجل التدقيق"), icon: Archive },
+      { href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw },
     ] },
   ],
 };
@@ -124,7 +125,7 @@ function Notifications({ me }: { me: Me }) {
                   <span className="min-w-0">
                     <span className="block text-[13px] font-medium">{L(n.title)}</span>
                     <span className="block text-xs text-muted">{L(n.body)}</span>
-                    <span className="mt-1 block text-[11px] text-faint">{fmtDate(n.at, lang, true)}</span>
+                    <span className="mt-1 block text-[12px] text-faint">{fmtDate(n.at, lang, true)}</span>
                   </span>
                 </Link>
               </li>
@@ -143,7 +144,6 @@ function Account({ me }: { me: Me }) {
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const session = useSession();
-  const [confirming, ask] = useConfirm();
   useEffect(() => {
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -157,12 +157,11 @@ function Account({ me }: { me: Me }) {
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
   return (
     <div className="relative" ref={ref}>
-      {confirming}
       <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 hover:bg-surface-2" aria-label={tx("Account", "الحساب")} aria-expanded={open}>
         <span className="grid size-8 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
         <span className="hidden min-w-0 text-start md:block">
           <span className="block max-w-[180px] truncate text-[12.5px] font-semibold leading-tight">{L(me.person.name)}</span>
-          <span className="block max-w-[180px] truncate text-[11.5px] leading-tight text-muted">{L(titleOf(me.ws, me.person))}</span>
+          <span className="block max-w-[180px] truncate text-[12px] leading-tight text-muted">{L(titleOf(me.ws, me.person))}</span>
         </span>
         <ChevronDown className="size-3.5 text-faint" />
       </button>
@@ -199,7 +198,6 @@ function Account({ me }: { me: Me }) {
           )}
           <div className="py-1">
             {!session?.scope && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{tx("Switch workspace", "تبديل المساحة")}</Link>}
-            <button onClick={() => { setOpen(false); ask({ title: tx("Start over?", "البدء من جديد؟"), body: tx("Every file goes back to its starting point.", "تعود كل الملفات إلى نقطة البداية."), confirm: tx("Start over", "ابدأ من جديد"), danger: true, run: resetDemo }); }} className={row}><RotateCcw className="size-4 text-faint" />{tx("Start over", "البدء من جديد")}</button>
             <button onClick={() => { logout(); router.replace("/login/"); }} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
           </div>
         </div>
@@ -264,7 +262,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
                             active ? "bg-accent-soft font-semibold text-navy-800" : "font-medium text-muted hover:bg-surface-2 hover:text-fg")}>
                           <it.icon className={cx("size-[18px] shrink-0", active ? "text-sea-600" : "text-faint")} strokeWidth={1.75} />
                           <span className="flex-1 truncate">{L(it.label)}</span>
-                          {n > 0 && <span className="min-w-5 rounded-full bg-sea-500/15 px-1.5 text-center text-[11.5px] font-semibold tabular-nums text-sea-600">{n}</span>}
+                          {n > 0 && <span className="min-w-5 rounded-full bg-sea-500/15 px-1.5 text-center text-[12px] font-semibold tabular-nums text-sea-600">{n}</span>}
                         </Link>
                       </li>
                     );

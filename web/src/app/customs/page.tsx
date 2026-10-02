@@ -95,7 +95,7 @@ export default function CustomsHome() {
             <ul className="divide-y divide-line">
               {flagged.slice(0, 4).map(({ s, sig }) => (
                 <li key={s.id}><Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
-                  <div className="flex items-center justify-between gap-2 text-[12.5px]"><span className="ltr font-mono text-[11.5px] text-faint">{s.id}</span><Attention s={s} st={st} brief /></div>
+                  <div className="flex items-center justify-between gap-2 text-[12.5px]"><span className="ltr font-mono text-[12px] text-faint">{s.id}</span><Attention s={s} st={st} brief /></div>
                   <div className="mt-1 line-clamp-2 text-[12.5px] text-fg">{L(sig[0].text)}</div>
                 </Link></li>
               ))}
@@ -108,7 +108,7 @@ export default function CustomsHome() {
               action={<Link href="/customs/questions/" className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("Questions", "الأسئلة")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
             <ul className="divide-y divide-line">
               {questions.slice(0, 3).map(({ s, x }) => (
-                <li key={x.id}><Link href={`/customs/pack/?id=${s.id}#questions`} className="block px-5 py-3 text-[12.5px] hover:bg-surface-2"><span className="ltr font-mono text-[11px] text-faint">{s.id}</span><div className="mt-0.5 line-clamp-2 text-fg">{L(x.text)}</div></Link></li>
+                <li key={x.id}><Link href={`/customs/pack/?id=${s.id}#questions`} className="block px-5 py-3 text-[12.5px] hover:bg-surface-2"><span className="ltr font-mono text-[12px] text-faint">{s.id}</span><div className="mt-0.5 line-clamp-2 text-fg">{L(x.text)}</div></Link></li>
               ))}
               {questions.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("No open questions.", "لا أسئلة مفتوحة.")}</li>}
             </ul>

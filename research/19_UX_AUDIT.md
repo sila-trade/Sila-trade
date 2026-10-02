@@ -62,16 +62,16 @@ These told someone something untrue or sent them the wrong way. All fixed.
 | 29 | History card: "…to walk through it again" | Removed the demo phrasing |
 | 30 | "Kuwait's rules for regulated products (kucas)" | Acronyms keep their capitals |
 
-## 3. Decisions for you (not changed)
+## 3. Decisions
 
-| # | Finding | Options |
+| # | Finding | Decision |
 |---|---|---|
-| D1 | **Contrast.** The light grey text (#8A9BB5) is 2.5–2.8:1 on the page; the minimum for text is 4.5:1. It carries counts, dates, e-mails, document numbers, descriptions and the menu section titles: over 1,000 hits per variant. The amber status text on its tint is 3.5–3.9:1 and the green 4.2:1 | Darken the light grey one step (to about #6B7C99) and the amber and green text slightly. It is a theme change, so it is yours to approve |
-| D2 | **Demo controls in the product.** "Start this file again" (History tab, declaration sheet) and "Start over" (account menu). History says "Nothing can be changed or removed without it showing" next to a button that resets it | Keep for demos; keep only "Start over" in the account menu; or hide all three outside demo accounts |
-| D3 | **Two tab styles.** Underlined tabs for sections (a file, customs pages) and grey segmented filters for lists (shipments, documents, admin lists) | Keep (sections vs filters) or make filters look like tabs |
-| D4 | **Long pages on a phone.** File overview about 3.5 screens (the step-by-step guide), declaration sheet 3.5, filing package 14–16 (it is the printed PDF) | Fold completed steps on the overview; leave the package |
-| D5 | **Explainer boxes.** "How it works" (partners and broker) and "What people can do" (team) | Remove, or keep as the only help text in the product |
-| D6 | **Small text on phones.** Counts and dates at 11.5 px (about 1,200 hits) | Raise the floor to 12 px |
+| D1 | **Contrast.** The light grey text (#8A9BB5) is 2.5–2.8:1 on the page; the minimum for text is 4.5:1. It carries counts, dates, e-mails, document numbers, descriptions and the menu section titles: over 1,000 hits per variant. The amber status text on its tint is 3.5–3.9:1 and the green 4.2:1 | Proposed: light grey #5E6F89 (5.0:1 on cards, 4.6:1 on grey panels), muted #475A78 (6.9:1), amber #8A5609 (5.3:1 on its tint), green #156B5A (5.5:1). Shown side by side; waiting for approval, since it is a theme change |
+| D2 | **Demo controls in the product.** "Start this file again" (History tab, declaration sheet) and "Start over" (account menu). History says "Nothing can be changed or removed without it showing" next to a button that resets it | Moved to the admin menu: **Start over** lists every starting file with "Start again", plus "Start every file again". Gone from the History tab, the declaration sheet and the account menu |
+| D3 | **Two tab styles.** Underlined tabs for sections (a file, customs pages) and grey segmented filters for lists (shipments, documents, admin lists) | Unified: every tab row is underlined, with its count beside the label; list filters sit under the search |
+| D4 | **Long pages on a phone.** File overview about 3.5 screens (the step-by-step guide), declaration sheet 3.5, filing package 14–16 (it is the printed PDF) | No change: completed steps stay open |
+| D5 | **Explainer boxes.** "How it works" (partners and broker) and "What people can do" (team) | Kept for now |
+| D6 | **Small text on phones.** Counts and dates at 11.5 px (about 1,200 hits) | Raised to 12 px across the platform. The public site and the printed filing package keep their own sizes |
 
 ## 4. Checked and clean
 

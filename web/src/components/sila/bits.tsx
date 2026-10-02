@@ -94,7 +94,7 @@ export function Journey({ s }: { s: Shipment }) {
         <li key={i} className="min-w-0">
           <div className={cx("h-1 rounded-full", x.done ? "bg-sea-500" : i === cur ? (x.late ? "bg-warn" : "bg-sea-300") : "bg-line-strong")} />
           <div className={cx("mt-1.5 truncate text-[12px] leading-tight sm:text-[12.5px]", i === cur ? "font-semibold text-fg" : x.done ? "text-muted" : "text-faint")}>{x.label}</div>
-          {x.when && <div className={cx("truncate text-[11.5px] leading-tight", x.late ? "font-medium text-warn" : "text-faint")}>{x.when}</div>}
+          {x.when && <div className={cx("truncate text-[12px] leading-tight", x.late ? "font-medium text-warn" : "text-faint")}>{x.when}</div>}
         </li>
       ))}
     </ol>
@@ -110,7 +110,7 @@ export function Progress({ s, className }: { s: Shipment; className?: string }) 
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
         <div className={cx("h-full rounded-full", bad ? "bg-bad" : done === total ? "bg-ok" : "bg-sea-500")} style={{ width: `${(done / Math.max(1, total)) * 100}%` }} />
       </div>
-      <span className="text-[11.5px] tabular-nums text-muted">{done}/{total}</span>
+      <span className="text-[12px] tabular-nums text-muted">{done}/{total}</span>
     </div>
   );
 }
@@ -199,7 +199,7 @@ export function ShipmentCard({ s, href, extra }: { s: Shipment; href: string; ex
     <Link href={href} className="glass group block min-w-0 rounded-xl p-4 shadow-[0_1px_2px_rgb(6_18_42/0.05)] transition hover:border-line-strong hover:bg-white">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id}</div>
+          <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div>
           <div className="mt-0.5 line-clamp-2 text-[14px] font-semibold leading-snug text-fg">{L(s.goods)}</div>
         </div>
         <StageBadge s={s} />
@@ -207,7 +207,7 @@ export function ShipmentCard({ s, href, extra }: { s: Shipment; href: string; ex
       <div className="mt-2"><RouteLine s={s} compact /></div>
       <div className="mt-3 flex items-center gap-3">
         <Progress s={s} className="flex-1" />
-        <span className="shrink-0 text-[11.5px] text-muted">{lang === "ar" ? "الوصول" : "ETA"} {rel(s.eta, lang)}</span>
+        <span className="shrink-0 text-[12px] text-muted">{lang === "ar" ? "الوصول" : "ETA"} {rel(s.eta, lang)}</span>
       </div>
       {extra && <div className="mt-3 border-t border-line pt-3 text-[12px] text-muted">{extra}</div>}
     </Link>

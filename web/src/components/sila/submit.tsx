@@ -74,7 +74,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
-            <span className="ltr font-mono text-[11.5px] text-fg">{s.id}</span> · {L(s.goods)}
+            <span className="ltr font-mono text-[12px] text-fg">{s.id}</span> · {L(s.goods)}
             {rule && <div className="mt-1 text-[12px]">{L(rule.note)}</div>}
             {it.reason && <div className="mt-1.5 text-[12px] font-medium text-bad">{L(it.reason)}</div>}
           </div>

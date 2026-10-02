@@ -34,7 +34,7 @@ export default function BrokerQuestions() {
                 <li key={q.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                     <ShieldQuestion className="size-4 text-mark" />
-                    <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[11.5px] text-accent-text hover:underline">{s.id}</Link>
+                    <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
                     <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
                     {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>

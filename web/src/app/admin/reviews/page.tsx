@@ -39,7 +39,7 @@ export default function Reviews() {
                   <ScanText className="size-5 shrink-0 text-sea-500" strokeWidth={1.5} />
                   <div className="min-w-0 flex-1 basis-64">
                     <div className="text-[13.5px] font-semibold">{L(DOC[d.type].name)} · {fieldName(r.field)}</div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted"><OrgLine org={st.orgs[d.submittedBy]} /> · <span className="ltr font-mono text-[11.5px]">{r.shipment}</span> · {rel(r.at, lang)}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted"><OrgLine org={st.orgs[d.submittedBy]} /> · <span className="ltr font-mono text-[12px]">{r.shipment}</span> · {rel(r.at, lang)}</div>
                   </div>
                   <Badge tone={r.confidence < 65 ? "bad" : "warn"}>{r.confidence}% {tx("sure", "ثقة")}</Badge>
                   <input value={edit[r.id] ?? r.read} onChange={(e) => setEdit({ ...edit, [r.id]: e.target.value })} aria-label={tx("What the document says", "ما يقوله المستند")} className={cx(field, "ltr w-64 py-2 font-mono text-[12.5px]")} />

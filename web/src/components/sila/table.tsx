@@ -23,8 +23,8 @@ export function ShipmentTable({ rows, st, href, party = "importer" }: { rows: Sh
   }, [rows, q, tab, st]);
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[240px] flex-1">
+      <div className="mb-4 space-y-3">
+        <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by file, invoice, B/L, goods or company", "ابحث بالملف أو الفاتورة أو البوليصة أو البضاعة أو الشركة")}
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
@@ -41,12 +41,12 @@ export function ShipmentTable({ rows, st, href, party = "importer" }: { rows: Sh
               <tbody className="divide-y divide-line">
                 {filtered.map((s) => (
                   <tr key={s.id} onClick={() => router.push(href(s))} className="cursor-pointer transition hover:bg-surface-2">
-                    <Td><div className="ltr text-start font-mono text-[11.5px] text-faint">{s.id}</div><div className="max-w-[220px] truncate font-medium">{L(s.goods)}</div></Td>
+                    <Td><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="max-w-[220px] truncate font-medium">{L(s.goods)}</div></Td>
                     <Td className="max-w-[15rem]"><RouteCell s={s} /></Td>
                     <Td><OrgLine org={st.orgs[party === "exporter" || party === "broker" ? s.importer : s.exporter]} className="text-[13px]" /></Td>
                     <Td className="w-40"><Progress s={s} /></Td>
                     <Td><StageBadge s={s} /></Td>
-                    <Td className={cx("whitespace-nowrap text-[12.5px]")}><div>{fmtDate(s.eta, lang)}</div><div className="text-[11.5px] text-faint">{rel(s.eta, lang)}</div></Td>
+                    <Td className={cx("whitespace-nowrap text-[12.5px]")}><div>{fmtDate(s.eta, lang)}</div><div className="text-[12px] text-faint">{rel(s.eta, lang)}</div></Td>
                   </tr>
                 ))}
               </tbody>

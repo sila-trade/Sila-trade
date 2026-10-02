@@ -46,7 +46,7 @@ export default function Partners() {
                         <div className="min-w-0 flex-1 basis-56">
                           <OrgLine org={b} className="text-[14px] font-semibold" />
                           <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {fmtDate(m.from, lang)} <span className="inline-block rtl:-scale-x-100">→</span> {fmtDate(m.until, lang)}</div>
-                          {m.state === "active" && <div className="mt-0.5 text-[11.5px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "released").length; return tx(`${n} open file${n === 1 ? "" : "s"}`, `${n} ملفات مفتوحة`); })()}</div>}
+                          {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "released").length; return tx(`${n} open file${n === 1 ? "" : "s"}`, `${n} ملفات مفتوحة`); })()}</div>}
                         </div>
                         <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Pending", "بانتظار") : tx("Ended", "منتهٍ")}</Badge>
                         {m.state === "active" && (

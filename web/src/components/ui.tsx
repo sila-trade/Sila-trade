@@ -108,16 +108,20 @@ export function Flag({ cc }: { cc: string }) {
   return <span aria-hidden className="text-base leading-none">{f}</span>;
 }
 
-export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: React.ReactNode; count?: number }[] }) {
+/** Tabs that filter a list (shipments by stage, documents sent or received): the same underlined look as a view's TabBar, in place rather than sticky. */
+export function Tabs<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { value: T; label: React.ReactNode; count?: number }[]; label?: string }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-lg border border-line bg-surface-2 p-1">
-      {items.map((it) => (
-        <button key={it.value} onClick={() => onChange(it.value)}
-          className={cx("inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition", value === it.value ? "bg-surface-solid text-fg shadow-[0_1px_2px_rgb(6_18_42/0.08)]" : "text-muted hover:text-fg")}>
-          {it.label}
-          {it.count !== undefined && <span className="text-[12px] tabular-nums text-faint">{it.count}</span>}
-        </button>
-      ))}
+    <div className="border-b border-line">
+      <div role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
+        {items.map((it) => (
+          <button key={it.value} role="tab" aria-selected={value === it.value} onClick={() => onChange(it.value)}
+            className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition",
+              value === it.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
+            {it.label}
+            {it.count !== undefined && <span className="min-w-5 rounded-full bg-surface-2 px-1.5 text-center text-[12px] font-semibold tabular-nums text-muted">{it.count}</span>}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -185,7 +189,7 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
             className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-[13.5px] font-medium transition",
               value === t.value ? "border-navy-800 text-fg" : "border-transparent text-muted hover:text-fg")}>
             {t.label}
-            {t.count !== undefined && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[11.5px] font-semibold tabular-nums",
+            {t.count !== undefined && <span className={cx("min-w-5 rounded-full px-1.5 text-center text-[12px] font-semibold tabular-nums",
               t.tone === "bad" ? "bg-bad-soft text-bad" : t.tone === "warn" ? "bg-warn-soft text-warn" : t.tone === "mark" ? "bg-mark-soft text-mark" : "bg-surface-2 text-muted")}>{t.count}</span>}
           </button>
         ))}

@@ -55,7 +55,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
         <div><Logo lang={lang} size="sm" /><h2 className="mt-3 text-[21px] font-semibold">{L(bankKind(s))} <span className="ltr font-mono">{k.ref}</span></h2><div className="mt-1 text-[13px] text-muted">{L(s.goods)} · <span className="ltr font-mono">{s.id}</span></div></div>
         <div className="text-end text-[12px] text-muted">{L(me.org.name)}<br />{fmtDate(new Date().toISOString(), lang, true)}</div>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-2 text-[12px]">{facts.map(([label, v]) => <div key={label}><dt className="text-[11.5px] text-muted">{label}</dt><dd className="mt-0.5">{v}</dd></div>)}</dl>
+      <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-2 text-[12px]">{facts.map(([label, v]) => <div key={label}><dt className="text-[12px] text-muted">{label}</dt><dd className="mt-0.5">{v}</dd></div>)}</dl>
       <h3 className="mt-6 text-[14px] font-semibold">{tx("Against the terms", "مقابل الشروط")}</h3>
       <ul className="mt-2 divide-y divide-line border-y border-line text-[12px]">{rows.map((r) => <li key={r.label.en} className="flex gap-3 py-2"><span className={cx("w-16 shrink-0 font-medium", r.ok === null ? "text-faint" : r.ok ? "text-ok" : "text-bad")}>{r.ok === null ? tx("Waiting", "بانتظار") : r.ok ? tx("Agrees", "مطابق") : tx("Differs", "مختلف")}</span><span><span className="font-medium">{L(r.label)}</span> · {L(r.detail)}</span></li>)}</ul>
       <h3 className="mt-6 text-[14px] font-semibold">{tx("Documents", "المستندات")}</h3>

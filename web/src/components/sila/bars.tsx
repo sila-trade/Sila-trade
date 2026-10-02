@@ -15,7 +15,7 @@ const fmt = (n: number, lang: "en" | "ar") => new Intl.NumberFormat(lang === "ar
 
 function Tip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-navy-900 px-2.5 py-1.5 text-[11px] leading-tight text-white shadow-lg group-hover:block group-focus-visible:block">
+    <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-navy-900 px-2.5 py-1.5 text-[12px] leading-tight text-white shadow-lg group-hover:block group-focus-visible:block">
       {children}
     </span>
   );
@@ -84,7 +84,7 @@ export function DailyBars({ data, labels, tips, height = 168, avg = false, accen
         </div>
       </div>
       {!labels && (
-        <div className="mt-2 flex justify-between text-[11px] text-muted"><span>{lang === "ar" ? `قبل ${data.length} يوماً` : `${data.length} days ago`}</span><span>{lang === "ar" ? "اليوم" : "Today"}</span></div>
+        <div className="mt-2 flex justify-between text-[12px] text-muted"><span>{lang === "ar" ? `قبل ${data.length} يوماً` : `${data.length} days ago`}</span><span>{lang === "ar" ? "اليوم" : "Today"}</span></div>
       )}
     </div>
   );
@@ -101,7 +101,7 @@ export function ShareRows({ rows, suffix = "%" }: { rows: ShareRow[]; suffix?: s
           <div className="mb-1.5 flex items-center gap-2.5 text-[13px]">
             {r.lead}
             <span className="min-w-0 flex-1 truncate">{r.label}</span>
-            {r.sub && <span className="shrink-0 text-[11.5px] text-muted">{r.sub}</span>}
+            {r.sub && <span className="shrink-0 text-[12px] text-muted">{r.sub}</span>}
             <span className="w-14 shrink-0 text-end font-medium tabular-nums text-fg">{r.value ?? `${r.share}${suffix}`}</span>
           </div>
           <div className="h-1.5 rounded-full bg-sea-200/35">
@@ -123,7 +123,7 @@ export function Columns({ items, height = 150, footer }: { items: Column[]; heig
         {[0.5, 1].map((r) => <span key={r} className="absolute inset-x-0 h-px bg-line" style={{ bottom: `${r * 100}%` }} aria-hidden />)}
         {items.map((c) => (
           <div key={c.label} tabIndex={0} className="group relative flex h-full flex-1 flex-col items-center justify-end outline-none" aria-label={`${c.label}: ${c.display ?? c.value}`}>
-            <span className="mb-1 text-[11px] font-medium tabular-nums text-muted">{c.display ?? c.value}</span>
+            <span className="mb-1 text-[12px] font-medium tabular-nums text-muted">{c.display ?? c.value}</span>
             <div className={cx("relative w-full max-w-6 rounded-t-[4px] transition", c.accent ? "bg-navy-700" : "bg-sea-400/80 group-hover:bg-sea-600 group-focus-visible:bg-sea-600")}
               style={{ height: `${c.value ? Math.max(2, (c.value / max) * (height - 24)) : 0}px` }}>
               {c.tip && <Tip>{c.tip}</Tip>}
@@ -134,7 +134,7 @@ export function Columns({ items, height = 150, footer }: { items: Column[]; heig
       <div className="mt-2 flex gap-2">
         {items.map((c, i) => (
           <div key={c.label} className="flex-1 text-center">
-            <div className="text-[11px] text-muted">{c.label}</div>
+            <div className="text-[12px] text-muted">{c.label}</div>
             {footer?.(i)}
           </div>
         ))}
@@ -164,7 +164,7 @@ export function StackBar({ parts, format }: { parts: Part[]; format?: (n: number
             <span className={cx("size-2 shrink-0 rounded-full", FILL[p.tone])} />
             <span className="min-w-0 flex-1 truncate text-muted">{p.label}</span>
             <span className="font-medium tabular-nums text-fg">{format ? format(p.value) : p.value}</span>
-            <span className="w-9 text-end text-[11.5px] tabular-nums text-faint">{pct(p.value)}%</span>
+            <span className="w-9 text-end text-[12px] tabular-nums text-faint">{pct(p.value)}%</span>
           </li>
         ))}
       </ul>

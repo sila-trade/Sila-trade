@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, RotateCcw, ShieldAlert, TriangleAlert } from "lucide-react";
-import { btn, Card, CardHeader, cx, Empty, field, label, useConfirm } from "@/components/ui";
+import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, ShieldAlert, TriangleAlert } from "lucide-react";
+import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { OrgLine, RouteLine, StageBadge, useNow, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
@@ -13,7 +13,7 @@ import { dutyEstimate, lineName } from "@/lib/sila/tariff";
 import { COUNTRY, DECL_STATE, DOC } from "@/lib/sila/catalog";
 import { docOf, hash, hasArrived, isOpen, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased, restoreFile } from "@/lib/sila/store";
+import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
 import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
@@ -42,7 +42,6 @@ function Inner() {
   const { L, lang } = useT();
   const tx = useTx();
   const [sign, setSign] = useState(false);
-  const [confirming, ask] = useConfirm();
   const [temp, setTemp] = useState<string | null>(null);
   const [final, setFinal] = useState<string | null>(null);
   const [outcome, setOutcome] = useState(0);
@@ -85,13 +84,11 @@ function Inner() {
   const dutyKwd = duty ?? "";
   const inspectOn = inspect ?? kwDay(Math.max(now, new Date(s.eta).getTime()) + 86_400_000);
   const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
-  const restorable = s.createdAt <= st.seededAt;
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
 
   return (
     <>
-      {confirming}
       <div className="rise mb-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
@@ -154,12 +151,6 @@ function Inner() {
                 <button disabled={!hasArrived(s, now)} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
               {d.state === "released" && <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Released", "أُفرج عنه")} · {fmtDate(d.releasedAt ?? "", lang)}</p>}
             </div>
-            {restorable && (
-              <div className="border-t border-line px-5 py-3">
-                <button onClick={() => ask({ title: tx("Start this file again?", "البدء بهذا الملف من جديد؟"), body: tx("The file, its documents, requests and history go back to where they started.", "يعود الملف ومستنداته وطلباته وسجله إلى حيث بدأت."), confirm: tx("Start again", "ابدأ من جديد"), danger: true, run: () => { restoreFile(s.id); setTemp(null); setFinal(null); setOutcome(0); } })}
-                  className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-muted hover:text-fg"><RotateCcw className="size-3.5" />{tx("Start this file again", "ابدأ هذا الملف من جديد")}</button>
-              </div>
-            )}
           </Card>
         </div>
 
@@ -252,7 +243,7 @@ function Inner() {
                     <tr key={i}>
                       <td className="px-4 py-3 text-faint">{i + 1}</td>
                       <td className="min-w-[220px] px-4 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div></td>
-                      <td className="px-4 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[11px] text-ok">{tx(`used on ${used} earlier file${used > 1 ? "s" : ""}`, `استُخدم في ${used} ملفات سابقة`)}</div>}</td>
+                      <td className="px-4 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[12px] text-ok">{tx(`used on ${used} earlier file${used > 1 ? "s" : ""}`, `استُخدم في ${used} ملفات سابقة`)}</div>}</td>
                       <td className="px-4 py-3">{L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>

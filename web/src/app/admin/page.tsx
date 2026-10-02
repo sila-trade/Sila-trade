@@ -57,7 +57,7 @@ export default function AdminHome() {
         <Card className="h-fit">
           <CardHeader title={tx("Latest activity", "آخر النشاط")} action={<Link href="/admin/audit/" className="text-[12.5px] font-medium text-accent-text">{tx("Audit log", "سجل التدقيق")}</Link>} />
           <ul className="divide-y divide-line text-[12.5px]">
-            {st.audit.slice(0, 10).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[11px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}
+            {st.audit.slice(0, 10).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[12px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}
           </ul>
         </Card>
       </div>

@@ -48,7 +48,7 @@ export default function Papers() {
                     <div className="min-w-0 flex-1 basis-56">
                       <div className="text-[14px] font-semibold">{L(DOC[p.type].name)}</div>
                       <div className="mt-0.5 text-[12px] text-muted">{L(p.issuedBy)} · <span className="ltr font-mono">{p.number}</span></div>
-                      <div className="mt-0.5 text-[11.5px] text-faint">{tx(`Used on ${used(p.doc)} file${used(p.doc) === 1 ? "" : "s"}`, `مستخدمة في ${used(p.doc)} ملفات`)}</div>
+                      <div className="mt-0.5 text-[12px] text-faint">{tx(`Used on ${used(p.doc)} file${used(p.doc) === 1 ? "" : "s"}`, `مستخدمة في ${used(p.doc)} ملفات`)}</div>
                     </div>
                     <Badge tone={tone}>{p.validUntil ? (left < 0 ? tx("Expired", "منتهية") : `${tx("Valid until", "سارية حتى")} ${fmtDate(p.validUntil, lang)}`) : tx("No expiry", "دون انتهاء")}</Badge>
                     {p.validUntil && left < 60 * DAY && <span className="text-[12px] text-warn">{rel(p.validUntil, lang)}</span>}
@@ -70,7 +70,7 @@ export default function Papers() {
           {mandates.length > 0 && (
             <Card>
               <CardHeader title={tx("Your broker sees these", "يراها مخلّصك")} />
-              <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[11.5px] text-muted">{tx("until", "حتى")} {fmtDate(m.until, lang)}</div></li>)}</ul>
+              <ul className="divide-y divide-line">{mandates.map((m) => <li key={m.id} className="px-5 py-3 text-[13px]"><OrgLine org={st.orgs[m.broker]} /><div className="text-[12px] text-muted">{tx("until", "حتى")} {fmtDate(m.until, lang)}</div></li>)}</ul>
             </Card>
           )}
         </div>

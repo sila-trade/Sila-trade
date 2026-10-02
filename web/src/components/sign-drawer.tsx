@@ -102,7 +102,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 ))}
                 <div className="grid grid-cols-[7.5rem_1fr] gap-3 bg-surface-2 px-4 py-2.5 sm:grid-cols-[8.5rem_1fr]">
                   <dt className="text-[12px] text-muted">{tx("Signed digest", "البصمة الموقّعة")}</dt>
-                  <dd className="ltr break-all text-start font-mono text-[11px] text-muted">sha256 {short(digest)}</dd>
+                  <dd className="ltr break-all text-start font-mono text-[12px] text-muted">sha256 {short(digest)}</dd>
                 </div>
               </dl>
 
@@ -141,7 +141,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                       <span className={cx("grid size-9 place-items-center rounded-lg", method === k ? "bg-accent text-white" : "bg-surface-2 text-muted")}><Icon className="size-[18px]" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[13px] font-semibold">{label}</span>
-                        <span className="block text-[11.5px] text-muted">{sub}</span>
+                        <span className="block text-[12px] text-muted">{sub}</span>
                       </span>
                       <span className={cx("grid size-4 place-items-center rounded-full border", method === k ? "border-sea-500" : "border-line-strong")}>
                         {method === k && <span className="size-2 rounded-full bg-sea-500" />}

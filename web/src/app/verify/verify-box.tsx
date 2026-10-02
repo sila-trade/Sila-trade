@@ -77,7 +77,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
             <LoaderCircle className="size-8 animate-spin text-sea-500" />
             <p className="text-[13px] font-medium">{tx("Checking…", "جارٍ التحقق…")}</p>
-            <p className="ltr max-w-[300px] truncate font-mono text-[11px] text-faint">{asked}</p>
+            <p className="ltr max-w-[300px] truncate font-mono text-[12px] text-faint">{asked}</p>
           </div>
         )}
         {phase === "done" && !hit && (
@@ -105,9 +105,9 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
             </dl>
             <div className="mt-5 flex items-center gap-4">
               <HashGlyph value={hit.fingerprint} className="size-20 shrink-0" />
-              <p className="text-start text-[11px] text-muted"><span className="block font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}</span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
+              <p className="text-start text-[12px] text-muted"><span className="block font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}</span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
             </div>
-            <p className="mt-4 text-[11.5px] text-faint">{byPrint ? tx("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفك هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه.") : tx("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختك لم تتغير اختر ملف PDF.")}</p>
+            <p className="mt-4 text-[12px] text-faint">{byPrint ? tx("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفك هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه.") : tx("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختك لم تتغير اختر ملف PDF.")}</p>
           </div>
         )}
       </div>

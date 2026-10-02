@@ -110,10 +110,10 @@ export function TariffNote({ hs }: { hs: string }) {
   const facts = useLineFacts();
   const l = lineOf(hs);
   if (!l) return ready || hs.replace(/\D/g, "").length !== 12
-    ? <span className="block text-[11.5px] text-bad">{hs.replace(/\D/g, "").length !== 12 ? tx(`Needs all 12 digits of Kuwait's tariff`, "يحتاج 12 رقماً كما في التعرفة الكويتية") : tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>
+    ? <span className="block text-[12px] text-bad">{hs.replace(/\D/g, "").length !== 12 ? tx(`Needs all 12 digits of Kuwait's tariff`, "يحتاج 12 رقماً كما في التعرفة الكويتية") : tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>
     : null;
   return (
-    <span className="block text-[11.5px] text-faint">
+    <span className="block text-[12px] text-faint">
       {L(lineName(l))} · {facts(l)}
       {l.prohibited.length > 0 && <span className="block font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")} ({l.prohibited.map((a) => L(agencyName(a))).join(tx(", ", "، "))})</span>}
     </span>

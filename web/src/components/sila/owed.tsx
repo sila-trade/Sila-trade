@@ -35,7 +35,7 @@ export function Owed({ me, limit }: { me: Me; limit?: number }) {
                     {it.addedBy === "customs" && <span className="rounded-md bg-mark-soft px-1.5 py-0.5 text-[12px] font-medium text-mark">{tx("Customs question", "سؤال الجمارك")}</span>}
                   </div>
                   <div className="mt-0.5 text-[12px] text-muted">
-                    <Link href={`/${me.ws}/${me.ws === "broker" ? "file" : "shipment"}/?id=${s.id}`} className="ltr font-mono text-[11.5px] text-accent-text hover:underline">{s.id}</Link> · {L(s.goods)} · {tx("for", "لصالح")} {L(me.st.orgs[s.importer].short)}
+                    <Link href={`/${me.ws}/${me.ws === "broker" ? "file" : "shipment"}/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link> · {L(s.goods)} · {tx("for", "لصالح")} {L(me.st.orgs[s.importer].short)}
                   </div>
                   {it.reason && it.state === "needs_correction" && <div className="mt-1 text-[12px] text-bad">{L(it.reason)}</div>}
                 </div>
