@@ -25,6 +25,7 @@ Written 2026-10-02, after the arrival-to-collection work. Method: a new import (
 | # | Where | Gap |
 |---|---|---|
 | B1 | Importer, arrival | With the originals at the bank, the importer's "collect the originals" step was replaced by "the broker pays the charges" once the arrival notice came in, while the broker waited for those originals: nobody could move. **Fixed:** the importer's originals step now comes first. |
+| B2 | Forwarder, supplier links | A transport document due today could only be sent from 10:00 that day (the ship's time of day), so for the first hours it was due and couldn't be sent. **Fixed:** "can be sent from" starts at the beginning of the day in Kuwait. |
 
 ### Wrong
 

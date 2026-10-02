@@ -80,9 +80,11 @@ export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.st
  * the goods are about to arrive. Everything else can be sent from the day the file opens.
  */
 export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
-  if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return addDays(s.etd, -1);
-  if (it.type === "ARRIVAL") return addDays(s.eta, -5);
-  if (it.type === "DO") return addDays(s.eta, s.mode === "air" ? -1 : -3);
+  // from the start of that day in Kuwait, so nothing is due on a day it can't yet be sent
+  const day = (iso: string) => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso))}T00:00:00+03:00`).toISOString();
+  if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return day(addDays(s.etd, -1));
+  if (it.type === "ARRIVAL") return day(addDays(s.eta, -5));
+  if (it.type === "DO") return day(addDays(s.eta, s.mode === "air" ? -1 : -3));
   return undefined;
 }
 /** Open, and something can be done about it now (a correction always can). */
