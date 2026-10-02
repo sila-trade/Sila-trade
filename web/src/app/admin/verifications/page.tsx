@@ -26,7 +26,7 @@ export default function Verifications() {
   return (
     <>
       <PageHeader title={tx("Company verification", "توثيق الشركات")}
-        sub={tx("Kuwaiti companies: commercial registration, import licence and the KCCI-authenticated signatory. Brokers: the licence on KGAC's list. Foreign suppliers: registry extract and signatory, vouched for by the Kuwaiti party who invited them.", "الشركات الكويتية: السجل التجاري ورخصة الاستيراد والمفوض المعتمد من الغرفة. المخلّصون: الرخصة في قائمة الجمارك. الموردون الأجانب: مستخرج السجل والمفوض بتزكية الطرف الكويتي الذي دعاهم.")} />
+        sub={tx("Kuwaiti companies: CR, import licence and KCCI-authenticated signatory. Brokers: KGAC licence. Foreign suppliers: registry extract and signatory, vouched for by the inviting party.", "الشركات الكويتية: السجل التجاري ورخصة الاستيراد والمفوض بالتوقيع المصدّق من الغرفة. المخلّصون: رخصة الجمارك. الموردون الأجانب: مستخرج السجل والمفوض بالتوقيع، بتزكية الطرف الداعي.")} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "pending", label: tx("To review", "للمراجعة"), count: st.verifications.filter((v) => v.state === "pending_review").length }, { value: "done", label: tx("Decided", "تم البت"), count: st.verifications.filter((v) => v.state !== "pending_review").length }]} /></div>
       {list.length === 0 ? <Card><Empty icon="verify" title={tx("Nothing to review", "لا شيء للمراجعة")} /></Card> : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

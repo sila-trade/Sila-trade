@@ -33,7 +33,7 @@ export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
   for (const c of s.checks) if (c.state === "fail") out.push({ key: `check-${c.key}`, level: c.key === "duplicate" || c.key === "math" ? "high" : "medium", text: c.detail });
   // who sent it
   const exp = st.orgs[s.exporter];
-  if (exp && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en} isn't verified by Sila yet`, `${exp.short.ar} غير موثّقة من صلة بعد`) });
+  if (exp && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
   // value per kilo far below other shipments of the same code
   const mine = perKg(st, s);
   if (mine.length) {

@@ -7,7 +7,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 22;
+export const VERSION = 23;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [

@@ -39,7 +39,7 @@ function Inner() {
   return (
     <>
       <PageHeader title={tx("Look up and verify", "ابحث وتحقق")}
-        sub={tx("Type any number customs already uses, or scan the QR printed on a Sila document. Shared files open in full; any other document shows only whether it is genuine.", "اكتب أي رقم تستخدمه الجمارك، أو امسح رمز QR المطبوع على مستند صلة. تُفتح الملفات المشاركة كاملة، وأي مستند آخر يُظهر أصالته فقط.")} />
+        sub={tx("Declaration, B/L, AWB, road note, container, plate or document number, or a document's QR code.", "رقم البيان أو البوليصة أو بوليصة الشحن الجوي أو سند الطريق أو الحاوية أو اللوحة أو المستند، أو رمز QR على المستند.")} />
       <TabBar barRef={bar} label={tx("Look up and verify", "البحث والتحقق")} value={tab} onChange={go} items={[
         { value: "lookup", label: tx("Look up a number", "البحث برقم") },
         { value: "scan", label: tx("Scan a QR", "مسح رمز QR") },
@@ -71,7 +71,7 @@ function Inner() {
               <span className="absolute bottom-5 text-[12px] text-muted">{tx("Point the camera at the QR on the document", "وجّه الكاميرا إلى رمز QR على المستند")}</span>
             </div>
             <div className="border-t border-line p-4">
-              <div className="mb-2 text-[13px] font-semibold">{tx("Point the camera at a Sila QR code, or pick one of today's documents", "وجّه الكاميرا إلى رمز صلة، أو اختر أحد مستندات اليوم")}</div>
+              <div className="mb-2 text-[13px] font-semibold">{tx("Recent documents", "مستندات حديثة")}</div>
               <div className="grid grid-cols-3 gap-2">
                 {samples.map((d) => (
                   <button key={d.id} onClick={() => setScanned(d)} className={cx("flex flex-col items-center gap-1 rounded-xl border p-2 text-[10.5px] text-muted hover:border-sea-400", scanned?.id === d.id ? "border-sea-400 bg-white" : "border-line bg-surface-solid/50")}>
@@ -95,9 +95,8 @@ function Inner() {
                 <button onClick={() => setView(scanned.id)} className={btn.secondary}><FileText className="size-4" />{tx("See the document", "عرض المستند")}</button>
                 {scannedFile?.customs.shared && <Link href={`/customs/pack/?id=${scannedFile.id}`} className={btn.primary}>{tx("Open the shared file", "فتح الملف المشارك")} · <span className="ltr">{scannedFile.id}</span></Link>}
               </div>
-              <p className="px-5 pb-4 text-[12px] text-muted">{tx("Compare the goods in front of you with the packages and weights on the document.", "قارن البضائع أمامك بالطرود والأوزان في المستند.")}</p>
             </Card>
-          ) : <Card><Empty icon="verify" title={tx("Waiting for a scan", "بانتظار المسح")} sub={tx("Inspectors scan at the yard; the result shows whether the document is genuine and what it says.", "يمسح المعاينون في الساحة؛ تُظهر النتيجة أصالة المستند ومحتواه.")} /></Card>}
+          ) : <Card><Empty icon="verify" title={tx("Scan a document's QR code", "امسح رمز QR على المستند")} /></Card>}
         </div>
       )}
 
@@ -105,11 +104,11 @@ function Inner() {
         <div className="space-y-6">
           <Card>
             <CardHeader title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${files.length} نتيجة لـ "${ran}"`)} />
-            {files.length ? <div className="divide-y divide-line">{files.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div> : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No shared file carries this number. If the trader hasn't shared it, only a document's QR can be checked.", "لا يحمل أي ملف مشارك هذا الرقم. إن لم يشاركه التاجر يمكن التحقق من رمز المستند فقط.")}</p>}
+            {files.length ? <div className="divide-y divide-line">{files.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div> : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No shared file carries this number.", "لا يحمل أي ملف مشارك هذا الرقم.")}</p>}
           </Card>
           {docs.length > 0 && (
             <Card>
-              <CardHeader title={tx("Documents registered on Sila", "مستندات مسجّلة في صلة")} />
+              <CardHeader title={tx("Registered documents", "مستندات مسجّلة")} />
               <ul className="divide-y divide-line">
                 {docs.map((d) => (
                   <li key={d.id} className="flex items-center gap-3 px-5 py-3">

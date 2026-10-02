@@ -53,7 +53,7 @@ export default function Arrivals() {
   return (
     <>
       <PageHeader title={many ? tx("Arrivals at every post", "الوصول في كل المنافذ") : tx(`Arrivals at ${L(POSTS[covered[0]].name)}`, `الوصول إلى ${L(POSTS[covered[0]].name)}`)}
-        sub={tx("Shared files by the day the goods arrive, the ones to look at closely first. The decision stays in MicroClear.", "الملفات المشاركة حسب يوم وصول البضاعة، والأحق بالتدقيق أولاً. ويبقى القرار في مايكروكلير.")}
+        sub={tx("Shared files by arrival date, the most serious signals first.", "الملفات المشاركة حسب تاريخ الوصول، والأهم أولاً.")}
         actions={many && (
           <select aria-label={tx("Customs post", "المنفذ الجمركي")} value={sel} onChange={(e) => setSel(e.target.value)} className={cx(field, "w-auto")}>
             <option value="all">{tx("All posts", "كل المنافذ")} ({sharedAt(st, covered).filter(isOpenForCustoms).length})</option>
@@ -78,7 +78,7 @@ export default function Arrivals() {
       ) : <Card><Empty icon="filings" title={tx("Nothing here", "لا شيء هنا")} /></Card>}
       <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
         <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
-        {tx("E-mail me this list at the start of each shift (counts and a link only)", "أرسل لي هذه القائمة بالبريد في بداية كل نوبة (أعداد ورابط فقط)")}
+        {tx("E-mail me this list at the start of each shift", "أرسل لي هذه القائمة بالبريد في بداية كل نوبة")}
       </label>
     </>
   );

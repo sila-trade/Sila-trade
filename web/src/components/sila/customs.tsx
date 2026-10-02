@@ -115,7 +115,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
   const exp = st.orgs[s.exporter];
   if (!inv) return (
     <Card>
-      <CardHeader title={tx("Exporter's invoice", "فاتورة المصدّر")} sub={<>{tx("Not submitted yet", "لم تُقدَّم بعد")} · {tx("It comes straight from the exporter, before shipping.", "تصل مباشرة من المصدّر قبل الشحن.")}</>} />
+      <CardHeader title={tx("Exporter's invoice", "فاتورة المصدّر")} sub={tx("Not submitted yet", "لم تُقدَّم بعد")} />
     </Card>
   );
   const total = inv.total ?? 0;
@@ -140,25 +140,23 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
       </div>
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
         <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{tx("Compare with the declaration in MicroClear", "قارن بالبيان في مايكروكلير")}</label>
-        {/* Sila isn't connected to MicroClear: the officer reads the value there and types it, and it stays on this screen */}
-        <p className="mb-2.5 mt-1 text-[12px] leading-relaxed text-muted">
-          {s.declaration.tempNo || s.declaration.finalNo
-            ? tx("Type the customs value from the declaration in MicroClear. Sila doesn't read MicroClear; the number stays on this screen.", "اكتب القيمة الجمركية من البيان في مايكروكلير. لا تقرأ صلة من مايكروكلير، ويبقى الرقم على هذه الشاشة.")
-            : tx(`Not declared yet. Once ${L(st.orgs[s.broker ?? ""]?.short ?? { en: "the broker", ar: "المخلّص" })} files in MicroClear, type the declaration's customs value here. Sila doesn't read MicroClear; the number stays on this screen.`, `لم يُقدَّم البيان بعد. عندما يقدّمه ${L(st.orgs[s.broker ?? ""]?.short ?? { en: "the broker", ar: "المخلّص" })} في مايكروكلير، اكتب قيمته الجمركية هنا. لا تقرأ صلة من مايكروكلير، ويبقى الرقم على هذه الشاشة.`)}
+        {/* Sila isn't connected to MicroClear: the officer reads the declared value there and enters it here to compare */}
+        <p className="mb-2.5 mt-1 text-[12px] text-muted">
+          {tx("Enter the customs value from the MicroClear declaration.", "أدخل القيمة الجمركية من البيان في مايكروكلير.")}
+          {!(s.declaration.tempNo || s.declaration.finalNo) && <span className="text-faint"> {tx("Not declared yet.", "لم يُقدَّم البيان بعد.")}</span>}
         </p>
         <div className="flex items-center gap-2">
           <span className="text-[12.5px] text-muted">{inv.currency}</span>
-          <input id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={tx("Value in MicroClear", "القيمة في مايكروكلير")} />
+          <input id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={tx("Declared value", "القيمة المصرّح بها")} />
         </div>
         {gap !== null && (
           <div className={cx("mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]", gap > 5 ? "bg-bad-soft text-bad" : gap < -5 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>
             {gap > 5 ? <ShieldAlert className="mt-0.5 size-4 shrink-0" /> : <ShieldCheck className="mt-0.5 size-4 shrink-0" />}
-            <span>{gap > 5 ? tx(`Declared ${gap}% below the exporter's own invoice. Classic undervaluation signal: check in MicroClear.`, `مصرّح به أقل بنسبة ${gap}% من فاتورة المصدّر. مؤشر تقليدي لخفض القيمة: تحقق في مايكروكلير.`)
-              : gap < -5 ? tx(`Declared ${-gap}% above the invoice (freight or insurance added?).`, `مصرّح به أعلى بنسبة ${-gap}% من الفاتورة (هل أُضيف الشحن أو التأمين؟).`)
+            <span>{gap > 5 ? tx(`Declared ${gap}% below the exporter's invoice. Possible undervaluation.`, `مصرّح به أقل بنسبة ${gap}% من فاتورة المصدّر. احتمال خفض القيمة.`)
+              : gap < -5 ? tx(`Declared ${-gap}% above the invoice. Freight or insurance may be included.`, `مصرّح به أعلى بنسبة ${-gap}% من الفاتورة. قد يشمل الشحن أو التأمين.`)
                 : tx("Matches the exporter's invoice.", "يطابق فاتورة المصدّر.")}</span>
           </div>
         )}
-        <p className="mt-2 text-[11.5px] text-faint">{tx("The exporter signed this invoice in Sila before shipping; nobody in between can swap it.", "وقّع المصدّر هذه الفاتورة في صلة قبل الشحن؛ لا يمكن لأحد بينهما استبدالها.")}</p>
       </div>
     </Card>
   );

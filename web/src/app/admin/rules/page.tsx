@@ -46,7 +46,7 @@ export default function Rules() {
   return (
     <>
       <PageHeader title={tx("Document rules", "قواعد المستندات")}
-        sub={tx("A baseline for every import, then layers for origin, transport and goods type, mirroring Kuwait's restrictions per HS code. Each customs post's head signs the rules for that post; a new rule waits for that signature there. Changes apply to new files.", "أساس لكل استيراد ثم طبقات للمنشأ والنقل ونوع البضاعة، تعكس قيود الكويت لكل رمز. يوقّع رئيس كل مركز جمركي القواعد لمركزه، وتنتظر القاعدة الجديدة توقيعه هناك. تسري التغييرات على الملفات الجديدة.")}
+        sub={tx("A baseline for every import, then layers for origin, transport and goods type. Each post's head signs the rules for that post. Changes apply to new files.", "أساس لكل استيراد، ثم طبقات للمنشأ والنقل ونوع البضاعة. يوقّع رئيس كل مركز قواعد مركزه، وتنطبق التغييرات على الملفات الجديدة.")}
         actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a rule", "أضف قاعدة")}</button>} />
       <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a rule", "أضف قاعدة")} wide
         footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.note.trim() || !f.source.trim()} onClick={save} className={btn.primary}>{tx("Add the rule", "أضف القاعدة")}</button></>}>

@@ -30,7 +30,7 @@ export default function Partners() {
   return (
     <>
       <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
-        sub={importer ? tx("Appoint your broker once: the appointment replaces the paper letter of representation, shares your company papers and records your consent to share files with customs.", "فوّض مخلّصك مرة: يحل التفويض محل كتاب التمثيل الورقي ويشارك أوراق شركتك ويسجّل موافقتك على مشاركة الملفات مع الجمارك.")
+        sub={importer ? tx("The appointment replaces the letter of representation and shares your company papers with your broker.", "يحل التفويض محل خطاب التمثيل ويشارك أوراق شركتك مع مخلّصك.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
@@ -94,8 +94,8 @@ export default function Partners() {
           <h2 className="text-[15px] font-semibold">{tx("How it works", "كيف يعمل")}</h2>
           <ol className="mt-3 space-y-3 text-[12.5px] leading-relaxed text-muted">
             <li><b className="text-fg">1.</b> {tx("You sign the appointment once (it carries the end-user letter).", "توقّع التفويض مرة (ويتضمن إقرار المستخدم النهائي).")}</li>
-            <li><b className="text-fg">2.</b> {tx("Your broker sees your company papers on every file, without asking.", "يرى مخلّصك أوراق شركتك في كل ملف دون طلب.")}</li>
-            <li><b className="text-fg">3.</b> {tx("With your consent, files for ports on the pre-arrival lane are shared with customs before arrival.", "بموافقتك تُشارك الملفات المتجهة إلى منافذ مسار ما قبل الوصول مع الجمارك قبل الوصول.")}</li>
+            <li><b className="text-fg">2.</b> {tx("Your broker sees your company papers on every file.", "يرى مخلّصك أوراق شركتك في كل ملف.")}</li>
+            <li><b className="text-fg">3.</b> {tx("Files for ports on the pre-arrival lane are shared with customs before arrival.", "تُشارك ملفات المنافذ في مسار ما قبل الوصول مع الجمارك قبل الوصول.")}</li>
             <li><b className="text-fg">4.</b> {tx("The broker still files the declaration in MicroClear.", "يبقى المخلّص من يقدّم البيان في مايكروكلير.")}</li>
           </ol>
         </Card>

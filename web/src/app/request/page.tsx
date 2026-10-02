@@ -159,11 +159,11 @@ function Inner() {
 
       {!org.member && <Card className="mt-6 p-6">
         {claimed ? (
-          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Sila is verifying your company. Once verified, every Kuwaiti buyer sees your documents as coming from a verified company.", "تتحقق صلة من شركتك. بعد التوثيق يرى كل المشترين في الكويت مستنداتك صادرة عن شركة موثّقة.")}</p></div></div>
+          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتك قيد الإجراء.")}</p></div></div>
         ) : (
           <>
             <h2 className="text-[15px] font-semibold">{tx("Verify your company (optional)", "وثّق شركتك (اختياري)")}</h2>
-            <p className="mt-1 text-[12.5px] text-muted">{tx("Verified once, for every buyer: your documents show your company as verified, and you can hold and pass on electronic bills of lading.", "يُوثّق مرة لكل المشترين: تظهر شركتك موثّقة في مستنداتك، ويمكنك حيازة البوالص الإلكترونية ونقلها.")}</p>
+            <p className="mt-1 text-[12.5px] text-muted">{tx("Your company is verified; your documents show as coming from a verified company.", "شركتك موثّقة، وتظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
               <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
@@ -258,7 +258,7 @@ function AskLine({ s, me }: { s: Shipment; me: Me }) {
   const ok = f.line !== "__new" || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email));
   return (
     <div className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
-      <span className="text-muted">{tx("Ask the shipping line to issue it in Sila: no originals to courier, and the buyer sees it straight away.", "اطلب من الخط الملاحي إصدارها في صلة: لا أصول تُرسل بالبريد، ويراها المشتري فوراً.")}</span>
+      <span className="text-muted">{tx("Ask the shipping line to issue it in Sila.", "اطلب من الخط الملاحي إصدارها في صلة.")}</span>
       {!open ? <button onClick={() => setOpen(true)} className="ms-1 font-medium text-accent-text">{tx("Name the line", "سمِّ الخط")}</button> : (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <select aria-label={tx("Shipping line", "الخط الملاحي")} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={field}>

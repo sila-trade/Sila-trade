@@ -27,7 +27,7 @@ export default function Settings() {
   return (
     <>
       <PageHeader title={tx("Company and team", "الشركة والفريق")}
-        sub={tx("One account per company, verified once. Changing the name, address or registration number sends the company back to review.", "حساب واحد لكل شركة يُوثّق مرة. تغيير الاسم أو العنوان أو رقم السجل يعيدها للمراجعة.")} />
+        sub={tx("Changing the name, address or registration number needs verification again.", "تغيير الاسم أو العنوان أو رقم السجل يتطلب التوثيق من جديد.")} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_1fr]">
         <Card>
           <CardHeader title={L(o.name)} action={o.verified === "verified" ? <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-sea-600"><BadgeCheck className="size-4" />{tx("Verified", "موثّقة")}</span> : <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-warn"><CircleAlert className="size-4" />{tx("Pending", "قيد المراجعة")}</span>} />

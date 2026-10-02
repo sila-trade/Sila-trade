@@ -27,7 +27,7 @@ export default function Reviews() {
   return (
     <>
       <PageHeader title={tx("Review queue", "قائمة المراجعة")}
-        sub={tx("When Sila is not sure how it read a document, a person checks it, in Arabic and English, usually within 15 minutes. The sender sees \"being read\" until then.", "عندما لا تتأكد صلة من قراءة مستند يراجعه شخص بالعربية والإنجليزية، عادة خلال 15 دقيقة. يرى المرسل \"قيد القراءة\" حتى ذلك الحين.")} />
+        sub={tx("Documents read with low confidence, to confirm. Target: 15 minutes.", "مستندات قُرئت بثقة منخفضة، للتأكيد. الهدف: 15 دقيقة.")} />
       <Card>
         <CardHeader title={tx("To check", "للمراجعة")} count={open.length} sub={tx("Cleared within 15 minutes in working hours.", "تُراجع خلال 15 دقيقة في ساعات العمل.")} />
         {open.length === 0 ? <Empty icon="queue" title={tx("Queue is clear", "القائمة فارغة")} /> : (

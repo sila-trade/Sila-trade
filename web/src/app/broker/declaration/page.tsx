@@ -122,13 +122,13 @@ function Inner() {
             <CardHeader title={tx("Next step", "الخطوة التالية")} sub={L(DECL_STATE[d.state].label)} />
             <div className="space-y-3 px-5 py-4 text-[12.5px]">
               {d.state === "not_ready" && (k === "ready"
-                ? <><p className="text-muted">{tx("Every document is in and checked. Anyone on the team prepares the sheet; a licensed broker approves it.", "كل المستندات مقدّمة ومتحقق منها. يعدّ أي عضو في الفريق الورقة ويعتمدها مخلّص مرخّص.")}</p>
+                ? <><p className="text-muted">{tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.")}</p>
                   <button onClick={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</button></>
                 : <p className="text-muted">{tx("Waiting for the checklist.", "بانتظار القائمة.")}</p>)}
               {d.state === "draft" && (licensed
                 ? <><p className="text-muted">{tx(`Prepared by ${L(st.people[d.preparedBy ?? ""]?.name ?? { en: "", ar: "" })}. Check the sheet, then approve with your signature.`, `أعدّها ${L(st.people[d.preparedBy ?? ""]?.name ?? { en: "", ar: "" })}. راجع الورقة ثم اعتمدها بتوقيعك.`)}</p>
                   <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}>{tx("Approve and sign", "اعتمد ووقّع")}</button></>
-                : <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx("Waiting for the licensed broker to approve. Only the licensed broker can approve a declaration.", "بانتظار اعتماد المخلّص المرخّص. لا يعتمد البيان إلا المخلّص المرخّص.")}</p>)}
+                : <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx("Waiting for a licensed broker to approve.", "بانتظار اعتماد مخلّص مرخّص.")}</p>)}
               {d.state === "approved" && <>
                 <p className="text-muted">{tx("Key the values into MicroClear, attach the filing package, submit, then record the temporary declaration number here.", "أدخل القيم في مايكروكلير وأرفق ملف التقديم وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
                 <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
@@ -178,7 +178,7 @@ function Inner() {
           })()}
 
           <Card>
-            <CardHeader title={tx("Filing in MicroClear", "التقديم في مايكروكلير")} sub={tx("Sila isn't connected to MicroClear. You file there as you do today, with what Sila has prepared here.", "صلة غير مرتبطة بمايكروكلير. تقدّم البيان هناك كما تفعل اليوم، بما أعدّته صلة هنا.")} />
+            <CardHeader title={tx("Filing in MicroClear", "التقديم في مايكروكلير")} />
             <ol className="divide-y divide-line text-[13px]">
               <li className="flex gap-3 px-5 py-3">
                 <span className="w-4 shrink-0 tabular-nums text-faint">1</span>
@@ -194,13 +194,13 @@ function Inner() {
               </li>
               <li className="flex gap-3 px-5 py-3">
                 <span className="w-4 shrink-0 tabular-nums text-faint">3</span>
-                <div><div className="font-semibold text-fg">{tx("The temporary number", "الرقم المؤقت")}</div><p className="mt-0.5 text-muted">{tx("Once MicroClear accepts the declaration, record its number here, so everyone on the file sees it is declared.", "بعد قبول مايكروكلير للبيان سجّل رقمه هنا، ليرى كل أطراف الملف أنه قُدّم.")}</p></div>
+                <div><div className="font-semibold text-fg">{tx("The temporary number", "الرقم المؤقت")}</div><p className="mt-0.5 text-muted">{tx("Once MicroClear accepts the declaration, record its number here.", "بعد قبول مايكروكلير للبيان، سجّل رقمه هنا.")}</p></div>
               </li>
             </ol>
           </Card>
 
           <Card>
-            <CardHeader title={tx("Header", "رأس البيان")} sub={tx("In the order you key it into MicroClear. Each value comes from a checked document, named beside it: copy and paste, no retyping.", "بترتيب الإدخال في مايكروكلير. كل قيمة من مستند متحقق منه مذكور بجانبها: انسخ والصق دون إعادة كتابة.")} />
+            <CardHeader title={tx("Header", "رأس البيان")} sub={tx("In MicroClear's field order, each value from the checked document named beside it.", "بترتيب حقول مايكروكلير، وكل قيمة من المستند المفحوص المذكور بجانبها.")} />
             <dl className="divide-y divide-line text-[13px]">
               {header.map((h, i) => (
                 <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
@@ -228,12 +228,12 @@ function Inner() {
 
           <Card className="p-5 text-[12.5px] leading-relaxed text-muted">
             <h2 className="text-[15px] font-semibold text-fg">{tx("Duty", "الرسوم")}</h2>
-            <p className="mt-1">{tx("Duty is calculated in MicroClear. You raise the payment request there; the importer approves and pays it on the customs eServices. Sila doesn't hold money or calculate duty.", "تُحسب الرسوم في مايكروكلير. ترفع طلب الدفع هناك ويعتمده المستورد ويدفعه في الخدمات الإلكترونية للجمارك. لا تحتفظ صلة بالأموال ولا تحسب الرسوم.")}</p>
+            <p className="mt-1">{tx("Duty is calculated in MicroClear and paid by the importer on the customs eServices.", "تُحتسب الرسوم في مايكروكلير ويدفعها المستورد عبر الخدمات الإلكترونية للجمارك.")}</p>
           </Card>
         </div>
       </div>
       <Card className="mt-6">
-        <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes are the exporter's, checked against the 12-digit GCC tariff; the note shows where this client used the code before.", "رموز النظام المنسق من المصدّر ومتحقق منها؛ تبيّن الملاحظة استخدام العميل للرمز سابقاً.")} />
+        <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes from the exporter's invoice, checked against Kuwait's tariff.", "الرموز من فاتورة المصدّر، مُتحقق منها مقابل التعرفة الكويتية.")} />
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Waiting for the invoice.", "بانتظار الفاتورة.")}</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1080px] text-[12.5px]">

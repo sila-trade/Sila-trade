@@ -290,7 +290,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   else {
     const other = st.shipments.find((o) => o.id !== s.id && o.createdAt < s.createdAt && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.number === inv.number));
     checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: other ? "fail" : "pass",
-      detail: other ? b(`Invoice ${inv.number} was already submitted on file ${other.id}. One invoice can cover only one shipment.`, `سبق تقديم الفاتورة ${inv.number} في الملف ${other.id}، والفاتورة الواحدة لا تغطي إلا شحنة واحدة.`) : b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`), docs: [inv.id] });
+      detail: other ? b(`Invoice ${inv.number} is also on file ${other.id}`, `الفاتورة ${inv.number} موجودة أيضاً في الملف ${other.id}`) : b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`), docs: [inv.id] });
   }
   // 6. issuers verified, documents signed and unaltered
   {

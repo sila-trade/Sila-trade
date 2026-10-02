@@ -28,7 +28,7 @@ export default function Organisations() {
   return (
     <>
       <PageHeader title={tx("All organisations", "كل الجهات")}
-        sub={tx("One account per organisation. There is no public directory: companies reach each other through shipment files.", "حساب واحد لكل جهة. لا يوجد دليل عام: تصل الشركات إلى بعضها عبر ملفات الشحن.")} />
+        sub={tx("One account per organisation.", "حساب واحد لكل جهة.")} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
         { value: "all", label: tx("All", "الكل"), count: orgs.length },
         { value: "trading", label: tx("Trading", "تجارية"), count: orgs.filter((o) => o.kind === "trading").length },

@@ -88,7 +88,7 @@ function Inner() {
         {tab === "history" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card>
-              <CardHeader title={tx("Timeline", "السجل الزمني")} sub={tx("Every step, hash-chained", "كل خطوة مسلسلة بالتجزئة")} />
+              <CardHeader title={tx("Timeline", "السجل الزمني")} />
               <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
             </Card>
             <AccessLog s={s} me={me} />
@@ -105,21 +105,19 @@ function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [sign, setSign] = useState(false);
-  const pilot = POSTS[s.post].pilot;
   const before = ["collecting", "problems", "ready"].includes(stage(s));
   return (
     <Card>
-      <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} sub={pilot ? tx("The customs decision stays in MicroClear.", "ويبقى القرار الجمركي في نظام مايكروكلير.") : undefined} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
+      <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
         <Assign s={s} me={me} />
         {s.customs.reviewed ? (
           <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
         ) : before ? (
           <>
-            <p className="text-muted">{tx("Look at the signals below, then the documents and checks. Ask the broker anything unclear before the goods land.", "اطّلع على المؤشرات أدناه، ثم المستندات والفحوصات، واسأل المخلّص عن أي غموض قبل الوصول.")}</p>
             <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّم كمراجَع قبل الوصول")}</button>
           </>
-        ) : <p className="text-muted">{tx("Declared in MicroClear; the broker records the outcome here.", "قُدّم البيان في مايكروكلير، ويسجّل المخلّص نتيجته هنا.")}</p>}
+        ) : <p className="text-muted">{tx("Declared in MicroClear.", "قُدّم البيان في مايكروكلير.")}</p>}
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Pre-arrival review of ${s.id}`, `مراجعة قبل الوصول للملف ${s.id}`)}
         fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Post", "المركز"), value: L(POSTS[s.post].name) }, { label: tx("Meaning", "المعنى"), value: tx("Documents reviewed before arrival. Not a clearance decision.", "رُوجعت المستندات قبل الوصول. ليس قرار إفراج.") }]}
@@ -159,7 +157,7 @@ function AccessLog({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   return (
     <Card>
-      <CardHeader title={tx("Access log", "سجل الاطلاع")} count={s.customs.views.length} sub={tx("Every customs view is logged and visible to the trader.", "كل اطلاع جمركي مسجّل ومرئي للتاجر.")} action={<Eye className="size-4 text-faint" />} />
+      <CardHeader title={tx("Access log", "سجل الاطلاع")} count={s.customs.views.length} sub={tx("Visible to the trader", "يراه التاجر")} action={<Eye className="size-4 text-faint" />} />
       <ul className="divide-y divide-line text-[12.5px]">
         {[...s.customs.views].reverse().slice(0, 12).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(me.st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
       </ul>
@@ -180,7 +178,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
           : undefined;
   return (
     <Card>
-      <CardHeader title={tx("What to look at", "ما يستحق النظر")} count={sig.length} sub={tx("What Sila's checks and records found, most serious first.", "ما وجدته فحوصات صلة وسجلاتها، الأهم أولاً.")} />
+      <CardHeader title={tx("Signals", "المؤشرات")} count={sig.length} />
       {sig.length ? (
         <ul className="divide-y divide-line">
           {sig.map((x) => {
@@ -193,7 +191,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
             );
           })}
         </ul>
-      ) : <p className="px-5 py-4 text-[13px] text-muted">{tx("Nothing found: the checks pass and the sender is verified.", "لا شيء: الفحوصات سليمة والمرسل موثّق.")}</p>}
+      ) : <p className="px-5 py-4 text-[13px] text-muted">{tx("No signals. The checks pass and the senders are verified.", "لا مؤشرات. الفحوصات سليمة والمرسلون موثّقون.")}</p>}
     </Card>
   );
 }
@@ -232,10 +230,10 @@ function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   const shown = rows.filter(([, v]) => v);
   return (
     <Card>
-      <CardHeader title={tx("Declaration", "البيان")} sub={tx("As the broker recorded it from MicroClear.", "كما سجّله المخلّص من مايكروكلير.")} />
+      <CardHeader title={tx("Declaration", "البيان")} sub={tx("Recorded by the broker", "سجّله المخلّص")} />
       {shown.length ? (
         <dl className="divide-y divide-line text-[12.5px]">{shown.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}</dl>
-      ) : <p className="px-5 py-4 text-[12.5px] text-muted">{tx(`Not declared yet. ${L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "The broker", ar: "المخلّص" })} files it in MicroClear when the documents are complete.`, `لم يُقدَّم بعد. يقدّمه ${L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "The broker", ar: "المخلّص" })} في مايكروكلير عند اكتمال المستندات.`)}</p>}
+      ) : <p className="px-5 py-4 text-[12.5px] text-muted">{tx(`Not declared yet · ${L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "", ar: "" })}`, `لم يُقدَّم بعد · ${L(me.st.orgs[s.broker ?? ""]?.short ?? { en: "", ar: "" })}`)}</p>}
     </Card>
   );
 }

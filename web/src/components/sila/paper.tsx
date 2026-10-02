@@ -246,7 +246,6 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
               ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{tx("Ask for an amendment", "اطلب تعديلاً")}</button>
               : <div className="space-y-2"><textarea aria-label={tx("What should change", "ما الذي يجب تعديله")} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={tx("e.g. The notify party should be our broker", "مثال: يجب أن تكون جهة الإخطار مخلّصنا")} />
                   <div className="flex gap-2"><button disabled={!amend.trim()} onClick={() => { askAmendment(me.actor, ship.id, amend); setAmend(null); }} className={btn.primary}>{tx("Send to the issuer", "أرسل إلى المُصدِر")}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div></div>)}
-          <p className="text-[12px] text-faint">{tx("Endorsing to a bank arrives with banks joining Sila.", "التظهير لبنك متاح مع انضمام البنوك إلى صلة.")}</p>
         </div>
       )}
       {me && ship && (

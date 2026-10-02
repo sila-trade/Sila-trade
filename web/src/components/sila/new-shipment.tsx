@@ -237,7 +237,7 @@ export function NewShipment() {
                 <h3 className="text-[14px] font-semibold">{tx("What kind of goods?", "ما نوع البضاعة؟")}</h3>
                 {kw
                   ? <p className="mt-1 text-[13px] text-muted">{tx(`From the codes, Kuwait's tariff decides the approvals: ${L(GOODS[category].name).toLowerCase()}. They are in the list on the right.`, `من الرموز تحدد التعرفة الكويتية الموافقات: ${L(GOODS[category].name)}. تجدها في القائمة.`)}</p>
-                  : <p className="mt-1 text-[13px] text-muted">{tx("Some goods need an approval from a Kuwaiti authority. Sila adds it to the steps and tells you how to get it. With the HS codes, Kuwait's tariff decides it line by line.", "بعض البضائع تحتاج موافقة جهة كويتية، وتضيفها صلة إلى الخطوات وتخبرك كيف تحصل عليها. ومع رموز النظام المنسق تحددها التعرفة الكويتية بنداً بنداً.")}</p>}
+                  : <p className="mt-1 text-[13px] text-muted">{tx("Some goods need an approval from a Kuwaiti authority; it's added to the checklist. With HS codes, Kuwait's tariff decides it line by line.", "تحتاج بعض البضائع إلى موافقة جهة كويتية وتُضاف إلى القائمة. ومع رموز HS تحددها التعرفة الكويتية بنداً بنداً.")}</p>}
                 {!kw && <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {GOODS_ORDER.map((g) => (
                     <button key={g} onClick={() => set({ kind: g })} className={choice(category === g && (!!f.kind || hsList.length > 0))}>

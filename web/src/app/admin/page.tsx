@@ -31,7 +31,7 @@ export default function AdminHome() {
   return (
     <>
       <PageHeader title={tx("Operations overview", "نظرة عامة")}
-        sub={tx("Every company on Sila is verified, and every document Sila is unsure about is checked by a person.", "كل شركة على صلة موثّقة، وكل مستند لا تتأكد صلة من قراءته يراجعه شخص.")} />
+        />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Verifications to review", "توثيقات للمراجعة")} value={st.verifications.filter((v) => v.state === "pending_review").length} hint={tx("companies and brokers", "شركات ومخلّصون")} tone="warn" />
         <Stat label={tx("Uncertain reads", "قراءات غير مؤكدة")} value={st.reviews.filter((r) => r.state === "open").length} hint={tx("target: cleared within 15 min", "الهدف: خلال 15 دقيقة")} />

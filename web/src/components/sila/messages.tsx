@@ -198,7 +198,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
           <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
             {o && <Avatar id={o.id} name={o.short} className="size-12 text-[15px]" />}
             <p className="mt-3 text-[14px] font-medium text-fg">{tx(`Start a conversation with ${name(o?.short)}`, `ابدأ محادثة مع ${name(o?.short)}`)}</p>
-            <p className="mt-1 max-w-xs text-[12.5px] text-muted">{tx("Messages stay with the file. Documents go into the file itself, so they are signed and checked.", "تبقى الرسائل مع الملف، وتُقدَّم المستندات في الملف نفسه لتُوقَّع وتُفحص.")}</p>
+            <p className="mt-1 max-w-xs text-[12.5px] text-muted">{tx("Documents go into the file, where they are signed and checked.", "تُرفق المستندات بالملف، حيث تُوقّع وتُفحص.")}</p>
           </div>
         )}
         {groups.map((g) => {

@@ -13,9 +13,9 @@ import { onDay } from "./sailing";
 export function useKinds() {
   const tx = useTx();
   return {
-    ebl: { name: tx("eBL to order", "بوليصة إلكترونية لأمر"), hint: tx("Title passes by transfer in Sila: the shipper holds it until paid, then hands it to the buyer in seconds.", "تنتقل الملكية بالنقل في صلة: يحتفظ بها الشاحن حتى الدفع ثم يسلّمها للمشتري في ثوانٍ.") },
+    ebl: { name: tx("eBL to order", "بوليصة إلكترونية لأمر"), hint: tx("Title passes by transfer in Sila: the shipper holds it until paid, then transfers it to the buyer.", "تنتقل الملكية بالتحويل في صلة: يحتفظ بها الشاحن حتى الدفع ثم يحوّلها إلى المشتري.") },
     swb: { name: tx("Sea waybill", "بوليصة شحن بحري"), hint: tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة للمرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
-    paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Sila prints it for you to sign; the originals travel by courier or through the banks, and the file tracks them.", "تطبعها صلة لتوقّعها، وتُرسل الأصول بالبريد أو عبر البنوك ويتابعها الملف.") },
+    paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;
 }
 

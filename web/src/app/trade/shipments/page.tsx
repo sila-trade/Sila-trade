@@ -16,7 +16,7 @@ export default function Shipments() {
   return (
     <>
       <PageHeader title={tx("All shipments", "كل الشحنات")}
-        sub={tx("Every file you are a party to. The stage comes from the checklist, the checks and the declaration, never set by hand.", "كل ملف أنت طرف فيه. تُحسب المرحلة من القائمة والفحوصات والبيان، ولا تُضبط يدوياً.")}
+        sub={tx("Every shipment file you're a party to.", "كل ملفات الشحنات التي أنت طرف فيها.")}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
       <ShipmentTable rows={rows} st={me.st} href={(s) => `/trade/shipment/?id=${s.id}`} party={importer ? "importer" : "exporter"} />
     </>

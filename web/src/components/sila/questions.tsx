@@ -27,7 +27,6 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
     <Card>
       <div className="border-b border-line px-5 py-3.5">
         <h2 className="text-[15px] font-semibold">{tx("Customs questions", "أسئلة الجمارك")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{tx(`${qs.filter((q) => q.state === "open").length} open of ${qs.length}`, `${qs.filter((q) => q.state === "open").length} مفتوحة من ${qs.length}`)}</span>}</h2>
-        <p className="mt-0.5 text-[12.5px] text-muted">{tx("Asked and answered inside Sila; a question about a document lands in the checklist of whoever owes it.", "تُطرح وتُجاب داخل صلة؛ السؤال عن مستند يُضاف لقائمة من يلتزم به.")}</p>
       </div>
       <ul className="divide-y divide-line">
         {qs.map((q) => {

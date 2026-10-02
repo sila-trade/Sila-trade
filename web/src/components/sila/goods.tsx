@@ -31,7 +31,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
   if (!lines.length) return (
     <Card>
       <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} />
-      <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{tx("The lines and their HS codes come from the supplier's invoice. Each code is then checked against the tariff, with its duty rate and any approval it needs.", "تأتي البنود ورموزها من فاتورة المورد، ثم يُفحص كل رمز مقابل التعرفة مع نسبة رسومه وأي موافقة يحتاجها.")}</p>
+      <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{tx("From the supplier's invoice, each code checked against Kuwait's tariff with its duty and approvals.", "من فاتورة المورد، وكل رمز مُتحقق منه مقابل التعرفة الكويتية مع رسومه وموافقاته.")}</p>
     </Card>
   );
   const est = dutyEstimate(lines, s);
@@ -62,7 +62,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
         <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
-        <p className="mt-1 leading-relaxed text-faint">{tx("On the invoice value at an approximate exchange rate, to plan the cost before the goods arrive.", "على قيمة الفاتورة بسعر صرف تقريبي، لتخطيط التكلفة قبل وصول البضاعة.")} {L(valueNote(s.incoterm))} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
+        <p className="mt-1 leading-relaxed text-faint">{tx("On the invoice value at an approximate exchange rate.", "على قيمة الفاتورة بسعر صرف تقريبي.")} {L(valueNote(s.incoterm))} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
         {s.declaration.duty && (
           <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("MicroClear's figure", "رقم مايكروكلير")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}

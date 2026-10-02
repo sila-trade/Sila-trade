@@ -22,7 +22,7 @@ const OPTIONS: Option[] = [
   { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "مخلّص جمركي"),
     desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة لمايكروكلير.") },
   { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
-    desc: b("One post at a time: the files shared before arrival there, its questions and its numbers. The decision stays in MicroClear.", "منفذ واحد في كل مرة: الملفات المشاركة قبل الوصول إليه وأسئلته وأرقامه. القرار يبقى في مايكروكلير.") },
+    desc: b("Files shared before arrival, questions to brokers and the post's numbers, post by post.", "الملفات المشاركة قبل الوصول والأسئلة للمخلّصين وأرقام المركز، منفذاً بمنفذ.") },
   { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
     desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },
 ];

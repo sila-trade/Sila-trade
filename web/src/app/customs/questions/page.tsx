@@ -23,14 +23,13 @@ export default function CustomsQuestions() {
   const rows = tab === "open" ? waiting : all.filter(({ q }) => q.state !== "open");
   return (
     <>
-      <PageHeader title={tx("Questions to brokers", "الأسئلة للمخلّصين")}
-        sub={tx("A question about a document becomes a checklist item for whoever owes it, so it is tracked like any other document. No phone calls, no counter visits.", "السؤال عن مستند يصبح بنداً في قائمة من يلتزم به، فيُتابع كأي مستند. دون اتصالات أو مراجعة الكاونتر.")} />
+      <PageHeader title={tx("Questions to brokers", "الأسئلة للمخلّصين")} />
       <TabBar barRef={bar} label={tx("Questions", "الأسئلة")} value={tab} onChange={go} items={[
         { value: "open", label: tx("Waiting on a broker", "بانتظار المخلّص"), count: waiting.length, tone: waiting.length ? "warn" : undefined },
         { value: "answered", label: tx("Answered", "تمت الإجابة"), count: all.length - waiting.length },
       ]} />
       <Card>
-        {rows.length === 0 ? <Empty icon="inbox" title={tab === "open" ? tx("Nothing waiting on a broker", "لا شيء بانتظار المخلّصين") : tx("No answers yet", "لا إجابات بعد")} sub={tx("Ask from the Questions tab of any shared file.", "اسأل من تبويب الأسئلة في أي ملف مشارك.")} /> : (
+        {rows.length === 0 ? <Empty icon="inbox" title={tab === "open" ? tx("Nothing waiting on a broker", "لا شيء بانتظار المخلّصين") : tx("No answers yet", "لا إجابات بعد")} sub={tx("Ask from a shared file's Questions tab.", "اسأل من تبويب الأسئلة في الملف المشارك.")} /> : (
           <ul className="divide-y divide-line">
             {rows.map(({ s, q }) => (
               <li key={q.id}>

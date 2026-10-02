@@ -4,7 +4,7 @@ import { useNow, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
 import { postOf, sharedAt } from "@/components/sila/customs";
 import { btn, Card, CardHeader, cx, Flag, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
-import { COUNTRY } from "@/lib/sila/catalog";
+import { COUNTRY, POSTS } from "@/lib/sila/catalog";
 import { DAY, docOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { signalsOf } from "@/lib/sila/signals";
@@ -52,7 +52,7 @@ export default function Brief() {
   return (
     <>
       <PageHeader title={tx("Integrity brief", "التقرير الرقابي")}
-        sub={tx("Advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى مايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
+        sub={tx(`${L(POSTS[post].name)} · the last 8 weeks`, `${L(POSTS[post].name)} · آخر 8 أسابيع`)}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
       <TabBar barRef={bar} label={tx("Integrity brief", "التقرير الرقابي")} value={tab} onChange={go} items={[
         { value: "overview", label: tx("Overview", "نظرة عامة") },
@@ -64,16 +64,16 @@ export default function Brief() {
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
           <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
-          <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs the manifest, due up to 36 h after arrival", "مقابل بيان الحمولة المستحق خلال 36 ساعة من الوصول")} tone="ok" />
-          <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("sent back to the trader, not handled by customs", "أُعيدت إلى التاجر، لا تتولاها الجمارك")} tone="warn" />
+          <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("before arrival", "قبل الوصول")} tone="ok" />
+          <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("returned for correction", "أُعيدت للتصحيح")} tone="warn" />
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
-            <CardHeader title={tx("This month in brief", "خلاصة الشهر")} />
+            <CardHeader title={tx("Summary", "الخلاصة")} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
-              <li>· {tx(`Shared files reach the post about ${avg} days before arrival; the sea manifest is due up to 36 hours after arrival.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يُستحق بيان الحمولة البحري خلال 36 ساعة من الوصول.`)}</li>
-              <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} flagged and sent back to the party who owed the document, before any declaration reached MicroClear.`, `نُبّه إلى ${totalCaught} مشكلة في المستندات وأُعيدت إلى الطرف الملتزم بالمستند، قبل وصول أي بيان إلى مايكروكلير.`)}</li>
-              {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices on these files were signed by a verified exporter before shipping, so officers can compare them with the declared value.`, `${signedByVerified} من ${invoices.length} فواتير في هذه الملفات وقّعها مصدّر موثّق قبل الشحن، فيمكن للموظفين مقارنتها بالقيمة المصرّح بها.`)}</li>}
+              <li>· {tx(`Files were shared ${avg} days before arrival on average.`, `شوركت الملفات قبل الوصول بـ${avg} يوماً في المتوسط.`)}</li>
+              <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيدت ${totalCaught} مشكلة في المستندات للتصحيح قبل البيان.`)}</li>
+              {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices were signed by a verified exporter.`, `${signedByVerified} من ${invoices.length} فواتير وقّعها مصدّر موثّق.`)}</li>}
             </ul>
           </Card>
           <Card>
@@ -90,7 +90,7 @@ export default function Brief() {
       </section>
       <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "files" && "hidden print:mt-6 print:grid")}>
         <Card>
-          <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("By the week each file was shared, this week so far.", "حسب أسبوع مشاركة كل ملف، وهذا الأسبوع حتى الآن.")} />
+          <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("By the week shared", "حسب أسبوع المشاركة")} />
           <div className="px-5 py-5"><DailyBars data={weekly} labels={labels} /></div>
         </Card>
         <Card>
@@ -100,11 +100,11 @@ export default function Brief() {
       </section>
       <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "problems" && "hidden print:mt-6 print:grid")}>
         <Card>
-          <CardHeader title={tx("Problems by type", "المشكلات حسب النوع")} sub={tx("Each was sent back to the party who owed the document, inside Sila.", "أُعيدت كل مشكلة إلى الطرف الملتزم بالمستند داخل صلة.")} />
+          <CardHeader title={tx("Problems by type", "المشكلات حسب النوع")} />
           <div className="px-5 py-5"><ShareRows rows={counts.map((c) => ({ key: c.k, label: label[c.k], share: c.n, value: String(c.n) }))} /></div>
         </Card>
         <Card>
-          <CardHeader title={tx("Signals on shared files", "المؤشرات على الملفات المشاركة")} sub={tx("Files carrying each kind of signal. Advisory; the decision stays in MicroClear.", "الملفات التي تحمل كل نوع من المؤشرات. استرشادية، ويبقى القرار في مايكروكلير.")} />
+          <CardHeader title={tx("Signals on shared files", "المؤشرات على الملفات المشاركة")} sub={tx("Files carrying each signal", "الملفات التي تحمل كل مؤشر")} />
           <div className="px-5 py-5"><ShareRows rows={sigKinds.map((k) => ({ key: k.key, label: k.label, share: k.n, value: String(k.n) }))} /></div>
         </Card>
       </section>

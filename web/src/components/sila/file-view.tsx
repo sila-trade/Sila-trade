@@ -94,7 +94,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : s.customs.shared ? (
-          <p className="text-muted">{tx("The post can see this file before arrival. Customs decides in MicroClear; Sila only shows the documents.", "يرى المركز الملف قبل الوصول. القرار للجمارك في مايكروكلير؛ صلة تعرض المستندات فقط.")}</p>
+          <p className="text-muted">{tx("Customs at the post can see this file before arrival.", "يمكن لجمارك المنفذ الاطلاع على هذا الملف قبل الوصول.")}</p>
         ) : (
           <p className="text-muted">{tx("Share it so the post can review it before arrival (with the importer's consent).", "شاركه ليراجعه المركز قبل الوصول (بموافقة المستورد).")}</p>
         )}
@@ -141,7 +141,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   if (!reqs.length) return null;
   return (
     <Card>
-      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Sila e-mails each party a link to exactly the documents it owes, and shows when they open it. You can also send the request from your own e-mail.", "ترسل صلة لكل طرف رابطاً بالمستندات المطلوبة منه بالضبط، وتُظهر متى فتحه. ويمكنك أيضاً إرسال الطلب من بريدك.")} />
+      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Each party gets a link to the documents it owes. You see when they open it.", "يصل كل طرف رابط بالمستندات المطلوبة منه، وترى متى يفتحه.")} />
       <ul className="divide-y divide-line">
         {reqs.map((r) => (
           <li key={r.id} className="space-y-1.5 px-5 py-3 text-[12.5px]">

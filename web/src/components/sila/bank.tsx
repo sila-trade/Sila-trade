@@ -132,7 +132,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
         <Card className="lg:sticky lg:top-6">
           <CardHeader title={tx("Your decision", "قراركم")} action={<Landmark className="size-4 text-faint" />} />
           <div className="space-y-3 px-5 py-4 text-[13px]">
-            {k.state === "waiting" && <p className="text-muted">{tx(`Waiting for ${items.length - presented} of ${items.length} documents. Sila e-mails you when they are all in.`, `بانتظار ${items.length - presented} من ${items.length} مستندات. تراسلكم صلة عند اكتمالها.`)}</p>}
+            {k.state === "waiting" && <p className="text-muted">{tx(`Waiting for ${items.length - presented} of ${items.length} documents. You'll be e-mailed when all are in.`, `بانتظار ${items.length - presented} من ${items.length} مستندات. يصلكم بريد عند اكتمالها.`)}</p>}
             {(k.state === "examining" || k.state === "discrepant") && (
               <>
                 {k.state === "discrepant" && <div className="rounded-lg bg-bad-soft px-3 py-2 text-[12.5px] text-bad">{k.discrepancies}<div className="mt-1 text-muted">{tx(`Waiting for ${importer} to waive them, or ${exporter} to correct the documents.`, `بانتظار تنازل ${importer} عنها، أو تصحيح ${exporter} للمستندات.`)}</div></div>}

@@ -78,7 +78,7 @@ export default function Desk() {
       <Modal open={inviting} onClose={() => setInviting(false)} title={tx("Invite a client", "ادعُ عميلاً")}
         footer={<><button onClick={() => setInviting(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
           <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={() => { inviteClient(me.actor, inv.name, inv.email); setInv({ name: "", email: "" }); setInviting(false); }} className={btn.primary}>{tx("Send the invitation", "أرسل الدعوة")}</button></>}>
-        <p className="mb-3 text-[13px] text-muted">{tx("Sila e-mails them a link to register their company and appoint you. Once they have, you open their files and they see every step.", "ترسل صلة إليهم رابطاً لتسجيل شركتهم وتفويضك، وبعدها تفتح ملفاتهم ويرون كل خطوة.")}</p>
+        <p className="mb-3 text-[13px] text-muted">{tx("They get a link to register their company and appoint you.", "يصلهم رابط لتسجيل شركتهم وتفويضك.")}</p>
         <div className="space-y-3">
           <div><label className={label} htmlFor="inv-name">{tx("Company name", "اسم الشركة")}</label><input id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
           <div><label className={label} htmlFor="inv-email">{tx("Their e-mail", "بريدهم")}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>

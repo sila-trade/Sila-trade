@@ -29,11 +29,11 @@ export default function Papers() {
   return (
     <>
       <PageHeader title={tx("Company papers", "أوراق الشركة")}
-        sub={tx("Kept once and attached to every shipment file automatically. Your broker sees them without asking; Sila warns you before anything expires.", "تُحفظ مرة وتُرفق بكل ملف تلقائياً. يراها مخلّصك دون طلب، وتنبّهك صلة قبل انتهاء أي منها.")} />
+        sub={tx("Attached to every shipment file. You're notified before anything expires.", "تُرفق بكل ملف شحنة، ويصلك تنبيه قبل انتهاء أي منها.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <CardHeader title={tx("Company papers", "أوراق الشركة")} count={papers.length} />
-          {papers.length === 0 ? <Empty icon="archive" title={tx("No company papers", "لا أوراق للشركة")} sub={me.org.country === "KW" ? undefined : tx("Kuwaiti importers keep their CR, import licence and signature authentication here. As an exporter, your verification is what buyers rely on.", "يحفظ المستوردون الكويتيون هنا السجل والرخصة واعتماد التوقيع. أما المصدّر فيعتمد المشترون على توثيقه.")} /> : (
+          {papers.length === 0 ? <Empty icon="archive" title={tx("No company papers", "لا أوراق للشركة")} sub={me.org.country === "KW" ? undefined : tx("Your company's verification and registration documents.", "توثيق شركتك ومستندات تسجيلها.")} /> : (
             <ul className="divide-y divide-line">
               {papers.map((p) => {
                 const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity;
@@ -60,7 +60,7 @@ export default function Papers() {
         <div className="space-y-6">
           <Card>
             <CardHeader title={me.org.verified === "verified" ? tx("Verified by Sila", "موثّقة لدى صلة") : tx("Verification pending", "التوثيق قيد المراجعة")} action={me.org.verified === "verified" ? <BadgeCheck className="size-5 text-sea-500" /> : <CircleAlert className="size-5 text-warn" />} />
-            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.country === "KW" ? tx("Checked against the commercial registry (MOCI) and your KCCI signature authentication. Every document you sign carries this.", "مطابقة مع السجل التجاري واعتماد التوقيع من الغرفة. يحمل كل مستند توقّعه هذا التوثيق.") : tx("One verification covers every Kuwaiti buyer: your documents show as coming from a verified company.", "توثيق واحد يكفي لكل المشترين في الكويت: تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
+            <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{me.org.country === "KW" ? tx("Checked against the commercial registry (MOCI) and KCCI signature authentication.", "مُتحقق منها مقابل السجل التجاري (وزارة التجارة) وتصديق التوقيع من غرفة التجارة.") : tx("Your documents show as coming from a verified company.", "تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
           </Card>
           {mandates.length > 0 && (
             <Card>

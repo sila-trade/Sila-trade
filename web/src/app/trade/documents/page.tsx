@@ -28,7 +28,7 @@ export default function Documents() {
   return (
     <>
       <PageHeader title={tx("Sent and received", "المرسلة والمستلمة")}
-        sub={tx("Every document moves inside Sila, into a shipment file. E-mail only tells people something is waiting.", "تتحرك كل المستندات داخل صلة إلى ملف الشحنة. البريد للتنبيه فقط.")} />
+        sub={tx("Every document across your shipment files.", "كل المستندات في ملفات شحناتك.")} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "received", label: tx("Received", "المستلمة"), count: received.length }, { value: "sent", label: tx("Sent", "المرسلة"), count: sent.length }]} /></div>
       <Card className="overflow-hidden">
         {list.length === 0 ? <Empty icon="documents" title={tx("Nothing here yet", "لا شيء بعد")} /> : (

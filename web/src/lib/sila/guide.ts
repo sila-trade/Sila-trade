@@ -212,5 +212,5 @@ export function blPreference(s: { mode: string; payment?: string }): Bi | undefi
     ? b("As the goods are paid in advance, a sea waybill is enough: ask the line or forwarder to issue it in Sila. No originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة شحن بحري: اطلب من الخط أو وكيل الشحن إصدارها في صلة، دون أصول للإرسال.")
     : s.payment === "cad" || s.payment === "lc"
       ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن بوليصة ورقية، وتمر الأصول عبر البنوك.")
-      : b("Ask the line or forwarder to issue an electronic bill of lading in Sila: you hold it until paid, then transfer it to the buyer in seconds.", "اطلب من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظ بها حتى الدفع ثم تنقلها إلى المشتري في ثوانٍ.");
+      : b("Ask the line or forwarder to issue an electronic bill of lading in Sila: you hold it until paid, then transfer it to the buyer.", "اطلب من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظ بها حتى الدفع ثم تنقلها إلى المشتري.");
 }

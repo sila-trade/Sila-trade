@@ -46,14 +46,14 @@ export default function PostSettings() {
   return (
     <>
       <PageHeader title={tx(`${L(POSTS[post].name)}: post settings`, `${L(POSTS[post].name)}: إعدادات المركز`)}
-        sub={tx("What files arriving here must carry, and how early they should be shared. You sign them; Sila applies them to new files.", "ما يجب أن تحمله الملفات الواصلة إلى هنا، ومتى تُشارك. توقّعها أنت، وتطبّقها صلة على الملفات الجديدة.")} />
+        sub={tx("Document rules and notice for files arriving here", "قواعد المستندات والإشعار المسبق للملفات الواصلة إلى هنا")} />
       <TabBar barRef={bar} label={tx("Post settings", "إعدادات المركز")} value={shown ?? "overview"} onChange={go}
         items={[{ value: "overview" as const, label: tx("Overview", "نظرة عامة") },
           ...layers.map((x) => { const n = pending.filter((r) => r.layer === x).length; return { value: x, label: L(LAYER[x]), count: n || rules.filter((r) => r.layer === x).length, tone: n ? "warn" as const : undefined }; })]} />
       {!shown ? (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
-            <CardHeader title={tx("Rules at this post", "القواعد في هذا المركز")} count={rules.filter(on).length} sub={tx("The documents files arriving here must carry, by layer.", "المستندات التي يجب أن تحملها الملفات الواصلة إلى هنا، حسب الطبقة.")} />
+            <CardHeader title={tx("Rules at this post", "القواعد في هذا المركز")} count={rules.filter(on).length} />
             <ul className="divide-y divide-line">
               {layers.map((x) => {
                 const list = rules.filter((r) => r.layer === x);
@@ -76,8 +76,8 @@ export default function PostSettings() {
               <CardHeader title={tx("Your signature", "توقيعك")} />
               <div className="space-y-3 px-5 py-4 text-[13px]">
                 {c.approved
-                  ? <p className="text-muted">{tx(`Signed by ${L(approver?.name ?? { en: "", ar: "" })} on ${fmtDate(c.approved.at, "en")}: ${signed} rules.`, `وقّعها ${L(approver?.name ?? { en: "", ar: "" })} في ${fmtDate(c.approved.at, "ar")}: ${signed} قاعدة.`)}{pending.length ? <span className="font-medium text-warn">{tx(` ${pending.length} new from Sila wait for your signature.`, ` ${pending.length} جديدة من صلة بانتظار توقيعك.`)}</span> : ""}</p>
-                  : <p className="text-muted">{tx("Not signed yet: every rule Sila keeps applies here until you sign.", "لم توقّع بعد: تنطبق هنا كل قواعد صلة حتى توقّع.")}</p>}
+                  ? <p className="text-muted">{tx(`Signed by ${L(approver?.name ?? { en: "", ar: "" })} on ${fmtDate(c.approved.at, "en")}: ${signed} rules.`, `وقّعها ${L(approver?.name ?? { en: "", ar: "" })} في ${fmtDate(c.approved.at, "ar")}: ${signed} قاعدة.`)}{pending.length ? <span className="font-medium text-warn">{tx(` ${pending.length} new rule${pending.length === 1 ? "" : "s"} to sign.`, ` ${pending.length} قاعدة جديدة للتوقيع.`)}</span> : ""}</p>
+                  : <p className="text-muted">{tx("Not signed. All rules apply until you sign.", "لم توقَّع. تنطبق كل القواعد حتى توقّع.")}</p>}
                 <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full sm:w-auto")}>{tx("Sign the rules for this post", "وقّع قواعد هذا المركز")}</button>
               </div>
             </Card>
@@ -86,7 +86,7 @@ export default function PostSettings() {
               <div className="px-5 py-4 text-[13px]">
                 <label className={label} htmlFor="notice">{tx("Days before arrival a file should be shared", "عدد الأيام قبل الوصول لمشاركة الملف")}</label>
                 <input id="notice" type="number" min={1} max={30} value={c.notice} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(1, Math.min(30, Number(e.target.value) || 1)) })} className={cx(field, "w-28")} />
-                <p className="mt-2 text-[12.5px] text-muted">{tx("Files shared later than this show a signal. By law the sea manifest is due up to 36 hours after arrival.", "تظهر إشارة على الملفات المشاركة بعد ذلك. وبحكم القانون يُستحق بيان الحمولة البحري حتى 36 ساعة بعد الوصول.")}</p>
+                <p className="mt-2 text-[12.5px] text-muted">{tx("Files shared later are flagged.", "تُعلَّم الملفات المشاركة بعد ذلك.")}</p>
               </div>
             </Card>
           </div>
@@ -95,12 +95,12 @@ export default function PostSettings() {
         const list = rules.filter((r) => r.layer === layer);
         return (
           <Card key={layer} className="max-w-4xl">
-            <CardHeader title={L(LAYER[layer])} count={list.length} sub={layer === "baseline" ? tx("Required by law at every post.", "يفرضها القانون في كل المنافذ.") : tx("Turn off any that don't apply at this post, then sign the rules.", "أوقف ما لا ينطبق في هذا المركز، ثم وقّع القواعد.")} />
+            <CardHeader title={L(LAYER[layer])} count={list.length} sub={layer === "baseline" ? tx("Required at every post", "مطلوبة في كل المنافذ") : undefined} />
             <ul className="divide-y divide-line">
               {list.map((r) => (
                 <li key={r.id} className={cx("flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-3", !on(r) && "opacity-55")}>
                   <div className="min-w-0 flex-1 basis-64">
-                    <div className="text-[13.5px] font-semibold">{L(DOC[r.type].name)}{pending.includes(r) && <span className="ms-2 text-[12px] font-medium text-warn">{tx("New from Sila, not signed yet", "جديدة من صلة، لم توقّع بعد")}</span>}</div>
+                    <div className="text-[13.5px] font-semibold">{L(DOC[r.type].name)}{pending.includes(r) && <span className="ms-2 text-[12px] font-medium text-warn">{tx("New · not signed", "جديدة · لم توقَّع")}</span>}</div>
                     <div className="mt-0.5 text-[12px] text-muted">{when(r)} · {L(r.note)}</div>
                   </div>
                   {r.layer === "baseline"

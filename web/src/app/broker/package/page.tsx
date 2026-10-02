@@ -64,7 +64,7 @@ function Inner() {
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Filing package", "ملف التقديم")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted">{tx(`What you attach to the declaration in MicroClear, as one PDF: the check report, the declaration values and the ${docs.length} signed documents. Save it as a PDF, then upload it with the declaration.`, `ما ترفقه بالبيان في مايكروكلير، في ملف PDF واحد: تقرير الفحص وقيم البيان و${docs.length} مستندات موقّعة. احفظه بصيغة PDF ثم ارفعه مع البيان.`)}</p>
+          <p className="mt-1.5 text-[13.5px] text-muted">{tx(`The check report, the declaration values and the ${docs.length} signed documents, as one PDF to attach to the declaration in MicroClear.`, `تقرير الفحص وقيم البيان و${docs.length} مستندات موقّعة، في ملف PDF واحد يُرفق بالبيان في مايكروكلير.`)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={`/broker/declaration/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the sheet", "العودة إلى الورقة")}</Link>
@@ -128,8 +128,8 @@ function Inner() {
             </table>
           </div>
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
-            {tx("Each document is signed by the company that sent it. Anyone can confirm a document and that it is unchanged at sila.kw/verify, by its number or verification code. The cross-checks compare the documents with each other; they do not certify that the shipment complies. The customs decision stays with customs.",
-              "كل مستند موقّع من الشركة التي أرسلته. ويستطيع أي شخص التأكد من المستند ومن أنه لم يتغير على sila.kw/verify برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بمطابقة الشحنة للقواعد. ويبقى القرار الجمركي للجمارك.")}
+            {tx("Each document is signed by the company that sent it and can be verified at sila.kw/verify by its number or verification code. The cross-checks compare the documents with each other; they do not certify compliance.",
+              "كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه على sila.kw/verify برقمه أو رمز التحقق. وتقارن المطابقات المستندات ببعضها، ولا تشهد بالمطابقة للقواعد.")}
           </p>
         </Page>
 

@@ -4,6 +4,7 @@ import { postOf, sharedAt } from "@/components/sila/customs";
 import { TeamCard } from "@/components/sila/team";
 import { Card, CardHeader, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
+import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
@@ -24,7 +25,7 @@ export default function Officers() {
   return (
     <>
       <PageHeader title={tx("Officers and access", "الموظفون والصلاحيات")}
-        sub={tx("Officers see only files traders share, for their own post. Every view is logged, and the trader can see it.", "يرى الموظفون الملفات المشاركة لمركزهم فقط. كل اطلاع مسجّل ويراه التاجر.")} />
+        sub={tx(`${L(POSTS[postOf(me)].name)} · shared files only, every view logged`, `${L(POSTS[postOf(me)].name)} · الملفات المشاركة فقط، وكل اطلاع مسجّل`)} />
       <TabBar barRef={bar} label={tx("Officers and access", "الموظفون والصلاحيات")} value={tab} onChange={go} items={[
         { value: "officers", label: tx("Officers", "الموظفون"), count: people.length },
         { value: "activity", label: tx("Activity", "النشاط") },
@@ -33,7 +34,7 @@ export default function Officers() {
       {tab === "officers" && <div className="max-w-3xl"><TeamCard me={me} /></div>}
       {tab === "activity" && (
         <Card className="max-w-3xl">
-          <CardHeader title={tx("Activity by officer", "النشاط حسب الموظف")} sub={tx("On the files shared with this post.", "على الملفات المشاركة مع هذا المركز.")} />
+          <CardHeader title={tx("Activity by officer", "النشاط حسب الموظف")} />
           <ul className="divide-y divide-line text-[12.5px]">
             {people.map((p) => {
               const views = files.reduce((n, s) => n + s.customs.views.filter((v) => v.by === p.id).length, 0);
@@ -53,7 +54,7 @@ export default function Officers() {
       )}
       {tab === "log" && (
         <Card className="max-w-3xl">
-          <CardHeader title={tx("Access log", "سجل الاطلاع")} count={log.length} sub={tx("Every view of a shared file, by whom and when. The trader sees it too.", "كل اطلاع على ملف مشارك، ومن قام به ومتى. ويراه التاجر أيضاً.")} />
+          <CardHeader title={tx("Access log", "سجل الاطلاع")} count={log.length} sub={tx("Visible to the trader", "يراه التاجر")} />
           {log.length === 0 ? <Empty icon="verify" title={tx("Nothing logged yet", "لا شيء مسجّل بعد")} /> : (
             <ul className="divide-y divide-line text-[12.5px]">
               {log.slice(0, 50).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[11px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}

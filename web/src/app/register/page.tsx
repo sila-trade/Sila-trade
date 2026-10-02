@@ -71,7 +71,7 @@ function Inner() {
       <div className="mx-auto max-w-[880px] px-4 pb-16 pt-8 sm:px-8">
         <Link href="/workspaces/" className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Workspaces", "مساحات العمل")}</Link>
         <h1 className="title text-[24px] sm:text-[28px]">{tx("Register your company", "سجّل شركتك")}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx("For trading companies and customs brokerages. You can start straight away; Sila checks your papers meanwhile, and your documents show your company as verified once it has. Customs officers don't register here: the head of their post gives them access.", "للشركات التجارية ومكاتب التخليص الجمركي. يمكنك البدء فوراً، وتتحقق صلة من أوراقك في الأثناء، وتظهر شركتك موثّقة في مستنداتها بعد ذلك. لا يسجّل موظفو الجمارك هنا، بل يمنحهم رئيس المركز الصلاحية.")}</p>
+        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx("For trading companies and customs brokerages. Start straight away while your papers are checked. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. ابدأ فوراً بينما تُراجع أوراقك. يحصل موظفو الجمارك على الصلاحية من رئيس مركزهم.")}</p>
 
         {inv && by && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعت ${L(by.name)} شركة ${L(inv.name)} إلى صلة لتفويضها مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
@@ -105,7 +105,7 @@ function Inner() {
             </section>
             <section>
               <h2 className="text-[16px] font-semibold">{tx("Your papers", "أوراقك")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("Sila checks them against the registry and with customs.", "تتحقق منها صلة مقابل السجل ولدى الجمارك.") : tx("Sila checks them against the registry. They then fill in every shipment file by themselves.", "تتحقق منها صلة مقابل السجل، ثم تملأ كل ملف شحنة تلقائياً.")}</p>
+              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("Checked against the registry and with customs.", "تُراجع مقابل السجل ومع الجمارك.") : tx("Checked against the registry, then attached to every shipment file.", "تُراجع مقابل السجل، ثم تُرفق بكل ملف شحنة.")}</p>
               <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
                 {needs.map((n) => (
                   <li key={n.k} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13.5px]">

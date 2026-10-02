@@ -24,7 +24,7 @@ export default function BrokerQuestions() {
   return (
     <>
       <PageHeader title={tx("Customs questions", "أسئلة الجمارك")}
-        sub={tx("Officers ask inside the file instead of calling. A question about a document is already on the checklist of whoever owes it; you can also answer in words.", "يسأل الموظفون داخل الملف بدل الاتصال. السؤال عن مستند مضاف إلى قائمة من يلتزم به، ويمكنك أيضاً الإجابة نصياً.")} />
+        />
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} /> : (
           <ul className="divide-y divide-line">

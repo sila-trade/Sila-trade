@@ -65,7 +65,6 @@ export default function CustomsHome() {
     <>
       <PageHeader
         title={!many ? L(POSTS[covered[0]].name) : tx("Pre-arrival desk", "مكتب ما قبل الوصول")}
-        sub={tx("Files traders share before the goods land, checked. The decision stays in MicroClear.", "ملفات يشاركها التجار قبل وصول البضائع، متحققاً منها. ويبقى القرار في مايكروكلير.")}
         actions={<QuickLookup />} />
 
       {many && (
@@ -77,7 +76,7 @@ export default function CustomsHome() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
-        <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avgNotice}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("today: manifest 36 h after arrival", "اليوم: البيان بعد 36 ساعة من الوصول")} />
+        <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avgNotice}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("before arrival", "قبل الوصول")} />
         <Stat label={tx("To look at closely", "تستحق التدقيق")} value={close} hint={tx(`${flagged.length - close} more worth a check`, `${flagged.length - close} أخرى تستحق المراجعة`)} tone={close ? "bad" : "ok"} />
       </div>
 
@@ -100,7 +99,7 @@ export default function CustomsHome() {
                   <div className="mt-1 line-clamp-2 text-[12.5px] text-fg">{L(sig[0].text)}</div>
                 </Link></li>
               ))}
-              {flagged.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("Nothing stands out on the shared files.", "لا شيء لافت في الملفات المشاركة.")}</li>}
+              {flagged.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("No signals on the shared files.", "لا مؤشرات على الملفات المشاركة.")}</li>}
             </ul>
             {more(flagged.length - 4, "/customs/arrivals/")}
           </Card>
@@ -111,7 +110,7 @@ export default function CustomsHome() {
               {questions.slice(0, 3).map(({ s, x }) => (
                 <li key={x.id}><Link href={`/customs/pack/?id=${s.id}#questions`} className="block px-5 py-3 text-[12.5px] hover:bg-surface-2"><span className="ltr font-mono text-[11px] text-faint">{s.id}</span><div className="mt-0.5 line-clamp-2 text-fg">{L(x.text)}</div></Link></li>
               ))}
-              {questions.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("None waiting on a broker.", "لا شيء بانتظار مخلّص.")}</li>}
+              {questions.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("No open questions.", "لا أسئلة مفتوحة.")}</li>}
             </ul>
             {more(questions.length - 3, "/customs/questions/")}
           </Card>

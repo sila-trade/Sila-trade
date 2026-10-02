@@ -62,7 +62,7 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
   return (
     <div className="mx-auto max-w-[760px]">
       <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the bill of lading for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدر بوليصة الشحن لـ ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("It starts pre-filled from the shipment file: the parties, the ports, the goods and weights from the invoice and packing list. You add the vessel, the containers and seals, and send it to the shipper to check. Then you issue it with your signature.", "تبدأ معبّأة من ملف الشحنة: الأطراف والموانئ والبضاعة والأوزان من الفاتورة وقائمة التعبئة. تضيف السفينة والحاويات والأختام وترسلها للشاحن للمراجعة، ثم تصدرها بتوقيعك.")}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضف السفينة والحاويات والأختام، وأرسلها إلى الشاحن للمراجعة، ثم أصدرها.")}</p>
       {reading ? (
         <Card className="mt-6 flex flex-col items-center gap-3 py-10 text-center">
           <span className="relative grid size-16 place-items-center"><span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30" /><ScanText className="relative size-8 text-sea-600" strokeWidth={1.4} /></span>
