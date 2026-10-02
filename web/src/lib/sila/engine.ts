@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import { DOC, GCC, GOODS, PAPER_TYPES, RULES } from "./catalog";
+import { DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, type KwLine, lineOf, tariffLines, tariffReady } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
 
@@ -48,6 +48,7 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   if (r.when.modes && !r.when.modes.includes(s.mode)) return false;
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
   if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country)) return false;
+  if ((r.when.origin === "arab" || r.when.origin === "other") && originGroup(s.origin.country) !== r.when.origin) return false;
   if (aboutGoods(r)) return kw ? tariffMatch(r, kw).hit : !!r.when.goods?.includes(s.category);
   return true;
 }
@@ -90,7 +91,7 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
   const agencies = kw && r.when.agencies ? tariffMatch(r, kw).agencies : [];
   const name = r.type === "AGENCY" && agencies.length
     ? { en: `Release from ${agencies.map((a) => agencyRef(a).en).join(" and ")}`, ar: `إفراج ${agencies.map((a) => agencyName(a).ar).join(" و")}` }
-    : DOC[r.type].name;
+    : r.label ?? DOC[r.type].name;
   return {
     key: r.type,
     type: r.type,
@@ -484,6 +485,9 @@ const CHAMBER: Record<string, Bi> = {
   DE: b("IHK Hamburg", "غرفة تجارة هامبورغ"),
   TH: b("Board of Trade of Thailand", "مجلس التجارة التايلاندي"),
   ES: b("Cámara de Comercio de Valencia", "غرفة تجارة فالنسيا"),
+  EG: b("Federation of Egyptian Chambers of Commerce (Arab certificate)", "الاتحاد العام للغرف التجارية المصرية (شهادة عربية)"),
+  JO: b("Amman Chamber of Industry (Arab certificate)", "غرفة صناعة عمّان (شهادة عربية)"),
+  OM: b("Oman Chamber of Commerce and Industry (GCC certificate)", "غرفة تجارة وصناعة عُمان (شهادة خليجية)"),
 };
 
 export function docNumber(s: Shipment, type: DocType) {

@@ -100,12 +100,12 @@ export default function PostSettings() {
               {list.map((r) => (
                 <li key={r.id} className={cx("flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-3", !on(r) && "opacity-55")}>
                   <div className="min-w-0 flex-1 basis-64">
-                    <div className="text-[13.5px] font-semibold">{L(DOC[r.type].name)}{pending.includes(r) && <span className="ms-2 text-[12px] font-medium text-warn">{tx("New · not signed", "جديدة · لم توقَّع")}</span>}</div>
+                    <div className="text-[13.5px] font-semibold">{L(r.label ?? DOC[r.type].name)}{pending.includes(r) && <span className="ms-2 text-[12px] font-medium text-warn">{tx("New · not signed", "جديدة · لم توقَّع")}</span>}</div>
                     <div className="mt-0.5 text-[12px] text-muted">{when(r)} · {L(r.note)}</div>
                   </div>
                   {r.layer === "baseline"
                     ? <span className="inline-flex items-center gap-1.5 text-[12px] text-faint"><Lock className="size-3.5" />{tx("Always on", "مفعّلة دائماً")}</span>
-                    : <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={on(r)} onChange={(e) => setPostConfig(me.actor, post, { off: e.target.checked ? c.off.filter((x) => x !== r.id) : [...c.off, r.id] })} className="size-4 accent-sea-500" aria-label={tx(`${L(DOC[r.type].name)} applies at this post`, `${L(DOC[r.type].name)} تنطبق في هذا المركز`)} />{on(r) ? tx("Applies here", "تنطبق هنا") : tx("Off here", "متوقفة هنا")}</label>}
+                    : <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={on(r)} onChange={(e) => setPostConfig(me.actor, post, { off: e.target.checked ? c.off.filter((x) => x !== r.id) : [...c.off, r.id] })} className="size-4 accent-sea-500" aria-label={tx(`${L(r.label ?? DOC[r.type].name)} applies at this post`, `${L(r.label ?? DOC[r.type].name)} تنطبق في هذا المركز`)} />{on(r) ? tx("Applies here", "تنطبق هنا") : tx("Off here", "متوقفة هنا")}</label>}
                 </li>
               ))}
             </ul>

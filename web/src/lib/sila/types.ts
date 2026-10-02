@@ -392,6 +392,7 @@ export type Rule = {
   id: string;
   layer: Layer;
   type: DocType;
+  label?: Bi; // when the document has a more specific name under this rule (a GCC certificate of origin)
   owner: Profile | "broker" | "agent";
   due: Milestone;
   /**
@@ -399,7 +400,7 @@ export type Rule = {
    * (KGAC's numbers for the agencies whose release a line needs), `hs` (codes the lines fall under) and `conformity`
    * (a line on PAI's conformity list). Until then, `goods` (the type of goods the importer chose) stands in for them.
    */
-  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc"; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[] };
+  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc" | "arab" | "other"; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[] };
   source: Bi;
   note: Bi;
   active: boolean;

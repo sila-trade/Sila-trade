@@ -75,7 +75,7 @@ export default function Rules() {
                 {rules.map((r) => (
                   <li key={r.id} className={cx("flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-3.5", !r.active && "opacity-55")}>
                     <div className="min-w-0 flex-1 basis-72">
-                      <div className="text-[13.5px] font-semibold">{L(DOC[r.type].name)}</div>
+                      <div className="text-[13.5px] font-semibold">{L(r.label ?? DOC[r.type].name)}</div>
                       <div className="mt-0.5 text-[12px] text-muted">{L(r.note)}</div>
                       <div className="mt-0.5 text-[12px] text-faint">{L(r.source)}</div>
                       {(() => {

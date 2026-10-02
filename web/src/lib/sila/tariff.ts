@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import { GCC } from "./catalog";
+import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
 import type { Line, Shipment } from "./types";
 
@@ -179,11 +179,12 @@ export const toKwd = (amount: number, currency: string) => amount * (KWD[currenc
 /** One goods line against Kuwait's tariff: the line, its rate here, the agencies it needs, and the duty on its value. */
 export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {
   const t = lineOf(l.hs);
-  const gcc = GCC.includes(l.origin);
-  // goods of GCC origin are duty-free under the customs union; a specific duty is estimated at the general 5%
-  const rate = gcc ? 0 : t?.rate ?? 5;
+  const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), free = gcc || arab;
+  // goods of GCC origin are duty-free under the customs union, and of Arab origin under GAFTA with its certificate;
+  // a specific duty is estimated at the general 5%
+  const rate = free ? 0 : t?.rate ?? 5;
   return {
-    tariff: t, gcc, rate, specific: !gcc && !!t && t.rate === null,
+    tariff: t, gcc, arab, free, rate, specific: !free && !!t && t.rate === null,
     agencies: (t?.agencies ?? []).map(agencyName), prohibited: (t?.prohibited ?? []).map(agencyName),
     kwd: Math.round(toKwd(l.value, s.currency) * rate * 10) / 1000,
   };

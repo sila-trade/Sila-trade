@@ -41,6 +41,18 @@ KGAC's own sites (customs.gov.kw, kgac.gov.kw) don't answer from outside Kuwait,
 
 Halal certificates follow the meat chapters (0201–0210, 1601, 1602), since the tariff doesn't name a halal body.
 
+## Origin
+
+Where the goods are made (asked when the file opens; the supplier's country unless the importer says otherwise, as for a trader re-exporting) sets the certificate of origin and the duty:
+
+| Origin | Certificate | Duty |
+| --- | --- | --- |
+| A GCC state | GCC certificate of origin (national product) | Free under the customs union |
+| An Arab state in the Greater Arab Free Trade Area (Egypt, Jordan, Lebanon, Morocco, Tunisia, Algeria, Iraq, Syria, Sudan, Libya, Yemen, Palestine) | Arab certificate of origin under GAFTA's rules of origin | Free with the certificate |
+| Anywhere else | Certificate of origin, certified by the chamber and legalised by the Kuwaiti embassy | The tariff's rate |
+
+The new-shipment form shows what each answer adds, grouped by why: every import, the origin, the transport (bill of lading, air waybill, or road note and pre-clearance), the goods (their approvals) and the terms (insurance under CIF and CIP).
+
 ## How the checklist uses it
 
 - An importer who knows the codes picks the 12-digit lines when opening the file (search by code or by words). The tariff then decides the approvals, line by line.

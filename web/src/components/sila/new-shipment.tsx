@@ -8,12 +8,12 @@ import { OrgLine, useTx } from "./bits";
 import { TariffCodes, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import type { Bi } from "@/lib/i18n";
-import { COUNTRY, DOC, GOODS, GOODS_ORDER, MILESTONE, MILESTONES, PAYMENTS, POSTS, goodsFor } from "@/lib/sila/catalog";
+import { COUNTRY, DOC, GOODS, GOODS_ORDER, MILESTONE, PAYMENTS, POSTS, goodsFor, originGroup } from "@/lib/sila/catalog";
 import { addDays, buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { createShipment, inviteOrg } from "@/lib/sila/store";
-import type { Goods, Mode, Payment, Shipment } from "@/lib/sila/types";
+import type { Goods, Layer, Mode, Payment, Shipment } from "@/lib/sila/types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
@@ -61,7 +61,7 @@ export function NewShipment() {
   const [step, setStep] = useState(0);
   const [needs, setNeeds] = useState(false);
   const [f, setF] = useState({
-    exporter: "", newName: "", newEmail: "", newCountry: "CN", forwarder: "", payment: "" as Payment | "",
+    exporter: "", newName: "", newEmail: "", newCountry: "CN", origin: "", forwarder: "", payment: "" as Payment | "",
     goods: "", kind: "" as Goods | "", hs: "", value: "", currency: "USD",
     mode: "sea" as Mode, place: "", post: "", etd: addDays(new Date().toISOString(), 7).slice(0, 10), eta: addDays(new Date().toISOString(), 28).slice(0, 10), incoterm: "",
     broker: "", share: true, client: params.get("client") ?? "", bank: "",
@@ -100,7 +100,10 @@ export function NewShipment() {
   // goods Kuwait prohibits can't be imported, so no file opens for them
   const codesOk = !hsList.length || (!!kw && !kw.some((l) => l.prohibited.length)) || !tariffIn;
   const category: Goods = kw ? goodsOf(kw) : hsList.length && !f.kind ? goodsFor(hsList) : (f.kind || "general");
-  const country = f.exporter === "__new" ? f.newCountry : st.orgs[f.exporter]?.country ?? "CN";
+  // where the goods are made: the supplier's country unless the importer says otherwise (a trader re-exporting)
+  const supplierCountry = f.exporter === "__new" ? f.newCountry : st.orgs[f.exporter]?.country ?? "CN";
+  const country = f.origin || supplierCountry;
+  const group = originGroup(country);
   const posts = Object.entries(POSTS).filter(([, p]) => p.mode === f.mode);
   const post = POSTS[f.post]?.mode === f.mode ? f.post : posts[0][0];
   const terms = TERMS[f.mode];
@@ -114,6 +117,17 @@ export function NewShipment() {
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id,
   };
   const checklist = buildChecklist(draft, rulesAt(st, post));
+  const kindKnown = !!f.kind || hsList.length > 0;
+  // the shipping agent isn't known when the file opens: its documents name the role, not a company
+  const agentRules = new Set(rulesAt(st, post).filter((r) => r.owner === "agent").map((r) => r.id));
+  const sections: { key: Layer; title: string; empty?: string }[] = [
+    { key: "baseline", title: tx("Every import", "كل استيراد") },
+    { key: "origin", title: tx(`Made in ${L(COUNTRY[country] ?? { en: country, ar: country })}`, `صُنعت في ${L(COUNTRY[country] ?? { en: country, ar: country })}`) },
+    { key: "mode", title: f.mode === "sea" ? tx("By sea", "بحراً") : f.mode === "air" ? tx("By air", "جواً") : tx("By road", "براً") },
+    { key: "goods", title: kindKnown ? L(GOODS[category].name) : tx("Approvals for the goods", "موافقات البضاعة"),
+      empty: kindKnown ? tx("No approval needed for these goods.", "لا تحتاج هذه البضاعة إلى موافقة.") : tx("Added when you describe the goods.", "تُضاف عند وصف البضاعة.") },
+    { key: "terms", title: tx(`${incoterm} terms`, `شرط ${incoterm}`) },
+  ];
   const fromPapers = checklist.filter((i) => st.papers.some((p) => p.org === importer && p.type === i.type) || (i.type === "MANDATE" && mandate)).length;
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !(i.type === "BL" || i.type === "CMR" || i.type === "AWB")).length;
 
@@ -184,12 +198,12 @@ export function NewShipment() {
                 <p className="mt-1 text-[13px] text-muted">{tx("They'll get one request for exactly the documents this shipment needs.", "سيصله طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط.")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {suppliers.map((o) => (
-                    <button key={o.id} onClick={() => set({ exporter: o.id })} className={choice(f.exporter === o.id)}>
+                    <button key={o.id} onClick={() => set({ exporter: o.id, origin: "" })} className={choice(f.exporter === o.id)}>
                       <OrgLine org={o} className="font-medium text-fg" />
                       <span className="mt-0.5 block text-[12px] text-muted">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}{usual.has(o.id) ? (forBroker ? tx(" · shipped with them before", " · شحن معهم من قبل") : tx(" · you've shipped with them", " · شحنت معهم من قبل")) : ""}{o.member ? "" : tx(" · not on Sila yet", " · غير مسجّل بعد")}</span>
                     </button>
                   ))}
-                  <button onClick={() => set({ exporter: "__new" })} className={choice(f.exporter === "__new")}>
+                  <button onClick={() => set({ exporter: "__new", origin: "" })} className={choice(f.exporter === "__new")}>
                     <span className="font-medium text-fg">{tx("Someone new", "مورد جديد")}</span>
                     <span className="mt-0.5 block text-[12px] text-muted">{tx("They get a secure link; no account needed", "يصلهم رابط آمن دون حاجة إلى حساب")}</span>
                   </button>
@@ -199,6 +213,15 @@ export function NewShipment() {
                     <div><label className={label}>{tx("Company name", "اسم الشركة")}</label><input value={f.newName} onChange={(e) => set({ newName: e.target.value })} className={field} /></div>
                     <div><label className={label}>{tx("Their e-mail", "بريدهم")}</label><input value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={field} placeholder="export@supplier.com" /></div>
                     <div><label className={label}>{tx("Country", "الدولة")}</label><select value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}>{Object.entries(COUNTRY).filter(([k]) => k !== "KW").map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                  </div>
+                )}
+                {f.exporter && (
+                  <div className="mt-4 grid gap-1.5 sm:max-w-sm">
+                    <label className={cx(label, "mb-0")} htmlFor="origin">{tx("Goods made in", "بلد منشأ البضاعة")}</label>
+                    <select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry ? "" : e.target.value })} className={field}>
+                      {Object.entries(COUNTRY).filter(([k]) => k !== "KW").sort((a, c) => L(a[1]).localeCompare(L(c[1]))).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
+                    </select>
+                    <p className="text-[12px] text-muted">{group === "gcc" ? tx("GCC origin: duty-free with a GCC certificate of origin.", "منشأ خليجي: معفاة من الرسوم بشهادة منشأ خليجية.") : group === "arab" ? tx("Arab origin: duty-free with an Arab certificate of origin (GAFTA).", "منشأ عربي: معفاة من الرسوم بشهادة منشأ عربية.") : tx("Certificate of origin legalised by the Kuwaiti embassy.", "شهادة منشأ مصدّقة من السفارة الكويتية.")}</p>
                   </div>
                 )}
               </div>
@@ -338,23 +361,26 @@ export function NewShipment() {
 
         <div className="xl:sticky xl:top-24 xl:self-start">
           <Card>
-            <CardHeader title={tx("What this shipment will need", "ما ستحتاجه هذه الشحنة")} count={checklist.length} sub={tx("Builds itself as you answer. Who provides each one, and when.", "تُبنى مع إجاباتك: من يقدّم كل مستند ومتى.")}
+            <CardHeader title={tx("What this shipment will need", "ما ستحتاجه هذه الشحنة")} count={checklist.length} sub={tx("By what decides each one. It changes as you answer.", "حسب ما يحدد كل مستند، وتتغير مع إجاباتك.")}
               action={<button onClick={() => setNeeds(!needs)} aria-expanded={needs} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px] xl:hidden")}>{needs ? tx("Hide", "إخفاء") : tx("Show", "عرض")}<ChevronDown className={cx("size-4 transition", needs && "rotate-180")} /></button>} />
             <div className={cx(!needs && "max-xl:hidden")}>
-            {MILESTONES.map((m) => {
-              const items = checklist.filter((i) => i.due === m);
-              if (!items.length) return null;
+            {/* grouped by why each document is needed, so each answer shows what it changes */}
+            {sections.map((sec) => {
+              const items = checklist.filter((i) => i.layer === sec.key);
+              if (!items.length && !sec.empty) return null;
               return (
-                <div key={m}>
-                  <div className="border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{L(MILESTONE[m].label)}</div>
-                  <ul className="divide-y divide-line">
-                    {items.map((i) => (
-                      <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-                        <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{i.owner === me.org.id ? tx("You", "أنت") : i.owner === importer && forBroker ? clientName : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
-                        {(i.type === "CR" || i.type === "IL" || i.type === "SIG" || (i.type === "MANDATE" && mandate)) && <span className="shrink-0 text-[12px] text-ok">{forBroker ? tx("from their papers", "من أوراقهم") : tx("from your papers", "من أوراقك")}</span>}
-                      </li>
-                    ))}
-                  </ul>
+                <div key={sec.key}>
+                  <div className="border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{sec.title}</div>
+                  {items.length ? (
+                    <ul className="divide-y divide-line">
+                      {items.map((i) => (
+                        <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
+                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? tx("The carrier's shipping agent", "الوكيل الملاحي للناقل") : i.owner === me.org.id ? tx("You", "أنت") : i.owner === importer && forBroker ? clientName : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
+                          {(i.type === "CR" || i.type === "IL" || i.type === "SIG" || (i.type === "MANDATE" && mandate)) && <span className="shrink-0 text-[12px] text-ok">{forBroker ? tx("from their papers", "من أوراقهم") : tx("from your papers", "من أوراقك")}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="border-b border-line px-5 py-2.5 text-[12px] text-muted">{sec.empty}</p>}
                 </div>
               );
             })}

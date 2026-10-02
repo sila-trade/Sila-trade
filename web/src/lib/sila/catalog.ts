@@ -69,8 +69,15 @@ export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean }> = {
 export const COUNTRY: Record<string, Bi> = {
   KW: b("Kuwait", "الكويت"), CN: b("China", "الصين"), IN: b("India", "الهند"), TR: b("Türkiye", "تركيا"), AE: b("United Arab Emirates", "الإمارات"),
   SA: b("Saudi Arabia", "السعودية"), DE: b("Germany", "ألمانيا"), TH: b("Thailand", "تايلاند"), ES: b("Spain", "إسبانيا"),
+  OM: b("Oman", "عُمان"), QA: b("Qatar", "قطر"), BH: b("Bahrain", "البحرين"), EG: b("Egypt", "مصر"), JO: b("Jordan", "الأردن"),
+  LB: b("Lebanon", "لبنان"), IT: b("Italy", "إيطاليا"), GB: b("United Kingdom", "المملكة المتحدة"), US: b("United States", "الولايات المتحدة"),
+  JP: b("Japan", "اليابان"), KR: b("South Korea", "كوريا الجنوبية"), VN: b("Vietnam", "فيتنام"), PK: b("Pakistan", "باكستان"),
 };
 export const GCC = ["KW", "SA", "AE", "QA", "BH", "OM"];
+/** Greater Arab Free Trade Area members outside the GCC: goods of Arab origin enter Kuwait duty-free with an Arab certificate of origin. */
+export const GAFTA = ["EG", "JO", "LB", "MA", "TN", "DZ", "IQ", "SY", "SD", "LY", "YE", "PS"];
+/** How the goods' origin sets the certificate of origin and the duty: a GCC state, an Arab state under GAFTA, or elsewhere. */
+export const originGroup = (cc: string): "gcc" | "arab" | "other" => (GCC.includes(cc) ? "gcc" : GAFTA.includes(cc) ? "arab" : "other");
 
 export const LAYER: Record<Layer, Bi> = {
   baseline: b("Baseline", "الأساس"),
@@ -139,10 +146,12 @@ export const RULES: Rule[] = [
   { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.trade,
     note: b("Letter of representation and end-user letter, signed once in the broker appointment", "كتاب التفويض وإقرار المستخدم النهائي، يوقَّعان مرة واحدة في تفويض المخلّص") },
   // origin
-  { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "non_gcc" }, active: true, source: S.trade,
-    note: b("Legalised by the chamber and the Kuwaiti embassy", "مصدّقة من الغرفة والسفارة الكويتية") },
-  { id: "O-COO-GCC", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules (note 13 §6.2 [K43])", "قواعد الاتحاد الجمركي الخليجي (ملاحظة 13 §6.2)"),
-    note: b("GCC certificate of origin, for duty-free entry", "شهادة المنشأ الخليجية للإعفاء من الرسوم") },
+  { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.trade,
+    note: b("Certified by the chamber of commerce and legalised by the Kuwaiti embassy", "مصدّقة من غرفة التجارة والسفارة الكويتية") },
+  { id: "O-COO-GCC", layer: "origin", type: "COO", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules (note 13 §6.2 [K43])", "قواعد الاتحاد الجمركي الخليجي (ملاحظة 13 §6.2)"),
+    note: b("National product of a GCC state, for duty-free entry", "منتج وطني لدولة خليجية، للإعفاء من الرسوم") },
+  { id: "O-COO-ARAB", layer: "origin", type: "COO", label: b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية (منطقة التجارة الحرة العربية)"), owner: "exporter", due: "before_shipping", when: { origin: "arab" }, active: true, source: b("Greater Arab Free Trade Area, rules of origin", "منطقة التجارة الحرة العربية الكبرى، قواعد المنشأ"),
+    note: b("Goods of Arab origin, for duty-free entry", "بضائع ذات منشأ عربي، للإعفاء من الرسوم") },
   // transport mode
   { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.trade,
     note: b("Shows the number of originals and the on-board note; the Kuwaiti licence holder named as consignee", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن؛ صاحب الرخصة الكويتي مرسلاً إليه") },

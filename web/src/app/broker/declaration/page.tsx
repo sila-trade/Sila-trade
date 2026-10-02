@@ -254,7 +254,7 @@ function Inner() {
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.grossKg ?? l.grossKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>
-                      <td className={cx("px-4 py-3 text-end tabular-nums", !est.each[i].gcc && (!est.each[i].tariff || est.each[i].specific) && "text-warn")} title={est.each[i].tariff ? L(lineName(est.each[i].tariff!)) : undefined}>{est.each[i].gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific ? "?" : ""}`}</td>
+                      <td className={cx("px-4 py-3 text-end tabular-nums", !est.each[i].free && (!est.each[i].tariff || est.each[i].specific) && "text-warn")} title={est.each[i].tariff ? L(lineName(est.each[i].tariff!)) : undefined}>{est.each[i].gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific ? "?" : ""}`}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{fmtNum(est.each[i].kwd, lang)}</td>
                     </tr>
                   );
