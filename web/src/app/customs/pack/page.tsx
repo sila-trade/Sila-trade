@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -12,7 +12,7 @@ import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
 import { Questions } from "@/components/sila/questions";
 import { SignDrawer } from "@/components/sign-drawer";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, TabBar } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, progress, stage } from "@/lib/sila/engine";
@@ -26,7 +26,6 @@ import type { Shipment } from "@/lib/sila/types";
 
 type Tab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "history"];
-const tabFrom = (h: string): Tab | undefined => (TABS as string[]).includes(h) ? (h as Tab) : undefined;
 
 /**
  * A shared file, for customs, one question per tab: what to do with it and what to look at (review), the documents,
@@ -38,23 +37,16 @@ function Inner() {
   const me = useMe();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>(() => tabFrom(typeof window === "undefined" ? "" : window.location.hash.slice(1)) ?? "review");
-  const bar = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onHash = () => { const t = tabFrom(window.location.hash.slice(1)); if (t) setTab(t); };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  const { tab, go: pick, bar } = useHashTab(TABS);
   const s = me?.st.shipments.find((x) => x.id === id && x.customs.shared);
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
   if (!s) return <Card><Empty icon="verify" title={tx("Not shared with customs", "غير مشارك مع الجمارك")} sub={tx("Customs only sees files the trader shares. A document's QR can still be verified on its own.", "ترى الجمارك الملفات التي يشاركها التاجر فقط. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
+  // a signal's link also brings the tab into view
   const go = (t: Tab, reveal = false) => {
-    setTab(t);
-    history.replaceState(null, "", `#${t}`);
-    const top = bar.current ? bar.current.getBoundingClientRect().top + window.scrollY - 61 : 0;
-    if (reveal || window.scrollY > top) window.scrollTo({ top, behavior: reveal ? "smooth" : "auto" });
+    pick(t);
+    if (reveal && bar.current) window.scrollTo({ top: bar.current.getBoundingClientRect().top + window.scrollY - 61, behavior: "smooth" });
   };
   const open = s.checklist.filter(isOpen).length;
   const fails = s.checks.filter((c) => c.state === "fail").length;
@@ -69,7 +61,7 @@ function Inner() {
   ];
   return (
     <>
-      <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Home", "الرئيسية") }} />
+      <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Overview", "نظرة عامة") }} />
       <TabBar label={tx("Shared file", "الملف المشارك")} value={tab} onChange={go} barRef={bar} items={tabs} />
       <div role="tabpanel" className="min-w-0">
         {tab === "review" && (

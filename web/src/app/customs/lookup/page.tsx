@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BadgeCheck, CircleAlert, FileText, QrCode, ScanLine, Search, ShieldCheck } from "lucide-react";
+import { BadgeCheck, CircleAlert, FileText, ScanLine, Search, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useTx } from "@/components/sila/bits";
 import { PackRow, postsOf, sharedAt } from "@/components/sila/customs";
 import { DocModal, HashGlyph } from "@/components/sila/paper";
-import { btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -21,7 +21,8 @@ function Inner() {
   const tx = useTx();
   const [q, setQ] = useState(sp.get("q") ?? "");
   const [ran, setRan] = useState(sp.get("q") ?? "");
-  const [scan, setScan] = useState(sp.get("scan") === "1");
+  const { tab, go, bar } = useHashTab(["lookup", "scan"] as const, sp.get("scan") === "1" ? "scan" : "lookup");
+  const scan = tab === "scan";
   const [scanned, setScanned] = useState<Doc | null>(null);
   const [view, setView] = useState<string | null>(null);
   if (!me) return null;
@@ -39,21 +40,27 @@ function Inner() {
     <>
       <PageHeader title={tx("Look up and verify", "ابحث وتحقق")}
         sub={tx("Type any number customs already uses, or scan the QR printed on a Sila document. Shared files open in full; any other document shows only whether it is genuine.", "اكتب أي رقم تستخدمه الجمارك، أو امسح رمز QR المطبوع على مستند صلة. تُفتح الملفات المشاركة كاملة، وأي مستند آخر يُظهر أصالته فقط.")} />
-      <Card className="mb-6 p-5">
-        <form onSubmit={(e) => { e.preventDefault(); setRan(q); setScan(false); setScanned(null); }} className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400"
-              placeholder={tx("e.g. TD-26-0884731, PGLU2690551, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690551")} />
+      <TabBar barRef={bar} label={tx("Look up and verify", "البحث والتحقق")} value={tab} onChange={go} items={[
+        { value: "lookup", label: tx("Look up a number", "البحث برقم") },
+        { value: "scan", label: tx("Scan a QR", "مسح رمز QR") },
+      ]} />
+
+      {!scan && (
+        <Card className="mb-6 p-5">
+          <form onSubmit={(e) => { e.preventDefault(); setRan(q); setScanned(null); }} className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Number to look up", "الرقم المطلوب")} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400 max-sm:text-[16px]"
+                placeholder={tx("e.g. TD-26-0884731, PGLU2690551, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690551")} />
+            </div>
+            <button disabled={!q.trim()} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
+          </form>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+            <span>{tx("Try", "جرّب")}:</span>
+            {["TD-26-0884731", "PGLU6284410350", "CMAU 301877-2", "CL-2026-0871"].map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
           </div>
-          <button disabled={!q.trim()} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
-          <button type="button" onClick={() => { setScan(true); setScanned(null); }} className={btn.secondary}><QrCode className="size-4" />{tx("Scan", "مسح")}</button>
-        </form>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
-          <span>{tx("Try", "جرّب")}:</span>
-          {["TD-26-0884731", "PGLU6284410350", "CMAU 301877-2", "CL-2026-0871"].map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); setScan(false); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
-        </div>
-      </Card>
+        </Card>
+      )}
 
       {scan && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[420px_1fr]">

@@ -79,6 +79,29 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
   );
 }
 
+/** A shared file on one line, for overviews: what it is, from where, its signal and when it lands. */
+export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boolean }) {
+  const { L, lang } = useT();
+  return (
+    <Link href={`/customs/pack/?id=${s.id}`} className="@container block hover:bg-surface-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3 @xl:flex-nowrap">
+        <div className="min-w-0 basis-full @xl:flex-1 @xl:basis-auto">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="ltr shrink-0 font-mono text-[11.5px] text-faint">{s.id}</span>
+            <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
+          </div>
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
+            <Flag cc={s.origin.country} /><span className="truncate">{L(s.origin.place)}</span>
+            {post && <><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span></>}
+          </div>
+        </div>
+        <Attention s={s} st={st} brief />
+        <span className="ms-auto shrink-0 text-end text-[12.5px] @xl:w-24"><span className="font-medium">{fmtDate(s.eta, lang)}</span><span className="block text-[11.5px] text-muted">{rel(s.eta, lang)}</span></span>
+      </div>
+    </Link>
+  );
+}
+
 /**
  * Revenue protection (07 §8.2): the exporter's own signed invoice, next to the value declared in MicroClear.
  * A gap is the classic undervaluation signal. The comparison stays with the officer; nothing is decided in Sila.
@@ -116,10 +139,16 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
         {showInv && <DocInline id={inv.id} st={st} onClose={() => setShowInv(false)} />}
       </div>
       <div className="border-t border-line bg-surface-2/50 px-5 py-4">
-        <label className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-medium text-muted"><Scale className="size-3.5" />{tx("Value declared in MicroClear", "القيمة المصرّح بها في مايكروكلير")}</label>
+        <label htmlFor="declared" className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg"><Scale className="size-3.5 text-muted" />{tx("Compare with the declaration in MicroClear", "قارن بالبيان في مايكروكلير")}</label>
+        {/* Sila isn't connected to MicroClear: the officer reads the value there and types it, and it stays on this screen */}
+        <p className="mb-2.5 mt-1 text-[12px] leading-relaxed text-muted">
+          {s.declaration.tempNo || s.declaration.finalNo
+            ? tx("Type the customs value from the declaration in MicroClear. Sila doesn't read MicroClear; the number stays on this screen.", "اكتب القيمة الجمركية من البيان في مايكروكلير. لا تقرأ صلة من مايكروكلير، ويبقى الرقم على هذه الشاشة.")
+            : tx(`Not declared yet. Once ${L(st.orgs[s.broker ?? ""]?.short ?? { en: "the broker", ar: "المخلّص" })} files in MicroClear, type the declaration's customs value here. Sila doesn't read MicroClear; the number stays on this screen.`, `لم يُقدَّم البيان بعد. عندما يقدّمه ${L(st.orgs[s.broker ?? ""]?.short ?? { en: "the broker", ar: "المخلّص" })} في مايكروكلير، اكتب قيمته الجمركية هنا. لا تقرأ صلة من مايكروكلير، ويبقى الرقم على هذه الشاشة.`)}
+        </p>
         <div className="flex items-center gap-2">
           <span className="text-[12.5px] text-muted">{inv.currency}</span>
-          <input value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={fmtNum(total, lang)} />
+          <input id="declared" value={declared} onChange={(e) => setDeclared(e.target.value)} inputMode="decimal" className={cx(field, "py-2")} placeholder={tx("Value in MicroClear", "القيمة في مايكروكلير")} />
         </div>
         {gap !== null && (
           <div className={cx("mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]", gap > 5 ? "bg-bad-soft text-bad" : gap < -5 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>

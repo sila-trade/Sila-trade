@@ -3,7 +3,7 @@ import { Printer } from "lucide-react";
 import { useNow, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
 import { postOf, sharedAt } from "@/components/sila/customs";
-import { btn, Card, CardHeader, Flag, PageHeader, Stat } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Flag, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { DAY, docOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -19,6 +19,7 @@ export default function Brief() {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
+  const { tab, go, bar } = useHashTab(["overview", "files", "problems"] as const);
   if (!me) return null;
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("The brief is for the head of the post.", "التقرير مخصص لرئيس المركز.")}</Card>;
   const st = me.st;
@@ -53,17 +54,51 @@ export default function Brief() {
       <PageHeader title={tx("Integrity brief", "التقرير الرقابي")}
         sub={tx("Advance notice, problems caught before declarations reach MicroClear, and where the goods come from. Aggregates only.", "الإشعار المسبق، والمشكلات المكتشفة قبل وصول البيانات إلى مايكروكلير، ومصادر البضائع. أرقام مجمّعة فقط.")}
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
-        <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
-        <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs the manifest, due up to 36 h after arrival", "مقابل بيان الحمولة المستحق خلال 36 ساعة من الوصول")} tone="ok" />
-        <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("sent back to the trader, not handled by customs", "أُعيدت إلى التاجر، لا تتولاها الجمارك")} tone="warn" />
-      </div>
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <TabBar barRef={bar} label={tx("Integrity brief", "التقرير الرقابي")} value={tab} onChange={go} items={[
+        { value: "overview", label: tx("Overview", "نظرة عامة") },
+        { value: "files", label: tx("Shared files", "الملفات المشاركة"), count: live },
+        { value: "problems", label: tx("Problems and signals", "المشكلات والمؤشرات"), count: totalCaught, tone: totalCaught ? "warn" : undefined },
+      ]} />
+      {/* one tab on screen; the whole brief on paper */}
+      <section className={cx("space-y-6", tab !== "overview" && "hidden print:block")}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
+          <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
+          <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("vs the manifest, due up to 36 h after arrival", "مقابل بيان الحمولة المستحق خلال 36 ساعة من الوصول")} tone="ok" />
+          <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("sent back to the trader, not handled by customs", "أُعيدت إلى التاجر، لا تتولاها الجمارك")} tone="warn" />
+        </div>
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Card>
+            <CardHeader title={tx("This month in brief", "خلاصة الشهر")} />
+            <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
+              <li>· {tx(`Shared files reach the post about ${avg} days before arrival; the sea manifest is due up to 36 hours after arrival.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يُستحق بيان الحمولة البحري خلال 36 ساعة من الوصول.`)}</li>
+              <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} flagged and sent back to the party who owed the document, before any declaration reached MicroClear.`, `نُبّه إلى ${totalCaught} مشكلة في المستندات وأُعيدت إلى الطرف الملتزم بالمستند، قبل وصول أي بيان إلى مايكروكلير.`)}</li>
+              {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices on these files were signed by a verified exporter before shipping, so officers can compare them with the declared value.`, `${signedByVerified} من ${invoices.length} فواتير في هذه الملفات وقّعها مصدّر موثّق قبل الشحن، فيمكن للموظفين مقارنتها بالقيمة المصرّح بها.`)}</li>}
+            </ul>
+          </Card>
+          <Card>
+            <CardHeader title={tx("Current shared files by stage", "الملفات المشاركة حسب المرحلة")} />
+            <div className="px-5 py-5"><StackBar parts={[
+              { key: "c", label: tx("Collecting", "جمع المستندات"), value: files.filter((s) => stage(s) === "collecting").length, tone: "info" },
+              { key: "p", label: tx("Problems", "مشكلات"), value: files.filter((s) => stage(s) === "problems").length, tone: "bad" },
+              { key: "r", label: tx("Ready", "جاهز"), value: files.filter((s) => stage(s) === "ready").length, tone: "ok" },
+              { key: "d", label: tx("Declared", "مقدّم"), value: files.filter((s) => stage(s) === "declared").length, tone: "mark" },
+              { key: "x", label: tx("Released", "مُفرج"), value: files.filter((s) => stage(s) === "released").length, tone: "neutral" },
+            ]} /></div>
+          </Card>
+        </div>
+      </section>
+      <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "files" && "hidden print:mt-6 print:grid")}>
         <Card>
           <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("By the week each file was shared, this week so far.", "حسب أسبوع مشاركة كل ملف، وهذا الأسبوع حتى الآن.")} />
           <div className="px-5 py-5"><DailyBars data={weekly} labels={labels} /></div>
         </Card>
+        <Card>
+          <CardHeader title={tx("Where shared files come from", "مصادر الملفات المشاركة")} />
+          <div className="px-5 py-5"><ShareRows rows={origins.map(([cc, n]) => ({ key: cc, lead: <Flag cc={cc} />, label: L(COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
+        </Card>
+      </section>
+      <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "problems" && "hidden print:mt-6 print:grid")}>
         <Card>
           <CardHeader title={tx("Problems by type", "المشكلات حسب النوع")} sub={tx("Each was sent back to the party who owed the document, inside Sila.", "أُعيدت كل مشكلة إلى الطرف الملتزم بالمستند داخل صلة.")} />
           <div className="px-5 py-5"><ShareRows rows={counts.map((c) => ({ key: c.k, label: label[c.k], share: c.n, value: String(c.n) }))} /></div>
@@ -72,29 +107,7 @@ export default function Brief() {
           <CardHeader title={tx("Signals on shared files", "المؤشرات على الملفات المشاركة")} sub={tx("Files carrying each kind of signal. Advisory; the decision stays in MicroClear.", "الملفات التي تحمل كل نوع من المؤشرات. استرشادية، ويبقى القرار في مايكروكلير.")} />
           <div className="px-5 py-5"><ShareRows rows={sigKinds.map((k) => ({ key: k.key, label: k.label, share: k.n, value: String(k.n) }))} /></div>
         </Card>
-        <Card>
-          <CardHeader title={tx("Where shared files come from", "مصادر الملفات المشاركة")} />
-          <div className="px-5 py-5"><ShareRows rows={origins.map(([cc, n]) => ({ key: cc, lead: <Flag cc={cc} />, label: L(COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
-        </Card>
-        <Card>
-          <CardHeader title={tx("Current shared files by stage", "الملفات المشاركة حسب المرحلة")} />
-          <div className="px-5 py-5"><StackBar parts={[
-            { key: "c", label: tx("Collecting", "جمع المستندات"), value: files.filter((s) => stage(s) === "collecting").length, tone: "info" },
-            { key: "p", label: tx("Problems", "مشكلات"), value: files.filter((s) => stage(s) === "problems").length, tone: "bad" },
-            { key: "r", label: tx("Ready", "جاهز"), value: files.filter((s) => stage(s) === "ready").length, tone: "ok" },
-            { key: "d", label: tx("Declared", "مقدّم"), value: files.filter((s) => stage(s) === "declared").length, tone: "mark" },
-            { key: "x", label: tx("Released", "مُفرج"), value: files.filter((s) => stage(s) === "released").length, tone: "neutral" },
-          ]} /></div>
-        </Card>
-      </div>
-      <Card className="mt-6 p-6">
-        <h2 className="text-[15px] font-semibold">{tx("This month in brief", "خلاصة الشهر")}</h2>
-        <ul className="mt-3 space-y-2 text-[13.5px] leading-relaxed text-fg">
-          <li>· {tx(`Shared files reach the post about ${avg} days before arrival; the sea manifest is due up to 36 hours after arrival.`, `تصل الملفات المشاركة قبل الوصول بنحو ${avg} يوماً، بينما يُستحق بيان الحمولة البحري خلال 36 ساعة من الوصول.`)}</li>
-          <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} flagged and sent back to the party who owed the document, before any declaration reached MicroClear.`, `نُبّه إلى ${totalCaught} مشكلة في المستندات وأُعيدت إلى الطرف الملتزم بالمستند، قبل وصول أي بيان إلى مايكروكلير.`)}</li>
-          {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices on these files were signed by a verified exporter before shipping, so officers can compare them with the declared value.`, `${signedByVerified} من ${invoices.length} فواتير في هذه الملفات وقّعها مصدّر موثّق قبل الشحن، فيمكن للموظفين مقارنتها بالقيمة المصرّح بها.`)}</li>}
-        </ul>
-      </Card>
+      </section>
     </>
   );
 }

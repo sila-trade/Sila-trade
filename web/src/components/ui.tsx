@@ -1,5 +1,5 @@
 "use client";
-import { createElement, useEffect, useRef } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
   MessageSquareText, Package, Send, ShieldCheck, Users, X,
@@ -123,6 +123,31 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 }
 
 /**
+ * The tab a view is on, kept in the address (#tab) so a link, a notification or the back button opens it. Until one is
+ * picked it shows `start` (or the first tab), which can depend on data that arrives after the first render. `go` also
+ * brings the tab bar back into view when the page was scrolled past it.
+ */
+export function useHashTab<T extends string>(tabs: readonly T[], start?: T) {
+  const [picked, setPicked] = useState<string | undefined>(() => (typeof window === "undefined" ? undefined : window.location.hash.slice(1) || undefined));
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const on = () => setPicked(window.location.hash.slice(1) || undefined);
+    // a link inside the app renders the page before the address carries its #tab; read it again once mounted
+    on();
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  const tab = picked && (tabs as readonly string[]).includes(picked) ? (picked as T) : start ?? tabs[0];
+  const go = (t: T) => {
+    setPicked(t);
+    history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${t}`);
+    const top = bar.current ? bar.current.getBoundingClientRect().top + window.scrollY - 61 : 0;
+    if (window.scrollY > top) window.scrollTo({ top });
+  };
+  return { tab, go, bar };
+}
+
+/**
  * Underlined tabs across the top of a view (a file, the broker's clients, customs posts). Sticks under the app's
  * top bar and scrolls sideways on phones. Counts can carry a tone for what needs attention.
  */
@@ -153,7 +178,7 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
     return () => ro.disconnect();
   }, [value, lang]);
   return (
-    <div ref={barRef} className="sticky top-[61px] z-10 -mx-4 mb-6 border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8">
+    <div ref={barRef} className="sticky top-[61px] z-10 -mx-4 mb-6 border-b border-line bg-bg/92 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8 print:hidden">
       <div ref={row} role="tablist" aria-label={label} className="scroll-row -mb-px flex gap-1 overflow-x-auto">
         {items.map((t) => (
           <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}

@@ -61,7 +61,7 @@ const NAV: Record<Ws, Group[]> = {
   ],
   customs: [
     { items: [
-      { href: "/customs", label: b("Home", "الرئيسية"), icon: House, exact: true },
+      { href: "/customs", label: b("Overview", "نظرة عامة"), icon: LayoutDashboard, exact: true },
       { href: "/customs/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
       { href: "/customs/arrivals", label: b("Arrivals", "الوصول"), icon: CalendarClock, count: (me) => me.st.shipments.filter((s) => s.customs.shared && (!me.person.post || s.post === me.person.post) && !s.customs.reviewed && ["collecting", "problems", "ready"].includes(stage(s))).length },
       { href: "/customs/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },

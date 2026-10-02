@@ -125,10 +125,16 @@ export function RouteCell({ s }: { s: Shipment }) {
   );
 }
 
-export function ItemBadge({ it }: { it: ChecklistItem }) {
+export function ItemBadge({ it, arrives }: { it: ChecklistItem; arrives?: string }) {
   const { L } = useT();
+  const tx = useTx();
   const now = useNow();
   if (isOverdue(it, now) && it.state === "to_submit") return <Badge tone={OVERDUE.tone}>{L(OVERDUE.label)}</Badge>;
+  // customs (given the arrival date): a document not in yet is missing, except the arrival notice and delivery order,
+  // which the shipping agent only issues once the goods land
+  if (arrives && it.state === "to_submit") return (it.type === "ARRIVAL" || it.type === "DO") && new Date(arrives).getTime() > now
+    ? <Badge tone="neutral">{tx("After arrival", "بعد الوصول")}</Badge>
+    : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
 

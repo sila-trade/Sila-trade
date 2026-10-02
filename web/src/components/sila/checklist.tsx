@@ -174,7 +174,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <ItemBadge it={it} />
+          <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} />
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2.5 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
           {!readOnly && surrender && !later && isOpen(it) && (
             <button onClick={() => surrenderEbl(me.actor, s.id, surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>

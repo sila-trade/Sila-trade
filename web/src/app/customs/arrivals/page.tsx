@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useNow, useTx } from "@/components/sila/bits";
 import { byAttention, isOpenForCustoms, PackRow, postsOf, sharedAt } from "@/components/sila/customs";
-import { Card, Empty, PageHeader, TabBar, Tabs } from "@/components/ui";
+import { Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { useT } from "@/components/i18n-provider";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
@@ -25,7 +25,7 @@ export default function Arrivals() {
   const tx = useTx();
   const { L } = useT();
   const now = useNow();
-  const [tab, setTab] = useState<"todo" | "mine" | "reviewed" | "arrived">("todo");
+  const { tab, go, bar } = useHashTab(["todo", "mine", "reviewed", "arrived"] as const);
   const [sel, setSel] = useState("all");
   if (!me) return null;
   const st = me.st;
@@ -53,24 +53,19 @@ export default function Arrivals() {
   return (
     <>
       <PageHeader title={many ? tx("Arrivals at every post", "الوصول في كل المنافذ") : tx(`Arrivals at ${L(POSTS[covered[0]].name)}`, `الوصول إلى ${L(POSTS[covered[0]].name)}`)}
-        sub={tx("Shared files by the day the goods arrive, the ones to look at closely first. The decision stays in MicroClear.", "الملفات المشاركة حسب يوم وصول البضاعة، والأحق بالتدقيق أولاً. ويبقى القرار في مايكروكلير.")} />
-      {many && (
-        <TabBar label={tx("Customs posts", "المنافذ الجمركية")} value={sel} onChange={setSel}
-          items={[{ value: "all", label: tx("All posts", "كل المنافذ"), count: sharedAt(st, covered).filter(isOpenForCustoms).length },
-            ...covered.map((p) => ({ value: p, label: L(POSTS[p].name), count: sharedAt(st, p).filter(isOpenForCustoms).length }))]} />
-      )}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={tab} onChange={setTab} items={[
-          { value: "todo", label: tx("To review", "للمراجعة"), count: groups.todo.length },
-          { value: "mine", label: tx("Assigned to you", "المُسندة إليك"), count: groups.mine.length },
-          { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: groups.reviewed.length },
-          { value: "arrived", label: tx("Declared or released", "مقدّمة أو مُفرج عنها"), count: groups.arrived.length },
-        ]} />
-        <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
-          <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
-          {tx("E-mail me this list at the start of each shift (counts and a link only)", "أرسل لي هذه القائمة بالبريد في بداية كل نوبة (أعداد ورابط فقط)")}
-        </label>
-      </div>
+        sub={tx("Shared files by the day the goods arrive, the ones to look at closely first. The decision stays in MicroClear.", "الملفات المشاركة حسب يوم وصول البضاعة، والأحق بالتدقيق أولاً. ويبقى القرار في مايكروكلير.")}
+        actions={many && (
+          <select aria-label={tx("Customs post", "المنفذ الجمركي")} value={sel} onChange={(e) => setSel(e.target.value)} className={cx(field, "w-auto")}>
+            <option value="all">{tx("All posts", "كل المنافذ")} ({sharedAt(st, covered).filter(isOpenForCustoms).length})</option>
+            {covered.map((p) => <option key={p} value={p}>{L(POSTS[p].name)} ({sharedAt(st, p).filter(isOpenForCustoms).length})</option>)}
+          </select>
+        )} />
+      <TabBar barRef={bar} label={tx("Arrivals", "الوصول")} value={tab} onChange={go} items={[
+        { value: "todo", label: tx("To review", "للمراجعة"), count: groups.todo.length, tone: groups.todo.length ? "warn" : undefined },
+        { value: "mine", label: tx("Assigned to you", "المُسندة إليك"), count: groups.mine.length },
+        { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: groups.reviewed.length },
+        { value: "arrived", label: tx("Declared or released", "مقدّمة أو مُفرج عنها"), count: groups.arrived.length },
+      ]} />
       {days.length ? (
         <div className="space-y-5">
           {days.map((d) => (
@@ -81,6 +76,10 @@ export default function Arrivals() {
           ))}
         </div>
       ) : <Card><Empty icon="filings" title={tx("Nothing here", "لا شيء هنا")} /></Card>}
+      <label className="mt-5 flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
+        <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
+        {tx("E-mail me this list at the start of each shift (counts and a link only)", "أرسل لي هذه القائمة بالبريد في بداية كل نوبة (أعداد ورابط فقط)")}
+      </label>
     </>
   );
 }

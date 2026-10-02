@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ShieldQuestion } from "lucide-react";
 import { useTx } from "@/components/sila/bits";
 import { postsOf, sharedAt } from "@/components/sila/customs";
-import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { Card, Empty, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -14,16 +14,23 @@ export default function CustomsQuestions() {
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
+  const all = me ? sharedAt(me.st, postsOf(me)).flatMap((s) => s.customs.questions.map((q) => ({ s, q }))).sort((a, b) => b.q.at.localeCompare(a.q.at)) : [];
+  const waiting = all.filter(({ q }) => q.state === "open");
+  // opens on the questions still waiting on a broker, or on the answers when none are
+  const { tab, go, bar } = useHashTab(["open", "answered"] as const, waiting.length || !all.length ? "open" : "answered");
   if (!me) return null;
   const st = me.st;
-  const rows = sharedAt(st, postsOf(me)).flatMap((s) => s.customs.questions.map((q) => ({ s, q })))
-    .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
+  const rows = tab === "open" ? waiting : all.filter(({ q }) => q.state !== "open");
   return (
     <>
       <PageHeader title={tx("Questions to brokers", "الأسئلة للمخلّصين")}
         sub={tx("A question about a document becomes a checklist item for whoever owes it, so it is tracked like any other document. No phone calls, no counter visits.", "السؤال عن مستند يصبح بنداً في قائمة من يلتزم به، فيُتابع كأي مستند. دون اتصالات أو مراجعة الكاونتر.")} />
+      <TabBar barRef={bar} label={tx("Questions", "الأسئلة")} value={tab} onChange={go} items={[
+        { value: "open", label: tx("Waiting on a broker", "بانتظار المخلّص"), count: waiting.length, tone: waiting.length ? "warn" : undefined },
+        { value: "answered", label: tx("Answered", "تمت الإجابة"), count: all.length - waiting.length },
+      ]} />
       <Card>
-        {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions yet", "لا أسئلة بعد")} sub={tx("Ask from any shared file.", "اسأل من أي ملف مشارك.")} /> : (
+        {rows.length === 0 ? <Empty icon="inbox" title={tab === "open" ? tx("Nothing waiting on a broker", "لا شيء بانتظار المخلّصين") : tx("No answers yet", "لا إجابات بعد")} sub={tx("Ask from the Questions tab of any shared file.", "اسأل من تبويب الأسئلة في أي ملف مشارك.")} /> : (
           <ul className="divide-y divide-line">
             {rows.map(({ s, q }) => (
               <li key={q.id}>
@@ -34,7 +41,6 @@ export default function CustomsQuestions() {
                     <span>· {L(s.goods)}</span>
                     {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
                     <span>· {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
-                    <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>
                   <p className="mt-1.5 text-[13.5px] text-fg">{L(q.text)}</p>
                   {q.answer && <p className="mt-1.5 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}</p>}

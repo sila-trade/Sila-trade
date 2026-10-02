@@ -1177,7 +1177,8 @@ export function approvePostRules(a: Actor, post: string) {
     const by = st.people[a.person];
     if (!isAdmin(by) || by.post !== post) return;
     const cur = st.posts[post] ?? { notice: 3, off: [] };
-    const rules = st.rules.filter((r) => r.active && !cur.off.includes(r.id)).map((r) => r.id);
+    // the rules that apply at this post: active, not turned off, and for its mode of transport
+    const rules = st.rules.filter((r) => r.active && !cur.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[post].mode))).map((r) => r.id);
     st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } };
     audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules, ${cur.notice} days' notice)`, `اعتمد قواعد المستندات لـ${POSTS[post].name.ar} (${rules.length} قاعدة، إشعار ${cur.notice} أيام)`), post);
   });
