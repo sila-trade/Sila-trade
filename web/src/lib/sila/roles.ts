@@ -22,7 +22,7 @@ export const ACCESS: Record<Ws, Access> = {
   },
   customs: {
     member: { name: b("Officer", "موظف جمركي"), can: b("Looks up and verifies, reviews the files shared for the post, asks brokers.", "يبحث ويتحقق ويراجع الملفات المشاركة للمركز ويسأل المخلّصين.") },
-    admin: { name: b("Head of post", "رئيس المركز"), can: b("Also sees the post's numbers and brief, and gives and removes officers' access. Appointed by the customs administration.", "ويطّلع على أرقام المركز وتقريره ويمنح صلاحيات الموظفين ويلغيها، ويعيّنه قطاع الجمارك.") },
+    admin: { name: b("Head of post", "رئيس المركز"), can: b("Also signs the post's document rules and notice, assigns files to officers, sees the post's numbers and brief, and gives and removes officers' access. Appointed by the customs administration.", "ويوقّع قواعد المستندات والإشعار المسبق للمركز، ويُسند الملفات إلى الموظفين، ويطّلع على أرقام المركز وتقريره، ويمنح صلاحيات الموظفين ويلغيها. ويعيّنه قطاع الجمارك.") },
   },
   admin: {
     member: { name: b("Everyone", "الجميع"), can: b("Reviews verifications and readings, and turns document rules on and off.", "يراجع التوثيقات والقراءات ويفعّل قواعد المستندات ويوقفها.") },

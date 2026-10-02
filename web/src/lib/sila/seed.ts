@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 19;
+export const VERSION = 20;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -93,7 +93,7 @@ const DEFS: Def[] = [
     refs: { invoice: "NEL-INV-2609-118", bl: "PGLU6284410350", container: "PGLU 731204-6, PGLU 731219-4" }, submit: [], flaws: ["hs", "weight"], shared: true },
   // ready to declare: Mona prepared the declaration, the licensed broker still has to approve
   { id: "SF-26-0398", goods: b("Turmeric and dried chillies", "كركم وفلفل حار مجفف"), category: "food", mode: "air", country: "IN", place: b("Mumbai (BOM), India", "مومباي، الهند"), post: "airport",
-    etd: -3, eta: 1, created: -9, importer: "dhow", exporter: "mumbai", forwarder: "wafra", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait", payment: "open",
+    etd: -2, eta: 0, created: -9, importer: "dhow", exporter: "mumbai", forwarder: "wafra", broker: "mirqab", currency: "USD", incoterm: "CPT Kuwait", payment: "open",
     lines: [
       line({ desc: b("Turmeric powder, 25 kg bags", "كركم مطحون، أكياس 25 كغ"), hs: "091030100000", qty: 320, unit: "bags", unitPrice: 61, netKg: 8000, grossKg: 8160, packages: 320, origin: "IN" }),
       line({ desc: b("Dried red chillies, whole", "فلفل أحمر مجفف، كامل"), hs: "090421100000", qty: 180, unit: "bags", unitPrice: 74, netKg: 3600, grossKg: 3690, packages: 180, origin: "IN" }),
@@ -177,7 +177,7 @@ const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: numb
 
 const MANDATES: { importer: string; broker: string; share: boolean; from: number; until: number }[] = [
   { importer: "gulf", broker: "mirqab", share: true, from: -400, until: 330 },
-  { importer: "dhow", broker: "mirqab", share: false, from: -200, until: 165 },
+  { importer: "dhow", broker: "mirqab", share: true, from: -200, until: 165 },
   { importer: "sahara", broker: "mirqab", share: true, from: -90, until: 275 },
   { importer: "sahara", broker: "bahar", share: true, from: -300, until: 65 },
   { importer: "kap", broker: "bahar", share: true, from: -150, until: 215 },

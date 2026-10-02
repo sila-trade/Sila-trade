@@ -73,7 +73,7 @@ export default function CustomsHome() {
         <Card>
           <CardHeader title={post === "all" ? tx("Due at your posts", "قادمة إلى منافذك") : tx(`Due at ${L(POSTS[post].name)}`, `قادمة إلى ${L(POSTS[post].name)}`)} count={open.length}
             sub={tx("Sorted by arrival. Ask the broker inside the file instead of calling.", "مرتبة حسب الوصول. اسأل المخلّص داخل الملف بدلاً من الاتصال.")}
-            action={<Link href="/customs/arrivals/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("Queue", "القائمة")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
+            action={<Link href="/customs/arrivals/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All arrivals", "كل الوصول")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
           {open.length === 0 ? <Empty icon="filings" title={tx("Nothing due", "لا شيء قادم")} /> : post !== "all" ? <div className="divide-y divide-line">{open.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div> : (
             covered.filter((p) => open.some((s) => s.post === p)).map((p) => {
               const rows = open.filter((s) => s.post === p);

@@ -38,9 +38,9 @@ export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: bo
   const level = attentionOf(sig);
   const label = level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("Nothing found", "لا شيء");
   return (
-    <span className="flex min-w-0 flex-col items-start gap-0.5">
+    <span className={cx("flex min-w-0 flex-col items-start gap-0.5", !brief && "w-full")}>
       <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{label}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>
-      {!brief && sig[0] && <span className="line-clamp-1 text-[11.5px] text-muted">{L(sig[0].text)}</span>}
+      {!brief && sig[0] && <span className="line-clamp-1 max-w-full text-[11.5px] text-muted">{L(sig[0].text)}</span>}
     </span>
   );
 }
@@ -53,7 +53,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
   return (
     // Container query: the row goes to four columns only when its own card is wide enough, not the window.
     <Link href={`/customs/pack/?id=${s.id}`} className="@container block hover:bg-surface-2">
-     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 @3xl:grid-cols-[minmax(0,1fr)_8.5rem_12rem_6.5rem]">
+     <div className="grid grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] items-center gap-x-4 gap-y-2 px-5 py-3.5 @3xl:grid-cols-[minmax(0,1fr)_8.5rem_12rem_6.5rem]">
       <div className="col-span-2 min-w-0 @3xl:col-span-1">
         <div className="flex min-w-0 items-center gap-2">
           <span className="ltr shrink-0 font-mono text-[11.5px] text-faint">{s.id}</span>
@@ -65,7 +65,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} /><span className="text-faint">·</span><OrgLine org={st.orgs[s.broker ?? ""]} /></div>
       </div>
       <Progress s={s} />
-      <div className="flex min-w-0 flex-col items-start gap-1">
+      <div className="flex w-full min-w-0 flex-col items-start gap-1">
         <Attention s={s} st={st} />
         <span className="text-[11.5px]">{s.customs.reviewed ? <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}{officer && <span className="text-faint"> · {L(officer.name).split(" ")[0]}</span>}</span>
       </div>

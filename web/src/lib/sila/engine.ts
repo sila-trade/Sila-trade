@@ -23,7 +23,8 @@ export const addDays = (iso: string, days: number) => new Date(new Date(iso).get
 
 export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">) {
   if (m === "before_shipping") return s.etd;
-  if (m === "before_arrival") return addDays(s.eta, s.mode === "land" ? -1 : -2);
+  // never before the goods leave: on a short flight or drive, "two days before arrival" is before departure
+  if (m === "before_arrival") { const t = addDays(s.eta, s.mode === "land" ? -1 : -2); return new Date(t) < new Date(s.etd) ? s.etd : t; }
   return addDays(s.eta, 1);
 }
 

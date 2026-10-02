@@ -100,7 +100,7 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
       className="group flex flex-col rounded-2xl border border-line bg-white shadow-card transition hover:border-sea-300 hover:shadow-raised">
       <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-4">
         <div className="min-w-0">
-          <div className="text-[16px] font-semibold text-fg"><OrgLine org={org} /></div>
+          <div className="flex min-w-0 text-[16px] font-semibold text-fg"><OrgLine org={org} /></div>
           <div className="mt-0.5 text-[12.5px] text-muted">
             {c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : tx(`${c.open.length} open file${c.open.length === 1 ? "" : "s"}`, `${c.open.length} ملفات مفتوحة`)}
             {c.open.length > 0 && <> · {outstanding ? tx(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `${outstanding} مستندات ما زالت مطلوبة`) : tx("nothing outstanding", "لا شيء مطلوب")}</>}

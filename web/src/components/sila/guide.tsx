@@ -26,7 +26,10 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const title = (st: Step) => L(STEP[st.key][s.mode] ?? STEP[st.key].title);
   const status = (st: Step): string | null => {
     if (st.key === "declaration") return d.state === "draft" ? tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص") : d.state === "approved" ? tx("Approved, being filed in MicroClear", "معتمد، قيد التقديم في مايكروكلير") : d.tempNo ? tx(`Filed as ${d.tempNo}`, `قُدّم برقم ${d.tempNo}`) : null;
-    if (st.key === "payment") return st.state === "now" ? tx("Waiting for the importer to approve and pay on KGAC eServices", "بانتظار اعتماد المستورد والدفع في الخدمات الإلكترونية") : null;
+    if (st.key === "payment") return st.state === "done" && d.duty?.amount === 0 ? tx("No duty to pay", "لا رسوم مستحقة")
+      : st.state !== "now" ? null
+      : s.importer === me.org.id ? tx("Approve the payment request and pay on the customs eServices", "اعتمد طلب الدفع وادفع في الخدمات الإلكترونية للجمارك")
+      : tx(`Waiting for ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} to approve and pay on the customs eServices`, `بانتظار اعتماد ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} والدفع في الخدمات الإلكترونية للجمارك`);
     if (st.key === "release") return d.state === "released" ? tx(`Released ${fmtDate(d.releasedAt!, "en")}`, `أُفرج عنها ${fmtDate(d.releasedAt!, "ar")}`) : d.state === "audited" ? tx(`Audited as ${d.finalNo}`, `دُقّق برقم ${d.finalNo}`) : null;
     return null;
   };
