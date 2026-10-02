@@ -22,6 +22,8 @@ export type Org = {
   member: boolean; // false: reached only by request links so far
   email: string;
   ids: { cr?: string; importLicence?: string; brokerLicence?: string; vat?: string; chamber?: string };
+  /** Suspended by Sila (a registry or licence problem): its people can't act until it is reinstated. */
+  suspended?: { at: string; reason: string };
 };
 
 /**
@@ -219,7 +221,17 @@ export type Request = {
   token: string;
   via: "sila" | "link";
   state: "open" | "done";
+  /** Sila e-mailed the link; the link was first opened. */
+  sent?: string;
+  opened?: string;
 };
+
+/**
+ * An e-mail Sila sent to a party who works from a request link (a supplier, forwarder or shipping agent has no inbox in
+ * Sila): what it was about, and the link it carried. Only Sila's own e-mails are here; what people send from their own
+ * mailbox, Sila can't see.
+ */
+export type Mail = { id: string; at: string; to: string; email: string; shipment?: string; subject: Bi; token?: string };
 
 export type Shipment = {
   id: string;
@@ -252,9 +264,11 @@ export type Shipment = {
   createdAt: string;
   createdBy: string;
   demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
+  /** Cancelled before it was declared (opened by mistake, the order fell through): kept, with the reason. */
+  cancelled?: { at: string; by: string; reason: Bi };
 };
 
-export type Stage = "collecting" | "problems" | "ready" | "declared" | "released";
+export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "cancelled";
 
 export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string };
 
@@ -342,5 +356,6 @@ export type State = {
   rules: Rule[];
   notices: Notice[];
   messages: Message[];
+  mails: Mail[];
   audit: AuditEntry[];
 };

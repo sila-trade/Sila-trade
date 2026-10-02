@@ -1,14 +1,16 @@
 "use client";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, FilePlus2, UserPlus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { OrgLine, StageBadge, useNow, useTx } from "@/components/sila/bits";
+import { OrgLine, rel, StageBadge, useNow, useTx } from "@/components/sila/bits";
 import { brokerFiles } from "@/components/sila/broker";
 import { type Client, clientsOf } from "@/components/sila/client";
 import { Arriving, DueSoon, NeedsYou } from "@/components/sila/overview";
-import { Card, cx, Empty, PageHeader } from "@/components/ui";
+import { btn, Card, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
 import { isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
+import { inviteClient } from "@/lib/sila/store";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -18,6 +20,8 @@ export default function Desk() {
   const me = useMe();
   const tx = useTx();
   const now = useNow();
+  const [inviting, setInviting] = useState(false);
+  const [inv, setInv] = useState({ name: "", email: "" });
   if (!me) return null;
   const live = brokerFiles(me.st, me.org.id).filter((s) => !isClosed(s));
   const clients = clientsOf(me);
@@ -34,7 +38,11 @@ export default function Desk() {
   return (
     <>
       <PageHeader title={tx("Desk", "المكتب")}
-        sub={tx("What needs you, your clients, and what's arriving. Open a file for its steps and documents.", "ما ينتظرك، وعملاؤك، وما هو في الطريق. افتح أي ملف لترى خطواته ومستنداته.")} />
+        sub={tx("What needs you, your clients, and what's arriving. Open a file for its steps and documents.", "ما ينتظرك، وعملاؤك، وما هو في الطريق. افتح أي ملف لترى خطواته ومستنداته.")} 
+        actions={<>
+          <button onClick={() => setInviting(true)} className={btn.secondary}><UserPlus className="size-4" />{tx("Invite a client", "ادعُ عميلاً")}</button>
+          <Link href="/broker/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("Open a file", "افتح ملفاً")}</Link>
+        </>} />
 
       <div className="-mt-1 mb-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
         {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
@@ -57,6 +65,15 @@ export default function Desk() {
           <DueSoon me={me} files={live} />
         </div>
       </div>
+      <Modal open={inviting} onClose={() => setInviting(false)} title={tx("Invite a client", "ادعُ عميلاً")}
+        footer={<><button onClick={() => setInviting(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          <button disabled={!inv.name.trim() || !/\S+@\S+\.\S+/.test(inv.email)} onClick={() => { inviteClient(me.actor, inv.name, inv.email); setInv({ name: "", email: "" }); setInviting(false); }} className={btn.primary}>{tx("Send the invitation", "أرسل الدعوة")}</button></>}>
+        <p className="mb-3 text-[13px] text-muted">{tx("Sila e-mails them a link to register their company and appoint you. Once they have, you open their files and they see every step.", "ترسل صلة إليهم رابطاً لتسجيل شركتهم وتفويضك، وبعدها تفتح ملفاتهم ويرون كل خطوة.")}</p>
+        <div className="space-y-3">
+          <div><label className={label} htmlFor="inv-name">{tx("Company name", "اسم الشركة")}</label><input id="inv-name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} className={field} /></div>
+          <div><label className={label} htmlFor="inv-email">{tx("Their e-mail", "بريدهم")}</label><input id="inv-email" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} className={cx(field, "ltr")} /></div>
+        </div>
+      </Modal>
     </>
   );
 }
@@ -94,7 +111,9 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
       {(needs.some(([n]) => n > 0) || (c.mandate && c.mandate.state !== "active")) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-3 text-[12.5px] text-muted">
           {needs.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
-          {c.mandate && c.mandate.state === "pending" && <span className="text-warn">{tx("Appointment waiting for the client's signature", "التفويض بانتظار توقيع العميل")}</span>}
+          {c.mandate && c.mandate.state === "pending" && (org.member
+            ? <span className="text-warn">{tx("Appointment waiting for the client's signature", "التفويض بانتظار توقيع العميل")}</span>
+            : <span className="text-warn">{tx(`Invited ${rel(c.mandate.from, "en")}: waiting for them to register and appoint you`, `دُعوا ${rel(c.mandate.from, "ar")}: بانتظار تسجيلهم وتفويضك`)}</span>)}
         </div>
       )}
       {shown.length > 0 && (

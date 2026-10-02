@@ -13,7 +13,7 @@ import { brokerFiles, nextStep } from "./broker";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 /** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
-const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, released: 5 } as const;
+const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, released: 5, cancelled: 6 } as const;
 
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
 

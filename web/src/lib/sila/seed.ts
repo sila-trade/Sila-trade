@@ -194,7 +194,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   };
   const st: State = {
     v: VERSION, seededAt: nowIso, orgs: {}, people: {}, docs: {}, shipments: [], papers: [], mandates: [], requests: [],
-    verifications: [], reviews: [], rules: JSON.parse(JSON.stringify(RULES)), notices: [], messages: [], audit: [],
+    verifications: [], reviews: [], rules: JSON.parse(JSON.stringify(RULES)), notices: [], messages: [], mails: [], audit: [],
   };
   for (const o of ORGS) st.orgs[o.id] = { ...o };
   for (const p of PEOPLE) st.people[p.id] = { ...p };
@@ -219,11 +219,19 @@ export function seed(nowIso = new Date().toISOString()): State {
   for (const s of st.shipments) recheck(st, s); // duplicate-invoice check needs every file
 
   // the demo request to the exporter, and the request link to the supplier who is not on Sila yet
-  st.requests.push({ id: "REQ-0412", shipment: "SF-26-0412", from: "gulf", to: "ningbo", keys: ["INV", "PL", "COO", "BL"], at: at(-1, 11), token: "t-0412", via: "sila", state: "open" });
-  st.requests.push({ id: "REQ-0405", shipment: "SF-26-0405", from: "mirqab", to: "izmir", keys: ["INV", "PL", "COO", "BL"], at: at(-6, 10), token: "izm-7f3k2", via: "link", state: "open" });
-  st.requests.push({ id: "REQ-0409", shipment: "SF-26-0409", from: "mirqab", to: "wafra", keys: ["AWB"], at: at(-2, 15), token: "t-0409", via: "sila", state: "open" });
+  st.requests.push({ id: "REQ-0412", shipment: "SF-26-0412", from: "gulf", to: "ningbo", keys: ["INV", "PL", "COO", "BL"], at: at(-1, 11), token: "t-0412", via: "sila", state: "open", sent: at(-1, 11), opened: at(-1, 15) });
+  st.requests.push({ id: "REQ-0405", shipment: "SF-26-0405", from: "mirqab", to: "izmir", keys: ["INV", "PL", "COO", "BL"], at: at(-6, 10), token: "izm-7f3k2", via: "link", state: "open", sent: at(-6, 10), opened: at(-5, 9) });
+  st.requests.push({ id: "REQ-0409", shipment: "SF-26-0409", from: "mirqab", to: "wafra", keys: ["AWB"], at: at(-2, 15), token: "t-0409", via: "sila", state: "open", sent: at(-2, 15) });
   // the shipping agent on the demo file: its arrival notice when the ship is due, then the delivery order
-  st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["ARRIVAL", "DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open" });
+  st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["ARRIVAL", "DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
+  // what Sila e-mailed the parties who work from their links
+  const mail = (id: string, to: string, email: string, day: number, hour: number, subject: Bi, shipment: string, token: string) =>
+    st.mails.push({ id, at: at(day, hour), to, email, subject, shipment, token });
+  mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b("Gulf Horizon Trading is waiting for 4 documents · SF-26-0412", "الأفق الخليجي بانتظار 4 مستندات · SF-26-0412"), "SF-26-0412", "t-0412");
+  mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for 2 documents · SF-26-0412", "الأفق الخليجي بانتظار مستندين · SF-26-0412"), "SF-26-0412", "t-0412-a");
+  mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b("Al-Mirqab Brokerage is waiting for 4 documents · SF-26-0405", "المرقاب للتخليص بانتظار 4 مستندات · SF-26-0405"), "SF-26-0405", "izm-7f3k2");
+  mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار بوليصة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
+  st.mails.sort((x, y) => y.at.localeCompare(x.at));
 
   st.verifications = [
     { id: "KYB-0091", org: "izmir", at: at(-2, 16), state: "pending_review",
@@ -244,7 +252,6 @@ export function seed(nowIso = new Date().toISOString()): State {
   ];
 
   st.notices = [
-    { id: "N1", ws: "trade", org: "ningbo", at: at(-1, 11), title: b("Gulf Horizon Trading needs 4 documents", "الأفق الخليجي تطلب 4 مستندات"), body: b("SF-26-0412 · LED lamps · before shipping on " + new Date(at(3)).toUTCString().slice(5, 11), "SF-26-0412 · مصابيح LED · قبل الشحن"), href: "/trade/shipment/?id=SF-26-0412", read: false },
     { id: "N2", ws: "trade", org: "gulf", at: at(-1, 11), title: b("Checklist ready: 10 documents", "القائمة جاهزة: 10 مستندات"), body: b("SF-26-0412 · 4 filled from your company papers", "SF-26-0412 · 4 من أوراق الشركة"), href: "/trade/shipment/?id=SF-26-0412", read: true },
     { id: "N3", ws: "trade", org: "dhow", at: at(-2, 8), title: b("Import licence expires in 24 days", "رخصة الاستيراد تنتهي خلال 24 يوماً"), body: b("IL-2025-097311 · renew with MOCI", "IL-2025-097311 · جدّدها لدى وزارة التجارة"), href: "/trade/papers/", read: false },
     { id: "N4", ws: "broker", org: "mirqab", at: at(0, 8), title: b("Declaration waiting for your approval", "بيان بانتظار اعتمادك"), body: b("SF-26-0398 · prepared by Mona Al-Kandari", "SF-26-0398 · أعدّته منى الكندري"), href: "/broker/declaration/?id=SF-26-0398", read: false },

@@ -272,7 +272,13 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
               <span>{lang === "ar" ? "تتحقق صلة من أوراق شركتك. يمكنك العمل في الأثناء، وتظهر شركتك قيد التحقق في المستندات حتى يكتمل." : "Sila is checking your company's papers. You can work meanwhile; your documents show your company as pending until it's verified."}</span>
             </div>
           )}
-          {children}
+          {me.org.suspended ? (
+            <div className="rounded-xl border border-bad/30 bg-bad-soft px-5 py-4 text-[13.5px] text-bad">
+              <div className="font-semibold">{lang === "ar" ? "حساب شركتك معلّق" : "Your company's account is suspended"}</div>
+              <p className="mt-1 text-fg">{me.org.suspended.reason}</p>
+              <p className="mt-1 text-muted">{lang === "ar" ? "تواصل مع صلة لإعادة تفعيله. تبقى ملفاتك محفوظة كما هي." : "Contact Sila to reinstate it. Your files are kept as they are."}</p>
+            </div>
+          ) : children}
         </main>
       </div>
     </div>

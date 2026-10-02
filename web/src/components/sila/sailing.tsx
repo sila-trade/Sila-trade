@@ -1,6 +1,7 @@
 "use client";
 import { kwDay } from "@/lib/format";
 import { addDays, DAY } from "@/lib/sila/engine";
+export { readContainers } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -10,7 +11,8 @@ import { useTx } from "./bits";
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 export const onDay = (iso: string, day: string) => addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY));
 
-export type SailingValue = { etd: string; eta: string; agent?: string };
+export type SailingValue = { etd: string; eta: string; agent?: string; containers?: string };
+
 
 /**
  * The sailing as the transport document shows it, confirmed by the sender: when the goods left and when they arrive,
@@ -24,6 +26,13 @@ export function SailingFields({ s, me, value, onChange }: { s: Shipment; me: Me;
     <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label}>{s.mode === "sea" ? tx("Sailed on", "أبحرت في") : s.mode === "air" ? tx("Flight date", "تاريخ الرحلة") : tx("Left on", "غادرت في")}</label><input type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={field} /></div>
       <div><label className={label}>{tx("Arrives", "تصل")}</label><input type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={field} /></div>
+      {s.mode === "sea" && (
+        <div className="sm:col-span-2">
+          <label className={label} htmlFor="sail-containers">{tx("Container numbers, as on the bill of lading", "أرقام الحاويات كما في البوليصة")}</label>
+          <input id="sail-containers" value={value.containers ?? ""} onChange={(e) => onChange({ ...value, containers: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} placeholder={tx("None: shared container", "لا يوجد: حاوية مشتركة")} />
+          <p className="mt-1 text-[12px] text-faint">{tx("The importer returns each one empty after collecting the goods. Leave it blank for cargo in a shared container.", "يعيد المستورد كل حاوية فارغة بعد استلام البضاعة. اتركه فارغاً للبضاعة في حاوية مشتركة.")}</p>
+        </div>
+      )}
       {s.mode === "sea" && !s.agent && (
         <div className="sm:col-span-2">
           <label className={label}>{tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")}</label>

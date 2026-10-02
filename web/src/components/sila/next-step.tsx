@@ -4,10 +4,10 @@ import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hou
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import { SHEET } from "@/lib/sila/guide";
-import { availableFrom, isActionable, isDueSoon, isLater, isOpen, stage } from "@/lib/sila/engine";
+import { availableFrom, hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { AGENCY, isApproval } from "@/lib/sila/process";
-import { type PortStep, recordPort, surrenderEbl } from "@/lib/sila/store";
+import { byLink, type PortStep, recordPort, surrenderEbl } from "@/lib/sila/store";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { type Bi, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -116,6 +116,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
 
   const port = s.port ?? {};
   const day = (iso: string, l: "en" | "ar") => fmtDate(iso, l);
+  if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
   const agentName = s.agent ? name(s.agent) : tx("the shipping agent", "الوكيل الملاحي");
 
   // ---- after release: collecting the goods, and returning the empty container
@@ -181,6 +182,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   }
   if (isBroker) {
     const sheet = `/broker/declaration/?id=${s.id}`;
+    if (d.state === "audited" && !hasArrived(s, now)) return { tone: "wait", title: tx(`The goods arrive on ${day(s.eta, "en")}`, `تصل البضاعة في ${day(s.eta, "ar")}`), body: tx(`Audited as ${d.finalNo}. Customs releases the goods once they are here; record the release then.`, `دُقّق برقم ${d.finalNo}. تفرج الجمارك عن البضاعة بعد وصولها، فسجّل الإفراج حينها.`), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
     if (d.state === "audited") return { tone: "do", title: tx("Record the release", "سجّل الإفراج"), body: tx(`Audited as ${d.finalNo}.${d.inspection ? ` Inspection on ${day(d.inspection, "en")}.` : ""} When customs releases the goods, record it so everyone on the file sees it.`, `دُقّق برقم ${d.finalNo}.${d.inspection ? ` المعاينة في ${day(d.inspection, "ar")}.` : ""} وعند إفراج الجمارك عن البضاعة سجّله ليراه كل أطراف الملف.`), primary: { kind: "link", href: sheet, label: tx("Record the release", "سجّل الإفراج") } };
     if (d.state === "filed") return d.duty && !d.duty.paidAt
       ? { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to pay the duty`, `بانتظار دفع ${name(s.importer)} للرسوم`), body: tx(`${fmtFils(d.duty.amount, "en")} on declaration ${d.tempNo}. Record the customs check when MicroClear shows it.`, `${fmtFils(d.duty.amount, "ar")} على البيان ${d.tempNo}. سجّل نتيجة الفحص الجمركي حين تظهر في مايكروكلير.`), primary: { kind: "link", href: sheet, label: tx("Record the customs check", "سجّل الفحص الجمركي") }, secondary: message(s.importer) }
@@ -209,7 +211,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (fix) {
     const theirs = fix.owner !== me.org.id;
     if (!theirs) return { tone: "fix", title: tx(`Fix ${doc(fix)}`, `صحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Send a corrected version; the first one stays on the record.", "أرسل نسخة مصححة، وتبقى الأولى في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send a correction", "أرسل التصحيح") } };
-    return { tone: "fix", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${tx("They were told inside Sila. Nothing for you to do unless they need help.", "أُبلغوا داخل صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`, primary: message(fix.owner) };
+    return { tone: "fix", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed them their link. Nothing for you to do unless they need help.", "أرسلت صلة إليهم رابطهم بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("They see it in Sila. Nothing for you to do unless they need help.", "يرونه في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`, primary: message(fix.owner) };
   }
   if (mineNow.length) {
     const i = mineNow[0], more = mineNow.length - 1;
@@ -242,18 +244,20 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   };
   if (othersNow.length) {
     const owner = othersNow[0].owner;
-    const theirs = othersNow.filter((i) => i.owner === owner);
+    const all = othersNow.filter((i) => i.owner === owner);
+    // the delivery order only once it can be issued (charges paid, bill handed in)
+    const theirs = all.filter((i) => !(i.type === "DO" && orderWaits(s, st))).length ? all.filter((i) => !(i.type === "DO" && orderWaits(s, st))) : all;
     const rest = [...new Set(othersNow.filter((i) => i.owner !== owner).map((i) => i.owner))];
     const soon = theirs.some((i) => isDueSoon(i, now));
     const reminded = remindedToday(owner);
-    // the request went out when the file opened: too soon to chase it
-    const justAsked = now - new Date(s.createdAt).getTime() < 12 * 3_600_000;
-    const viaLink = !st.orgs[owner]?.member;
-    const canRemind = (isBroker || isImporter) && soon && !reminded && !justAsked;
+    const asked = justAsked(s, now);
+    const viaLink = byLink(st, owner);
+    const req = st.requests.filter((r) => r.shipment === s.id && r.to === owner).pop();
+    const canRemind = (isBroker || isImporter) && soon && !reminded && !asked;
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
-      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${justAsked ? (viaLink ? tx("The request went to them today as a secure link. ", "أُرسل إليهم الطلب اليوم برابط آمن. ") : tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ")) : viaLink ? tx("They have a secure link to the request. ", "لديهم رابط آمن للطلب. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
+      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Sila e-mailed them the request on ${day(req.sent, "en")}`, `أرسلت صلة إليهم الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx("; they've opened it. ", "، وقد فتحوه. ") : tx("; not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
     };
   }

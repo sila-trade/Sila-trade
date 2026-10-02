@@ -92,7 +92,7 @@ export function ChecksPreview({ state = "first", size = "md" }: { state?: "first
   return (
     <Frame size={size} label={tx("Example document checks on SF-26-0412", "مثال على فحوصات مستندات الملف SF-26-0412")}
       title={<>{tx("Document checks", "فحص المستندات")} <span className="ms-1"><Id className="font-normal text-faint">SF-26-0412</Id></span></>}
-      foot={first ? tx("1 Oct: the packing list's weight doesn't match the invoice. The exporter is told inside Sila.", "1 أكتوبر: وزن قائمة التعبئة لا يطابق الفاتورة، ويُبلَّغ المصدّر داخل صلة.") : tx("3 Oct: corrected by the exporter, 17 days before arrival. The first version is kept.", "3 أكتوبر: صحّحها المصدّر قبل الوصول بـ17 يوماً، وتبقى النسخة الأولى محفوظة.")}>
+      foot={first ? tx("1 Oct: the packing list's weight doesn't match the invoice. Sila e-mails the exporter its link.", "1 أكتوبر: وزن قائمة التعبئة لا يطابق الفاتورة، وترسل صلة إلى المصدّر رابطه بالبريد.") : tx("3 Oct: corrected by the exporter, 17 days before arrival. The first version is kept.", "3 أكتوبر: صحّحها المصدّر قبل الوصول بـ17 يوماً، وتبقى النسخة الأولى محفوظة.")}>
       <ul className="divide-y divide-line">
         {rows.map(([t, d, s]) => {
           const Icon = I[s];

@@ -1,10 +1,12 @@
 "use client";
-import { Card, CardHeader, cx, PageHeader } from "@/components/ui";
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
-import { DOC, GOODS, LAYER, MILESTONE, MODE, PROFILE } from "@/lib/sila/catalog";
+import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
-import { toggleRule } from "@/lib/sila/store";
-import type { Layer } from "@/lib/sila/types";
+import { addRule, toggleRule } from "@/lib/sila/store";
+import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type Mode, type Rule } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods"];
@@ -14,8 +16,21 @@ export default function Rules() {
   const me = useMe();
   const { L } = useT();
   const tx = useTx();
+  const [adding, setAdding] = useState(false);
+  const blank = { type: "HEALTH" as DocType, layer: "goods" as Layer, mode: "sea" as Mode, origin: "non_gcc" as "gcc" | "non_gcc", goods: "food" as Goods, owner: "exporter" as Rule["owner"], due: "before_arrival" as Milestone, note: "", source: "" };
+  const [f, setF] = useState(blank);
   if (!me) return null;
   const st = me.st;
+  const save = () => {
+    const when: Rule["when"] = f.layer === "mode" ? { modes: [f.mode] } : f.layer === "origin" ? { origin: f.origin } : f.layer === "goods" ? { goods: [f.goods] } : {};
+    addRule(me.actor, { layer: f.layer, type: f.type, owner: f.owner, due: f.due, when, note: { en: f.note.trim(), ar: f.note.trim() }, source: { en: f.source.trim(), ar: f.source.trim() } });
+    setF(blank); setAdding(false);
+  };
+  const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[]) => (
+    <div><label className={label} htmlFor={id}>{lab}</label><select id={id} value={value} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
+  );
+  const owners: Rule["owner"][] = ["exporter", "forwarder", "importer", "broker", "agent"];
+  const ownerName = (o: Rule["owner"]) => (o === "broker" ? tx("Broker", "المخلّص") : o === "agent" ? tx("Shipping agent", "الوكيل الملاحي") : L(PROFILE[o]));
   const used = (id: string) => st.shipments.filter((s) => s.checklist.some((i) => i.rule === id)).length;
   const when = (r: (typeof st.rules)[number]) => [
     r.when.modes?.map((m) => L(MODE[m])).join(" / "),
@@ -25,7 +40,23 @@ export default function Rules() {
   return (
     <>
       <PageHeader title={tx("Document rules", "قواعد المستندات")}
-        sub={tx("A baseline for every import, then layers for origin, transport and goods type. Kuwait already holds restrictions per HS code with the approving agency; these rules mirror that. Changes apply to new files.", "أساس لكل استيراد ثم طبقات للمنشأ والنقل ونوع البضاعة. تحتفظ الكويت بالقيود لكل رمز مع الجهة المعتمدة، وهذه القواعد تعكس ذلك. تسري التغييرات على الملفات الجديدة.")} />
+        sub={tx("A baseline for every import, then layers for origin, transport and goods type. Kuwait already holds restrictions per HS code with the approving agency; these rules mirror that. Changes apply to new files.", "أساس لكل استيراد ثم طبقات للمنشأ والنقل ونوع البضاعة. تحتفظ الكويت بالقيود لكل رمز مع الجهة المعتمدة، وهذه القواعد تعكس ذلك. تسري التغييرات على الملفات الجديدة.")}
+        actions={<button onClick={() => setAdding(true)} className={btn.primary}><Plus className="size-4" />{tx("Add a rule", "أضف قاعدة")}</button>} />
+      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a rule", "أضف قاعدة")} wide
+        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.note.trim() || !f.source.trim()} onClick={save} className={btn.primary}>{tx("Add the rule", "أضف القاعدة")}</button></>}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {sel("ru-type", tx("Document", "المستند"), f.type, (v) => setF({ ...f, type: v as DocType }), DOC_TYPES.map((t) => ({ v: t, l: L(DOC[t].name) })))}
+          {sel("ru-layer", tx("Applies to", "ينطبق على"), f.layer, (v) => setF({ ...f, layer: v as Layer }), (["baseline", "origin", "mode", "goods"] as Layer[]).map((x) => ({ v: x, l: L(LAYER[x]) })))}
+          {f.layer === "mode" && sel("ru-mode", tx("Transport", "النقل"), f.mode, (v) => setF({ ...f, mode: v as Mode }), (["sea", "air", "land"] as Mode[]).map((m) => ({ v: m, l: L(MODE[m]) })))}
+          {f.layer === "origin" && sel("ru-origin", tx("Origin", "المنشأ"), f.origin, (v) => setF({ ...f, origin: v as "gcc" | "non_gcc" }), [{ v: "non_gcc", l: tx("Non-GCC origin", "منشأ غير خليجي") }, { v: "gcc", l: tx("GCC origin", "منشأ خليجي") }])}
+          {f.layer === "goods" && sel("ru-goods", tx("Goods", "البضاعة"), f.goods, (v) => setF({ ...f, goods: v as Goods }), GOODS_ORDER.map((g) => ({ v: g, l: L(GOODS[g].name) })))}
+          {sel("ru-owner", tx("Who provides it", "من يقدّمه"), f.owner, (v) => setF({ ...f, owner: v as Rule["owner"] }), owners.map((o) => ({ v: o, l: ownerName(o) })))}
+          {sel("ru-due", tx("When", "متى"), f.due, (v) => setF({ ...f, due: v as Milestone }), MILESTONES.map((m) => ({ v: m, l: L(MILESTONE[m].label) })))}
+          <div className="sm:col-span-2"><label className={label} htmlFor="ru-note">{tx("What it must show, in one line", "ما يجب أن يتضمنه، في سطر")}</label><input id="ru-note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} className={field} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="ru-source">{tx("Source (the regulation or circular)", "المصدر (اللائحة أو التعميم)")}</label><input id="ru-source" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} className={field} /></div>
+        </div>
+        <p className="mt-3 text-[12.5px] text-muted">{tx("New files get it from now on; files already open keep their checklist.", "تحصل عليها الملفات الجديدة من الآن، وتحتفظ الملفات المفتوحة بقائمتها.")}</p>
+      </Modal>
       <div className="space-y-6">
         {LAYERS.map((layer) => {
           const rules = st.rules.filter((r) => r.layer === layer);
@@ -40,7 +71,7 @@ export default function Rules() {
                       <div className="mt-0.5 text-[12px] text-muted">{L(r.note)}</div>
                       <div className="mt-0.5 text-[12px] text-faint">{L(r.source)}</div>
                     </div>
-                    <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{r.owner === "broker" ? tx("Broker", "المخلّص") : r.owner === "agent" ? tx("Shipping agent", "الوكيل الملاحي") : L(PROFILE[r.owner])} · {L(MILESTONE[r.due].label)}</div></div>
+                    <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{ownerName(r.owner)} · {L(MILESTONE[r.due].label)}</div></div>
                     <span className="w-16 text-[12.5px] tabular-nums text-muted">{tx(`${used(r.id)} file${used(r.id) === 1 ? "" : "s"}`, `${used(r.id)} ملفات`)}</span>
                     <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
                       <input type="checkbox" checked={r.active} onChange={() => toggleRule(me.actor, r.id)} className="size-4 accent-[#0e2a4f]" />{r.active ? tx("On", "مفعّلة") : tx("Off", "متوقفة")}

@@ -47,8 +47,8 @@ export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "ex
 }
 
 /** Finished: released, collected and, by sea in containers, the empty container back. */
-export const isClosed = (s: Pick<Shipment, "declaration" | "port" | "mode" | "refs">) =>
-  s.declaration.state === "released" && !!s.port?.collectedAt && (!!s.port.returnedAt || !(s.mode === "sea" && s.refs.container));
+export const isClosed = (s: Pick<Shipment, "declaration" | "port" | "mode" | "refs" | "cancelled">) =>
+  !!s.cancelled || (s.declaration.state === "released" && !!s.port?.collectedAt && (!!s.port.returnedAt || !(s.mode === "sea" && s.refs.container)));
 
 /** Everyone on the file, in the order the goods meet them. */
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
@@ -104,6 +104,7 @@ export const owedNow = (shipments: Shipment[], org: string, now: number) =>
 
 export function stage(s: Shipment): Stage {
   const d = s.declaration.state;
+  if (s.cancelled) return "cancelled";
   if (d === "released") return "released";
   if (d === "filed" || d === "audited") return "declared";
   if (s.checklist.some((i) => i.state === "needs_correction") || s.checks.some((c) => c.state === "fail")) return "problems";
@@ -256,6 +257,38 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
 // ------------------------------------------------------------------ documents
 
 let n = 0;
+/**
+ * The container numbers the bill of lading shows, as read: the file's own when it has them; for a full container, the
+ * owner's prefix and a serial (illustrative here); none when a forwarder consolidates the cargo in a shared container.
+ */
+export function readContainers(s: Shipment) {
+  if (s.refs.container) return s.refs.container;
+  if (s.mode !== "sea" || s.forwarder) return "";
+  const n = [...s.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9_000_000, 7) + 1_000_000;
+  return `MSKU${n}`;
+}
+
+/**
+ * What the delivery order still waits for, by sea: the agent's charges paid, then the bill of lading handed in,
+ * surrendered as an eBL or released by telex. Nothing, once both are done (or by air and road).
+ */
+export function orderWaits(s: Shipment, st: Pick<State, "docs">): "charges" | "bill" | undefined {
+  if (s.mode !== "sea") return undefined;
+  if (!s.port?.paidAt) return "charges";
+  const bl = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
+  const doc = bl?.doc ? st.docs[bl.doc] : undefined;
+  return doc?.ebl?.state === "surrendered" || s.port?.originalAt || s.originals?.how === "telex" ? undefined : "bill";
+}
+
+/** The request went out when the file opened: chasing it within 12 hours is too soon. */
+export const justAsked = (s: Shipment, now = Date.now()) => now - new Date(s.createdAt).getTime() < 12 * 3_600_000;
+
+/** The goods are in: the delivery order is out, the arrival date has passed, or customs already released them. */
+export function hasArrived(s: Shipment, now = Date.now()) {
+  const order = s.checklist.find((i) => i.type === "DO");
+  return (!!order && (order.state === "checked" || order.state === "in_review")) || new Date(s.eta).getTime() <= now || s.declaration.state === "released";
+}
+
 export const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase();
 
 const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as number), 0);

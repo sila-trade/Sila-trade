@@ -11,7 +11,7 @@ import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
 import { dutyEstimate } from "@/lib/sila/tariff";
 import { COUNTRY, DECL_STATE, DOC } from "@/lib/sila/catalog";
-import { docOf, hash, isOpen, stage } from "@/lib/sila/engine";
+import { docOf, hash, hasArrived, isOpen, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased, restoreFile } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
@@ -145,7 +145,9 @@ function Inner() {
                 {outcome === 1 && <div><label className={label}>{tx("Inspection on", "موعد المعاينة")}</label><input type="date" value={inspectOn} onChange={(e) => setInspect(e.target.value)} className={field} /></div>}
                 <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome], outcome === 1 ? new Date(`${inspectOn}T09:00:00+03:00`).toISOString() : undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the result", "سجّل النتيجة")}</button>
               </>}
-              {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}{d.inspection ? tx(` · inspection on ${fmtDate(d.inspection, "en")}`, ` · المعاينة في ${fmtDate(d.inspection, "ar")}`) : ""}</p><button onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
+              {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}{d.inspection ? tx(` · inspection on ${fmtDate(d.inspection, "en")}`, ` · المعاينة في ${fmtDate(d.inspection, "ar")}`) : ""}</p>
+                {!hasArrived(s, now) && <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx(`The goods arrive on ${fmtDate(s.eta, "en")}. Customs releases them after that; record the release then.`, `تصل البضاعة في ${fmtDate(s.eta, "ar")}، وتفرج عنها الجمارك بعد ذلك، فسجّل الإفراج حينها.`)}</p>}
+                <button disabled={!hasArrived(s, now)} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
               {d.state === "released" && <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Released", "أُفرج عنه")} · {fmtDate(d.releasedAt ?? "", lang)}</p>}
             </div>
             {restorable && (
@@ -158,15 +160,22 @@ function Inner() {
         </div>
 
         <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-span-2 xl:row-start-1">
-          {k !== "ready" && d.state === "not_ready" && (
-            <Card className="border-warn/30">
-              <CardHeader title={tx("Not ready yet", "غير جاهز بعد")} sub={tx("Preparing starts once every checklist item is checked and no check fails.", "يبدأ الإعداد عند التحقق من كل البنود دون فشل أي تحقق.")} action={<TriangleAlert className="size-5 text-warn" />} />
+          {k !== "ready" && d.state === "not_ready" && (() => {
+            const open = s.checklist.filter(isOpen), reading = s.checklist.filter((i) => i.state === "in_review");
+            const blocked = open.length > 0 || fails.length > 0;
+            return (
+            <Card className={blocked ? "border-warn/30" : undefined}>
+              <CardHeader title={blocked ? tx("Not ready yet", "غير جاهز بعد") : tx("Almost ready", "أوشك على الجاهزية")}
+                sub={blocked ? tx("Preparing starts once every checklist item is checked and no check fails.", "يبدأ الإعداد عند التحقق من كل البنود دون فشل أي تحقق.") : tx("Every document is in. Sila is still checking what was read; preparing starts once it has.", "كل المستندات مقدّمة، وما زالت صلة تتحقق مما قُرئ، ويبدأ الإعداد بعد ذلك.")}
+                action={blocked ? <TriangleAlert className="size-5 text-warn" /> : undefined} />
               <ul className="divide-y divide-line text-[12.5px]">
-                {s.checklist.filter(isOpen).map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted"><OrgLine org={st.orgs[i.owner]} /></span></li>)}
+                {open.map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted"><OrgLine org={st.orgs[i.owner]} /></span></li>)}
+                {reading.map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted">{tx("Being checked", "قيد التحقق")}</span></li>)}
                 {fails.map((c) => <li key={c.key} className="px-5 py-2.5 text-bad">{L(c.detail)}</li>)}
               </ul>
             </Card>
-          )}
+            );
+          })()}
 
           <Card>
             <CardHeader title={tx("Filing in MicroClear", "التقديم في مايكروكلير")} sub={tx("Sila isn't connected to MicroClear. You file there as you do today, with what Sila has prepared here.", "صلة غير مرتبطة بمايكروكلير. تقدّم البيان هناك كما تفعل اليوم، بما أعدّته صلة هنا.")} />

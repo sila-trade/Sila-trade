@@ -31,31 +31,31 @@ Written 2026-10-02, after the arrival-to-collection work. Method: a new import (
 
 | # | Where | Gap |
 |---|---|---|
-| W1 | Broker, after filing | Release and collection can be recorded before the ship arrives, and the journey marks the goods "Arrived" as soon as they are declared. A declaration can be filed before arrival; release and collection can't happen before it. |
-| W2 | Supplier, forwarder, agent | They have no workspace any more, yet notices about their documents (a correction asked by the broker, a customs question) go to a workspace inbox nobody reads, and the importer's next step says "they were told inside Sila". They need the e-mail with their link, and the file should show it was sent. |
-| W3 | Broker messages | The broker can message the supplier, forwarder or agent from the file, but their link page only shows messages with the buyer, so the broker's messages are never seen. |
-| W4 | Importer, documents | The "Remind" button shows on the supplier's group minutes after the request went out, though the next step rightly says it's too soon. |
-| W5 | Declaration sheet | When every document is in, the sheet's next step is headed "Not ready". |
+| W1 | Broker, after filing | Release and collection can be recorded before the ship arrives, and the journey marks the goods "Arrived" as soon as they are declared. A declaration can be filed before arrival; release and collection can't happen before it. **Fixed:** release only once the goods have arrived (the delivery order is out or the arrival date has passed); the journey no longer marks them arrived when declared. |
+| W2 | Supplier, forwarder, agent | They have no workspace any more, yet notices about their documents (a correction asked by the broker, a customs question) go to a workspace inbox nobody reads, and the importer's next step says "they were told inside Sila". They need the e-mail with their link, and the file should show it was sent. **Fixed:** anything for a supplier, forwarder or agent goes out as an e-mail from Sila with their link; each request shows when Sila e-mailed it and when the link was first opened. E-mails people send from their own mailbox aren't tracked: Sila can't see them. |
+| W3 | Broker messages | The broker can message the supplier, forwarder or agent from the file, but their link page only shows messages with the buyer, so the broker's messages are never seen. **Fixed:** the link page shows messages with the buyer, its broker and anyone else on the file who wrote. |
+| W4 | Importer, documents | The "Remind" button shows on the supplier's group minutes after the request went out, though the next step rightly says it's too soon. **Fixed:** "Asked today" instead of Remind for the first 12 hours. |
+| W5 | Declaration sheet | When every document is in, the sheet's next step is headed "Not ready". **Fixed:** "Almost ready" while Sila is still checking what was read. |
 
 ### Missing
 
 | # | Where | Gap |
 |---|---|---|
-| M1 | Broker | A broker can't open a file for a client, or invite a client company to appoint it. Many importers leave all of this to their broker; brokers are the way in (free for brokers). |
+| M1 | Broker | A broker can't open a file for a client, or invite a client company to appoint it. Many importers leave all of this to their broker; brokers are the way in (free for brokers). **Fixed:** the broker opens a file for any client who appointed it, and invites client companies by e-mail. |
 | M2 | Every company | No team management: a trading company can't add colleagues, a brokerage can't add clerks, and the head of a customs post can't give or remove an officer's access (the page is read-only). Registration tells companies to "add colleagues once you're in". **Fixed:** see §4. |
-| M3 | Importer | A file can't be cancelled (opened by mistake, order cancelled) or have its details corrected after opening (supplier, goods, broker); only the dates change. |
-| M4 | New sea files | No container numbers are asked for or read when the bill of lading comes in, so the empty-container return never comes up on a new file. |
+| M3 | Importer | A file can't be cancelled (opened by mistake, order cancelled) or have its details corrected after opening (supplier, goods, broker); only the dates change. **Fixed:** correct the goods, payment, supplier or forwarder (while they haven't sent anything) and broker; cancel with a reason. Both until the declaration is filed. |
+| M4 | New sea files | No container numbers are asked for or read when the bill of lading comes in, so the empty-container return never comes up on a new file. **Fixed:** container numbers are confirmed from the bill of lading (none for a shared container). |
 | M5 | Customs | The officers page lists every customs person, not the post's own officers. **Fixed:** the post's officers and the post's access log only. |
-| M6 | Sila admin | Organisations are read-only: no suspending a company or fixing its details; no adding a document rule (only on and off). |
+| M6 | Sila admin | Organisations are read-only: no suspending a company or fixing its details; no adding a document rule (only on and off). **Fixed:** edit, suspend and reinstate companies; add document rules. |
 
 ### Polish
 
 | # | Where | Gap |
 |---|---|---|
-| P1 | Forwarder link | When the forwarder also handles arrival, the page is titled "Arrival notice and delivery order" though it owes the bill of lading first. |
-| P2 | Importer, waiting | "Waiting on Al-Wafra: bill of lading, arrival notice and delivery order" lists the delivery order before it can be issued. |
-| P3 | Invited suppliers | Their invoice numbers read "ORG-INV-…" (from an internal id) instead of the supplier's name. |
-| P4 | Trader views | Internal terms still show in places (hashes, "anchor batch", "pre-arrival lane"): the plain-language sweep. |
+| P1 | Forwarder link | When the forwarder also handles arrival, the page is titled "Arrival notice and delivery order" though it owes the bill of lading first. **Fixed.** |
+| P2 | Importer, waiting | "Waiting on Al-Wafra: bill of lading, arrival notice and delivery order" lists the delivery order before it can be issued. **Fixed.** |
+| P3 | Invited suppliers | Their invoice numbers read "ORG-INV-…" (from an internal id) instead of the supplier's name. **Fixed:** the supplier's initials. |
+| P4 | Trader views | Internal terms still show in places (hashes, "anchor batch", "pre-arrival lane"): the plain-language sweep. **Fixed** in the file, the history and the customs card. |
 
 ---
 
@@ -73,7 +73,9 @@ Written 2026-10-02, after the arrival-to-collection work. Method: a new import (
 
 **Business to business only, for now.** Every account belongs to a registered company: a trading company (importer) or a customs brokerage, plus customs posts and Sila. A private person importing for themselves doesn't get an account in the first stages; their broker opens the file for them (M1). Suppliers, forwarders and shipping agents keep working through request links.
 
-**Two roles per company, one runs the team.**
+**One kind of user, two switches** (replaced the two roles per company after review: a clerk and a licensed broker had the same access except approving and running the team). Everyone in a company works all of its files; an **admin** adds and removes people, and at a brokerage a **licensed broker** (own licence, checked by Sila) approves declarations. At customs the head of a post is its admin. The table below is kept for the record.
+
+**Before that: two roles per company, one runs the team.**
 
 | Company | Runs the team | Works files |
 |---|---|---|

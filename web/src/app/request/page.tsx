@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, BadgeCheck, ChevronDown, CircleCheck, FileUp, Lock, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
@@ -11,12 +11,12 @@ import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import { MILESTONE } from "@/lib/sila/catalog";
-import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
+import { availableFrom, isLater, isOpen, orderWaits } from "@/lib/sila/engine";
 import { blPreference, SHEET, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
-import { claimAccount, updateDates, useSila } from "@/lib/sila/store";
+import { claimAccount, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 
@@ -39,6 +39,9 @@ function Inner() {
   const s = req ? st.shipments.find((x) => x.id === req.shipment) : undefined;
   const org = req ? st.orgs[req.to] : undefined;
   const person = org ? Object.values(st.people).find((p) => p.org === org.id) : undefined;
+  // the first time the party itself opens it (not the importer or broker looking at what they see)
+  const preview = !!session?.org && (session.org === req?.from || session.org === s?.importer || session.org === s?.broker);
+  useEffect(() => { if (req && !req.opened && session !== undefined && !preview) openedLink(req.token); }, [req, session, preview]);
 
   const frame = (body: React.ReactNode) => (
     <main className="min-h-screen bg-ice text-fg">
@@ -53,12 +56,15 @@ function Inner() {
   );
 
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
+  if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتك معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصل مع صلة لإعادة تفعيله.`)} /></Card>);
+  if (s.cancelled) return frame(<Card><Empty icon="inbox" title={tx(`${L(st.orgs[s.importer].short)} cancelled this shipment`, `ألغت ${L(st.orgs[s.importer].short)} هذه الشحنة`)} sub={tx(`${L(s.cancelled.reason)}. Nothing more is needed from you for it.`, `${L(s.cancelled.reason)}. لا شيء مطلوب منك بعد الآن لهذه الشحنة.`)} /></Card>);
   const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
   const items = s.checklist.filter((i) => i.owner === org.id && (req.keys.includes(i.key) || i.addedBy === "customs"));
   const left = items.filter(isOpen).length;
   const from = st.orgs[req.from];
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
-  const issuing = org.id === s.agent;
+  // a forwarder that also handles arrival owes the transport document first
+  const issuing = org.id === s.agent && !items.some((i) => ["BL", "EBL", "HBL", "AWB", "CMR"].includes(i.type) && isOpen(i));
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const blDoc = blItem?.doc ? st.docs[blItem.doc] : undefined;
   const surrendered = blDoc?.ebl?.state === "surrendered";
@@ -67,7 +73,8 @@ function Inner() {
   const canArrive = org.id === s.forwarder || org.id === s.agent;
   const blocked = (it: ChecklistItem) => {
     if (isLater(it, s, now)) return tx(`From ${fmtDate(availableFrom(it, s)!, "en")}`, `من ${fmtDate(availableFrom(it, s)!, "ar")}`);
-    if (issuing && it.type === "DO" && (!s.port?.paidAt || !(surrendered || s.port?.originalAt || s.originals?.how === "telex"))) return !s.port?.paidAt ? tx("After your charges are paid", "بعد دفع رسومكم") : tx("After the bill of lading is handed in", "بعد تسليم بوليصة الشحن");
+    const waits = org.id === s.agent && it.type === "DO" ? orderWaits(s, st) : undefined;
+    if (waits) return waits === "charges" ? tx("After your charges are paid", "بعد دفع رسومكم") : surrendered ? "" : tx("After the bill of lading is handed in", "بعد تسليم بوليصة الشحن");
     return "";
   };
 
@@ -79,7 +86,7 @@ function Inner() {
             <ArrowLeft className="size-4 rtl:-scale-x-100" />{tx(`This is the page ${L(org.short)} sees. Back to ${s.id}`, `هذه الصفحة التي يراها ${L(org.short)}. العودة إلى ${s.id}`)}
           </Link>
         )}
-        <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{org.member ? tx(`For ${L(org.short)}, also in your Sila inbox`, `لـ ${L(org.short)}، وفي صندوقك في صلة أيضاً`) : tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ ${L(org.short)}`)}</div>
+        <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ ${L(org.short)}`)}</div>
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{issuing ? tx("Arrival notice and delivery order", "إشعار الوصول وإذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
           {issuing ? tx(`When the ship is due, upload your arrival notice; ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} sees your charges and the free days. Once they have paid and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}, upload the delivery order. Both go straight into the shipment file.`, `عند قرب وصول السفينة ارفعوا إشعار الوصول، فيرى ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} رسومكم والأيام المجانية. وبعد الدفع و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"} ارفعوا إذن التسليم. يدخل كلاهما مباشرة إلى ملف الشحنة.`)
@@ -128,7 +135,7 @@ function Inner() {
       </Card>
 
       {s.declaration.state === "not_ready" && (canShip || canArrive) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
-      <BuyerMessages s={s} me={me} />
+      <PartyMessages s={s} me={me} />
 
       {!org.member && <Card className="mt-6 p-6">
         {claimed ? (
@@ -186,13 +193,29 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
 }
 
 /** Messages with the buyer about this shipment, from the link: questions, delays, anything that isn't a document. */
-function BuyerMessages({ s, me }: { s: Shipment; me: Me }) {
+/** Messages about this shipment with the buyer, its broker, and anyone else on the file who wrote. */
+function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
+  const mine = me.st.messages.filter((m) => m.shipment === s.id && (m.to === me.org.id || m.from === me.org.id));
+  const wrote = [...mine].reverse().map((m) => (m.from === me.org.id ? m.to : m.from));
+  const parties = [...new Set([s.importer, ...(s.broker ? [s.broker] : []), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
+  const latest = [...mine].reverse().find((m) => m.to === me.org.id && !m.read)?.from;
+  const [with_, setWith] = useState(latest ?? s.importer);
+  const unread = (org: string) => mine.filter((m) => m.from === org && m.to === me.org.id && !m.read).length;
   return (
     <Card className="mt-6">
-      <CardHeader title={tx(`Messages with ${L(me.st.orgs[s.importer].short)}`, `الرسائل مع ${L(me.st.orgs[s.importer].short)}`)} sub={tx("About this shipment. Documents go in through the list above.", "حول هذه الشحنة. تُرسل المستندات عبر القائمة أعلاه.")} />
-      <Thread me={me} other={s.importer} shipment={s.id} className="h-[420px]" />
+      <CardHeader title={tx("Messages", "الرسائل")} sub={tx("About this shipment, with the buyer and its broker. Documents go in through the list above.", "حول هذه الشحنة، مع المشتري ومخلّصه. تُرسل المستندات عبر القائمة أعلاه.")} />
+      {parties.length > 1 && (
+        <div className="scroll-row flex gap-1.5 overflow-x-auto border-b border-line px-4 py-2.5">
+          {parties.map((id) => (
+            <button key={id} onClick={() => setWith(id)} aria-pressed={id === with_} className={cx("shrink-0 rounded-lg px-3 py-1.5 text-[13px]", id === with_ ? "bg-ice-100 font-semibold text-fg" : "text-muted hover:bg-surface-2")}>
+              {L(me.st.orgs[id].short)}{unread(id) > 0 && <span className="ms-1.5 rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-fg">{unread(id)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <Thread me={me} other={with_} shipment={s.id} className="h-[420px]" />
     </Card>
   );
 }

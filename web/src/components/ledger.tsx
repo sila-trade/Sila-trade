@@ -84,7 +84,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-2.5 text-[12.5px] text-muted">
-        <span>{tx(`${events.length} events · ${anchored} sealed`, `${events.length} أحداث · ${anchored} مختومة`)}{pending > 0 && tx(` · ${pending} waiting`, ` · ${pending} بالانتظار`)}</span>
+        <span>{tx(`${events.length} steps · ${anchored} time-stamped`, `${events.length} خطوات · ${anchored} مختومة بالوقت`)}{pending > 0 && tx(` · ${pending} waiting`, ` · ${pending} بالانتظار`)}</span>
         <button
           type="button"
           onClick={verify}
@@ -92,7 +92,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
           className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-surface-solid px-2.5 py-1 text-[12.5px] font-medium text-fg transition hover:bg-ice-50 disabled:opacity-60"
         >
           {phase === "checking" ? <LoaderCircle className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5 text-sea-500" />}
-          {phase === "checking" ? tx("Verifying…", "جارٍ التحقق…") : tx("Verify chain", "تحقق من السلسلة")}
+          {phase === "checking" ? tx("Verifying…", "جارٍ التحقق…") : tx("Check the history", "تحقق من السجل")}
         </button>
       </div>
 
@@ -100,14 +100,14 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
         <div className="rise flex items-start gap-2.5 border-b border-line bg-ok-soft px-5 py-3 text-[12.5px] text-ok">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0">
-            <div className="font-semibold">{tx(`Chain intact — ${events.length} links verified`, `السلسلة سليمة — تم التحقق من ${events.length} روابط`)}</div>
+            <div className="font-semibold">{tx(`Nothing changed or removed: ${events.length} steps checked`, `لم يُغيَّر أو يُحذف شيء: تم التحقق من ${events.length} خطوات`)}</div>
             <div className="ltr mt-0.5 truncate text-start font-mono text-[11px] opacity-80">root {short(root)}</div>
           </div>
         </div>
       )}
       {phase === "broken" && (
         <div className="rise flex items-center gap-2.5 border-b border-line bg-bad-soft px-5 py-3 text-[12.5px] font-semibold text-bad">
-          <ShieldAlert className="size-4" />{tx("Chain could not be verified", "تعذّر التحقق من السلسلة")}
+          <ShieldAlert className="size-4" />{tx("The history could not be checked", "تعذّر التحقق من السجل")}
         </div>
       )}
 
@@ -117,7 +117,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
             <span aria-hidden className="absolute start-[3.5px] top-4 bottom-0 w-px border-s border-dashed border-line-strong" />
             <span className="mt-1.5 size-2 shrink-0 rounded-full border border-line-strong bg-surface-solid" />
             <p className="text-[12.5px] text-muted">
-              {tx(`Events 1–${firstSeq - 1} are held in the issuing platform's ledger.`, `الأحداث 1–${firstSeq - 1} محفوظة في سجل المنصة المُصدِرة.`)}
+              {tx(`Steps 1–${firstSeq - 1} are kept by the platform that issued it.`, `الخطوات 1–${firstSeq - 1} تحفظها المنصة التي أصدرتها.`)}
             </p>
           </li>
         )}
@@ -133,7 +133,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
                 <div className="text-[13.5px] font-medium leading-snug text-fg">{L(e.action)}</div>
                 <div className="mt-0.5 text-[12.5px] text-muted">{L(e.actor)} · {fmtDate(e.at, lang, true)}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-faint">
-                  <CopyHash value={e.hash} label={tx("Copy event hash", "نسخ بصمة الحدث")} />
+                  <CopyHash value={e.hash} label={tx("Copy the step's fingerprint", "انسخ بصمة الخطوة")} />
                   {!sealed(e) && <span className="text-warn">{t("pendingAnchor")}</span>}
                 </div>
               </div>

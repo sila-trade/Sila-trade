@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowRightLeft, BellRing, ChevronDown, Eye, FileUp, Info, RotateCcw, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, GOODS, LAYER } from "@/lib/sila/catalog";
-import { isActionable, isDueSoon, isLater, isOpen, isOverdue } from "@/lib/sila/engine";
+import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { surrenderEbl } from "@/lib/sila/store";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -93,7 +93,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
               <div key={o} className="border-b border-line last:border-b-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-3">
                   <span className="text-[12.5px] font-medium text-muted"><OrgLine org={me.st.orgs[o]} /></span>
-                  {canRemind && soon && (reminded(o)
+                  {canRemind && soon && (justAsked(s, now) ? <span className="text-[12px] text-faint">{tx("Asked today", "طُلب اليوم")}</span> : reminded(o)
                     ? <span className="text-[12px] text-faint">{tx("Reminded today", "ذُكّروا اليوم")}</span>
                     : <button onClick={() => onRemind!(o, items.map((i) => i.key))} className={cx(btn.secondary, "px-2.5 py-1 text-[12.5px]")}><BellRing className="size-3.5" />{tx("Remind", "تذكير")}</button>)}
                 </div>

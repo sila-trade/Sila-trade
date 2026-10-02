@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowLeft, FilePlus2, ShieldCheck, ShieldOff } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { ClientFiles, clientsOf } from "@/components/sila/client";
@@ -71,7 +71,8 @@ function Profile() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-6">
           <Card>
-            <CardHeader title={tx("Files", "الملفات")} count={c.files.length} sub={tx("Each open file, and the documents still needed from each party.", "كل ملف مفتوح، والمستندات التي ما زالت مطلوبة من كل طرف.")} />
+            <CardHeader title={tx("Files", "الملفات")} count={c.files.length} sub={tx("Each open file, and the documents still needed from each party.", "كل ملف مفتوح، والمستندات التي ما زالت مطلوبة من كل طرف.")}
+              action={c.mandate?.state === "active" ? <Link href={`/broker/new/?client=${c.id}`} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><FilePlus2 className="size-4" />{tx("Open a file", "افتح ملفاً")}</Link> : undefined} />
             <ClientFiles me={me} files={c.files} onSubmit={(file, key) => setSel({ id: file, key })} />
           </Card>
           {org.member && (

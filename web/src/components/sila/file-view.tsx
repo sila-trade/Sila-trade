@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, Plus, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, PencilLine, Plus, RotateCcw, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils } from "@/lib/format";
-import { DECL_STATE, DOC, GOODS, PAYMENTS, POSTS } from "@/lib/sila/catalog";
+import { DECL_STATE, DOC, GOODS, GOODS_ORDER, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestMessage } from "@/lib/sila/request-message";
-import { requestItems, restoreFile, returnItem, setShared, unreadFor, updateDates } from "@/lib/sila/store";
-import type { DocType, Shipment } from "@/lib/sila/types";
+import { cancelShipment, correctDetails, requestItems, restoreFile, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import type { DocType, Goods, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } from "../ui";
@@ -82,7 +82,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const views = s.customs.views.length;
   return (
     <Card>
-      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} is on the pre-arrival lane`, `${L(post.name)} ضمن مسار ما قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} reviews shared files before arrival`, `يراجع ${L(post.name)} الملفات المشاركة قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
@@ -133,19 +133,32 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   if (!reqs.length) return null;
   return (
     <Card>
-      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Each party has a link to exactly the documents it owes. Copy or e-mail the request: it lists them, what each must show, and the link.", "لكل طرف رابط بالمستندات المطلوبة منه بالضبط. انسخ الطلب أو أرسله بالبريد: فيه قائمتها وما يجب أن يتضمنه كل منها والرابط.")} />
+      <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Sila e-mails each party a link to exactly the documents it owes, and shows when they open it. You can also send the request from your own e-mail.", "ترسل صلة لكل طرف رابطاً بالمستندات المطلوبة منه بالضبط، وتُظهر متى فتحه. ويمكنك أيضاً إرسال الطلب من بريدك.")} />
       <ul className="divide-y divide-line">
         {reqs.map((r) => (
           <li key={r.id} className="space-y-1.5 px-5 py-3 text-[12.5px]">
             <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" /><span className="text-faint">{rel(r.at, lang)}</span></div>
             <div className="text-muted">{r.keys.map((k) => L(DOC[k as keyof typeof DOC]?.short ?? { en: k, ar: k })).join(" · ")}</div>
+            {(() => {
+              // only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see
+              const mails = me.st.mails.filter((m) => m.to === r.to && m.shipment === s.id);
+              const strip = (b: { en: string; ar: string }) => L(b).replace(` · ${s.id}`, "");
+              return (
+                <div className="text-muted">
+                  {r.sent ? tx(`E-mailed by Sila ${rel(r.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}
+                  {" · "}
+                  {r.opened ? <span className="text-ok">{tx(`Opened ${rel(r.opened, "en")}`, `فُتح ${rel(r.opened, "ar")}`)}</span> : tx("Not opened yet", "لم يُفتح بعد")}
+                  {mails.length > 1 && <ul className="mt-1 space-y-0.5 text-[12px] text-faint">{mails.slice(0, 3).map((m) => <li key={m.id}>{tx("E-mail", "بريد")}: {strip(m.subject)} · {rel(m.at, lang)}</li>)}</ul>}
+                </div>
+              );
+            })()}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
               <button onClick={() => { const m = requestMessage(me.st, s, r, `${location.origin}/request/?t=${r.token}`); navigator.clipboard?.writeText(`${m.subject}\n\n${m.body}`).catch(() => {}); setCopied(r.id); setTimeout(() => setCopied(""), 1500); }}
                 className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text">
                 {copied === r.id ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}{copied === r.id ? tx("Copied", "نُسخ") : tx("Copy the request", "انسخ الطلب")}
               </button>
               <a href={(() => { const m = requestMessage(me.st, s, r, `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r.token}`); return `mailto:${m.email}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; })()}
-                className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><Mail className="size-3.5" />{tx("E-mail it", "أرسله بالبريد")}</a>
+                className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><Mail className="size-3.5" />{tx("E-mail it yourself", "أرسله من بريدك")}</a>
               <Link href={`/request/?t=${r.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
             </div>
           </li>
@@ -214,7 +227,10 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
   const [dates, setDates] = useState(false);
-  const canDate = partiesOf(s).includes(me.org.id) && s.declaration.state !== "released";
+  const [fix, setFix] = useState<"details" | "cancel" | null>(null);
+  const canDate = partiesOf(s).includes(me.org.id) && s.declaration.state !== "released" && !s.cancelled;
+  // the importer (or the broker who opened it) corrects or cancels the file until it is declared
+  const canAmend = (me.org.id === s.importer || me.org.id === s.createdBy) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
   const rows: [React.ReactNode, React.ReactNode][] = ([
     [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
     [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],
@@ -250,9 +266,17 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
+        {canAmend && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
+            <button onClick={() => setFix("details")} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><PencilLine className="size-3.5" />{tx("Correct the details", "صحّح التفاصيل")}</button>
+            <button onClick={() => setFix("cancel")} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad"><XCircle className="size-3.5" />{tx("Cancel the file", "ألغِ الملف")}</button>
+          </div>
+        )}
       </Card>
       <GoodsCard s={s} me={me} />
       {dates && <DatesModal s={s} me={me} onClose={() => setDates(false)} />}
+      {fix === "details" && <DetailsModal s={s} me={me} onClose={() => setFix(null)} />}
+      {fix === "cancel" && <CancelModal s={s} me={me} onClose={() => setFix(null)} />}
     </div>
   );
 }
@@ -281,6 +305,57 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
         </div>
         <p className="text-[13px] leading-relaxed text-muted">{tx("The deadlines for each document move with the dates, and everyone on the file is told.", "تتحرك مواعيد المستندات مع التواريخ، ويُبلَّغ كل أطراف الملف.")}</p>
       </div>
+    </Modal>
+  );
+}
+
+/** Correcting what was entered when the file was opened. A party who already sent something stays. */
+function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+  const { L } = useT();
+  const tx = useTx();
+  const st = me.st;
+  const [f, setF] = useState({ goods: s.goods.en, category: s.category as Goods, payment: (s.payment ?? "") as Payment | "", exporter: s.exporter, forwarder: s.forwarder ?? "", broker: s.broker ?? "" });
+  const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter");
+  const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
+  const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);
+  const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
+  const save = () => {
+    correctDetails(me.actor, s.id, { goods: f.goods, category: f.category, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined });
+    onClose();
+  };
+  const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[], fixed?: string) => (
+    <div><label className={label} htmlFor={id}>{lab}</label>
+      <select id={id} value={value} disabled={!!fixed} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
+      {fixed && <p className="mt-1 text-[12px] text-faint">{fixed}</p>}</div>
+  );
+  return (
+    <Modal open onClose={onClose} title={tx("Correct the details", "صحّح التفاصيل")}
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.goods.trim()} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
+      <div className="space-y-4">
+        <div><label className={label} htmlFor="cd-goods">{tx("Goods", "البضاعة")}</label><input id="cd-goods" value={f.goods} onChange={(e) => setF({ ...f, goods: e.target.value })} className={field} /></div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {sel("cd-kind", tx("Kind of goods", "نوع البضاعة"), f.category, (v) => setF({ ...f, category: v as Goods }), GOODS_ORDER.map((g) => ({ v: g, l: L(GOODS[g].name) })))}
+          {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))])}
+          {sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), exporters.map((o) => ({ v: o.id, l: L(o.short) })), supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
+          {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) }))], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
+          {brokers.length > 0 && sel("cd-broker", tx("Broker", "المخلّص"), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
+        </div>
+        <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Changing the kind of goods rebuilds the checklist and keeps everything already sent. Everyone on the file is told.", "يصل المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتغيير نوع البضاعة يعيد بناء القائمة مع الإبقاء على كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
+      </div>
+    </Modal>
+  );
+}
+
+/** Cancelling the file, with the reason everyone sees. */
+function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+  const tx = useTx();
+  const [why, setWhy] = useState("");
+  return (
+    <Modal open onClose={onClose} title={tx(`Cancel ${s.id}?`, `إلغاء ${s.id}؟`)}
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Keep the file", "أبقِ الملف")}</button><button disabled={!why.trim()} onClick={() => { cancelShipment(me.actor, s.id, why); onClose(); }} className={btn.danger}>{tx("Cancel the file", "ألغِ الملف")}</button></>}>
+      <p className="mb-3 text-[13px] leading-relaxed text-muted">{tx("The requests stop working, everyone on the file is told, and the file stays in your records as cancelled.", "تتوقف الطلبات ويُبلَّغ كل أطراف الملف، ويبقى الملف في سجلاتك ملغى.")}</p>
+      <label className={label} htmlFor="cx-why">{tx("Why", "السبب")}</label>
+      <input id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={tx("e.g. Order cancelled by the supplier", "مثال: ألغى المورد الطلب")} />
     </Modal>
   );
 }

@@ -11,7 +11,7 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { useTx } from "./bits";
-import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, SailingFields, type SailingValue } from "./sailing";
+import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, readContainers, SailingFields, type SailingValue } from "./sailing";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -26,7 +26,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read" | "ebl">("choose");
   const [sign, setSign] = useState(false);
-  const [sail, setSail] = useState<SailingValue>({ etd: kwDay(s.etd), eta: kwDay(s.eta) });
+  const [sail, setSail] = useState<SailingValue>({ etd: kwDay(s.etd), eta: kwDay(s.eta), containers: readContainers(s) });
   const [notice, setNotice] = useState<Partial<NoticeValue>>({});
   const [originals, setOriginals] = useState<OriginalsValue>({ how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier", ref: "" });
   const input = useRef<HTMLInputElement>(null);
@@ -52,7 +52,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const noticeValue: NoticeValue = { charges: notice.charges ?? String(preview.charges ?? ""), freeUntil: notice.freeUntil ?? (preview.freeUntil ? kwDay(preview.freeUntil) : ""), returnBy: notice.returnBy ?? (preview.returnBy ? kwDay(preview.returnBy) : "") };
   const noticeOk = !arrival || (Number(noticeValue.charges) >= 0 && !!noticeValue.freeUntil);
   const paperBl = it.type === "BL";
-  const confirmed = transport ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) }, agent: sail.agent, ...(paperBl ? { originals: { how: originals.how, ref: originals.how === "courier" ? originals.ref.trim() || undefined : undefined } } : {}) }
+  const confirmed = transport ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) }, agent: sail.agent, ...(s.mode === "sea" ? { containers: sail.containers ?? "" } : {}), ...(paperBl ? { originals: { how: originals.how, ref: originals.how === "courier" ? originals.ref.trim() || undefined : undefined } } : {}) }
     : arrival && preview.freeUntil ? { port: { charges: Number(noticeValue.charges) || 0, freeUntil: onDay(preview.freeUntil, noticeValue.freeUntil), returnBy: onDay(preview.returnBy ?? preview.freeUntil, noticeValue.returnBy || noticeValue.freeUntil) } }
       : undefined;
   const n = (x: number) => fmtNum(x, lang);

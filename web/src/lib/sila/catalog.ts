@@ -31,6 +31,7 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
   declared: { label: b("Declared", "تم تقديم البيان"), tone: "mark", hint: b("Filed in MicroClear by the broker", "قدّمه المخلّص في مايكروكلير") },
   released: { label: b("Released", "تم الإفراج"), tone: "neutral", hint: b("Released by customs", "أفرجت عنه الجمارك") },
+  cancelled: { label: b("Cancelled", "أُلغي"), tone: "neutral", hint: b("Cancelled before it was declared", "أُلغي قبل تقديم البيان") },
 };
 export const STAGES: Stage[] = ["collecting", "problems", "ready", "declared", "released"];
 

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import type { Bi, Lang } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
-import { DAY, isOverdue, progress, stage } from "@/lib/sila/engine";
+import { DAY, hasArrived, isOverdue, progress, stage } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { fmtDate } from "@/lib/format";
 import { useT } from "../i18n-provider";
@@ -60,14 +60,14 @@ export function Journey({ s }: { s: Shipment }) {
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
   const declared = d.state === "filed" || d.state === "audited" || d.state === "released";
   const shipped = declared || (transport ? !!transport.doc || !isOpenItem(transport) : past(s.etd));
-  const doItem = s.checklist.find((i) => i.type === "DO");
-  const arrived = declared || (doItem ? !isOpenItem(doItem) : false) || past(s.eta);
+  // declared isn't arrived: a declaration can go in before the ship does
+  const arrived = hasArrived(s, now);
   const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const steps: { label: string; when: string; done: boolean; late?: boolean }[] = [
     { label: t("Opened", "فُتح الملف"), when: day(s.createdAt), done: true },
     { label: shipped ? t("Shipped", "شُحنت") : past(s.etd) ? t("Due to ship", "موعد الشحن") : t("Ships", "تُشحن"), when: day(s.etd), done: shipped, late: !shipped && past(s.etd) },
     { label: arrived ? t("Arrived", "وصلت") : t("Arrives", "تصل"), when: day(s.eta), done: arrived },
-    { label: t("Declared", "قُدّم البيان"), when: declared ? day(d.filedAt) : t("after arrival", "بعد الوصول"), done: declared },
+    { label: t("Declared", "قُدّم البيان"), when: declared ? day(d.filedAt) : "", done: declared },
     { label: t("Released", "أُفرج عنها"), when: d.state === "released" ? day(d.releasedAt) : "", done: d.state === "released" },
     { label: t("Collected", "استُلمت"), when: s.port?.collectedAt ? day(s.port.collectedAt) : d.state === "released" && s.port?.freeUntil ? t(`by ${day(s.port.freeUntil)}`, `قبل ${day(s.port.freeUntil)}`) : "", done: !!s.port?.collectedAt },
   ];
