@@ -7,6 +7,7 @@ import { btn, Card, CardHeader, Flag, PageHeader, Stat } from "@/components/ui";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { DAY, docOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { signalsOf } from "@/lib/sila/signals";
 import { useT } from "@/components/i18n-provider";
 
 /**
@@ -42,6 +43,9 @@ export default function Brief() {
   }).length);
   const labels = weekly.map((_, i) => (i === 7 ? tx("This week", "هذا الأسبوع") : lang === "ar" ? `قبل ${7 - i}` : `−${7 - i}w`));
   const invoices = files.map((s) => docOf(st, s, "INV")).filter((d) => !!d);
+  const sigs = files.map((s) => signalsOf(st, s, now).map((x) => x.key.replace(/-.*/, "")));
+  const SIG: [string, string][] = [["value", tx("Value per kilo far below other shipments", "قيمة الكيلو أقل بكثير من شحنات أخرى")], ["unverified", tx("Sender not verified", "مرسل غير موثّق")], ["origin", tx("Origin differs from the certificate", "المنشأ يختلف عن الشهادة")], ["approval", tx("Approval missing near arrival", "موافقة ناقصة قرب الوصول")], ["notice", tx("Shared later than the post asks", "شورك متأخراً عمّا يطلبه المركز")], ["check", tx("A check failed", "فشل تحقق")]];
+  const sigKinds = SIG.map(([key, label]) => ({ key, label, n: sigs.filter((x) => x.includes(key)).length }));
   const signedByVerified = invoices.filter((d) => st.orgs[d.issuer]?.verified === "verified").length;
 
   return (
@@ -63,6 +67,10 @@ export default function Brief() {
         <Card>
           <CardHeader title={tx("Problems by type", "المشكلات حسب النوع")} sub={tx("Each was sent back to the party who owed the document, inside Sila.", "أُعيدت كل مشكلة إلى الطرف الملتزم بالمستند داخل صلة.")} />
           <div className="px-5 py-5"><ShareRows rows={counts.map((c) => ({ key: c.k, label: label[c.k], share: c.n, value: String(c.n) }))} /></div>
+        </Card>
+        <Card>
+          <CardHeader title={tx("Signals on shared files", "المؤشرات على الملفات المشاركة")} sub={tx("Files carrying each kind of signal. Advisory; the decision stays in MicroClear.", "الملفات التي تحمل كل نوع من المؤشرات. استرشادية، ويبقى القرار في مايكروكلير.")} />
+          <div className="px-5 py-5"><ShareRows rows={sigKinds.map((k) => ({ key: k.key, label: k.label, share: k.n, value: String(k.n) }))} /></div>
         </Card>
         <Card>
           <CardHeader title={tx("Where shared files come from", "مصادر الملفات المشاركة")} />

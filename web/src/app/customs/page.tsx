@@ -5,7 +5,8 @@ import { useState } from "react";
 import { ArrowUpRight, QrCode, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
-import { isOpenForCustoms, PackRow, postsOf, sharedAt } from "@/components/sila/customs";
+import { Attention, byAttention, isOpenForCustoms, PackRow, postsOf, sharedAt } from "@/components/sila/customs";
+import { signalsOf } from "@/lib/sila/signals";
 import { btn, Card, CardHeader, cx, Empty, PageHeader, Stat, TabBar } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
@@ -28,7 +29,9 @@ export default function CustomsHome() {
   const files = sharedAt(st, post === "all" ? covered : post);
   const open = files.filter(isOpenForCustoms).sort((a, b) => a.eta.localeCompare(b.eta));
   const toReview = open.filter((s) => !s.customs.reviewed);
-  const problems = files.filter((s) => s.checks.some((c) => c.state === "fail"));
+  // the files to look at first: their signals, most serious first
+  const flagged = open.map((s) => ({ s, sig: signalsOf(st, s, now) })).filter((x) => x.sig[0] && x.sig[0].level !== "low").sort((a, c) => byAttention(st, now)(a.s, c.s));
+  const close = flagged.filter((x) => x.sig[0].level === "high").length;
   const questions = files.flatMap((s) => s.customs.questions.map((x) => ({ s, x }))).filter(({ x }) => x.state === "open");
   const notice = files.map((s) => (new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
   const avgNotice = notice.length ? Math.round(notice.reduce((a, b) => a + b, 0) / notice.length) : 0;
@@ -63,7 +66,7 @@ export default function CustomsHome() {
         <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
         <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avgNotice}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("today: manifest 36 h after arrival", "اليوم: البيان بعد 36 ساعة من الوصول")} />
-        <Stat label={tx("Problems on shared files", "مشكلات في الملفات المشاركة")} value={problems.length} hint={tx("caught before filing", "اكتُشفت قبل البيان")} tone={problems.length ? "bad" : "ok"} />
+        <Stat label={tx("To look at closely", "تستحق التدقيق")} value={close} hint={tx(`${flagged.length - close} more worth a check`, `${flagged.length - close} أخرى تستحق المراجعة`)} tone={close ? "bad" : "ok"} />
       </div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -88,15 +91,15 @@ export default function CustomsHome() {
         </Card>
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx("Problems found", "مشكلات مكتشفة")} count={problems.length} sub={tx("Found by Sila's checks before the broker files.", "اكتشفتها تحققات صلة قبل تقديم البيان.")} />
+            <CardHeader title={tx("Look at first", "يُنظر فيها أولاً")} count={flagged.length} sub={tx("Sila's signals, most serious first. Advisory: the decision stays in MicroClear.", "مؤشرات صلة، الأهم أولاً. استرشادية: يبقى القرار في مايكروكلير.")} />
             <ul className="divide-y divide-line">
-              {problems.map((s) => (
+              {flagged.slice(0, 6).map(({ s, sig }) => (
                 <li key={s.id}><Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
-                  <div className="flex items-center justify-between gap-2 text-[12.5px]"><span className="ltr font-mono text-[11.5px] text-faint">{s.id}</span><span className="text-faint">{L(s.goods)}</span></div>
-                  {s.checks.filter((c) => c.state === "fail").map((c) => <div key={c.key} className="mt-1 text-[12.5px] text-bad">{L(c.detail)}</div>)}
+                  <div className="flex items-center justify-between gap-2 text-[12.5px]"><span className="ltr font-mono text-[11.5px] text-faint">{s.id}</span><Attention s={s} st={st} brief /></div>
+                  <div className="mt-1 text-[12.5px] text-fg">{L(sig[0].text)}</div>
                 </Link></li>
               ))}
-              {problems.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("None on shared files.", "لا شيء في الملفات المشاركة.")}</li>}
+              {flagged.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("Nothing stands out on the shared files.", "لا شيء لافت في الملفات المشاركة.")}</li>}
             </ul>
           </Card>
           <Card>

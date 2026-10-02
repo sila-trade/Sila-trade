@@ -54,6 +54,16 @@ export const isClosed = (s: Pick<Shipment, "declaration" | "port" | "mode" | "re
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
   [s.exporter, s.forwarder, s.agent, s.importer, s.broker].filter((x): x is string => !!x);
 
+/**
+ * The rules that apply at a customs post: the post's head can turn off a rule beyond the baseline the law requires
+ * everywhere, and a rule Sila added after the head's last approval waits for the next one.
+ */
+export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[] {
+  const c = st.posts?.[post];
+  if (!c) return st.rules;
+  return st.rules.filter((r) => r.layer === "baseline" || (!c.off.includes(r.id) && (!c.approved || c.approved.rules.includes(r.id))));
+}
+
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
   return rules.filter((r) => ruleApplies(r, s)).map((r) => ({

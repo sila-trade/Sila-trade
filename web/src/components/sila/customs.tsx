@@ -6,6 +6,7 @@ import { fmtDate, fmtNum } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { docOf, progress, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
+import { ATTENTION_RANK, attentionOf, signalsOf } from "@/lib/sila/signals";
 import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
@@ -24,15 +25,35 @@ export const sharedAt = (st: State, posts: string | string[]) => {
 
 export const isOpenForCustoms = (s: Shipment) => ["collecting", "problems", "ready"].includes(stage(s));
 
+/** Files in the order an officer should look at them: most signals first, then the soonest arrival. */
+export const byAttention = (st: State, now: number) => (a: Shipment, c: Shipment) =>
+  ATTENTION_RANK(attentionOf(signalsOf(st, a, now))) - ATTENTION_RANK(attentionOf(signalsOf(st, c, now))) || a.eta.localeCompare(c.eta);
+
+/** How a file's signals read in a list: the level as a status, and the first signal. */
+export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: boolean }) {
+  const { L } = useT();
+  const tx = useTx();
+  const now = useNow();
+  const sig = signalsOf(st, s, now);
+  const level = attentionOf(sig);
+  const label = level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("Nothing found", "لا شيء");
+  return (
+    <span className="flex min-w-0 flex-col items-start gap-0.5">
+      <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{label}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>
+      {!brief && sig[0] && <span className="line-clamp-1 text-[11.5px] text-muted">{L(sig[0].text)}</span>}
+    </span>
+  );
+}
+
 /** A shared file as a row: what it is, when it lands, how complete, any problem, reviewed or not. */
 export function PackRow({ s, st }: { s: Shipment; st: State }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const fails = s.checks.filter((c) => c.state === "fail");
+  const officer = s.customs.assignee ? st.people[s.customs.assignee] : undefined;
   return (
     // Container query: the row goes to four columns only when its own card is wide enough, not the window.
     <Link href={`/customs/pack/?id=${s.id}`} className="@container block hover:bg-surface-2">
-     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 @3xl:grid-cols-[minmax(0,1fr)_8.5rem_9.5rem_6.5rem]">
+     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3.5 @3xl:grid-cols-[minmax(0,1fr)_8.5rem_12rem_6.5rem]">
       <div className="col-span-2 min-w-0 @3xl:col-span-1">
         <div className="flex min-w-0 items-center gap-2">
           <span className="ltr shrink-0 font-mono text-[11.5px] text-faint">{s.id}</span>
@@ -44,9 +65,9 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} /><span className="text-faint">·</span><OrgLine org={st.orgs[s.broker ?? ""]} /></div>
       </div>
       <Progress s={s} />
-      <div className="flex flex-col items-start gap-1">
-        {fails.length ? <Badge tone="bad">{tx(`${fails.length} problem${fails.length > 1 ? "s" : ""}`, `${fails.length} مشكلات`)}</Badge> : <Badge tone="ok">{tx("Checks pass", "الفحوصات سليمة")}</Badge>}
-        {s.customs.reviewed ? <span className="text-[11.5px] text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-[11.5px] text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}
+      <div className="flex min-w-0 flex-col items-start gap-1">
+        <Attention s={s} st={st} />
+        <span className="text-[11.5px]">{s.customs.reviewed ? <span className="text-ok">{tx("Reviewed", "رُوجع")} {rel(s.customs.reviewed.at, lang)}</span> : <span className="text-faint">{tx("Not reviewed", "لم يُراجع")}</span>}{officer && <span className="text-faint"> · {L(officer.name).split(" ")[0]}</span>}</span>
       </div>
       <div className="col-span-2 text-[12.5px] @3xl:col-span-1 @3xl:text-end">
         <span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[11.5px] text-muted @3xl:block">{rel(s.eta, lang)}</span>

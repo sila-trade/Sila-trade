@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Archive, ArrowLeftRight, BarChart3, Bell, Building2, CalendarClock, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
   LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, RotateCcw, ScanSearch, ShieldCheck,
-  UserCog, Users, UsersRound, X,
+  SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
@@ -69,6 +69,7 @@ const NAV: Record<Ws, Group[]> = {
     { title: b("Post", "المركز"), items: [
       { href: "/customs/brief", label: b("Integrity brief", "التقرير الرقابي"), icon: BarChart3, show: (me) => me.admin },
       { href: "/customs/officers", label: b("Officers and access", "الموظفون والصلاحيات"), icon: UserCog, show: (me) => me.admin },
+      { href: "/customs/post", label: b("Post settings", "إعدادات المركز"), icon: SlidersHorizontal, show: (me) => me.admin && !!me.person.post },
     ] },
   ],
   admin: [

@@ -34,7 +34,15 @@ export type Org = {
  * cleared), they approve declarations. `post`: the customs post an officer works at (none for the pre-arrival desk).
  * `invited`: added by a colleague and not signed in yet. `left`: access removed; kept so the history still names them.
  */
-export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; post?: string; invited?: string; checking?: string; left?: string };
+export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; post?: string; invited?: string; checking?: string; left?: string;
+  /** customs: the shift-start e-mail with the post's arrivals (counts and a link only) */
+  digest?: boolean };
+
+/**
+ * A customs post's own settings, approved by its head (research/10 A5): how many days' notice it asks for, and which
+ * document rules apply to files arriving there. Rules Sila adds after the head's last approval wait for the next one.
+ */
+export type PostConfig = { notice: number; off: string[]; approved?: { at: string; by: string; rules: string[] } };
 
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
 export const DOC_TYPES = [
@@ -240,6 +248,8 @@ export type CustomsSide = {
   sharedAt?: string;
   sharedBy?: string;
   reviewed?: { by: string; at: string };
+  /** The officer at the post who reviews it, set by the head of the post. */
+  assignee?: string;
   questions: Question[];
   notes: { by: string; at: string; text: Bi }[];
   views: { by: string; at: string }[];
@@ -397,5 +407,6 @@ export type State = {
   notices: Notice[];
   messages: Message[];
   mails: Mail[];
+  posts: Record<string, PostConfig>;
   audit: AuditEntry[];
 };

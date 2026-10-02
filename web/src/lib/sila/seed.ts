@@ -6,7 +6,7 @@ import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 18;
+export const VERSION = 19;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -194,7 +194,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   };
   const st: State = {
     v: VERSION, seededAt: nowIso, orgs: {}, people: {}, docs: {}, shipments: [], papers: [], mandates: [], requests: [],
-    verifications: [], reviews: [], rules: JSON.parse(JSON.stringify(RULES)), notices: [], messages: [], mails: [], audit: [],
+    verifications: [], reviews: [], rules: JSON.parse(JSON.stringify(RULES)), notices: [], messages: [], mails: [], posts: {}, audit: [],
   };
   for (const o of ORGS) st.orgs[o.id] = { ...o };
   for (const p of PEOPLE) st.people[p.id] = { ...p };
@@ -281,6 +281,14 @@ export function seed(nowIso = new Date().toISOString()): State {
     { at: at(-3, 10), who: b("Noura Al-Mutairi (Customs)", "نورة المطيري (الجمارك)"), what: b("Reviewed SF-26-0377 before arrival", "راجعت الملف SF-26-0377 قبل الوصول"), ws: "customs", post: "shuwaikh" },
     { at: at(-39), who: b("Mariam Al-Ali (Sila)", "مريم العلي (صلة)"), what: b("Verified Siam Tyre Industry", "وثّقت سيام للإطارات"), ws: "admin" },
   ];
+  // each customs post's own settings; Shuwaikh's head approved the document rules for its lane
+  st.posts = {
+    shuwaikh: { notice: 5, off: [], approved: { at: at(-20, 10), by: "p-fahad", rules: st.rules.filter((r) => r.active).map((r) => r.id) } },
+    shuaiba: { notice: 3, off: [] }, airport: { notice: 2, off: [] }, nuwaiseeb: { notice: 2, off: [] },
+  };
+  // the head of Shuwaikh gave the file with the reused invoice to an inspection officer
+  const assigned = st.shipments.find((x) => x.id === "SF-26-0416");
+  if (assigned) assigned.customs.assignee = "p-enezi";
   return st;
 }
 
@@ -361,7 +369,6 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
       s.declaration.outcome = b("Papers only: cleared after the document check", "المستندات فقط: أُجيز بعد فحص المستندات");
       addEvent(s, s.declaration.auditedAt, b(`Audited · declaration ${rest.finalNo}`, `دُقّق · البيان ${rest.finalNo}`), st.orgs[d.broker].short);
       addEvent(s, s.declaration.releasedAt, b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من مايكروكلير)"), st.orgs[d.broker].short);
-      s.customs.notes.push({ by: "p-noura", at: s.declaration.auditedAt, text: b(`MicroClear: declaration ${rest.finalNo} audited and released`, `مايكروكلير: البيان ${rest.finalNo} دُقّق وأُفرج عنه`) });
     }
   }
   // the port: the arrival notice set the charges and free days; the steps after it, as they happened

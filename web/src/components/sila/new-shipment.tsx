@@ -8,7 +8,7 @@ import { OrgLine, useTx } from "./bits";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, GOODS, GOODS_ORDER, MILESTONE, MILESTONES, PAYMENTS, POSTS, goodsFor } from "@/lib/sila/catalog";
-import { addDays, buildChecklist } from "@/lib/sila/engine";
+import { addDays, buildChecklist, rulesAt } from "@/lib/sila/engine";
 import { tariffOf } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { createShipment, inviteOrg } from "@/lib/sila/store";
@@ -103,7 +103,7 @@ export function NewShipment() {
     currency: f.currency, incoterm, lines: [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id,
   };
-  const checklist = buildChecklist(draft, st.rules);
+  const checklist = buildChecklist(draft, rulesAt(st, post));
   const fromPapers = checklist.filter((i) => st.papers.some((p) => p.org === importer && p.type === i.type) || (i.type === "MANDATE" && mandate)).length;
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !(i.type === "BL" || i.type === "CMR" || i.type === "AWB")).length;
 

@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
-import { addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, stage, uid } from "./engine";
+import { addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, rulesAt, stage, uid } from "./engine";
 import { seed, VERSION } from "./seed";
 import { isAdmin } from "./roles";
 import type { BlForm, BlKind, ChecklistItem, DocType, Goods, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
@@ -168,7 +168,7 @@ export function createShipment(a: Actor, d: NewShipment): string {
     };
     // by sea, a forwarder consolidating the cargo issues the house bill and, at arrival, the delivery order
     if (d.mode === "sea" && d.forwarder) s.agent = d.forwarder;
-    s.checklist = buildChecklist(s, st.rules);
+    s.checklist = buildChecklist(s, rulesAt(st, s.post));
     addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
     for (const it of s.checklist) {
       const paper = st.papers.find((p) => p.org === importer && p.type === it.type);
@@ -659,7 +659,7 @@ export function correctDetails(a: Actor, shipId: string, c: Correction) {
     }
     if (c.category && c.category !== s.category) {
       s.category = c.category;
-      const fresh = buildChecklist(s, st.rules);
+      const fresh = buildChecklist(s, rulesAt(st, s.post));
       const kept = fresh.map((n) => s.checklist.find((o) => o.key === n.key) ?? n);
       // anything already sent stays, even if the new kind of goods doesn't need it
       for (const o of s.checklist) if (o.doc && !kept.some((k) => k.key === o.key)) kept.push(o);
@@ -1018,6 +1018,45 @@ export function viewPack(a: Actor, shipId: string) {
   });
 }
 
+/** The head of the post assigns a shared file to one of its officers (or takes it back). */
+export function assignFile(a: Actor, shipId: string, officer: string | null) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const by = st.people[a.person], p = officer ? st.people[officer] : undefined;
+    if (!isAdmin(by) || by.org !== a.org || !s.customs.shared || s.post !== by.post || (officer && (!p || p.left || p.post !== by.post))) return;
+    s.customs.assignee = officer ?? undefined;
+    if (p) notify(st, "customs", a.org, b(`Assigned to ${p.name.en} · ${s.id}`, `أُسند إلى ${p.name.ar} · ${s.id}`), b(`${s.goods.en}, arriving ${s.eta.slice(0, 10)}`, `${s.goods.ar}، يصل ${s.eta.slice(0, 10)}`), `/customs/pack/?id=${s.id}`);
+    audit(st, a, "customs", officer && p ? b(`Assigned ${s.id} to ${p.name.en}`, `أسند ${s.id} إلى ${p.name.ar}`) : b(`Took back ${s.id}`, `استعاد ${s.id}`), s.post);
+  });
+}
+
+/** An officer's shift-start e-mail with the post's arrivals: counts and a link only, never a file. */
+export function setDigest(a: Actor, on: boolean) {
+  update((st) => { const p = st.people[a.person]; if (p) p.digest = on || undefined; });
+}
+
+/** The head of a post sets how much notice it asks for and which rules beyond the baseline apply there. */
+export function setPostConfig(a: Actor, post: string, c: { notice?: number; off?: string[] }) {
+  update((st) => {
+    const by = st.people[a.person];
+    if (!isAdmin(by) || by.post !== post) return;
+    const cur = st.posts[post] ?? { notice: 3, off: [] };
+    st.posts[post] = { ...cur, notice: c.notice ?? cur.notice, off: (c.off ?? cur.off).filter((id) => st.rules.find((r) => r.id === id)?.layer !== "baseline") };
+  });
+}
+
+/** The head signs the post's document rules: the rules on at that moment are the ones that apply to new files there. */
+export function approvePostRules(a: Actor, post: string) {
+  update((st) => {
+    const by = st.people[a.person];
+    if (!isAdmin(by) || by.post !== post) return;
+    const cur = st.posts[post] ?? { notice: 3, off: [] };
+    const rules = st.rules.filter((r) => r.active && !cur.off.includes(r.id)).map((r) => r.id);
+    st.posts[post] = { ...cur, approved: { at: now(), by: a.person, rules } };
+    audit(st, a, "customs", b(`Approved the document rules for ${POSTS[post].name.en} (${rules.length} rules, ${cur.notice} days' notice)`, `اعتمد قواعد المستندات لـ${POSTS[post].name.ar} (${rules.length} قاعدة، إشعار ${cur.notice} أيام)`), post);
+  });
+}
+
 export function markReviewed(a: Actor, shipId: string) {
   update((st) => {
     const s = ship(st, shipId);
@@ -1045,13 +1084,6 @@ export function askQuestion(a: Actor, shipId: string, text: Bi, type?: DocType) 
     if (s.broker) notify(st, "broker", s.broker, b(`Customs question · ${s.id}`, `سؤال من الجمارك · ${s.id}`), text, `/broker/file/?id=${s.id}`);
     if (owner !== s.broker) notify(st, wsOf(st, owner), owner, b(`Customs asks for a document · ${s.id}`, `الجمارك تطلب مستنداً · ${s.id}`), text, fileHref(wsOf(st, owner), s.id));
     audit(st, a, "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`), s.post);
-  });
-}
-
-export function addNote(a: Actor, shipId: string, text: Bi) {
-  update((st) => {
-    const s = ship(st, shipId);
-    s.customs.notes.push({ by: a.person, at: now(), text });
   });
 }
 

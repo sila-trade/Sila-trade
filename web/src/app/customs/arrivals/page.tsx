@@ -1,50 +1,86 @@
 "use client";
 import { useState } from "react";
-import { useTx } from "@/components/sila/bits";
-import { isOpenForCustoms, PackRow, postsOf, sharedAt } from "@/components/sila/customs";
+import { useNow, useTx } from "@/components/sila/bits";
+import { byAttention, isOpenForCustoms, PackRow, postsOf, sharedAt } from "@/components/sila/customs";
 import { Card, Empty, PageHeader, TabBar, Tabs } from "@/components/ui";
 import { useT } from "@/components/i18n-provider";
 import { POSTS } from "@/lib/sila/catalog";
+import { DAY } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { setDigest } from "@/lib/sila/store";
+import type { Shipment } from "@/lib/sila/types";
 
-/** Shared files due at the post: the pre-arrival queue of the pilot lane. */
+/** The day in Kuwait, as a number of days from today: 0 today, 1 tomorrow. */
+const dayOffset = (iso: string, now: number) => {
+  const kw = (t: number) => Math.floor((t + 3 * 3_600_000) / DAY);
+  return kw(new Date(iso).getTime()) - kw(now);
+};
+
+/**
+ * The post's daily arrivals list (research/10 A5): today's, tomorrow's and this week's shared files, the ones that
+ * need a closer look first, and what is assigned to whom. Officers can have it e-mailed at the start of each shift.
+ */
 export default function Arrivals() {
   const me = useMe();
   const tx = useTx();
   const { L } = useT();
-  const [tab, setTab] = useState<"todo" | "problems" | "reviewed" | "arrived">("todo");
+  const now = useNow();
+  const [tab, setTab] = useState<"todo" | "mine" | "reviewed" | "arrived">("todo");
   const [sel, setSel] = useState("all");
   if (!me) return null;
+  const st = me.st;
   const covered = postsOf(me);
   const many = covered.length > 1;
   const post = many ? sel : covered[0];
-  const all = sharedAt(me.st, post === "all" ? covered : post).sort((a, b) => a.eta.localeCompare(b.eta));
+  const all = sharedAt(st, post === "all" ? covered : post).sort((a, b) => a.eta.localeCompare(b.eta));
   const open = all.filter(isOpenForCustoms);
   const groups = {
     todo: open.filter((s) => !s.customs.reviewed),
-    problems: open.filter((s) => s.checks.some((c) => c.state === "fail")),
+    mine: open.filter((s) => s.customs.assignee === me.person.id),
     reviewed: open.filter((s) => s.customs.reviewed),
     arrived: all.filter((s) => !isOpenForCustoms(s)),
   };
   const rows = groups[tab];
+  // by day of arrival, the ones to look at closely first within each day
+  const days: { key: string; title: string; files: Shipment[] }[] = tab === "arrived" ? [{ key: "all", title: "", files: rows }] : [
+    { key: "past", title: tx("Due already", "مستحقة بالفعل"), files: rows.filter((s) => dayOffset(s.eta, now) < 0) },
+    { key: "today", title: tx("Today", "اليوم"), files: rows.filter((s) => dayOffset(s.eta, now) === 0) },
+    { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((s) => dayOffset(s.eta, now) === 1) },
+    { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((s) => dayOffset(s.eta, now) > 1 && dayOffset(s.eta, now) <= 7) },
+    { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((s) => dayOffset(s.eta, now) > 7) },
+  ].map((d) => ({ ...d, files: d.files.sort(byAttention(st, now)) })).filter((d) => d.files.length);
+
   return (
     <>
-      <PageHeader title={many ? tx("The pre-arrival queue", "قائمة ما قبل الوصول") : tx(`Before arrival at ${L(POSTS[covered[0]].name)}`, `قبل الوصول إلى ${L(POSTS[covered[0]].name)}`)}
-        sub={tx("By law the sea manifest is due within 36 hours after the ship enters port. Shared files reach you days before arrival. Officers can ask the broker a question inside the file instead of calling. The customs decision stays in MicroClear.", "بحكم القانون يُقدَّم بيان الحمولة خلال 36 ساعة من دخول السفينة الميناء، وتصلك الملفات المشاركة قبل الوصول بأيام. يمكن لموظفي الجمارك أن يسألوا المخلّص داخل الملف بدلاً من الاتصال، ويبقى القرار الجمركي في نظام مايكروكلير.")} />
+      <PageHeader title={many ? tx("Arrivals at every post", "الوصول في كل المنافذ") : tx(`Arrivals at ${L(POSTS[covered[0]].name)}`, `الوصول إلى ${L(POSTS[covered[0]].name)}`)}
+        sub={tx("Shared files by the day the goods arrive, the ones to look at closely first. The decision stays in MicroClear.", "الملفات المشاركة حسب يوم وصول البضاعة، والأحق بالتدقيق أولاً. ويبقى القرار في مايكروكلير.")} />
       {many && (
         <TabBar label={tx("Customs posts", "المنافذ الجمركية")} value={sel} onChange={setSel}
-          items={[{ value: "all", label: tx("All posts", "كل المنافذ"), count: sharedAt(me.st, covered).filter(isOpenForCustoms).length },
-            ...covered.map((p) => ({ value: p, label: L(POSTS[p].name), count: sharedAt(me.st, p).filter(isOpenForCustoms).length }))]} />
+          items={[{ value: "all", label: tx("All posts", "كل المنافذ"), count: sharedAt(st, covered).filter(isOpenForCustoms).length },
+            ...covered.map((p) => ({ value: p, label: L(POSTS[p].name), count: sharedAt(st, p).filter(isOpenForCustoms).length }))]} />
       )}
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs value={tab} onChange={setTab} items={[
           { value: "todo", label: tx("To review", "للمراجعة"), count: groups.todo.length },
-          { value: "problems", label: tx("With problems", "بها مشكلات"), count: groups.problems.length },
+          { value: "mine", label: tx("Assigned to you", "المُسندة إليك"), count: groups.mine.length },
           { value: "reviewed", label: tx("Reviewed", "رُوجعت"), count: groups.reviewed.length },
           { value: "arrived", label: tx("Declared or released", "مقدّمة أو مُفرج عنها"), count: groups.arrived.length },
         ]} />
+        <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
+          <input type="checkbox" checked={!!me.person.digest} onChange={(e) => setDigest(me.actor, e.target.checked)} className="size-4 accent-sea-500" />
+          {tx("E-mail me this list at the start of each shift (counts and a link only)", "أرسل لي هذه القائمة بالبريد في بداية كل نوبة (أعداد ورابط فقط)")}
+        </label>
       </div>
-      <Card>{rows.length ? <div className="divide-y divide-line">{rows.map((s) => <PackRow key={s.id} s={s} st={me.st} />)}</div> : <Empty icon="filings" title={tx("Nothing here", "لا شيء هنا")} />}</Card>
+      {days.length ? (
+        <div className="space-y-5">
+          {days.map((d) => (
+            <Card key={d.key}>
+              {d.title && <div className="flex items-baseline gap-2 border-b border-line bg-surface-2 px-5 py-2 text-[12.5px] font-semibold">{d.title}<span className="font-normal tabular-nums text-faint">{d.files.length}</span></div>}
+              <div className="divide-y divide-line">{d.files.map((s) => <PackRow key={s.id} s={s} st={st} />)}</div>
+            </Card>
+          ))}
+        </div>
+      ) : <Card><Empty icon="filings" title={tx("Nothing here", "لا شيء هنا")} /></Card>}
     </>
   );
 }

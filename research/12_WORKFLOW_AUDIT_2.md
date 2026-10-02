@@ -90,3 +90,11 @@ How it works (built):
 - Removing someone ends their access; their name stays on what they did.
 - A head of post adds officers to their own post only and sees only that post's officers and access log.
 - The account menu lists the real team (and, for customs, the other posts).
+
+**Customs, without integration** (approved after the audit; the decision always stays in MicroClear; builds on 10 A5–A7):
+- **Signals on each shared file**, most serious first: a failed check (a reused invoice or an invoice that doesn't add up is high), a sender Sila hasn't verified, a line value per kilo under half the median of other shipments with the same 6-digit HS code (needs at least two others), invoice line origins that differ from the certificate of origin, an approval still missing within a week of arrival, and less notice than the post asks for. Advisory only, and never another trader's file. "First shipment on Sila" was tried and dropped: early on it flags nearly every trader, and their real history is in MicroClear.
+- **The arrivals list** groups shared files by arrival day (due already, today, tomorrow, this week, later), the files to look at closely first within each day. Officers can switch on a shift-start e-mail carrying counts and a link only.
+- **The head of a post owns its rules**: turns off rules beyond the legal baseline, sets the notice it asks for, and signs. New files at the post get the signed rules; a rule Sila adds later waits there for the head's next signature. Sila's rules page shows where a rule is off or waiting.
+- **The head assigns files** to the post's officers; an officer sees "Assigned to you". Assignments are in the post's access log.
+- **The declaration card** shows what the broker recorded from MicroClear (temporary number, duty, declaration number, release). Officers no longer retype MicroClear notes.
+- **The integrity brief** (already on live data) adds the signals on shared files.
