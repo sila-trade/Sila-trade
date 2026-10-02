@@ -1,13 +1,12 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Fingerprint, KeyRound, LoaderCircle, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
-import { useSession } from "@/lib/auth";
 import type { Bi } from "@/lib/i18n";
 import { hash as fakeHash } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { btn, cx } from "./ui";
+import { btn, cx, useFocusTrap } from "./ui";
 
 export type SignField = { label: string; value: string; mono?: boolean };
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
@@ -33,12 +32,13 @@ export function SignDrawer(props: Props) {
 function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer }: Props) {
   const { t, L, lang } = useT();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  const session = useSession();
   const me = useMe();
   const [method, setMethod] = useState<"passkey" | "mobileid">("passkey");
   const [agree, setAgree] = useState(false);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
   const [signedAt, setSignedAt] = useState("");
+  const panel = useRef<HTMLDivElement>(null);
+  useFocusTrap(panel, true);
 
   // the signatory is the signed-in person, acting for their organisation
   const who = signer ?? { name: me?.person.name ?? { en: "—", ar: "—" }, role: me?.person.role ?? { en: "", ar: "" }, org: me?.org.name ?? { en: "", ar: "" } };
@@ -73,8 +73,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-navy-900/35 backdrop-blur-[3px]" onClick={phase === "idle" ? onClose : undefined} />
-      <div role="dialog" aria-modal aria-label={t("signTitle")}
-        className="rise relative flex h-full w-full max-w-[468px] flex-col border-s border-line bg-surface-solid text-fg shadow-[0_0_80px_-20px_rgb(6_18_42/0.45)]">
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-label={t("signTitle")}
+        className="rise relative outline-none flex h-full w-full max-w-[468px] flex-col border-s border-line bg-surface-solid text-fg shadow-[0_0_80px_-20px_rgb(6_18_42/0.45)]">
         {/* header */}
         <div className="border-b border-line px-6 py-5">
           <div className="flex items-start gap-3">
@@ -82,7 +82,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <h2 className="title text-[19px] text-fg">{tx("Review and sign", "المراجعة والتوقيع")}</h2>
               <p className="mt-0.5 text-[12.5px] text-muted">{kind}</p>
             </div>
-            <button onClick={onClose} disabled={phase !== "idle"} className="-me-2 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30" aria-label={t("close")}>
+            <button onClick={onClose} disabled={phase !== "idle"} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-30" aria-label={t("close")}>
               <X className="size-4" />
             </button>
           </div>
@@ -122,7 +122,6 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                   <div className="min-w-0">
                     <div className="truncate text-[13px] font-semibold">{L(who.name)} <span className="font-normal text-muted">· {L(who.role)}</span></div>
                     <div className="truncate text-[12px] text-muted">{L(who.org)}</div>
-                    {session?.user && <div className="ltr truncate text-start font-mono text-[10.5px] text-faint">acct {session.user}</div>}
                   </div>
                 </div>
               </div>

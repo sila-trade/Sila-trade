@@ -73,7 +73,8 @@ function Inner() {
       <BankView s={s} me={me} />
     </>
   );
-  const items = s.checklist.filter((i) => i.owner === org.id && (req.keys.includes(i.key) || i.addedBy === "customs"));
+  // everything this party owes on the file, including what the checklist added after the request went out
+  const items = s.checklist.filter((i) => i.owner === org.id);
   const left = items.filter(isOpen).length;
   const from = st.orgs[req.from];
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
@@ -165,9 +166,9 @@ function Inner() {
             <h2 className="text-[15px] font-semibold">{tx("Verify your company (optional)", "وثّق شركتك (اختياري)")}</h2>
             <p className="mt-1 text-[12.5px] text-muted">{tx("Your company is verified; your documents show as coming from a verified company.", "شركتك موثّقة، وتظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
-              <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
-              <div><label className={label}>{tx("Your name", "اسمك")}</label><input value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
+              <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
+              <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
+              <div><label className={label}>{tx("Your name", "اسمك")}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={tx("Your name", "اسمك")} className={field} /></div>
             </div>
             <button disabled={!name.trim()} onClick={() => { claimAccount(org.id, name); setClaimed(true); }} className={cx(btn.secondary, "mt-4")}>{tx("Create my account", "أنشئ حسابي")}</button>
           </>

@@ -42,8 +42,8 @@ export default function Reviews() {
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted"><OrgLine org={st.orgs[d.submittedBy]} /> · <span className="ltr font-mono text-[11.5px]">{r.shipment}</span> · {rel(r.at, lang)}</div>
                   </div>
                   <Badge tone={r.confidence < 65 ? "bad" : "warn"}>{r.confidence}% {tx("sure", "ثقة")}</Badge>
-                  <input value={edit[r.id] ?? r.read} onChange={(e) => setEdit({ ...edit, [r.id]: e.target.value })} className={cx(field, "ltr w-64 py-2 font-mono text-[12.5px]")} />
-                  <button onClick={() => setView(r.doc)} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>
+                  <input value={edit[r.id] ?? r.read} onChange={(e) => setEdit({ ...edit, [r.id]: e.target.value })} aria-label={tx("What the document says", "ما يقوله المستند")} className={cx(field, "ltr w-64 py-2 font-mono text-[12.5px]")} />
+                  <button onClick={() => setView(r.doc)} aria-label={tx("View the document", "اعرض المستند")} title={tx("View the document", "اعرض المستند")} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>
                   <button onClick={() => resolveReview(me.actor, r.id, edit[r.id] ?? r.read)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{(edit[r.id] ?? r.read) !== r.read ? tx("Correct", "تصحيح") : tx("Confirm", "تأكيد")}</button>
                 </li>
               );

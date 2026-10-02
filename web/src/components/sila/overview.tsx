@@ -10,7 +10,7 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
 import { MODE_ICON, rel, StageBadge, useNow, useTx } from "./bits";
-import { planFor } from "./next-step";
+import { planFor, type Words } from "./next-step";
 import { SubmitModal } from "./submit";
 
 /** Where a file opens for this workspace. */
@@ -23,13 +23,17 @@ export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).
  * What needs this person now, across every file: the next step of each file where it is theirs to take, one line
  * each, with the button. Everything else stays out of the way.
  */
+/** The files whose next step is this person's to take: the same list the overview shows and the menu counts. */
+export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
+  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit"))
+    .sort((a, b) => a.s.eta.localeCompare(b.s.eta));
+
 export function NeedsYou({ me, files, extra }: { me: Me; files: Shipment[]; extra?: React.ReactNode[] }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
   const [sel, setSel] = useState<{ s: Shipment; key: string } | null>(null);
-  const rows = files.map((s) => ({ s, p: planFor(s, me, now, { L, lang, tx }) })).filter(({ p }) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit"))
-    .sort((a, b) => a.s.eta.localeCompare(b.s.eta));
+  const rows = needsYou(me, files, now, { L, lang, tx });
   const n = rows.length + (extra?.length ?? 0);
   return (
     <Card>
@@ -77,25 +81,26 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
   const sorted = [...files].sort((a, b) => a.eta.localeCompare(b.eta));
   return (
     <Card>
-      <CardHeader title={title ?? tx("Arriving", "الوصول")} count={sorted.length || undefined} sub={tx("By arrival date. Tap one for its steps and documents.", "حسب موعد الوصول. اضغط على أي منها لترى خطواتها ومستنداتها.")} />
+      <CardHeader title={title ?? tx("Arriving", "الوصول")} count={sorted.length || undefined} sub={tx("By arrival date.", "حسب موعد الوصول.")} />
       {sorted.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("Nothing on the way.", "لا شحنات في الطريق.")}</p> : (
-        <ul className="divide-y divide-line">
+        <ul className="@container divide-y divide-line">
           {sorted.map((s) => {
             const Icon = MODE_ICON[s.mode];
             const p = planFor(s, me, now, { L, lang, tx });
             return (
               <li key={s.id}>
-                <Link href={fileLink(me, s.id)} className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-2">
+                <Link href={fileLink(me, s.id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-surface-2">
                   <span className="w-14 shrink-0 text-center">
                     <span className="block text-[17px] font-semibold leading-none tabular-nums text-fg">{new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(s.eta))}</span>
                     <span className="mt-1 block text-[11.5px] text-muted">{new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { month: "short", timeZone: "Asia/Kuwait" }).format(new Date(s.eta))}</span>
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 basis-0">
                     <span className="block truncate text-[14px] font-semibold text-fg">{L(s.goods)}</span>
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate">{whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
                     <span className={cx("mt-0.5 block truncate text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{p.title}</span>
                   </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1.5"><StageBadge s={s} /><span className="text-[11.5px] text-faint">{rel(s.eta, lang)}</span></span>
+                  {/* a narrow list (a phone, the desk's side column) puts the stage under the text, so the names keep their room */}
+                  <span className="flex shrink-0 items-center gap-2 @max-md:basis-full @max-md:ps-[4.5rem] @md:flex-col @md:items-end @md:gap-1.5"><StageBadge s={s} /><span className="text-[11.5px] text-faint">{rel(s.eta, lang)}</span></span>
                 </Link>
               </li>
             );

@@ -159,3 +159,13 @@ export function tr(lang: Lang, key: DictKey): string {
 
 /** An English possessive: "Gulf Maritime Agencies'" but "Al-Mirqab's". */
 export const owns = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
+
+/** A name inside an English sentence: "Regulated products (KUCAS)" → "regulated products (KUCAS)", acronyms kept. */
+export const lowerFirst = (name: string) => (/^[A-Z][a-z]/.test(name) ? `${name.charAt(0).toLowerCase()}${name.slice(1)}` : name);
+
+const PLACE_AR: Record<string, string> = { Shuwaikh: "الشويخ", Shuaiba: "الشعيبة", Kuwait: "الكويت", Nuwaiseeb: "النويصيب", Abdali: "العبدلي" };
+/** Terms of sale with a Kuwaiti place in Arabic ("CFR Shuwaikh" → "CFR الشويخ"); foreign places stay as written. */
+export const termsIn = (terms: string, lang: Lang) => (lang === "ar" ? terms.replace(/\b(Shuwaikh|Shuaiba|Kuwait|Nuwaiseeb|Abdali)\b/g, (m) => PLACE_AR[m]) : terms);
+const UNIT_AR: Record<string, string> = { pcs: "قطعة", bags: "كيس", ctn: "كرتونة", sets: "طقم", m: "م", t: "طن", kg: "كغ" };
+/** A unit of quantity in the reader's language; the supplier's own documents keep theirs. */
+export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? unit : unit);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, ShieldAlert } from "lucide-react";
+import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useTx } from "@/components/sila/bits";
@@ -32,7 +33,7 @@ function Inner() {
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
-  if (!s) return <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} /></Card>;
+  if (!s) return <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const d = s.declaration;
   const imp = st.orgs[s.importer];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
@@ -158,7 +159,7 @@ function Inner() {
                     <td className="py-1.5 pe-2 text-muted">{i + 1}</td>
                     <td className="py-1.5 pe-2">{L(l.desc)}</td>
                     <td className="ltr py-1.5 pe-2 text-start font-mono">{l.hs}</td>
-                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {l.unit}</td>
+                    <td className="py-1.5 pe-2 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.netKg ?? l.netKg)}</td>
                     <td className="py-1.5 pe-2 text-end tabular-nums">{n(pl?.lines?.[i]?.grossKg ?? l.grossKg)}</td>
                     <td className="py-1.5 text-end tabular-nums">{n(l.value)}</td>

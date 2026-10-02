@@ -11,7 +11,7 @@ import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/au
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
-import { owedNow, stage } from "@/lib/sila/engine";
+import { DAY, stage } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
 import { teamOf, titleOf } from "@/lib/sila/roles";
 import { joined, markRead, noticesFor, resetDemo, unreadFor } from "@/lib/sila/store";
@@ -21,20 +21,24 @@ import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
 import { postsOf } from "./sila/customs";
-import { cx } from "./ui";
+import { type Words } from "./sila/next-step";
+import { liveFiles, needsYou } from "./sila/overview";
+import { cx, useConfirm, useFocusTrap } from "./ui";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
-type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
+type Item = { href: string; label: Bi; icon: LucideIcon; count?: (me: Me, w: Words) => number; exact?: boolean; also?: string[]; show?: (me: Me) => boolean };
 type Group = { title?: Bi; items: Item[] };
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
-const owed = (me: Me) => owedNow(me.st.shipments, me.org.id, nowMinute()).length;
+/** The home and desk badges count what the "Needs you" list shows, so the two always agree. */
+const needs = (me: Me, w: Words) => needsYou(me, liveFiles(me), nowMinute(), w).length
+  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < 60 * DAY).length : 0);
 const importer = (me: Me) => me.org.profile === "importer";
 
 const NAV: Record<Ws, Group[]> = {
   trade: [
     { items: [
-      { href: "/trade", label: b("Home", "الرئيسية"), icon: House, exact: true, count: owed },
+      { href: "/trade", label: b("Home", "الرئيسية"), icon: House, exact: true, count: needs },
       { href: "/trade/shipments", label: b("Shipments", "الشحنات"), icon: Package },
       { href: "/trade/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       { href: "/trade/new", label: b("New shipment", "شحنة جديدة"), icon: FilePlus2, show: importer },
@@ -51,7 +55,7 @@ const NAV: Record<Ws, Group[]> = {
   ],
   broker: [
     { items: [
-      { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id && (stage(s) === "ready" || stage(s) === "problems")).length },
+      { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
       { href: "/broker/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
       { href: "/broker/questions", label: b("Customs questions", "أسئلة الجمارك"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
     ] },
@@ -94,8 +98,10 @@ function Notifications({ me }: { me: Me }) {
   const unread = list.filter((n) => !n.read).length;
   useEffect(() => {
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, []);
   return (
     <div className="relative" ref={ref}>
@@ -137,10 +143,13 @@ function Account({ me }: { me: Me }) {
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const session = useSession();
+  const [confirming, ask] = useConfirm();
   useEffect(() => {
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, []);
   const team = teamOf(me.st, me.person);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
@@ -148,6 +157,7 @@ function Account({ me }: { me: Me }) {
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
   return (
     <div className="relative" ref={ref}>
+      {confirming}
       <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 hover:bg-surface-2" aria-label={tx("Account", "الحساب")} aria-expanded={open}>
         <span className="grid size-8 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">{initials}</span>
         <span className="hidden min-w-0 text-start md:block">
@@ -189,7 +199,7 @@ function Account({ me }: { me: Me }) {
           )}
           <div className="py-1">
             {!session?.scope && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{tx("Switch workspace", "تبديل المساحة")}</Link>}
-            <button onClick={() => { if (confirm(tx("Restore every file to its starting point?", "إعادة كل الملفات إلى نقطة البداية؟"))) { resetDemo(); setOpen(false); } }} className={row}><RotateCcw className="size-4 text-faint" />{tx("Start over", "البدء من جديد")}</button>
+            <button onClick={() => { setOpen(false); ask({ title: tx("Start over?", "البدء من جديد؟"), body: tx("Every file goes back to its starting point.", "تعود كل الملفات إلى نقطة البداية."), confirm: tx("Start over", "ابدأ من جديد"), danger: true, run: resetDemo }); }} className={row}><RotateCcw className="size-4 text-faint" />{tx("Start over", "البدء من جديد")}</button>
             <button onClick={() => { logout(); router.replace("/login/"); }} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
           </div>
         </div>
@@ -202,6 +212,23 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const { L, lang } = useT();
   const path = usePathname().replace(/\/$/, "") || "/";
   const [open, setOpen] = useState(false);
+  // below lg the menu is a drawer: out of reach while closed, holding focus while open, Escape closes it
+  const [wide, setWide] = useState(true);
+  const drawer = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const m = window.matchMedia("(min-width: 1024px)");
+    const f = () => setWide(m.matches);
+    f();
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  useFocusTrap(drawer, open && !wide);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [open]);
   const isActive = (it: Item) => (it.also ?? []).some((p) => path === p || path.startsWith(p + "/"))
     || (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
   const sub = me.ws === "trade" && me.org.profile ? { importer: b("Importer · verified", "مستورد · موثّق"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
@@ -211,13 +238,13 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-ice print:bg-white">
-      <aside className={cx(
-        "fixed inset-y-0 start-0 z-40 flex w-[248px] print:hidden flex-col border-e border-line bg-white/85 text-fg backdrop-blur-xl transition-transform",
+      <aside ref={drawer} tabIndex={-1} inert={!wide && !open} aria-label={lang === "ar" ? "القائمة" : "Menu"} className={cx(
+        "fixed inset-y-0 start-0 z-40 flex w-[248px] print:hidden flex-col border-e border-line bg-white/85 text-fg outline-none backdrop-blur-xl transition-transform",
         !open && "max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full",
       )}>
         <div className="flex h-[60px] items-center gap-3 px-5">
           <Logo lang={lang} size="sm" />
-          <button className="ms-auto text-muted lg:hidden" onClick={() => setOpen(false)} aria-label={lang === "ar" ? "إغلاق القائمة" : "Close menu"}><X className="size-5" /></button>
+          <button className="-me-2 ms-auto rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden" onClick={() => setOpen(false)} aria-label={lang === "ar" ? "إغلاق القائمة" : "Close menu"}><X className="size-5" /></button>
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
           {NAV[me.ws].map((g, i) => {
@@ -229,7 +256,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
                 <ul className="space-y-0.5">
                   {items.map((it) => {
                     const active = isActive(it);
-                    const n = it.count?.(me) ?? 0;
+                    const n = it.count?.(me, { L, lang, tx: (en, ar) => (lang === "ar" ? ar : en) }) ?? 0;
                     return (
                       <li key={it.href}>
                         <Link href={it.href + "/"} onClick={() => setOpen(false)}
@@ -257,7 +284,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
       <div className="lg:ps-[248px] print:ps-0">
         <header className="sticky top-0 z-20 print:hidden border-b border-line bg-white/70 backdrop-blur-xl">
           <div className="mx-auto flex h-[60px] max-w-[1320px] items-center gap-2 px-4 sm:px-8">
-            <button className="text-muted lg:hidden" onClick={() => setOpen(true)} aria-label={lang === "ar" ? "فتح القائمة" : "Open menu"}><Menu className="size-5" /></button>
+            <button className="-ms-2.5 rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label={lang === "ar" ? "فتح القائمة" : "Open menu"} aria-expanded={open}><Menu className="size-5" /></button>
             <span className="hidden truncate text-[13.5px] font-medium text-muted sm:block">{L(me.org.name)}</span>
             <div className="ms-auto flex items-center gap-1">
               <Notifications me={me} />

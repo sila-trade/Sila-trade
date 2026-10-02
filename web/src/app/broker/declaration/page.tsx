@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, RotateCcw, ShieldAlert, TriangleAlert } from "lucide-react";
-import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
+import { btn, Card, CardHeader, cx, Empty, field, label, useConfirm } from "@/components/ui";
 import { OrgLine, RouteLine, StageBadge, useNow, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
@@ -15,6 +15,7 @@ import { docOf, hash, hasArrived, isOpen, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased, restoreFile } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
+import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 
 function CopyBtn({ value }: { value: string }) {
@@ -41,6 +42,7 @@ function Inner() {
   const { L, lang } = useT();
   const tx = useTx();
   const [sign, setSign] = useState(false);
+  const [confirming, ask] = useConfirm();
   const [temp, setTemp] = useState<string | null>(null);
   const [final, setFinal] = useState<string | null>(null);
   const [outcome, setOutcome] = useState(0);
@@ -50,7 +52,7 @@ function Inner() {
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
-  if (!s) return <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} /></Card>;
+  if (!s) return <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const d = s.declaration;
   const k = stage(s);
   const imp = st.orgs[s.importer];
@@ -89,6 +91,7 @@ function Inner() {
 
   return (
     <>
+      {confirming}
       <div className="rise mb-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
@@ -101,10 +104,11 @@ function Inner() {
         </div>
       </div>
 
-      <Card className="mb-6 overflow-x-auto">
-        <ol className="flex min-w-[640px] items-stretch divide-x divide-line rtl:divide-x-reverse">
+      <Card className="mb-6 sm:overflow-x-auto">
+        {/* a list down the page on a phone, a row across from sm */}
+        <ol className="flex flex-col divide-y divide-line sm:min-w-[640px] sm:flex-row sm:items-stretch sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
           {steps.map((x, i) => (
-            <li key={i} className="flex-1 px-4 py-3">
+            <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-2.5 sm:block sm:flex-1 sm:py-3">
               <div className={cx("flex items-center gap-1.5 text-[13px] font-semibold", x.done ? "text-fg" : "text-faint")}>
                 {x.done ? <Check className="size-4 text-ok" /> : <span className="size-4 rounded-full border border-line-strong" />}{x.label}
               </div>
@@ -131,7 +135,7 @@ function Inner() {
                 : <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx("Waiting for a licensed broker to approve.", "بانتظار اعتماد مخلّص مرخّص.")}</p>)}
               {d.state === "approved" && <>
                 <p className="text-muted">{tx("Key the values into MicroClear, attach the filing package, submit, then record the temporary declaration number here.", "أدخل القيم في مايكروكلير وأرفق ملف التقديم وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
-                <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
+                <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} aria-label={tx("Temporary declaration number", "رقم البيان المؤقت")} className={cx(field, "ltr font-mono")} /></div>
                 <div><label className={label}>{tx("Duty to pay, as MicroClear calculated it (KWD)", "الرسوم المستحقة كما حسبها مايكروكلير (د.ك)")}</label><input inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} aria-label={tx("Duty to pay", "الرسوم المستحقة")} className={cx(field, "ltr tabular-nums")} />
                   <p className="mt-1 text-faint">{tx(`Sila's estimate: ${fmtFils(est.kwd, "en")}`, `تقدير صلة: ${fmtFils(est.kwd, "ar")}`)}</p></div>
                 <p className="text-faint">{dutyKwd.trim() && Number(dutyKwd) === 0 ? tx(`No duty: ${L(imp.short)} has nothing to pay.`, `لا رسوم: لا شيء على ${L(imp.short)} دفعه.`) : tx(`${L(imp.short)} is asked to approve and pay it on the customs eServices.`, `يُطلب من ${L(imp.short)} اعتمادها ودفعها في الخدمات الإلكترونية للجمارك.`)}</p>
@@ -139,10 +143,10 @@ function Inner() {
               </>}
               {d.state === "filed" && <>
                 <p className="text-muted">{tx("When MicroClear shows the audit result, record it here so the importer and customs see it.", "عند ظهور نتيجة التدقيق في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
-                <div><label className={label}>{tx("Declaration number", "رقم البيان")}</label><input value={finalNo} onChange={(e) => setFinal(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
+                <div><label className={label}>{tx("Declaration number", "رقم البيان")}</label><input value={finalNo} onChange={(e) => setFinal(e.target.value)} aria-label={tx("Declaration number", "رقم البيان")} className={cx(field, "ltr font-mono")} /></div>
                 {d.duty && <p className={d.duty.paidAt ? "text-ok" : "text-warn"}>{d.duty.paidAt ? tx(`Duty paid · ${fmtFils(d.duty.amount, "en")}`, `دُفعت الرسوم · ${fmtFils(d.duty.amount, "ar")}`) : tx(`Duty not paid yet · ${fmtFils(d.duty.amount, "en")}`, `لم تُدفع الرسوم بعد · ${fmtFils(d.duty.amount, "ar")}`)}</p>}
-                <div><label className={label}>{tx("Customs check", "الفحص الجمركي")}</label><select value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
-                {outcome === 1 && <div><label className={label}>{tx("Inspection on", "موعد المعاينة")}</label><input type="date" value={inspectOn} onChange={(e) => setInspect(e.target.value)} className={field} /></div>}
+                <div><label className={label}>{tx("Customs check", "الفحص الجمركي")}</label><select value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} aria-label={tx("Customs check", "الفحص الجمركي")} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
+                {outcome === 1 && <div><label className={label}>{tx("Inspection on", "موعد المعاينة")}</label><input type="date" aria-label={tx("Inspection on", "موعد المعاينة")} value={inspectOn} onChange={(e) => setInspect(e.target.value)} className={field} /></div>}
                 <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome], outcome === 1 ? new Date(`${inspectOn}T09:00:00+03:00`).toISOString() : undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the result", "سجّل النتيجة")}</button>
               </>}
               {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}{d.inspection ? tx(` · inspection on ${fmtDate(d.inspection, "en")}`, ` · المعاينة في ${fmtDate(d.inspection, "ar")}`) : ""}</p>
@@ -152,7 +156,7 @@ function Inner() {
             </div>
             {restorable && (
               <div className="border-t border-line px-5 py-3">
-                <button onClick={() => { if (confirm(tx("Put this file back to its starting point?", "إعادة هذا الملف إلى نقطة البداية؟"))) { restoreFile(s.id); setTemp(null); setFinal(null); setOutcome(0); } }}
+                <button onClick={() => ask({ title: tx("Start this file again?", "البدء بهذا الملف من جديد؟"), body: tx("The file, its documents, requests and history go back to where they started.", "يعود الملف ومستنداته وطلباته وسجله إلى حيث بدأت."), confirm: tx("Start again", "ابدأ من جديد"), danger: true, run: () => { restoreFile(s.id); setTemp(null); setFinal(null); setOutcome(0); } })}
                   className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-muted hover:text-fg"><RotateCcw className="size-3.5" />{tx("Start this file again", "ابدأ هذا الملف من جديد")}</button>
               </div>
             )}
@@ -250,7 +254,7 @@ function Inner() {
                       <td className="min-w-[220px] px-4 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div></td>
                       <td className="px-4 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[11px] text-ok">{tx(`used on ${used} earlier file${used > 1 ? "s" : ""}`, `استُخدم في ${used} ملفات سابقة`)}</div>}</td>
                       <td className="px-4 py-3">{L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</td>
-                      <td className="px-4 py-3 text-end tabular-nums">{n(l.qty)} {l.unit}</td>
+                      <td className="px-4 py-3 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.grossKg ?? l.grossKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>

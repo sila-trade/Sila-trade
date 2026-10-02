@@ -38,7 +38,7 @@ export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: bo
   const now = useNow();
   const sig = signalsOf(st, s, now);
   const level = attentionOf(sig);
-  const label = level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("Nothing found", "لا شيء");
+  const label = level === "high" ? tx("Look closely", "يستحق التدقيق") : level === "medium" ? tx("Worth a check", "يستحق المراجعة") : level === "low" ? tx("Minor", "طفيف") : tx("No signals", "لا مؤشرات");
   return (
     <span className={cx("flex min-w-0 flex-col items-start gap-0.5", !brief && "w-full")}>
       <Badge tone={level === "high" ? "bad" : level === "medium" ? "warn" : level === "low" ? "neutral" : "ok"}>{label}{sig.length > 1 ? ` · ${sig.length}` : ""}</Badge>
@@ -62,7 +62,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
           <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">
-          <Flag cc={s.origin.country} /><span className="truncate">{L(s.origin.place)}</span><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span>
+          <Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span>
         </div>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} /><span className="text-faint">·</span><OrgLine org={st.orgs[s.broker ?? ""]} /></div>
       </div>
@@ -91,7 +91,7 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
             <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
-            <Flag cc={s.origin.country} /><span className="truncate">{L(s.origin.place)}</span>
+            <Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span>
             {post && <><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span></>}
           </div>
         </div>

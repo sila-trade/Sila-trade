@@ -99,13 +99,13 @@ export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
  * Goods types, for an importer who doesn't know the codes yet: the chapters that usually fall in them, and a usual line
  * of Kuwait's tariff. Once the codes are known, the tariff's own agencies decide the approvals.
  */
-export const GOODS: Record<Goods, { name: Bi; hs: string[]; agency?: Bi; line: string }> = {
+export const GOODS: Record<Goods, { name: Bi; examples?: Bi; hs: string[]; agency?: Bi; line: string }> = {
   general: { name: b("General goods", "بضائع عامة"), hs: [], line: "940330100000" },
   food: { name: b("Food and drink", "أغذية ومشروبات"), hs: ["04", "07", "08", "09", "10", "11", "15", "16", "17", "18", "19", "20", "21", "22"], agency: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), line: "190531000000" },
   meat: { name: b("Meat and poultry", "لحوم ودواجن"), hs: ["02", "1601", "1602"], agency: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), line: "020714000015" },
   agri: { name: b("Plants, seeds and live animals", "نباتات وبذور وحيوانات حية"), hs: ["01", "06", "1209"], agency: b("Public Authority for Agriculture Affairs and Fish Resources", "الهيئة العامة لشؤون الزراعة والثروة السمكية"), line: "060290009999" },
   medical: { name: b("Medicines and medical devices", "أدوية وأجهزة طبية"), hs: ["30", "9018", "9021"], agency: b("Ministry of Health", "وزارة الصحة"), line: "300490919999" },
-  regulated: { name: b("Electrical goods, tyres, toys, building materials", "أجهزة كهربائية وإطارات وألعاب ومواد بناء"), hs: ["8418", "8450", "8516", "8539", "9405", "4011", "9503", "6907", "7216"], agency: b("Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"), line: "853952000001" },
+  regulated: { name: b("Regulated products (KUCAS)", "منتجات خاضعة للمطابقة (KUCAS)"), examples: b("Electrical goods, tyres, toys, building materials", "أجهزة كهربائية وإطارات وألعاب ومواد بناء"), hs: ["8418", "8450", "8516", "8539", "9405", "4011", "9503", "6907", "7216"], agency: b("Public Authority for Industry (KUCAS)", "الهيئة العامة للصناعة (KUCAS)"), line: "853952000001" },
   radio: { name: b("Radio and telecom equipment", "أجهزة لاسلكية واتصالات"), hs: ["8517", "8525", "8526", "8527", "8528", "8529"], agency: b("CITRA", "هيئة الاتصالات وتقنية المعلومات"), line: "851713000000" },
   chemicals: { name: b("Chemicals", "مواد كيميائية"), hs: ["28", "29", "38"], agency: b("Environment Public Authority", "الهيئة العامة للبيئة"), line: "382499800000" },
 };
@@ -120,10 +120,10 @@ export function goodsFor(hsCodes: string[]): Goods {
 }
 
 const S = {
-  trade: b("US International Trade Administration, Kuwait country guide, Apr 2026 (note 13 §6.3)", "دليل إدارة التجارة الدولية الأمريكية عن الكويت، أبريل 2026 (ملاحظة 13 §6.3)"),
-  kgac: b("KGAC declaration process (note 14 §1.3)", "إجراءات البيان لدى الجمارك (ملاحظة 14 §1.3)"),
-  reg: b("KGAC eServices registration (note 14 §1.2)", "التسجيل في الخدمات الإلكترونية للجمارك (ملاحظة 14 §1.2)"),
-  oga: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification, note 13 §6.2, §6.4)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة، ملاحظة 13 §6.2، §6.4)"),
+  trade: b("US International Trade Administration, Kuwait country guide, Apr 2026", "دليل إدارة التجارة الدولية الأمريكية عن الكويت، أبريل 2026"),
+  kgac: b("KGAC declaration process", "إجراءات البيان لدى الجمارك"),
+  reg: b("KGAC eServices registration", "التسجيل في الخدمات الإلكترونية للجمارك"),
+  oga: b("Restrictions configured per HS code, with the approving agency (WTO TFA notification)", "القيود محددة لكل رمز مع الجهة المعتمدة (إخطار منظمة التجارة)"),
   tariff: b("Kuwait's customs tariff: the agencies whose release each 12-digit line needs", "التعرفة الجمركية الكويتية: الجهات التي يحتاج كل بند من 12 رقماً إلى إفراجها"),
 };
 
@@ -148,20 +148,20 @@ export const RULES: Rule[] = [
   // origin
   { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other" }, active: true, source: S.trade,
     note: b("Certified by the chamber of commerce and legalised by the Kuwaiti embassy", "مصدّقة من غرفة التجارة والسفارة الكويتية") },
-  { id: "O-COO-GCC", layer: "origin", type: "COO", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules (note 13 §6.2 [K43])", "قواعد الاتحاد الجمركي الخليجي (ملاحظة 13 §6.2)"),
+  { id: "O-COO-GCC", layer: "origin", type: "COO", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc" }, active: true, source: b("GCC customs union rules", "قواعد الاتحاد الجمركي الخليجي"),
     note: b("National product of a GCC state, for duty-free entry", "منتج وطني لدولة خليجية، للإعفاء من الرسوم") },
   { id: "O-COO-ARAB", layer: "origin", type: "COO", label: b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية (منطقة التجارة الحرة العربية)"), owner: "exporter", due: "before_shipping", when: { origin: "arab" }, active: true, source: b("Greater Arab Free Trade Area, rules of origin", "منطقة التجارة الحرة العربية الكبرى، قواعد المنشأ"),
     note: b("Goods of Arab origin, for duty-free entry", "بضائع ذات منشأ عربي، للإعفاء من الرسوم") },
   // transport mode
   { id: "M-BL", layer: "mode", type: "BL", owner: "forwarder", due: "before_arrival", when: { modes: ["sea"] }, active: true, source: S.trade,
     note: b("Shows the number of originals and the on-board note; the Kuwaiti licence holder named as consignee", "تبيّن عدد النسخ الأصلية وتأشيرة الشحن؛ صاحب الرخصة الكويتي مرسلاً إليه") },
-  { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39, note 13 §6.1)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
+  { id: "M-AWB", layer: "mode", type: "AWB", owner: "forwarder", due: "before_arrival", when: { modes: ["air"] }, active: true, source: b("Air manifest on arrival (Common Customs Law Arts 38–39)", "بيان الحمولة الجوي عند الوصول (القانون الموحد، المادتان 38–39)"),
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
-  { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36, note 13 §6.1)", "بيان الحمولة البري عند الوصول (المادة 36)"),
+  { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
-  { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instruction 24/2026, land pre-clearance (note 13 §6.2)", "التعميم الجمركي رقم 24 لسنة 2026 للتخليص المسبق البري (ملاحظة 13 §6.2)"),
+  { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instruction 24/2026, land pre-clearance", "التعميم الجمركي رقم 24 لسنة 2026 للتخليص المسبق البري"),
     note: b("Filed in MicroClear before the truck reaches the border; lapses after 30 days", "يُقدَّم في مايكروكلير قبل وصول الشاحنة؛ يسقط بعد 30 يوماً") },
-  { id: "M-ARR", layer: "mode", type: "ARRIVAL", owner: "agent", due: "before_declaration", when: { modes: ["sea"] }, active: true, source: b("Port practice before the delivery order (KPA delivery-order process, note 14 §2.3)", "الممارسة في الميناء قبل إذن التسليم (إجراء إذن التسليم لدى مؤسسة الموانئ، ملاحظة 14 §2.3)"),
+  { id: "M-ARR", layer: "mode", type: "ARRIVAL", owner: "agent", due: "before_declaration", when: { modes: ["sea"] }, active: true, source: b("Port practice before the delivery order (KPA delivery-order process)", "الممارسة في الميناء قبل إذن التسليم (إجراء إذن التسليم لدى مؤسسة الموانئ)"),
     note: b("The shipping agent's charges and the free days at the port", "رسوم الوكيل الملاحي والأيام المجانية في الميناء") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
     note: b("Issued by the shipping agent after arrival; the declaration is made against it", "يصدره الوكيل الملاحي بعد الوصول؛ يُقدَّم البيان مقابله") },
@@ -173,7 +173,7 @@ export const RULES: Rule[] = [
     note: b("PAFN food import and release procedure", "إجراء استيراد وإفراج الأغذية لدى الهيئة") },
   { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") },
-  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"], hs: ["0201", "0202", "0204", "0206", "0207", "0208", "0210", "1601", "1602"] }, active: true, source: b("PAFN halal food import guide, Aug 2025 (note 13 §6.4 [K64])", "دليل استيراد الأغذية الحلال، أغسطس 2025"),
+  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"], hs: ["0201", "0202", "0204", "0206", "0207", "0208", "0210", "1601", "1602"] }, active: true, source: b("PAFN halal food import guide, Aug 2025", "دليل استيراد الأغذية الحلال، أغسطس 2025"),
     note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") },
   { id: "G-PHYTO", layer: "goods", type: "PHYTO", owner: "exporter", due: "before_shipping", when: { goods: ["agri"], agencies: [26] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's plant protection authority", "تصدرها جهة وقاية النبات في الدولة المصدّرة") },
@@ -181,7 +181,7 @@ export const RULES: Rule[] = [
     note: b("Issued by the exporting country's veterinary authority", "تصدرها الجهة البيطرية في الدولة المصدّرة") },
   { id: "G-PAAF", layer: "goods", type: "PAAF", owner: "broker", due: "before_arrival", when: { goods: ["agri"], agencies: [1, 24, 26] }, active: true, source: S.tariff,
     note: b("PAAF's animal health or plant resources release", "إفراج إدارة الصحة الحيوانية أو قطاع الثروة النباتية") },
-  { id: "G-MOH", layer: "goods", type: "MOH", owner: "broker", due: "before_declaration", when: { goods: ["medical"], agencies: [4, 29, 37, 38] }, active: true, source: b("Kuwait's customs tariff, and MOH's customs clearance e-service (note 13 §6.4)", "التعرفة الجمركية الكويتية، وخدمة التخليص لدى وزارة الصحة (ملاحظة 13 §6.4)"),
+  { id: "G-MOH", layer: "goods", type: "MOH", owner: "broker", due: "before_declaration", when: { goods: ["medical"], agencies: [4, 29, 37, 38] }, active: true, source: b("Kuwait's customs tariff, and MOH's customs clearance e-service", "التعرفة الجمركية الكويتية، وخدمة التخليص لدى وزارة الصحة"),
     note: b("Clearance for medicines, medical devices, tobacco and radiation sources", "تخليص الأدوية والأجهزة الطبية والتبغ والمصادر المشعة") },
   { id: "G-KTIR", layer: "goods", type: "KTIR", owner: "exporter", due: "before_shipping", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى الهيئة"),
     note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة") },

@@ -156,15 +156,25 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
   if (it.type === "DO") return day(addDays(s.eta, s.mode === "air" ? -1 : -3));
   return undefined;
 }
+/** Documents made from another one on the file: the KUCAS certificate is applied for with the exporter's inspection report. */
+const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR" };
+/** The item this one is made from, while that one isn't in yet. */
+export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }): ChecklistItem | undefined {
+  const t = MADE_FROM[it.type];
+  const pre = t ? s.checklist?.find((i) => i.type === t) : undefined;
+  return pre && isOpen(pre) ? pre : undefined;
+}
+type When = Pick<Shipment, "etd" | "eta" | "mode"> & { checklist?: ChecklistItem[] };
 /** Open, and something can be done about it now (a correction always can). */
-export const isActionable = (it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">, now: number) => {
+export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
   if (it.state === "needs_correction") return true;
+  if (waitsFor(it, s)) return false;
   const from = availableFrom(it, s);
   return !from || new Date(from).getTime() <= now;
 };
-/** Open, but its time hasn't come (the bill of lading before loading, the delivery order before arrival). */
-export const isLater = (it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">, now: number) => isOpen(it) && !isActionable(it, s, now);
+/** Open, but its time hasn't come (the bill of lading before loading, the delivery order before arrival, a certificate before the report it is made from). */
+export const isLater = (it: ChecklistItem, s: When, now: number) => isOpen(it) && !isActionable(it, s, now);
 /** Due within a week, or overdue: worth a reminder. */
 export const isDueSoon = (it: ChecklistItem, now: number) => new Date(it.dueAt).getTime() - now < 7 * DAY;
 /** Everything this organisation can act on now, across every file. */

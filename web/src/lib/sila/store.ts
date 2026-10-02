@@ -176,7 +176,7 @@ function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi
 // ------------------------------------------------------------------ trading company
 
 export type NewShipment = {
-  goods: Bi; category: Goods; mode: Mode; country: string; place: Bi; post: string; etd: string; eta: string;
+  goods: Bi; category: Goods; mode: Mode; country: string; from?: string; place: Bi; post: string; etd: string; eta: string;
   exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
   /** HS codes the importer knows, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
@@ -197,7 +197,7 @@ export function createShipment(a: Actor, d: NewShipment): string {
     id = `SF-26-0${num}`;
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
     const s: Shipment = {
-      id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place }, post: d.post, etd: d.etd, eta: d.eta,
+      id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place, ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post, etd: d.etd, eta: d.eta,
       importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, payment: d.payment,
       lines: d.lines ?? (d.codes?.length ? standInLines(id, d.goods, d.country, d.codes, d.value) : []),
       refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },

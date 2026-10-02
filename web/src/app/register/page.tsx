@@ -69,7 +69,7 @@ function Inner() {
         </div>
       </header>
       <div className="mx-auto max-w-[880px] px-4 pb-16 pt-8 sm:px-8">
-        <Link href="/workspaces/" className="mb-4 inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Workspaces", "مساحات العمل")}</Link>
+        <Link href="/workspaces/" className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Workspaces", "مساحات العمل")}</Link>
         <h1 className="title text-[24px] sm:text-[28px]">{tx("Register your company", "سجّل شركتك")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx("For trading companies and customs brokerages. Start straight away while your papers are checked. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. ابدأ فوراً بينما تُراجع أوراقك. يحصل موظفو الجمارك على الصلاحية من رئيس مركزهم.")}</p>
 

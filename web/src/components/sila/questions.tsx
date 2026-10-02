@@ -63,7 +63,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
           <div className="text-[13px] font-semibold">{tx("Ask the broker", "اسأل المخلّص")}</div>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The certificate of origin is missing the embassy legalisation page", "مثال: شهادة المنشأ ينقصها صفحة تصديق السفارة")} className={field} />
           <div className="flex flex-wrap gap-2">
-            <select value={type} onChange={(e) => setType(e.target.value as DocType | "")} className={cx(field, "w-auto py-2")}>
+            <select value={type} onChange={(e) => setType(e.target.value as DocType | "")} aria-label={tx("About", "بخصوص")} className={cx(field, "w-auto py-2")}>
               <option value="">{tx("About the file in general", "عن الملف عموماً")}</option>
               {types.map((t) => <option key={t} value={t}>{L(DOC[t].name)}</option>)}
             </select>

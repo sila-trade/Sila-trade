@@ -36,7 +36,7 @@ function Profile() {
   if (!me || !id) return null;
   const st = me.st;
   const c = clientsOf(me).find((x) => x.id === id);
-  if (!c) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("They may not have appointed your brokerage.", "ربما لم يفوّض مكتبك.")} /></Card>;
+  if (!c) return <Card><Empty icon="contacts" title={tx("Client not found", "العميل غير موجود")} sub={tx("They may not have appointed your brokerage.", "ربما لم يفوّض مكتبك.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const org = st.orgs[id];
   const m = c.mandate;
   const papers = st.papers.filter((p) => p.org === id);

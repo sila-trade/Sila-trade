@@ -1,5 +1,5 @@
 "use client";
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useId, useRef, useState } from "react";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
   MessageSquareText, Package, Send, ShieldCheck, Users, X,
@@ -194,7 +194,37 @@ export function TabBar<T extends string>({ label, value, onChange, items, barRef
   );
 }
 
+/**
+ * Keyboard behaviour for anything that sits on top of the page (a dialog, a drawer, the phone menu): it takes focus
+ * when it opens, Tab stays inside it, and focus goes back where it was when it closes. Escape is the caller's.
+ */
+export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, active: boolean) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!active || !el) return;
+    const before = document.activeElement as HTMLElement | null;
+    const stops = () => Array.from(el.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
+      .filter((x) => x.getClientRects().length > 0);
+    // the panel itself, not its first field: no keyboard popping up on a phone
+    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const list = stops();
+      if (!list.length) { e.preventDefault(); return; }
+      const first = list[0], last = list[list.length - 1], at = document.activeElement;
+      if (e.shiftKey && (at === first || at === el || !el.contains(at))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === last || !el.contains(at))) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("keydown", key); if (before?.isConnected) before.focus({ preventScroll: true }); };
+  }, [active, ref]);
+}
+
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean }) {
+  const { lang } = useT();
+  const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  useFocusTrap(panel, open);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -205,10 +235,10 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div className="absolute inset-0 bg-navy-950/55 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" aria-modal className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl sm:rounded-xl", wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal aria-labelledby={id} className={cx("rise relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-surface-solid text-fg shadow-2xl outline-none sm:rounded-xl", wide ? "sm:max-w-4xl" : "sm:max-w-lg")}>
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Close"><X className="size-4" /></button>
+          <h2 id={id} className="text-[15px] font-semibold">{title}</h2>
+          <button onClick={onClose} className="-me-2 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-fg" aria-label={lang === "ar" ? "إغلاق" : "Close"}><X className="size-4" /></button>
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
@@ -217,12 +247,27 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   );
 }
 
-export function Empty({ icon, title, sub }: { icon: string; title: React.ReactNode; sub?: React.ReactNode }) {
+type Ask = { title: string; body?: string; confirm: string; danger?: boolean; run: () => void };
+/** A confirmation inside the page, in the reader's language, instead of the browser's: `ask(...)` opens it; the action runs on confirm. */
+export function useConfirm() {
+  const [q, setQ] = useState<Ask | null>(null);
+  const { lang } = useT();
+  const node = (
+    <Modal open={!!q} onClose={() => setQ(null)} title={q?.title ?? ""}
+      footer={<><button onClick={() => setQ(null)} className={btn.ghost}>{lang === "ar" ? "إلغاء" : "Cancel"}</button><button onClick={() => { q?.run(); setQ(null); }} className={q?.danger ? btn.danger : btn.primary}>{q?.confirm}</button></>}>
+      {q?.body && <p className="text-[13.5px] leading-relaxed text-muted">{q.body}</p>}
+    </Modal>
+  );
+  return [node, setQ] as const;
+}
+
+export function Empty({ icon, title, sub, action }: { icon: string; title: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
       <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-faint">{createElement(iconOf(icon), { className: "size-5", strokeWidth: 1.75 })}</span>
       <div className="mt-3 text-[14.5px] font-semibold">{title}</div>
       {sub && <p className="mt-1 max-w-sm text-[13px] text-muted">{sub}</p>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

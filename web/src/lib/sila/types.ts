@@ -312,7 +312,8 @@ export type Shipment = {
   goods: Bi;
   category: Goods;
   mode: Mode;
-  origin: { country: string; place: Bi };
+  /** `country`: where the goods are made (it decides the origin rules and the duty); `from`: the country the place is in, when the goods ship from somewhere else (re-exported from Jebel Ali) */
+  origin: { country: string; place: Bi; from?: string };
   post: string; // arrival post id
   etd: string;
   eta: string;

@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
-import type { Bi, Lang } from "@/lib/i18n";
+import { type Bi, type Lang, owns } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
-import { DAY, hasArrived, isOverdue, progress, stage } from "@/lib/sila/engine";
+import { DAY, hasArrived, isOverdue, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { fmtDate } from "@/lib/format";
 import { useT } from "../i18n-provider";
@@ -22,6 +22,22 @@ export function useNow() {
 }
 /** The same minute clock, read once: for counts worked out outside a component (menu badges). */
 export const nowMinute = () => nowCache;
+
+/**
+ * When a document that can't be sent yet can be: after the report it is made from, when the goods arrive, or once
+ * they are loaded. `short` for a line in a list ("once the goods are loaded"), otherwise a sentence start with the date.
+ */
+export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs">, lang: Lang, short = false) {
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const pre = waitsFor(it, s);
+  if (pre) {
+    const who = st.orgs[pre.owner]?.short ?? { en: "", ar: "" };
+    const n = pre.label[lang];
+    return tx(`${short ? "after" : "After"} ${owns(who.en)} ${n.charAt(0).toLowerCase()}${n.slice(1)}`, `بعد ${n} من ${who.ar}`);
+  }
+  if (it.type === "DO") return short ? tx("when the goods arrive", "عند وصول البضاعة") : tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`);
+  return short ? tx("once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
+}
 
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 
@@ -119,7 +135,7 @@ export function RouteCell({ s }: { s: Shipment }) {
   const Icon = MODE_ICON[s.mode];
   return (
     <div className="min-w-0 space-y-0.5 text-[12px] text-muted">
-      <div className="flex min-w-0 items-center gap-1.5"><Flag cc={s.origin.country} /><span className="truncate">{L(s.origin.place)}</span></div>
+      <div className="flex min-w-0 items-center gap-1.5"><Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span></div>
       <div className="flex min-w-0 items-center gap-1.5"><Icon className="size-3.5 shrink-0 text-faint" /><Flag cc="KW" /><span className="truncate">{L(POSTS[s.post].name)}</span></div>
     </div>
   );

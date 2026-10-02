@@ -78,7 +78,10 @@ export default function PostSettings() {
                 {c.approved
                   ? <p className="text-muted">{tx(`Signed by ${L(approver?.name ?? { en: "", ar: "" })} on ${fmtDate(c.approved.at, "en")}: ${signed} rules.`, `وقّعها ${L(approver?.name ?? { en: "", ar: "" })} في ${fmtDate(c.approved.at, "ar")}: ${signed} قاعدة.`)}{pending.length ? <span className="font-medium text-warn">{tx(` ${pending.length} new rule${pending.length === 1 ? "" : "s"} to sign.`, ` ${pending.length} قاعدة جديدة للتوقيع.`)}</span> : ""}</p>
                   : <p className="text-muted">{tx("Not signed. All rules apply until you sign.", "لم توقَّع. تنطبق كل القواعد حتى توقّع.")}</p>}
-                <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full sm:w-auto")}>{tx("Sign the rules for this post", "وقّع قواعد هذا المركز")}</button>
+                {/* nothing new to sign: re-signing stays possible, but it isn't the thing to do */}
+                {!c.approved || pending.length
+                  ? <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full sm:w-auto")}>{tx("Sign the rules for this post", "وقّع قواعد هذا المركز")}</button>
+                  : <button onClick={() => setSign(true)} className={cx(btn.secondary, "w-full sm:w-auto")}>{tx("Sign again", "وقّع مجدداً")}</button>}
               </div>
             </Card>
             <Card>

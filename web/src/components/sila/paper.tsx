@@ -12,7 +12,7 @@ import { AGENT, askAmendment, eblToPaper, surrenderEbl } from "@/lib/sila/store"
 import type { Doc, EblStep, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { btn, cx, field } from "../ui";
+import { btn, cx, field, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
 
 /** Deterministic QR-style glyph of a fingerprint (a visual stand-in for the printed verification code). */
@@ -292,6 +292,14 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   const [copied, setCopied] = useState(false);
   // a counter, so every tap prints again even where the browser never says the last print finished
   const [printing, setPrinting] = useState(0);
+  const panel = useRef<HTMLDivElement>(null);
+  useFocusTrap(panel, !!docId);
+  useEffect(() => {
+    if (!docId) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [docId, onClose]);
   const doc = docId ? st.docs[docId] : undefined;
   if (!doc) return null;
   const from = st.orgs[doc.submittedBy];
@@ -308,7 +316,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
     <div className="fixed inset-0 z-50 flex">
       <div className="absolute inset-0 bg-navy-900/40 backdrop-blur-[3px]" onClick={onClose} />
       {/* on a phone the document and where it came from scroll as one page; side by side from lg */}
-      <div role="dialog" aria-modal="true" aria-label={L(DOC[doc.type].name)} className="rise relative ms-auto flex h-full w-full max-w-[1180px] flex-col overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row lg:overflow-hidden">
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={L(DOC[doc.type].name)} className="rise relative ms-auto outline-none flex h-full w-full max-w-[1180px] flex-col overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,#f3f7fc,#e8eff8)] lg:flex-row lg:overflow-hidden">
         {/* a phone keeps the name and the close above the document while it scrolls */}
         <div className="sticky top-0 z-10 flex shrink-0 items-center gap-3 border-b border-line bg-white/85 py-2 pe-2 ps-4 backdrop-blur-xl lg:hidden">
           <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{L(DOC[doc.type].name)} <span className="ltr font-mono text-[12px] font-normal text-muted">{doc.number}</span></span>

@@ -9,7 +9,6 @@ import { stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
 
-const FILES = [14, 18, 17, 22, 26, 25, 31, 34, 33, 38, 41, 44, 47, 52]; // sample: files opened per day, last two weeks
 
 /** Operations overview: trust queues, adoption (is the habit forming?), and the latest activity. */
 export default function AdminHome() {
@@ -20,8 +19,14 @@ export default function AdminHome() {
   const st = me.st;
   const docs = Object.values(st.docs).filter((d) => d.source !== "papers");
   const direct = docs.filter((d) => st.orgs[d.submittedBy]?.profile === "exporter" || st.orgs[d.submittedBy]?.profile === "forwarder").length;
-  const live = st.shipments.filter((s) => stage(s) !== "released");
-  const shared = st.shipments.filter((s) => s.customs.shared).length;
+  const live = st.shipments.filter((s) => stage(s) !== "released" && stage(s) !== "cancelled");
+  const shared = live.filter((s) => s.customs.shared).length;
+  // documents signed into files, per day for the last two weeks, counted from the files themselves
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const perDay = Array.from({ length: 14 }, (_, i) => {
+    const from = today.getTime() - (13 - i) * 864e5;
+    return docs.filter((d) => { const t = new Date(d.at).getTime(); return t >= from && t < from + 864e5; }).length;
+  });
   const orgs = Object.values(st.orgs);
   const byKind = [
     { key: "trading", label: tx("Trading companies", "شركات تجارية"), n: orgs.filter((o) => o.kind === "trading").length },
@@ -41,8 +46,8 @@ export default function AdminHome() {
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx("Files opened per day", "الملفات المفتوحة يومياً")} sub={tx("Shipment files opened on Sila, last 14 days.", "ملفات الشحن المفتوحة على صلة خلال آخر 14 يوماً.")} />
-            <div className="px-5 py-5"><DailyBars data={FILES} avg /></div>
+            <CardHeader title={tx("Documents received per day", "المستندات المستلمة يومياً")} count={perDay.reduce((a, b) => a + b, 0)} sub={tx("Signed into shipment files, last 14 days.", "الموقّعة في ملفات الشحن خلال آخر 14 يوماً.")} />
+            <div className="px-5 py-5"><DailyBars data={perDay} avg /></div>
           </Card>
           <Card>
             <CardHeader title={tx("Organisations", "الجهات")} count={orgs.length} action={<Link href="/admin/organisations/" className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("All", "الكل")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />

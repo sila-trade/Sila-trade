@@ -4,7 +4,7 @@ import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hou
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
-import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage } from "@/lib/sila/engine";
+import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage, waitsFor } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { byLink, type PortStep, recordPort, surrenderEbl, waiveDiscrepancies } from "@/lib/sila/store";
@@ -298,15 +298,25 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const viaLink = byLink(st, owner);
     const req = st.requests.filter((r) => r.shipment === s.id && r.to === owner).pop();
     const canRemind = (isBroker || isImporter) && soon && !reminded && !asked;
+    // a document of the viewer's made from one of theirs: say what comes next, so the wait has a reason
+    const madeFrom = later.find((i) => i.owner === me.org.id && theirs.includes(waitsFor(i, s)!));
+    const thenYou = madeFrom ? tx(`Then you apply for ${doc(madeFrom)} with ${doc(waitsFor(madeFrom, s)!).replace(/^the /, "their ")}. `, `ثم تتقدّم بطلب ${doc(madeFrom)} بموجب ${doc(waitsFor(madeFrom, s)!)}. `) : "";
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
-      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Sila e-mailed them the request on ${day(req.sent, "en")}`, `أرسلت صلة إليهم الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx("; they've opened it. ", "، وقد فتحوه. ") : tx("; not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
+      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Sila e-mailed them the request on ${day(req.sent, "en")}`, `أرسلت صلة إليهم الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx("; they've opened it. ", "، وقد فتحوه. ") : tx("; not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
     };
   }
   if (later.length) {
     const i = later[0];
+    const pre = waitsFor(i, s);
+    if (pre) return {
+      tone: "wait",
+      title: tx(`Next: ${doc(i)}`, `التالي: ${doc(i)}`),
+      body: tx(`${i.owner === me.org.id ? "You apply" : `${name(i.owner)} applies`} for it with ${owns(name(pre.owner))} ${L(pre.label).charAt(0).toLowerCase()}${L(pre.label).slice(1)}, once it's in. ${due(i.dueAt, true)}.`, `${i.owner === me.org.id ? "تتقدّم" : `يتقدّم ${name(i.owner)}`} بطلبها بموجب ${L(pre.label)} من ${name(pre.owner)} بعد وصوله. ${due(i.dueAt, true)}.`),
+      primary: message(pre.owner),
+    };
     const transport = i.type === "BL" || i.type === "AWB" || i.type === "CMR" || i.type === "EBL";
     return {
       tone: "wait",

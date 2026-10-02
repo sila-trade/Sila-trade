@@ -7,9 +7,10 @@ import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked } from "
 import type { Me } from "@/lib/sila/me";
 import { surrenderEbl } from "@/lib/sila/store";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
+import { lowerFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx } from "../ui";
-import { ItemBadge, OrgLine, Progress, rel, useNow, useTx } from "./bits";
+import { ItemBadge, laterText, OrgLine, Progress, rel, useNow, useTx } from "./bits";
 
 type Props = {
   s: Shipment;
@@ -69,7 +70,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
             <h2 className="text-[15px] font-semibold">{tx("Documents for this shipment", "مستندات هذه الشحنة")}</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
               {open.length ? tx(`${done.length} of ${s.checklist.length} in`, `${done.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
-              {" · "}{tx("Kuwait's rules for", "قواعد الكويت لـ")} {L(GOODS[s.category].name).toLowerCase()}
+              {" · "}{tx("Kuwait's rules for", "قواعد الكويت لـ")} {lang === "en" ? lowerFirst(L(GOODS[s.category].name)) : L(GOODS[s.category].name)}
             </p>
           </div>
           <Progress s={s} className="w-40" />
@@ -149,7 +150,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>
             {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
-              : later ? <span>{it.type === "DO" ? tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`) : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`)}</span>
+              : later ? <span>{laterText(it, s, me.st, lang)}</span>
                 : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
             {doc && <span className="ltr font-mono text-[11px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
             {doc?.ebl && <span className="font-medium text-sea-600">{doc.ebl.state === "active" ? tx(`eBL · title held by ${doc.ebl.holder === me.org.id ? "you" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`, `بوليصة إلكترونية · الملكية لدى ${doc.ebl.holder === me.org.id ? "كم" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`) : doc.ebl.state === "surrendered" ? tx("eBL · surrendered for delivery", "بوليصة إلكترونية · سُلّمت لاستلام البضاعة") : tx("eBL · switched to paper", "بوليصة إلكترونية · حُوّلت إلى ورقية")}</span>}

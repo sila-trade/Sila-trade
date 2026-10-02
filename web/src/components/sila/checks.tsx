@@ -34,14 +34,18 @@ export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView
   const tx = useTx();
   const fails = s.checks.filter((c) => c.state === "fail").length;
   const warns = s.checks.filter((c) => c.state === "warn").length;
+  const waiting = s.checks.filter((c) => c.state === "pending").length;
+  const passed = s.checks.filter((c) => c.state === "pass").length;
   // the documents a check compared open in place, under it
   const [open, setOpen] = useState<string | null>(null);
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
         <h2 className="text-[15px] font-semibold">{tx("Checks", "الفحوصات")}<span className="ms-2 font-normal tabular-nums text-faint">{s.checks.length}</span></h2>
-        <p className={cx("mt-0.5 text-[12.5px] font-medium", fails ? "text-bad" : warns ? "text-warn" : "text-ok")}>
-          {fails ? tx(`${fails} failed`, `${fails} لم تجتز`) : warns ? tx(`${warns} to note`, `${warns} للملاحظة`) : tx("All passed", "اجتازت كلها")}{fails > 0 && warns > 0 ? tx(` · ${warns} to note`, ` · ${warns} للملاحظة`) : ""}
+        <p className={cx("mt-0.5 text-[12.5px] font-medium", fails ? "text-bad" : warns ? "text-warn" : waiting ? "text-muted" : "text-ok")}>
+          {fails ? tx(`${fails} failed`, `${fails} لم تجتز`) : warns ? tx(`${warns} to note`, `${warns} للملاحظة`) : waiting ? tx(`${passed} passed`, `${passed} اجتازت`) : tx("All passed", "اجتازت كلها")}
+          {fails > 0 && warns > 0 ? tx(` · ${warns} to note`, ` · ${warns} للملاحظة`) : ""}
+          {waiting > 0 ? tx(` · ${waiting} waiting for documents`, ` · ${waiting} بانتظار المستندات`) : ""}
         </p>
       </div>
       <ul className="divide-y divide-line">

@@ -9,8 +9,9 @@ import { requestMessage } from "@/lib/sila/request-message";
 import { cancelShipment, correctDetails, requestItems, restoreFile, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import type { DocType, Goods, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
+import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar, useConfirm } from "../ui";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -33,7 +34,7 @@ export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: 
   const tx = useTx();
   return (
     <div className="rise mb-5">
-      {back && <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>}
+      {back && <Link href={back.href} className="-mt-2 mb-1 inline-flex items-center gap-1.5 py-2 text-[13px] font-medium text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
@@ -146,7 +147,11 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
         {reqs.map((r) => (
           <li key={r.id} className="space-y-1.5 px-5 py-3 text-[12.5px]">
             <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" /><span className="text-faint">{rel(r.at, lang)}</span></div>
-            <div className="text-muted">{r.keys.map((k) => L(DOC[k as keyof typeof DOC]?.short ?? { en: k, ar: k })).join(" · ")}</div>
+            <div className="text-muted">{(() => {
+              // what the link shows them now: everything they still owe on the file
+              const owed = s.checklist.filter((i) => i.owner === r.to && isOpen(i));
+              return owed.length ? owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(" · ") : tx("All in", "اكتملت كلها");
+            })()}</div>
             {(() => {
               // only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see
               const mails = me.st.mails.filter((m) => m.to === r.to && m.shipment === s.id);
@@ -216,7 +221,7 @@ function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string
         <p className="px-4 pb-3 text-[11.5px] text-faint max-lg:hidden">{tx("Each conversation is private to your team and that party.", "كل محادثة خاصة بفريقك وذلك الطرف.")}</p>
       </div>
       <div className="flex min-h-0 flex-col">
-        <Thread key={other} me={me} other={other} shipment={s.id} types={types} className="h-[min(620px,calc(100svh-230px))] min-h-[400px]" />
+        <Thread key={other} me={me} other={other} shipment={s.id} types={types} className="h-[min(620px,calc(100svh-400px))] min-h-[360px]" />
       </div>
     </Card>
   );
@@ -249,7 +254,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
     [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],
     [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
-    [tx("Terms", "شرط التسليم"), s.incoterm],
+    [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],
     [tx("Payment", "الدفع"), pay && L(pay.name)],
     [tx("Bank", "البنك"), s.bank && <>{L(me.st.orgs[s.bank.org]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{s.bank.ref}</span><span className="block text-muted">{L(BANK_STATE[s.bank.state])}{bankLink ? <> · <Link href={bankLink} className="text-accent-text hover:underline">{tx("See what the bank sees", "ما يراه البنك")}</Link></> : null}</span></>],
     [tx("Invoice", "الفاتورة"), sent("INV") && mono(s.refs.invoice)],
@@ -314,8 +319,8 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className={label}>{shipped ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")}</label><input type="date" value={etd} onChange={(e) => setEtd(e.target.value)} className={field} /></div>
-          <div><label className={label}>{tx("Arrives around", "تصل نحو")}</label><input type="date" min={etd} value={eta} onChange={(e) => setEta(e.target.value)} className={field} /></div>
+          <div><label className={label}>{shipped ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")}</label><input type="date" aria-label={shipped ? tx("Left on", "غادرت في") : tx("Leaves around", "تغادر نحو")} value={etd} onChange={(e) => setEtd(e.target.value)} className={field} /></div>
+          <div><label className={label}>{tx("Arrives around", "تصل نحو")}</label><input type="date" aria-label={tx("Arrives around", "تصل نحو")} min={etd} value={eta} onChange={(e) => setEta(e.target.value)} className={field} /></div>
         </div>
         <p className="text-[13px] leading-relaxed text-muted">{tx("The deadlines for each document move with the dates, and everyone on the file is told.", "تتحرك مواعيد المستندات مع التواريخ، ويُبلَّغ كل أطراف الملف.")}</p>
       </div>
@@ -377,8 +382,10 @@ function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
 /** Everything that happened on the file, in order and chained; and, for the example files, starting again. */
 function HistoryTab({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
+  const [confirming, ask] = useConfirm();
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      {confirming}
       <Card className="min-w-0">
         <CardHeader title={tx("History", "السجل")} sub={tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")} />
         <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
@@ -386,9 +393,9 @@ function HistoryTab({ s, me }: { s: Shipment; me: Me }) {
       {s.createdAt <= me.st.seededAt && (
         <div>
           <Card className="px-5 py-4">
-            <button onClick={() => { if (confirm(tx("Put this file back to its starting point?", "إعادة هذا الملف إلى نقطة البداية؟"))) restoreFile(s.id); }}
+            <button onClick={() => ask({ title: tx("Start this file again?", "البدء بهذا الملف من جديد؟"), body: tx("The file, its documents, requests and history go back to where they started.", "يعود الملف ومستنداته وطلباته وسجله إلى حيث بدأت."), confirm: tx("Start again", "ابدأ من جديد"), danger: true, run: () => restoreFile(s.id) })}
               className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-fg hover:text-accent-text"><RotateCcw className="size-3.5" />{tx("Start this file again", "ابدأ هذا الملف من جديد")}</button>
-            <p className="mt-1 text-[12px] text-muted">{tx("Puts the file, its documents, requests and history back to where they started, to walk through it again.", "يعيد الملف ومستنداته وطلباته وسجله إلى حيث بدأت، لعرضه من جديد.")}</p>
+            <p className="mt-1 text-[12px] text-muted">{tx("Puts the file, its documents, requests and history back to where they started.", "يعيد الملف ومستنداته وطلباته وسجله إلى حيث بدأت.")}</p>
           </Card>
         </div>
       )}

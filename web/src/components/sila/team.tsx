@@ -6,7 +6,7 @@ import type { Me } from "@/lib/sila/me";
 import { ACCESS, isAdmin, teamOf, titleOf } from "@/lib/sila/roles";
 import { addMember, removeMember, setAccess } from "@/lib/sila/store";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm } from "../ui";
 import { useTx } from "./bits";
 
 /**
@@ -25,6 +25,7 @@ export function TeamCard({ me }: { me: Me }) {
   const blank = { name: "", email: "", title: "", admin: false, licensed: false, licence: "" };
   const [f, setF] = useState(blank);
   const [adding, setAdding] = useState(false);
+  const [confirming, ask] = useConfirm();
   const [sent, setSent] = useState("");
   const [licence, setLicence] = useState<{ id: string; value: string } | null>(null);
   const ok = !!f.name.trim() && /\S+@\S+\.\S+/.test(f.email) && (!f.licensed || !!f.licence.trim());
@@ -50,6 +51,7 @@ export function TeamCard({ me }: { me: Me }) {
 
   return (
     <Card>
+      {confirming}
       <CardHeader title={customs ? tx("Officers", "الموظفون") : tx("Team", "الفريق")} count={people.length} sub={sub}
         action={me.admin && !adding ? <button onClick={() => { setAdding(true); setSent(""); }} className={cx(btn.secondary, "shrink-0 whitespace-nowrap px-3 py-1.5")}><UserPlus className="size-4" />{customs ? tx("Add an officer", "أضف موظفاً") : tx("Add a person", "أضف شخصاً")}</button> : undefined} />
 
@@ -97,7 +99,7 @@ export function TeamCard({ me }: { me: Me }) {
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     {edit && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.admin} onChange={(e) => setAccess(me.actor, p.id, { admin: e.target.checked })} aria-label={tx(`${L(p.name)} is an admin`, `${L(p.name)} مسؤول`)} className="size-4 accent-sea-500" />{L(access.admin.name)}</label>}
                     {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: "" }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={tx(`${L(p.name)} is a licensed broker`, `${L(p.name)} مخلّص مرخّص`)} className="size-4 accent-sea-500" />{tx("Licensed", "مرخّص")}</label>}
-                    {remove && <button onClick={() => { if (confirm(tx(`Remove ${L(p.name)}'s access? Their name stays on what they did.`, `إلغاء صلاحية ${L(p.name)}؟ يبقى اسمه على ما قام به.`))) removeMember(me.actor, p.id); }} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Remove", "إزالة")}</button>}
+                    {remove && <button onClick={() => ask({ title: tx(`Remove ${L(p.name)}?`, `إزالة ${L(p.name)}؟`), body: tx("Their access ends now. Their name stays on what they did.", "تنتهي صلاحيته الآن، ويبقى اسمه على ما قام به."), confirm: tx("Remove", "إزالة"), danger: true, run: () => removeMember(me.actor, p.id) })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Remove", "إزالة")}</button>}
                   </span>
                 )}
               </div>

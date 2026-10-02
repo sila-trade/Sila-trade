@@ -46,7 +46,7 @@ export default function Partners() {
                         <div className="min-w-0 flex-1 basis-56">
                           <OrgLine org={b} className="text-[14px] font-semibold" />
                           <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {fmtDate(m.from, lang)} <span className="inline-block rtl:-scale-x-100">→</span> {fmtDate(m.until, lang)}</div>
-                          {m.state === "active" && <div className="mt-0.5 text-[11.5px] text-faint">{tx(`${files.filter((s) => s.broker === m.broker && stage(s) !== "released").length} open files`, `${files.filter((s) => s.broker === m.broker && stage(s) !== "released").length} ملفات مفتوحة`)}</div>}
+                          {m.state === "active" && <div className="mt-0.5 text-[11.5px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "released").length; return tx(`${n} open file${n === 1 ? "" : "s"}`, `${n} ملفات مفتوحة`); })()}</div>}
                         </div>
                         <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Pending", "بانتظار") : tx("Ended", "منتهٍ")}</Badge>
                         {m.state === "active" && (
@@ -66,7 +66,7 @@ export default function Partners() {
                 <div className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-4">
                   <div className="min-w-[220px] flex-1">
                     <div className="mb-2 text-[13px] font-semibold">{tx("Appoint a broker", "تفويض مخلّص")}</div>
-                    <select value={pick} onChange={(e) => setPick(e.target.value)} className={field}><option value="">{tx("Choose a licensed brokerage", "اختر مكتب تخليص مرخّصاً")}</option>{brokers.map((o) => <option key={o.id} value={o.id}>{L(o.short)} · {o.ids.brokerLicence}</option>)}</select>
+                    <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={tx("Licensed brokerage", "مكتب التخليص المرخّص")} className={field}><option value="">{tx("Choose a licensed brokerage", "اختر مكتب تخليص مرخّصاً")}</option>{brokers.map((o) => <option key={o.id} value={o.id}>{L(o.short)} · {o.ids.brokerLicence}</option>)}</select>
                   </div>
                   <label className="flex items-center gap-2 pb-2.5 text-[12px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Share files with customs", "مشاركة الملفات مع الجمارك")}</label>
                   <button disabled={!pick} onClick={() => setSign(true)} className={btn.primary}><Handshake className="size-4" />{tx("Sign appointment", "توقيع التفويض")}</button>
@@ -81,9 +81,9 @@ export default function Partners() {
                 <li key={o.id} className="flex items-center gap-4 px-5 py-3.5">
                   <div className="min-w-0 flex-1">
                     <OrgLine org={o} className="text-[13.5px] font-semibold" />
-                    <div className="mt-0.5 text-[12px] text-muted">{o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : ""} · {L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}</div>
+                    <div className="mt-0.5 text-[12px] text-muted">{[o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (files.some((s) => s.agent === o.id) ? tx("Shipping agent", "وكيل ملاحي") : tx("Shipping line", "خط ملاحي")) : o.kind === "bank" ? tx("Bank", "بنك") : "", L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })].filter(Boolean).join(" · ")}</div>
                   </div>
-                  <span className="text-[12px] text-muted">{tx(`${files.filter((s) => partiesOf(s).includes(o.id)).length} files`, `${files.filter((s) => partiesOf(s).includes(o.id)).length} ملفات`)}</span>
+                  <span className="text-[12px] text-muted">{(() => { const n = files.filter((s) => partiesOf(s).includes(o.id)).length; return tx(`${n} file${n === 1 ? "" : "s"}`, n === 1 ? "ملف واحد" : `${n} ملفات`); })()}</span>
                   {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجل بعد")}</Badge>}
                 </li>
               ))}

@@ -120,7 +120,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
   },
   approvals: {
     title: b("Approvals from other agencies", "موافقات الجهات الأخرى"),
-    detail: b("Needed because of what the goods are, and due before the declaration. Apply early: some need an inspection or a sample. Tap each one to see who applies, where and when.", "مطلوبة بسبب نوع البضاعة، ويجب أن تكون جاهزة قبل البيان. قدّم مبكراً فبعضها يحتاج معاينة أو عينة. اضغط على كل منها لترى من يتقدّم بها وأين ومتى."),
+    detail: b("Needed because of what the goods are, and due before the declaration. Apply early: some need an inspection or a sample.", "مطلوبة بسبب نوع البضاعة، ويجب أن تكون جاهزة قبل البيان. قدّم مبكراً فبعضها يحتاج معاينة أو عينة."),
   },
   shipping: {
     title: b("Loading", "التحميل"),

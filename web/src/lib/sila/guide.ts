@@ -6,8 +6,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /**
  * What each document on a Kuwaiti import is, what it must show, who provides it, where it comes from and when.
  * Shown when someone taps a document, so nobody has to know the procedure to follow it. Sources: KGAC's document
- * list and import workflow (note 14 §1.2–1.3), the US trade guide (note 13 §6.3), the KPA delivery-order process
- * (note 14 §2.3), PAI, PAFN, CITRA and MOCI (note 13 §6.4), Customs Instruction 24/2026 (note 13 §6.2).
+ * list and import workflow, the US trade guide, the KPA delivery-order process
+ *, PAI, PAFN, CITRA and MOCI, Customs Instruction 24/2026.
  */
 export type Sheet = { what: Bi; shows?: Bi[]; who: Bi; where?: Bi; when: Bi; tip?: Bi };
 

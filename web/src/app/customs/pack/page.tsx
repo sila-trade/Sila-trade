@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
+import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { Parties, useNow, useTx } from "@/components/sila/bits";
@@ -138,7 +139,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)} · {left >= 0 ? tx(`in ${left} days`, `خلال ${left} أيام`) : tx("arrived", "وصل")}</>],
     [tx("Documents in", "المستندات المقدّمة"), tx(`${done} of ${total}`, `${done} من ${total}`)],
     [tx("Notice given", "مدة الإشعار المسبق"), <>{tx(`${notice} days`, `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("shared", "شورك")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
-    [tx("Terms", "شرط التسليم"), s.incoterm],
+    [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],
   ];
   return (
     <Card>
@@ -170,6 +171,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   const { L } = useT();
   const tx = useTx();
   const sig = signalsOf(me.st, s);
+  const waiting = s.checks.filter((c) => c.state === "pending").length;
   // where the evidence for each signal is
   const where = (key: string): [Tab, string] | undefined =>
     key.startsWith("check-") ? ["checks", tx("See the check", "اعرض الفحص")]
@@ -185,13 +187,15 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
             const w = where(x.key);
             return (
               <li key={x.key} className="flex items-start gap-3 px-5 py-3 text-[13px]">
-                <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("High", "مرتفع") : x.level === "medium" ? tx("Medium", "متوسط") : tx("Low", "منخفض")}</Badge>
+                <Badge tone={x.level === "high" ? "bad" : x.level === "medium" ? "warn" : "neutral"}>{x.level === "high" ? tx("Look closely", "يستحق التدقيق") : x.level === "medium" ? tx("Worth a check", "يستحق المراجعة") : tx("Minor", "طفيف")}</Badge>
                 <span className="min-w-0 flex-1">{L(x.text)}{w && <button onClick={() => onGo(w[0])} className="ms-1.5 inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-medium text-accent-text hover:underline">{w[1]}<ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>}</span>
               </li>
             );
           })}
         </ul>
-      ) : <p className="px-5 py-4 text-[13px] text-muted">{tx("No signals. The checks pass and the senders are verified.", "لا مؤشرات. الفحوصات سليمة والمرسلون موثّقون.")}</p>}
+      ) : <p className="px-5 py-4 text-[13px] text-muted">{waiting
+        ? tx(`No signals so far. ${waiting} of the ${s.checks.length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${s.checks.length} فحوصات بانتظار المستندات.`)
+        : tx("No signals. The checks pass and the senders are verified.", "لا مؤشرات. الفحوصات سليمة والمرسلون موثّقون.")}</p>}
     </Card>
   );
 }

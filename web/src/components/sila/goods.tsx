@@ -6,7 +6,7 @@ import { confirmCodes } from "@/lib/sila/store";
 import { conformityOf, dutyEstimate, dutyGap, lineName } from "@/lib/sila/tariff";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx } from "../ui";
+import { btn, Card, CardHeader, cx, Empty } from "../ui";
 import { useTx } from "./bits";
 import { useTariff } from "./tariff-codes";
 
@@ -31,7 +31,12 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
   if (!lines.length) return (
     <Card>
       <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} />
-      <p className="px-5 py-4 text-[12.5px] leading-relaxed text-muted">{tx("From the supplier's invoice, each code checked against Kuwait's tariff with its duty and approvals.", "من فاتورة المورد، وكل رمز مُتحقق منه مقابل التعرفة الكويتية مع رسومه وموافقاته.")}</p>
+      {(() => {
+        const it = s.checklist.find((i) => i.type === "INV");
+        const who = L(me.st.orgs[it?.owner ?? s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
+        return <Empty icon="documents" title={tx("Waiting for the supplier's invoice", "بانتظار فاتورة المورد")}
+          sub={tx(`Each line's code, duty and approvals show here once ${who} sends it${it ? `, due ${fmtDate(it.dueAt, "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن ترسلها ${who}${it ? `، والموعد ${fmtDate(it.dueAt, "ar")}` : ""}.`)} />;
+      })()}
     </Card>
   );
   const est = dutyEstimate(lines, s);

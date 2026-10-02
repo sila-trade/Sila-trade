@@ -10,7 +10,7 @@ import { BANK_STATE } from "@/lib/sila/bank";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
-import { ItemBadge, useNow, useTx } from "./bits";
+import { ItemBadge, laterText, useNow, useTx } from "./bits";
 
 /**
  * The import, step by step, for this file: what has happened, what is happening now and what comes next, who does
@@ -37,7 +37,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   };
   return (
     <Card>
-      <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} sub={tx("Every step in order; the ones under way are open. Tap a document to see exactly what it needs.", "كل خطوة بترتيبها، والجارية منها مفتوحة. اضغط على أي مستند لترى ما يحتاجه بالضبط.")} />
+      <CardHeader title={tx("How this import goes", "كيف تسير هذه الشحنة")} sub={tx("Every step in order; the ones under way are open.", "كل خطوة بترتيبها، والجارية منها مفتوحة.")} />
       <ol className="divide-y divide-line">
         {steps.map((st) => {
           const Icon = st.state === "done" ? CircleCheck : st.state === "now" ? CircleDot : Circle;
@@ -78,7 +78,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                                 <span className="block text-[13px] font-medium leading-snug text-fg">{L(it.label)}</span>
                                 <span className="block truncate text-[12px] text-muted">
                                   {it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })}
-                                  {isOpen(it) && <> · {wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)}</>}
+                                  {isOpen(it) && <> · {wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)}</>}
                                 </span>
                               </span>
                               {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : <ItemBadge it={it} />}

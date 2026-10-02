@@ -8,6 +8,7 @@ import type { Me } from "@/lib/sila/me";
 import { bankDecide, bankRelease } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
+import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field } from "../ui";
 import { ItemBadge, OrgLine, RouteLine, useTx } from "./bits";
@@ -43,7 +44,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
     [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],
     [lc ? tx("Beneficiary", "المستفيد") : tx("Drawer", "الساحب"), <OrgLine key="b" org={st.orgs[s.exporter]} />],
     [tx("Amount", "المبلغ"), money(k.amount)],
-    [tx("Terms of sale", "شروط البيع"), s.incoterm],
+    [tx("Terms of sale", "شروط البيع"), termsIn(s.incoterm, lang)],
     ...(k.latestShipment ? [[tx("Latest shipment", "آخر موعد للشحن"), fmtDate(k.latestShipment, lang)] as [string, React.ReactNode]] : []),
     ...(k.expiry ? [[tx("Expiry", "انتهاء الصلاحية"), fmtDate(k.expiry, lang)] as [string, React.ReactNode]] : []),
   ];

@@ -7,7 +7,7 @@ import { useT } from "../i18n-provider";
 import { OrgLine, useTx } from "./bits";
 import { TariffCodes, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
-import type { Bi } from "@/lib/i18n";
+import { type Bi, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, DOC, GOODS, GOODS_ORDER, MILESTONE, PAYMENTS, POSTS, goodsFor, originGroup } from "@/lib/sila/catalog";
 import { addDays, buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { tariffLines } from "@/lib/sila/tariff";
@@ -122,7 +122,7 @@ export function NewShipment() {
   const agentRules = new Set(rulesAt(st, post).filter((r) => r.owner === "agent").map((r) => r.id));
   const sections: { key: Layer; title: string; empty?: string }[] = [
     { key: "baseline", title: tx("Every import", "كل استيراد") },
-    { key: "origin", title: tx(`Made in ${L(COUNTRY[country] ?? { en: country, ar: country })}`, `صُنعت في ${L(COUNTRY[country] ?? { en: country, ar: country })}`) },
+    { key: "origin", title: f.exporter || f.origin ? tx(`Made in ${L(COUNTRY[country] ?? { en: country, ar: country })}`, `صُنعت في ${L(COUNTRY[country] ?? { en: country, ar: country })}`) : tx("Where the goods are made", "بلد المنشأ") },
     { key: "mode", title: f.mode === "sea" ? tx("By sea", "بحراً") : f.mode === "air" ? tx("By air", "جواً") : tx("By road", "براً") },
     { key: "goods", title: kindKnown ? L(GOODS[category].name) : tx("Approvals for the goods", "موافقات البضاعة"),
       empty: kindKnown ? tx("No approval needed for these goods.", "لا تحتاج هذه البضاعة إلى موافقة.") : tx("Added when you describe the goods.", "تُضاف عند وصف البضاعة.") },
@@ -147,7 +147,7 @@ export function NewShipment() {
     // HS codes, when the importer knows them, stand in for the goods lines until the supplier's invoice supplies them
     const codes = hsList.map((hs) => (kw || !tariffIn ? hs.padEnd(12, "0").slice(0, 12) : hs));
     const id = createShipment(me.actor, {
-      goods: { en: f.goods.trim(), ar: f.goods.trim() }, category, mode: f.mode, country,
+      goods: { en: f.goods.trim(), ar: f.goods.trim() }, category, mode: f.mode, country, from: supplierCountry,
       place: { en: f.place.trim() || (COUNTRY[country]?.en ?? country), ar: f.place.trim() || (COUNTRY[country]?.ar ?? country) }, post,
       etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), exporter, forwarder: f.forwarder || undefined, broker: broker || undefined,
       currency: f.currency, incoterm: `${incoterm} ${named}`, codes: codes.length ? codes : undefined, value: Number(f.value) || undefined,
@@ -259,12 +259,13 @@ export function NewShipment() {
               <div>
                 <h3 className="text-[14px] font-semibold">{tx("What kind of goods?", "ما نوع البضاعة؟")}</h3>
                 {kw
-                  ? <p className="mt-1 text-[13px] text-muted">{tx(`From the codes, Kuwait's tariff decides the approvals: ${L(GOODS[category].name).toLowerCase()}. They are in the list on the right.`, `من الرموز تحدد التعرفة الكويتية الموافقات: ${L(GOODS[category].name)}. تجدها في القائمة.`)}</p>
+                  ? <p className="mt-1 text-[13px] text-muted">{tx(`From the codes, Kuwait's tariff decides the approvals: ${lowerFirst(L(GOODS[category].name))}. They are in the list on the right.`, `من الرموز تحدد التعرفة الكويتية الموافقات: ${L(GOODS[category].name)}. تجدها في القائمة.`)}</p>
                   : <p className="mt-1 text-[13px] text-muted">{tx("Some goods need an approval from a Kuwaiti authority; it's added to the checklist. With HS codes, Kuwait's tariff decides it line by line.", "تحتاج بعض البضائع إلى موافقة جهة كويتية وتُضاف إلى القائمة. ومع رموز HS تحددها التعرفة الكويتية بنداً بنداً.")}</p>}
                 {!kw && <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {GOODS_ORDER.map((g) => (
                     <button key={g} onClick={() => set({ kind: g })} className={choice(category === g && (!!f.kind || hsList.length > 0))}>
                       <span className="block font-medium text-fg">{L(GOODS[g].name)}</span>
+                      {GOODS[g].examples && <span className="mt-0.5 block text-[12px] text-muted">{L(GOODS[g].examples!)}</span>}
                       {GOODS[g].agency && <span className="mt-0.5 block text-[12px] text-muted">{tx("Needs", "تحتاج")} {L(GOODS[g].agency!)}</span>}
                     </button>
                   ))}
@@ -375,7 +376,7 @@ export function NewShipment() {
                     <ul className="divide-y divide-line">
                       {items.map((i) => (
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? tx("The carrier's shipping agent", "الوكيل الملاحي للناقل") : i.owner === me.org.id ? tx("You", "أنت") : i.owner === importer && forBroker ? clientName : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
+                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? tx("The carrier's shipping agent", "الوكيل الملاحي للناقل") : i.owner === me.org.id ? tx("You", "أنت") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلك")) : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
                           {(i.type === "CR" || i.type === "IL" || i.type === "SIG" || (i.type === "MANDATE" && mandate)) && <span className="shrink-0 text-[12px] text-ok">{forBroker ? tx("from their papers", "من أوراقهم") : tx("from your papers", "من أوراقك")}</span>}
                         </li>
                       ))}
