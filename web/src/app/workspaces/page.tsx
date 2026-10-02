@@ -43,6 +43,9 @@ export default function Workspaces() {
 
   if (!s) return <main className="min-h-screen bg-ice" />;
 
+  // an account for one workspace sees only that one (the customs demo: its posts)
+  const options = s.scope ? OPTIONS.filter((o) => o.ws === s.scope) : OPTIONS;
+  const customsOnly = s.scope === "customs";
   const open = (ws: Ws) => {
     chooseWorkspace(ws, undefined, ws === "customs" ? post : undefined);
     router.push(HOME[ws]);
@@ -66,14 +69,16 @@ export default function Workspaces() {
 
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
         <div className="rise max-w-2xl">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختر مساحة العمل" : "Choose a workspace"}</h1>
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{customsOnly ? (lang === "ar" ? "اختر المنفذ" : "Choose a customs post") : lang === "ar" ? "اختر مساحة العمل" : "Choose a workspace"}</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
-            {lang === "ar" ? "كل مساحة عمل للشركة التي تسجّل الدخول. لا يحتاج المورد ووكيل الشحن والوكيل الملاحي إلى مساحة، بل يردّون على الطلبات برابط آمن." : "Each workspace belongs to the company that signs in. Suppliers, forwarders and shipping agents don't need one: they answer requests by secure link."}
+            {customsOnly
+              ? (lang === "ar" ? "تعمل الجمارك منفذاً بمنفذ: الملفات التي يشاركها التجار قبل الوصول، والأسئلة إلى المخلّصين، وأرقام المنفذ. ويغطي مكتب ما قبل الوصول كل المنافذ." : "Customs works post by post: the files traders share before arrival, questions to brokers, and the post's numbers. The pre-arrival desk covers every post.")
+              : lang === "ar" ? "كل مساحة عمل للشركة التي تسجّل الدخول. لا يحتاج المورد ووكيل الشحن والوكيل الملاحي إلى مساحة، بل يردّون على الطلبات برابط آمن." : "Each workspace belongs to the company that signs in. Suppliers, forwarders and shipping agents don't need one: they answer requests by secure link."}
           </p>
         </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {OPTIONS.map((o) => (
+        <div className={cx("mt-8 grid gap-4", customsOnly ? "max-w-md" : "md:grid-cols-2 xl:grid-cols-4")}>
+          {options.map((o) => (
             <section key={o.ws} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", s.ws === o.ws && "border-sea-300")}>
               <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><o.icon className="size-5" strokeWidth={1.75} /></span>
               <h2 className="mt-4 text-[16px] font-semibold">{L(o.title)}</h2>
@@ -92,10 +97,10 @@ export default function Workspaces() {
             </section>
           ))}
         </div>
-        <p className="mt-6 text-[13.5px] text-muted">
+        {!customsOnly && <p className="mt-6 text-[13.5px] text-muted">
           {lang === "ar" ? "شركة تجارية أو مكتب تخليص جديد؟ " : "A new trading company or brokerage? "}
           <Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتك" : "Register your company"}</Link>
-        </p>
+        </p>}
       </div>
     </main>
   );

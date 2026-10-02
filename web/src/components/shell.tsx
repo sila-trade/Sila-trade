@@ -7,7 +7,7 @@ import {
   LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, RotateCcw, ScanSearch, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
-import { chooseWorkspace, enterAs, logout, PERSONAS } from "@/lib/auth";
+import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
@@ -136,6 +136,7 @@ function Account({ me }: { me: Me }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const session = useSession();
   useEffect(() => {
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", close);
@@ -187,7 +188,7 @@ function Account({ me }: { me: Me }) {
             </div>
           )}
           <div className="py-1">
-            <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{tx("Switch workspace", "تبديل المساحة")}</Link>
+            {!session?.scope && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{tx("Switch workspace", "تبديل المساحة")}</Link>}
             <button onClick={() => { if (confirm(tx("Restore every file to its starting point?", "إعادة كل الملفات إلى نقطة البداية؟"))) { resetDemo(); setOpen(false); } }} className={row}><RotateCcw className="size-4 text-faint" />{tx("Start over", "البدء من جديد")}</button>
             <button onClick={() => { logout(); router.replace("/login/"); }} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
           </div>

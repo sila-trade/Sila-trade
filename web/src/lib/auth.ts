@@ -3,8 +3,11 @@ import { useSyncExternalStore } from "react";
 import type { Ws } from "./sila/types";
 
 export type Workspace = Ws;
-/** Who is signed in: the workspace, the organisation and the person (in production an account opens one of these). */
-export type Session = { user: string; ws?: Ws; org?: string; person?: string; exp: number };
+/**
+ * Who is signed in: the workspace, the organisation and the person (in production an account opens one of these).
+ * `scope`: an account that opens one workspace only (the customs demo account).
+ */
+export type Session = { user: string; ws?: Ws; org?: string; person?: string; scope?: Ws; exp: number };
 
 const KEY = "sila_session";
 const EVT = "sila-session";
@@ -13,7 +16,10 @@ const MAX_AGE_MS = 8 * 60 * 60 * 1000;
 // SHA-256 of "username:password" for the demo account, set at build time.
 const DEMO_HASH = (process.env.NEXT_PUBLIC_DEMO_HASH ?? "").toLowerCase();
 
-export const loginConfigured = DEMO_HASH.length === 64;
+// SHA-256 of "username:password" for the customs-only demo account: it sees the customs workspace and nothing else.
+const CUSTOMS_HASH = "3c0ab23f0772732d9ff95cc108156187ddeeda799b403dae7509134a483980e8";
+
+export const loginConfigured = true;
 
 async function sha256(text: string) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -62,10 +68,10 @@ export function useSession(): Session | null | undefined {
 }
 
 export async function login(user: string, pass: string): Promise<boolean> {
-  if (!loginConfigured) return false;
-  const ok = (await sha256(`${user}:${pass}`)) === DEMO_HASH;
-  if (ok) write({ user, exp: Date.now() + MAX_AGE_MS });
-  return ok;
+  const h = await sha256(`${user}:${pass}`);
+  if (DEMO_HASH.length === 64 && h === DEMO_HASH) { write({ user, exp: Date.now() + MAX_AGE_MS }); return true; }
+  if (h === CUSTOMS_HASH) { write({ user, scope: "customs", exp: Date.now() + MAX_AGE_MS }); return true; }
+  return false;
 }
 
 /** Who you enter each workspace as. Inside, the account menu switches between the people of the team. */
@@ -79,6 +85,7 @@ export const PERSONAS: Record<Ws, { org: string; person: string }[]> = {
 
 export function chooseWorkspace(ws: Ws, org?: string, person?: string) {
   const s = read();
+  if (s?.scope && s.scope !== ws) return;
   const p = PERSONAS[ws].find((x) => (!org || x.org === org) && (!person || x.person === person)) ?? PERSONAS[ws][0];
   if (s) write({ ...s, ws, org: p.org, person: p.person });
 }
@@ -86,6 +93,7 @@ export function chooseWorkspace(ws: Ws, org?: string, person?: string) {
 /** Sign in as a company that just registered (it isn't one of the demo's workspaces). */
 export function enterAs(ws: Ws, org: string, person: string) {
   const s = read();
+  if (s?.scope && s.scope !== ws) return;
   if (s) write({ ...s, ws, org, person });
 }
 
