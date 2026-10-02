@@ -25,7 +25,7 @@ export default function PostSettings() {
   const { L } = useT();
   const tx = useTx();
   const [sign, setSign] = useState(false);
-  const [layer, setLayer] = useState<Layer>("baseline");
+  const [layer, setLayer] = useState<Layer | null>(null);
   if (!me) return null;
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("For the head of the post.", "لرئيس المركز.")}</Card>;
   const st = me.st;
@@ -39,6 +39,8 @@ export default function PostSettings() {
   const when = (r: Rule) => L(whenOf(r));
   const approver = c.approved ? st.people[c.approved.by] : undefined;
   const layers = LAYERS.filter((x) => rules.some((r) => r.layer === x));
+  // opens on a layer with a rule waiting for the head's signature, if there is one
+  const shown = layer && layers.includes(layer) ? layer : layers.find((x) => pending.some((r) => r.layer === x)) ?? layers[0];
 
   return (
     <>
@@ -46,9 +48,9 @@ export default function PostSettings() {
         sub={tx("What files arriving here must carry, and how early they should be shared. You sign them; Sila applies them to new files.", "ما يجب أن تحمله الملفات الواصلة إلى هنا، ومتى تُشارك. توقّعها أنت، وتطبّقها صلة على الملفات الجديدة.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
-          <TabBar label={tx("Rules by layer", "القواعد حسب الطبقة")} value={layers.includes(layer) ? layer : layers[0]} onChange={setLayer}
+          <TabBar label={tx("Rules by layer", "القواعد حسب الطبقة")} value={shown} onChange={setLayer}
             items={layers.map((x) => { const n = pending.filter((r) => r.layer === x).length; return { value: x, label: L(LAYER[x]), count: n || rules.filter((r) => r.layer === x).length, tone: n ? "warn" as const : undefined }; })} />
-          {[layers.includes(layer) ? layer : layers[0]].map((layer) => {
+          {[shown].map((layer) => {
             const list = rules.filter((r) => r.layer === layer);
             if (!list.length) return null;
             return (

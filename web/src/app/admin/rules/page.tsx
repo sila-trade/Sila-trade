@@ -34,7 +34,7 @@ export default function Rules() {
   const save = () => {
     const when: Rule["when"] = f.layer === "mode" ? { modes: [f.mode] } : f.layer === "origin" ? { origin: f.origin } : f.layer === "goods" ? { goods: [f.goods] } : {};
     addRule(me.actor, { layer: f.layer, type: f.type, owner: f.owner, due: f.due, when, note: { en: f.note.trim(), ar: f.note.trim() }, source: { en: f.source.trim(), ar: f.source.trim() } });
-    setF(blank); setAdding(false);
+    setLayer(f.layer); setF(blank); setAdding(false);
   };
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[]) => (
     <div><label className={label} htmlFor={id}>{lab}</label><select id={id} value={value} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
