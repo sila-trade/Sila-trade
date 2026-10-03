@@ -170,6 +170,32 @@ export function TrustMark({ org, className }: { org?: Org; className?: string })
   return <CircleAlert className={cx("size-3.5 shrink-0", status === "hold" ? "text-bad" : "text-warn", className)} aria-label={L(KYB_STATUS[status])} role="img" />;
 }
 
+/**
+ * The two sides of a shipment, side by side: who sends it and from where (with the origin's flag), and who receives
+ * it in Kuwait and where it lands (with the transport). `extra` goes under the receiving side, e.g. the broker.
+ */
+export function FromTo({ s, st, extra }: { s: Shipment; st: Pick<State, "orgs">; extra?: React.ReactNode }) {
+  const { L } = useT();
+  const Icon = MODE_ICON[s.mode];
+  const party = (o?: Org) => (
+    <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words">{L(o?.short ?? { en: "—", ar: "—" })}</span><TrustMark org={o} className="mt-0.5" /></div>
+  );
+  return (
+    <div className="mt-1.5 grid max-w-[32rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-3 text-[12px]">
+      <div className="min-w-0">
+        {party(st.orgs[s.exporter])}
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted"><Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span></div>
+      </div>
+      <span aria-hidden className="inline-block pt-px text-faint rtl:-scale-x-100">→</span>
+      <div className="min-w-0">
+        {party(st.orgs[s.importer])}
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted"><Icon className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} /><span className="truncate">{L(POSTS[s.post].name)}</span></div>
+        {extra}
+      </div>
+    </div>
+  );
+}
+
 /** A company by its short name, with its country's flag (unless the line already says where) and its verification mark. */
 export function OrgLine({ org, className, flag = true }: { org?: Org; className?: string; flag?: boolean }) {
   const { L } = useT();

@@ -16,7 +16,7 @@ import { useMe } from "@/lib/sila/me";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, Modal } from "../ui";
-import { ItemBadge, OrgLine, rel, useTx } from "./bits";
+import { FromTo, ItemBadge, OrgLine, rel, useTx } from "./bits";
 
 /** Before the declaration: what an agency can still act on ahead of arrival. */
 export const isOpenForAgency = (s: Shipment) => ["collecting", "problems", "ready"].includes(stage(s));
@@ -66,13 +66,14 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const released = releaseOf(s, me.org);
   return (
     <Link href={`/agency/file/?id=${s.id}`} className="@container block hover:bg-surface-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-5 py-3.5 @2xl:grid-cols-[minmax(0,1fr)_10.5rem_9.5rem_5.5rem]">
-        <div className="col-span-2 min-w-0 @2xl:col-span-1">
+      {/* the shipment and its two sides; where the agency stands on it (checks, exporter, plan); when it lands */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-y-2.5 px-5 py-3.5 @2xl:grid-cols-[minmax(0,1fr)_12.5rem_5.5rem] @2xl:items-center @2xl:gap-x-5">
+        <div className="min-w-0">
           <div className="ltr font-mono text-[12px] text-faint">{s.id}</div>
           <div className="text-[13.5px] font-semibold leading-snug">{L(s.goods)}</div>
-          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted"><Flag cc={s.origin.from ?? s.origin.country} /><span>{L(s.origin.place)}</span><span className="inline-block text-faint rtl:-scale-x-100">→</span><span>{L(POSTS[s.post].name)}</span></div>
-          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted"><OrgLine org={exp} flag={false} /><span className="inline-block text-faint rtl:-scale-x-100">→</span><OrgLine org={st.orgs[s.importer]} flag={false} /></div>
+          <FromTo s={s} st={st} />
         </div>
+        <div className="flex min-w-0 flex-wrap items-start gap-x-6 gap-y-1.5 @2xl:flex-col @2xl:gap-1.5">
         <div className="flex min-w-0 flex-col items-start gap-1">
           <CheckLine s={s} st={st} o={me.org} />
           {status !== "verified" && <Badge tone={kybTone(status)}>{tx("Exporter", "المصدّر")}: {L(KYB_STATUS[status])}</Badge>}
@@ -83,7 +84,8 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
           {side?.release && !side.release.answer && <span className="text-mark">{tx("Warehouse request", "طلب انتظار في المستودع")}</span>}
           {released && <span className="text-ok">{tx("Released", "أُفرج عنها")}</span>}
         </div>
-        <div className="col-span-2 text-[12.5px] @2xl:col-span-1 @2xl:text-end"><span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @2xl:block">{rel(s.eta, lang)}</span></div>
+        </div>
+        <div className="text-[12.5px] @2xl:text-end"><span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @2xl:block">{rel(s.eta, lang)}</span></div>
       </div>
     </Link>
   );

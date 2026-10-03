@@ -11,7 +11,7 @@ import type { Line, Shipment, State } from "@/lib/sila/types";
 import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
 import { useT } from "../i18n-provider";
 import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
-import { OrgLine, Progress, rel, useNow, useTx } from "./bits";
+import { FromTo, OrgLine, Progress, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
 
@@ -62,10 +62,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
           <span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span>
           <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
         </div>
-        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">
-          <Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span>
-        </div>
-        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} flag={false} /><span className="text-faint">·</span><OrgLine org={st.orgs[s.broker ?? ""]} flag={false} /></div>
+        <FromTo s={s} st={st} extra={s.broker ? <div className="mt-0.5 truncate text-faint">{tx("Broker", "المخلّص")} {L(st.orgs[s.broker]?.short ?? { en: "", ar: "" })}</div> : undefined} />
       </div>
       <Progress s={s} />
       <div className="flex w-full min-w-0 flex-col items-start gap-1">
