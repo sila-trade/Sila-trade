@@ -20,6 +20,14 @@ const line = z.object({
   origin: z.string().length(2), batch: text(60).optional(), produced: iso.optional(), expires: iso.optional(), model: text(120).optional(), estimate: z.literal(true).optional(),
 }).strict();
 
+/** what the sender states about a document, typed from it (docs/adr/0007) */
+const entered = z.object({
+  number: text(80).optional(), date: iso.optional(), currency: z.string().length(3).optional(), incoterm: text(80).optional(), total: money.optional(),
+  packages: z.number().int().min(0).max(1e9).optional(), grossKg: money.optional(), netKg: money.optional(), vessel: text(120).optional(), voyage: text(60).optional(),
+  flight: text(40).optional(), plate: text(40).optional(), validUntil: iso.optional(), issuedIn: z.string().length(2).optional(), issuingBody: text(200).optional(),
+  form: z.enum(["gcc", "arab", "general"]).optional(),
+}).strict();
+
 type Spec = {
   args: z.ZodType<unknown[]>;
   need: (args: never[], actor: { org: string; person: string }) => Need;
@@ -73,8 +81,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     dates: z.object({ etd: iso, eta: iso }).strict().optional(), agent: id.optional(),
     port: z.object({ charges: money, freeUntil: iso, returnBy: iso }).strict().optional(), containers: text(500).optional(),
     originals: z.object({ how: z.enum(["courier", "bank", "telex"]), ref: text(80).optional() }).strict().optional(),
-  }).strict().optional()), (a) => ({ files: [a[0] as string], orgs: [(a[4] as { agent?: string } | undefined)?.agent].filter((x): x is string => !!x) }), { link: true }),
-  addDocument: spec(t(id, docType, file.optional()), onFile, { link: true }),
+  }).strict().optional(), entered.optional()), (a) => ({ files: [a[0] as string], orgs: [(a[4] as { agent?: string } | undefined)?.agent].filter((x): x is string => !!x) }), { link: true }),
+  addDocument: spec(t(id, docType, file.optional(), entered.optional()), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
 
@@ -130,7 +138,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   appointBroker: spec(t(id, z.boolean()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [actor.org] }), { ws: ["trade"] }),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade"] }),
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade", "broker"] }),
-  renewPaper: spec(t(docType), (_a, actor) => ({ papersOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade"] }),
+  renewPaper: spec(t(docType, file.optional(), entered.optional()), (_a, actor) => ({ papersOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade"] }),
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),

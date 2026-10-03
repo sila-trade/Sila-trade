@@ -39,7 +39,11 @@ export function parseArgs(name: string, raw: unknown, caller: Caller): { name: C
   if (spec.system && caller.kind !== "system") throw new HttpError(404, "unknown_command");
   if (caller.kind === "link" && !spec.link) throw new HttpError(403, "not_from_a_link");
   if (caller.kind === "seat" && spec.ws && !spec.ws.includes(caller.ws)) throw new HttpError(403, "not_for_this_workspace");
-  const parsed = spec.args.safeParse(raw ?? []);
+  // JSON has no undefined: an argument left out in the middle of the list arrives as null. Where that position takes
+  // undefined but not null, null means "not given".
+  const items = ((spec.args as unknown as { _zod?: { def?: { items?: { safeParse: (v: unknown) => { success: boolean } }[] } } })._zod?.def?.items) ?? [];
+  const given = Array.isArray(raw) ? raw.map((v, i) => (v === null && items[i] && !items[i].safeParse(null).success && items[i].safeParse(undefined).success ? undefined : v)) : raw;
+  const parsed = spec.args.safeParse(given ?? []);
   if (!parsed.success) throw new HttpError(422, "invalid_arguments", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
   const args = [...parsed.data];
   // how a document came in is the server's to say, not the sender's

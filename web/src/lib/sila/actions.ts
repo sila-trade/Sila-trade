@@ -195,6 +195,21 @@ export type Confirmed = {
   originals?: { how: "courier" | "bank" | "telex"; ref?: string };
 };
 
+/**
+ * What the sender states about the document, typed from the document itself (live mode, until a reader clears the
+ * bar for the type: docs/adr/0007). It replaces what Sila would otherwise take from the file.
+ */
+export type Entered = {
+  number?: string; date?: string; currency?: string; incoterm?: string; total?: number; packages?: number; grossKg?: number; netKg?: number;
+  vessel?: string; voyage?: string; flight?: string; plate?: string; validUntil?: string; issuedIn?: string; issuingBody?: string; form?: "gcc" | "arab" | "general";
+};
+function applyEntered(doc: import("./types").Doc, e?: Entered) {
+  if (!e) return;
+  const { issuingBody, ...rest } = e;
+  for (const [k, v] of Object.entries(rest)) if (v !== undefined && v !== "") (doc as Record<string, unknown>)[k] = typeof v === "string" ? v.trim() : v;
+  if (issuingBody?.trim()) doc.issuingBody = { en: issuingBody.trim(), ar: issuingBody.trim() };
+}
+
 /** The shipping agent's one request: whatever it still owes on the file (the arrival notice, the delivery order). */
 function askAgent(st: State, s: Shipment, from: string) {
   if (!s.agent || !st.orgs[s.agent]) return;
@@ -213,7 +228,7 @@ function setAgent(st: State, s: Shipment, agent: string, from: string) {
   askAgent(st, s, from);
 }
 
-export function submitDocument(st: State, a: Actor, shipId: string, key: string, file?: DocFile, via: "member" | "link" = "member", confirmed?: Confirmed) {
+export function submitDocument(st: State, a: Actor, shipId: string, key: string, file?: DocFile, via: "member" | "link" = "member", confirmed?: Confirmed, entered?: Entered) {
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   if (!it || !canSubmit(s, a, it)) return;
@@ -235,6 +250,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const initials = (orgName(st, s.exporter).en.match(/\b[A-Za-z]/g) ?? ["S"]).slice(0, 3).join("").toUpperCase();
   const number = (type === "INV" || type === "PL") && !s.refs.invoice && s.exporter.startsWith("org-") ? `${initials}-${type}-26-${s.id.slice(-4)}` : undefined;
   const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number });
+  applyEntered(doc, entered);
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   st.docs[doc.id] = doc;
@@ -465,11 +481,12 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
 }
 
 /** Any document from the library, added to a file outside the checklist (research/08 §2.1). */
-export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile) {
+export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered) {
   const s = ship(st, shipId);
   if (!canAddDocument(s, a)) return;
   const t = now();
   const doc = readDocument(s, type, a.org, a.person, t, { source: "member" });
+  applyEntered(doc, entered);
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   st.docs[doc.id] = doc;
   s.docs.push(doc.id);
@@ -657,14 +674,15 @@ export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) 
 }
 
 /** A renewed company paper: the new version is used on every file from now on. */
-export function renewPaper(st: State, a: Actor, type: DocType) {
+export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered) {
   const p = st.papers.find((x) => x.org === a.org && x.type === type);
   if (!p) return;
   const old = st.docs[p.doc];
   const id = uid("DOC");
   const valid = old?.validUntil ? new Date(clock() + 365 * 864e5).toISOString() : undefined;
-  st.docs[id] = { ...old, id, at: now(), date: now(), version: (old?.version ?? 1) + 1, supersedes: old?.id, fingerprint: digest(id + now()), validUntil: valid, person: a.person };
-  p.doc = id; p.validUntil = valid;
+  st.docs[id] = { ...old, id, at: now(), date: now(), version: (old?.version ?? 1) + 1, supersedes: old?.id, fingerprint: file?.sha256 ?? digest(id + now()), validUntil: valid, person: a.person, ...(file ? { file } : {}) };
+  applyEntered(st.docs[id], entered);
+  p.doc = id; p.validUntil = st.docs[id].validUntil; if (entered?.number) p.number = st.docs[id].number;
   for (const s of st.shipments) for (const it of s.checklist) if (it.type === type && it.doc === old?.id && stage(s) !== "released" && s.declaration.state === "not_ready") { it.doc = id; s.docs.push(id); }
   audit(st, a, "trade", b(`Renewed ${DOC[type].name.en}`, `جدّد ${DOC[type].name.ar}`));
 }

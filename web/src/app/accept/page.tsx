@@ -1,0 +1,59 @@
+"use client";
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import type { Bi } from "@/lib/i18n";
+import { api } from "@/lib/live/api";
+import { refreshMe, type Seat } from "@/lib/live/session";
+import { AuthPage, nextAfterSignIn, PasswordField, Problem, problemText, useTx } from "@/components/live/auth";
+import { useT } from "@/components/i18n-provider";
+import { btn, cx, label } from "@/components/ui";
+
+type Invite = { kind: "colleague" | "client"; email: string; name?: Bi | null; org: Bi | null; existing?: boolean };
+
+/** An invitation: a colleague added to a company (or a post, or an agency) sets a password and is in. */
+function Inner() {
+  const tx = useTx();
+  const { L } = useT();
+  const router = useRouter();
+  const token = useSearchParams().get("token") ?? "";
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!token) return;
+    api<Invite>("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)
+      .then((i) => (i.kind === "client" ? router.replace(`/register/?invite=${encodeURIComponent(token)}`) : setInvite(i)))
+      .catch((e) => setProblem(problemText(e, tx)));
+  }, [token, router, tx]);
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    if (!invite?.existing && f.get("password") !== f.get("again")) return setProblem(tx("The two passwords are different.", "كلمتا المرور مختلفتان."));
+    setPending(true); setProblem(null);
+    try {
+      const r = await api<{ seats: Seat[]; seat: string | null }>("POST", "/api/auth/invite/accept", { token, ...(invite?.existing ? {} : { password: String(f.get("password")) }) });
+      await refreshMe();
+      router.replace(nextAfterSignIn(r));
+    } catch (err) { setProblem(problemText(err, tx)); setPending(false); }
+  };
+  return (
+    <AuthPage title={invite?.org ? tx(`Join ${L(invite.org)} on Sila`, `انضم إلى ${L(invite.org)} في صلة`) : tx("Your invitation", "دعوتك")}
+      sub={invite ? (invite.existing ? tx(`${invite.email} already has a Sila account: accept to add this company to it.`, `لدى ${invite.email} حساب في صلة: اقبل لإضافة هذه الجهة إليه.`) : tx(`Set a password for ${invite.email}.`, `عيّن كلمة مرور لـ${invite.email}.`)) : undefined}>
+      <Problem text={problem} />
+      {invite && (
+        <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+          {!invite.existing && <>
+            <div><label htmlFor="password" className={label}>{tx("Password", "كلمة المرور")}</label><PasswordField id="password" auto="new-password" /></div>
+            <div><label htmlFor="again" className={label}>{tx("Again", "مرة أخرى")}</label><PasswordField id="again" auto="new-password" /></div>
+          </>}
+          <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Accept", "قبول")}</button>
+        </form>
+      )}
+      {!invite && !problem && <p className="inline-flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("One moment…", "لحظة…")}</p>}
+      {problem && <p className="mt-4 text-[13px]"><Link href="/login/" className="font-medium text-accent-text">{tx("Sign in", "تسجيل الدخول")}</Link></p>}
+    </AuthPage>
+  );
+}
+export default function Accept() { return <Suspense fallback={<main className="min-h-screen bg-ice" />}><Inner /></Suspense>; }

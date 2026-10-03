@@ -51,8 +51,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key }");
     const { name, args } = parseArgs((req.params as { name: string }).name, b.data.args, w.caller);
     // an uploaded file named in a command must be one this caller uploaded
-    if (name === "submitDocument" || name === "addDocument") {
-      const f = args[name === "submitDocument" ? 2 : 2] as { sha256?: string } | undefined;
+    if (name === "submitDocument" || name === "addDocument" || name === "renewPaper") {
+      const f = args[name === "renewPaper" ? 1 : 2] as { sha256?: string } | undefined;
       if (f?.sha256) {
         const r = await pool.query("select 1 from blobs where sha256 = $1 and created_by = $2", [f.sha256, uploader(w)]);
         if (!r.rowCount) throw new HttpError(422, "unknown_file");

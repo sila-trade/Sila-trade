@@ -114,6 +114,12 @@ describe("commands on a slice match the whole state", () => {
   it("bad arguments are refused before the rules see them", () => {
     expect(() => parseArgs("updateDates", ["SF-26-0412", "not a date", 3], seat("trade", "gulf", "p-fatima"))).toThrow(expect.objectContaining({ code: "invalid_arguments" }));
   });
+  it("an argument left out in the middle arrives as null and still means not given", () => {
+    const p = parseArgs("submitDocument", ["SF-26-0412", "COC", null, "member", null, { number: "X-1" }], seat("trade", "gulf", "p-fatima"));
+    expect(p.args[2]).toBeUndefined();
+    expect(p.args[4]).toBeUndefined();
+    expect(() => parseArgs("suspendOrg", ["dhow", null], seat("admin", "sila", "p-mariam"))).not.toThrow();
+  });
   it("the same idempotency key answers once", async () => {
     const c = seat("trade", "gulf", "p-fatima");
     run++;

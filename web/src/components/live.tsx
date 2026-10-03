@@ -1,0 +1,55 @@
+"use client";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { CircleAlert, LoaderCircle, X } from "lucide-react";
+import { LIVE } from "@/lib/mode";
+import { ensureState, stateReady, subscribeReady } from "@/lib/live/state";
+import { setLink } from "@/lib/live/api";
+import { useT } from "./i18n-provider";
+
+/** Live mode: the viewer's slice has arrived from the server (always true in the demo). */
+export function useLiveReady() {
+  return useSyncExternalStore(LIVE ? subscribeReady : noop, () => !LIVE || stateReady(), () => !LIVE);
+}
+const noop = () => () => {};
+
+/** While the slice loads. */
+export function Loading() {
+  const { lang } = useT();
+  return (
+    <div className="grid min-h-screen place-items-center bg-ice text-muted">
+      <span className="inline-flex items-center gap-2 text-[13px]"><LoaderCircle className="size-4 animate-spin" />{lang === "ar" ? "جارٍ التحميل…" : "Loading…"}</span>
+    </div>
+  );
+}
+
+/** What the server refused or couldn't receive, shown until dismissed. */
+export function LiveErrors() {
+  const [msg, setMsg] = useState<string | null>(null);
+  const { lang } = useT();
+  useEffect(() => {
+    if (!LIVE) return;
+    const on = (e: Event) => setMsg((e as CustomEvent<string>).detail);
+    window.addEventListener("sila-live-error", on);
+    return () => window.removeEventListener("sila-live-error", on);
+  }, []);
+  if (!msg) return null;
+  return (
+    <div role="alert" className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-[560px] items-start gap-3 rounded-xl border border-bad/30 bg-white px-4 py-3 text-[13px] shadow-2xl">
+      <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />
+      <span className="min-w-0 flex-1">{lang === "ar" ? "لم يُحفظ التغيير: " : "The change wasn't saved: "}{msg}</span>
+      <button onClick={() => setMsg(null)} aria-label={lang === "ar" ? "إغلاق" : "Close"} className="text-faint hover:text-fg"><X className="size-4" /></button>
+    </div>
+  );
+}
+
+/** Live mode on a request link's page: the link's one file, loaded as that party. True once it is here. */
+export function useLinkState(token: string) {
+  const ready = useLiveReady();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!LIVE || !token) return;
+    setLink(token);
+    void ensureState().catch(() => setFailed(true));
+  }, [token]);
+  return { ready: !LIVE || ready, failed };
+}

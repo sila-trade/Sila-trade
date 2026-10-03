@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS, readField } from "@/lib/sila/catalog";
-import { hash } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { AGENT, askAmendment, eblToPaper, surrenderEbl } from "@/lib/sila/store";
 import type { Doc, EblStep, State } from "@/lib/sila/types";
@@ -14,36 +13,12 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
+import { Qr, verifyUrl } from "../qr";
+import { OpenFile } from "../live/file";
 
-/** Deterministic QR-style glyph of a fingerprint (a visual stand-in for the printed verification code). */
+/** The printed verification code: a QR leading to the public verify page for this fingerprint or reference. */
 export function HashGlyph({ value, className }: { value: string; className?: string }) {
-  const N = 25;
-  const d = useMemo(() => {
-    let bits = "";
-    for (let i = 0; i < 4; i++) bits += hash(value + i);
-    const inFinder = (r: number, c: number) => (r < 8 && c < 8) || (r < 8 && c > N - 9) || (r > N - 9 && c < 8);
-    let p = "";
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-      if (inFinder(r, c)) continue;
-      const k = r * N + c;
-      if ((parseInt(bits[k >> 2], 16) >> (k & 3)) & 1) p += `M${c} ${r}h1v1h-1z`;
-    }
-    return p;
-  }, [value]);
-  const finder = (x: number, y: number) => (
-    <g key={`${x}-${y}`}>
-      <rect x={x} y={y} width={7} height={7} fill="currentColor" />
-      <rect x={x + 1} y={y + 1} width={5} height={5} fill="#fff" />
-      <rect x={x + 2} y={y + 2} width={3} height={3} fill="currentColor" />
-    </g>
-  );
-  return (
-    <svg viewBox={`-1 -1 ${N + 2} ${N + 2}`} className={cx("text-navy-800", className)} shapeRendering="crispEdges" aria-hidden>
-      <rect x={-1} y={-1} width={N + 2} height={N + 2} fill="#fff" />
-      <path d={d} fill="currentColor" />
-      {finder(0, 0)}{finder(N - 7, 0)}{finder(0, N - 7)}
-    </svg>
-  );
+  return <Qr text={verifyUrl(value)} className={className} />;
 }
 
 function Seal({ text, initials }: { text: string; initials: string }) {
@@ -339,6 +314,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
             </button>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
+            {doc.file?.sha256 && <OpenFile sha256={doc.file.sha256} label={tx("Open the file", "افتح الملف")} />}
             <Link href={`/verify/?fp=${doc.fingerprint}`} className={btn.secondary}><ShieldCheck className="size-4" />{tx("Verify publicly", "تحقق علني")}</Link>
             <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{tx("Download", "تنزيل")}</button>
           </div>

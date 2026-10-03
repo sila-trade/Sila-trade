@@ -72,6 +72,49 @@ jobs:
           name: e2e-logs
           path: web/tests/e2e/out/*.log
 
+  live:
+    runs-on: ubuntu-latest
+    needs: [server]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sila
+          POSTGRES_PASSWORD: sila
+          POSTGRES_DB: sila_live
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_live
+      APP_SECRET: ci-only-secret-ci-only-secret-0123456789abcdef
+      PUBLIC_URL: http://localhost:8080
+      TEST_ROUTES: "true"
+      NODE_ENV: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Live web build
+        working-directory: web
+        run: npm ci && NEXT_PUBLIC_SILA_MODE=live npm run build && mv out out-live
+      - name: Server
+        working-directory: server
+        run: |
+          npm ci
+          WEB_ROOT=../web/out-live npx tsx src/main.ts > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 1; done
+      - name: Live end-to-end (accounts, links, uploads, live updates)
+        working-directory: web
+        run: |
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node tests/e2e-live/live.cjs | tee live.log
+          ! grep -q "^FAIL\|^ERROR" live.log
+      - if: failure()
+        run: tail -100 server/server.log
+
   image:
     runs-on: ubuntu-latest
     needs: [server]

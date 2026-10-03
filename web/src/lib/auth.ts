@@ -1,6 +1,9 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import type { Ws } from "./sila/types";
+import { LIVE } from "./mode";
+import { chooseSeat, currentMe, ensureMe, seatOf, signOut, subscribeMe, type Me } from "./live/session";
+import { resetLiveState } from "./live/state";
 
 export type Workspace = Ws;
 /**
@@ -64,7 +67,23 @@ function subscribe(cb: () => void) {
 
 /** undefined while not yet known (server render / first paint), then Session | null */
 export function useSession(): Session | null | undefined {
-  return useSyncExternalStore(subscribe, snapshot, () => undefined);
+  return useSyncExternalStore(LIVE ? liveSubscribe : subscribe, LIVE ? liveSnapshot : snapshot, () => undefined);
+}
+
+// Live mode: the session is the server's (/api/auth/me): the signed-in user and the seat in use.
+let liveCache: { me: Me | null | undefined; value: Session | null | undefined } = { me: undefined, value: undefined };
+function liveSnapshot(): Session | null | undefined {
+  const me = currentMe();
+  if (me === liveCache.me) return liveCache.value;
+  const seat = seatOf(me);
+  const value = me === undefined ? undefined : me === null || !me.mfa.done ? null
+    : { user: me.user.email, ws: seat?.ws, org: seat?.org, person: seat?.person, exp: Date.parse(me.expiresAt) };
+  liveCache = { me, value };
+  return value;
+}
+function liveSubscribe(cb: () => void) {
+  ensureMe();
+  return subscribeMe(cb);
 }
 
 export async function login(name: string, pass: string): Promise<boolean> {
@@ -88,6 +107,7 @@ export const PERSONAS: Record<Ws, { org: string; person: string }[]> = {
 };
 
 export function chooseWorkspace(ws: Ws, org?: string, person?: string) {
+  if (LIVE) { if (person) void chooseSeat(person); return; }
   const s = read();
   if (s?.scope && s.scope !== ws) return;
   const p = PERSONAS[ws].find((x) => (!org || x.org === org) && (!person || x.person === person)) ?? PERSONAS[ws][0];
@@ -96,12 +116,14 @@ export function chooseWorkspace(ws: Ws, org?: string, person?: string) {
 
 /** Sign in as a company that just registered (it isn't one of the demo's workspaces). */
 export function enterAs(ws: Ws, org: string, person: string) {
+  if (LIVE) { void chooseSeat(person).then(() => resetLiveState()); return; }
   const s = read();
   if (s?.scope && s.scope !== ws) return;
   if (s) write({ ...s, ws, org, person });
 }
 
 export function logout() {
+  if (LIVE) { resetLiveState(); void signOut(); return; }
   write(null);
 }
 

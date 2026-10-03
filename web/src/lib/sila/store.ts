@@ -7,6 +7,7 @@ import { seed, VERSION } from "./seed";
 import { loadTariff } from "./tariff";
 import type { Notice, State, Ws } from "./types";
 import type { Actor } from "./policy";
+import { LIVE } from "../mode";
 
 // The browser's side of the state. In the demo it is the whole world, kept in this browser. In live mode it is the
 // viewer's slice from the server (live.ts installs the transport): each action runs here first for instant feedback,
@@ -20,6 +21,8 @@ const KEY = "sila_state";
 const EVT = "sila-state";
 
 let state: State | null = null;
+/** Live mode, before the server's slice arrives: nothing (never the demo's scenario). */
+const EMPTY: State = { v: VERSION, seededAt: "", orgs: {}, people: {}, docs: {}, shipments: [], papers: [], mandates: [], requests: [], verifications: [], reviews: [], rules: [], notices: [], messages: [], mails: [], posts: {}, audit: [], measures: [], bankSets: [] };
 const listeners = new Set<() => void>();
 
 /**
@@ -34,6 +37,7 @@ export const isLive = () => !!transport;
 function load(): State {
   if (state) return state;
   if (transport) return (state = transport.initial());
+  if (LIVE) return EMPTY;
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
@@ -55,7 +59,7 @@ function emit() { listeners.forEach((l) => l()); }
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
-  loadTariff().then(applyTariffEverywhere);
+  loadTariff().then(() => { if (!LIVE) applyTariffEverywhere(); });
   const onStorage = (e: StorageEvent) => { if (e.key === KEY && !transport) { state = null; emit(); } };
   window.addEventListener("storage", onStorage);
   const unwatch = transport?.watch?.(() => { state = null; emit(); });
@@ -64,7 +68,7 @@ function subscribe(cb: () => void) {
 
 const SERVER: State | null = null;
 export function useSila(): State {
-  return useSyncExternalStore(subscribe, load, () => (SERVER ?? (seedCache ??= seed("2026-10-01T09:00:00.000Z"))));
+  return useSyncExternalStore(subscribe, load, () => (LIVE ? EMPTY : SERVER ?? (seedCache ??= seed("2026-10-01T09:00:00.000Z"))));
 }
 let seedCache: State | null = null;
 
@@ -96,6 +100,7 @@ type Out<N extends CommandName> = ReturnType<Fn<N>>;
  * server's answer; in the demo it resolves with the local one.
  */
 function command<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>): Promise<Out<N> | undefined> {
+  if (LIVE && !transport) return Promise.resolve(undefined);
   const local = update((st) => (COMMANDS[name] as (st: State, a: Actor | null, ...args: unknown[]) => Out<N>)(st, a, ...args));
   if (transport) return transport.send(name, args as unknown[]) as Promise<Out<N> | undefined>;
   return Promise.resolve(local);

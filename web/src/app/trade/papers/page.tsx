@@ -1,4 +1,8 @@
 "use client";
+import { LIVE } from "@/lib/mode";
+import { uploadFile } from "@/lib/live/state";
+import type { Entered } from "@/lib/sila/actions";
+import { EntryFields, entryOk, entryOut } from "@/components/sila/entry";
 import { useRef, useState } from "react";
 import { BadgeCheck, CircleAlert, Eye, FileUp, RefreshCcw, Sparkles } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -21,10 +25,12 @@ export default function Papers() {
   const [view, setView] = useState<string | null>(null);
   const [renew, setRenew] = useState<DocType | null>(null);
   // the renewed paper itself, chosen before signing: a file, or the example
-  const [file, setFile] = useState<{ name: string } | null>(null);
+  const [file, setFile] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
+  const [entered, setEntered] = useState<Entered | null>(null);
+  const [failed, setFailed] = useState(false);
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const done = () => { setRenew(null); setFile(null); setSign(false); };
+  const done = () => { setRenew(null); setFile(null); setSign(false); setEntered(null); setFailed(false); };
   const now = useNow();
   if (!me) return null;
   const st = me.st;
@@ -77,21 +83,35 @@ export default function Papers() {
       </div>
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!renew && !sign} onClose={done} title={renew ? tx(`Renewed ${L(DOC[renew].name).toLowerCase()}`, `${L(DOC[renew].name)} المجدّدة`) : ""}
-        footer={<><button onClick={done} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and replace", "وقّع واستبدل")}</button></>}>
+        footer={<><button onClick={done} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || (LIVE && (!entered || !entryOk(entered)))} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and replace", "وقّع واستبدل")}</button></>}>
         <p className="text-[13px] text-muted">{tx("It replaces the current one on every open file and with your broker; the old one stays on the record.", "تحل محل الحالية في كل ملف مفتوح ولدى مخلّصك، وتبقى القديمة في السجل.")}</p>
-        {file ? (
+        {file && LIVE && entered && renew ? (
+          <div className="mt-4 space-y-3"><div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] font-medium">{file.name}</div><EntryFields type={renew} value={entered} onChange={setEntered} /></div>
+        ) : file ? (
           <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span></div>
         ) : (
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}</button>
-            <button onClick={() => renew && setFile({ name: tx(`${DOC[renew].name.en}, renewed`, `${DOC[renew].name.ar}، مجدّدة`) })} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>
-            <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFile({ name: f.name }); }} />
+            {!LIVE && <button onClick={() => renew && setFile({ name: tx(`${DOC[renew].name.en}, renewed`, `${DOC[renew].name.ar}، مجدّدة`) })} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>}
+            {failed && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{tx("That file couldn't be uploaded. Use a PDF or a photo under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة أقل من 25 ميغابايت.")}</span>}
+            <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              if (!LIVE) { setFile({ name: f.name }); return; }
+              setFailed(false);
+              try {
+                const up = await uploadFile(f);
+                const cur = renew ? st.docs[st.papers.find((p) => p.org === me.org.id && p.type === renew)?.doc ?? ""] : undefined;
+                setEntered({ number: "", date: new Date().toISOString().slice(0, 10), ...(cur?.validUntil ? { validUntil: "" } : {}), ...(cur?.issuingBody ? { issuingBody: cur.issuingBody.en } : {}) });
+                setFile(up);
+              } catch { setFailed(true); }
+            }} />
           </div>
         )}
       </Modal>
       <SignDrawer open={!!renew && sign} onClose={() => setSign(false)} title={renew ? tx(`Renewed ${DOC[renew].name.en}`, `${DOC[renew].name.ar} المجدّدة`) : ""}
         fields={renew ? [{ label: tx("Document", "المستند"), value: L(DOC[renew].name) }, { label: tx("File", "الملف"), value: file?.name ?? "" }, { label: tx("Company", "الشركة"), value: L(me.org.name) }] : []}
-        onSigned={() => { if (renew) renewPaper(me.actor, renew); done(); }} />
+        onSigned={() => { if (renew) renewPaper(me.actor, renew, LIVE && file?.sha256 ? { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime } : undefined, LIVE && entered ? entryOut(entered) : undefined); done(); }} />
     </>
   );
 }

@@ -9,6 +9,8 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { HeroVideo } from "@/components/hero-video";
 import { LoginForm } from "./login-form";
+import { LIVE } from "@/lib/mode";
+import { LiveLoginForm } from "@/components/live/auth";
 
 // Backdrop: the glass SILA wordmark on the digital sea, rendered in Blender (brand/blender/sila_assets.py → hero-anim),
 // as two art-directed masters: landscape for laptops, portrait for phones.
@@ -52,13 +54,15 @@ export default function LoginPage() {
             {lang === "ar" ? "تسجيل الدخول" : "Sign in"}
           </h1>
           <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted [@media(max-height:520px)]:hidden">{t("signInSub")}</p>
-          <div className="mt-6"><LoginForm /></div>
+          <div className="mt-6">{LIVE ? <LiveLoginForm /> : <LoginForm />}</div>
           <div className="mt-6 border-t border-line pt-4 text-[13px]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Link href="/verify/" className="inline-flex items-center gap-1 font-medium text-accent-text hover:text-navy-800">
                 {t("verifyDoc")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
               </Link>
-              <Link href="/contact/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "جديد على صلة؟ تواصل معنا" : "New to Sila? Talk to us"}</Link>
+              {LIVE
+                ? <Link href="/register/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "جديد على صلة؟ سجّل شركتك" : "New to Sila? Register your company"}</Link>
+                : <Link href="/contact/" className="font-medium text-muted hover:text-fg">{lang === "ar" ? "جديد على صلة؟ تواصل معنا" : "New to Sila? Talk to us"}</Link>}
             </div>
           </div>
         </div>

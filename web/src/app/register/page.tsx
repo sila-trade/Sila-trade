@@ -9,6 +9,10 @@ import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { btn, Card, cx, field, label } from "@/components/ui";
+import { LIVE } from "@/lib/mode";
+import { api } from "@/lib/live/api";
+import { Done, PasswordField, Problem, problemText } from "@/components/live/auth";
+import type { Bi } from "@/lib/i18n";
 
 type Kind = "trading" | "broker";
 
@@ -29,20 +33,41 @@ function Inner() {
   // a broker's invitation: the company it created, waiting to be completed
   const st = useSila();
   const invite = useSearchParams().get("invite") ?? "";
-  const inv = invite && st.orgs[invite] && !st.orgs[invite].member && st.orgs[invite].kind === "trading" ? st.orgs[invite] : undefined;
-  const by = inv ? st.orgs[st.mandates.find((m) => m.importer === inv.id && m.state === "pending")?.broker ?? ""] : undefined;
+  // live mode: the invitation is a token, and the server says which company it is for
+  const [liveInv, setLiveInv] = useState<{ email: string; org: Bi; orgName: Bi } | null>(null);
+  useEffect(() => {
+    if (!LIVE || !invite) return;
+    api<{ kind: string; email: string; org: Bi; orgName: Bi }>("GET", `/api/auth/invite?token=${encodeURIComponent(invite)}`)
+      .then((r) => { if (r.kind === "client") { setLiveInv(r); setKind("trading"); setF((x) => ({ ...x, name: x.name || r.orgName.en, email: x.email || r.email })); } })
+      .catch(() => {});
+  }, [invite]);
+  const inv = LIVE ? (liveInv ? { id: "", name: liveInv.orgName, email: liveInv.email } : undefined)
+    : invite && st.orgs[invite] && !st.orgs[invite].member && st.orgs[invite].kind === "trading" ? st.orgs[invite] : undefined;
+  const by = LIVE ? undefined : inv ? st.orgs[st.mandates.find((m) => m.importer === inv.id && m.state === "pending")?.broker ?? ""] : undefined;
   const [kind, setKind] = useState<Kind | "">(inv ? "trading" : "");
   const [f, setF] = useState({ name: inv?.name.en ?? "", cr: "", city: "", email: inv?.email ?? "", licence: "", person: "", role: "", personEmail: "" });
   const [papers, setPapers] = useState<Record<string, string>>({});
+  const [pw, setPw] = useState({ a: "", b: "" });
+  const [sent, setSent] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
-  useEffect(() => { if (s === null) router.replace("/login/"); }, [s, router]);
-  if (!s) return <main className="min-h-screen bg-ice" />;
+  useEffect(() => { if (!LIVE && s === null) router.replace("/login/"); }, [s, router]);
+  if (!LIVE && !s) return <main className="min-h-screen bg-ice" />;
 
   const needs: { k: string; name: string }[] = kind === "broker"
     ? [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "LIC", name: tx("Customs broker licence", "رخصة التخليص الجمركي") }]
     : [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "IL", name: tx("Import licence", "رخصة الاستيراد") }];
   const ok = !!kind && !!f.name.trim() && !!f.cr.trim() && f.email.includes("@") && (kind === "trading" || !!f.licence.trim())
-    && !!f.person.trim() && f.personEmail.includes("@") && needs.every((n) => papers[n.k]);
+    && !!f.person.trim() && f.personEmail.includes("@") && (LIVE ? pw.a.length >= 12 && pw.a === pw.b : needs.every((n) => papers[n.k]));
+  const submitLive = async () => {
+    setPending(true); setProblem(null);
+    try {
+      await api("POST", "/api/auth/register", { kind, company: { name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence }, person: { name: f.person, role: f.role, email: f.personEmail }, password: pw.a, invite: invite || undefined, lang });
+      setSent(true);
+    } catch (e) { setProblem(problemText(e, tx)); }
+    setPending(false);
+  };
   const submit = async () => {
     const r = await registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, person: { name: f.person, role: f.role, email: f.personEmail } }, inv?.id);
     const ws = kind === "broker" ? "broker" : "trade";
@@ -70,11 +95,13 @@ function Inner() {
         </div>
       </header>
       <div className="mx-auto max-w-[880px] px-4 pb-16 pt-8 sm:px-8">
-        <Link href="/workspaces/" className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Workspaces", "مساحات العمل")}</Link>
+        <Link href={LIVE ? "/login/" : "/workspaces/"} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{LIVE ? tx("Sign in", "تسجيل الدخول") : tx("Workspaces", "مساحات العمل")}</Link>
         <h1 className="title text-[24px] sm:text-[28px]">{tx("Register your company", "سجّل شركتك")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx("For trading companies and customs brokerages. Start straight away while your papers are checked. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. ابدأ فوراً بينما تُراجع أوراقك. يحصل موظفو الجمارك على الصلاحية من رئيس مركزهم.")}</p>
 
         {inv && by && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعت ${L(by.name)} شركة ${L(inv.name)} إلى صلة لتفويضها مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
+        {LIVE && liveInv && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`Your customs broker invited ${L(liveInv.orgName)} to Sila. Register here, then sign the appointment.`, `دعاكم مخلّصكم الجمركي إلى صلة لشركة ${L(liveInv.orgName)}. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
+        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx(`We sent a link to ${f.personEmail}. Open it to confirm the address and start; Sila checks your company's papers meanwhile.`, `أرسلنا رابطاً إلى ${f.personEmail}. افتحه لتأكيد العنوان والبدء، وتراجع صلة أوراق شركتك في الأثناء.`)}</p></Done></Card> :
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           <section>
             <h2 className="text-[16px] font-semibold">{tx("What kind of company?", "ما نوع الشركة؟")}</h2>
@@ -104,7 +131,15 @@ function Inner() {
                 {input("personEmail", tx("Their e-mail", "بريده"), { ltr: true })}
               </div>
             </section>
-            <section>
+            {LIVE && <section>
+              <h2 className="text-[16px] font-semibold">{tx("Your password", "كلمة المرور")}</h2>
+              <p className="mt-1 text-[13px] text-muted">{tx(`For signing in as ${f.personEmail || "the person above"}. At least 12 characters.`, `للدخول باسم ${f.personEmail || "الشخص أعلاه"}. 12 حرفاً على الأقل.`)}</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div><label htmlFor="r-pw" className={label}>{tx("Password", "كلمة المرور")}</label><PasswordField id="r-pw" auto="new-password" value={pw.a} onChange={(v) => setPw((x) => ({ ...x, a: v }))} /></div>
+                <div><label htmlFor="r-pw2" className={label}>{tx("Again", "مرة أخرى")}</label><PasswordField id="r-pw2" auto="new-password" value={pw.b} onChange={(v) => setPw((x) => ({ ...x, b: v }))} /></div>
+              </div>
+            </section>}
+            {!LIVE && <section>
               <h2 className="text-[16px] font-semibold">{tx("Your papers", "أوراقك")}</h2>
               <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("Checked against the registry and with customs.", "تُراجع مقابل السجل ومع الجمارك.") : tx("Checked against the registry, then attached to every shipment file.", "تُراجع مقابل السجل، ثم تُرفق بكل ملف شحنة.")}</p>
               <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
@@ -120,13 +155,14 @@ function Inner() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </section>}
+            {LIVE && <Problem text={problem} />}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-              <p className="text-[12.5px] text-muted">{tx("Your papers are used to verify your company and to fill in your files.", "تُستخدم أوراقك للتحقق من شركتك ولملء ملفاتك.")}</p>
-              <button disabled={!ok} onClick={submit} className={btn.primary}>{tx("Register and start", "سجّل وابدأ")}</button>
+              <p className="text-[12.5px] text-muted">{LIVE ? tx("You upload your commercial registration and licence once you're in; Sila checks them against the registry.", "ترفع سجلك التجاري ورخصتك بعد الدخول، وتراجعها صلة مقابل السجل.") : tx("Your papers are used to verify your company and to fill in your files.", "تُستخدم أوراقك للتحقق من شركتك ولملء ملفاتك.")}</p>
+              <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{tx("Register and start", "سجّل وابدأ")}</button>
             </div>
           </>}
-        </Card>
+        </Card>}
       </div>
     </main>
   );

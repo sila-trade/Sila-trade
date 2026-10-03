@@ -1,4 +1,6 @@
 "use client";
+import { LIVE } from "@/lib/mode";
+import { Loading, useLinkState } from "@/components/live";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -24,6 +26,7 @@ import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 function Inner() {
   const token = useSearchParams().get("t") ?? "";
   const st = useSila();
+  const link = useLinkState(token);
   const { lang } = useT();
   const tx = useTx();
   const req = st.requests.find((r) => r.token === token);
@@ -41,6 +44,8 @@ function Inner() {
       <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 sm:px-8">{body}</div>
     </main>
   );
+  if (LIVE && !link.ready && !link.failed) return <Loading />;
+
   if (!req || !s || !org || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن إصدار البوليصة ليس من شأنكم.")} /></Card>);
   return frame(<>
     <Link href={`/request/?t=${token}`} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the request", "العودة إلى الطلب")}</Link>

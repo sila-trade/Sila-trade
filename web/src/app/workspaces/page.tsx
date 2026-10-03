@@ -11,6 +11,10 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
+import { LIVE } from "@/lib/mode";
+import { chooseSeat, currentMe, ensureMe, subscribeMe } from "@/lib/live/session";
+import { resetLiveState } from "@/lib/live/state";
+import { useSyncExternalStore } from "react";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -39,7 +43,7 @@ const AGENCY_HEADS: { person: string; name: Bi }[] = [
   { person: "p-dana", name: b("Food: PAFN", "الغذاء: الهيئة العامة للغذاء والتغذية") }, { person: "p-sara", name: b("KUCAS conformity: PAI", "مطابقة KUCAS: الهيئة العامة للصناعة") },
 ];
 
-export default function Workspaces() {
+function Workspaces() {
   const s = useSession();
   const [post, setPost] = useState(POST_HEADS[0].person);
   const [agency, setAgency] = useState(AGENCY_HEADS[0].person);
@@ -117,6 +121,68 @@ export default function Workspaces() {
           {lang === "ar" ? "شركة تجارية أو مكتب تخليص جديد؟ " : "A new trading company or brokerage? "}
           <Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتك" : "Register your company"}</Link>
         </p>}
+      </div>
+    </main>
+  );
+}
+
+export default function Page() {
+  return LIVE ? <Seats /> : <Workspaces />;
+}
+
+const KIND: Record<Ws, Bi> = { trade: b("Trading company", "شركة تجارية"), broker: b("Customs brokerage", "مكتب تخليص جمركي"), customs: b("Customs", "الجمارك"), agency: b("Government agency", "جهة حكومية"), admin: b("Sila", "صلة") };
+const ICON: Record<Ws, LucideIcon> = { trade: Building2, broker: BriefcaseBusiness, customs: Landmark, agency: ClipboardCheck, admin: ShieldCheck };
+
+/** Live mode: the companies this account works for, each a seat; pick one. */
+function Seats() {
+  const me = useSyncExternalStore(subscribeMe, currentMe, () => undefined);
+  const { L, lang } = useT();
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => { ensureMe(); }, []);
+  useEffect(() => { if (me === null || (me && !me.mfa.done)) router.replace("/login/"); }, [me, router]);
+  if (!me) return <main className="min-h-screen bg-ice" />;
+  const open = async (person: string, ws: Ws) => {
+    setBusy(person);
+    await chooseSeat(person);
+    resetLiveState();
+    router.push(HOME[ws]);
+  };
+  return (
+    <main className="min-h-screen bg-ice text-fg">
+      <header className="border-b border-line bg-white/70 backdrop-blur-xl">
+        <div className="mx-auto flex h-[60px] max-w-[1200px] items-center gap-3 px-4 sm:px-8">
+          <Logo lang={lang} size="sm" />
+          <div className="ms-auto flex items-center gap-1">
+            <span className="hidden text-[13px] text-muted sm:inline">{lang === "ar" ? "مسجّل باسم" : "Signed in as"} <span className="ltr text-fg">{me.user.email}</span></span>
+            <LangToggle className="rounded-lg text-muted hover:bg-surface-2" />
+            <button onClick={() => { logout(); router.replace("/login/"); }} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted hover:bg-surface-2 hover:text-fg">
+              <LogOut className="size-4 rtl:rotate-180" /><span className="hidden sm:inline">{lang === "ar" ? "تسجيل الخروج" : "Sign out"}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختر الجهة" : "Choose where to work"}</h1>
+        {me.seats.length === 0 ? (
+          <p className="mt-3 max-w-xl text-[14px] text-muted">{lang === "ar" ? "حسابك ليس مرتبطاً بأي شركة بعد. " : "Your account isn't part of a company yet. "}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتك" : "Register your company"}</Link></p>
+        ) : (
+          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {me.seats.map((x) => {
+              const Icon = ICON[x.ws];
+              return (
+                <section key={x.person} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", me.seat === x.person && "border-sea-300")}>
+                  <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><Icon className="size-5" strokeWidth={1.75} /></span>
+                  <h2 className="mt-4 text-[16px] font-semibold">{L(x.orgName)}</h2>
+                  <p className="mb-5 mt-1 text-[13px] text-muted">{L(KIND[x.ws])}{x.post ? ` · ${L(POSTS[x.post]?.name ?? { en: x.post, ar: x.post })}` : ""} · {L(x.name)}</p>
+                  <button disabled={!!busy} onClick={() => void open(x.person, x.ws)} className={cx(btn.secondary, "mt-auto w-full justify-between")}>
+                    {lang === "ar" ? "فتح" : "Open"}<ArrowRight className="size-4 text-faint rtl:-scale-x-100" />
+                  </button>
+                </section>
+              );
+            })}
+          </div>
+        )}
       </div>
     </main>
   );

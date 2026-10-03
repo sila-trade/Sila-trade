@@ -1,13 +1,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Archive, ArrowLeftRight, BarChart3, Bell, Building2, CalendarClock, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
   LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
+import { LIVE } from "@/lib/mode";
+import { currentMe, subscribeMe } from "@/lib/live/session";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
@@ -96,7 +98,7 @@ const NAV: Record<Ws, Group[]> = {
     { title: b("Platform", "المنصة"), items: [
       { href: "/admin/rules", label: b("Document rules", "قواعد المستندات"), icon: Files },
       { href: "/admin/audit", label: b("Audit log", "سجل التدقيق"), icon: Archive },
-      { href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw },
+      ...(LIVE ? [] : [{ href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw }]),
     ] },
   ],
 };
@@ -154,6 +156,7 @@ function Account({ me }: { me: Me }) {
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const session = useSession();
+  const seats = useSyncExternalStore(subscribeMe, () => currentMe()?.seats.length ?? 0, () => 0);
   useEffect(() => {
     const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -181,7 +184,7 @@ function Account({ me }: { me: Me }) {
             <div className="truncate text-[13.5px] font-semibold">{L(me.person.name)}</div>
             <div className="truncate text-[12px] text-muted">{L(titleOf(me.ws, me.person))} · {L(me.org.short)}</div>
           </div>
-          {team.length > 1 && (
+          {!LIVE && team.length > 1 && (
             <div className="border-b border-line py-1">
               <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{me.ws === "customs" ? tx("Switch to an officer", "التبديل إلى موظف") : tx("Switch to a team member", "التبديل إلى عضو في الفريق")}</div>
               {team.map((p) => (
@@ -192,7 +195,7 @@ function Account({ me }: { me: Me }) {
               ))}
             </div>
           )}
-          {me.ws === "customs" && (
+          {!LIVE && me.ws === "customs" && (
             <div className="border-b border-line py-1">
               <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{tx("Switch post", "تبديل المنفذ")}</div>
               {PERSONAS.customs.map((x) => {
@@ -207,7 +210,8 @@ function Account({ me }: { me: Me }) {
             </div>
           )}
           <div className="py-1">
-            {!session?.scope && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{tx("Switch workspace", "تبديل المساحة")}</Link>}
+            {LIVE && <Link href="/account/" className={row}><UserCog className="size-4 text-faint" />{tx("Account and security", "الحساب والأمان")}</Link>}
+            {!session?.scope && (!LIVE || seats > 1) && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{LIVE ? tx("Switch company", "تبديل الشركة") : tx("Switch workspace", "تبديل المساحة")}</Link>}
             <button onClick={() => { logout(); router.replace("/login/"); }} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
           </div>
         </div>

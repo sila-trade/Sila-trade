@@ -48,7 +48,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Pro
     await app.register(fastifyStatic, {
       root, index: ["index.html"], redirect: true, wildcard: true, extensions: ["html"],
       setHeaders: (res, file) => {
-        res.setHeader("cache-control", file.includes(`${path.sep}_next${path.sep}static${path.sep}`) ? "public, max-age=31536000, immutable" : "no-cache");
+        res.header("cache-control", file.includes(`${path.sep}_next${path.sep}static${path.sep}`) ? "public, max-age=31536000, immutable" : "no-cache");
       },
     });
     app.setNotFoundHandler((req, reply) => {

@@ -12,6 +12,12 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { ItemBadge, rel, useNow, useTx } from "./bits";
+import { LIVE } from "@/lib/mode";
+import { uploadFile } from "@/lib/live/state";
+import type { Entered } from "@/lib/sila/actions";
+import { readDocument } from "@/lib/sila/engine";
+import type { DocFile } from "@/lib/sila/types";
+import { EntryFields, entryOk, entryOut, startEntry } from "./entry";
 
 /** The role the signed-in company plays on this file, if it adds documents to it. */
 function roleOn(s: Shipment, me: Me): FileRole | undefined {
@@ -36,12 +42,14 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
   const extras = role ? extrasFor(s, role, now) : [];
   const general = LIBRARY.filter((e) => GENERAL.includes(e.type));
   const [type, setType] = useState<DocType | "">("");
-  const [file, setFile] = useState<{ name: string; size: number } | null>(null);
+  const [file, setFile] = useState<DocFile | null>(null);
   const [ready, setReady] = useState(false);
+  const [entered, setEntered] = useState<Entered | null>(null);
+  const [uploading, setUploading] = useState<"no" | "yes" | "failed">("no");
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const entry = LIBRARY.find((e) => e.type === type);
-  const back = () => { setType(""); setFile(null); setReady(false); };
+  const back = () => { setType(""); setFile(null); setReady(false); setEntered(null); setUploading("no"); };
   const close = () => { back(); setSign(false); onClose(); };
   const heading = "text-[13px] font-semibold text-fg";
 
@@ -50,7 +58,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
       <Modal open={open && !sign} onClose={close} title={tx("Add a document", "إضافة مستند")}
         footer={entry ? <>
           <button onClick={back} className={btn.ghost}>{tx("Back", "رجوع")}</button>
-          <button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
+          <button disabled={!ready || (LIVE && (!entered || !entryOk(entered)))} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
         </> : <button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
         {!entry ? (
           <div className="space-y-6">
@@ -108,7 +116,12 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
               <p className="mt-1 text-[12.5px] text-muted">{L(entry.desc)}</p>
               {entry.kuwait && <p className="mt-1 text-[12.5px] text-muted">{L(entry.kuwait)}</p>}
             </div>
-            {ready ? (
+            {ready && LIVE && entered ? (
+              <div className="space-y-3">
+                <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] font-medium">{file?.name}</div>
+                <EntryFields type={entry.type} value={entered} onChange={setEntered} />
+              </div>
+            ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
                 <span className="font-medium">{file?.name ?? tx(`Example ${L(DOC[entry.type].name).toLowerCase()}`, `${L(DOC[entry.type].name)} مثال`)}</span>
                 <span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span>
@@ -116,8 +129,20 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
                 <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}</button>
-                <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>
-                <input ref={input} type="file" className="hidden" accept=".pdf,image/*,.xml,.json" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile({ name: f.name, size: f.size }); setReady(true); } }} />
+                {!LIVE && <button onClick={() => { setFile(null); setReady(true); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}</button>}
+                {uploading === "yes" && <span className="self-center text-[12.5px] text-muted">{tx("Uploading…", "جارٍ الرفع…")}</span>}
+                {uploading === "failed" && <span role="alert" className="text-[12.5px] text-bad sm:col-span-2">{tx("That file couldn't be uploaded. Use a PDF or a photo under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة أقل من 25 ميغابايت.")}</span>}
+                <input ref={input} type="file" className="hidden" accept={LIVE ? ".pdf,image/*" : ".pdf,image/*,.xml,.json"} onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  if (!LIVE) { setFile({ name: f.name, size: f.size }); setReady(true); return; }
+                  setUploading("yes");
+                  try {
+                    setFile(await uploadFile(f));
+                    setEntered(startEntry(entry.type, readDocument(s, entry.type, me.org.id, me.person.id, new Date().toISOString())));
+                    setReady(true); setUploading("no");
+                  } catch { setUploading("failed"); }
+                }} />
               </div>
             )}
           </div>
@@ -128,7 +153,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
           title={tx(`${DOC[entry.type].name.en} for ${s.id}`, `${DOC[entry.type].name.ar} للملف ${s.id}`)}
           fields={[{ label: tx("Document", "المستند"), value: L(DOC[entry.type].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
           confirmLabel={tx("Sign and add", "وقّع وأضف")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
-          onSigned={() => { addDocument(me.actor, s.id, entry.type, file ?? undefined); close(); }} />
+          onSigned={() => { addDocument(me.actor, s.id, entry.type, file ?? undefined, LIVE && entered ? entryOut(entered) : undefined); close(); }} />
       )}
     </>
   );

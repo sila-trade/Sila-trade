@@ -12,6 +12,11 @@ import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { useTx } from "./bits";
 import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, readContainers, SailingFields, type SailingValue } from "./sailing";
+import { LIVE } from "@/lib/mode";
+import { uploadFile } from "@/lib/live/state";
+import type { Entered } from "@/lib/sila/actions";
+import type { DocFile } from "@/lib/sila/types";
+import { EntryFields, entryOk, entryOut, startEntry } from "./entry";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -23,7 +28,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const { L, lang } = useT();
   const tx = useTx();
   const it = s.checklist.find((i) => i.key === itemKey);
-  const [file, setFile] = useState<{ name: string; size: number } | null>(null);
+  const [file, setFile] = useState<DocFile | null>(null);
+  const [entered, setEntered] = useState<Entered | null>(null);
+  const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
   const [sail, setSail] = useState<SailingValue>({ etd: kwDay(s.etd), eta: kwDay(s.eta), containers: readContainers(s) });
@@ -39,7 +46,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   }, [s, it, me]);
 
   useEffect(() => {
-    if (phase !== "reading") return;
+    if (phase !== "reading" || LIVE) return;
     const t = setTimeout(() => setPhase("read"), 1100);
     return () => clearTimeout(t);
   }, [phase]);
@@ -70,7 +77,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
       <Modal open={!sign} onClose={onClose} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "تصحيح وإعادة تقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!sailOk || !noticeOk} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
+          <button disabled={!sailOk || !noticeOk || (LIVE && (!entered || !entryOk(entered)))} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
@@ -87,17 +94,25 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختر الملف")}</span>
                 <span className="text-[12px] text-muted">{tx("PDF or photo. Sila reads it, fingerprints it, and checks it against the rest of the file.", "PDF أو صورة. تقرؤه صلة وتبصمه وتطابقه مع بقية الملف.")}</span>
               </button>
-              <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile({ name: f.name, size: f.size }); setPhase("reading"); } }} />
-              <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
+              <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                if (!LIVE) { setFile({ name: f.name, size: f.size }); setPhase("reading"); return; }
+                setUploadProblem(null); setPhase("reading");
+                try { setFile(await uploadFile(f)); setEntered(startEntry(it.type, preview)); setPhase("read"); }
+                catch { setUploadProblem(tx("That file couldn't be uploaded. Use a PDF or a photo (PNG, JPEG, TIFF, WebP) under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة (PNG أو JPEG أو TIFF أو WebP) بحجم أقل من 25 ميغابايت.")); setPhase("choose"); }
+              }} />
+              {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
+              {!LIVE && <button onClick={() => { setFile(null); setPhase("reading"); }} className={cx(btn.secondary, "w-full")}>
                 <Sparkles className="size-4" />{tx("Use an example document", "استخدم مستنداً مثالاً")}
-              </button>
+              </button>}
             </>
           )}
 
           {phase === "reading" && (
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <span className="relative grid size-16 place-items-center"><span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30" /><ScanText className="relative size-8 text-sea-600" strokeWidth={1.4} /></span>
-              <div className="text-[13.5px] font-semibold">{tx("Reading the document…", "جارٍ قراءة المستند…")}</div>
+              <div className="text-[13.5px] font-semibold">{LIVE ? tx("Uploading…", "جارٍ الرفع…") : tx("Reading the document…", "جارٍ قراءة المستند…")}</div>
               <div className="text-[12px] text-muted">{file?.name ?? tx("example", "مثال")}</div>
               <LoaderCircle className="size-4 animate-spin text-faint" />
             </div>
@@ -106,6 +121,11 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
           {phase === "read" && (
             <div>
+              {LIVE && entered ? <>
+                <div className="mb-1 text-[13px] font-semibold">{tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</div>
+                <p className="mb-3 text-[12px] text-muted">{file?.name}</p>
+                <EntryFields type={it.type} value={entered} onChange={setEntered} />
+              </> : <>
               <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">
                 {rows.map(([k, v]) => (
@@ -114,7 +134,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                     <dd className="ltr min-w-0 break-words text-start font-medium">{v}</dd>
                   </div>
                 ))}
-              </dl>
+              </dl></>}
               {arrival && (
                 <div className="mt-4">
                   <div className="mb-2 text-[13px] font-semibold">{tx("Charges and free days", "الرسوم والأيام المجانية")}</div>
@@ -140,9 +160,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
       </Modal>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"}
         title={tx(`${it.label.en} for ${s.id}`, `${it.label.ar} للملف ${s.id}`)}
-        fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
+        fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
         confirmLabel={tx("Sign and send", "وقّع وأرسل")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
-        onSigned={() => { submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed); onClose(); }} />
+        onSigned={() => { submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered) : undefined); onClose(); }} />
     </>
   );
 }

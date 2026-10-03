@@ -2,6 +2,11 @@
 import { OwnChecks } from "@/components/sila/kyb";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
+import { LIVE } from "@/lib/mode";
+import { api } from "@/lib/live/api";
+import { refreshMe } from "@/lib/live/session";
+import { Loading, useLinkState } from "@/components/live";
+import { PasswordField, Problem, problemText } from "@/components/live/auth";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
@@ -40,6 +45,9 @@ function Inner() {
   const now = useNow();
   const [name, setName] = useState("");
   const [claimed, setClaimed] = useState(false);
+  const link = useLinkState(token);
+  const [password, setPassword] = useState("");
+  const [claimProblem, setClaimProblem] = useState<string | null>(null);
   const req = st.requests.find((r) => r.token === token);
   const s = req ? st.shipments.find((x) => x.id === req.shipment) : undefined;
   const org = req ? st.orgs[req.to] : undefined;
@@ -60,6 +68,7 @@ function Inner() {
     </main>
   );
 
+  if (LIVE && !link.ready && !link.failed) return <Loading />;
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
   if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتك معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصل مع صلة لإعادة تفعيله.`)} /></Card>);
   if (s.cancelled) return frame(<Card><Empty icon="inbox" title={tx(`${L(st.orgs[s.importer].short)} cancelled this shipment`, `ألغت ${L(st.orgs[s.importer].short)} هذه الشحنة`)} sub={tx(`${L(s.cancelled.reason)}. Nothing more is needed from you for it.`, `${L(s.cancelled.reason)}. لا شيء مطلوب منك بعد الآن لهذه الشحنة.`)} /></Card>);
@@ -171,7 +180,7 @@ function Inner() {
 
       {!org.member && <Card className="mt-6 p-6">
         {claimed ? (
-          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتك قيد الإجراء.")}</p></div></div>
+          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتك قيد الإجراء.")}{LIVE && <> <Link href="/trade/" className="font-medium text-accent-text">{tx("Open your workspace", "افتح مساحة عملك")}</Link></>}</p></div></div>
         ) : (
           <>
             <h2 className="text-[15px] font-semibold">{tx("Verify your company (optional)", "وثّق شركتك (اختياري)")}</h2>
@@ -180,8 +189,15 @@ function Inner() {
               <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
               <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
               <div><label className={label}>{tx("Your name", "اسمك")}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={tx("Your name", "اسمك")} className={field} /></div>
+              {LIVE && <div className="sm:col-span-3"><label className={label} htmlFor="claim-pw">{tx("Choose a password (12 characters or more)", "اختر كلمة مرور (12 حرفاً أو أكثر)")}</label><PasswordField id="claim-pw" auto="new-password" value={password} onChange={setPassword} /></div>}
             </div>
-            <button disabled={!name.trim()} onClick={() => { claimAccount(org.id, name); setClaimed(true); }} className={cx(btn.secondary, "mt-4")}>{tx("Create my account", "أنشئ حسابي")}</button>
+            {LIVE && <div className="mt-3"><Problem text={claimProblem} /></div>}
+            <button disabled={!name.trim() || (LIVE && password.length < 12)} onClick={async () => {
+              if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
+              setClaimProblem(null);
+              try { await api("POST", "/api/auth/claim", { link: token, name, password }); await refreshMe(); setClaimed(true); }
+              catch (e) { setClaimProblem(problemText(e, tx)); }
+            }} className={cx(btn.secondary, "mt-4")}>{tx("Create my account", "أنشئ حسابي")}</button>
           </>
         )}
       </Card>}
