@@ -7,6 +7,7 @@ import { HttpError } from "../core/execute";
 import { sendError, who } from "../http/caller";
 import { buildBatch, listBatches, proofForEvent, proofsForFile } from "../ledger/batch";
 import { checkLedger } from "../ledger/check";
+import { anchoringFrom, anchorPending } from "../ledger/anchor";
 
 // The evidence ledger over HTTP. Proofs and batches are public: whoever holds a file can check it without an account
 // and without trusting Sila (research/23 §8.4); a proof names ids and hashes, never names or content. A file's whole
@@ -38,6 +39,12 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (!p) throw new HttpError(404, "not_found");
     return p;
   });
+
+  /** Where the anchors are, and a public node to ask about them without going through Sila. */
+  route("GET", "/api/ledger/chain", async () => ({
+    chainId: config.ANCHOR_CHAIN_ID ?? null, contract: config.ANCHOR_CONTRACT ?? null,
+    rpc: config.ANCHOR_PUBLIC_RPC_URL ?? null, explorer: config.ANCHOR_EXPLORER_URL ?? null,
+  }));
 
   /** The batches, newest first: their roots, links and anchors. */
   route("GET", "/api/ledger/batches", async (req) => {
@@ -76,5 +83,13 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   route("POST", "/api/ledger/batch", async (req) => {
     await admin(req);
     return { batch: await buildBatch(pool) };
+  });
+
+  /** Anchor the built batches now, rather than at the next round. */
+  route("POST", "/api/ledger/anchor", async (req) => {
+    await admin(req);
+    const a = anchoringFrom(config);
+    if (!a) throw new HttpError(409, "anchoring_off", "anchoring isn't configured");
+    return { anchored: await anchorPending(pool, a) };
   });
 }

@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Pool } from "pg";
 import { createWalletClient, http, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { SILA_ANCHOR_ABI, verifyBundle, type ProofBundle } from "@ledger/index";
+import { checkOnChain, httpRpc, SILA_ANCHOR_ABI, verifyBundle, type ProofBundle } from "@ledger/index";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { execute, parseArgs, type Caller } from "../src/core/execute";
@@ -59,6 +59,13 @@ describe.skipIf(!RPC)("anchoring on a chain", () => {
     const [p] = (await proofsForFile(pool, fp)) as ProofBundle[];
     expect(p.batch.anchor?.tx).toBe(row.anchor.tx);
     expect(verifyBundle(p, fp).slice(0, 3).every((c) => c.ok)).toBe(true);
+    // the chain, asked directly (not through Sila), confirms the root and the transaction
+    const onChain = await checkOnChain(p, httpRpc(RPC!));
+    expect(onChain).toMatchObject({ ok: true, block: row.anchor.block, at: expect.any(String) });
+    const forged = structuredClone(p); forged.batch.root = "ab".repeat(32);
+    expect((await checkOnChain(forged, httpRpc(RPC!))).ok).toBe(false);
+    const elsewhere = structuredClone(p); elsewhere.batch.anchor!.chainId = 1;
+    expect((await checkOnChain(elsewhere, httpRpc(RPC!))).ok).toBe(false);
     expect(await anchorPending(pool, a)).toBe(0);
   });
 

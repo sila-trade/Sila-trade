@@ -9,13 +9,15 @@ import { Bus } from "./http/bus";
 import { apiRoutes } from "./routes/api";
 import { authRoutes } from "./routes/auth";
 import { ledgerRoutes } from "./routes/ledger";
+import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
 
 // The app server (docs/adr/0005): the API and the live web build from one origin.
 
-const CSP = [
+// the verify page asks the public chain node directly, so its origin is the one other place the browser may connect to
+const csp = (rpc?: string) => [
   "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
-  "media-src 'self' blob:", "connect-src 'self'", "frame-src 'self' blob:", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
+  "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
 ].join("; ");
 
 export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Promise<FastifyInstance> {
@@ -26,6 +28,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Pro
     logController: new LogController({ disableRequestLogging: config.NODE_ENV === "test" }),
   });
   await app.register(cookie);
+  const CSP = csp(config.ANCHOR_PUBLIC_RPC_URL);
 
   app.addHook("onSend", async (req, reply, payload) => {
     reply.header("x-content-type-options", "nosniff");
@@ -41,6 +44,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Pro
   authRoutes(app, pool, config);
   apiRoutes(app, pool, config, bus);
   ledgerRoutes(app, pool, config);
+  verifyRoutes(app, pool);
   testRoutes(app, pool, config);
   app.decorate("bus", bus);
 

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { uid } from "@core/engine";
 import { setEnv } from "@core/env";
 import { setTariff, type TariffData } from "@core/tariff";
-import { useSha256 } from "@ledger/index";
+import { installSha256 } from "@ledger/index";
 
 // The server's clock, identifiers and hash for the shared rules (docs/adr/0001), and Kuwait's tariff loaded once.
 
@@ -43,7 +43,7 @@ export function installServerEnv() {
     // the real product: nothing made up, ever (docs/adr/0007)
     fabricate: false,
   });
-  useSha256((data) => createHash("sha256").update(data).digest());
+  installSha256((data) => createHash("sha256").update(data).digest());
   // the rules must see these settings through their own imports: a second copy of the shared code (a loader treating
   // it as CommonJS beside the server's ES modules) would keep the demo's ids, hash and made-up documents
   if (!/^X-[0-9A-Z]{16}$/.test(uid("X"))) throw new Error("the shared rules don't see the server's settings: the core is loaded twice");

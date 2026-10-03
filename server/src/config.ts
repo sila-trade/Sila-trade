@@ -28,6 +28,9 @@ const Schema = z.object({
   ANCHOR_CONTRACT: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
   /** the anchoring key (development and testnet); production signs through the HSM behind the same interface */
   ANCHOR_KEY: z.string().regex(/^0x[0-9a-fA-F]{64}$/).optional(),
+  /** a public node anyone can ask about the anchors (the verify page asks it directly), and the chain's explorer */
+  ANCHOR_PUBLIC_RPC_URL: z.string().url().optional(),
+  ANCHOR_EXPLORER_URL: z.string().url().optional(),
   ANCHOR_CONFIRMATIONS: z.coerce.number().int().min(1).default(2),
   ANCHOR_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(600),
   /** skip a round when the network asks more than this per gas (gwei); unset: no cap */

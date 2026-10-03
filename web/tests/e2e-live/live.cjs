@@ -1,7 +1,9 @@
 // Live mode against a running app server (server/ with WEB_ROOT=web/out-live and TEST_ROUTES=true): real sign-in,
 // the server's state, uploads, a supplier on its link, live updates between the two, registration with e-mail
 // confirmation, and the account page. BASE=http://localhost:8080 node tests/e2e-live/live.cjs
-const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
+const fs = require("fs"); const path = require("path"); const { execFileSync } = require("child_process"); const { chromium } = require("playwright");
+// with a chain (ANCHOR_TEST_RPC: the node the server anchors to), the verify steps also prove the anchor
+const RPC = process.env.ANCHOR_TEST_RPC;
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
 const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
 (async () => {
@@ -161,6 +163,31 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   await head.getByRole("button", { name: /^Accept$/ }).click(); await head.waitForURL(/\/customs\//, { timeout: 15000 });
   ok(/\/customs\//.test(head.url()), "they set a password and land in the customs workspace");
   await adm.screenshot({ path: `${OUT}/5-admin.png`, fullPage: true });
+
+  // ---- Sila's ledger: the certificate goes into a batch, the batch's root onto the chain, and anyone holding the file
+  // proves it on the public verify page and with the open verifier, without an account
+  const adminCall = (url) => adm.evaluate(async (u) => { const me = await (await fetch("/api/auth/me")).json(); const r = await fetch(u, { method: "POST", headers: { "x-sila-csrf": me.csrf } }); return { status: r.status, body: await r.json() }; }, url);
+  const built = await adminCall("/api/ledger/batch");
+  ok(built.status === 200 && built.body.batch?.n >= 1, `the waiting events go into batch ${built.body.batch?.n}`);
+  const anchored = await adminCall("/api/ledger/anchor");
+  ok(RPC ? anchored.body.anchored >= 1 : anchored.status === 409, RPC ? "its root is anchored on the chain" : "anchoring is off without a chain");
+  const pub = await page();
+  await pub.goto(`${B}/verify/`); await pub.waitForTimeout(800);
+  await pub.locator("input[type=file]").setInputFiles(path.join(OUT, "coc.pdf"));
+  await pub.getByText("Genuine and unchanged").waitFor({ timeout: 15000 }).catch(() => {});
+  const proofLine = pub.locator("details summary");
+  await proofLine.waitFor({ timeout: 15000 }).catch(() => {});
+  const vt = await main(pub);
+  ok(/Genuine and unchanged/.test(vt) && /KUCAS-COC-2026-0091/.test(vt), "the public verify page recognises the certificate from the file alone");
+  ok(RPC ? /anchored on a public blockchain/.test(await proofLine.innerText()) : /Recorded in Sila's ledger, batch/.test(await proofLine.innerText()), `the proof, checked in the browser: ${await proofLine.innerText().catch(() => "")}`);
+  await proofLine.click();
+  const [dl] = await Promise.all([pub.waitForEvent("download"), pub.getByRole("button", { name: "Download the proof" }).click()]);
+  const proofFile = path.join(OUT, "proof.json"); await dl.saveAs(proofFile);
+  let cli = "";
+  try { cli = execFileSync("npm", ["run", "--silent", "verify-proof", "--", "--bundle", proofFile, "--file", path.join(OUT, "coc.pdf"), ...(RPC ? ["--rpc", RPC] : [])], { cwd: path.resolve(__dirname, "../../../server"), encoding: "utf8" }); }
+  catch (e) { cli = `${e.stdout ?? ""}${e.message}`; }
+  ok(/PASS file/.test(cli) && /PASS event/.test(cli) && /PASS batch/.test(cli) && (!RPC || /PASS anchor/.test(cli)), `the open verifier agrees, offline${RPC ? " and on the chain" : ""}`);
+  await pub.screenshot({ path: `${OUT}/6-verify.png`, fullPage: true });
 
   // ---- the account page
   await reg.goto(`${B}/account/`); await reg.waitForTimeout(800);

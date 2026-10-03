@@ -8,9 +8,9 @@ import { canonical } from "./canonical";
 type Sha256 = (data: Uint8Array) => Uint8Array;
 let impl: Sha256 | null = null;
 /** Install SHA-256 (once, where the code starts). */
-export function useSha256(f: Sha256) { impl = f; }
+export function installSha256(f: Sha256) { impl = f; }
 export function sha256(data: Uint8Array): Uint8Array {
-  if (!impl) throw new Error("ledger: no SHA-256 installed (useSha256)");
+  if (!impl) throw new Error("ledger: no SHA-256 installed (installSha256)");
   return impl(data);
 }
 

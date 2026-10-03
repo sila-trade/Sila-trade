@@ -1,0 +1,64 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { Pool } from "pg";
+import type { BankSet, Doc, Org, Person } from "@core/types";
+
+type Bi = Org["name"];
+import { hit, LIMITS } from "../auth/ratelimit";
+import { HttpError } from "../core/execute";
+import { sendError } from "../http/caller";
+
+// Public verification (Sila Verify), with no account. By the file's SHA-256, whoever holds the file learns who sent
+// and signed it, when, whether a newer version exists, and gets the ledger proof separately. By a document's number,
+// only that a document with this number came through Sila from this company (no signer, no fingerprint). A bank set's
+// reference lists its documents, for the bank holding it.
+
+type Found = {
+  type: string; number: string; version: number; at: string;
+  sender: { name: Bi; verified: boolean };
+  signer?: Bi; fingerprint?: string;
+  newer?: { version: number; at: string };
+  ebl?: { state: string; holder: Bi | null };
+};
+
+export function verifyRoutes(app: FastifyInstance, pool: Pool) {
+  const route = (url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
+    app.route({ method: "GET", url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
+
+  const orgs = async (ids: string[]) => new Map((await pool.query<{ id: string; data: Org }>("select id, data from orgs where id = any($1)", [ids])).rows.map((r) => [r.id, r.data]));
+
+  async function describe(docs: Doc[], full: boolean): Promise<Found[]> {
+    const os = await orgs([...new Set(docs.flatMap((d) => [d.submittedBy, d.ebl?.holder].filter((x): x is string => !!x)))]);
+    const people = full ? new Map((await pool.query<{ id: string; data: Person }>("select id, data from people where id = any($1)", [docs.map((d) => d.person)])).rows.map((r) => [r.id, r.data])) : new Map<string, Person>();
+    const newer = new Map((await pool.query<{ supersedes: string; data: Doc }>("select supersedes, data from docs where supersedes = any($1)", [docs.map((d) => d.id)])).rows.map((r) => [r.supersedes, r.data]));
+    return docs.map((d) => {
+      const o = os.get(d.submittedBy), n = newer.get(d.id);
+      return {
+        type: d.type, number: d.number, version: d.version, at: d.at,
+        sender: { name: o?.short ?? { en: "", ar: "" }, verified: o?.verified === "verified" },
+        ...(full ? { signer: people.get(d.person)?.name, fingerprint: d.file?.sha256 ?? d.fingerprint } : {}),
+        ...(n ? { newer: { version: n.version, at: n.at } } : {}),
+        ...(d.ebl ? { ebl: { state: d.ebl.state, holder: os.get(d.ebl.holder)?.short ?? null } } : {}),
+      };
+    });
+  }
+
+  route("/api/verify", async (req, reply) => {
+    if (!(await hit(pool, LIMITS.proof(req.ip)))) throw new HttpError(429, "too_many_attempts");
+    reply.header("cache-control", "no-store");
+    const q = String((req.query as { q?: string }).q ?? "").trim();
+    if (!q || q.length > 120) throw new HttpError(422, "invalid", "q is a document number, a file's SHA-256 or a bank set's reference");
+    if (/^[0-9a-f]{64}$/i.test(q)) {
+      const k = q.toLowerCase();
+      const docs = (await pool.query<{ data: Doc }>("select data from docs where blob = $1 or fingerprint = $1 order by created_at limit 10", [k])).rows.map((r) => r.data);
+      return { by: "file", docs: await describe(docs, true) };
+    }
+    const set = (await pool.query<{ data: BankSet }>("select data from bank_sets where lower(id) = lower($1)", [q])).rows[0]?.data;
+    if (set) {
+      const docs = (await pool.query<{ data: Doc }>("select data from docs where id = any($1)", [set.docs])).rows.map((r) => r.data);
+      const maker = (await orgs([set.org])).get(set.org);
+      return { by: "set", set: { id: set.id, at: set.at, maker: { name: maker?.short ?? { en: "", ar: "" }, verified: maker?.verified === "verified" }, docs: await describe(docs, true) } };
+    }
+    const docs = (await pool.query<{ data: Doc }>("select data from docs where lower(number) = lower($1) order by created_at limit 5", [q])).rows.map((r) => r.data);
+    return { by: "number", docs: await describe(docs, false) };
+  });
+}

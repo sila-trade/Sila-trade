@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { FileCheck2, Landmark, ScanSearch, ShieldCheck, Users } from "lucide-react";
 import { Card, CtaBand, PageHero, Related, Section, SitePage, useTx } from "@/components/site/shell";
+import { LIVE } from "@/lib/mode";
+import { LiveVerifyBox } from "./live-verify";
 import { VerifyBox } from "./verify-box";
 
 // Sila Verify: public verification of a document, no sign-in, on the public site.
@@ -25,7 +27,7 @@ function Inner() {
         sub={tx("Anyone a Sila document reaches, from a bank to a customs officer, can confirm who issued it and that their copy is exactly what was signed. By its number or the file itself, in seconds, with no account.", "يستطيع كل من يصله مستند من صلة، من البنك إلى موظف الجمارك، أن يتأكد من مُصدره ومن أن نسخته هي ما وُقّع تماماً، برقمه أو بالملف نفسه، في ثوانٍ ودون حساب.")} />
 
       <section className="mx-auto -mt-4 max-w-[1240px] px-5 pb-12 sm:px-8 sm:pb-16 lg:pb-20">
-        <VerifyBox initial={q} />
+        {LIVE ? <LiveVerifyBox initial={q} /> : <VerifyBox initial={q} />}
       </section>
 
       <Section tone="white" title={tx("Two checks", "تحققان")}>
