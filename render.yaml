@@ -1,0 +1,29 @@
+# Render blueprint for the live app (staging). The demo stays its own static site. Apply from the Render dashboard
+# (Blueprints) or the API; DATABASE_URL is set by hand (Neon, database "sila"), never in this file.
+services:
+  - type: web
+    name: sila-app
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: sila-redesign
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_DRIVER
+        value: pg
+      - key: DB_POOL
+        value: "5"
+      - key: APP_SECRET
+        generateValue: true
+      - key: PUBLIC_URL
+        sync: false
+      - key: MAIL_TRANSPORT
+        value: log
+      - key: MAIL_FROM
+        value: Sila <no-reply@sila.example>

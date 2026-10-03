@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [sila-redesign, platform-frontend, main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sila
+          POSTGRES_PASSWORD: sila
+          POSTGRES_DB: sila_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run check:core
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx eslint --quiet src
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_DEMO_HASH: ${{ secrets.DEMO_HASH }}
+      - name: End-to-end suite (demo)
+        run: |
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+          bash tests/e2e/run.sh
+        env:
+          SILA_DEMO_PW: ${{ secrets.DEMO_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-logs
+          path: web/tests/e2e/out/*.log
+
+  image:
+    runs-on: ubuntu-latest
+    needs: [server]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t sila:${{ github.sha }} .
