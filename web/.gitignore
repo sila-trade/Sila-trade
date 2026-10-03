@@ -43,3 +43,6 @@ next-env.d.ts
 # end-to-end test output
 /tests/e2e/out/
 /out-live/
+
+# end-to-end screenshots and files written by the live suite
+/tests/e2e-live/out/

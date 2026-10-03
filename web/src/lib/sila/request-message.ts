@@ -1,5 +1,4 @@
 import { fmtDate } from "../format";
-import { DOC } from "./catalog";
 import { availableFrom, isOpen } from "./engine";
 import { blPreference, sheetFor } from "./guide";
 import type { ChecklistItem, Request, Shipment, State } from "./types";

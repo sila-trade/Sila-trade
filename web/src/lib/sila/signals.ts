@@ -4,7 +4,6 @@ import { DAY, docOf, exportGaps, isOpen, originClaim } from "./engine";
 import { isApproval } from "./process";
 import { toKwd } from "./tariff";
 import type { Shipment, State } from "./types";
-import { DOC } from "./catalog";
 import { KYB_NAME, kybStatus, missingChecks } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
 import { LOOK_CLOSELY, valuationOf, valuationText, WORTH_A_CHECK } from "./valuation";

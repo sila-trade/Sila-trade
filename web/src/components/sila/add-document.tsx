@@ -15,9 +15,8 @@ import { ItemBadge, rel, useNow, useTx } from "./bits";
 import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
-import { readDocument } from "@/lib/sila/engine";
 import type { DocFile } from "@/lib/sila/types";
-import { EntryFields, entryOk, entryOut, startEntry } from "./entry";
+import { EntryFields, entryOut, entryProblem, startEntry } from "./entry";
 
 /** The role the signed-in company plays on this file, if it adds documents to it. */
 function roleOn(s: Shipment, me: Me): FileRole | undefined {
@@ -52,13 +51,15 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
   const back = () => { setType(""); setFile(null); setReady(false); setEntered(null); setUploading("no"); };
   const close = () => { back(); setSign(false); onClose(); };
   const heading = "text-[13px] font-semibold text-fg";
+  const entryWrong = LIVE && entry && ready ? (entered ? entryProblem(entry.type, entered, tx) : null) : null;
 
   return (
     <>
-      <Modal open={open && !sign} onClose={close} title={tx("Add a document", "إضافة مستند")}
+      <Modal open={open && !sign} onClose={close} wide={LIVE && ready} title={tx("Add a document", "إضافة مستند")}
         footer={entry ? <>
+          {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={back} className={btn.ghost}>{tx("Back", "رجوع")}</button>
-          <button disabled={!ready || (LIVE && (!entered || !entryOk(entered)))} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
+          <button disabled={!ready || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and add to the file", "وقّع وأضف إلى الملف")}</button>
         </> : <button onClick={close} className={btn.ghost}>{tx("Close", "إغلاق")}</button>}>
         {!entry ? (
           <div className="space-y-6">
@@ -119,7 +120,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
             {ready && LIVE && entered ? (
               <div className="space-y-3">
                 <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] font-medium">{file?.name}</div>
-                <EntryFields type={entry.type} value={entered} onChange={setEntered} />
+                <EntryFields type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} />
               </div>
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
@@ -139,7 +140,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
                   setUploading("yes");
                   try {
                     setFile(await uploadFile(f));
-                    setEntered(startEntry(entry.type, readDocument(s, entry.type, me.org.id, me.person.id, new Date().toISOString())));
+                    setEntered(startEntry(entry.type, s, me.st, me.org.id));
                     setReady(true); setUploading("no");
                   } catch { setUploading("failed"); }
                 }} />

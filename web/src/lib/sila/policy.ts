@@ -58,3 +58,7 @@ export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
 export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration.duty.amount <= 0 || !!s.declaration.duty.paidAt;
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
+/** Sila keeps the directory of banks and shipping lines and agents that files name. */
+export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
+/** A trading company's own people keep its papers. */
+export const canKeepPapers = (st: St, a: Actor) => !!person(st, a) && (st.orgs[a.org]?.kind === "trading" || st.orgs[a.org]?.kind === "broker");

@@ -6,6 +6,7 @@ import { Conflict, tx, type Q } from "../db/q";
 import { beginRun } from "@core/env";
 import { withFileRef } from "./env";
 import { diff, write, type Written } from "./persist";
+import { appendEvents } from "../ledger/events";
 import { HOOKS } from "./hooks";
 import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
@@ -103,6 +104,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
 
         const changes = diff(pristine, work!, slice);
         const written: Written = await write(q, changes, slice, work!);
+        // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
+        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind }, changes });
         await HOOKS[name]?.({ q, st: work!, caller, result, publicUrl: opts.publicUrl ?? "" });
         for (const m of written.mails) await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [m, { mail: m }]);
         await q.query(

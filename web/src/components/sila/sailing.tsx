@@ -2,8 +2,9 @@
 import { kwDay } from "@/lib/format";
 import { addDays, DAY } from "@/lib/sila/engine";
 export { readContainers } from "@/lib/sila/engine";
+import type { NewParty } from "@/lib/sila/actions";
 import type { Me } from "@/lib/sila/me";
-import type { Shipment } from "@/lib/sila/types";
+import type { Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -11,7 +12,37 @@ import { useTx } from "./bits";
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
 export const onDay = (iso: string, day: string) => addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY));
 
-export type SailingValue = { etd: string; eta: string; agent?: string; containers?: string };
+export type SailingValue = { etd: string; eta: string; agent?: string | NewParty; containers?: string };
+
+/** A new party given by name and e-mail is complete enough to be told by Sila. */
+export const partyOk = (x: string | NewParty | undefined) => typeof x !== "object" || (!!x.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email.trim()));
+
+/**
+ * The shipping agent at the arrival port, who issues the delivery order: one already on Sila, or someone else by name
+ * and e-mail (Sila sends them the file's link), or not known yet.
+ */
+export function AgentPicker({ id, value, onChange, st, title }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs">; title: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const agents = Object.values(st.orgs).filter((o) => o.kind === "carrier" && o.country === "KW" && o.verified === "verified");
+  const other = typeof value === "object";
+  return (
+    <div className="space-y-2">
+      <label className={label} htmlFor={id}>{title}</label>
+      <select id={id} value={other ? "__new" : value ?? ""} onChange={(e) => onChange(e.target.value === "__new" ? { name: "", email: "", country: "KW" } : e.target.value || undefined)} className={field}>
+        <option value="">{tx("Not known yet", "غير معروف بعد")}</option>
+        {agents.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
+        <option value="__new">{tx("Someone else", "جهة أخرى")}</option>
+      </select>
+      {other && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div><label className={label} htmlFor={`${id}-name`}>{tx("Company", "الشركة")}</label><input id={`${id}-name`} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} className={field} /></div>
+          <div><label className={label} htmlFor={`${id}-email`}>{tx("E-mail for delivery orders", "البريد الإلكتروني لأذونات التسليم")}</label><input id={`${id}-email`} type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })} className={cx(field, "ltr")} /></div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 
 /**
@@ -19,9 +50,7 @@ export type SailingValue = { etd: string; eta: string; agent?: string; container
  * and (by sea, if the file doesn't know yet) the agent at the arrival port who issues the delivery order.
  */
 export function SailingFields({ s, me, value, onChange }: { s: Shipment; me: Me; value: SailingValue; onChange: (v: SailingValue) => void }) {
-  const { L } = useT();
   const tx = useTx();
-  const agents = Object.values(me.st.orgs).filter((o) => o.kind === "carrier" && o.country === "KW");
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label}>{s.mode === "sea" ? tx("Sailed on", "أبحرت في") : s.mode === "air" ? tx("Flight date", "تاريخ الرحلة") : tx("Left on", "غادرت في")}</label><input type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={field} /></div>
@@ -35,11 +64,7 @@ export function SailingFields({ s, me, value, onChange }: { s: Shipment; me: Me;
       )}
       {s.mode === "sea" && !s.agent && (
         <div className="sm:col-span-2">
-          <label className={label}>{tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")}</label>
-          <select value={value.agent ?? ""} onChange={(e) => onChange({ ...value, agent: e.target.value || undefined })} className={field}>
-            <option value="">{tx("Not on Sila, or not known", "غير مسجّل في صلة، أو غير معروف")}</option>
-            {agents.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
-          </select>
+          <AgentPicker id="sail-agent" value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={tx("Agent at the arrival port (issues the delivery order)", "الوكيل في ميناء الوصول (يصدر إذن التسليم)")} />
         </div>
       )}
     </div>

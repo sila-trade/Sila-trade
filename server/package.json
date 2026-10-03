@@ -16,7 +16,8 @@
     "ref:import": "tsx --env-file-if-exists=.env scripts/import-reference.ts",
     "admin:create": "tsx --env-file-if-exists=.env scripts/create-admin.ts",
     "db:reset": "tsx --env-file-if-exists=.env scripts/db-reset.ts",
-    "check:core": "node scripts/check-core-boundary.mjs"
+    "check:core": "node scripts/check-core-boundary.mjs",
+    "ledger": "tsx --env-file-if-exists=.env scripts/ledger.ts"
   },
   "engines": {
     "node": ">=22"

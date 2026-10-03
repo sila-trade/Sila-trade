@@ -16,6 +16,11 @@ export type Env = {
   fileRef: () => string | undefined;
   /** a command starts running (tests reset their identifiers here) */
   begin?: () => void;
+  /**
+   * The demo makes up what it has no data for (a document's contents, goods lines, container numbers) so its scenario
+   * plays through. The real product never does: a document holds only what its sender stated (docs/adr/0007).
+   */
+  fabricate: boolean;
 };
 
 /** The demo's hash: deterministic and fast, not cryptographic. Kept so the demo's scenario renders the same. */
@@ -33,12 +38,18 @@ export function demoHash(seed: string) {
 let n = 0;
 const demoId = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase();
 
-const DEFAULTS: Env = { now: () => Date.now(), id: demoId, token: () => demoId("t").toLowerCase(), digest: demoHash, fileRef: () => undefined };
+const DEFAULTS: Env = { now: () => Date.now(), id: demoId, token: () => demoId("t").toLowerCase(), digest: demoHash, fileRef: () => undefined, fabricate: true };
 let env: Env = DEFAULTS;
 
 /** Install the server's clock, identifiers and hash (or a test's). */
 export function setEnv(e: Partial<Env>) { env = { ...env, ...e }; }
 export function resetEnv() { env = DEFAULTS; }
+/** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
+export function withEnv<T>(e: Partial<Env>, fn: () => T): T {
+  const saved = env;
+  env = { ...env, ...e };
+  try { return fn(); } finally { env = saved; }
+}
 
 export const clock = () => env.now();
 export const nowIso = () => new Date(env.now()).toISOString();
@@ -47,3 +58,5 @@ export const newToken = () => env.token();
 export const digest = (s: string) => env.digest(s);
 export const fileRef = () => env.fileRef();
 export const beginRun = () => env.begin?.();
+/** The demo's made-up data is allowed (false on the server and in the live app). */
+export const fabricating = () => env.fabricate;

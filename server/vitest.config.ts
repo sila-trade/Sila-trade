@@ -2,7 +2,7 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  resolve: { alias: { "@core": path.resolve(import.meta.dirname, "../web/src/lib/sila") } },
+  resolve: { alias: { "@core": path.resolve(import.meta.dirname, "../web/src/lib/sila"), "@ledger": path.resolve(import.meta.dirname, "../web/src/lib/ledger") } },
   test: {
     env: {
       NODE_ENV: "test",

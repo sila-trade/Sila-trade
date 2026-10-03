@@ -32,6 +32,8 @@ export type Need = {
   verificationFiles?: boolean;
   /** trading companies with this e-mail address (a supplier invited once) */
   orgEmail?: string;
+  /** carriers or banks with these e-mail addresses (a party named by e-mail on a file is found, not made twice) */
+  partyEmails?: { email: string; kind: "carrier" | "bank" }[];
 };
 
 type Row = { id: string; data: unknown; version: number };
@@ -165,6 +167,10 @@ export class Slice {
     if (need.requestTokenPlain) await this.rows("requests", "token_hash = $1", [sha256(need.requestTokenPlain)]);
     if (need.orgEmail) {
       const found = await this.rows("orgs", "kind = 'trading' and lower(email) = lower($1)", [need.orgEmail]);
+      await this.orgs(found.map((r) => r.id));
+    }
+    for (const p of need.partyEmails ?? []) {
+      const found = await this.rows("orgs", "kind = $1 and lower(email) = lower($2)", [p.kind, p.email]);
       await this.orgs(found.map((r) => r.id));
     }
     if (need.requestTokenPlain) {

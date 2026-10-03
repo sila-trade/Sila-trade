@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, LogController } from "fastify";
 import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import type { Pool } from "pg";
@@ -8,6 +8,7 @@ import type { Config } from "./config";
 import { Bus } from "./http/bus";
 import { apiRoutes } from "./routes/api";
 import { authRoutes } from "./routes/auth";
+import { ledgerRoutes } from "./routes/ledger";
 import { testRoutes } from "./routes/test";
 
 // The app server (docs/adr/0005): the API and the live web build from one origin.
@@ -22,7 +23,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Pro
     logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, redact: ["req.headers.cookie", "req.headers[\"x-sila-link\"]", "req.headers[\"x-sila-csrf\"]"] },
     bodyLimit: 1024 * 1024,
     trustProxy: true,
-    disableRequestLogging: config.NODE_ENV === "test",
+    logController: new LogController({ disableRequestLogging: config.NODE_ENV === "test" }),
   });
   await app.register(cookie);
 
@@ -39,6 +40,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Pro
 
   authRoutes(app, pool, config);
   apiRoutes(app, pool, config, bus);
+  ledgerRoutes(app, pool, config);
   testRoutes(app, pool, config);
   app.decorate("bus", bus);
 

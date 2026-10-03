@@ -464,7 +464,8 @@ export type Verification = {
   state: "pending_review" | "verified" | "rejected";
   /** A person's check (a broker's own licence, at a company already in Sila), not the company's. */
   person?: string;
-  evidence: { label: Bi; ok: boolean | null; note: Bi }[];
+  /** what was checked; `doc`: the paper the company uploaded for it, to open beside the decision */
+  evidence: { label: Bi; ok: boolean | null; note: Bi; doc?: string }[];
   note?: string;
   decidedAt?: string;
   decidedBy?: string;

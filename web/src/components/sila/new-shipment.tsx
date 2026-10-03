@@ -8,7 +8,7 @@ import { OrgLine, useTx } from "./bits";
 import { TariffCodes, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, lowerFirst } from "@/lib/i18n";
-import { COUNTRY, DOC, GOODS, GOODS_ORDER, MILESTONE, PAYMENTS, POSTS, goodsFor, originGroup } from "@/lib/sila/catalog";
+import { COUNTRY, GOODS, GOODS_ORDER, MILESTONE, PAYMENTS, POSTS, goodsFor, originGroup } from "@/lib/sila/catalog";
 import { addDays, buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
@@ -64,7 +64,7 @@ export function NewShipment() {
     exporter: "", newName: "", newEmail: "", newCountry: "CN", origin: "", forwarder: "", payment: "" as Payment | "",
     goods: "", kind: "" as Goods | "", hs: "", value: "", currency: "USD",
     mode: "sea" as Mode, place: "", post: "", etd: addDays(new Date().toISOString(), 7).slice(0, 10), eta: addDays(new Date().toISOString(), 28).slice(0, 10), incoterm: "",
-    broker: "", share: true, client: params.get("client") ?? "", bank: "",
+    broker: "", share: true, client: params.get("client") ?? "", bank: "", bankName: "", bankEmail: "",
   });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const tariffIn = useTariff();
@@ -88,9 +88,11 @@ export function NewShipment() {
   const suppliers = [...exporters.filter((o) => usual.has(o.id)), ...exporters.filter((o) => !usual.has(o.id))];
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
   // paid through the banks: the importer's bank in Kuwait gets its link to the documents
-  const banks = Object.values(st.orgs).filter((o) => o.kind === "bank" && o.country === "KW");
-  const throughBank = (f.payment === "lc" || f.payment === "cad") && banks.length > 0;
-  const bank = banks.some((o) => o.id === f.bank) ? f.bank : banks[0]?.id ?? "";
+  const banks = Object.values(st.orgs).filter((o) => o.kind === "bank" && o.country === "KW" && o.verified === "verified");
+  const throughBank = f.payment === "lc" || f.payment === "cad";
+  // a bank not on Sila yet is named by its trade-finance e-mail; Sila sends it the link when the documents are in
+  const bank = f.bank === "__new" || banks.some((o) => o.id === f.bank) ? f.bank : banks[0]?.id ?? "__new";
+  const bankOk = !throughBank || bank !== "__new" || (!!f.bankName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.bankEmail.trim()));
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   const broker = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "";
   const mandate = brokers.find((m) => m.broker === broker);
@@ -133,7 +135,7 @@ export function NewShipment() {
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
-    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && f.newEmail.includes("@"))) && !!f.payment,
+    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && f.newEmail.includes("@"))) && !!f.payment && bankOk,
     goods: !!f.goods.trim() && (!!f.kind || hsList.length > 0) && codesOk,
     transport: !!f.etd && !!f.eta && f.eta >= f.etd,
     broker: true,
@@ -151,7 +153,7 @@ export function NewShipment() {
       place: { en: f.place.trim() || (COUNTRY[country]?.en ?? country), ar: f.place.trim() || (COUNTRY[country]?.ar ?? country) }, post,
       etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), exporter, forwarder: f.forwarder || undefined, broker: broker || undefined,
       currency: f.currency, incoterm: `${incoterm} ${named}`, codes: codes.length ? codes : undefined, value: Number(f.value) || undefined,
-      share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined, bank: throughBank ? bank : undefined,
+      share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined, bank: throughBank ? (bank === "__new" ? { name: f.bankName.trim(), email: f.bankEmail.trim(), country: "KW" } : bank) : undefined,
       importer: forBroker ? importer : undefined,
     });
     if (id) router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -238,7 +240,11 @@ export function NewShipment() {
                 {throughBank && (
                   <div className="mt-4 max-w-sm">
                     <label className={label} htmlFor="bank">{forBroker ? tx(`${clientName}'s bank`, `بنك ${clientName}`) : tx("Your bank", "بنكك")}</label>
-                    <select id="bank" value={bank} onChange={(e) => set({ bank: e.target.value })} className={field}>{banks.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}</select>
+                    <select id="bank" value={bank} onChange={(e) => set({ bank: e.target.value })} className={field}>{banks.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{tx("Another bank", "بنك آخر")}</option></select>
+                    {bank === "__new" && <div className="mt-2 grid gap-2">
+                      <div><label className={label} htmlFor="bank-name">{tx("Bank", "البنك")}</label><input id="bank-name" value={f.bankName} onChange={(e) => set({ bankName: e.target.value })} className={field} /></div>
+                      <div><label className={label} htmlFor="bank-email">{tx("Trade finance e-mail", "بريد تمويل التجارة")}</label><input id="bank-email" type="email" value={f.bankEmail} onChange={(e) => set({ bankEmail: e.target.value })} className={cx(field, "ltr")} /></div>
+                    </div>}
                     <p className="mt-1 text-[12px] text-muted">{f.payment === "lc" ? tx("Once every document the letter of credit calls for is in, Sila sends the bank a link to examine them.", "عند اكتمال المستندات التي يطلبها الاعتماد، ترسل صلة إلى البنك رابطاً لفحصها.") : tx("Once every document the collection lists is in, Sila sends the bank a link to present them for payment.", "عند اكتمال المستندات التي يذكرها التحصيل، ترسل صلة إلى البنك رابطاً لتقديمها للدفع.")}</p>
                   </div>
                 )}

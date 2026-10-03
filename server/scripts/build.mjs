@@ -7,11 +7,12 @@ import path from "node:path";
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, "..");
 const core = path.resolve(root, "../web/src/lib/sila");
+const ledger = path.resolve(root, "../web/src/lib/ledger");
 fs.rmSync(path.join(root, "dist"), { recursive: true, force: true });
 await build({
-  entryPoints: { main: "src/main.ts", "scripts/seed": "scripts/seed.ts", "scripts/import-reference": "scripts/import-reference.ts", "scripts/create-admin": "scripts/create-admin.ts", "scripts/db-reset": "scripts/db-reset.ts", "scripts/migrate": "src/db/migrate-cli.ts" },
+  entryPoints: { main: "src/main.ts", "scripts/seed": "scripts/seed.ts", "scripts/import-reference": "scripts/import-reference.ts", "scripts/create-admin": "scripts/create-admin.ts", "scripts/db-reset": "scripts/db-reset.ts", "scripts/ledger": "scripts/ledger.ts", "scripts/migrate": "src/db/migrate-cli.ts" },
   absWorkingDir: root, outdir: "dist", bundle: true, platform: "node", target: "node22", format: "esm", packages: "external", sourcemap: true,
-  alias: { "@core": core },
+  alias: { "@core": core, "@ledger": ledger },
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   logLevel: "info",
 });

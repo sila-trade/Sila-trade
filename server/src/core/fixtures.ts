@@ -1,10 +1,12 @@
 import type { Pool } from "pg";
+import { withEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { tx } from "../db/q";
 import { hashPassword } from "../auth/passwords";
 import { newServerId } from "./env";
 import { diff, write } from "./persist";
+import { appendEvents } from "../ledger/events";
 import { emptyState } from "./rows";
 import { Slice } from "./slice";
 
@@ -15,7 +17,8 @@ import { Slice } from "./slice";
 export type Scenario = "base" | "demo";
 
 export function scenarioState(scenario: Scenario, at?: string): State {
-  const full = seed(at);
+  // the demo's scenario is the demo: built with its own made-up documents, whatever the server's settings
+  const full = withEnv({ fabricate: true }, () => seed(at));
   for (const a of full.audit) a.id ??= newServerId("AU");
   if (scenario === "demo") return full;
   const keep = new Set(Object.values(full.orgs).filter((o) => o.kind === "operator" || o.kind === "customs" || o.kind === "agency").map((o) => o.id));
@@ -32,7 +35,10 @@ export async function loadScenario(pool: Pool, scenario: Scenario, opts: { passw
   const st = scenarioState(scenario, opts.at);
   await tx(pool, async (q) => {
     const slice = new Slice(q);
-    await write(q, diff(emptyState(), st, slice), slice, st);
+    const changes = diff(emptyState(), st, slice);
+    await write(q, changes, slice, st);
+    // what a scenario loads is the start of every history it holds
+    await appendEvents(q, { at: new Date().toISOString(), cmd: "import", by: { org: "sila", person: "", via: "system" }, changes });
     if (opts.password && scenario === "demo") {
       if (process.env.NODE_ENV === "production") throw new Error("fixture accounts are refused in production");
       const hash = await hashPassword(opts.password);

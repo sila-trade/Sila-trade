@@ -64,6 +64,7 @@ const NAV: Record<Ws, Group[]> = {
     ] },
     { title: b("Office", "المكتب"), items: [
       { href: "/broker/team", label: b("Team", "الفريق"), icon: UsersRound },
+      { href: "/broker/papers", label: b("Office papers", "أوراق المكتب"), icon: FolderOpen },
     ] },
   ],
   customs: [

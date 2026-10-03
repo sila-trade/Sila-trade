@@ -23,6 +23,8 @@ export const LIMITS = {
   link: (ip: string): Limit => ({ key: `link:${ip}`, max: 300, windowSeconds: 300 }),
   upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),
   commands: (who: string): Limit => ({ key: `cmd:${who}`, max: 600, windowSeconds: 60 }),
+  /** the public verifier's look-ups, per address */
+  proof: (ip: string): Limit => ({ key: `proof:${ip}`, max: 120, windowSeconds: 300 }),
 };
 
 export async function sweepRateLimits(pool: Pool) {

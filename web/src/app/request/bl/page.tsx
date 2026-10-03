@@ -10,6 +10,8 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { SignDrawer } from "@/components/sign-drawer";
 import { BlFields, BlPaper, useKinds } from "@/components/sila/bill";
+import { AgentPicker, partyOk } from "@/components/sila/sailing";
+import type { NewParty } from "@/lib/sila/actions";
 import { useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -81,7 +83,7 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
             <span className="text-[15px] font-semibold">{tx("Fill in the form", "املأ النموذج")}</span>
             <span className="text-[13px] text-muted">{tx("Pre-filled from the file. Most of it is already there.", "معبّأ من الملف، ومعظمه جاهز.")}</span>
           </button>
-          <div className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-solid/70 p-5">
+          {!LIVE && <div className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-solid/70 p-5">
             <FileUp className="size-6 text-sea-600" strokeWidth={1.6} />
             <span className="text-[15px] font-semibold">{tx("Start from your own PDF", "ابدأ من ملفكم")}</span>
             <span className="text-[13px] text-muted">{tx("The bill your system prints. Sila reads it into the same form for you to check.", "البوليصة التي يطبعها نظامكم، تقرؤها صلة في النموذج نفسه لتراجعوه.")}</span>
@@ -89,7 +91,7 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
               <label className={cx(btn.secondary, "cursor-pointer px-3 py-1.5")}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}<input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) setReading(true); }} /></label>
               <button onClick={() => setReading(true)} className={cx(btn.ghost, "px-3 py-1.5")}><Sparkles className="size-4" />{tx("Use an example", "استخدم مثالاً")}</button>
             </div>
-          </div>
+          </div>}
         </div>
       )}
     </div>
@@ -107,13 +109,16 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const [terms, setTerms] = useState(!!st.orgs[org].eblTerms);
   const [sign, setSign] = useState(false);
   const [saved, setSaved] = useState(false);
+  // the line names its agent at the port of discharge, who issues the delivery order (a house bill's is its forwarder)
+  const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
+  const asksAgent = LIVE && s.mode === "sea" && !bl.house && !s.agent;
   const person = Object.values(st.people).find((p) => p.org === org && !p.left)!;
   const actor = { org, person: person.id };
   const set = (p: Partial<BlForm>) => { setF((x) => ({ ...x, ...p })); setSaved(false); };
   const shipper = L(st.orgs[bl.shipper]?.short ?? { en: "", ar: "" });
   const amending = !!bl.doc && bl.state === "draft";
   const editable = bl.state === "draft" || bl.state === "changes";
-  const ok = !!f.vessel.trim() && !!f.voyage.trim() && !!f.onBoard && f.goods.every((g) => g.desc.trim() && g.packages > 0) && f.containers.every((c) => c.no.trim() && c.seal.trim());
+  const ok = !!f.number.trim() && !!f.vessel.trim() && !!f.voyage.trim() && !!f.onBoard && f.goods.every((g) => g.desc.trim() && g.packages > 0) && f.containers.every((c) => c.no.trim() && c.seal.trim());
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
   const eblBlocked = !eblReady(st, org) ? tx("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم") : !eblReady(st, holder) ? tx(`${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} isn't verified on Sila yet`, `${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} غير موثّقة في صلة بعد`) : "";
   const pay = PAYMENTS.find((p) => p.k === s.payment);
@@ -147,8 +152,9 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
                     </label>
                   );
                 })}
+                {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
                 {kind === "ebl" && !st.orgs[org].eblTerms && <label className="flex items-start gap-2.5 pt-1 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
-                <button disabled={kind === "ebl" && (!terms || !!eblBlocked)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
+                <button disabled={(kind === "ebl" && (!terms || !!eblBlocked)) || !partyOk(agent)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
               </div>
             </Card>
           )}
@@ -160,7 +166,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
                 {amending
                   ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, f); setSign(true); }} className={btn.primary}>{tx(`Reissue as version ${bl.version + 1}`, `أعيدوا الإصدار بالإصدار ${bl.version + 1}`)}</button>
                   : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, f); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{tx(`Send to ${shipper} to check`, `أرسلوها إلى ${shipper} للمراجعة`)}</button>}
-                {!ok && <span className="text-[12.5px] text-muted">{tx("Vessel, voyage, on-board date, packages, containers and seals first.", "السفينة والرحلة وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
+                {!ok && <span className="text-[12.5px] text-muted">{tx("Number, vessel, voyage, on-board date, packages, containers and seals first.", "الرقم والسفينة والرحلة وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
               </div>
             )}
           </Card>
@@ -175,7 +181,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
         title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} بالإصدار ${bl.version + 1}`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
         fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "تصدر"), value: kinds[amending ? bl.kind ?? kind : kind].name }, { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
         confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
-        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, terms)} />
+        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, terms, asksAgent ? agent : undefined)} />
     </>
   );
 }

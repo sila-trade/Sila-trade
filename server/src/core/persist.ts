@@ -6,7 +6,8 @@ import type { Slice } from "./slice";
 // Write what a command changed: the slice before and after, compared row by row. New rows are inserted; changed rows
 // are updated only if nobody changed them since they were read (`version`); removed rows are deleted the same way.
 
-export type Change = { table: string; id: string; op: "insert" | "update" | "delete"; row?: unknown };
+/** A row a command changed: its new content, or for a delete what it was (the ledger files it under its history). */
+export type Change = { table: string; id: string; op: "insert" | "update" | "delete"; row?: unknown; was?: unknown };
 export type Written = { changes: Change[]; orgs: string[]; shipments: string[]; mails: string[] };
 
 export function diff(before: State, after: State, slice: Slice): Change[] {
@@ -24,7 +25,7 @@ export function diff(before: State, after: State, slice: Slice): Change[] {
     for (const id of a.keys()) {
       if (b.has(id)) continue;
       if (coll.appendOnly) throw new Error(`${coll.table} is append-only: ${id} removed`);
-      out.push({ table: coll.table, id, op: "delete" });
+      out.push({ table: coll.table, id, op: "delete", was: a.get(id) });
     }
   }
   return out;

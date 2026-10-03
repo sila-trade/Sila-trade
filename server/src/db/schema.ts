@@ -278,6 +278,50 @@ export const tariffLines = pgTable("ref_tariff_lines", {
   decree: integer("decree").notNull(),
 }, (t) => [primaryKey({ columns: [t.version, t.code] }), index("ref_tariff_lines_agencies").using("gin", t.agencies)]);
 
+// ---------------------------------------------------------------- evidence ledger (research/23 §8, docs/adr/0009)
+
+/** The latest event of each history: a command locks the heads it extends, so each history stays one line. */
+export const ledgerHeads = pgTable("ledger_heads", {
+  chain: text("chain").primaryKey(),
+  n: integer("n").notNull(),
+  hash: text("hash").notNull(),
+});
+
+/** Every change, as an event in its file's (or company's) history; append-only, filled into a batch once. */
+export const ledgerEvents = pgTable("ledger_events", {
+  seq: bigserial("seq", { mode: "number" }).primaryKey(),
+  hash: text("hash").notNull(),
+  chain: text("chain").notNull(),
+  n: integer("n").notNull(),
+  prev: text("prev").notNull(),
+  at: ts("at").notNull(),
+  cmd: text("cmd").notNull(),
+  body: jsonb("body").notNull(),
+  /** the fingerprints of the documents it records, to find an event from a file */
+  fps: text("fps").array().notNull().default(sql`'{}'::text[]`),
+  batch: integer("batch"),
+  leaf: integer("leaf"),
+}, (t) => [
+  uniqueIndex("ledger_events_hash").on(t.hash), uniqueIndex("ledger_events_chain_n").on(t.chain, t.n),
+  index("ledger_events_fps").using("gin", t.fps), index("ledger_events_batch").on(t.batch, t.leaf),
+  index("ledger_events_unbatched").on(t.seq).where(sql`${t.batch} is null`),
+]);
+
+/** A Merkle tree over a run of events; its root is what leaves the country, anchored on a public chain. */
+export const ledgerBatches = pgTable("ledger_batches", {
+  n: integer("n").primaryKey(),
+  root: text("root").notNull(),
+  prev: text("prev").notNull(),
+  size: integer("size").notNull(),
+  firstSeq: bigint("first_seq", { mode: "number" }).notNull(),
+  lastSeq: bigint("last_seq", { mode: "number" }).notNull(),
+  builtAt: ts("built_at").notNull().defaultNow(),
+  /** built → sent → anchored (or failed, retried) */
+  state: text("state").notNull().default("built"),
+  anchor: jsonb("anchor"),
+  anchoredAt: ts("anchored_at"),
+}, (t) => [index("ledger_batches_state").on(t.state)]);
+
 /** Which aggregate table holds which part of the rules' state. */
 export const AGGREGATES = {
   orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, notices, messages, mails,

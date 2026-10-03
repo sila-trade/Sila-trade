@@ -1,14 +1,14 @@
 import { type Bi, owns } from "../i18n";
-import { DOC, POSTS, readField } from "./catalog";
+import { DOC, papersFor, POSTS, readField } from "./catalog";
 import { addDays, addEvent, blDraft, buildChecklist, dueAt, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
-import { clock, digest, fileRef, newToken, nowIso } from "./env";
+import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME } from "./kyb";
 import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs } from "./bank";
 import { isAdmin } from "./roles";
-import { agencySees, canAddDocument, canAddPersonAt, canAmend, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
-import type { AgencyPath, BlForm, BlKind, ChecklistItem, DocFile, DocType, Goods, KybKey, Line, Measure, Message, Mode, Notice, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
+import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
+import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, Goods, KybKey, Line, Measure, Message, Mode, Notice, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks policy.ts first and
 // changes nothing when it may not act. The browser runs them on its copy (store.ts); the server runs the same functions
@@ -111,8 +111,8 @@ export type NewShipment = {
   exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
   /** HS codes the importer knows, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
-  /** paid by letter of credit or against documents: the importer's bank */
-  bank?: string;
+  /** paid by letter of credit or against documents: the importer's bank (on Sila, or named with its trade-finance e-mail) */
+  bank?: string | NewParty;
   share: boolean; transportRef?: string; payment?: Payment;
   /** A broker opening a file for a client who appointed it. */
   importer?: string;
@@ -143,10 +143,11 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   s.checklist = buildChecklist(s, rulesAt(st, s.post));
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
   // a letter of credit or a collection: the case at the importer's bank, which gets its link once the documents are in
-  if ((d.payment === "lc" || d.payment === "cad") && d.bank && st.orgs[d.bank]?.kind === "bank") {
-    s.bank = { org: d.bank, ref: `${d.payment === "lc" ? "LC" : "DC"}-26-${id.slice(-4)}`, amount: d.value ?? 0, docs: bankDocsFor(s), state: "waiting",
+  const bankId = (d.payment === "lc" || d.payment === "cad") && d.bank ? partyFor(st, d.bank, "bank") : undefined;
+  if (bankId && st.orgs[bankId]?.kind === "bank") {
+    s.bank = { org: bankId, ref: `${d.payment === "lc" ? "LC" : "DC"}-26-${id.slice(-4)}`, amount: d.value ?? 0, docs: bankDocsFor(s), state: "waiting",
       ...(d.payment === "lc" ? { latestShipment: addDays(d.etd, 7), expiry: addDays(d.eta, 14) } : {}) };
-    addEvent(s, now(), b(`${d.payment === "lc" ? "Letter of credit" : "Documentary collection"} ${s.bank.ref} with ${orgName(st, d.bank).en}`, `${d.payment === "lc" ? "اعتماد مستندي" : "تحصيل مستندي"} ${s.bank.ref} لدى ${orgName(st, d.bank).ar}`), nameOf(st, a));
+    addEvent(s, now(), b(`${d.payment === "lc" ? "Letter of credit" : "Documentary collection"} ${s.bank.ref} with ${orgName(st, bankId).en}`, `${d.payment === "lc" ? "اعتماد مستندي" : "تحصيل مستندي"} ${s.bank.ref} لدى ${orgName(st, bankId).ar}`), nameOf(st, a));
   }
   for (const it of s.checklist) {
     const paper = st.papers.find((p) => p.org === importer && p.type === it.type);
@@ -189,7 +190,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
  * arrival port; on the arrival notice the charges and the free days.
  */
 export type Confirmed = {
-  dates?: { etd: string; eta: string }; agent?: string; port?: { charges: number; freeUntil: string; returnBy: string };
+  dates?: { etd: string; eta: string }; agent?: string | NewParty; port?: { charges: number; freeUntil: string; returnBy: string };
   /** by sea: the container numbers on the bill of lading (none for a shared container) */
   containers?: string;
   originals?: { how: "courier" | "bank" | "telex"; ref?: string };
@@ -199,15 +200,29 @@ export type Confirmed = {
  * What the sender states about the document, typed from the document itself (live mode, until a reader clears the
  * bar for the type: docs/adr/0007). It replaces what Sila would otherwise take from the file.
  */
-export type Entered = {
-  number?: string; date?: string; currency?: string; incoterm?: string; total?: number; packages?: number; grossKg?: number; netKg?: number;
-  vessel?: string; voyage?: string; flight?: string; plate?: string; validUntil?: string; issuedIn?: string; issuingBody?: string; form?: "gcc" | "arab" | "general";
+export type Entered = Partial<Pick<Doc,
+  | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
+  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "verifyRef" | "produced" | "body"
+  | "inspectedAt" | "ter" | "gcc">> & {
+  /** the authority, chamber, carrier or body named on the document as its issuer */
+  issuingBody?: string;
+  /** the ports or places of loading and discharge */
+  pol?: string; pod?: string;
 };
-function applyEntered(doc: import("./types").Doc, e?: Entered) {
+function applyEntered(doc: Doc, e?: Entered) {
   if (!e) return;
-  const { issuingBody, ...rest } = e;
+  const { issuingBody, pol, pod, ...rest } = e;
   for (const [k, v] of Object.entries(rest)) if (v !== undefined && v !== "") (doc as Record<string, unknown>)[k] = typeof v === "string" ? v.trim() : v;
-  if (issuingBody?.trim()) doc.issuingBody = { en: issuingBody.trim(), ar: issuingBody.trim() };
+  const bi = (x?: string) => (x?.trim() ? { en: x.trim(), ar: x.trim() } : undefined);
+  if (bi(issuingBody)) doc.issuingBody = bi(issuingBody);
+  if (bi(pol)) doc.pol = bi(pol);
+  if (bi(pod)) doc.pod = bi(pod);
+  if (doc.lines?.length) {
+    // what a document's lines add up to, where the sender didn't give the totals
+    const sum = (k: "value" | "packages" | "grossKg" | "netKg") => Math.round(doc.lines!.reduce((n, l) => n + (Number(l[k]) || 0), 0) * 1000) / 1000;
+    if (doc.total === undefined && (doc.type === "INV" || doc.type === "PROFORMA")) doc.total = sum("value");
+    doc.packages ??= sum("packages"); doc.grossKg ??= sum("grossKg"); doc.netKg ??= sum("netKg");
+  }
 }
 
 /** The shipping agent's one request: whatever it still owes on the file (the arrival notice, the delivery order). */
@@ -232,6 +247,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   if (!it || !canSubmit(s, a, it)) return;
+  // the real product takes a document only with what it says: at least its own number
+  if (!fabricating() && !entered?.number?.trim()) return;
   const prev = it.doc ? st.docs[it.doc] : undefined;
   const flawFor: Record<string, string> = { INV: "hs", PL: "weight" };
   const flaws = (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
@@ -244,7 +261,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // the bill of lading lists the containers, each to be returned empty after collection
   if (confirmed?.containers !== undefined) s.refs.container = confirmed.containers.split(/[\s,;]+/).filter(Boolean).join(", ") || undefined;
   // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
-  if (confirmed?.agent) setAgent(st, s, confirmed.agent, s.importer);
+  if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier"); if (ag) setAgent(st, s, ag, s.importer); }
   const type: DocType = it.type;
   // an invoice from a supplier Sila made up the number for reads as the supplier's own: its initials, the year, the file
   const initials = (orgName(st, s.exporter).en.match(/\b[A-Za-z]/g) ?? ["S"]).slice(0, 3).join("").toUpperCase();
@@ -258,7 +275,12 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   it.state = "checked";
   it.returnedBy = undefined;
   // the supplier's invoice fills in what the importer didn't have when it opened the file
-  if (type === "INV") { s.refs.invoice ??= doc.number; if (!s.lines.length && doc.lines) s.lines = doc.lines; applyTariff(st, s); }
+  if (type === "INV") {
+    s.refs.invoice ??= doc.number;
+    // the supplier's invoice states the goods: its lines replace the importer's estimates (the demo keeps its own)
+    if (doc.lines?.length && (!s.lines.length || (!fabricating() && s.lines.every((l) => l.estimate)))) s.lines = doc.lines.map(({ estimate: _e, ...l }) => l);
+    applyTariff(st, s);
+  }
   if (type === "DO") s.refs.do ??= doc.number;
   // a paper bill of lading: how its originals travel to the buyer
   if (confirmed?.originals && (type === "BL" || type === "CMR")) s.originals = { ...confirmed.originals };
@@ -305,7 +327,9 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
   const doc = st.docs[docId];
   if (!doc?.ebl || doc.ebl.holder !== a.org || doc.ebl.state !== "active") return;
   const t = now();
-  const to = s.agent ?? AGENT;
+  // surrendered to the carrier's agent at the port of discharge, who must be known (the demo has its own)
+  const to = s.agent ?? (fabricating() ? AGENT : undefined);
+  if (!to) return;
   doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to });
   doc.ebl.state = "surrendered";
   doc.ebl.holder = to;
@@ -336,18 +360,12 @@ const blItemOf = (s: Shipment) => s.checklist.find((i) => i.type === "BL" || i.t
  * The supplier names the shipping line that issues the bill of lading in Sila (when no forwarder does): the line's
  * documentation desk gets its own link, and the bill of lading is now theirs to issue.
  */
-export function askLine(st: State, a: Actor, shipId: string, line: string | { name: string; email: string; country: string }) {
+export function askLine(st: State, a: Actor, shipId: string, line: string | NewParty) {
   const s = ship(st, shipId);
   const it = blItemOf(s);
   if (!it || it.owner !== a.org || !isOpen(it)) return;
-  let id = typeof line === "string" ? line : "";
-  if (typeof line !== "string") {
-    id = `org-${uid("").toLowerCase().slice(1, 7)}`;
-    const n = { en: line.name.trim(), ar: line.name.trim() };
-    st.orgs[id] = { id, kind: "carrier", name: n, short: n, country: line.country, city: b("", ""), verified: "unverified", member: false, email: line.email.trim(), ids: {} };
-    st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: line.email.split("@")[0], ar: line.email.split("@")[0] }, role: b("Documentation", "المستندات"), admin: true, email: line.email.trim() };
-  }
-  if (!st.orgs[id]) return;
+  const id = partyFor(st, line, "carrier");
+  if (!id) return;
   s.line = id;
   it.owner = id;
   closeRequest(st, s, a.org);
@@ -370,8 +388,10 @@ export function startBl(st: State, a: Actor, shipId: string, source: BlForm["sou
 export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlForm>) {
   const s = ship(st, shipId);
   if (!s.bl || s.bl.issuer !== a.org || !(s.bl.state === "draft" || s.bl.state === "changes")) return;
-  const { vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to } = patch;
-  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to }).filter(([, v]) => v !== undefined)) };
+  const { number, vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to } = patch;
+  // the bill's number is the issuer's own, until it is issued
+  const num = !s.bl.doc && number !== undefined ? number.trim() : undefined;
+  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to }).filter(([, v]) => v !== undefined)) };
 }
 
 /** The draft goes to the shipper to check. */
@@ -401,11 +421,28 @@ export const eblReady = (st: State, org: string) => st.orgs[org]?.verified === "
  * paper bill Sila prints for the issuer to sign and courier. An amendment the holder asked for is issued as a new
  * version of the same bill, with the holder unchanged.
  */
-export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false) {
+/** A party Sila is told about by name and e-mail (not on Sila yet): it works from request links. */
+export type NewParty = { name: string; email: string; country: string };
+/** A new company's id: short in the demo, the full random id in the real product (a short one could collide). */
+const newOrgId = (demoLen = 7) => `org-${uid("").toLowerCase().slice(1, fabricating() ? demoLen : undefined)}`;
+function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank"): string | undefined {
+  if (typeof x === "string") return st.orgs[x] ? x : undefined;
+  const email = x.email.trim().toLowerCase();
+  const known = Object.values(st.orgs).find((o) => o.kind === kind && o.email.trim().toLowerCase() === email);
+  if (known) return known.id;
+  const id = newOrgId();
+  const n = { en: x.name.trim(), ar: x.name.trim() };
+  st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {} };
+  st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, role: kind === "bank" ? b("Trade finance", "تمويل التجارة") : b("Documentation", "المستندات"), admin: true, email: x.email.trim() };
+  return id;
+}
+
+export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty) {
   const s = ship(st, shipId);
   const bl = s.bl;
   const it = blItemOf(s);
   if (!bl || !it || bl.issuer !== a.org) return;
+  if (!fabricating() && !bl.number.trim()) return;
   const amending = !!bl.doc && bl.state !== "issued";
   if (!amending && bl.state !== "approved") return;
   if (kind === "ebl" && (!eblReady(st, a.org) || !eblReady(st, bl.toOrder ? bl.shipper : bl.consignee))) return;
@@ -438,8 +475,10 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
   // paper travels as originals, by courier or through the banks; an eBL or a sea waybill needs none
   s.originals = kind === "paper" ? { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" } : undefined;
-  // the forwarder issues the delivery order for its house bill; the line's agent in Kuwait for the line's
-  if (s.mode === "sea") setAgent(st, s, bl.house ? a.org : AGENT, s.importer);
+  // the forwarder issues the delivery order for its house bill; for the line's bill, the agent the line names at the
+  // port of discharge (the demo has its own)
+  const lineAgent = agent ? partyFor(st, agent, "carrier") : fabricating() ? AGENT : undefined;
+  if (s.mode === "sea" && (bl.house || lineAgent)) setAgent(st, s, bl.house ? a.org : lineAgent!, s.importer);
   addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
     : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت بوليصة الشحن البحري ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
     : b(`Paper bill of lading ${bl.number} issued; the originals travel ${s.originals?.how === "bank" ? "through the banks" : "by courier"}`, `صدرت بوليصة ورقية ${bl.number}، وتُرسل الأصول ${s.originals?.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}`), nameOf(st, a));
@@ -484,6 +523,7 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
 export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered) {
   const s = ship(st, shipId);
   if (!canAddDocument(s, a)) return;
+  if (!fabricating() && !entered?.number?.trim()) return;
   const t = now();
   const doc = readDocument(s, type, a.org, a.person, t, { source: "member" });
   applyEntered(doc, entered);
@@ -677,14 +717,48 @@ export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) 
 export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered) {
   const p = st.papers.find((x) => x.org === a.org && x.type === type);
   if (!p) return;
+  // the real product: the renewed paper's own number and expiry, from the paper itself
+  if (!fabricating() && (!file?.sha256 || !entered?.number?.trim())) return;
   const old = st.docs[p.doc];
   const id = uid("DOC");
-  const valid = old?.validUntil ? new Date(clock() + 365 * 864e5).toISOString() : undefined;
+  const valid = !fabricating() ? undefined : old?.validUntil ? new Date(clock() + 365 * 864e5).toISOString() : undefined;
   st.docs[id] = { ...old, id, at: now(), date: now(), version: (old?.version ?? 1) + 1, supersedes: old?.id, fingerprint: file?.sha256 ?? digest(id + now()), validUntil: valid, person: a.person, ...(file ? { file } : {}) };
   applyEntered(st.docs[id], entered);
   p.doc = id; p.validUntil = st.docs[id].validUntil; if (entered?.number) p.number = st.docs[id].number;
+  if (st.docs[id].issuingBody) p.issuedBy = st.docs[id].issuingBody!;
+  if (file) attachToVerification(st, a.org, type, id);
   for (const s of st.shipments) for (const it of s.checklist) if (it.type === type && it.doc === old?.id && stage(s) !== "released" && s.declaration.state === "not_ready") { it.doc = id; s.docs.push(id); }
-  audit(st, a, "trade", b(`Renewed ${DOC[type].name.en}`, `جدّد ${DOC[type].name.ar}`));
+  audit(st, a, wsOf(st, a.org), b(`Renewed ${DOC[type].name.en}`, `جدّد ${DOC[type].name.ar}`));
+}
+
+/**
+ * A trading company's paper uploaded for the first time (after registering, a registration that gave only its number)
+ * or replaced: the file and what it states. Sila's reviewer opens it beside the company's verification.
+ */
+export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered) {
+  if (!canKeepPapers(st, a) || !papersFor(st.orgs[a.org].kind).includes(type)) return;
+  if (!fabricating() && (!file?.sha256 || !entered?.number?.trim())) return;
+  const cur = st.papers.find((x) => x.org === a.org && x.type === type);
+  if (cur) return renewPaper(st, a, type, file, entered);
+  const id = uid("DOC"), t = now();
+  const doc: Doc = { id, type, number: "", issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: file?.sha256 ?? digest(`${id}|${t}`), source: "papers", date: t, holder: a.org, ...(file ? { file } : {}) };
+  applyEntered(doc, entered);
+  st.docs[id] = doc;
+  st.papers.push({ org: a.org, type, number: doc.number, issuedBy: doc.issuingBody ?? b("", ""), validUntil: doc.validUntil, doc: id });
+  if (file) attachToVerification(st, a.org, type, id);
+  audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} ${doc.number}`, `أضاف ${DOC[type].name.ar} ${doc.number}`));
+}
+
+/** The paper behind a line of the company's open verification, or a new line for it. */
+function attachToVerification(st: State, org: string, type: DocType, doc: string) {
+  const v = st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review");
+  if (!v) return;
+  const label = { CR: "Commercial registration", IL: "Import licence", SIG: "Authorised signatory", KCCI: DOC.KCCI.name.en }[type as string] ?? DOC[type].name.en;
+  const d = st.docs[doc];
+  const note = b(`${d.number}: uploaded, to be checked against the issuer`, `${d.number}: مرفوعة، للتحقق لدى الجهة المصدرة`);
+  const e = v.evidence.find((x) => x.label.en === label);
+  if (e) { e.doc = doc; e.ok = null; e.note = note; }
+  else v.evidence.push({ label: type === "SIG" || type === "CR" || type === "IL" ? { en: label, ar: DOC[type].name.ar } : DOC[type].name, ok: null, note, doc });
 }
 
 export function endMandate(st: State, a: Actor, id: string) {
@@ -699,7 +773,7 @@ export function inviteOrg(st: State, a: Actor, name: string, country: string, em
   // the same company, by its e-mail, is invited once: its later files go to the same record
   const known = Object.values(st.orgs).find((o) => o.email.trim().toLowerCase() === email.trim().toLowerCase() && o.kind === "trading" && o.profile === profile);
   if (known) return known.id;
-  const id = `org-${uid("").toLowerCase().slice(1, 7)}`;
+  const id = newOrgId();
   {
     st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {} };
     st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, role: { en: "Supplier contact", ar: "جهة اتصال المورد" }, admin: true, email };
@@ -713,7 +787,7 @@ export function inviteOrg(st: State, a: Actor, name: string, country: string, em
  * appointment waits on the desk.
  */
 export function inviteClient(st: State, a: Actor, name: string, email: string): string | undefined {
-  const id = `org-${uid("").toLowerCase().slice(1, 7)}`;
+  const id = newOrgId();
   {
     if (wsOf(st, a.org) !== "broker") return undefined;
     const n = { en: name.trim(), ar: name.trim() };
@@ -759,7 +833,7 @@ export type Registration = {
  */
 export function registerCompany(st: State, _a: Actor | null, r: Registration, invite?: string): { org: string; person: string } {
   const invited = invite && st.orgs[invite] && !st.orgs[invite].member && st.orgs[invite].kind === "trading" && r.kind === "trading" ? invite : undefined;
-  const org = invited ?? `org-${uid("").toLowerCase().slice(1, 8)}`, person = `p-${org.slice(4)}`;
+  const org = invited ?? newOrgId(8), person = `p-${org.slice(4)}`;
   {
     const t = now();
     const name = { en: r.name.trim(), ar: r.name.trim() };
@@ -819,7 +893,7 @@ function dropCheck(st: State, p: Person) {
  * approve declarations.
  */
 export function addMember(st: State, a: Actor, m: NewMember): string | undefined {
-  const id = `p-${uid("").toLowerCase().slice(1, 9)}`;
+  const id = `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
   {
     const by = st.people[a.person];
     const ws = wsOf(st, a.org);
@@ -845,13 +919,32 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   if (!canAddPersonAt(st, a, org)) return undefined;
   const o = st.orgs[org];
   if (o.kind === "customs" && m.post && !POSTS[m.post]) return undefined;
-  const id = `p-${uid("").toLowerCase().slice(1, 9)}`;
+  const id = `p-${uid("").toLowerCase().slice(1, fabricating() ? 9 : undefined)}`;
   const name = { en: m.name.trim(), ar: m.name.trim() };
   const title = m.title?.trim();
   st.people[id] = { id, org, name, email: m.email.trim(), invited: now(), admin: true,
     role: title ? { en: title, ar: title } : o.kind === "customs" && m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head", "الرئيس"),
     post: o.kind === "customs" ? m.post : undefined };
   audit(st, a, "admin", b(`Added ${name.en} (${m.email.trim()}) at ${o.short.en}`, `أضاف ${name.ar} (${m.email.trim()}) في ${o.short.ar}`));
+  return id;
+}
+
+export type NewOrg = { kind: "bank" | "carrier"; name: { en: string; ar: string }; email: string; country: string; city?: string };
+
+/**
+ * Sila adds a bank, or a shipping line or agent, to the directory files choose from: verified, since Sila adds it
+ * itself. The same e-mail for the same kind is the same company.
+ */
+export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
+  if (!canAddOrg(st, a)) return undefined;
+  const email = d.email.trim().toLowerCase();
+  const known = Object.values(st.orgs).find((o) => o.kind === d.kind && o.email.trim().toLowerCase() === email);
+  if (known) return known.id;
+  const id = newOrgId();
+  const name = { en: d.name.en.trim(), ar: d.name.ar.trim() || d.name.en.trim() };
+  const city = d.city?.trim() ?? "";
+  st.orgs[id] = { id, kind: d.kind, name, short: name, country: d.country, city: { en: city, ar: city }, verified: "verified", member: false, email: d.email.trim(), ids: {} };
+  audit(st, a, "admin", b(`Added ${name.en} (${d.email.trim()}) to the directory`, `أضاف ${name.ar} (${d.email.trim()}) إلى الدليل`));
   return id;
 }
 
@@ -1482,8 +1575,8 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 export const COMMANDS = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
-  cancelShipment, correctDetails, setShared, appointBroker, setMandateSharing, renewPaper, endMandate, inviteOrg,
-  inviteClient, claimAccount, registerCompany, addMember, addPersonAt, setAccess, removeMember, joined, returnItem,
+  cancelShipment, correctDetails, setShared, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  inviteClient, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort, bankDecide, waiveDiscrepancies,
   makeBankSet, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,

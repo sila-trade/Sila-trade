@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDay } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
 import { readDocument } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { submitDocument } from "@/lib/sila/store";
@@ -11,12 +10,12 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
 import { useTx } from "./bits";
-import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, readContainers, SailingFields, type SailingValue } from "./sailing";
+import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
-import { EntryFields, entryOk, entryOut, startEntry } from "./entry";
+import { EntryFields, entryProblem, entryOut, startEntry } from "./entry";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -53,7 +52,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   if (!it || !preview) return null;
   const transport = it.type === "BL" || it.type === "AWB" || it.type === "CMR";
-  const sailOk = !transport || (!!sail.etd && !!sail.eta && sail.eta >= sail.etd);
+  const sailOk = !transport || (!!sail.etd && !!sail.eta && sail.eta >= sail.etd && partyOk(sail.agent));
   // the arrival notice: the agent confirms the charges and free days Sila read
   const arrival = it.type === "ARRIVAL";
   const noticeValue: NoticeValue = { charges: notice.charges ?? String(preview.charges ?? ""), freeUntil: notice.freeUntil ?? (preview.freeUntil ? kwDay(preview.freeUntil) : ""), returnBy: notice.returnBy ?? (preview.returnBy ? kwDay(preview.returnBy) : "") };
@@ -63,6 +62,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
     : arrival && preview.freeUntil ? { port: { charges: Number(noticeValue.charges) || 0, freeUntil: onDay(preview.freeUntil, noticeValue.freeUntil), returnBy: onDay(preview.returnBy ?? preview.freeUntil, noticeValue.returnBy || noticeValue.freeUntil) } }
       : undefined;
   const n = (x: number) => fmtNum(x, lang);
+  const entryWrong = LIVE ? (entered ? entryProblem(it.type, entered, tx) : tx("Choose the file first.", "اختر الملف أولاً.")) : null;
   const rows: [string, string][] = [
     [tx("Number", "الرقم"), preview.number],
     ...(preview.total !== undefined ? [[tx("Total", "الإجمالي"), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),
@@ -74,10 +74,11 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "تصحيح وإعادة تقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
+      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read"} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "تصحيح وإعادة تقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
         footer={phase === "read" ? <>
+          {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-          <button disabled={!sailOk || !noticeOk || (LIVE && (!entered || !entryOk(entered)))} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
+          <button disabled={!sailOk || !noticeOk || !!entryWrong} onClick={() => setSign(true)} className={btn.primary}>{tx("Sign and send into the file", "وقّع وأرسل إلى الملف")}</button>
         </> : undefined}>
         <div className="space-y-4">
           <div className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-[12.5px] text-muted">
@@ -99,7 +100,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 if (!f) return;
                 if (!LIVE) { setFile({ name: f.name, size: f.size }); setPhase("reading"); return; }
                 setUploadProblem(null); setPhase("reading");
-                try { setFile(await uploadFile(f)); setEntered(startEntry(it.type, preview)); setPhase("read"); }
+                try { setFile(await uploadFile(f)); setEntered(startEntry(it.type, s, me.st, me.org.id)); setPhase("read"); }
                 catch { setUploadProblem(tx("That file couldn't be uploaded. Use a PDF or a photo (PNG, JPEG, TIFF, WebP) under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة (PNG أو JPEG أو TIFF أو WebP) بحجم أقل من 25 ميغابايت.")); setPhase("choose"); }
               }} />
               {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
@@ -124,7 +125,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               {LIVE && entered ? <>
                 <div className="mb-1 text-[13px] font-semibold">{tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</div>
                 <p className="mb-3 text-[12px] text-muted">{file?.name}</p>
-                <EntryFields type={it.type} value={entered} onChange={setEntered} />
+                <EntryFields type={it.type} value={entered} onChange={setEntered} s={s} st={me.st} />
               </> : <>
               <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">

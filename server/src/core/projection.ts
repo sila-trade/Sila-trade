@@ -103,15 +103,21 @@ export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
 
 /** Can this viewer see the document that carries an uploaded file? */
 export async function seesBlob(pool: Pool, v: Viewer, sha256: string, uploader: string): Promise<boolean> {
-  const { rows } = await pool.query<{ shipment: string | null; by: string | null }>("select shipment, submitted_by as by from docs where blob = $1", [sha256]);
+  const { rows } = await pool.query<{ id: string; shipment: string | null; by: string | null }>("select id, shipment, submitted_by as by from docs where blob = $1", [sha256]);
   const created = await pool.query<{ created_by: string }>("select created_by from blobs where sha256 = $1", [sha256]);
   if (created.rows[0]?.created_by === uploader) return true;
   if (v.kind === "seat" && v.ws === "admin") return rows.length > 0;
   for (const r of rows) {
-    if (!r.shipment) { if (r.by === v.org) return true; continue; }
-    if (v.kind === "link") { if (r.shipment === v.shipment) return true; continue; }
-    const where = v.ws === "customs" ? "id = $1 and shared and ($2::text is null or post = $2)" : v.ws === "agency" ? "id = $1 and $2 = any(agency_orgs) and shared" : "id = $1 and $2 = any(parties)";
-    const ok = await pool.query(`select 1 from shipments where ${where}`, [r.shipment, v.ws === "customs" ? v.post ?? null : v.org]);
+    // a company's own paper is its own; the files that carry it show it to whoever sees those files
+    if (!r.shipment && r.by === v.org) return true;
+    const on = r.shipment ? "id = $1" : "data->'docs' @> jsonb_build_array($1::text)";
+    const key = r.shipment ?? r.id;
+    if (v.kind === "link") {
+      if (r.shipment === v.shipment || (!r.shipment && (await pool.query(`select 1 from shipments where id = $2 and ${on}`, [key, v.shipment])).rowCount)) return true;
+      continue;
+    }
+    const where = v.ws === "customs" ? "shared and ($2::text is null or post = $2)" : v.ws === "agency" ? "$2 = any(agency_orgs) and shared" : "$2 = any(parties)";
+    const ok = await pool.query(`select 1 from shipments where ${on} and ${where} limit 1`, [key, v.ws === "customs" ? v.post ?? null : v.org]);
     if (ok.rowCount) return true;
   }
   return false;

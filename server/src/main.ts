@@ -7,6 +7,8 @@ import { Bus } from "./http/bus";
 import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
+import { buildBatch } from "./ledger/batch";
+import { ensureGenesis } from "./ledger/genesis";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
 // then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
@@ -16,6 +18,7 @@ installServerEnv();
 loadTariffFile(tariffPath(config.TARIFF_FILE));
 const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);
+await ensureGenesis(pool);
 
 const bus = new Bus();
 const app = await buildApp(config, pool, bus);
@@ -36,7 +39,11 @@ if (config.ROLE !== "web") {
   bus.onMail(() => void work());
   const tick = setInterval(() => void work(), 5_000);
   const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); });
+  // the evidence ledger: waiting events into a Merkle batch every few minutes
+  const batch = config.LEDGER_BATCH_SECONDS > 0 ? setInterval(() => {
+    void buildBatch(pool).then((b) => b && log.info({ batch: b.n, size: b.size, root: b.root }, "ledger batch")).catch((e) => log.error({ err: (e as Error).message }, "ledger batch"));
+  }, config.LEDGER_BATCH_SECONDS * 1000) : undefined;
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); });
   void work();
 }
 

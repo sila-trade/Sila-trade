@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import { clock, demoHash, digest, newId } from "./env";
+import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, type KwLine, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Request, Rule, Shipment, Stage, State } from "./types";
@@ -292,8 +292,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         docs: [tr.id, il.id] });
     }
   }
-  // 5. the invoice number has not appeared on another file
-  if (!inv) checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
+  // 5. the invoice number has not appeared on another file (only a number that is there can be compared)
+  if (!inv?.number) checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
   else {
     const other = st.shipments.find((o) => o.id !== s.id && o.createdAt < s.createdAt && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.number === inv.number));
     checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: other ? "fail" : "pass",
@@ -531,6 +531,7 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
  */
 export function readContainers(s: Shipment) {
   if (s.refs.container) return s.refs.container;
+  if (!fabricating()) return "";
   if (s.mode !== "sea" || s.forwarder) return "";
   const n = [...s.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9_000_000, 7) + 1_000_000;
   return `MSKU${n}`;
@@ -568,10 +569,10 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   const boxes = readContainers(s).split(/[\s,;]+/).filter(Boolean);
   const kind = suggestKind(s);
   return {
-    issuer, house, source, state: "draft", number: `${initials}${house ? "H" : ""}${s.id.slice(-4)}26`,
+    issuer, house, source, state: "draft", number: fabricating() ? `${initials}${house ? "H" : ""}${s.id.slice(-4)}26` : "",
     shipper: s.exporter, consignee: s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
     vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place.en, pod: s.post, onBoard: s.etd,
-    containers: boxes.map((no, i) => ({ no, seal: `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` })),
+    containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     goods, marks: `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase(),
     freight: /^[CD]/.test(s.incoterm) ? "prepaid" : "collect", kind, notes: [], version: 1,
   };
@@ -605,6 +606,14 @@ export function readDocument(
   s: Shipment, type: DocType, submittedBy: string, person: string, at: string,
   opts: { flaws?: string[]; number?: string; issuer?: string; source?: Doc["source"]; extra?: Partial<Doc> } = {},
 ): Doc {
+  // the real product: the document holds what its sender stated, and nothing made up
+  if (!fabricating()) {
+    const rid = uid("DOC");
+    return {
+      id: rid, type, number: opts.number ?? "", shipment: s.id, issuer: opts.issuer ?? submittedBy, submittedBy, person, at, version: 1,
+      fingerprint: digest(`${rid}|${type}|${s.id}|${at}`), source: opts.source ?? "member", date: at, ...opts.extra,
+    };
+  }
   const flaws = opts.flaws ?? [];
   // a document states its own lines: no stand-in marks
   const lines: Line[] = linesOf(s).map(({ estimate: _, ...l }, i) => (flaws.includes("hs") && i === 0 ? { ...l, hs: l.hs.slice(0, 10) } : l));
@@ -677,7 +686,7 @@ const INSPECTION_BODY: Record<string, string> = { CN: "SGS", ES: "Bureau Veritas
  * supplier's invoice; in the prototype, from a stand-in line built from the description and the type of goods.
  */
 export function linesOf(s: Shipment): Line[] {
-  if (s.lines.length) return s.lines;
+  if (s.lines.length || !fabricating()) return s.lines;
   return standInLines(s.id, s.goods, s.origin.country, [GOODS[s.category].line]);
 }
 
@@ -686,6 +695,11 @@ export function linesOf(s: Shipment): Line[] {
  * quantities and weights to stand in for the supplier's; the value, when the importer gave one, spread across them.
  */
 export function standInLines(id: string, goods: Bi, origin: string, codes: string[], value?: number): Line[] {
+  // the real product: only what the importer gave (the codes, the origin, the value spread across them)
+  if (!fabricating()) return codes.map((hs, i) => ({
+    desc: codes.length > 1 ? { en: `${goods.en} (${i + 1})`, ar: `${goods.ar} (${i + 1})` } : goods, hs, qty: 0, unit: "", unitPrice: 0,
+    value: value ? Math.round((value / codes.length) * 100) / 100 : 0, netKg: 0, grossKg: 0, packages: 0, origin, estimate: true as const,
+  }));
   return codes.map((hs, i) => {
     const h = parseInt(hash(i ? `${id}${i}` : id).slice(0, 6), 16);
     const packages = 40 + (h % 160), qty = packages * 10;

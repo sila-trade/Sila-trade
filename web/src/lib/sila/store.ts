@@ -1,6 +1,5 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import type { Bi } from "../i18n";
 import { applyTariff, COMMANDS, type CommandName, Missing, type NewShipment, type Registration } from "./actions";
 import { recheck } from "./engine";
 import { seed, VERSION } from "./seed";
@@ -8,6 +7,7 @@ import { loadTariff } from "./tariff";
 import type { Notice, State, Ws } from "./types";
 import type { Actor } from "./policy";
 import { LIVE } from "../mode";
+import { setEnv } from "./env";
 
 // The browser's side of the state. In the demo it is the whole world, kept in this browser. In live mode it is the
 // viewer's slice from the server (live.ts installs the transport): each action runs here first for instant feedback,
@@ -16,6 +16,9 @@ import { LIVE } from "../mode";
 export type { Actor } from "./policy";
 export type { Confirmed, Correction, NewMember, NewShipment, OrgDetails, PortStep, Registration } from "./actions";
 export { AGENT, byLink, eblReady, messagesBetween, noticesFor, unreadFor, untouched } from "./actions";
+
+// the live product never makes anything up (docs/adr/0007): the same rule the server runs with
+if (LIVE) setEnv({ fabricate: false });
 
 const KEY = "sila_state";
 const EVT = "sila-state";
@@ -195,6 +198,9 @@ export const setShared = (a: Actor, ...args: Args<"setShared">) => { command("se
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => { command("appointBroker", a, ...args); };
 export const setMandateSharing = (a: Actor, ...args: Args<"setMandateSharing">) => { command("setMandateSharing", a, ...args); };
 export const renewPaper = (a: Actor, ...args: Args<"renewPaper">) => { command("renewPaper", a, ...args); };
+export const addPaper = (a: Actor, ...args: Args<"addPaper">) => { command("addPaper", a, ...args); };
+export const addOrg = (a: Actor, ...args: Args<"addOrg">) => { command("addOrg", a, ...args); };
+export const addPersonAt = (a: Actor, ...args: Args<"addPersonAt">) => { command("addPersonAt", a, ...args); };
 export const endMandate = (a: Actor, ...args: Args<"endMandate">) => { command("endMandate", a, ...args); };
 export const inviteClient = (a: Actor, ...args: Args<"inviteClient">) => { command("inviteClient", a, ...args); };
 export const addMember = (a: Actor, ...args: Args<"addMember">) => { command("addMember", a, ...args); };

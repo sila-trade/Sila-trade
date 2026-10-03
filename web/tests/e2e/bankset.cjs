@@ -16,6 +16,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
     const go = async (u) => { await p.goto(B + u, { waitUntil: "networkidle" }); await p.waitForTimeout(700); };
     const body = () => p.locator("main").innerText();
+    // when a check fails, what the page showed: a screenshot and the start of its text in the log
+    const seen = async (c, name) => { if (c) return; await p.screenshot({ path: `${OUT}/fail-${lang}-${name}.png`, fullPage: true }).catch(() => {}); out.push(`NOTE ${lang} ${name} at ${p.url()}: ${(await body().catch(() => "")).slice(0, 240).replace(/\s+/g, " ")}`); };
     const flat = async () => !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth));
     await p.goto(B + "/login/"); await p.evaluate((l) => { localStorage.removeItem("sila_state"); localStorage.setItem("lang", l); localStorage.removeItem("sila_session"); }, lang);
     await go("/trade/");
@@ -70,16 +72,18 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const called = theirs?.terms.find((r) => r.label.en === "Documents called for");
     ok(theirs?.docs.length === 3 && called?.ok === false && /Certificate of origin/.test(called.detail.en), `${lang} broker's set: the missing certificate is flagged (${called?.detail.en})`);
     await p.getByText(t("Not in this set", "ليست في هذه المجموعة")).first().waitFor({ timeout: 15000 }).catch(() => {});
-    ok(new RegExp(t("Not in this set", "ليست في هذه المجموعة")).test(await body()), `${lang} broker's set: shown on the schedule`);
+    const onSchedule = new RegExp(t("Not in this set", "ليست في هذه المجموعة")).test(await body());
+    ok(onSchedule, `${lang} broker's set: shown on the schedule`); await seen(onSchedule, "schedule");
 
     // the seller sees only its own set
     await as("trade", "siam", "p-somchai"); await go("/trade/shipment/?id=SF-26-0415#documents");
     await p.getByText(mine.id).first().waitFor({ timeout: 15000 }).catch(() => {});
     b = await body();
-    ok(b.includes(mine.id) && !b.includes(theirs.id), `${lang} the seller doesn't see the broker's set`);
+    ok(b.includes(mine.id) && !b.includes(theirs.id), `${lang} the seller doesn't see the broker's set`); await seen(b.includes(mine.id) && !b.includes(theirs.id), "seller");
     await go(`/trade/bank-set/?id=SF-26-0415&set=${theirs.id}`);
     await p.getByText(t("Set not found", "المجموعة غير موجودة")).first().waitFor({ timeout: 15000 }).catch(() => {});
-    ok(new RegExp(t("Set not found", "المجموعة غير موجودة")).test(await body()), `${lang} nor by its address`);
+    const notFound = new RegExp(t("Set not found", "المجموعة غير موجودة")).test(await body());
+    ok(notFound, `${lang} nor by its address`); await seen(notFound, "address");
 
     // a supplier on its link, under a collection, before its documents are in
     await p.evaluate(() => localStorage.removeItem("sila_session"));

@@ -70,12 +70,22 @@ async function both(caller: Caller, name: string, args: unknown[]) {
 }
 
 const CASES: [string, Caller, string, unknown[]][] = [
-  ["supplier submits the invoice on its link", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "INV", { name: "invoice.pdf", size: 120_000 }]],
-  ["supplier submits the packing list", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 80_000 }]],
+  ["supplier submits the invoice on its link, with its lines", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "INV", { name: "invoice.pdf", size: 120_000 }, null, null, {
+    number: "NB-INV-26-0091", date: "2026-10-01T06:00:00.000Z", currency: "USD", incoterm: "FOB Ningbo",
+    lines: [
+      { desc: { en: "LED lamps 9 W", ar: "مصابيح LED 9 واط" }, hs: "853952000001", qty: 12000, unit: "pcs", unitPrice: 0.62, value: 7440, netKg: 960, grossKg: 1140, packages: 120, origin: "CN", model: "EB-A60-9W" },
+      { desc: { en: "LED panel fittings", ar: "وحدات إنارة LED" }, hs: "940542000000", qty: 800, unit: "pcs", unitPrice: 14.5, value: 11600, netKg: 2400, grossKg: 2720, packages: 200, origin: "CN" },
+    ] }]],
+  ["supplier submits the packing list", link("SF-26-0412", "ningbo", "p-chen"), "submitDocument", ["SF-26-0412", "PL", { name: "pl.pdf", size: 80_000 }, null, null, { number: "NB-PL-26-0091", packages: 320, grossKg: 3860, netKg: 3360 }]],
+  ["the supplier adds a note to the file", link("SF-26-0412", "ningbo", "p-chen"), "addDocument", ["SF-26-0412", "NOTE", null, { number: "NB-NOTE-26-1" }]],
   ["importer reminds the supplier", seat("trade", "gulf", "p-fatima"), "requestItems", ["SF-26-0412", "ningbo", ["COO"]]],
   ["importer moves the dates", seat("trade", "gulf", "p-fatima"), "updateDates", ["SF-26-0412", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"]],
   ["importer shares a file with customs", seat("trade", "sahara", "p-hamad"), "setShared", ["SF-26-0409", true]],
   ["importer opens a new file", seat("trade", "gulf", "p-fatima"), "createShipment", [{ goods: { en: "Office chairs", ar: "كراسي مكتب" }, category: "general", mode: "sea", country: "CN", place: { en: "Ningbo", ar: "نينغبو" }, post: "shuwaikh", etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], value: 18000, share: true, payment: "open" }]],
+  ["importer opens a file paid through a bank not yet on Sila", seat("trade", "gulf", "p-fatima"), "createShipment", [{ goods: { en: "Steel tube", ar: "أنابيب صلب" }, category: "general", mode: "sea", country: "TR", place: { en: "Izmir", ar: "إزمير" }, post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-04T06:00:00.000Z", exporter: "izmir", currency: "USD", incoterm: "CFR Shuwaikh", share: false, payment: "cad", bank: { name: "Burgan Bank", email: "tf@burgan.example", country: "KW" } }]],
+  ["the same bank named again is found by its e-mail, not made twice", seat("trade", "gulf", "p-fatima"), "createShipment", [{ goods: { en: "Steel sheet", ar: "ألواح صلب" }, category: "general", mode: "sea", country: "TR", place: { en: "Izmir", ar: "إزمير" }, post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-04T06:00:00.000Z", exporter: "izmir", currency: "USD", incoterm: "CFR Shuwaikh", share: false, payment: "cad", bank: { name: "Burgan", email: "TF@Burgan.example", country: "KW" } }]],
+  ["a bank already on Sila, named by e-mail, is that bank", seat("trade", "gulf", "p-fatima"), "createShipment", [{ goods: { en: "Steel bar", ar: "قضبان صلب" }, category: "general", mode: "sea", country: "TR", place: { en: "Izmir", ar: "إزمير" }, post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-04T06:00:00.000Z", exporter: "izmir", currency: "USD", incoterm: "CFR Shuwaikh", share: false, payment: "lc", bank: { name: "Qibla", email: "tradefinance@qiblabank.com.kw", country: "KW" } }]],
+  ["supplier submits its bill of lading, naming the line's agent by e-mail", link("SF-26-0405", "izmir", "p-emre"), "submitDocument", ["SF-26-0405", "BL", { name: "bl.pdf", size: 90_000 }, null, { dates: { etd: "2026-10-03T06:00:00.000Z", eta: "2026-10-24T06:00:00.000Z" }, agent: { name: "Gulf Maritime", email: "DO@gulfmaritime.com.kw", country: "KW" }, containers: "TCLU1234567" }, { number: "IZM-BL-26-0042", vessel: "MSC Aurora", voyage: "AR241E" }]],
   ["importer invites a new supplier", seat("trade", "gulf", "p-fatima"), "inviteOrg", ["Tianjin Lamps Co.", "CN", "sales@tianjin-lamps.example", "exporter"]],
   ["broker confirms the codes", seat("broker", "mirqab", "p-khalid"), "confirmCodes", ["SF-26-0398"]],
   ["licensed broker approves the declaration", seat("broker", "mirqab", "p-khalid"), "approveDeclaration", ["SF-26-0398"]],
@@ -98,12 +108,22 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["admin adds a colleague", seat("trade", "gulf", "p-fatima"), "addMember", [{ name: "Noor Al-Rashed", email: "noor@gulf.example", title: "Logistics", admin: false }]],
   ["importer appoints a second broker", seat("trade", "kap", "p-kap"), "appointBroker", ["mirqab", true]],
   ["bank set from the seller", seat("trade", "siam", "p-somchai"), "makeBankSet", ["SF-26-0415", ["ignored-doc"]]],
+  ["Sila adds a bank to the directory", seat("admin", "sila", "p-mariam"), "addOrg", [{ kind: "bank", name: { en: "Gulf Trade Bank", ar: "بنك الخليج التجاري" }, email: "tradefinance@gulftrade.example", country: "KW", city: "Kuwait City" }]],
+  ["Sila adds a shipping agent already named on a file: the same company", seat("admin", "sila", "p-mariam"), "addOrg", [{ kind: "carrier", name: { en: "Gulf Maritime Agencies", ar: "الخليج للوكالات البحرية" }, email: "do@gulfmaritime.com.kw", country: "KW" }]],
+  ["importer uploads its chamber membership", seat("trade", "gulf", "p-fatima"), "addPaper", ["KCCI", { name: "kcci.pdf", size: 40_000, sha256: "a".repeat(64) }, { number: "KCCI-77120", validUntil: "2027-03-31T06:00:00.000Z" }]],
+  ["importer uploads its renewed import licence", seat("trade", "gulf", "p-fatima"), "addPaper", ["IL", { name: "il.pdf", size: 40_000, sha256: "b".repeat(64) }, { number: "IL-2026-4471", validUntil: "2027-09-30T06:00:00.000Z" }]],
   ["Sila adds a rule", seat("admin", "sila", "p-mariam"), "addRule", [{ layer: "goods", type: "SDS", owner: "exporter", due: "before_shipping", when: { goods: ["chemicals"] }, source: { en: "KGAC circular", ar: "تعميم الجمارك" }, note: { en: "Safety data sheet", ar: "صحيفة بيانات السلامة" } }]],
   ["importer cancels a file", seat("trade", "gulf", "p-fatima"), "cancelShipment", ["SF-26-0418", "Order cancelled by the buyer"]],
 ];
 
 describe("commands on a slice match the whole state", () => {
   for (const [what, caller, name, args] of CASES) it(what, async () => { await both(caller, name, args); });
+  it("parties named by e-mail are found, not made twice", async () => {
+    const { rows } = await pool.query<{ n: number }>("select count(*)::int as n from orgs where lower(email) = 'tf@burgan.example'");
+    expect(rows[0].n).toBe(1);
+    const agent = await pool.query<{ agent: string }>("select data->>'agent' as agent from shipments where id = 'SF-26-0405'");
+    expect(agent.rows[0].agent).toBe("gma");
+  });
 
   it("a link can't reach another file", async () => {
     await expect(execute(pool, link("SF-26-0412", "ningbo", "p-chen"), "updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"], "scope")).rejects.toMatchObject({ code: "outside_the_link" });

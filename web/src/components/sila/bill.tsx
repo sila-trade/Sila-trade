@@ -98,8 +98,8 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
   const sec = (title: string, children: React.ReactNode) => (
     <section className="border-t border-line pt-4 first:border-t-0 first:pt-0"><h3 className="mb-3 text-[14px] font-semibold">{title}</h3>{children}</section>
   );
-  const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string } = {}) => (
-    <div><label className={label} htmlFor={id}>{lab}</label><input id={id} type={opts.type} disabled={readOnly} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
+  const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string; disabled?: boolean } = {}) => (
+    <div><label className={label} htmlFor={id}>{lab}</label><input id={id} type={opts.type} disabled={readOnly || opts.disabled} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
   );
   const goods = (i: number, p: Partial<BlForm["goods"][number]>) => set({ goods: f.goods.map((g, j) => (j === i ? { ...g, ...p } : g)) });
   return (
@@ -117,6 +117,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
       ))}
       {sec(tx("Transport", "النقل"), (
         <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2 sm:max-w-[50%] sm:pe-1.5">{inp("bl-number", tx("Bill of lading number", "رقم البوليصة"), f.number, (v) => set({ number: v.toUpperCase().replace(/\s+/g, "") }), { ltr: true, disabled: !!f.doc })}</div>
           {inp("bl-vessel", tx("Vessel", "السفينة"), f.vessel, (v) => set({ vessel: v }))}
           {inp("bl-voyage", tx("Voyage", "الرحلة"), f.voyage, (v) => set({ voyage: v.toUpperCase() }), { ltr: true })}
           {inp("bl-pol", tx("Port of loading", "ميناء الشحن"), f.pol, (v) => set({ pol: v }))}

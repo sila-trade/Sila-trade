@@ -9,6 +9,10 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;
 
 export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG"];
+/** The papers a company keeps on Sila: a trading company's three that every file uses and its chamber membership; a
+ * brokerage's registration, signatory and membership (its people's licences are checked one by one). */
+export const COMPANY_PAPERS: DocType[] = ["CR", "IL", "SIG", "KCCI"];
+export const papersFor = (kind: string): DocType[] => (kind === "broker" ? ["CR", "SIG", "KCCI"] : kind === "trading" ? COMPANY_PAPERS : []);
 
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_shipping: { label: b("Before shipping", "قبل الشحن"), hint: b("from the exporter, before the goods leave", "من المصدّر قبل مغادرة البضائع") },

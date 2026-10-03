@@ -1,48 +1,105 @@
 "use client";
+import { Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
-import { COUNTRY } from "@/lib/sila/catalog";
-import type { Doc, DocType } from "@/lib/sila/types";
-import { cx, field, label } from "../ui";
+import { APPROVED_BODIES } from "@/lib/sila/agency";
+import { COUNTRY, originGroup, POSTS } from "@/lib/sila/catalog";
+import { docOf } from "@/lib/sila/engine";
+import { lineOf, tariffReady } from "@/lib/sila/tariff";
+import type { DocType, Line, Shipment, State } from "@/lib/sila/types";
+import { useT } from "../i18n-provider";
+import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
 
-// Live mode: the sender types what the document says (docs/adr/0007). Prefilled from the file where the file knows it;
-// the document's own number and date are always the sender's.
+// Live mode: the sender states what the document says (docs/adr/0007). The form starts from what the file already
+// states (the goods, the parties, the ports); the document's own number and date are always the sender's. A reader
+// that clears the bar for a type fills the same form later, and the sender still confirms it.
 
 const COMMERCIAL: DocType[] = ["INV", "PROFORMA"];
 const PACKING: DocType[] = ["PL", "WEIGHT"];
 const SEA: DocType[] = ["BL", "EBL", "HBL", "FBL", "SWB", "BIMCO"];
 const AIR: DocType[] = ["AWB", "HAWB"];
 const ROAD: DocType[] = ["CMR", "TIR"];
-const CERTIFICATE: DocType[] = ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "IL", "CR", "KCCI", "SIG", "INSCERT"];
+const TRANSPORT = [...SEA, ...AIR, ...ROAD];
+const CERTIFICATE: DocType[] = ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "INSCERT"];
+const PAPER: DocType[] = ["IL", "CR", "KCCI", "SIG", "EXTRACT"];
+/** Certificates that cover the consignment's packages, weight and batches. */
+const COVERS_GOODS: DocType[] = ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"];
 
-/** What the form starts with: the file's figures, and nothing for the document's own number. */
-export function startEntry(type: DocType, read: Doc): Entered {
+type Kind = "invoice" | "packing" | "origin";
+const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
+const blank = (origin: string): Line => ({ desc: { en: "", ar: "" }, hs: "", qty: 0, unit: "pcs", unitPrice: 0, value: 0, netKg: 0, grossKg: 0, packages: 0, origin });
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The form's starting point: what the file already states, and nothing for the document's own number. */
+export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | "orgs">, org?: string): Entered {
   const day = new Date().toISOString().slice(0, 10);
   const e: Entered = { number: "", date: day };
-  if (COMMERCIAL.includes(type)) Object.assign(e, { currency: read.currency, incoterm: read.incoterm, total: read.total });
-  if (PACKING.includes(type)) Object.assign(e, { packages: read.packages, grossKg: read.grossKg, netKg: read.netKg });
-  if (SEA.includes(type)) Object.assign(e, { vessel: read.vessel ?? "", voyage: read.voyage ?? "" });
-  if (AIR.includes(type)) Object.assign(e, { flight: read.flight ?? "" });
-  if (ROAD.includes(type)) Object.assign(e, { plate: read.plate ?? "" });
-  if (type === "COO") Object.assign(e, { form: read.form ?? "general", issuedIn: read.issuedIn ?? "", issuingBody: "" });
+  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
+  const fileLines = (inv?.lines?.length ? inv.lines : s.lines).map((l) => { const c = { ...l }; delete c.estimate; return c; });
+  const k = kindOf(type);
+  if (k === "invoice") Object.assign(e, { currency: s.currency, incoterm: s.incoterm, lines: fileLines.length ? fileLines.map((l) => ({ ...l })) : [blank(s.origin.country)] });
+  if (k === "packing") {
+    const src = pl?.lines?.length ? pl.lines : fileLines;
+    Object.assign(e, { lines: src.length ? src.map((l) => ({ ...l })) : [blank(s.origin.country)] });
+  }
+  if (k === "origin") {
+    const where = fileLines[0]?.origin ?? s.origin.country, g = originGroup(where);
+    Object.assign(e, { lines: fileLines.length ? fileLines.map((l) => ({ ...l })) : [blank(where)], issuedIn: where, form: g === "other" ? "general" : g, issuingBody: "", legalised: true });
+  }
+  if (TRANSPORT.includes(type)) Object.assign(e, {
+    consignee: s.importer, container: s.refs.container ?? "", pol: s.origin.place.en, pod: POSTS[s.post]?.name.en ?? "",
+    packages: pl?.packages, grossKg: pl?.grossKg,
+    ...(SEA.includes(type) ? { vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "" } : {}), ...(AIR.includes(type) ? { flight: s.refs.flight ?? "" } : {}), ...(ROAD.includes(type) ? { plate: s.refs.plate ?? "" } : {}),
+  });
   if (CERTIFICATE.includes(type)) Object.assign(e, { issuingBody: "", validUntil: "" });
+  if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: { packages: pl?.packages, netKg: pl?.netKg, batches: (pl?.lines ?? []).map((l) => l.batch).filter((x): x is string => !!x) } });
+  if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
+  if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: day, ter: { number: "", tested: "" }, covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x), qty: fileLines.reduce((n, l) => n + l.qty, 0) || undefined } });
+  if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
   return e;
 }
 
-/** Ready to sign: the document's number is there. */
-export const entryOk = (e: Entered) => !!e.number?.trim();
+/** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
+export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string): string | null {
+  if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخل الرقم الوارد في المستند.");
+  const k = kindOf(type);
+  if (k) {
+    const lines = e.lines ?? [];
+    if (!lines.length) return tx("Add the goods lines the document lists.", "أضف بنود البضاعة الواردة في المستند.");
+    const bad = lines.findIndex((l) => !l.desc.en.trim() || !/^\d{6,12}$/.test(l.hs));
+    if (bad >= 0) return tx(`Line ${bad + 1}: a description and an HS code of 6 to 12 digits.`, `البند ${bad + 1}: وصف ورمز نظام منسق من 6 إلى 12 رقماً.`);
+    if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
+    if (k === "packing" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
+  }
+  if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
+  return null;
+}
+export const entryOk = (type: DocType, e: Entered) => entryProblem(type, e, (x) => x) === null;
 
-/** The entered fields as the server takes them: dates as ISO, empty fields left out. */
+/** The stated fields as the server takes them: dates in full, empty fields left out, lines with their sums. */
 export function entryOut(e: Entered): Entered {
   const out: Entered = {};
+  const iso = (v: string) => new Date(`${v.slice(0, 10)}T09:00:00+03:00`).toISOString();
   for (const [k, v] of Object.entries(e)) {
     if (v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) continue;
-    (out as Record<string, unknown>)[k] = (k === "date" || k === "validUntil") && typeof v === "string" ? new Date(`${v}T09:00:00+03:00`).toISOString() : v;
+    if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt") (out as Record<string, unknown>)[k] = iso(String(v));
+    else if (k === "lines") out.lines = (v as Line[]).map((l) => ({
+      ...l, desc: { en: l.desc.en.trim(), ar: l.desc.ar.trim() || l.desc.en.trim() }, hs: l.hs.replace(/\D/g, ""),
+      ...(l.produced ? { produced: iso(l.produced) } : {}), ...(l.expires ? { expires: iso(l.expires) } : {}),
+      ...(l.batch ? {} : { batch: undefined }), ...(l.model ? {} : { model: undefined }),
+    }));
+    else if (k === "ter") { const t = v as { number: string; tested: string }; if (t.number?.trim()) out.ter = { number: t.number.trim(), tested: t.tested ? iso(t.tested) : iso(new Date().toISOString()) }; }
+    else if (k === "covers") {
+      const c = v as NonNullable<Entered["covers"]>;
+      const covers = Object.fromEntries(Object.entries(c).filter(([, x]) => x !== undefined && !(typeof x === "number" && Number.isNaN(x)) && !(Array.isArray(x) && !x.length)));
+      if (Object.keys(covers).length) out.covers = covers;
+    }
+    else (out as Record<string, unknown>)[k] = v;
   }
-  return out;
+  return JSON.parse(JSON.stringify(out));
 }
 
-export function EntryFields({ type, value, onChange }: { type: DocType; value: Entered; onChange: (e: Entered) => void }) {
+export function EntryFields({ type, value, onChange, s, st }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs"> }) {
   const tx = useTx();
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
   const text = (k: keyof Entered, lab: string, opts: { ltr?: boolean; required?: boolean; placeholder?: string } = {}) => (
@@ -53,33 +110,143 @@ export function EntryFields({ type, value, onChange }: { type: DocType; value: E
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
       <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr")} /></div>
   );
-  const date = (k: "date" | "validUntil", lab: string) => (
+  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt", lab: string) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label><input id={`e-${k}`} type="date" value={String(value[k] ?? "").slice(0, 10)} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, "ltr")} /></div>
   );
+  const covers = value.covers ?? {};
+  const setCovers = (p: Partial<NonNullable<Entered["covers"]>>) => set({ covers: { ...covers, ...p } });
+  const parties = (s ? [s.importer, s.broker, s.exporter, s.forwarder] : []).filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
+  const k = kindOf(type);
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
-      {date("date", tx("Date on the document", "التاريخ على المستند"))}
-      {COMMERCIAL.includes(type) && <>{text("currency", tx("Currency", "العملة"), { ltr: true, placeholder: "USD" })}{num("total", tx("Total", "الإجمالي"))}<div className="sm:col-span-2">{text("incoterm", tx("Incoterm and place", "شرط التسليم والمكان"), { ltr: true, placeholder: "FOB Ningbo" })}</div></>}
-      {PACKING.includes(type) && <>{num("packages", tx("Packages", "الطرود"))}{num("grossKg", tx("Gross weight, kg", "الوزن القائم، كغ"))}{num("netKg", tx("Net weight, kg", "الوزن الصافي، كغ"))}</>}
-      {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
-      {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
-      {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
-      {type === "COO" && <>
-        <div><label htmlFor="e-form" className={label}>{tx("Form", "النموذج")}</label>
-          <select id="e-form" value={value.form ?? "general"} onChange={(e) => set({ form: e.target.value as Entered["form"] })} className={field}>
-            <option value="general">{tx("General certificate of origin", "شهادة منشأ عامة")}</option>
-            <option value="gcc">{tx("GCC certificate of origin", "شهادة منشأ خليجية")}</option>
-            <option value="arab">{tx("Arab (GAFTA) certificate of origin", "شهادة منشأ عربية")}</option>
-          </select></div>
-        <div><label htmlFor="e-issuedIn" className={label}>{tx("Issued in", "صدرت في")}</label>
-          <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={field}>
-            <option value="">—</option>
-            {Object.entries(COUNTRY).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
-          </select></div>
-        <div className="sm:col-span-2">{text("issuingBody", tx("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"))}</div>
-      </>}
-      {CERTIFICATE.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
+        {date("date", tx("Date on the document", "التاريخ على المستند"))}
+        {COMMERCIAL.includes(type) && <>{text("currency", tx("Currency", "العملة"), { ltr: true, placeholder: "USD" })}{text("incoterm", tx("Incoterm and place", "شرط التسليم والمكان"), { ltr: true, placeholder: "FOB Ningbo" })}</>}
+        {TRANSPORT.includes(type) && <>
+          {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
+          {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
+          {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
+          {text("pol", tx("Loaded at", "مكان الشحن"))}{text("pod", tx("Discharged at", "مكان التفريغ"))}
+          {SEA.includes(type) && <div className="sm:col-span-2">{text("container", tx("Container numbers, as on the document", "أرقام الحاويات كما في المستند"), { ltr: true, placeholder: "MSKU1234565, MSKU7654321" })}</div>}
+          {num("packages", tx("Packages", "الطرود"))}{num("grossKg", tx("Gross weight, kg", "الوزن القائم، كغ"))}
+          <div className="sm:col-span-2"><label htmlFor="e-consignee" className={label}>{tx("Consignee named on it", "المرسل إليه المذكور فيه")}</label>
+            <select id="e-consignee" value={value.consignee ?? ""} onChange={(e) => set({ consignee: e.target.value || undefined })} className={field}>
+              {parties.map((p) => <option key={p} value={p}>{tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
+              <option value="">{tx("Someone else, or to order", "طرف آخر، أو لأمر")}</option>
+            </select></div>
+        </>}
+        {type === "COO" && <>
+          <div><label htmlFor="e-form" className={label}>{tx("Form", "النموذج")}</label>
+            <select id="e-form" value={value.form ?? "general"} onChange={(e) => set({ form: e.target.value as Entered["form"] })} className={field}>
+              <option value="general">{tx("General certificate of origin", "شهادة منشأ عامة")}</option>
+              <option value="gcc">{tx("GCC certificate of origin", "شهادة منشأ خليجية")}</option>
+              <option value="arab">{tx("Arab (GAFTA) certificate of origin", "شهادة منشأ عربية")}</option>
+            </select></div>
+          <div><label htmlFor="e-issuedIn" className={label}>{tx("Issued in", "صدرت في")}</label>
+            <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={field}>
+              <option value="">—</option>
+              {Object.entries(COUNTRY).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
+            </select></div>
+          {text("issuingBody", tx("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"))}
+          <label className="flex items-center gap-2 self-end pb-2 text-[13px]"><input type="checkbox" checked={!!value.legalised} onChange={(e) => set({ legalised: e.target.checked })} />{tx("Stamped and legalised", "مختومة ومصدّقة")}</label>
+        </>}
+        {CERTIFICATE.includes(type) && <>{type === "KTIR"
+          ? <div><label htmlFor="e-body" className={label}>{tx("Inspection body", "جهة الفحص")}<span className="text-bad"> *</span></label>
+              <input id="e-body" list="e-bodies" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value, issuingBody: e.target.value })} className={field} />
+              <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></div>
+          : text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
+        {type === "HEALTH" && <>{text("verifyRef", tx("Reference to verify it with the issuer", "المرجع للتحقق لدى الجهة المصدرة"), { ltr: true })}{date("produced", tx("Latest production date it covers", "آخر تاريخ إنتاج تشمله"))}</>}
+        {type === "KTIR" && <>{date("inspectedAt", tx("Inspected on", "تاريخ الفحص"))}
+          <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div></>}
+        {PAPER.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
+      </div>
+
+      {COVERS_GOODS.includes(type) && (
+        <div>
+          <div className="mb-2 text-[13px] font-semibold">{tx("What it covers", "ما تشمله")}</div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div><label htmlFor="c-packages" className={label}>{tx("Packages", "الطرود")}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
+            <div><label htmlFor="c-net" className={label}>{tx("Net weight, kg", "الوزن الصافي، كغ")}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
+            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "الدفعات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} /></div>
+          </div>
+        </div>
+      )}
+      {type === "KTIR" && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div><label htmlFor="c-models" className={label}>{tx("Models it covers", "الطرازات التي يشملها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
+          <div><label htmlFor="c-qty" className={label}>{tx("Quantity it covers", "الكمية التي يشملها")}</label><input id="c-qty" type="number" min={0} value={covers.qty ?? ""} onChange={(e) => setCovers({ qty: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
+        </div>
+      )}
+      {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={value.currency ?? s?.currency ?? "USD"} />}
+    </div>
+  );
+}
+
+/** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
+function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string }) {
+  const tx = useTx();
+  const { L } = useT();
+  const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
+    if (j !== i) return l;
+    const n = { ...l, ...p };
+    // the value follows quantity × price until the sender types the value itself
+    if (kind === "invoice" && ("qty" in p || "unitPrice" in p) && !("value" in p)) n.value = r2(n.qty * n.unitPrice);
+    return n;
+  }));
+  const numIn = (i: number, k: keyof Line, lab: string, step = "any") => (
+    <div><label htmlFor={`l${i}-${k}`} className={label}>{lab}</label>
+      <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr")} /></div>
+  );
+  const food = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
+  const total = lines.reduce((n, l) => n + (l.value || 0), 0);
+  return (
+    <div>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <div className="text-[13px] font-semibold">{tx("Goods lines, as on the document", "بنود البضاعة كما في المستند")}</div>
+        {kind === "invoice" && <div className="ltr text-[12.5px] text-muted">{currency} {total.toLocaleString("en-GB", { maximumFractionDigits: 2 })}</div>}
+      </div>
+      <ol className="space-y-3">
+        {lines.map((l, i) => {
+          const kw = /^\d{12}$/.test(l.hs) ? lineOf(l.hs) : undefined;
+          return (
+            <li key={i} className="rounded-xl border border-line bg-surface-solid/80 p-3">
+              <div className="mb-2 flex items-center justify-between text-[12.5px] text-muted">
+                <span>{tx(`Line ${i + 1}`, `البند ${i + 1}`)}</span>
+                {lines.length > 1 && <button type="button" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={tx(`Remove line ${i + 1}`, `احذف البند ${i + 1}`)} className="rounded p-1 hover:bg-surface-2 hover:text-fg"><Trash2 className="size-4" /></button>}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="sm:col-span-2"><label htmlFor={`l${i}-desc`} className={label}>{tx("Description", "الوصف")}</label>
+                  <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={field} /></div>
+                <div><label htmlFor={`l${i}-hs`} className={label}>{tx("HS code", "رمز النظام المنسق")}</label>
+                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono")} /></div>
+                <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
+                  <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={field}>
+                    {Object.entries(COUNTRY).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
+                  </select></div>
+              </div>
+              {l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(kw.desc) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}
+              {kind === "invoice" && <div className="mt-3 grid gap-3 sm:grid-cols-4">
+                {numIn(i, "qty", tx("Quantity", "الكمية"))}
+                <div><label htmlFor={`l${i}-unit`} className={label}>{tx("Unit", "الوحدة")}</label><input id={`l${i}-unit`} value={l.unit} onChange={(e) => put(i, { unit: e.target.value })} className={cx(field, "ltr")} /></div>
+                {numIn(i, "unitPrice", tx("Unit price", "سعر الوحدة"))}
+                {numIn(i, "value", tx("Value", "القيمة"))}
+              </div>}
+              {kind !== "origin" && <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                {numIn(i, "packages", tx("Packages", "الطرود"), "1")}{numIn(i, "netKg", tx("Net kg", "الصافي كغ"))}{numIn(i, "grossKg", tx("Gross kg", "القائم كغ"))}
+              </div>}
+              {kind === "packing" && food(l.hs) && <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div><label htmlFor={`l${i}-batch`} className={label}>{tx("Batch", "الدفعة")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr")} /></div>
+                <div><label htmlFor={`l${i}-produced`} className={label}>{tx("Produced", "تاريخ الإنتاج")}</label><input id={`l${i}-produced`} type="date" value={(l.produced ?? "").slice(0, 10)} onChange={(e) => put(i, { produced: e.target.value })} className={cx(field, "ltr")} /></div>
+                <div><label htmlFor={`l${i}-expires`} className={label}>{tx("Expires", "تاريخ الانتهاء")}</label><input id={`l${i}-expires`} type="date" value={(l.expires ?? "").slice(0, 10)} onChange={(e) => put(i, { expires: e.target.value })} className={cx(field, "ltr")} /></div>
+              </div>}
+              {(type === "INV" || kind === "packing") && kw?.decree !== undefined && <div className="mt-3 max-w-xs">
+                <label htmlFor={`l${i}-model`} className={label}>{tx("Model", "الطراز")}</label><input id={`l${i}-model`} value={l.model ?? ""} onChange={(e) => put(i, { model: e.target.value })} className={cx(field, "ltr")} /></div>}
+            </li>
+          );
+        })}
+      </ol>
+      <button type="button" onClick={() => onChange([...lines, blank(lines[lines.length - 1]?.origin ?? origin)])} className={cx(btn.ghost, "mt-2")}><Plus className="size-4" />{tx("Add a line", "أضف بنداً")}</button>
     </div>
   );
 }

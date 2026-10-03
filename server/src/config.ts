@@ -20,6 +20,8 @@ const Schema = z.object({
   TEST_ROUTES: bool.default(false),
   ROLE: z.enum(["all", "web", "worker"]).default("all"),
   TARIFF_FILE: z.string().optional(),
+  /** how often waiting ledger events go into a Merkle batch, in seconds (0: never, by hand only) */
+  LEDGER_BATCH_SECONDS: z.coerce.number().int().min(0).default(600),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 

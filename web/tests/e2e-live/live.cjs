@@ -59,13 +59,39 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   await sup.waitForTimeout(3500);
   await sup.screenshot({ path: `${OUT}/2-supplier.png`, fullPage: true });
 
+  // ---- and the commercial invoice, line by line: nothing is signed with a line missing its code, quantity or value
+  await sup.goto(`${B}/request/?t=t-0412`); await sup.waitForTimeout(1800);
+  const invRow = sup.locator("li").filter({ hasText: "Commercial invoice" }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+  ok(await invRow.count() > 0, "the supplier's link asks for the commercial invoice");
+  await invRow.first().click(); await sup.waitForTimeout(500);
+  fs.writeFileSync(path.join(OUT, "inv.pdf"), Buffer.concat([PDF, Buffer.from("% inv\n")]));
+  await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "inv.pdf")); await sup.waitForTimeout(1500);
+  ok(await sup.locator("#l0-hs").isVisible(), "the invoice asks for its goods lines");
+  await sup.fill("#e-number", "NB-INV-26-0091");
+  const lines = await sup.locator("[id^=l][id$=-desc]").count();
+  await sup.getByRole("button", { name: "Add a line" }).click();
+  const signInv = sup.getByRole("button", { name: /Sign and send into the file/ });
+  ok(await signInv.isDisabled() && /Line \d+: a description/.test(await sup.locator("[role=dialog]").innerText()), "an empty line holds the signature, and says why");
+  await sup.fill(`#l${lines}-desc`, "LED driver units"); await sup.fill(`#l${lines}-hs`, "850440900000");
+  await sup.fill(`#l${lines}-qty`, "400"); await sup.fill(`#l${lines}-unitPrice`, "3.25");
+  ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
+  ok(await signInv.isEnabled(), "a complete invoice can be signed");
+  await signInv.click(); await sup.waitForTimeout(400);
+  const sd3 = sup.getByLabel("Review and sign"); await sd3.locator("input[type=checkbox]").check(); await sd3.getByRole("button", { name: /Sign and send/ }).click();
+  const st3 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "NB-INV-26-0091"));
+  const inv = Object.values(st3.docs).find((d) => d.number === "NB-INV-26-0091");
+  const added = inv?.lines?.find((l) => l.hs === "850440900000");
+  ok(inv?.lines?.length === lines + 1 && added?.value === 1300 && added?.qty === 400 && !inv.lines.some((l) => l.estimate), `the invoice's lines are the ones stated (${inv?.lines?.length} lines, total ${inv?.total})`);
+  ok(inv?.total === inv?.lines?.reduce((n, l) => n + l.value, 0), "its total is the sum of its lines");
+  ok(/^DOC-[0-9A-Z]{16}$/.test(inv?.id ?? ""), `the server's rules name it with the server's own random id (${inv?.id})`);
+
   // ---- the importer's open screen hears about it without reloading
   const st2 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "CCPIT-NB-2026-44120"));
   ok(Object.values(st2.docs).some((d) => d.number === "CCPIT-NB-2026-44120"), "the supplier's certificate reached the importer's view of the server");
   // the importer's open file updates by itself (server-sent events), no reload
   let after = before;
   for (let i = 0; i < 30 && after <= before; i++) { await imp.waitForTimeout(400); after = inCount(await main(imp)); }
-  const live = before >= 0 && after === before + 1;
+  const live = before >= 0 && after >= before + 1;
   ok(live, `the importer's open file counts it without reloading (${before} → ${after})`);
 
   // ---- a stranger's link and another company's file
@@ -88,6 +114,53 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   await reg.goto(url.replace(/^https?:\/\/[^/]+/, B)); await reg.waitForURL(/\/trade\/$/, { timeout: 15000 }); await reg.waitForTimeout(1200);
   ok(/Bayan Foods/.test(await reg.locator("body").innerText()), "the confirmed company lands in its own workspace");
   await reg.screenshot({ path: `${OUT}/3-registered.png`, fullPage: true });
+
+  // ---- it uploads its commercial registration: registering named it by its number, the paper itself comes next
+  fs.writeFileSync(path.join(OUT, "cr.pdf"), Buffer.concat([PDF, Buffer.from("% cr\n")]));
+  await reg.goto(`${B}/trade/papers/`); await reg.waitForTimeout(1500);
+  ok(/Upload the paper itself/.test(await main(reg)), "a paper registered by its number asks for the paper itself");
+  await reg.getByRole("button", { name: /^Upload$/ }).first().click(); await reg.waitForTimeout(400);
+  await reg.locator("input[type=file]").first().setInputFiles(path.join(OUT, "cr.pdf")); await reg.waitForTimeout(1500);
+  ok(await reg.locator("#e-number").inputValue() === "CR 412233", "the form starts from the number it registered");
+  await reg.fill("#e-validUntil", "2027-06-30");
+  await reg.getByRole("button", { name: /^Sign and add$/ }).click(); await reg.waitForTimeout(400);
+  const sd4 = reg.getByLabel("Review and sign"); await sd4.locator("input[type=checkbox]").check(); await sd4.getByRole("button", { name: /^Sign/ }).click();
+  const st4 = await until(reg, (st) => st.papers.some((p) => p.type === "CR" && st.docs[p.doc]?.file?.sha256));
+  const crPaper = st4.papers.find((p) => p.type === "CR"), crSha = st4.docs[crPaper?.doc]?.file?.sha256;
+  ok(!!crSha && crPaper.validUntil?.startsWith("2027-06-30"), "the paper is on the server with its file and the expiry it states");
+
+  // ---- Sila's reviewer opens it beside the company's case
+  const adm = await page();
+  await adm.goto(`${B}/login/`); await adm.fill("#email", "mariam@sila.kw"); await adm.fill("#password", PW);
+  await adm.getByRole("button", { name: /^Sign in/ }).click(); await adm.waitForURL(/\/(admin|workspaces)\//, { timeout: 15000 });
+  await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+  const card = adm.locator("div").filter({ hasText: "Bayan Foods" }).filter({ hasText: "Commercial registration" }).last();
+  ok(await card.getByRole("button", { name: "Open" }).count() > 0, "the case shows the uploaded paper to open");
+  ok((await adm.request.get(`${B}/api/blobs/${crSha}`)).status() === 200 && (await imp.request.get(`${B}/api/blobs/${crSha}`)).status() === 404, "the reviewer can open it; another company can't");
+
+  // ---- the directory: a bank Sila adds is there for every importer to choose
+  await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1200);
+  await adm.getByRole("button", { name: "Add a bank or shipping agent" }).click(); await adm.waitForTimeout(300);
+  await adm.fill("#n-en", "Burgan Bank"); await adm.fill("#n-ar", "بنك برقان"); await adm.fill("#n-email", "tradefinance@burgan.example");
+  await adm.getByRole("button", { name: /^Add$/ }).click();
+  const st5 = await until(reg, (st) => Object.values(st.orgs).some((o) => o.name.en === "Burgan Bank"));
+  ok(Object.values(st5.orgs).some((o) => o.name.en === "Burgan Bank" && o.kind === "bank" && o.verified === "verified"), "a bank Sila adds is in every importer's directory, verified");
+
+  // ---- Sila adds the head of a customs post, who accepts the invitation and works in customs
+  await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
+  await adm.locator("tr").filter({ hasText: "Customs" }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
+  await adm.fill("#m-name", "Saad Al-Azmi"); await adm.fill("#m-email", "saad.azmi@customs.example"); await adm.fill("#m-title", "Head of post");
+  await adm.selectOption("#m-post", { index: 1 });
+  await adm.getByRole("button", { name: "Add and invite" }).click(); await adm.waitForTimeout(1500);
+  const invMail = await (await fetch(`${B}/api/test/mail?to=saad.azmi@customs.example`)).json();
+  const invUrl = invMail?.payload?.data?.url;
+  ok(!!invUrl && invUrl.includes("/accept/?token="), "the new head gets an invitation by e-mail");
+  const head = await page();
+  await head.goto(invUrl.replace(/^https?:\/\/[^/]+/, B)); await head.waitForTimeout(1200);
+  await head.fill("#password", "harbour-watch-2026-q"); await head.fill("#again", "harbour-watch-2026-q");
+  await head.getByRole("button", { name: /^Accept$/ }).click(); await head.waitForURL(/\/customs\//, { timeout: 15000 });
+  ok(/\/customs\//.test(head.url()), "they set a password and land in the customs workspace");
+  await adm.screenshot({ path: `${OUT}/5-admin.png`, fullPage: true });
 
   // ---- the account page
   await reg.goto(`${B}/account/`); await reg.waitForTimeout(800);

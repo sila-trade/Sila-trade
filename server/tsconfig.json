@@ -14,7 +14,7 @@
     "noUnusedLocals": true,
     "allowImportingTsExtensions": false,
     "baseUrl": ".",
-    "paths": { "@core/*": ["../web/src/lib/sila/*"] }
+    "paths": { "@core/*": ["../web/src/lib/sila/*"], "@ledger/*": ["../web/src/lib/ledger/*"] }
   },
   "include": ["src", "scripts", "test"]
 }

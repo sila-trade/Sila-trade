@@ -8,6 +8,9 @@ import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { decideVerification } from "@/lib/sila/store";
+import { LIVE } from "@/lib/mode";
+import { OpenFile } from "@/components/live/file";
+import { DocModal } from "@/components/sila/paper";
 import { useT } from "@/components/i18n-provider";
 
 /** Company and broker verification (KYB), reviewed by a person. A verified company is what makes a document trustworthy. */
@@ -19,6 +22,7 @@ export default function Verifications() {
   const [decide, setDecide] = useState<{ id: string; approve: boolean } | null>(null);
   const [note, setNote] = useState("");
   const [sign, setSign] = useState(false);
+  const [view, setView] = useState<string | null>(null);
   if (!me) return null;
   const st = me.st;
   const list = st.verifications.filter((v) => (tab === "pending" ? v.state === "pending_review" : v.state !== "pending_review"));
@@ -40,7 +44,10 @@ export default function Verifications() {
                   {v.evidence.map((e, i) => (
                     <li key={i} className="flex items-start gap-3 px-5 py-3">
                       {e.ok === true ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : e.ok === false ? <CircleX className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleDashed className="mt-0.5 size-4 shrink-0 text-faint" />}
-                      <div className="min-w-0"><div className="text-[13px] font-medium">{L(e.label)}</div><div className="text-[12px] text-muted">{L(e.note)}</div></div>
+                      <div className="min-w-0 flex-1"><div className="text-[13px] font-medium">{L(e.label)}</div><div className="text-[12px] text-muted">{L(e.note)}</div></div>
+                      {e.doc && st.docs[e.doc] && (LIVE && st.docs[e.doc].file?.sha256
+                        ? <OpenFile sha256={st.docs[e.doc].file!.sha256!} label={tx("Open", "فتح")} />
+                        : <button onClick={() => setView(e.doc!)} className={btn.secondary}>{tx("Open", "فتح")}</button>)}
                     </li>
                   ))}
                 </ul>
@@ -56,6 +63,7 @@ export default function Verifications() {
           })}
         </div>
       )}
+      <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!decide && !sign} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? tx("Confirm the licence", "اعتماد الرخصة") : tx("Don't confirm the licence", "عدم اعتماد الرخصة")) : decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}
         footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!decide?.approve && !note.trim()} onClick={() => setSign(true)} className={decide?.approve ? btn.primary : btn.danger}>{tx("Continue to sign", "متابعة للتوقيع")}</button></>}>
         <p className="mb-3 text-[12.5px] text-muted">{target?.person ? (decide?.approve ? tx("They can approve declarations from now on.", "يمكنه اعتماد البيانات من الآن.") : tx("They keep working on files without approving declarations, and the company sees your reason.", "يواصل العمل على الملفات دون اعتماد البيانات، وترى الشركة السبب.")) : decide?.approve ? tx("Every document this company signs will show as coming from a verified company.", "ستظهر كل مستندات هذه الشركة صادرة عن شركة موثّقة.") : tx("The company sees your reason and can resubmit.", "ترى الشركة السبب ويمكنها إعادة التقديم.")}</p>
