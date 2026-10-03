@@ -6,7 +6,7 @@ import { ArrowUpRight, QrCode, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
 import { Attention, byAttention, isOpenForCustoms, PackLine, postsOf, sharedAt } from "@/components/sila/customs";
-import { signalsOf } from "@/lib/sila/signals";
+import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
 import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
@@ -52,8 +52,9 @@ export default function CustomsHome() {
   const flagged = open.map((s) => ({ s, sig: signalsOf(st, s, now) })).filter((x) => x.sig[0] && x.sig[0].level !== "low").sort((a, c) => byAttention(st, now)(a.s, c.s));
   const close = flagged.filter((x) => x.sig[0].level === "high").length;
   const questions = files.flatMap((s) => s.customs.questions.map((x) => ({ s, x }))).filter(({ x }) => x.state === "open" && !x.org);
-  const notice = files.map((s) => (new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
-  const avgNotice = notice.length ? Math.round(notice.reduce((a, b) => a + b, 0) / notice.length) : 0;
+  // the duty a value well under Kuwait's imports of the same goods would carry, on the files arriving
+  const staked = flagged.map((x) => dutyAtStake(x.sig)).filter((n) => n > 0);
+  const stake = staked.reduce((a, b) => a + b, 0);
   const arriving7 = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
   const more = (n: number, href: string) => n > 0 && (
     <Link href={href} className="flex items-center justify-between gap-2 border-t border-line px-5 py-2.5 text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
@@ -76,7 +77,7 @@ export default function CustomsHome() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
-        <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avgNotice}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("before arrival", "قبل الوصول")} />
+        <Stat label={tx("Duty at stake", "الرسوم المعرّضة للخطر")} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={staked.length ? tx(`on ${staked.length} file${staked.length === 1 ? "" : "s"} valued under Kuwait's imports`, `في ${staked.length} ملف بقيمة دون واردات الكويت`) : tx("no values under Kuwait's imports", "لا قيم دون واردات الكويت")} tone={stake ? "warn" : "ok"} />
         <Stat label={tx("To look at closely", "تستحق التدقيق")} value={close} hint={flagged.length - close ? tx(`${flagged.length - close} more worth a check`, `${flagged.length - close} أخرى تستحق المراجعة`) : tx("nothing else flagged", "لا ملفات أخرى")} tone={close ? "bad" : "ok"} />
       </div>
 
@@ -95,7 +96,7 @@ export default function CustomsHome() {
             <ul className="divide-y divide-line">
               {flagged.slice(0, 4).map(({ s, sig }) => (
                 <li key={s.id}><Link href={`/customs/pack/?id=${s.id}`} className="block px-5 py-3 hover:bg-surface-2">
-                  <div className="flex items-center justify-between gap-2 text-[12.5px]"><span className="ltr font-mono text-[12px] text-faint">{s.id}</span><Attention s={s} st={st} brief /></div>
+                  <div className="flex items-center justify-between gap-2 text-[12.5px]"><span className="ltr font-mono text-[12px] text-faint">{s.id}</span><span className="flex items-center gap-2">{dutyAtStake(sig) > 0 && <span className="text-[12px] font-medium text-warn">{tx(`KWD ${dutyAtStake(sig).toLocaleString("en-GB")} at stake`, `${dutyAtStake(sig).toLocaleString("en-GB")} د.ك معرّضة`)}</span>}<Attention s={s} st={st} brief /></span></div>
                   <div className="mt-1 line-clamp-2 text-[12.5px] text-fg">{L(sig[0].text)}</div>
                 </Link></li>
               ))}

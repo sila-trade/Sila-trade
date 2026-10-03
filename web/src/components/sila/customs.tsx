@@ -3,11 +3,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { CircleAlert, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
-import { POSTS } from "@/lib/sila/catalog";
+import { COUNTRY, POSTS } from "@/lib/sila/catalog";
 import { docOf, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { ATTENTION_RANK, attentionOf, signalsOf } from "@/lib/sila/signals";
-import type { Shipment, State } from "@/lib/sila/types";
+import type { Line, Shipment, State } from "@/lib/sila/types";
+import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
 import { useT } from "../i18n-provider";
 import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
 import { OrgLine, Progress, rel, useNow, useTx } from "./bits";
@@ -102,6 +103,22 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
   );
 }
 
+/** A line's value against Kuwait's imports of the same product from the same country (UN Comtrade). */
+function Benchmark({ l, s }: { l: Line; s: Shipment }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const v = valuationOf(l, s);
+  if (!v) return null;
+  const c = L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin });
+  const n = (x: number) => x.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
+  return (
+    <span className={cx("block text-[12px]", v.ratio < WORTH_A_CHECK ? "font-medium text-warn" : "text-muted")}>
+      {tx(`KWD ${n(v.declared)} ${v.per.en}; Kuwait's imports from ${c}: KWD ${n(v.benchmark)} (UN Comtrade, ${v.years}, CIF) · ${Math.round(v.ratio * 100)}%`, `${n(v.declared)} د.ك ${v.per.ar}؛ واردات الكويت من ${c}: ${n(v.benchmark)} د.ك (UN Comtrade، ${v.years}، سيف) · ${Math.round(v.ratio * 100)}%`)}
+      {v.stake > 0 && v.ratio < WORTH_A_CHECK && tx(` · about KWD ${fmtNum(Math.round(v.stake), lang)} of duty at stake`, ` · نحو ${fmtNum(Math.round(v.stake), lang)} د.ك من الرسوم معرّضة`)}
+    </span>
+  );
+}
+
 /**
  * Revenue protection (07 §8.2): the exporter's own signed invoice, next to the value declared in MicroClear.
  * A gap is the classic undervaluation signal. The comparison stays with the officer; nothing is decided in Sila.
@@ -127,7 +144,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /></span>
+            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /><Benchmark l={l} s={s} /></span>
             <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
           </div>
         ))}

@@ -93,6 +93,18 @@ Value to customs is coverage × integration × depth. CargoX has the first two; 
 
 **One correction.** The value-per-kilo signal compares a file with every file on Sila, including files never shared with customs. It should compare only files shared with that post, or published statistics (10 §6: one trader's data is not used against another's without a consent basis).
 
+## 7. Duty at stake (built)
+
+Each invoice line is compared with Kuwait's own imports of the same product (HS 6) from the same country, as Kuwait reports them to UN Comtrade (imports, CIF value, 2023 and 2024). Per kilo always, and per item or square metre where Kuwait reports a count or an area; the lower year is the benchmark and the measure kinder to the trader is the one used, so size and mix don't raise false flags.
+
+- **Under 70%** of the benchmark: "worth a check"; **under half**: "look closely".
+- **Duty at stake:** the gap to the benchmark, times the quantity, times the line's duty rate (nothing for GCC or Arab-origin goods).
+- **Where customs sees it:** the overview (total across arriving files), "Look at first", the file's signals and its goods tab (each line against the benchmark, with the source), and the monthly integrity brief.
+- **What it isn't:** a customs value. The transaction value stays the basis (WTO Valuation Agreement); the benchmark only points an officer at a file. Traders don't see it.
+- **In the demo:** the second tiles shipment, already flagged for reusing an earlier invoice, is at 57% of Kuwait's average for Spanish porcelain tiles: about KWD 550 of duty at stake. The tyres pass at 89% per kilo (per tyre they would be 50%; the kinder measure is used).
+
+Alongside it, a rule every party sees: **the documents match what the file declares** (each line's code, quantity and origin on the invoice, packing list and certificate of origin). Customs keeps its manual comparison of the MicroClear declared value against the exporter's signed invoice.
+
 ## Sources
 
 - CargoX, ACI for governments: https://cargox.io/governments
@@ -106,3 +118,4 @@ Value to customs is coverage × integration × depth. CargoX has the first two; 
 - CargoX, UAE MPCI filing service: https://cargox.io/uae-mpci-cargox-platform-filing
 - CargoX and TradeSun, Document Validation (Business Wire, Mar 2026): https://www.businesswire.com/news/home/20260326828649/en/CargoX-and-TradeSun-Drive-Secure-Trade-Efficiency-With-Launch-of-Automated-Document-Validation-Prior-Filing
 - GTR, CargoX automates document checking with TradeSun AI tool: https://www.gtreview.com/news/digital-trade/cargox-automates-document-checking-with-tradesun-ai-tool/
+- UN Comtrade (comtradeapi.un.org, public preview): Kuwait (reporter 414), imports by HS 6 and partner, 2023 and 2024, CIF value, net weight and supplementary quantity. Used for the duty-at-stake benchmarks (web/src/lib/sila/valuation.ts).

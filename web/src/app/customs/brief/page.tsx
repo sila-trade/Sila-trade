@@ -8,7 +8,7 @@ import { btn, Card, CardHeader, cx, Flag, PageHeader, Stat, TabBar, useHashTab }
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
 import { DAY, docOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { signalsOf } from "@/lib/sila/signals";
+import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
 import { useT } from "@/components/i18n-provider";
 
 /**
@@ -45,8 +45,10 @@ export default function Brief() {
   }).length);
   const labels = weekly.map((_, i) => (i === 7 ? tx("This week", "هذا الأسبوع") : lang === "ar" ? `قبل ${7 - i}` : `−${7 - i}w`));
   const invoices = files.map((s) => docOf(st, s, "INV")).filter((d) => !!d);
-  const sigs = files.map((s) => signalsOf(st, s, now).map((x) => x.key.replace(/-.*/, "")));
-  const SIG: [string, string][] = [["value", tx("Value per kilo far below other shipments", "قيمة الكيلو أقل بكثير من شحنات أخرى")], ["unverified", tx("Sender not verified", "مرسل غير موثّق")], ["origin", tx("Origin differs from the certificate", "المنشأ يختلف عن الشهادة")], ["approval", tx("Approval missing near arrival", "موافقة ناقصة قرب الوصول")], ["notice", tx("Shared later than the post asks", "شورك متأخراً عمّا يطلبه المركز")], ["check", tx("A check failed", "فشل تحقق")]];
+  const all = files.map((s) => signalsOf(st, s, now));
+  const sigs = all.map((x) => x.map((y) => y.key.replace(/-.*/, "")));
+  const stake = all.reduce((a, x) => a + dutyAtStake(x), 0), staked = all.filter((x) => dutyAtStake(x) > 0).length;
+  const SIG: [string, string][] = [["valuation", tx("Value well under Kuwait's imports of the same goods", "قيمة دون واردات الكويت من السلع نفسها")], ["value", tx("Value per kilo far below other shipments", "قيمة الكيلو أقل بكثير من شحنات أخرى")], ["unverified", tx("Sender not verified", "مرسل غير موثّق")], ["approval", tx("Approval missing near arrival", "موافقة ناقصة قرب الوصول")], ["notice", tx("Shared later than the post asks", "شورك متأخراً عمّا يطلبه المركز")], ["check", tx("A check failed", "فشل تحقق")]];
   const sigKinds = SIG.map(([key, label]) => ({ key, label, n: sigs.filter((x) => x.includes(key)).length }));
   // verified now: every check made and nothing found since (an exporter on hold doesn't count)
   const signedByVerified = invoices.filter((d) => kybStatus(st.orgs[d.issuer]) === "verified").length;
@@ -67,7 +69,7 @@ export default function Brief() {
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
           <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
-          <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avg}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("before arrival", "قبل الوصول")} tone="ok" />
+          <Stat label={tx("Duty at stake", "الرسوم المعرّضة للخطر")} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={tx(`on ${staked} file${staked === 1 ? "" : "s"} valued under Kuwait's imports`, `في ${staked} ملف بقيمة دون واردات الكويت`)} tone={stake ? "warn" : "ok"} />
           <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("returned for correction", "أُعيدت للتصحيح")} tone="warn" />
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -76,6 +78,7 @@ export default function Brief() {
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
               <li>· {tx(`Files were shared ${avg} days before arrival on average.`, `شوركت الملفات قبل الوصول بـ${avg} يوماً في المتوسط.`)}</li>
               <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيدت ${totalCaught} مشكلة في المستندات للتصحيح قبل البيان.`)}</li>
+              {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"} whose invoice values are well under Kuwait's imports of the same goods (UN Comtrade).`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم تتعلق بـ${staked} ملف قيمة فواتيره دون واردات الكويت من السلع نفسها بكثير (UN Comtrade).`)}</li>}
               {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices were signed by a verified exporter.`, `${signedByVerified} من ${invoices.length} فواتير وقّعها مصدّر موثّق.`)}</li>}
               {onHold.length > 0 && <li>· {tx(`Verification on hold: ${onHold.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${onHold.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`)}</li>}
             </ul>

@@ -21,7 +21,7 @@ import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, progress, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { assignFile, markReviewed, viewPack } from "@/lib/sila/store";
-import { signalsOf } from "@/lib/sila/signals";
+import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
 import { teamOf } from "@/lib/sila/roles";
 import { fmtFils } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
@@ -179,12 +179,13 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   // where the evidence for each signal is
   const where = (key: string): [Tab, string] | undefined =>
     key.startsWith("check-") ? ["checks", tx("See the check", "اعرض الفحص")]
-      : key.startsWith("value-") || key === "origin" ? ["goods", tx("See the goods", "اعرض البضاعة")]
+      : key.startsWith("value-") || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرض البضاعة")]
         : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرض المستندات")]
           : undefined;
   return (
     <Card>
-      <CardHeader title={tx("Signals", "المؤشرات")} count={sig.length} />
+      <CardHeader title={tx("Signals", "المؤشرات")} count={sig.length}
+        action={dutyAtStake(sig) > 0 ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about KWD ${dutyAtStake(sig).toLocaleString("en-GB")}`, `الرسوم المعرّضة للخطر: نحو ${dutyAtStake(sig).toLocaleString("en-GB")} د.ك`)}</span> : undefined} />
       {sig.length ? (
         <ul className="divide-y divide-line">
           {sig.map((x) => {
