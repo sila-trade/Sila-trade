@@ -5,12 +5,13 @@ import { CheckCheck, ChevronRight, Eye } from "lucide-react";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
-import { Parties, useNow, useTx } from "@/components/sila/bits";
+import { Parties, rel, useNow, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
 import { InvoiceCompare } from "@/components/sila/customs";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
+import { ExporterCard } from "@/components/sila/kyb";
 import { Questions } from "@/components/sila/questions";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, TabBar, useHashTab } from "@/components/ui";
@@ -51,7 +52,7 @@ function Inner() {
   };
   const open = s.checklist.filter(isOpen).length;
   const fails = s.checks.filter((c) => c.state === "fail").length;
-  const openQs = s.customs.questions.filter((q) => q.state === "open").length;
+  const openQs = s.customs.questions.filter((q) => q.state === "open" && !q.org).length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: tx("Review", "المراجعة") },
     { value: "documents", label: tx("Documents", "المستندات"), count: open || undefined },
@@ -73,6 +74,7 @@ function Inner() {
             </div>
             <div className="space-y-6">
               <PackFacts s={s} me={me} />
+              <ExporterCard o={me.st.orgs[s.exporter]} />
               <DeclarationCard s={s} me={me} />
             </div>
           </div>
@@ -136,7 +138,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
   const notice = Math.round((new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / 86_400_000);
   const left = Math.round((new Date(s.eta).getTime() - now) / 86_400_000);
   const rows: [string, React.ReactNode][] = [
-    [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)} · {left >= 0 ? tx(`in ${left} days`, `خلال ${left} أيام`) : tx("arrived", "وصل")}</>],
+    [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)} · {left >= 0 ? rel(s.eta, lang, now) : tx("arrived", "وصل")}</>],
     [tx("Documents in", "المستندات المقدّمة"), tx(`${done} of ${total}`, `${done} من ${total}`)],
     [tx("Notice given", "مدة الإشعار المسبق"), <>{tx(`${notice} days`, `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("shared", "شورك")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
     [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],

@@ -1,0 +1,140 @@
+"use client";
+import { useState } from "react";
+import { CircleAlert, CircleCheck, CircleDashed, CirclePause } from "lucide-react";
+import { fmtDate } from "@/lib/format";
+import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, LISTS, missingChecks, openAlerts } from "@/lib/sila/kyb";
+import type { Me } from "@/lib/sila/me";
+import { changeDetails } from "@/lib/sila/store";
+import type { KybCheck, Org } from "@/lib/sila/types";
+import { useT } from "../i18n-provider";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, label } from "../ui";
+import { useNow, useTx } from "./bits";
+
+/** One check's mark: made, waiting to be made, or held after a change. */
+export function CheckMark({ c, className }: { c: KybCheck; className?: string }) {
+  const cls = cx("size-4 shrink-0", className);
+  return c.state === "ok" ? <CircleCheck className={cx(cls, "text-ok")} /> : c.state === "suspended" ? <CirclePause className={cx(cls, "text-bad")} /> : <CircleDashed className={cx(cls, "text-faint")} />;
+}
+
+/** The four checks on a company, each with where it was made and when. */
+export function KybChecks({ o }: { o: Org }) {
+  const { L, lang } = useT();
+  if (!o.kyb) return null;
+  return (
+    <ul className="divide-y divide-line">
+      {KYB_KEYS.map((k) => {
+        const c = o.kyb!.checks[k];
+        return (
+          <li key={k} className="flex items-start gap-3 px-5 py-2.5">
+            <CheckMark c={c} className="mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px] font-medium">{L(KYB_NAME[k])}{c.at && <span className="text-[12px] font-normal text-faint">{fmtDate(c.at, lang)}</span>}</div>
+              <div className="text-[12px] text-muted">{L(c.source)}{c.ref && <span className="ltr font-mono text-faint"> · {c.ref}</span>}</div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What monitoring found and nobody has looked at yet. `holds`: only what holds verification (patterns across files stay with Sila's reviewers; the file's own checks show them). */
+export function OpenAlerts({ o, holds }: { o: Org; holds?: boolean }) {
+  const { L, lang } = useT();
+  const open = openAlerts(o).filter((a) => !holds || a.kind !== "pattern");
+  if (!open.length) return null;
+  return (
+    <div className="space-y-2 px-5 pt-4">
+      {open.map((a) => (
+        <div key={a.id} className={cx("flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", a.kind === "pattern" ? "bg-warn-soft text-warn" : "bg-bad-soft text-bad")}>
+          <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
+          <span><span className="font-semibold">{L(ALERT_KIND[a.kind])}</span> · {fmtDate(a.at, lang)}<span className="block text-fg">{L(a.text)}</span></span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** When the company was last screened, against which lists, and that its registry is watched. */
+export function Monitoring({ o, className }: { o: Org; className?: string }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const now = useNow();
+  return (
+    <p className={cx("text-[12px] text-muted", className)}>
+      {tx("Screened", "فُحص")} {fmtDate(lastScreening(now), lang, true)} {tx("against the", "مقابل")} {L(LISTS)}.{o.kyb?.since ? tx(" Registry watched daily.", " ويُراقب السجل يومياً.") : ""}
+    </p>
+  );
+}
+
+/**
+ * A file's exporter as Sila knows it: where it stands, what monitoring found, the four checks and when it was last
+ * screened. For customs and the agencies.
+ */
+export function ExporterCard({ o, title }: { o?: Org; title?: React.ReactNode }) {
+  const { L } = useT();
+  const tx = useTx();
+  if (!o) return null;
+  const status = kybStatus(o);
+  return (
+    <Card>
+      <CardHeader title={title ?? tx("Exporter", "المصدّر")} sub={<span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{L(o.short)}</span>} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
+      <OpenAlerts o={o} holds />
+      {o.kyb ? <div className="py-1.5"><KybChecks o={o} /></div> : <p className="px-5 py-4 text-[12.5px] text-muted">{o.verified === "verified" ? tx("Verified by Sila.", "موثّقة لدى صلة.") : tx("Not verified yet.", "لم تُوثّق بعد.")}</p>}
+      {o.kyb && <Monitoring o={o} className="border-t border-line px-5 py-3" />}
+    </Card>
+  );
+}
+
+/** For a buyer: where its supplier stands, in one line, with a warning when the bank account on its invoices changed. */
+export function SupplierLine({ o }: { o: Org }) {
+  const { L } = useT();
+  const tx = useTx();
+  if (!o.kyb) return null;
+  const status = kybStatus(o);
+  const bank = o.kyb.checks.bank;
+  if (status === "hold" && bank.state === "suspended")
+    return <p className="mt-1 text-[12px] font-medium text-bad">{tx(`Changed the bank account on its invoices on ${fmtDate(bank.at ?? "", "en")}. Don't pay the new account until Sila confirms it's theirs.`, `غيّرت الحساب المصرفي في فواتيرها في ${fmtDate(bank.at ?? "", "ar")}. لا تدفع إلى الحساب الجديد حتى تؤكد صلة أنه حسابها.`)}</p>;
+  if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{L(openAlerts(o)[0]?.text ?? KYB_STATUS.hold)}</p>;
+  if (status === "verified") return <p className="mt-1 text-[12px] text-muted">{tx("Registry, signatory, bank account and chamber checked", "السجل والمفوض بالتوقيع والحساب المصرفي والغرفة: تم التحقق")} · {tx("screened daily", "تُفحص يومياً")}</p>;
+  const m = missingChecks(o);
+  return <p className="mt-1 text-[12px] text-warn">{m ? tx(`Still to check: ${m.en}`, `بانتظار التحقق: ${m.ar}`) : L(KYB_STATUS[status])}</p>;
+}
+
+/**
+ * For a supplier on its request link: how Sila knows its company, and changing the bank account on its invoices, which
+ * holds that check until Sila makes it again (its buyers see the change straight away).
+ */
+export function OwnChecks({ me }: { me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [bank, setBank] = useState("");
+  const [iban, setIban] = useState("");
+  const o = me.org;
+  if (!o.kyb) return null;
+  const status = kybStatus(o);
+  const held = o.kyb.checks.bank.state === "suspended";
+  return (
+    <Card className="mt-6">
+      <CardHeader title={tx("Your company on Sila", "شركتك في صلة")} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
+      <div className="py-1.5"><KybChecks o={o} /></div>
+      <div className="border-t border-line px-5 py-4">
+        {held ? <p className="text-[12.5px] text-muted">{tx("Sila is checking your new bank account. Your buyers see that it changed until it's confirmed.", "تتحقق صلة من حسابك المصرفي الجديد. يرى مشتروك أنه تغيّر حتى يُؤكَّد.")}</p>
+          : open ? (
+            <div className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><label htmlFor="kyb-bank" className={label}>{tx("Bank", "البنك")}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
+                <div><label htmlFor="kyb-iban" className={label}>{tx("Account number (IBAN)", "رقم الحساب (IBAN)")}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
+              </div>
+              <p className="text-[12px] text-muted">{tx("Your buyers see the change at once, and Sila checks the new account with your bank before it shows as verified.", "يرى مشتروك التغيير فوراً، وتتحقق صلة من الحساب الجديد لدى بنكك قبل أن يظهر موثّقاً.")}</p>
+              <div className="flex flex-wrap gap-2">
+                <button disabled={!bank.trim() || !iban.trim()} onClick={() => { changeDetails(me.actor, "bank", `${bank.trim()}, ${iban.trim()}`); setOpen(false); }} className={btn.primary}>{tx("Change the account", "غيّر الحساب")}</button>
+                <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+              </div>
+            </div>
+          ) : <button onClick={() => setOpen(true)} className={btn.secondary}>{tx("Change the bank account on your invoices", "غيّر الحساب المصرفي في فواتيرك")}</button>}
+      </div>
+    </Card>
+  );
+}

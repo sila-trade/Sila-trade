@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Handshake, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useTx } from "@/components/sila/bits";
+import { SupplierLine } from "@/components/sila/kyb";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -82,6 +83,7 @@ export default function Partners() {
                   <div className="min-w-0 flex-1">
                     <OrgLine org={o} className="text-[13.5px] font-semibold" />
                     <div className="mt-0.5 text-[12px] text-muted">{[o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (files.some((s) => s.agent === o.id) ? tx("Shipping agent", "وكيل ملاحي") : tx("Shipping line", "خط ملاحي")) : o.kind === "bank" ? tx("Bank", "بنك") : "", L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })].filter(Boolean).join(" · ")}</div>
+                    <SupplierLine o={o} />
                   </div>
                   <span className="text-[12px] text-muted">{(() => { const n = files.filter((s) => partiesOf(s).includes(o.id)).length; return tx(`${n} file${n === 1 ? "" : "s"}`, n === 1 ? "ملف واحد" : `${n} ملفات`); })()}</span>
                   {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجل بعد")}</Badge>}

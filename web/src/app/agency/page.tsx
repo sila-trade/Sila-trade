@@ -1,0 +1,105 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ArrowUpRight, QrCode, Search } from "lucide-react";
+import { useT } from "@/components/i18n-provider";
+import { AgencyRow, certCount, isOpenForAgency } from "@/components/sila/agency";
+import { useNow, useTx } from "@/components/sila/bits";
+import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat } from "@/components/ui";
+import { agencyFiles, BOOKING } from "@/lib/sila/agency";
+import { DAY } from "@/lib/sila/engine";
+import { fmtDate } from "@/lib/format";
+import { useMe } from "@/lib/sila/me";
+
+/** Look up any number from the overview, or go straight to the QR scanner. */
+function QuickLookup() {
+  const router = useRouter();
+  const tx = useTx();
+  const [q, setQ] = useState("");
+  return (
+    <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/agency/lookup/?q=${encodeURIComponent(q.trim())}`); }}
+      className="flex w-[min(26rem,calc(100vw-2rem))] gap-2">
+      <div className="relative min-w-0 flex-1">
+        <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-faint" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Look up a number", "ابحث برقم")} className={cx(field, "ps-9")} placeholder={tx("Look up any number", "ابحث بأي رقم")} />
+      </div>
+      <Link href="/agency/lookup/#scan" className={cx(btn.secondary, "shrink-0")}><QrCode className="size-4" />{tx("Scan", "مسح")}</Link>
+    </form>
+  );
+}
+
+/**
+ * An agency's overview: the shared files whose goods it approves, before they arrive, with their certificates and the
+ * sampling or inspection it booked; then the files that have arrived.
+ */
+export default function AgencyHome() {
+  const me = useMe();
+  const { L, lang } = useT();
+  const tx = useTx();
+  const now = useNow();
+  if (!me) return null;
+  const st = me.st;
+  const files = agencyFiles(st, me.org);
+  const open = files.filter(isOpenForAgency).sort((a, b) => a.eta.localeCompare(b.eta));
+  const past = files.filter((s) => !isOpenForAgency(s)).sort((a, b) => b.eta.localeCompare(a.eta));
+  const side = (id: string) => files.find((s) => s.id === id)?.agencies?.[me.org.id];
+  const toCheck = open.filter((s) => !side(s.id)?.checked);
+  const booked = open.filter((s) => side(s.id)?.booked).sort((a, b) => side(a.id)!.booked!.on.localeCompare(side(b.id)!.booked!.on));
+  const missing = open.filter((s) => { const c = certCount(s, me.org); return c.done < c.total; }).length;
+  const week = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
+  const questions = files.flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").map((q) => ({ s, q })));
+  return (
+    <>
+      <PageHeader title={L(me.org.name)} actions={<QuickLookup />} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <Stat label={tx("Arriving", "قادمة")} value={open.length} hint={tx(`${week} within 7 days`, `${week} خلال 7 أيام`)} />
+        <Stat label={tx("To check before arrival", "للمراجعة قبل الوصول")} value={toCheck.length} hint={tx(`${open.length - toCheck.length} checked`, `${open.length - toCheck.length} رُوجعت`)} tone={toCheck.length ? "warn" : "ok"} />
+        <Stat label={tx("Booked", "محجوزة")} value={booked.length} hint={tx(`${open.length - booked.length} not booked`, `${open.length - booked.length} غير محجوزة`)} />
+        <Stat label={tx("Certificates missing", "شهادات ناقصة")} value={missing} hint={tx("on files arriving", "في الملفات القادمة")} tone={missing ? "warn" : "ok"} />
+      </div>
+
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <CardHeader title={tx("Arriving next", "القادمة تالياً")} count={open.length} />
+            {open.length ? <div className="divide-y divide-line">{open.map((s) => <AgencyRow key={s.id} s={s} st={st} />)}</div> : <Empty icon="filings" title={tx("Nothing due", "لا شيء قادم")} />}
+          </Card>
+          {past.length > 0 && (
+            <Card>
+              <CardHeader title={tx("Arrived", "وصلت")} count={past.length} />
+              <div className="divide-y divide-line">{past.slice(0, 5).map((s) => <AgencyRow key={s.id} s={s} st={st} />)}</div>
+            </Card>
+          )}
+        </div>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title={tx("Booked", "المواعيد المحجوزة")} count={booked.length} />
+            <ul className="divide-y divide-line">
+              {booked.map((s) => {
+                const b = side(s.id)!.booked!;
+                return (
+                  <li key={s.id}><Link href={`/agency/file/?id=${s.id}`} className="block px-5 py-3 text-[12.5px] hover:bg-surface-2">
+                    <div className="flex items-center justify-between gap-2"><span className="font-medium">{L(BOOKING[b.kind])} · {fmtDate(b.on, lang)}</span><span className="ltr font-mono text-[12px] text-faint">{s.id}</span></div>
+                    <div className="mt-0.5 text-muted">{L(s.goods)} · {L(b.place)}</div>
+                  </Link></li>
+                );
+              })}
+              {booked.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("Nothing booked yet.", "لا مواعيد محجوزة بعد.")}</li>}
+            </ul>
+          </Card>
+          <Card>
+            <CardHeader title={tx("Open questions", "أسئلة مفتوحة")} count={questions.length}
+              action={<Link href="/agency/questions/" className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("Questions", "الأسئلة")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
+            <ul className="divide-y divide-line">
+              {questions.slice(0, 3).map(({ s, q }) => (
+                <li key={q.id}><Link href={`/agency/file/?id=${s.id}#questions`} className="block px-5 py-3 text-[12.5px] hover:bg-surface-2"><span className="ltr font-mono text-[12px] text-faint">{s.id}</span><div className="mt-0.5 line-clamp-2 text-fg">{L(q.text)}</div></Link></li>
+              ))}
+              {questions.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("No open questions.", "لا أسئلة مفتوحة.")}</li>}
+            </ul>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

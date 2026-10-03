@@ -12,6 +12,8 @@ import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal } from "../ui";
 import { ItemBadge, laterText, OrgLine, useNow, useTx } from "./bits";
+import { AgencyNote } from "./agency";
+import { sidesFor } from "@/lib/sila/agency";
 
 type StepState = "done" | "now" | "next" | "problem";
 
@@ -179,7 +181,8 @@ function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: stri
       {p ? (
         <div className="mt-1 space-y-2 text-muted">
           <p>{tx(`Applied to ${agency} on ${fmtDate(p.appliedAt, "en")}${p.ref ? `, reference ${p.ref}` : ""}.`, `قُدّم إلى ${agency} في ${fmtDate(p.appliedAt, "ar")}${p.ref ? `، المرجع ${p.ref}` : ""}.`)}{p.inspectionOn ? tx(` Inspection or sample on ${fmtDate(p.inspectionOn, "en")}.`, ` المعاينة أو العينة في ${fmtDate(p.inspectionOn, "ar")}.`) : ""}</p>
-          {mine && !p.inspectionOn && (
+          <AgencyNote s={s} st={me.st} it={it} className="mt-0" />
+          {mine && !p.inspectionOn && !sidesFor(me.st, s, it).some((x) => x.side.booked) && (
             <div className="flex flex-wrap items-end gap-2">
               <div><label className={label}>{tx("Inspection or sample on, if booked", "موعد المعاينة أو العينة، إن حُدد")}</label><input type="date" value={on} onChange={(e) => setOn(e.target.value)} aria-label={tx("Inspection or sample date", "موعد المعاينة أو العينة")} className={field} /></div>
               <button disabled={!on} onClick={() => trackApproval(me.actor, s.id, it.key, { inspectionOn: new Date(`${on}T09:00:00+03:00`).toISOString() })} className={btn.secondary}>{tx("Save", "احفظ")}</button>
@@ -195,7 +198,7 @@ function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: stri
             <button onClick={() => trackApproval(me.actor, s.id, it.key, { ref: ref.trim() })} className={btn.secondary}>{tx("Mark applied", "سجّل التقديم")}</button>
           </div>
         </div>
-      ) : <p className="mt-1 text-muted">{tx(`Not applied for yet. ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} applies to ${agency}.`, `لم يُقدَّم بعد. تتقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} إلى ${agency}.`)}</p>}
+      ) : <><AgencyNote s={s} st={me.st} it={it} /><p className="mt-1 text-muted">{tx(`Not applied for yet. ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} applies to ${agency}.`, `لم يُقدَّم بعد. تتقدّم ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} إلى ${agency}.`)}</p></>}
     </div>
   );
 }

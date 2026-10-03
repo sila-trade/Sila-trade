@@ -3,8 +3,8 @@ import type { Bi } from "../i18n";
 // The Sila data model (research/07_PLATFORM.md). One shipment file per import; documents are submitted into
 // its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
 
-export type Ws = "trade" | "broker" | "customs" | "admin";
-export type OrgKind = "trading" | "broker" | "customs" | "operator" | "carrier" | "bank";
+export type Ws = "trade" | "broker" | "customs" | "agency" | "admin";
+export type OrgKind = "trading" | "broker" | "customs" | "agency" | "operator" | "carrier" | "bank";
 export type Profile = "importer" | "exporter" | "forwarder";
 export type Mode = "sea" | "air" | "land";
 export type Milestone = "before_shipping" | "before_arrival" | "before_declaration";
@@ -26,7 +26,29 @@ export type Org = {
   eblTerms?: string;
   /** Suspended by Sila (a registry or licence problem): its people can't act until it is reinstated. */
   suspended?: { at: string; reason: string };
+  /** A government agency: the agencies it answers for, by KGAC's numbers in Kuwait's tariff (PAFN 2; PAI 5, 51–53). */
+  agencies?: number[];
+  /** A foreign company's verification, kept up to date all the time (research/18 §6). */
+  kyb?: Kyb;
 };
+
+/**
+ * The four things Sila checks about a foreign company: that it exists in its country's registry, that the person signing
+ * may sign for it, that the bank account on its invoices is its own, and that its chamber of commerce knows it. Each
+ * check keeps where it was made. `suspended`: something changed and the check holds until it is made again.
+ */
+export type KybKey = "registry" | "signatory" | "bank" | "chamber";
+export type KybCheck = { state: "ok" | "pending" | "suspended" | "missing"; at?: string; source: Bi; ref?: string };
+/**
+ * What monitoring found: a change at the registry, a new bank account or signer, a possible match on a sanctions list,
+ * or a pattern across its files. Open until a Sila reviewer clears it or confirms the problem.
+ */
+export type KybAlert = {
+  id: string; at: string; kind: "registry" | "bank" | "signer" | "sanctions" | "pattern"; text: Bi; check?: KybKey;
+  state: "open" | "cleared" | "confirmed"; decided?: { by: string; at: string; note: string };
+};
+/** `since`: verified and monitored since. */
+export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[] };
 
 /**
  * Someone at a company (or a customs post). `role`: their job title. `admin`: adds and removes people (for customs, the
@@ -263,6 +285,7 @@ export type Port = {
 export type Question = {
   id: string;
   by: string; // person id (officer)
+  org?: string; // the agency that asked; customs when absent
   at: string;
   text: Bi;
   type?: DocType; // the document it is about
@@ -280,6 +303,16 @@ export type CustomsSide = {
   questions: Question[];
   notes: { by: string; at: string; text: Bi }[];
   views: { by: string; at: string }[];
+};
+
+/**
+ * An agency's side of a file it approves (PAFN for food, PAI for KUCAS goods): who opened it, the certificates checked
+ * before arrival, and the sampling or inspection it booked. The release itself is given in the agency's own system.
+ */
+export type AgencySide = {
+  views: { by: string; at: string }[];
+  checked?: { by: string; at: string };
+  booked?: { on: string; kind: "sample" | "inspection"; place: Bi; by: string; at: string };
 };
 
 export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean };
@@ -337,6 +370,8 @@ export type Shipment = {
   checks: Check[];
   declaration: Declaration;
   customs: CustomsSide;
+  /** by agency org id */
+  agencies?: Record<string, AgencySide>;
   events: LedgerEvent[];
   createdAt: string;
   createdBy: string;

@@ -24,6 +24,10 @@ export const ACCESS: Record<Ws, Access> = {
     member: { name: b("Officer", "موظف جمركي"), can: b("Looks up and verifies, reviews the files shared for the post, asks brokers.", "يبحث ويتحقق ويراجع الملفات المشاركة للمركز ويسأل المخلّصين.") },
     admin: { name: b("Head of post", "رئيس المركز"), can: b("Also signs the post's document rules and notice, assigns files to officers, sees the post's numbers and brief, and gives and removes officers' access. Appointed by the customs administration.", "ويوقّع قواعد المستندات والإشعار المسبق للمركز، ويُسند الملفات إلى الموظفين، ويطّلع على أرقام المركز وتقريره، ويمنح صلاحيات الموظفين ويلغيها. ويعيّنه قطاع الجمارك.") },
   },
+  agency: {
+    member: { name: b("Inspector", "مفتش"), can: b("Sees the shared files whose goods the agency approves, checks their certificates, books sampling or inspection and asks the broker.", "يطّلع على الملفات المشاركة التي تعتمد الجهة بضائعها، ويراجع شهاداتها، ويحجز موعد العينات أو المعاينة، ويسأل المخلّص.") },
+    admin: { name: b("Head", "رئيس"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
+  },
   admin: {
     member: { name: b("Everyone", "الجميع"), can: b("Reviews verifications and readings, and turns document rules on and off.", "يراجع التوثيقات والقراءات ويفعّل قواعد المستندات ويوقفها.") },
     admin: { name: b("Admin", "مسؤول"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },

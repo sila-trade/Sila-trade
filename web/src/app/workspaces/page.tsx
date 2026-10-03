@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BriefcaseBusiness, Building2, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Building2, ClipboardCheck, Landmark, LogOut, type LucideIcon, ShieldCheck } from "lucide-react";
 import { chooseWorkspace, HOME, logout, useSession } from "@/lib/auth";
 import type { Bi } from "@/lib/i18n";
 import type { Ws } from "@/lib/sila/types";
@@ -23,6 +23,8 @@ const OPTIONS: Option[] = [
     desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة لمايكروكلير.") },
   { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
     desc: b("Files shared before arrival, questions to brokers and the post's numbers, post by post.", "الملفات المشاركة قبل الوصول والأسئلة للمخلّصين وأرقام المركز، منفذاً بمنفذ.") },
+  { ws: "agency", icon: ClipboardCheck, title: b("Government agencies", "الجهات الحكومية"),
+    desc: b("Food (PAFN) and KUCAS conformity (PAI). The shipments they approve, before arrival, with the certificates and their sampling or inspection booked ahead.", "الغذاء (هيئة الغذاء) ومطابقة KUCAS (هيئة الصناعة). الشحنات التي تعتمدها قبل وصولها، مع الشهادات وموعد العينات أو المعاينة محجوزاً مسبقاً.") },
   { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
     desc: b("Our operations team. Company verification, document rules and support.", "فريق العمليات. توثيق الشركات وقواعد المستندات والدعم.") },
 ];
@@ -32,9 +34,15 @@ const POST_HEADS: { person: string; post?: string }[] = [
   { person: "p-fahad", post: "shuwaikh" }, { person: "p-shuaiba", post: "shuaiba" }, { person: "p-airport", post: "airport" }, { person: "p-nuwaiseeb", post: "nuwaiseeb" }, { person: "p-noura" },
 ];
 
+/** The agencies, each opened as its head. */
+const AGENCY_HEADS: { person: string; name: Bi }[] = [
+  { person: "p-dana", name: b("Food: PAFN", "الغذاء: الهيئة العامة للغذاء والتغذية") }, { person: "p-sara", name: b("KUCAS conformity: PAI", "مطابقة KUCAS: الهيئة العامة للصناعة") },
+];
+
 export default function Workspaces() {
   const s = useSession();
   const [post, setPost] = useState(POST_HEADS[0].person);
+  const [agency, setAgency] = useState(AGENCY_HEADS[0].person);
   const { L, lang } = useT();
   const router = useRouter();
   useEffect(() => {
@@ -47,7 +55,7 @@ export default function Workspaces() {
   const options = s.scope ? OPTIONS.filter((o) => o.ws === s.scope) : OPTIONS;
   const customsOnly = s.scope === "customs";
   const open = (ws: Ws) => {
-    chooseWorkspace(ws, undefined, ws === "customs" ? post : undefined);
+    chooseWorkspace(ws, undefined, ws === "customs" ? post : ws === "agency" ? agency : undefined);
     router.push(HOME[ws]);
   };
 
@@ -77,7 +85,7 @@ export default function Workspaces() {
           </p>
         </div>
 
-        <div className={cx("mt-8 grid gap-4", customsOnly ? "max-w-md" : "md:grid-cols-2 xl:grid-cols-4")}>
+        <div className={cx("mt-8 grid gap-4", customsOnly ? "max-w-md" : "md:grid-cols-2 xl:grid-cols-3")}>
           {options.map((o) => (
             <section key={o.ws} className={cx("glass flex min-w-0 flex-col rounded-xl p-5 shadow-[0_1px_2px_rgb(6_18_42/0.05)]", s.ws === o.ws && "border-sea-300")}>
               <span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-sea-600"><o.icon className="size-5" strokeWidth={1.75} /></span>
@@ -88,6 +96,14 @@ export default function Workspaces() {
                   <label htmlFor="ws-post" className={label}>{lang === "ar" ? "المنفذ" : "Post"}</label>
                   <select id="ws-post" value={post} onChange={(e) => setPost(e.target.value)} className={field}>
                     {POST_HEADS.map((h) => <option key={h.person} value={h.person}>{h.post ? L(POSTS[h.post].name) : lang === "ar" ? "كل المنافذ (مكتب ما قبل الوصول)" : "Every post (pre-arrival desk)"}</option>)}
+                  </select>
+                </div>
+              )}
+              {o.ws === "agency" && (
+                <div className="-mt-2 mb-3">
+                  <label htmlFor="ws-agency" className={label}>{lang === "ar" ? "الجهة" : "Agency"}</label>
+                  <select id="ws-agency" value={agency} onChange={(e) => setAgency(e.target.value)} className={field}>
+                    {AGENCY_HEADS.map((h) => <option key={h.person} value={h.person}>{L(h.name)}</option>)}
                   </select>
                 </div>
               )}

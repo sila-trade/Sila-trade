@@ -1,0 +1,45 @@
+"use client";
+import Link from "next/link";
+import { ShieldQuestion } from "lucide-react";
+import { useT } from "@/components/i18n-provider";
+import { useTx } from "@/components/sila/bits";
+import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { fmtDate } from "@/lib/format";
+import { agencyFiles } from "@/lib/sila/agency";
+import { DOC } from "@/lib/sila/catalog";
+import { useMe } from "@/lib/sila/me";
+
+/** The agency's questions to brokers across its files, open first, with the broker's answers. */
+export default function AgencyQuestions() {
+  const me = useMe();
+  const { L, lang } = useT();
+  const tx = useTx();
+  if (!me) return null;
+  const st = me.st;
+  const rows = agencyFiles(st, me.org).flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id).map((q) => ({ s, q })))
+    .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
+  return (
+    <>
+      <PageHeader title={tx("Questions to brokers", "الأسئلة للمخلّصين")} />
+      <Card>
+        {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} sub={tx("Ask from a file's Questions tab.", "اسأل من تبويب الأسئلة في الملف.")} /> : (
+          <ul className="divide-y divide-line">
+            {rows.map(({ s, q }) => (
+              <li key={q.id} className="px-5 py-4">
+                <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
+                  <ShieldQuestion className="size-4 text-mark" />
+                  <Link href={`/agency/file/?id=${s.id}#questions`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
+                  <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
+                  {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
+                  <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
+                </div>
+                <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
+                {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
+  );
+}

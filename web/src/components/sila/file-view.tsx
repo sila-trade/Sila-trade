@@ -1,4 +1,5 @@
 "use client";
+import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
@@ -88,6 +89,8 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const post = POSTS[s.post];
   const canShare = me.org.id === s.importer || (me.ws === "broker" && me.st.mandates.some((m) => m.importer === s.importer && m.broker === me.org.id && m.shareWithCustoms && m.state === "active"));
   const views = s.customs.views.length;
+  // the agencies that approve the goods see a shared file too
+  const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o));
   return (
     <Card>
       <CardHeader title={tx("Customs", "الجمارك")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} reviews shared files before arrival`, `يراجع ${L(post.name)} الملفات المشاركة قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
@@ -100,6 +103,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
           <p className="text-muted">{tx("Share it so the post can review it before arrival (with the importer's consent).", "شاركه ليراجعه المركز قبل الوصول (بموافقة المستورد).")}</p>
         )}
         {s.customs.shared && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${views} مرات، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
+        {s.customs.shared && agencies.length > 0 && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => o.short.en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => o.short.ar).join(" و")} لإفراج البضائع`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {canShare && (
           <button onClick={() => setShared(me.actor, s.id, !s.customs.shared)} className={cx(s.customs.shared ? btn.ghost : btn.secondary, "mt-1 w-full")}>

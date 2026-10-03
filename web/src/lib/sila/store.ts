@@ -4,11 +4,13 @@ import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
 import { addDays, addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { agencyOf } from "./process";
+import { AGENCY, BOOKING, forAgency } from "./agency";
+import { KYB_NAME } from "./kyb";
 import { bankDocsFor, bankDocsReady, bankKind } from "./bank";
 import { loadTariff } from "./tariff";
 import { seed, VERSION } from "./seed";
 import { isAdmin } from "./roles";
-import type { BlForm, BlKind, ChecklistItem, DocType, Goods, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
+import type { BlForm, BlKind, ChecklistItem, DocType, Goods, KybKey, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
 // broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
@@ -146,7 +148,7 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
 /** Works from request links, with no workspace: suppliers, forwarders and shipping agents. */
 export const byLink = (st: State, org: string) => {
   const o = st.orgs[org];
-  return !!o && !(o.kind === "broker" || o.kind === "customs" || o.kind === "operator" || (o.kind === "trading" && o.profile === "importer"));
+  return !!o && !(o.kind === "broker" || o.kind === "customs" || o.kind === "agency" || o.kind === "operator" || (o.kind === "trading" && o.profile === "importer"));
 };
 const contactOf = (st: State, org: string) => Object.values(st.people).find((p) => p.org === org && !p.left && p.admin)?.email ?? st.orgs[org]?.email ?? "";
 
@@ -163,9 +165,17 @@ function audit(st: State, a: Actor, ws: Ws, what: Bi, post?: string) {
 }
 const wsOf = (st: State, org: string): Ws => {
   const k = st.orgs[org]?.kind;
-  return k === "broker" ? "broker" : k === "customs" ? "customs" : k === "operator" ? "admin" : "trade";
+  return k === "broker" ? "broker" : k === "customs" ? "customs" : k === "agency" ? "agency" : k === "operator" ? "admin" : "trade";
 };
-const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file/?id=${id}` : ws === "customs" ? `/customs/pack/?id=${id}` : `/trade/shipment/?id=${id}`);
+const fileHref = (ws: Ws, id: string) => (ws === "broker" ? `/broker/file/?id=${id}` : ws === "customs" ? `/customs/pack/?id=${id}` : ws === "agency" ? `/agency/file/?id=${id}` : `/trade/shipment/?id=${id}`);
+
+/** A file shared before arrival reaches the agencies that approve its goods too (PAFN for food, PAI for KUCAS goods). */
+function tellAgencies(st: State, s: Shipment) {
+  for (const o of Object.values(st.orgs)) {
+    if (o.kind !== "agency" || !forAgency(st, s, o)) continue;
+    notify(st, "agency", o.id, b(`New file for you: ${s.goods.en}`, `ملف جديد لكم: ${s.goods.ar}`), b(`${s.id} · arriving at ${POSTS[s.post].name.en}`, `${s.id} · يصل إلى ${POSTS[s.post].name.ar}`), `/agency/file/?id=${s.id}`);
+  }
+}
 
 /** Tell every party on the file (except the one acting). */
 function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi) {
@@ -224,6 +234,7 @@ export function createShipment(a: Actor, d: NewShipment): string {
       s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
       addEvent(s, now(), b(`Shared with customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), nameOf(st, a));
       notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${id} · ${d.goods.en} · ${POSTS[d.post].name.en}`, `${id} · ${d.goods.ar} · ${POSTS[d.post].name.ar}`), `/customs/pack/?id=${id}`, { post: d.post });
+      tellAgencies(st, s);
     }
     st.shipments.unshift(s);
     recheck(st, s);
@@ -326,7 +337,7 @@ export function submitDocument(a: Actor, shipId: string, key: string, file?: { n
         q.state = "answered";
         q.answer = { text: b(`${DOC[type].name.en} submitted`, `قُدّمت ${DOC[type].name.ar}`), by: a.person, at: now(), doc: doc.id };
         if (it.state === "checked") it.reason = undefined;
-        notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id} · ${DOC[type].name.en}`, `${s.id} · ${DOC[type].name.ar}`), `/customs/pack/?id=${s.id}#questions`, { post: s.post });
+        tellAsker(st, s, q.org, b(`${s.id} · ${DOC[type].name.en}`, `${s.id} · ${DOC[type].name.ar}`));
       }
     }
     const req = st.requests.find((r) => r.shipment === s.id && r.to === a.org && r.state === "open");
@@ -728,6 +739,7 @@ export function setShared(a: Actor, shipId: string, shared: boolean) {
     if (shared) { s.customs.sharedAt = now(); s.customs.sharedBy = a.person; }
     addEvent(s, now(), shared ? b("Shared with customs", "شورك مع الجمارك") : b("Sharing with customs stopped", "أُوقفت المشاركة مع الجمارك"), nameOf(st, a));
     if (shared) notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${s.id} · ${s.goods.en} · ${POSTS[s.post].name.en}`, `${s.id} · ${s.goods.ar} · ${POSTS[s.post].name.ar}`), `/customs/pack/?id=${s.id}`, { post: s.post });
+    if (shared) tellAgencies(st, s);
     audit(st, a, wsOf(st, a.org), shared ? b(`Shared ${s.id} with customs`, `شارك ${s.id} مع الجمارك`) : b(`Stopped sharing ${s.id}`, `أوقف مشاركة ${s.id}`));
   });
 }
@@ -1127,9 +1139,16 @@ export function answerQuestion(a: Actor, shipId: string, qid: string, text: Bi) 
     q.answer = { text, by: a.person, at: now() };
     const it = s.checklist.find((i) => i.question === qid);
     if (it && isOpen(it)) s.checklist = s.checklist.filter((i) => i !== it); // answered in words: the extra item is no longer needed
-    addEvent(s, now(), b("Customs question answered", "أُجيب على سؤال الجمارك"), nameOf(st, a));
-    notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`), `/customs/pack/?id=${s.id}#questions`, { post: s.post });
+    const by = q.org ? st.orgs[q.org]?.short : undefined;
+    addEvent(s, now(), by ? b(`${by.en} question answered`, `أُجيب على سؤال ${by.ar}`) : b("Customs question answered", "أُجيب على سؤال الجمارك"), nameOf(st, a));
+    tellAsker(st, s, q.org, b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`));
   });
+}
+
+/** The officer who asked hears it was answered: customs at the file's post, or the agency. */
+function tellAsker(st: State, s: Shipment, org: string | undefined, body: Bi) {
+  if (org) notify(st, "agency", org, b("Your question was answered", "تمت الإجابة على سؤالك"), body, `/agency/file/?id=${s.id}#questions`);
+  else notify(st, "customs", "kgac", b("Your question was answered", "تمت الإجابة على سؤالك"), body, `/customs/pack/?id=${s.id}#questions`, { post: s.post });
 }
 
 // ------------------------------------------------------------------ customs
@@ -1194,23 +1213,130 @@ export function markReviewed(a: Actor, shipId: string) {
   });
 }
 
-/** An officer's question becomes a checklist item for whoever owes that document (07 §5.2). */
+/**
+ * An officer's question becomes a checklist item for whoever owes that document (07 §5.2). Agencies ask the same way:
+ * the question carries the agency's name.
+ */
 export function askQuestion(a: Actor, shipId: string, text: Bi, type?: DocType) {
   update((st) => {
     const s = ship(st, shipId);
+    const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
+    const who = agency?.short ?? b("Customs", "الجمارك");
     const qid = uid("Q");
-    s.customs.questions.push({ id: qid, by: a.person, at: now(), text, type, state: "open" });
+    s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, state: "open" });
     const base = type ? s.checklist.find((i) => i.type === type) : undefined;
     const owner = base?.owner ?? s.broker ?? s.importer;
+    const asked = agency ? b(`${agency.short.en} question`, `سؤال ${agency.short.ar}`) : b("customs question", "سؤال الجمارك");
     const item: ChecklistItem = {
-      key: `Q-${qid}`, type: type ?? "OTHER", label: type ? b(`${DOC[type].name.en} (customs question)`, `${DOC[type].name.ar} (سؤال الجمارك)`) : b("Answer to customs", "إجابة للجمارك"),
+      key: `Q-${qid}`, type: type ?? "OTHER", label: type ? b(`${DOC[type].name.en} (${asked.en})`, `${DOC[type].name.ar} (${asked.ar})`) : agency ? b(`Answer to ${agency.short.en}`, `إجابة إلى ${agency.short.ar}`) : b("Answer to customs", "إجابة للجمارك"),
       owner, due: "before_arrival", dueAt: new Date(Date.now() + 2 * 864e5).toISOString(), state: "to_submit", addedBy: "customs", reason: text, question: qid,
     };
     s.checklist.push(item);
-    addEvent(s, now(), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Customs", "الجمارك"));
-    if (s.broker) notify(st, "broker", s.broker, b(`Customs question · ${s.id}`, `سؤال من الجمارك · ${s.id}`), text, `/broker/file/?id=${s.id}`);
-    if (owner !== s.broker) notify(st, wsOf(st, owner), owner, b(`Customs asks for a document · ${s.id}`, `الجمارك تطلب مستنداً · ${s.id}`), text, fileHref(wsOf(st, owner), s.id));
-    audit(st, a, "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`), s.post);
+    addEvent(s, now(), b(`${who.en} asked a question; added to the checklist`, `طرحت ${agency ? agency.short.ar : "الجمارك"} سؤالاً وأُضيف إلى القائمة`), who);
+    if (s.broker) notify(st, "broker", s.broker, b(`${agency ? `${agency.short.en} question` : "Customs question"} · ${s.id}`, `${agency ? `سؤال من ${agency.short.ar}` : "سؤال من الجمارك"} · ${s.id}`), text, `/broker/file/?id=${s.id}`);
+    if (owner !== s.broker) notify(st, wsOf(st, owner), owner, b(`${who.en} asks for a document · ${s.id}`, `${agency ? agency.short.ar : "الجمارك"} تطلب مستنداً · ${s.id}`), text, fileHref(wsOf(st, owner), s.id));
+    audit(st, a, agency ? "agency" : "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`), s.post);
+  });
+}
+
+// ------------------------------------------------------------------ agencies
+
+const sideOf = (s: Shipment, org: string) => {
+  s.agencies = s.agencies ?? {};
+  return (s.agencies[org] = s.agencies[org] ?? { views: [] });
+};
+
+/** An agency officer opens a file: kept on the file, as customs' views are. */
+export function viewAgencyFile(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId);
+    const side = sideOf(s, a.org);
+    const last = side.views[side.views.length - 1];
+    if (last && last.by === a.person && Date.now() - new Date(last.at).getTime() < 10 * 60_000) return;
+    side.views.push({ by: a.person, at: now() });
+    audit(st, a, "agency", b(`Opened ${s.id}`, `فتح ${s.id}`));
+  });
+}
+
+/** The agency checked the certificates before arrival. Not a release: that is given in the agency's own system. */
+export function markAgencyChecked(a: Actor, shipId: string) {
+  update((st) => {
+    const s = ship(st, shipId), o = st.orgs[a.org];
+    if (o?.kind !== "agency") return;
+    sideOf(s, a.org).checked = { by: a.person, at: now() };
+    addEvent(s, now(), b(`${o.short.en} checked the certificates before arrival`, `راجعت ${o.short.ar} الشهادات قبل الوصول`), o.short);
+    tellParties(st, s, a.org, b(`${o.short.en} checked the certificates · ${s.id}`, `راجعت ${o.short.ar} الشهادات · ${s.id}`), b("Checked before arrival.", "رُوجعت قبل الوصول."));
+    audit(st, a, "agency", b(`Checked the certificates on ${s.id}`, `راجع الشهادات في ${s.id}`));
+  });
+}
+
+/** The agency books its sampling or inspection ahead of arrival; the importer and the broker see the day and the place. */
+export function bookAgency(a: Actor, shipId: string, on: string, place: Bi) {
+  update((st) => {
+    const s = ship(st, shipId), o = st.orgs[a.org];
+    if (o?.kind !== "agency") return;
+    const kind = AGENCY[o.id]?.kind ?? "inspection";
+    const side = sideOf(s, a.org);
+    const again = !!side.booked;
+    side.booked = { on, kind, place, by: a.person, at: now() };
+    const day = on.slice(0, 10);
+    const what = b(`${BOOKING[kind].en} by ${o.short.en} on ${day}, ${place.en}`, `${BOOKING[kind].ar} من ${o.short.ar} في ${day}، ${place.ar}`);
+    addEvent(s, now(), again ? b(`${what.en} (moved)`, `${what.ar} (موعد جديد)`) : what, o.short);
+    tellParties(st, s, a.org, b(`${o.short.en} ${again ? "moved" : "booked"} its ${kind === "sample" ? "sampling" : "inspection"} · ${s.id}`, `${again ? "غيّرت" : "حجزت"} ${o.short.ar} موعد ${BOOKING[kind].ar} · ${s.id}`), what);
+    audit(st, a, "agency", what);
+  });
+}
+
+// ------------------------------------------------------------------ verification of foreign companies
+
+/**
+ * A reviewer at Sila decides what monitoring found. Cleared: the check it held is made again and stands. Confirmed: the
+ * company is suspended, and every file it is on shows it.
+ */
+export function decideAlert(a: Actor, org: string, alert: string, clear: boolean, note: string) {
+  update((st) => {
+    const o = st.orgs[org];
+    const al = o?.kyb?.alerts.find((x) => x.id === alert);
+    if (!o?.kyb || !al || al.state !== "open") return;
+    al.state = clear ? "cleared" : "confirmed";
+    al.decided = { by: a.person, at: now(), note };
+    if (clear && al.check && o.kyb.checks[al.check].state === "suspended") o.kyb.checks[al.check] = { ...o.kyb.checks[al.check], state: "ok", at: now(), source: note ? { en: note, ar: note } : o.kyb.checks[al.check].source };
+    if (!clear) o.suspended = { at: now(), reason: note };
+    for (const s of st.shipments) if (partiesOf(s).includes(org)) {
+      recheck(st, s);
+      if (!clear) tellParties(st, s, org, b(`${o.short.en} is suspended on Sila · ${s.id}`, `عُلّق ${o.short.ar} في صلة · ${s.id}`), { en: note, ar: note });
+    }
+    audit(st, a, "admin", clear ? b(`Cleared an alert on ${o.short.en}: ${al.text.en}`, `أغلق تنبيهاً على ${o.short.ar}: ${al.text.ar}`) : b(`Suspended ${o.short.en}: ${note}`, `علّق ${o.short.ar}: ${note}`));
+  });
+}
+
+/** A reviewer makes a check that was still to make (the signatory, the bank account, the chamber). */
+export function makeCheck(a: Actor, org: string, key: KybKey, source: string) {
+  update((st) => {
+    const o = st.orgs[org];
+    if (!o?.kyb) return;
+    o.kyb.checks[key] = { ...o.kyb.checks[key], state: "ok", at: now(), source: { en: source, ar: source } };
+    const all = Object.values(o.kyb.checks).every((c) => c.state === "ok");
+    if (all && !o.kyb.since) o.kyb.since = now();
+    audit(st, a, "admin", b(`${KYB_NAME[key].en} checked for ${o.short.en}`, `تحقق من ${KYB_NAME[key].ar} لـ${o.short.ar}`));
+  });
+}
+
+/**
+ * A company changes what Sila checked: a new bank account or signer. The check holds until Sila makes it again, and
+ * Sila's reviewers get an alert. Files the company is on show the change straight away.
+ */
+export function changeDetails(a: Actor, kind: "bank" | "signer", detail: string) {
+  update((st) => {
+    const o = st.orgs[a.org];
+    if (!o?.kyb) return;
+    const key: KybKey = kind === "bank" ? "bank" : "signatory";
+    o.kyb.checks[key] = { ...o.kyb.checks[key], state: "suspended", at: now(), source: { en: detail, ar: detail } };
+    o.kyb.alerts.unshift({ id: uid("KA"), at: now(), kind, check: key, state: "open",
+      text: kind === "bank" ? b("Changed the bank account on its invoices", "غيّرت الحساب المصرفي في فواتيرها") : b("Added a new signer", "أضافت مفوضاً جديداً بالتوقيع") });
+    notify(st, "admin", "sila", b(`${o.short.en} changed its ${kind === "bank" ? "bank account" : "signer"}`, `غيّرت ${o.short.ar} ${kind === "bank" ? "حسابها المصرفي" : "المفوض بالتوقيع"}`), b(`Its ${KYB_NAME[key].en.toLowerCase()} check is on hold until it is made again`, `فحص ${KYB_NAME[key].ar} معلّق حتى يُعاد`), "/admin/monitoring/");
+    for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
+    audit(st, a, wsOf(st, a.org), b(`Changed its ${kind === "bank" ? "bank account" : "signer"}`, `غيّر ${kind === "bank" ? "الحساب المصرفي" : "المفوض بالتوقيع"}`));
   });
 }
 

@@ -10,7 +10,8 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { lowerFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx } from "../ui";
-import { ItemBadge, laterText, OrgLine, Progress, rel, useNow, useTx } from "./bits";
+import { ItemBadge, laterText, OrgLine, Progress, questionTag, rel, useNow, useTx } from "./bits";
+import { AgencyNote } from "./agency";
 
 type Props = {
   s: Shipment;
@@ -144,7 +145,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
             {onOpen
               ? <button onClick={() => onOpen(it.key)} className="-my-1 py-1 text-start text-[13.5px] font-semibold text-fg underline decoration-line-strong decoration-1 underline-offset-[3px] hover:decoration-fg">{L(it.label)}</button>
               : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
-            {it.addedBy === "customs" && <Badge tone="mark">{tx("Customs question", "سؤال الجمارك")}</Badge>}
+            {it.addedBy === "customs" && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
             {rule && !onOpen && <span title={`${layer ? `${tx("Rule", "القاعدة")}: ${layer}\n` : ""}${L(rule.note)}\n${L(rule.source)}`} className="text-faint"><Info className="size-3.5" /></span>}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
@@ -166,6 +167,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
               : tx(`Draft being prepared in Sila by ${who(bl.issuer)}`, `يُعدّ ${who(bl.issuer)} المسودة في صلة`)}</div>;
           })()}
           {it.progress && isOpen(it) && <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Applied ${fmtDate(it.progress.appliedAt, "en")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · inspection ${fmtDate(it.progress.inspectionOn, "en")}` : ""}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · المعاينة ${fmtDate(it.progress.inspectionOn, "ar")}` : ""}`)}</div>}
+          {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rule && isOpen(it) && <div className="mt-0.5 text-[12px] text-faint">{surrender ? tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`) : L(rule.note)}</div>}
           {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>

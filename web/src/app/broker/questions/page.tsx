@@ -11,7 +11,7 @@ import { useMe } from "@/lib/sila/me";
 import { answerQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 
-/** Questions from customs officers across this brokerage's files. Answer in words, or the owner submits the document. */
+/** Questions from customs officers and the agencies across this brokerage's files. Answer in words, or the owner submits the document. */
 export default function BrokerQuestions() {
   const me = useMe();
   const { L, lang } = useT();
@@ -23,8 +23,7 @@ export default function BrokerQuestions() {
     .sort((a, b) => Number(b.q.state === "open") - Number(a.q.state === "open") || b.q.at.localeCompare(a.q.at));
   return (
     <>
-      <PageHeader title={tx("Customs questions", "أسئلة الجمارك")}
-        />
+      <PageHeader title={tx("Government questions", "أسئلة الجهات الحكومية")} />
       <Card>
         {rows.length === 0 ? <Empty icon="inbox" title={tx("No questions", "لا أسئلة")} /> : (
           <ul className="divide-y divide-line">
@@ -35,7 +34,7 @@ export default function BrokerQuestions() {
                   <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                     <ShieldQuestion className="size-4 text-mark" />
                     <Link href={`/broker/file/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link>
-                    <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })} · {fmtDate(q.at, lang, true)}</span>
+                    <span>· {L(s.goods)} · {L(st.people[q.by]?.name ?? { en: "", ar: "" })}, {q.org ? L(st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك")} · {fmtDate(q.at, lang, true)}</span>
                     {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>

@@ -2,12 +2,12 @@ import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { bankDocsFor, bankDocsReady } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, readDocument, recheck } from "./engine";
-import type { DocType, Doc, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
+import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 25;
+export const VERSION = 26;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -35,6 +35,9 @@ const ORGS: Org[] = [
   { id: "fanar", kind: "broker", name: b("Al-Fanar Customs Clearance", "الفنار للتخليص الجمركي"), short: b("Al-Fanar Clearance", "الفنار للتخليص"), country: "KW", city: b("Shuaiba, Kuwait", "الشعيبة، الكويت"), verified: "pending", member: true, email: "info@alfanar-clear.com.kw", ids: { brokerLicence: "CB-2417" } },
   // customs and the operator
   { id: "kgac", kind: "customs", name: b("Kuwait General Administration of Customs", "الإدارة العامة للجمارك"), short: b("Customs", "الجمارك"), country: "KW", city: b("Shuwaikh, Kuwait", "الشويخ، الكويت"), verified: "verified", member: true, email: "eservices@customs.gov.kw", ids: {} },
+  // the agencies that approve goods besides customs: food (PAFN) and KUCAS conformity (PAI)
+  { id: "pafn", kind: "agency", name: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), short: b("PAFN", "هيئة الغذاء"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ports@pafn.gov.kw", ids: {}, agencies: [2] },
+  { id: "pai", kind: "agency", name: b("Public Authority for Industry", "الهيئة العامة للصناعة"), short: b("PAI", "هيئة الصناعة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "kucas@pai.gov.kw", ids: {}, agencies: [5, 51, 52, 53] },
   { id: "sila", kind: "operator", name: b("Sila Operations", "عمليات صلة"), short: b("Sila", "صلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ops@sila.kw", ids: {} },
   // the importers' bank: works on files paid by letter of credit or against documents from its link
   { id: "qibla", kind: "bank", name: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), short: b("Qibla Bank", "بنك القبلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: false, email: "tradefinance@qiblabank.com.kw", ids: { cr: "CR 118220" } },
@@ -68,6 +71,10 @@ const PEOPLE: Person[] = [
   { id: "p-shuaiba", org: "kgac", name: b("Mishari Al-Dousari", "مشاري الدوسري"), role: b("Head · Shuaiba Port customs", "رئيس جمرك ميناء الشعيبة"), admin: true, email: "m.aldousari@customs.gov.kw", post: "shuaiba" },
   { id: "p-airport", org: "kgac", name: b("Hessa Al-Fadhli", "حصة الفضلي"), role: b("Head · Air cargo customs, Kuwait International Airport", "رئيسة جمرك الشحن الجوي، مطار الكويت الدولي"), admin: true, email: "h.alfadhli@customs.gov.kw", post: "airport" },
   { id: "p-nuwaiseeb", org: "kgac", name: b("Bandar Al-Mutairi", "بندر المطيري"), role: b("Head · Nuwaiseeb border customs", "رئيس جمرك منفذ النويصيب"), admin: true, email: "b.almutairi@customs.gov.kw", post: "nuwaiseeb" },
+  { id: "p-dana", org: "pafn", name: b("Dana Al-Shatti", "دانة الشطي"), role: b("Head · Food inspection at the ports", "رئيسة · تفتيش الأغذية في المنافذ"), admin: true, email: "d.alshatti@pafn.gov.kw" },
+  { id: "p-ahmad", org: "pafn", name: b("Ahmad Al-Rifai", "أحمد الرفاعي"), role: b("Food inspector", "مفتش أغذية"), email: "a.alrifai@pafn.gov.kw" },
+  { id: "p-sara", org: "pai", name: b("Sara Al-Qattan", "سارة القطان"), role: b("Head · Conformity at the ports (KUCAS)", "رئيسة · المطابقة في المنافذ (KUCAS)"), admin: true, email: "s.alqattan@pai.gov.kw" },
+  { id: "p-faisal", org: "pai", name: b("Faisal Al-Hamad", "فيصل الحمد"), role: b("Conformity engineer", "مهندس مطابقة"), email: "f.alhamad@pai.gov.kw" },
   { id: "p-mariam", org: "sila", name: b("Mariam Al-Ali", "مريم العلي"), role: b("Reviewer", "مراجِعة"), admin: true, email: "mariam@sila.kw" },
   { id: "p-omar", org: "sila", name: b("Omar Haddad", "عمر حداد"), role: b("Rules editor", "محرر القواعد"), email: "omar@sila.kw" },
   { id: "p-dalal", org: "qibla", name: b("Dalal Al-Ajmi", "دلال العجمي"), role: b("Trade finance, documentary credits", "تمويل التجارة، الاعتمادات المستندية"), admin: true, email: "d.alajmi@qiblabank.com.kw" },
@@ -190,6 +197,63 @@ const MANDATES: { importer: string; broker: string; share: boolean; from: number
   { importer: "kap", broker: "bahar", share: true, from: -150, until: 215 },
 ];
 
+/**
+ * How Sila knows each foreign supplier (research/18 §6): its four checks with where each was made, and what monitoring
+ * has found since. Days are relative to the seed.
+ */
+type C = [KybCheck["state"], number | undefined, Bi, string?];
+type KybDef = { since?: number; checks: Record<KybKey, C>; alerts?: { id: string; day: number; hour?: number; kind: KybAlert["kind"]; check?: KybKey; text: Bi; cleared?: { day: number; note: string } }[] };
+const letter = b("Bank letter: account in the company's name", "خطاب بنكي: حساب باسم الشركة");
+const KYB: Record<string, KybDef> = {
+  ningbo: { since: -198, checks: {
+    registry: ["ok", -200, b("National enterprise credit register, China", "السجل الوطني لائتمان المؤسسات، الصين"), "USCC 91330206MA2H7K4Q1X"],
+    signatory: ["ok", -200, b("Chen Wei, legal representative on the registry extract", "تشن وي، الممثل القانوني في مستخرج السجل")],
+    bank: ["ok", -199, b("Bank letter: Bank of Ningbo, account in the company's name", "خطاب بنكي: بنك نينغبو، حساب باسم الشركة")],
+    chamber: ["ok", -198, b("CCPIT Ningbo: certificate of origin numbers confirmed", "مجلس الصين لتعزيز التجارة الدولية في نينغبو: أُكّدت أرقام شهادات المنشأ")] },
+    alerts: [{ id: "KA-NB-1", day: -40, kind: "signer", text: b("Li Na added as a person who sends documents for the company", "أُضيفت لي نا ممن يرسلون المستندات عن الشركة"), cleared: { day: -40, note: "Authority from Chen Wei, the legal representative, checked." } }] },
+  mumbai: { since: -147, checks: {
+    registry: ["ok", -150, b("Ministry of Corporate Affairs, India, with the exporter's DGFT code", "وزارة شؤون الشركات في الهند، مع رمز المصدّر لدى المديرية العامة للتجارة الخارجية"), "IEC 0312004417"],
+    signatory: ["ok", -150, b("Priya Sharma, by board resolution", "بريا شارما، بقرار من مجلس الإدارة")],
+    bank: ["ok", -148, b("Test transfer confirmed: HDFC Bank, Navi Mumbai", "تأكيد تحويل اختباري: بنك HDFC، نافي مومباي")],
+    chamber: ["ok", -147, b("Bombay Chamber of Commerce and Industry: certificates confirmed", "غرفة تجارة وصناعة بومباي: أُكّدت الشهادات")] },
+    alerts: [{ id: "KA-MS-1", day: -20, hour: 6, kind: "sanctions", text: b("Possible match with a name on a sanctions list", "تطابق محتمل مع اسم في قائمة عقوبات"), cleared: { day: -20, note: "A different company: registration, address and directors don't match." } }] },
+  izmir: { checks: {
+    registry: ["ok", -5, b("MERSIS central registry, Türkiye", "نظام السجل المركزي MERSIS، تركيا"), "MERSIS 0481052733600015"],
+    signatory: ["pending", -5, b("Signature circular uploaded; to be checked", "رُفع تعميم التوقيع؛ للتحقق")],
+    bank: ["missing", undefined, b("Not given yet", "لم يُقدَّم بعد")],
+    chamber: ["missing", undefined, b("Izmir Chamber of Commerce: not checked yet", "غرفة تجارة إزمير: لم يُتحقق بعد")] } },
+  najd: { since: -297, checks: {
+    registry: ["ok", -300, b("Ministry of Commerce, Saudi Arabia: commercial registration", "وزارة التجارة السعودية: السجل التجاري"), "CR 1010458821"],
+    signatory: ["ok", -300, b("Abdulrahman Al-Qahtani, authorised in the registration", "عبدالرحمن القحطاني، مفوض في السجل")],
+    bank: ["ok", -298, letter],
+    chamber: ["ok", -297, b("Riyadh Chamber: certificates of origin confirmed", "غرفة الرياض: أُكّدت شهادات المنشأ")] } },
+  jebel: { since: -257, checks: {
+    registry: ["ok", -260, b("Jebel Ali Free Zone Authority licence", "رخصة سلطة المنطقة الحرة بجبل علي"), "JAFZA 184402"],
+    signatory: ["ok", -260, b("Rashid Khan, by power of attorney", "راشد خان، بوكالة")],
+    bank: ["ok", -258, letter],
+    chamber: ["ok", -257, b("Dubai Chambers: certificates of origin confirmed", "غرف دبي: أُكّدت شهادات المنشأ")] } },
+  hansa: { since: -218, checks: {
+    registry: ["ok", -220, b("Commercial register, Hamburg", "السجل التجاري، هامبورغ"), "HRB 118204"],
+    signatory: ["ok", -220, b("Jonas Weber, authorised signatory on the register", "يوناس فيبر، مفوض بالتوقيع في السجل")],
+    bank: ["ok", -219, letter],
+    chamber: ["ok", -218, b("Hamburg Chamber of Commerce: certificates confirmed", "غرفة تجارة هامبورغ: أُكّدت الشهادات")] } },
+  siam: { since: -39, checks: {
+    registry: ["ok", -12, b("Department of Business Development, Thailand", "إدارة تنمية الأعمال، تايلاند"), "0215558003317"],
+    signatory: ["ok", -40, b("Somchai Prasert, authorised director on the registry extract", "سومتشاي براسيرت، مدير مفوض في مستخرج السجل")],
+    bank: ["ok", -39, letter],
+    chamber: ["ok", -39, b("Thai Chamber of Commerce: certificates confirmed", "غرفة التجارة التايلاندية: أُكّدت الشهادات")] },
+    alerts: [{ id: "KA-ST-1", day: -13, hour: 6, kind: "registry", check: "registry", text: b("Registered address changed at the registry", "تغيّر العنوان المسجّل في السجل"), cleared: { day: -12, note: "The new address matches the factory on its certificates of origin." } }] },
+  levante: { since: -118, checks: {
+    registry: ["ok", -120, b("Registro Mercantil, Castellón", "السجل التجاري، كاستيون"), "B12448017"],
+    signatory: ["ok", -120, b("Elena Ruiz, by power of attorney on the register", "إيلينا رويث، بوكالة مقيدة في السجل")],
+    bank: ["suspended", -6, b("A new account replaced the one confirmed by bank letter", "حلّ حساب جديد محل الحساب المؤكد بخطاب بنكي")],
+    chamber: ["ok", -118, b("Castellón Chamber of Commerce: certificates confirmed", "غرفة تجارة كاستيون: أُكّدت الشهادات")] },
+    alerts: [
+      { id: "KA-CL-1", day: -18, hour: 11, kind: "pattern", text: b("Invoice CL-2026-0871 sent on two files at different prices (SF-26-0353 at EUR 8.40 a square metre, SF-26-0416 at EUR 6.10)", "الفاتورة CL-2026-0871 أُرسلت في ملفين بسعرين مختلفين (SF-26-0353 بسعر 8.40 يورو للمتر المربع، وSF-26-0416 بسعر 6.10 يورو)") },
+      { id: "KA-CL-2", day: -6, hour: 16, kind: "bank", check: "bank", text: b("Changed the bank account on its invoices to an account at another bank", "غيّرت الحساب المصرفي في فواتيرها إلى حساب في بنك آخر") },
+    ] },
+};
+
 const signer = (org: string) => PEOPLE.find((p) => p.org === org && p.admin)?.id ?? PEOPLE.find((p) => p.org === org)!.id;
 
 export function seed(nowIso = new Date().toISOString()): State {
@@ -205,6 +269,12 @@ export function seed(nowIso = new Date().toISOString()): State {
   };
   for (const o of ORGS) st.orgs[o.id] = { ...o };
   for (const p of PEOPLE) st.people[p.id] = { ...p };
+  for (const [org, k] of Object.entries(KYB)) {
+    const checks = Object.fromEntries(Object.entries(k.checks).map(([key, [state, day, source, ref]]) => [key, { state, source, ...(day !== undefined ? { at: at(day, 10) } : {}), ...(ref ? { ref } : {}) }])) as Record<KybKey, KybCheck>;
+    const alerts: KybAlert[] = (k.alerts ?? []).map((a) => ({ id: a.id, at: at(a.day, a.hour ?? 9), kind: a.kind, check: a.check, text: a.text, state: a.cleared ? "cleared" : "open",
+      ...(a.cleared ? { decided: { by: "p-mariam", at: at(a.cleared.day, 15), note: a.cleared.note } } : {}) }));
+    st.orgs[org].kyb = { checks, alerts, ...(k.since !== undefined ? { since: at(k.since, 10) } : {}) };
+  }
 
   // company papers, kept once and reused on every file
   for (const p of PAPERS) {
@@ -268,6 +338,9 @@ export function seed(nowIso = new Date().toISOString()): State {
     { id: "N6", ws: "broker", org: "mirqab", at: at(-1, 11), title: b("New file from Gulf Horizon Trading", "ملف جديد من الأفق الخليجي"), body: b("SF-26-0412 · LED lamps · sea, Shuwaikh", "SF-26-0412 · مصابيح LED · بحري، الشويخ"), href: "/broker/file/?id=SF-26-0412", read: true },
     { id: "N7", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-1, 11), title: b("New shared file for Shuwaikh", "ملف مشارك جديد لميناء الشويخ"), body: b("SF-26-0412 · LED lamps · arriving in 19 days", "SF-26-0412 · مصابيح LED · يصل خلال 19 يوماً"), href: "/customs/pack/?id=SF-26-0412", read: false },
     { id: "N8", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-2, 9), title: b("Duplicate invoice on a shared file", "فاتورة مكررة في ملف مشارك"), body: b("SF-26-0416 reuses invoice CL-2026-0871 from SF-26-0353", "SF-26-0416 يكرر الفاتورة CL-2026-0871 من SF-26-0353"), href: "/customs/pack/?id=SF-26-0416#checks", read: false },
+    { id: "N10", ws: "admin", org: "sila", at: at(-6, 16), title: b("Cerámica Levante changed its bank account", "غيّرت سيراميكا ليفانتي حسابها المصرفي"), body: b("Its bank account check is on hold until it is made again", "فحص حسابها المصرفي معلّق حتى يُعاد"), href: "/admin/monitoring/", read: false },
+    { id: "N11", ws: "agency", org: "pai", at: at(-1, 11), title: b("New file for you: LED lamps", "ملف جديد لكم: مصابيح LED"), body: b("SF-26-0412 · KUCAS goods from China, arriving at Shuwaikh Port", "SF-26-0412 · سلع KUCAS من الصين، تصل إلى ميناء الشويخ"), href: "/agency/file/?id=SF-26-0412", read: false },
+    { id: "N12", ws: "agency", org: "pafn", at: at(-2, 9), title: b("New file for you: turmeric and dried chillies", "ملف جديد لكم: كركم وفلفل حار مجفف"), body: b("SF-26-0398 · food from India, arriving at Shuwaikh Port", "SF-26-0398 · أغذية من الهند، تصل إلى ميناء الشويخ"), href: "/agency/file/?id=SF-26-0398", read: false },
     { id: "N9", ws: "admin", org: "sila", at: at(-2, 16), title: b("New verification to review", "توثيق جديد للمراجعة"), body: b("Izmir Steel Profiles · invited through a request link", "إزمير للصلب · عبر رابط طلب"), href: "/admin/verifications/", read: false },
   ];
 
@@ -295,6 +368,33 @@ export function seed(nowIso = new Date().toISOString()): State {
     shuwaikh: { notice: 5, off: [], approved: { at: at(-20, 10), by: "p-fahad", rules: st.rules.filter((r) => r.active).map((r) => r.id) } },
     shuaiba: { notice: 3, off: [] }, airport: { notice: 2, off: [] }, nuwaiseeb: { notice: 2, off: [] },
   };
+  // the agencies' side: PAI checked the tyres' certificates and booked its inspection; PAFN did the same for the dates
+  // and molasses at the border, after asking the broker one question; PAI opened the tiles
+  const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
+  const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
+  side("SF-26-0415", "pai", (x) => {
+    const a = x.agencies!.pai;
+    a.views.push({ by: "p-faisal", at: at(-2, 10) });
+    a.checked = { by: "p-faisal", at: at(-2, 11) };
+    a.booked = { on: after(x, 1), kind: "inspection", place: b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`), by: "p-faisal", at: at(-2, 11) };
+    addEvent(x, at(-2, 11), b("PAI checked the certificates before arrival and booked its inspection", "راجعت هيئة الصناعة الشهادات قبل الوصول وحجزت موعد المعاينة"), b("PAI", "هيئة الصناعة"));
+  });
+  side("SF-26-0389", "pafn", (x) => {
+    const a = x.agencies!.pafn;
+    a.views.push({ by: "p-ahmad", at: at(-3, 9) });
+    x.customs.questions.push({ id: "Q-0389-P1", by: "p-ahmad", org: "pafn", at: at(-3, 9), type: "HEALTH", state: "answered",
+      text: b("Is the molasses from the same producer as on the health certificate?", "هل الدبس من المنتج نفسه المذكور في الشهادة الصحية؟"),
+      answer: { text: b("Yes: Najd Food Industries makes both; the certificate covers both lines.", "نعم، تنتج نجد للصناعات الغذائية الصنفين، والشهادة تشمل البندين."), by: "p-khalid", at: at(-3, 12) } });
+    a.checked = { by: "p-ahmad", at: at(-3, 14) };
+    a.booked = { on: after(x, 0), kind: "sample", place: b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`), by: "p-ahmad", at: at(-3, 14) };
+    addEvent(x, at(-3, 14), b("PAFN checked the certificates before arrival and booked its sampling", "راجعت هيئة الغذاء الشهادات قبل الوصول وحجزت موعد أخذ العينات"), b("PAFN", "هيئة الغذاء"));
+  });
+  side("SF-26-0416", "pai", (x) => { x.agencies!.pai.views.push({ by: "p-sara", at: at(-1, 9) }); });
+  for (const x of st.shipments) {
+    const events = [...x.events].sort((p, q) => p.at.localeCompare(q.at));
+    x.events = [];
+    for (const e of events) addEvent(x, e.at, e.action, e.actor);
+  }
   // the head of Shuwaikh gave the file with the reused invoice to an inspection officer
   const assigned = st.shipments.find((x) => x.id === "SF-26-0416");
   if (assigned) assigned.customs.assignee = "p-enezi";

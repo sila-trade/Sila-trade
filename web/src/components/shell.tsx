@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Archive, ArrowLeftRight, BarChart3, Bell, Building2, CalendarClock, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
-  LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, RotateCcw, ScanSearch, ShieldCheck,
+  LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
@@ -20,7 +20,8 @@ import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
-import { postsOf } from "./sila/customs";
+import { isOpenForCustoms, postsOf } from "./sila/customs";
+import { agencyFiles } from "@/lib/sila/agency";
 import { type Words } from "./sila/next-step";
 import { liveFiles, needsYou } from "./sila/overview";
 import { cx, useFocusTrap } from "./ui";
@@ -57,7 +58,7 @@ const NAV: Record<Ws, Group[]> = {
     { items: [
       { href: "/broker", label: b("Desk", "المكتب"), icon: LayoutDashboard, exact: true, also: ["/broker/clients"], count: needs },
       { href: "/broker/messages", label: b("Messages", "الرسائل"), icon: MessagesSquare, count: (me) => unreadFor(me.st, me.org.id) },
-      { href: "/broker/questions", label: b("Customs questions", "أسئلة الجمارك"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
+      { href: "/broker/questions", label: b("Government questions", "أسئلة الجهات الحكومية"), icon: MessageSquareText, count: (me) => me.st.shipments.filter((s) => s.broker === me.org.id).reduce((n, s) => n + s.customs.questions.filter((q) => q.state === "open").length, 0) },
     ] },
     { title: b("Office", "المكتب"), items: [
       { href: "/broker/team", label: b("Team", "الفريق"), icon: UsersRound },
@@ -76,10 +77,18 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/customs/post", label: b("Post settings", "إعدادات المركز"), icon: SlidersHorizontal, show: (me) => me.admin && !!me.person.post },
     ] },
   ],
+  agency: [
+    { items: [
+      { href: "/agency", label: b("Overview", "نظرة عامة"), icon: LayoutDashboard, exact: true, count: (me) => agencyFiles(me.st, me.org).filter((s) => isOpenForCustoms(s) && !s.agencies?.[me.org.id]?.checked).length },
+      { href: "/agency/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
+      { href: "/agency/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
+    ] },
+  ],
   admin: [
     { items: [{ href: "/admin", label: b("Overview", "نظرة عامة"), icon: LayoutDashboard, exact: true }] },
     { title: b("Trust", "الثقة"), items: [
       { href: "/admin/verifications", label: b("Verifications", "التوثيق"), icon: ShieldCheck, count: (me) => me.st.verifications.filter((v) => v.state === "pending_review").length },
+      { href: "/admin/monitoring", label: b("Monitoring", "المراقبة"), icon: Radar, count: (me) => Object.values(me.st.orgs).reduce((n, o) => n + (o.kyb?.alerts.filter((a) => a.state === "open").length ?? 0), 0) },
       { href: "/admin/reviews", label: b("Review queue", "قائمة المراجعة"), icon: ListChecks, count: (me) => me.st.reviews.filter((r) => r.state === "open").length },
       { href: "/admin/organisations", label: b("Organisations", "الجهات"), icon: Building2 },
     ] },
@@ -232,6 +241,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const sub = me.ws === "trade" && me.org.profile ? { importer: b("Importer · verified", "مستورد · موثّق"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
     : me.ws === "customs" ? (postsOf(me).length > 1 ? b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المنافذ") : b(`${POSTS[postsOf(me)[0]].name.en} customs`, `جمارك ${POSTS[postsOf(me)[0]].name.ar}`))
+    : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "KUCAS conformity", me.org.id === "pafn" ? "إفراج الأغذية" : "مطابقة KUCAS")
     : b("Platform operator", "مشغّل المنصة");
 
   return (

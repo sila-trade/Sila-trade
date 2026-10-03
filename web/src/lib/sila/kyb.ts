@@ -1,0 +1,77 @@
+import type { Bi } from "../i18n";
+import type { KybAlert, KybKey, Org } from "./types";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+// A foreign company's verification, kept up to date all the time (research/18 §6): four checks, each with where it
+// was made; a sanctions screening every morning; its registry watched for changes; and any change it makes in Sila
+// (a new bank account or signer) holding the check until Sila makes it again.
+
+export const KYB_KEYS: KybKey[] = ["registry", "signatory", "bank", "chamber"];
+
+export const KYB_NAME: Record<KybKey, Bi> = {
+  registry: b("Company registry", "السجل التجاري"),
+  signatory: b("Signatory", "المفوض بالتوقيع"),
+  bank: b("Bank account", "الحساب المصرفي"),
+  chamber: b("Chamber of commerce", "غرفة التجارة"),
+};
+
+export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {
+  registry: b("Registry change", "تغيير في السجل"),
+  bank: b("New bank account", "حساب مصرفي جديد"),
+  signer: b("New signer", "مفوض جديد بالتوقيع"),
+  sanctions: b("Sanctions screening", "فحص قوائم العقوبات"),
+  pattern: b("Pattern across files", "نمط عبر الملفات"),
+};
+
+/** The lists every company is screened against each morning. */
+export const LISTS = b("UN, Kuwait, US and EU sanctions lists", "قوائم العقوبات للأمم المتحدة والكويت والولايات المتحدة والاتحاد الأوروبي");
+
+/**
+ * Where a company stands. `verified`: every check made and nothing open. `hold`: a check is suspended or monitoring
+ * found something not yet looked at. `partial`: some checks still to make. `none`: not verified.
+ */
+export type KybStatus = "verified" | "hold" | "partial" | "none";
+
+/** Alerts that put verification on hold until a reviewer looks at them (a pattern across files is for review only). */
+const holds = (a: KybAlert) => a.state === "open" && a.kind !== "pattern";
+
+export function kybStatus(o?: Org): KybStatus {
+  if (!o) return "none";
+  if (o.suspended) return "hold";
+  if (!o.kyb) return o.verified === "verified" ? "verified" : "none";
+  const states = KYB_KEYS.map((k) => o.kyb!.checks[k].state);
+  if (states.includes("suspended") || o.kyb.alerts.some(holds)) return "hold";
+  if (states.every((x) => x === "ok")) return "verified";
+  return states.some((x) => x === "ok") ? "partial" : "none";
+}
+
+export const KYB_STATUS: Record<KybStatus, Bi> = {
+  verified: b("Verified", "موثّقة"),
+  hold: b("On hold", "معلّق"),
+  partial: b("Partly verified", "موثّقة جزئياً"),
+  none: b("Not verified", "غير موثّقة"),
+};
+export const kybTone = (s: KybStatus) => (s === "verified" ? "ok" : s === "hold" ? "bad" : s === "partial" ? "warn" : "neutral") as "ok" | "bad" | "warn" | "neutral";
+
+/** The open alerts that hold a company's verification, most recent first. */
+export const openAlerts = (o?: Org) => (o?.kyb?.alerts ?? []).filter((a) => a.state === "open").sort((x, y) => y.at.localeCompare(x.at));
+
+/** The checks still to make, by name: "signatory, bank account and chamber of commerce". */
+export function missingChecks(o: Org): Bi | undefined {
+  const keys = KYB_KEYS.filter((k) => o.kyb && o.kyb.checks[k].state !== "ok" && o.kyb.checks[k].state !== "suspended");
+  if (!keys.length) return undefined;
+  const list = (xs: string[], and: string) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(and === " و" ? "، " : ", ")}${and}${xs[xs.length - 1]}`);
+  return { en: list(keys.map((k) => KYB_NAME[k].en.toLowerCase()), " and "), ar: list(keys.map((k) => KYB_NAME[k].ar), " و") };
+}
+
+/** Screening runs every day at 06:00 Kuwait time: the last run before `now`. */
+export function lastScreening(now: number) {
+  const d = new Date(now);
+  d.setUTCHours(3, 0, 0, 0);
+  if (d.getTime() > now) d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString();
+}
+
+/** Monitoring covers foreign companies on Sila: exporters, whether they signed up or answer by link. */
+export const monitored = (o: Org) => !!o.kyb;

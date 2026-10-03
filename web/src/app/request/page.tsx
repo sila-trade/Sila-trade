@@ -1,4 +1,5 @@
 "use client";
+import { OwnChecks } from "@/components/sila/kyb";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -157,6 +158,7 @@ function Inner() {
 
       {s.declaration.state === "not_ready" && (canShip || canArrive) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
       <PartyMessages s={s} me={me} />
+      {org.member && <OwnChecks me={me} />}
 
       {!org.member && <Card className="mt-6 p-6">
         {claimed ? (
@@ -164,7 +166,7 @@ function Inner() {
         ) : (
           <>
             <h2 className="text-[15px] font-semibold">{tx("Verify your company (optional)", "وثّق شركتك (اختياري)")}</h2>
-            <p className="mt-1 text-[12.5px] text-muted">{tx("Your company is verified; your documents show as coming from a verified company.", "شركتك موثّقة، وتظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
+            <p className="mt-1 text-[12.5px] text-muted">{tx("Once Sila verifies your company, your documents show as coming from a verified company.", "بعد أن توثّق صلة شركتك، تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
               <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>

@@ -25,6 +25,7 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 17 | [MVP and stages](17_MVP_AND_STAGES.md) | Readiness, the MVP, later stages and the customs connection |
 | 18 | [Government value](18_GOVERNMENT_VALUE.md) | What customs gets from CargoX and from Sila, side by side, and how far Sila's value can grow |
 | 19 | [UI/UX audit](19_UX_AUDIT.md) | Every screen, every seat, desktop and phone, English and Arabic: what was wrong, what changed, what's left to decide |
+| 20 | [Agencies and exporter checks](20_AGENCIES_AND_EXPORTERS.md) | The agency desk (PAFN, PAI), continuous verification of foreign exporters, and the decisions on references, integration, shipping agents and filing |
 
 ## Summary in eight points
 

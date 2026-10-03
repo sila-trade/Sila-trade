@@ -7,7 +7,7 @@ import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { isOverdue, owedNow } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
-import { rel, useNow, useTx } from "./bits";
+import { questionTag, rel, useNow, useTx } from "./bits";
 import { SubmitModal } from "./submit";
 
 /** Every checklist item this company owes, overdue first. */
@@ -32,7 +32,7 @@ export function Owed({ me, limit }: { me: Me; limit?: number }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[13.5px] font-semibold">{L(it.label)}</span>
                     {it.state === "needs_correction" && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{tx("Needs correction", "يحتاج تصحيحاً")}</span>}
-                    {it.addedBy === "customs" && <span className="rounded-md bg-mark-soft px-1.5 py-0.5 text-[12px] font-medium text-mark">{tx("Customs question", "سؤال الجمارك")}</span>}
+                    {it.addedBy === "customs" && <span className="rounded-md bg-mark-soft px-1.5 py-0.5 text-[12px] font-medium text-mark">{L(questionTag(s, me.st, it))}</span>}
                   </div>
                   <div className="mt-0.5 text-[12px] text-muted">
                     <Link href={`/${me.ws}/${me.ws === "broker" ? "file" : "shipment"}/?id=${s.id}`} className="ltr font-mono text-[12px] text-accent-text hover:underline">{s.id}</Link> · {L(s.goods)} · {tx("for", "لصالح")} {L(me.st.orgs[s.importer].short)}

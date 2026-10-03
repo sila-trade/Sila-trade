@@ -82,6 +82,8 @@ export const PERSONAS: Record<Ws, { org: string; person: string }[]> = {
   broker: [{ org: "mirqab", person: "p-khalid" }, { org: "mirqab", person: "p-mona" }],
   // customs works post by post: the head of each post, and the pre-arrival desk that covers every post
   customs: [{ org: "kgac", person: "p-fahad" }, { org: "kgac", person: "p-shuaiba" }, { org: "kgac", person: "p-airport" }, { org: "kgac", person: "p-nuwaiseeb" }, { org: "kgac", person: "p-noura" }],
+  // the agencies that approve goods besides customs, each opened as its head
+  agency: [{ org: "pafn", person: "p-dana" }, { org: "pai", person: "p-sara" }],
   admin: [{ org: "sila", person: "p-mariam" }],
 };
 
@@ -103,7 +105,7 @@ export function logout() {
   write(null);
 }
 
-export const HOME: Record<Ws, string> = { trade: "/trade/", broker: "/broker/", customs: "/customs/", admin: "/admin/" };
+export const HOME: Record<Ws, string> = { trade: "/trade/", broker: "/broker/", customs: "/customs/", agency: "/agency/", admin: "/admin/" };
 
 export function homeFor(s: Session | null | undefined) {
   if (!s) return "/login/";

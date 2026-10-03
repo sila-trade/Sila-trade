@@ -6,6 +6,7 @@ import { type Bi, type Lang, owns } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
 import { DAY, hasArrived, isOverdue, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
+import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { fmtDate } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
@@ -154,6 +155,21 @@ export function ItemBadge({ it, arrives }: { it: ChecklistItem; arrives?: string
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
 
+/** The tag on a checklist item a question added: "Customs question", or the agency's ("PAFN question"). */
+export function questionTag(s: Shipment, st: State, it: ChecklistItem): Bi {
+  const org = s.customs.questions.find((q) => q.id === it.question)?.org;
+  const a = org ? st.orgs[org]?.short : undefined;
+  return a ? { en: `${a.en} question`, ar: `سؤال ${a.ar}` } : { en: "Customs question", ar: "سؤال الجمارك" };
+}
+
+/** A mark next to a company that isn't fully verified: amber while checks are still to make, red when on hold. */
+export function TrustMark({ org, className }: { org?: Org; className?: string }) {
+  const { L } = useT();
+  const status = kybStatus(org);
+  if (!org || status === "verified") return null;
+  return <CircleAlert className={cx("size-3.5 shrink-0", status === "hold" ? "text-bad" : "text-warn", className)} aria-label={L(KYB_STATUS[status])} role="img" />;
+}
+
 export function OrgLine({ org, className }: { org?: Org; className?: string }) {
   const { L } = useT();
   if (!org) return <span className={className}>—</span>;
@@ -161,7 +177,7 @@ export function OrgLine({ org, className }: { org?: Org; className?: string }) {
     <span className={cx("inline-flex min-w-0 items-center gap-1.5", className)}>
       <Flag cc={org.country} />
       <span className="truncate">{L(org.short)}</span>
-      {org.verified !== "verified" && <CircleAlert className="size-3.5 shrink-0 text-warn" aria-label="not verified" />}
+      <TrustMark org={org} />
     </span>
   );
 }
@@ -177,7 +193,7 @@ export function Parties({ s, st }: { s: Shipment; st: State }) {
       {rows.filter(([, id]) => id).map(([k, id]) => (
         <div key={k} className="min-w-0">
           <dt className="subhead">{k}</dt>
-          <dd className="mt-1 flex min-w-0 items-start gap-1.5 text-[13px] font-medium leading-snug text-fg"><Flag cc={st.orgs[id!]?.country ?? "KW"} /><span className="min-w-0">{L(st.orgs[id!]?.short ?? { en: "—", ar: "—" })}</span>{st.orgs[id!]?.verified !== "verified" && <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warn" aria-label="not verified" />}</dd>
+          <dd className="mt-1 flex min-w-0 items-start gap-1.5 text-[13px] font-medium leading-snug text-fg"><Flag cc={st.orgs[id!]?.country ?? "KW"} /><span className="min-w-0">{L(st.orgs[id!]?.short ?? { en: "—", ar: "—" })}</span><TrustMark org={st.orgs[id!]} className="mt-0.5" /></dd>
         </div>
       ))}
     </dl>

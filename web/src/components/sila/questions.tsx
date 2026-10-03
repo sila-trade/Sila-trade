@@ -11,8 +11,9 @@ import { Badge, btn, Card, cx, field } from "../ui";
 import { useTx } from "./bits";
 
 /**
- * Customs questions on a file. An officer asks; the question becomes a checklist item for whoever owes the document;
- * the broker can also answer in words. Shown to customs and the broker; traders see their checklist item.
+ * Questions from customs and the agencies on a file. An officer asks; the question becomes a checklist item for whoever
+ * owes the document; the broker can also answer in words. Customs and each agency see their own; the broker sees all,
+ * with who asked; traders see their checklist item.
  */
 export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
@@ -21,12 +22,13 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const [type, setType] = useState<DocType | "">("");
   const [reply, setReply] = useState<Record<string, string>>({});
   const types = [...new Set(s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type))];
-  const qs = [...s.customs.questions].reverse();
+  const gov = me.ws === "customs" || me.ws === "agency";
+  const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();
 
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold">{tx("Customs questions", "أسئلة الجمارك")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{tx(`${qs.filter((q) => q.state === "open").length} open of ${qs.length}`, `${qs.filter((q) => q.state === "open").length} مفتوحة من ${qs.length}`)}</span>}</h2>
+        <h2 className="text-[15px] font-semibold">{me.ws === "customs" ? tx("Customs questions", "أسئلة الجمارك") : me.ws === "agency" ? tx("Questions", "الأسئلة") : tx("Government questions", "أسئلة الجهات الحكومية")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{tx(`${qs.filter((q) => q.state === "open").length} open of ${qs.length}`, `${qs.filter((q) => q.state === "open").length} مفتوحة من ${qs.length}`)}</span>}</h2>
       </div>
       <ul className="divide-y divide-line">
         {qs.map((q) => {
@@ -36,6 +38,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
               <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <ShieldQuestion className="size-4 text-mark" />
                 <span className="font-medium text-fg">{L(who?.name ?? { en: "Officer", ar: "موظف" })}</span>
+                {!gov && <span>· {q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك")}</span>}
                 <span>· {fmtDate(q.at, lang, true)}</span>
                 {q.type && <span className="text-faint">· {L(DOC[q.type].short)}</span>}
                 <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
@@ -58,7 +61,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
           );
         })}
       </ul>
-      {me.ws === "customs" && (
+      {gov && (
         <div className="space-y-2 border-t border-line px-5 py-4">
           <div className="text-[13px] font-semibold">{tx("Ask the broker", "اسأل المخلّص")}</div>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx("e.g. The certificate of origin is missing the embassy legalisation page", "مثال: شهادة المنشأ ينقصها صفحة تصديق السفارة")} className={field} />

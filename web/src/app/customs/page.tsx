@@ -51,7 +51,7 @@ export default function CustomsHome() {
   // the files to look at first: their signals, most serious first
   const flagged = open.map((s) => ({ s, sig: signalsOf(st, s, now) })).filter((x) => x.sig[0] && x.sig[0].level !== "low").sort((a, c) => byAttention(st, now)(a.s, c.s));
   const close = flagged.filter((x) => x.sig[0].level === "high").length;
-  const questions = files.flatMap((s) => s.customs.questions.map((x) => ({ s, x }))).filter(({ x }) => x.state === "open");
+  const questions = files.flatMap((s) => s.customs.questions.map((x) => ({ s, x }))).filter(({ x }) => x.state === "open" && !x.org);
   const notice = files.map((s) => (new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
   const avgNotice = notice.length ? Math.round(notice.reduce((a, b) => a + b, 0) / notice.length) : 0;
   const arriving7 = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;

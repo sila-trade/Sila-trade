@@ -4,6 +4,7 @@ import { isApproval } from "./process";
 import { toKwd } from "./tariff";
 import type { Shipment, State } from "./types";
 import { DOC } from "./catalog";
+import { KYB_NAME, kybStatus, missingChecks } from "./kyb";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -31,13 +32,26 @@ export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
   const out: Signal[] = [];
   // what the checks found
   for (const c of s.checks) if (c.state === "fail") out.push({ key: `check-${c.key}`, level: c.key === "duplicate" || c.key === "math" ? "high" : "medium", text: c.detail });
-  // who sent it
+  // who sent it: its verification, kept up to date by monitoring
   const exp = st.orgs[s.exporter];
-  if (exp && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
+  const status = kybStatus(exp);
+  if (exp?.suspended) out.push({ key: "unverified", level: "high", text: b(`${exp.short.en} is suspended on Sila`, `${exp.short.ar} معلّقة في صلة`) });
+  else if (exp?.kyb && status === "hold") {
+    const held = exp.kyb.checks.bank.state === "suspended" ? "bank" : exp.kyb.checks.signatory.state === "suspended" ? "signatory" : exp.kyb.checks.registry.state === "suspended" ? "registry" : undefined;
+    const alert = exp.kyb.alerts.find((a) => a.state === "open" && a.kind !== "pattern");
+    out.push({ key: "unverified", level: "high", text: held === "bank"
+      ? b(`${exp.short.en} changed the bank account on its invoices; the account isn't verified yet`, `غيّرت ${exp.short.ar} الحساب المصرفي في فواتيرها، والحساب الجديد لم يُوثّق بعد`)
+      : held ? b(`${exp.short.en}: ${KYB_NAME[held].en.toLowerCase()} changed and is being checked again`, `${exp.short.ar}: تغيّر ${KYB_NAME[held].ar} ويُعاد التحقق منه`)
+        : b(`${exp.short.en}: ${alert ? alert.text.en.charAt(0).toLowerCase() + alert.text.en.slice(1) : "verification on hold"}`, `${exp.short.ar}: ${alert ? alert.text.ar : "التوثيق معلّق"}`) });
+  } else if (exp?.kyb && status !== "verified") {
+    const m = missingChecks(exp);
+    out.push({ key: "unverified", level: "medium", text: m ? b(`${exp.short.en}: ${m.en} not verified yet`, `${exp.short.ar}: لم يُتحقق بعد من ${m.ar}`) : b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
+  } else if (exp && !exp.kyb && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
   // value per kilo far below other shipments of the same code
   const mine = perKg(st, s);
   if (mine.length) {
-    const others = st.shipments.filter((x) => x.id !== s.id).flatMap((x) => perKg(st, x));
+    // only files shared with customs at the same post: one trader's prices are not shown against another's otherwise
+    const others = st.shipments.filter((x) => x.id !== s.id && x.customs.shared && x.post === s.post).flatMap((x) => perKg(st, x));
     for (const l of mine) {
       const same = others.filter((o) => o.hs === l.hs).map((o) => o.kwd).sort((a, c) => a - c);
       if (same.length < 2) continue;

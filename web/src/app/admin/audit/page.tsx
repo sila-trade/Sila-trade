@@ -15,12 +15,12 @@ export default function Audit() {
   const [tab, setTab] = useState<Ws | "all">("all");
   if (!me) return null;
   const rows = me.st.audit.filter((a) => tab === "all" || a.ws === tab);
-  const name: Record<Ws, string> = { trade: tx("Trading", "تجارية"), broker: tx("Broker", "المخلّص"), customs: tx("Customs", "الجمارك"), admin: tx("Sila admin", "إدارة صلة") };
+  const name: Record<Ws, string> = { trade: tx("Trading", "تجارية"), broker: tx("Broker", "المخلّص"), customs: tx("Customs", "الجمارك"), agency: tx("Agencies", "الجهات الرقابية"), admin: tx("Sila admin", "إدارة صلة") };
   return (
     <>
       <PageHeader title={tx("Audit log", "سجل التدقيق")}
         sub={tx("Every consequential action, by whom and where.", "كل إجراء مؤثر، ومن قام به وأين.")} />
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: me.st.audit.length }, ...(["trade", "broker", "customs", "admin"] as Ws[]).map((w) => ({ value: w, label: name[w], count: me.st.audit.filter((a) => a.ws === w).length }))]} /></div>
+      <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: me.st.audit.length }, ...(["trade", "broker", "customs", "agency", "admin"] as Ws[]).map((w) => ({ value: w, label: name[w], count: me.st.audit.filter((a) => a.ws === w).length }))]} /></div>
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px]">
