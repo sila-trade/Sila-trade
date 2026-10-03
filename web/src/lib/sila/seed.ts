@@ -565,7 +565,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     if (rest.finalNo) {
       s.declaration.auditedAt = at((dayAt ?? 0) + 1, 10); s.declaration.releasedAt = at((dayAt ?? 0) + 2, 12);
       s.declaration.outcome = b("Papers only: cleared after the document check", "المستندات فقط: أُجيز بعد فحص المستندات");
-      addEvent(s, s.declaration.auditedAt, b(`Audited · declaration ${rest.finalNo}`, `دُقّق · البيان ${rest.finalNo}`), st.orgs[d.broker].short);
+      addEvent(s, s.declaration.auditedAt, b(`Checked by customs · declaration ${rest.finalNo}`, `فحصته الجمارك · البيان ${rest.finalNo}`), st.orgs[d.broker].short);
       addEvent(s, s.declaration.releasedAt, b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من مايكروكلير)"), st.orgs[d.broker].short);
     }
   }

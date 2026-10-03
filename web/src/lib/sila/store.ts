@@ -1038,8 +1038,8 @@ export function recordAudited(a: Actor, shipId: string, finalNo: string, outcome
     const s = ship(st, shipId);
     if (a.org !== s.broker || s.declaration.state !== "filed" || !finalNo.trim()) return;
     s.declaration = { ...s.declaration, state: "audited", finalNo, outcome, auditedAt: now(), inspection };
-    addEvent(s, now(), b(`Audited · declaration ${finalNo}`, `دُقّق · البيان ${finalNo}`), nameOf(st, a));
-    tellParties(st, s, a.org, b(`Audited · ${s.id}`, `دُقّق · ${s.id}`), outcome);
+    addEvent(s, now(), b(`Checked by customs · declaration ${finalNo}`, `فحصته الجمارك · البيان ${finalNo}`), nameOf(st, a));
+    tellParties(st, s, a.org, b(`Checked by customs · ${s.id}`, `فحصته الجمارك · ${s.id}`), outcome);
     audit(st, a, "broker", b(`Recorded the audit of ${finalNo} on ${s.id}`, `سجّل تدقيق ${finalNo} على ${s.id}`));
   });
 }

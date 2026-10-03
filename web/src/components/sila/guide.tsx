@@ -32,7 +32,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       : s.importer === me.org.id ? tx("Approve the payment request and pay on the customs eServices", "اعتمد طلب الدفع وادفع في الخدمات الإلكترونية للجمارك")
       : tx(`Waiting for ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} to approve and pay on the customs eServices`, `بانتظار اعتماد ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} والدفع في الخدمات الإلكترونية للجمارك`);
     if (st.key === "bank" && s.bank) return st.state === "upcoming" ? null : `${L(bankStatus(s))} · ${s.bank.ref}`;
-    if (st.key === "release") return d.state === "released" ? tx(`Released ${fmtDate(d.releasedAt!, "en")}`, `أُفرج عنها ${fmtDate(d.releasedAt!, "ar")}`) : d.state === "audited" ? tx(`Audited as ${d.finalNo}`, `دُقّق برقم ${d.finalNo}`) : null;
+    if (st.key === "release") return d.state === "released" ? tx(`Released ${fmtDate(d.releasedAt!, "en")}`, `أُفرج عنها ${fmtDate(d.releasedAt!, "ar")}`) : d.state === "audited" ? tx(`Checked by customs · ${d.finalNo}`, `فحصته الجمارك · ${d.finalNo}`) : null;
     return null;
   };
   return (

@@ -47,7 +47,7 @@ export const DECL_STATE: Record<DeclState, { label: Bi; tone: Tone }> = {
   draft: { label: b("Prepared, awaiting approval", "مُعدّ بانتظار الاعتماد"), tone: "info" },
   approved: { label: b("Approved, to key into MicroClear", "معتمد للإدخال في مايكروكلير"), tone: "info" },
   filed: { label: b("Filed in MicroClear", "مقدّم في مايكروكلير"), tone: "mark" },
-  audited: { label: b("Audited", "تم التدقيق"), tone: "mark" },
+  audited: { label: b("Checked by customs", "فحصته الجمارك"), tone: "mark" },
   released: { label: b("Released", "تم الإفراج"), tone: "ok" },
 };
 

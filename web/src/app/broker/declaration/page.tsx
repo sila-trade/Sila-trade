@@ -4,17 +4,18 @@ import { WcoDownload } from "@/components/sila/wco";
 import { dutySettled } from "@/lib/sila/policy";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, ShieldAlert, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { OrgLine, RouteLine, StageBadge, useNow, useTx } from "@/components/sila/bits";
+import { OrgLine, RouteLine, useNow, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
 import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
 import { dutyEstimate, lineName } from "@/lib/sila/tariff";
-import { COUNTRY, DECL_STATE, DOC } from "@/lib/sila/catalog";
+import { COUNTRY, DOC } from "@/lib/sila/catalog";
 import { docOf, hash, hasArrived, isOpen, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
 import { unitIn } from "@/lib/i18n";
@@ -58,20 +59,12 @@ function Inner() {
   const k = stage(s);
   const imp = st.orgs[s.importer];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
-  const licensed = me.licensed;
   const lines = inv?.lines ?? [];
   const src = (doc?: Doc) => doc ? <span className="whitespace-nowrap text-[12px] text-faint">{L(DOC[doc.type].short)}{doc.version > 1 ? ` v${doc.version}` : ""}</span> : null;
   const history = (hs: string) => st.shipments.filter((o) => o.id !== s.id && o.importer === s.importer && o.checklist.some((i) => i.type === "INV" && i.doc && st.docs[i.doc]?.lines?.some((l) => l.hs === hs))).length;
   const n = (x: number) => fmtNum(x, lang);
   const header = sheetRows(st, s, me.org, { L, tx, lang });
   const attached = filingDocs(st, s);
-  const steps = [
-    { label: tx("Prepared", "أُعدّ"), by: d.preparedBy, at: d.preparedAt, done: !!d.preparedBy },
-    { label: tx("Approved", "اعتُمد"), by: d.approvedBy, at: d.approvedAt, done: !!d.approvedBy },
-    { label: tx("Filed in MicroClear", "قُدّم في مايكروكلير"), at: d.filedAt, done: !!d.tempNo, extra: d.tempNo },
-    { label: tx("Audited", "دُقّق"), at: d.auditedAt, done: !!d.finalNo, extra: d.finalNo },
-    { label: tx("Released", "أُفرج عنه"), at: d.releasedAt, done: d.state === "released" },
-  ];
   const OUTCOMES = [
     { en: "Papers only: cleared after the document check", ar: "المستندات فقط: أُجيز بعد فحص المستندات" },
     { en: "Inspection: customs examines the goods", ar: "المعاينة: تعاين الجمارك البضاعة" },
@@ -88,6 +81,82 @@ function Inner() {
   const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
+  const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
+  const when = (iso?: string) => (iso ? fmtDate(iso, lang, true) : "");
+  const importer = L(imp.short);
+  const arrived = hasArrived(s, now);
+  const settled = dutySettled(s);
+  const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
+  const dutyLine = d.duty && (d.duty.amount <= 0 ? tx("No duty to pay", "لا رسوم مستحقة") : d.duty.paidAt ? tx(`Duty ${fmtFils(d.duty.amount, "en")}, paid`, `الرسوم ${fmtFils(d.duty.amount, "ar")}، مدفوعة`) : tx(`Duty ${fmtFils(d.duty.amount, "en")}, not paid yet`, `الرسوم ${fmtFils(d.duty.amount, "ar")}، لم تُدفع بعد`));
+
+  // where the declaration stands, in one line: who acts next
+  const status = d.state === "not_ready" ? (k === "ready" ? tx("Ready to prepare", "جاهز للإعداد") : tx("Waiting for documents", "بانتظار المستندات"))
+    : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادك") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
+    : d.state === "approved" ? tx("Approved. Ready to file in MicroClear", "معتمد وجاهز للتقديم في مايكروكلير")
+    : d.state === "filed" ? (d.duty && !settled ? tx(`Waiting for MicroClear's result; ${importer} pays the duty`, `بانتظار نتيجة مايكروكلير؛ وتدفع ${importer} الرسوم`) : tx("Waiting for MicroClear's result", "بانتظار نتيجة مايكروكلير"))
+    : d.state === "audited" ? (!arrived ? tx(`Waiting for the goods to arrive on ${fmtDate(s.eta, "en")}`, `بانتظار وصول البضاعة في ${fmtDate(s.eta, "ar")}`) : !settled ? tx(`Waiting for ${importer} to pay the duty`, `بانتظار دفع ${importer} للرسوم`) : tx("Ready to record the release", "جاهز لتسجيل الإفراج"))
+    : tx(`Released on ${fmtDate(d.releasedAt ?? "", "en")}`, `أُفرج عنها في ${fmtDate(d.releasedAt ?? "", "ar")}`);
+
+  // the five steps: what each one is, who did it, and the action for the one in hand
+  const order = ["not_ready", "draft", "approved", "filed", "audited", "released"] as const;
+  const at = order.indexOf(d.state);
+  const steps: { now: string; done: string; hint: string; meta?: React.ReactNode; body?: React.ReactNode }[] = [
+    {
+      now: tx("Prepare", "الإعداد"), done: tx("Prepared", "أُعدّ"),
+      hint: tx("Sila fills it in from the checked documents. Anyone on your team can prepare it.", "تملؤه صلة من المستندات المفحوصة، ويمكن لأي عضو في فريقك إعداده."),
+      meta: d.preparedBy && <>{who(d.preparedBy)} · {when(d.preparedAt)}</>,
+      body: k === "ready"
+        ? <><p className="text-muted">{tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.")}</p>
+          <button onClick={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</button></>
+        : <p className="text-muted">{tx("It can be prepared once every document is in and checked. What's missing is listed below.", "يمكن إعداده بعد اكتمال المستندات وفحصها كلها. وما ينقص مذكور أدناه.")}</p>,
+    },
+    {
+      now: tx("Approve", "الاعتماد"), done: tx("Approved", "اعتُمد"),
+      hint: tx("A licensed broker checks it and signs.", "يراجعه مخلّص مرخّص ويوقّع."),
+      meta: d.approvedBy && <>{who(d.approvedBy)} · {when(d.approvedAt)}</>,
+      body: me.licensed
+        ? <><p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Check the values and the documents below, then approve with your signature.`, `أعدّه ${who(d.preparedBy)}. راجع القيم والمستندات أدناه، ثم اعتمده بتوقيعك.`)}</p>
+          <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><PenLine className="size-4" />{tx("Approve and sign", "اعتمد ووقّع")}</button></>
+        : <p className="text-muted">{tx(`Prepared by ${who(d.preparedBy)}. Only a licensed broker can approve it${approver ? `: ${L(approver.name)} has been told` : ""}.`, `أعدّه ${who(d.preparedBy)}. لا يعتمده إلا مخلّص مرخّص${approver ? `، وقد أُبلغ ${L(approver.name)}` : ""}.`)}</p>,
+    },
+    {
+      now: tx("File in MicroClear", "التقديم في مايكروكلير"), done: tx("Filed in MicroClear", "قُدّم في مايكروكلير"),
+      hint: tx("Key the values into MicroClear, attach the filing package, then record the number and the duty it gives.", "أدخل القيم في مايكروكلير وأرفق ملف التقديم، ثم سجّل الرقم والرسوم التي يعطيها."),
+      meta: d.tempNo && <><span className="ltr font-mono">{d.tempNo}</span>{dutyLine ? <> · {dutyLine}</> : null}</>,
+      body: <>
+        <p className="text-muted">{tx("In MicroClear, key the values below in the same order and attach the filing package.", "في مايكروكلير، أدخل القيم أدناه بالترتيب نفسه وأرفق ملف التقديم.")}</p>
+        <Link href={pkg} className={cx(btn.secondary, "w-full")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
+        <p className="pt-1 font-medium text-fg">{tx("Then record what MicroClear gives back", "ثم سجّل ما يعطيه مايكروكلير")}</p>
+        <div><label className={label} htmlFor="d-temp">{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input id="d-temp" value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
+        <div><label className={label} htmlFor="d-duty">{tx("Duty MicroClear calculated (KWD)", "الرسوم التي حسبها مايكروكلير (د.ك)")}</label><input id="d-duty" inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} aria-label={tx("Duty to pay", "الرسوم المستحقة")} className={cx(field, "ltr tabular-nums")} />
+          <p className="mt-1 text-faint">{tx(`Sila's estimate: ${fmtFils(est.kwd, "en")}. ${importer} pays it on the customs eServices.`, `تقدير صلة: ${fmtFils(est.kwd, "ar")}. وتدفعها ${importer} في الخدمات الإلكترونية للجمارك.`)}</p></div>
+        <button disabled={!tempNo.trim() || !(Number(dutyKwd) >= 0) || !dutyKwd.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd))} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
+      </>,
+    },
+    {
+      now: tx("Customs check", "الفحص الجمركي"), done: tx("Checked by customs", "فحصته الجمارك"),
+      hint: tx("Record MicroClear's result: papers only, an inspection, or returned for correction.", "سجّل نتيجة مايكروكلير: المستندات فقط، أو المعاينة، أو الإعادة للتصحيح."),
+      meta: d.finalNo && <><span className="ltr font-mono">{d.finalNo}</span> · {L(d.outcome ?? { en: "", ar: "" }).split(":")[0]}{d.inspection ? tx(` on ${fmtDate(d.inspection, "en")}`, ` في ${fmtDate(d.inspection, "ar")}`) : ""}</>,
+      body: <>
+        <p className="text-muted">{tx("When MicroClear shows the result, record it here so the importer and customs see it.", "عند ظهور النتيجة في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
+        <div><label className={label} htmlFor="d-final">{tx("Declaration number", "رقم البيان")}</label><input id="d-final" value={finalNo} onChange={(e) => setFinal(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
+        <div><label className={label} htmlFor="d-out">{tx("Result", "النتيجة")}</label><select id="d-out" value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} aria-label={tx("Customs check", "الفحص الجمركي")} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
+        {outcome === 1 && <div><label className={label} htmlFor="d-insp">{tx("Inspection on", "موعد المعاينة")}</label><input id="d-insp" type="date" value={inspectOn} onChange={(e) => setInspect(e.target.value)} className={field} /></div>}
+        <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome], outcome === 1 ? new Date(`${inspectOn}T09:00:00+03:00`).toISOString() : undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the result", "سجّل النتيجة")}</button>
+      </>,
+    },
+    {
+      now: tx("Release", "الإفراج"), done: tx("Released", "أُفرج عنها"),
+      hint: tx("Once the goods are here and the duty is paid, record the release.", "بعد وصول البضاعة ودفع الرسوم، سجّل الإفراج."),
+      meta: d.releasedAt && when(d.releasedAt),
+      body: <>
+        {!arrived ? <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx(`The goods arrive on ${fmtDate(s.eta, "en")}. Customs releases them after that; record the release then.`, `تصل البضاعة في ${fmtDate(s.eta, "ar")}، وتفرج عنها الجمارك بعد ذلك، فسجّل الإفراج حينها.`)}</p>
+          : !settled ? <p className="rounded-xl bg-warn-soft px-3 py-2 text-warn">{tx(`Customs releases the goods once ${importer} pays the duty (${fmtFils(d.duty!.amount, "en")}) on the customs eServices.`, `تفرج الجمارك عن البضاعة بعد أن تدفع ${importer} الرسوم (${fmtFils(d.duty!.amount, "ar")}) في الخدمات الإلكترونية للجمارك.`)}</p>
+          : <p className="text-muted">{tx("When customs releases the goods in MicroClear, record it so everyone on the file sees it.", "عند إفراج الجمارك عن البضاعة في مايكروكلير، سجّله ليراه كل أطراف الملف.")}</p>}
+        <button disabled={!arrived || !settled} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button>
+      </>,
+    },
+  ];
 
   return (
     <>
@@ -95,65 +164,39 @@ function Inner() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-            <div className="flex flex-wrap items-center gap-3"><h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Declaration sheet", "ورقة البيان")}</h1><StageBadge s={s} /></div>
+            <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Declaration sheet", "ورقة البيان")}</h1>
             <div className="mt-1.5 text-[14px]">{L(s.goods)} · <OrgLine org={imp} /></div>
             <div className="mt-1"><RouteLine s={s} /></div>
           </div>
-          <div className="flex flex-wrap gap-2"><WcoDownload s={s} st={st} /><Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the file", "العودة إلى الملف")}</Link></div>
+          <Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the file", "العودة إلى الملف")}</Link>
         </div>
       </div>
 
-      <Card className="mb-6 sm:overflow-x-auto">
-        {/* a list down the page on a phone, a row across from sm */}
-        <ol className="flex flex-col divide-y divide-line sm:min-w-[640px] sm:flex-row sm:items-stretch sm:divide-x sm:divide-y-0 sm:rtl:divide-x-reverse">
-          {steps.map((x, i) => (
-            <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-2.5 sm:block sm:flex-1 sm:py-3">
-              <div className={cx("flex items-center gap-1.5 text-[13px] font-semibold", x.done ? "text-fg" : "text-faint")}>
-                {x.done ? <Check className="size-4 text-ok" /> : <span className="size-4 rounded-full border border-line-strong" />}{x.label}
-              </div>
-              <div className="mt-1 truncate text-[12px] text-muted">{x.by ? L(st.people[x.by]?.name ?? { en: "", ar: "" }) : x.extra ? <span className="ltr font-mono">{x.extra}</span> : "—"}</div>
-              {x.at && <div className="text-[12px] text-faint">{fmtDate(x.at, lang, true)}</div>}
-            </li>
-          ))}
-        </ol>
-      </Card>
-
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:grid-rows-[auto_1fr]">
-        {/* the next step comes first on a phone, so each action and the stage it moves to are on screen together */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:grid-rows-[auto_1fr]">
+        {/* the steps come first on a phone: where the declaration stands and the one thing to do now */}
         <div className="xl:col-start-2 xl:row-start-1">
           <Card>
-            <CardHeader title={tx("Next step", "الخطوة التالية")} sub={L(DECL_STATE[d.state].label)} />
-            <div className="space-y-3 px-5 py-4 text-[12.5px]">
-              {d.state === "not_ready" && (k === "ready"
-                ? <><p className="text-muted">{tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.")}</p>
-                  <button onClick={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</button></>
-                : <p className="text-muted">{tx("Waiting for the checklist.", "بانتظار القائمة.")}</p>)}
-              {d.state === "draft" && (licensed
-                ? <><p className="text-muted">{tx(`Prepared by ${L(st.people[d.preparedBy ?? ""]?.name ?? { en: "", ar: "" })}. Check the sheet, then approve with your signature.`, `أعدّها ${L(st.people[d.preparedBy ?? ""]?.name ?? { en: "", ar: "" })}. راجع الورقة ثم اعتمدها بتوقيعك.`)}</p>
-                  <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}>{tx("Approve and sign", "اعتمد ووقّع")}</button></>
-                : <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx("Waiting for a licensed broker to approve.", "بانتظار اعتماد مخلّص مرخّص.")}</p>)}
-              {d.state === "approved" && <>
-                <p className="text-muted">{tx("Key the values into MicroClear, attach the filing package, submit, then record the temporary declaration number here.", "أدخل القيم في مايكروكلير وأرفق ملف التقديم وقدّم، ثم سجّل رقم البيان المؤقت هنا.")}</p>
-                <div><label className={label}>{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input value={tempNo} onChange={(e) => setTemp(e.target.value)} aria-label={tx("Temporary declaration number", "رقم البيان المؤقت")} className={cx(field, "ltr font-mono")} /></div>
-                <div><label className={label}>{tx("Duty to pay, as MicroClear calculated it (KWD)", "الرسوم المستحقة كما حسبها مايكروكلير (د.ك)")}</label><input inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} aria-label={tx("Duty to pay", "الرسوم المستحقة")} className={cx(field, "ltr tabular-nums")} />
-                  <p className="mt-1 text-faint">{tx(`Sila's estimate: ${fmtFils(est.kwd, "en")}`, `تقدير صلة: ${fmtFils(est.kwd, "ar")}`)}</p></div>
-                <p className="text-faint">{dutyKwd.trim() && Number(dutyKwd) === 0 ? tx(`No duty: ${L(imp.short)} has nothing to pay.`, `لا رسوم: لا شيء على ${L(imp.short)} دفعه.`) : tx(`${L(imp.short)} is asked to approve and pay it on the customs eServices.`, `يُطلب من ${L(imp.short)} اعتمادها ودفعها في الخدمات الإلكترونية للجمارك.`)}</p>
-                <button disabled={!tempNo.trim() || !(Number(dutyKwd) >= 0) || !dutyKwd.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd))} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
-              </>}
-              {d.state === "filed" && <>
-                <p className="text-muted">{tx("When MicroClear shows the audit result, record it here so the importer and customs see it.", "عند ظهور نتيجة التدقيق في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
-                <div><label className={label}>{tx("Declaration number", "رقم البيان")}</label><input value={finalNo} onChange={(e) => setFinal(e.target.value)} aria-label={tx("Declaration number", "رقم البيان")} className={cx(field, "ltr font-mono")} /></div>
-                {d.duty && <p className={d.duty.paidAt ? "text-ok" : "text-warn"}>{d.duty.paidAt ? tx(`Duty paid · ${fmtFils(d.duty.amount, "en")}`, `دُفعت الرسوم · ${fmtFils(d.duty.amount, "ar")}`) : tx(`Duty not paid yet · ${fmtFils(d.duty.amount, "en")}`, `لم تُدفع الرسوم بعد · ${fmtFils(d.duty.amount, "ar")}`)}</p>}
-                <div><label className={label}>{tx("Customs check", "الفحص الجمركي")}</label><select value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} aria-label={tx("Customs check", "الفحص الجمركي")} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
-                {outcome === 1 && <div><label className={label}>{tx("Inspection on", "موعد المعاينة")}</label><input type="date" aria-label={tx("Inspection on", "موعد المعاينة")} value={inspectOn} onChange={(e) => setInspect(e.target.value)} className={field} /></div>}
-                <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome], outcome === 1 ? new Date(`${inspectOn}T09:00:00+03:00`).toISOString() : undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the result", "سجّل النتيجة")}</button>
-              </>}
-              {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}{d.inspection ? tx(` · inspection on ${fmtDate(d.inspection, "en")}`, ` · المعاينة في ${fmtDate(d.inspection, "ar")}`) : ""}</p>
-                {!hasArrived(s, now) && <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx(`The goods arrive on ${fmtDate(s.eta, "en")}. Customs releases them after that; record the release then.`, `تصل البضاعة في ${fmtDate(s.eta, "ar")}، وتفرج عنها الجمارك بعد ذلك، فسجّل الإفراج حينها.`)}</p>}
-                {hasArrived(s, now) && !dutySettled(s) && <p className="rounded-xl bg-warn-soft px-3 py-2 text-warn">{tx(`Customs releases the goods once ${L(imp.short)} pays the duty (${fmtFils(d.duty!.amount, "en")}) on the customs eServices.`, `تفرج الجمارك عن البضاعة بعد أن تدفع ${L(imp.short)} الرسوم (${fmtFils(d.duty!.amount, "ar")}) في الخدمات الإلكترونية للجمارك.`)}</p>}
-                <button disabled={!hasArrived(s, now) || !dutySettled(s)} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
-              {d.state === "released" && <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Released", "أُفرج عنه")} · {fmtDate(d.releasedAt ?? "", lang)}</p>}
-            </div>
+            <CardHeader title={tx("Steps", "الخطوات")} sub={status} />
+            <ol className="divide-y divide-line text-[12.5px]">
+              {steps.map((x, i) => {
+                const done = i < at, current = i === at;
+                return (
+                  <li key={i} aria-current={current ? "step" : undefined} className={cx("px-5 py-3", current && "bg-ice-50")}>
+                    <div className="flex items-start gap-3">
+                      {done ? <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-ok-soft"><Check className="size-3.5 text-ok" /></span>
+                        : current ? <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-sea-500"><span className="size-2 rounded-full bg-sea-500" /></span>
+                        : <span className="mt-px size-5 shrink-0 rounded-full border border-line-strong" />}
+                      <div className="min-w-0 flex-1">
+                        <div className={cx("text-[13.5px] font-semibold", done || current ? "text-fg" : "text-muted")}>{done ? x.done : x.now}</div>
+                        {done && x.meta && <div className="mt-0.5 text-muted">{x.meta}</div>}
+                        {!done && !current && <div className="mt-0.5 text-faint">{x.hint}</div>}
+                        {current && <div className="mt-2 space-y-3">{x.body}</div>}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </Card>
         </div>
 
@@ -176,29 +219,7 @@ function Inner() {
           })()}
 
           <Card>
-            <CardHeader title={tx("Filing in MicroClear", "التقديم في مايكروكلير")} />
-            <ol className="divide-y divide-line text-[13px]">
-              <li className="flex gap-3 px-5 py-3">
-                <span className="w-4 shrink-0 tabular-nums text-faint">1</span>
-                <div><div className="font-semibold text-fg">{tx("The values", "القيم")}</div><p className="mt-0.5 text-muted">{tx("Below, in MicroClear's entry order. Copy each one into the declaration.", "أدناه، بترتيب الإدخال في مايكروكلير. انسخ كل قيمة إلى البيان.")}</p></div>
-              </li>
-              <li className="flex gap-3 px-5 py-3">
-                <span className="w-4 shrink-0 tabular-nums text-faint">2</span>
-                <div className="min-w-0">
-                  <div className="font-semibold text-fg">{tx("The filing package", "ملف التقديم")}</div>
-                  <p className="mt-0.5 text-muted">{tx(`One PDF to attach: the check report, the values and the ${attached.length} signed documents.`, `ملف PDF واحد للإرفاق: تقرير الفحص والقيم و${attached.length} مستندات موقّعة.`)}</p>
-                  <Link href={pkg} className={cx(btn.secondary, "mt-2.5")}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link>
-                </div>
-              </li>
-              <li className="flex gap-3 px-5 py-3">
-                <span className="w-4 shrink-0 tabular-nums text-faint">3</span>
-                <div><div className="font-semibold text-fg">{tx("The temporary number", "الرقم المؤقت")}</div><p className="mt-0.5 text-muted">{tx("Once MicroClear accepts the declaration, record its number here.", "بعد قبول مايكروكلير للبيان، سجّل رقمه هنا.")}</p></div>
-              </li>
-            </ol>
-          </Card>
-
-          <Card>
-            <CardHeader title={tx("Header", "رأس البيان")} sub={tx("In MicroClear's field order, each value from the checked document named beside it.", "بترتيب حقول مايكروكلير، وكل قيمة من المستند المفحوص المذكور بجانبها.")} />
+            <CardHeader title={tx("Values for MicroClear", "القيم لمايكروكلير")} sub={tx("In MicroClear's field order. Each comes from the checked document named beside it.", "بترتيب حقول مايكروكلير، وكل قيمة من المستند المفحوص المذكور بجانبها.")} />
             <dl className="divide-y divide-line text-[13px]">
               {header.map((h, i) => (
                 <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)_auto]">
@@ -209,31 +230,44 @@ function Inner() {
               ))}
             </dl>
           </Card>
-
         </div>
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={tx("Check report", "تقرير الفحص")} sub={<><span className="ltr font-mono text-fg">{reportId}</span> · {tx("Page 1 of the filing package. Officers scan the QR to see the documents behind it.", "الصفحة الأولى من ملف التقديم. يمسح الموظفون الرمز لرؤية المستندات خلفه.")}</>} />
+            <CardHeader title={tx("Filing package", "ملف التقديم")} sub={tx(`One PDF to attach in MicroClear: the check report, the values and the ${attached.length} signed documents. Officers scan the QR to see the documents.`, `ملف PDF واحد يُرفق في مايكروكلير: تقرير الفحص والقيم و${attached.length} مستندات موقّعة. يمسح الموظفون الرمز لرؤية المستندات.`)} />
             <div className="flex items-start gap-4 px-5 py-4">
-              <HashGlyph value={reportId} className="size-24 shrink-0" />
+              <div className="shrink-0 text-center"><HashGlyph value={reportId} className="size-24" /><div className="ltr mt-1 font-mono text-[11px] text-muted">{reportId}</div></div>
               <ul className="space-y-1.5 text-[12px]">
-                {s.checks.map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 text-bad" /> : <ShieldAlert className="size-3.5 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
+                {s.checks.map((c) => <li key={c.key} className="flex items-center gap-1.5">{c.state === "pass" ? <CircleCheck className="size-3.5 shrink-0 text-ok" /> : c.state === "fail" ? <CircleX className="size-3.5 shrink-0 text-bad" /> : <ShieldAlert className="size-3.5 shrink-0 text-warn" />}<span className={c.state === "fail" ? "text-bad" : "text-fg"}>{L(c.label)}</span></li>)}
               </ul>
             </div>
-            <div className="border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link></div>
-          </Card>
-
-          <Card className="p-5 text-[12.5px] leading-relaxed text-muted">
-            <h2 className="text-[15px] font-semibold text-fg">{tx("Duty", "الرسوم")}</h2>
-            <p className="mt-1">{tx("Duty is calculated in MicroClear and paid by the importer on the customs eServices.", "تُحتسب الرسوم في مايكروكلير ويدفعها المستورد عبر الخدمات الإلكترونية للجمارك.")}</p>
+            <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3"><Link href={pkg} className={btn.secondary}><FileDown className="size-4" />{tx("Open the filing package", "افتح ملف التقديم")}</Link><WcoDownload s={s} st={st} /></div>
           </Card>
         </div>
       </div>
       <Card className="mt-6">
         <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes from the exporter's invoice, checked against Kuwait's tariff.", "الرموز من فاتورة المصدّر، مُتحقق منها مقابل التعرفة الكويتية.")} />
+        {lines.length > 0 && (
+          // on a phone, each line as a short block with the values to copy; the full table from md
+          <ul className="divide-y divide-line text-[12.5px] md:hidden">
+            {lines.map((l, i) => {
+              const plLine = pl?.lines?.[i];
+              const e = est.each[i];
+              return (
+                <li key={i} className="space-y-1.5 px-5 py-3">
+                  <div className="flex items-start justify-between gap-2"><span className="font-medium"><span className="text-faint">{i + 1}. </span>{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("HS code", "الرمز")} · {L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</span><span className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Quantity · net · gross", "الكمية · الصافي · القائم")}</span><span className="tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)} · {n(plLine?.netKg ?? l.netKg)} · {n(plLine?.grossKg ?? l.grossKg)} kg</span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Value", "القيمة")} ({inv?.currency})</span><span className="flex items-center gap-1 tabular-nums">{n(l.value)}<CopyBtn value={String(l.value)} /></span></div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-muted">{tx("Rate · duty, est.", "النسبة · الرسوم التقديرية")}</span><span className={cx("tabular-nums", !e.free && (!e.tariff || e.specific) && "text-warn")}>{e.gcc ? tx("0% GCC", "0% خليجي") : `${e.rate}%${!e.tariff || e.specific ? "?" : ""}`} · {fmtFils(e.kwd, lang)}</span></div>
+                </li>
+              );
+            })}
+            <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{tx("Total", "الإجمالي")}</span><span className="tabular-nums">{inv?.currency} {n(inv?.total ?? 0)} · {fmtFils(est.kwd, lang)}</span></li>
+          </ul>
+        )}
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Waiting for the invoice.", "بانتظار الفاتورة.")}</p> : (
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[1080px] text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
                 {["#", tx("Description", "الوصف"), tx("HS code", "الرمز"), tx("Origin", "المنشأ"), tx("Quantity", "الكمية"), tx("Net kg", "الصافي كغ"), tx("Gross kg", "القائم كغ"), `${tx("Value", "القيمة")} (${inv?.currency})`, tx("Rate", "النسبة"), tx("Duty, est. (KWD)", "الرسوم التقديرية (د.ك)")].map((h, i) => <th key={i} className={cx("subhead px-4 py-3 font-medium", i >= 4 ? "text-end" : "text-start")}>{h}</th>)}
