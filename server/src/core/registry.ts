@@ -27,6 +27,8 @@ type Spec = {
   link?: boolean;
   /** workspaces whose people may send it (all when absent) */
   ws?: Ws[];
+  /** only the server sends it (accounts call it; the command endpoint doesn't know it) */
+  system?: boolean;
 };
 
 const t = <T extends z.ZodType[]>(...items: T) => z.tuple(items as never) as unknown as z.ZodType<unknown[]>;
@@ -37,6 +39,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- links and sign-up from a link
   openedLink: spec(t(z.string().max(100)), (a) => ({ requestTokenPlain: a[0] as string }), { link: true }),
   claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string] }), { link: true }),
+  registerCompany: spec(t(z.object({
+    kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60),
+    person: z.object({ name: text(200), role: text(120), email }).strict(),
+  }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string] } : {}), { system: true }),
 
   // ---- the importer's side opens and keeps the file
   createShipment: spec(t(z.object({
@@ -128,6 +134,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
+  addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   removeMember: spec(t(id), () => ({})),
   joined: spec(t(), () => ({})),

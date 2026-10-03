@@ -56,3 +56,5 @@ export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
   !s.cancelled && (s.payment === "lc" || s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);
 /** Customs releases goods that are here and whose duty is paid (or none is due). */
 export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration.duty.amount <= 0 || !!s.declaration.duty.paidAt;
+/** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
+export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";

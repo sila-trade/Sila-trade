@@ -1,0 +1,63 @@
+import "@fastify/cookie";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Pool } from "pg";
+import type { Org, Person, Ws } from "@core/types";
+import { sha256hex, safeEqual } from "../auth/crypto";
+import { COOKIE, csrfFor, readSession, type Session } from "../auth/sessions";
+import type { Config } from "../config";
+import { HttpError, type Caller } from "../core/execute";
+import type { Viewer } from "../core/projection";
+
+// Who is calling: a signed-in person in a seat, or a request link (`x-sila-link`). Writes from a session also carry the
+// CSRF header the session's /me answer gave out.
+
+export const wsOfKind = (k: Org["kind"]): Ws => (k === "broker" ? "broker" : k === "customs" ? "customs" : k === "agency" ? "agency" : k === "operator" ? "admin" : "trade");
+
+export type Who =
+  | { kind: "seat"; caller: Caller & { kind: "seat" }; viewer: Viewer; session: Session; person: Person; org: Org }
+  | { kind: "link"; caller: Caller & { kind: "link" }; viewer: Viewer; requestId: string; token: string };
+
+export async function sessionOf(pool: Pool, req: FastifyRequest): Promise<Session | null> {
+  return readSession(pool, req.cookies[COOKIE]);
+}
+
+/** The signed-in user with a seat chosen and the second factor given, or a link; else 401/403. */
+export async function who(pool: Pool, config: Config, req: FastifyRequest, opts: { write?: boolean; link?: boolean } = {}): Promise<Who> {
+  const linkToken = req.headers["x-sila-link"];
+  if (typeof linkToken === "string" && linkToken) {
+    if (opts.link === false) throw new HttpError(403, "not_from_a_link");
+    const { rows } = await pool.query<{ id: string; data: { shipment: string; to: string } }>("select id, data from requests where token_hash = $1", [sha256hex(linkToken)]);
+    const r = rows[0];
+    if (!r) throw new HttpError(404, "link_not_found");
+    const people = await pool.query<{ data: Person }>("select data from people where org = $1 and not \"left\" order by (data->>'admin')::boolean is not true, id", [r.data.to]);
+    const person = people.rows[0]?.data;
+    const actor = { org: r.data.to, person: person?.id ?? "" };
+    return { kind: "link", requestId: r.id, token: linkToken, caller: { kind: "link", requestId: r.id, shipment: r.data.shipment, actor }, viewer: { kind: "link", org: r.data.to, shipment: r.data.shipment, request: r.id } };
+  }
+  const session = await sessionOf(pool, req);
+  if (!session) throw new HttpError(401, "signed_out");
+  if (!session.mfaAt) throw new HttpError(401, "second_factor_needed");
+  if (opts.write) {
+    const sent = req.headers["x-sila-csrf"];
+    if (typeof sent !== "string" || !safeEqual(sent, csrfFor(config.APP_SECRET, session.id))) throw new HttpError(403, "csrf");
+  }
+  if (!session.person) throw new HttpError(403, "no_seat_chosen");
+  const p = await pool.query<{ data: Person; user_id: string }>("select data, user_id from people where id = $1", [session.person]);
+  const person = p.rows[0]?.data;
+  if (!person || p.rows[0].user_id !== session.userId || person.left) throw new HttpError(403, "seat_gone");
+  const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [person.org]);
+  const org = o.rows[0]?.data;
+  if (!org) throw new HttpError(403, "seat_gone");
+  const ws = wsOfKind(org.kind);
+  const actor = { org: org.id, person: person.id };
+  return {
+    kind: "seat", session, person, org,
+    caller: { kind: "seat", userId: session.userId, sessionId: session.id, ws, actor },
+    viewer: { kind: "seat", ws, org: org.id, person: person.id, post: person.post },
+  };
+}
+
+export function sendError(reply: FastifyReply, e: unknown) {
+  if (e instanceof HttpError) return reply.code(e.status).send({ error: e.code, message: e.message });
+  throw e;
+}

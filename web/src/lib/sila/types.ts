@@ -123,6 +123,9 @@ export type Line = {
   estimate?: true;
 };
 
+/** The file a document came in as: its name and size, and on the server the SHA-256 of its bytes. */
+export type DocFile = { name: string; size: number; sha256?: string; mime?: string };
+
 export type Doc = {
   id: string;
   type: DocType;
@@ -136,6 +139,8 @@ export type Doc = {
   supersedes?: string;
   fingerprint: string;
   source: "member" | "link" | "papers";
+  /** the uploaded file (live mode: the fingerprint is its SHA-256) */
+  file?: DocFile;
   // what Sila read from the document
   date: string;
   currency?: string;

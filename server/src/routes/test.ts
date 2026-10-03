@@ -1,0 +1,29 @@
+import type { FastifyInstance } from "fastify";
+import type { Pool } from "pg";
+import { z } from "zod";
+import type { Config } from "../config";
+import { loadScenario } from "../core/fixtures";
+
+// Test-only routes, for the end-to-end suite against a live server: put the database back to a scenario, and read the
+// last e-mail sent to an address (there is no mailbox in tests). Refused in production (config.ts).
+
+export function testRoutes(app: FastifyInstance, pool: Pool, config: Config) {
+  if (!config.TEST_ROUTES || config.NODE_ENV === "production") return;
+  app.post("/api/test/reset", async (req) => {
+    const b = z.object({ scenario: z.enum(["base", "demo"]).default("demo"), password: z.string().min(12).optional() }).parse(req.body ?? {});
+    const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename <> 'audit'")).rows.map((r) => r.tablename);
+    await pool.query(`truncate ${tables.map((t) => `"${t}"`).join(", ")} restart identity`);
+    await pool.query("alter table audit disable trigger audit_append_only");
+    await pool.query("delete from audit");
+    await pool.query("alter table audit enable trigger audit_append_only");
+    await pool.query("alter sequence file_seq restart with 1001");
+    await loadScenario(pool, b.scenario, { password: b.password });
+    return { ok: true };
+  });
+  app.get("/api/test/mail", async (req) => {
+    const to = String((req.query as { to?: string }).to ?? "").toLowerCase();
+    const { rows } = await pool.query<{ payload: { rendered?: { text: string; subject: string } }; status: string }>(
+      "select payload, status from outbox where lower(coalesce(payload->>'to', payload->'rendered'->>'to', '')) = $1 order by id desc limit 1", [to]);
+    return rows[0] ?? null;
+  });
+}

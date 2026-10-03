@@ -1,0 +1,144 @@
+import { createHash } from "node:crypto";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { Pool } from "pg";
+import { z } from "zod";
+import { lineOf } from "@core/tariff";
+import { hit, LIMITS } from "../auth/ratelimit";
+import type { Config } from "../config";
+import { execute, HttpError, parseArgs } from "../core/execute";
+import { projection, seesBlob, type Viewer } from "../core/projection";
+import { sendError, who, type Who } from "../http/caller";
+import type { Bus } from "../http/bus";
+
+// The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
+// tariff for look-ups.
+
+const MAX_UPLOAD = 25 * 1024 * 1024;
+/** What an upload may be, by its first bytes: PDF, PNG, JPEG, TIFF, WebP. */
+function sniff(b: Buffer): string | null {
+  if (b.subarray(0, 5).toString("latin1") === "%PDF-") return "application/pdf";
+  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a && b[3] === 0) || (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 0x2a)) return "image/tiff";
+  if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  return null;
+}
+
+export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
+  const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>, opts: { bodyLimit?: number } = {}) =>
+    app.route({ method, url, ...opts, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
+  const linkLimit = async (req: FastifyRequest) => { if (req.headers["x-sila-link"] && !(await hit(pool, LIMITS.link(req.ip)))) throw new HttpError(429, "too_many_attempts"); };
+  const uploader = (w: Who) => (w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`);
+
+  route("GET", "/api/health", async () => {
+    await pool.query("select 1");
+    return { ok: true };
+  });
+
+  route("GET", "/api/state", async (req, reply) => {
+    await linkLimit(req);
+    const w = await who(pool, config, req);
+    const st = await projection(pool, w.viewer);
+    reply.header("cache-control", "no-store");
+    return { state: st, viewer: w.viewer, me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person } };
+  });
+
+  route("POST", "/api/commands/:name", async (req) => {
+    await linkLimit(req);
+    const w = await who(pool, config, req, { write: true });
+    if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    const b = z.object({ args: z.array(z.unknown()).max(12), key: z.string().min(8).max(100) }).safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key }");
+    const { name, args } = parseArgs((req.params as { name: string }).name, b.data.args, w.caller);
+    // an uploaded file named in a command must be one this caller uploaded
+    if (name === "submitDocument" || name === "addDocument") {
+      const f = args[name === "submitDocument" ? 2 : 2] as { sha256?: string } | undefined;
+      if (f?.sha256) {
+        const r = await pool.query("select 1 from blobs where sha256 = $1 and created_by = $2", [f.sha256, uploader(w)]);
+        if (!r.rowCount) throw new HttpError(422, "unknown_file");
+      }
+    }
+    const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL });
+    if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+    if (out.mails.length) bus.wakeMailer();
+    return { result: out.result, changed: out.changed, replay: !!out.replay };
+  });
+
+  // live notice of changes: the screen refetches its state when something it shows changed
+  route("GET", "/api/events", async (req, reply) => {
+    const w = await who(pool, config, req);
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
+    res.write(": connected\n\n");
+    const off = bus.subscribe(w.viewer, (e) => res.write(`event: changed\ndata: ${JSON.stringify(e)}\n\n`));
+    const beat = setInterval(() => res.write(": beat\n\n"), 25_000);
+    req.raw.on("close", () => { clearInterval(beat); off(); });
+  });
+
+  // ---------------------------------------------------------------- uploads
+
+  app.addContentTypeParser(["application/pdf", "image/png", "image/jpeg", "image/tiff", "image/webp", "application/octet-stream"], { parseAs: "buffer", bodyLimit: MAX_UPLOAD }, (_req, body, done) => done(null, body));
+
+  route("POST", "/api/blobs", async (req, reply) => {
+    await linkLimit(req);
+    const w = await who(pool, config, req, { write: true });
+    if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    const buf = req.body as Buffer;
+    if (!Buffer.isBuffer(buf) || !buf.length) throw new HttpError(422, "empty_file");
+    const mime = sniff(buf);
+    if (!mime) throw new HttpError(415, "unsupported_file", "PDF, PNG, JPEG, TIFF or WebP");
+    const sha = createHash("sha256").update(buf).digest("hex");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const ins = await client.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, $3, $4) on conflict (sha256) do nothing", [sha, buf.length, mime, uploader(w)]);
+      if (ins.rowCount) {
+        const CHUNK = 512 * 1024;
+        for (let i = 0, seq = 0; i < buf.length; i += CHUNK, seq++) await client.query("insert into blob_chunks (sha256, seq, bytes) values ($1, $2, $3)", [sha, seq, buf.subarray(i, i + CHUNK)]);
+      } else {
+        // the same bytes uploaded again by someone else: they may now name it too
+        await client.query("update blobs set created_by = $2 where sha256 = $1 and created_by is distinct from $2 and not exists (select 1 from docs where blob = $1)", [sha, uploader(w)]);
+      }
+      await client.query("COMMIT");
+    } catch (e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
+    reply.code(201);
+    return { sha256: sha, size: buf.length, mime };
+  }, { bodyLimit: MAX_UPLOAD });
+
+  route("GET", "/api/blobs/:sha", async (req, reply) => {
+    const w = await who(pool, config, req);
+    const sha = (req.params as { sha: string }).sha;
+    if (!/^[0-9a-f]{64}$/.test(sha)) throw new HttpError(404, "not_found");
+    if (!(await seesBlob(pool, w.viewer as Viewer, sha, uploader(w)))) throw new HttpError(404, "not_found");
+    const meta = await pool.query<{ mime: string; size: number }>("select mime, size from blobs where sha256 = $1", [sha]);
+    if (!meta.rows[0]) throw new HttpError(404, "not_found");
+    const chunks = await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [sha]);
+    reply.header("content-type", meta.rows[0].mime).header("cache-control", "private, max-age=86400, immutable").header("x-content-type-options", "nosniff").header("content-disposition", "inline");
+    return Buffer.concat(chunks.rows.map((r) => r.bytes));
+  });
+
+  // ---------------------------------------------------------------- reference data
+
+  route("GET", "/api/ref/tariff/:code", async (req) => {
+    const code = (req.params as { code: string }).code.replace(/\D/g, "");
+    const line = lineOf(code);
+    if (!line) throw new HttpError(404, "not_in_the_tariff");
+    return line;
+  });
+
+  route("GET", "/api/ref/tariff", async (req) => {
+    const q = String((req.query as { q?: string }).q ?? "").trim().slice(0, 80);
+    if (q.length < 2) return { lines: [] };
+    const digits = q.replace(/\D/g, "");
+    const { rows } = await pool.query<{ code: string; en: string; ar: string; rate: number | null; agencies: number[] }>(
+      `select l.code, l.en, l.ar, l.rate, l.agencies from ref_tariff_lines l join ref_tariff_versions v on v.id = l.version and v.active
+       where ($1 <> '' and l.code like $1 || '%') or l.en ilike '%' || $2 || '%' or l.ar like '%' || $2 || '%' order by l.code limit 50`, [digits, q]);
+    return { lines: rows };
+  });
+
+  route("GET", "/api/ref/tariff-version", async () => {
+    const { rows } = await pool.query("select id, checksum, source, lines, imported_at from ref_tariff_versions where active");
+    return rows[0] ?? null;
+  });
+}

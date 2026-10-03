@@ -6,6 +6,7 @@ import { Conflict, tx, type Q } from "../db/q";
 import { beginRun } from "@core/env";
 import { withFileRef } from "./env";
 import { diff, write, type Written } from "./persist";
+import { HOOKS } from "./hooks";
 import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
 
@@ -14,7 +15,9 @@ import { Slice } from "./slice";
 /** Who is sending: a person in a seat, or a request link acting as its one party on its one file. */
 export type Caller =
   | { kind: "seat"; userId: string; sessionId: string; ws: Ws; actor: Actor }
-  | { kind: "link"; requestId: string; shipment: string; actor: Actor };
+  | { kind: "link"; requestId: string; shipment: string; actor: Actor }
+  /** the server itself, for what accounts do through the rules (a company registering) */
+  | { kind: "system"; actor: Actor };
 
 export class HttpError extends Error {
   constructor(public status: number, public code: string, message?: string) { super(message ?? code); }
@@ -33,6 +36,7 @@ async function nextFileRef(q: Q) {
 export function parseArgs(name: string, raw: unknown, caller: Caller): { name: CommandName; args: unknown[] } {
   const spec = REGISTRY[name as CommandName];
   if (!spec) throw new HttpError(404, "unknown_command");
+  if (spec.system && caller.kind !== "system") throw new HttpError(404, "unknown_command");
   if (caller.kind === "link" && !spec.link) throw new HttpError(403, "not_from_a_link");
   if (caller.kind === "seat" && spec.ws && !spec.ws.includes(caller.ws)) throw new HttpError(403, "not_for_this_workspace");
   const parsed = spec.args.safeParse(raw ?? []);
@@ -44,6 +48,7 @@ export function parseArgs(name: string, raw: unknown, caller: Caller): { name: C
 }
 
 function checkActor(st: State, caller: Caller) {
+  if (caller.kind === "system") return;
   const a = caller.actor;
   const org = st.orgs[a.org], person = st.people[a.person];
   if (!org) throw new HttpError(403, "no_company");
@@ -61,9 +66,9 @@ function checkLinkScope(slice: Slice, caller: Caller) {
   }
 }
 
-export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string): Promise<Outcome> {
+export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string } = {}): Promise<Outcome> {
   const spec = REGISTRY[name]!;
-  const cmdId = `${caller.kind === "seat" ? caller.userId : `link:${caller.requestId}`}:${key}`;
+  const cmdId = `${caller.kind === "seat" ? caller.userId : caller.kind === "link" ? `link:${caller.requestId}` : "system"}:${key}`;
   const seen = await pool.query<{ result: unknown; status: string; changed: { orgs: string[]; shipments: string[] } | null }>("select result, status, changed from commands where id = $1", [cmdId]);
   if (seen.rows[0]) return { result: seen.rows[0].result, changed: seen.rows[0].status === "changed", orgs: [], shipments: [], mails: [], quiet: true, replay: true };
 
@@ -94,6 +99,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
 
         const changes = diff(pristine, work!, slice);
         const written: Written = await write(q, changes, slice, work!);
+        await HOOKS[name]?.({ q, st: work!, caller, result, publicUrl: opts.publicUrl ?? "" });
         for (const m of written.mails) await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [m, { mail: m }]);
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",

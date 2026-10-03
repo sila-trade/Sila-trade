@@ -1,0 +1,62 @@
+import fs from "node:fs";
+import path from "node:path";
+import Fastify, { type FastifyInstance } from "fastify";
+import cookie from "@fastify/cookie";
+import fastifyStatic from "@fastify/static";
+import type { Pool } from "pg";
+import type { Config } from "./config";
+import { Bus } from "./http/bus";
+import { apiRoutes } from "./routes/api";
+import { authRoutes } from "./routes/auth";
+import { testRoutes } from "./routes/test";
+
+// The app server (docs/adr/0005): the API and the live web build from one origin.
+
+const CSP = [
+  "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
+  "media-src 'self' blob:", "connect-src 'self'", "frame-src 'self' blob:", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
+].join("; ");
+
+export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, redact: ["req.headers.cookie", "req.headers[\"x-sila-link\"]", "req.headers[\"x-sila-csrf\"]"] },
+    bodyLimit: 1024 * 1024,
+    trustProxy: true,
+    disableRequestLogging: config.NODE_ENV === "test",
+  });
+  await app.register(cookie);
+
+  app.addHook("onSend", async (req, reply, payload) => {
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("referrer-policy", "strict-origin-when-cross-origin");
+    reply.header("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=()");
+    reply.header("cross-origin-opener-policy", "same-origin");
+    if (config.secure) reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
+    if (!req.url.startsWith("/api/")) reply.header("content-security-policy", CSP);
+    else reply.header("x-frame-options", "DENY");
+    return payload;
+  });
+
+  authRoutes(app, pool, config);
+  apiRoutes(app, pool, config, bus);
+  testRoutes(app, pool, config);
+  app.decorate("bus", bus);
+
+  // the live web build, when there is one
+  const root = config.WEB_ROOT ? path.resolve(config.WEB_ROOT) : "";
+  if (root && fs.existsSync(path.join(root, "index.html"))) {
+    await app.register(fastifyStatic, {
+      root, index: ["index.html"], redirect: true, wildcard: true, extensions: ["html"],
+      setHeaders: (res, file) => {
+        res.setHeader("cache-control", file.includes(`${path.sep}_next${path.sep}static${path.sep}`) ? "public, max-age=31536000, immutable" : "no-cache");
+      },
+    });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith("/api/")) return reply.code(404).send({ error: "not_found" });
+      return reply.code(404).type("text/html").send(fs.createReadStream(path.join(root, "404.html")));
+    });
+  } else {
+    app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: "not_found" }));
+  }
+  return app;
+}

@@ -1,0 +1,120 @@
+import type { Pool } from "pg";
+import { onImporterSide } from "@core/policy";
+import { VERSION } from "@core/seed";
+import type { Org, Person, Shipment, State, Ws } from "@core/types";
+import type { Q } from "../db/q";
+import { COLL, emptyState } from "./rows";
+
+// What one viewer sees, in the State shape the screens read (docs/architecture/ARCHITECTURE.md §5). Everything is
+// scoped in SQL by the viewer's company, workspace and post; what is left is trimmed of what other companies keep to
+// themselves (their people's e-mail addresses, request links they didn't send).
+
+export type Viewer =
+  | { kind: "seat"; ws: Ws; org: string; person: string; post?: string }
+  | { kind: "link"; org: string; shipment: string; request: string };
+
+type Row = { id: string; data: unknown };
+
+async function rows<T>(q: Q, table: string, where: string, params: unknown[], extra = ""): Promise<T[]> {
+  const r = await q.query<Row>(`select id, data from ${table} where ${where} ${extra}`, params);
+  return r.rows.map((x) => x.data as T);
+}
+
+const RECENT = { notices: 300, messages: 1000, mails: 500, audit: 1000 };
+
+export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
+  const q = pool as Q;
+  const st = emptyState("2026-01-01T00:00:00.000Z");
+  st.v = VERSION;
+  st.rules = await rows(q, "rules", "true", []);
+  st.measures = await rows(q, "measures", "true", []);
+  for (const r of (await q.query<Row>("select id, data from posts")).rows) st.posts[r.id] = r.data as State["posts"][string];
+
+  const admin = v.kind === "seat" && v.ws === "admin";
+  // the files
+  let files: Shipment[];
+  if (v.kind === "link") files = await rows(q, "shipments", "id = $1", [v.shipment]);
+  else if (admin) files = await rows(q, "shipments", "true", [], "order by opened_at desc");
+  else if (v.ws === "customs") files = await rows(q, "shipments", "shared and ($1::text is null or post = $1)", [v.post ?? null]);
+  else if (v.ws === "agency") files = await rows(q, "shipments", "$1 = any(agency_orgs) and shared and not cancelled", [v.org]);
+  else files = await rows(q, "shipments", "$1 = any(parties)", [v.org], "order by opened_at desc");
+  st.shipments = files;
+  const ids = files.map((s) => s.id);
+  const byId = new Map(files.map((s) => [s.id, s]));
+
+  // documents on them, and the company papers and appointments they point at
+  for (const d of await rows<State["docs"][string]>(q, "docs", "shipment = any($1)", [ids])) st.docs[d.id] = d;
+  const refs = files.flatMap((s) => [...s.docs, ...s.checklist.map((i) => i.doc).filter((x): x is string => !!x)]).filter((d) => !st.docs[d]);
+
+  st.requests = await rows(q, "requests", "shipment = any($1)", [ids]);
+  st.reviews = await rows(q, "reviews", "shipment = any($1)", [ids]);
+  st.bankSets = await rows(q, "bank_sets", "shipment = any($1)", [ids]);
+
+  if (v.kind === "seat") {
+    st.mandates = admin ? await rows(q, "mandates", "true", []) : await rows(q, "mandates", "importer = $1 or broker = $1", [v.org]);
+    st.verifications = admin ? await rows(q, "verifications", "true", []) : await rows(q, "verifications", "org = $1", [v.org]);
+    st.notices = await rows(q, "notices", "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)", [v.org, v.ws, v.person, v.post ?? null], `order by at desc limit ${RECENT.notices}`);
+    st.messages = await rows(q, "messages", "from_org = $1 or to_org = $1", [v.org], `order by at desc limit ${RECENT.messages}`);
+    st.mails = admin ? await rows(q, "mails", "true", [], `order by at desc limit ${RECENT.mails}`) : await rows(q, "mails", "shipment = any($1) or to_org = $2", [ids, v.org], `order by at desc limit ${RECENT.mails}`);
+    st.audit = admin ? await rows(q, "audit", "true", [], `order by at desc limit ${RECENT.audit}`)
+      : v.ws === "customs" ? await rows(q, "audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null], `order by at desc limit ${RECENT.audit}`)
+        : await rows(q, "audit", "org = $1", [v.org], "order by at desc limit 300");
+  } else {
+    st.messages = await rows(q, "messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org], "order by at");
+  }
+  // the papers the files use, and the viewer's own (a broker sees its clients')
+  const clients = st.mandates.filter((m) => m.state === "active" && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);
+  const paperOrgs = [...new Set([...files.map((s) => s.importer), ...(v.kind === "seat" ? [v.org] : []), ...clients])];
+  st.papers = admin ? await rows(q, "papers", "true", []) : await rows(q, "papers", "org = any($1)", [paperOrgs]);
+  const more = [...refs, ...st.papers.map((p) => p.doc), ...st.mandates.map((m) => m.doc).filter((x): x is string => !!x)].filter((d) => !st.docs[d]);
+  if (more.length) for (const d of await rows<State["docs"][string]>(q, "docs", "id = any($1)", [[...new Set(more)]])) st.docs[d.id] = d;
+
+  // the companies: the directory (everyone who isn't a trader), and every trader the viewer deals with
+  const traders = new Set<string>([
+    ...files.flatMap((s) => [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bank?.org, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee].filter((x): x is string => !!x)),
+    ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...st.messages.flatMap((m) => [m.from, m.to]), ...st.requests.flatMap((r) => [r.from, r.to]),
+    ...Object.values(st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
+    ...st.verifications.map((x) => x.org), v.org,
+  ]);
+  const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "kind <> 'trading' or id = any($1)", [[...traders]]);
+  for (const o of orgs) st.orgs[o.id] = o;
+  // an importer's earlier products, for the agencies' first-import rule, without showing them the files
+  if (v.kind === "seat" && v.ws === "agency") {
+    const imps = [...new Set(files.map((s) => s.importer))];
+    const r = await q.query<{ importer: string; hs: string[] }>(
+      "select importer, array_agg(distinct substr(l->>'hs', 1, 6)) as hs from shipments, jsonb_array_elements(data->'lines') l where decl_state = 'released' and importer = any($1) group by importer", [imps]);
+    for (const x of r.rows) if (st.orgs[x.importer]) st.orgs[x.importer] = { ...st.orgs[x.importer], imported: [...new Set([...(st.orgs[x.importer].imported ?? []), ...x.hs])] };
+  }
+
+  const people = admin ? await rows<Person>(q, "people", "true", []) : await rows<Person>(q, "people", "org = any($1)", [Object.keys(st.orgs)]);
+  for (const p of people) st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: "", digest: undefined, checking: undefined, invited: undefined };
+
+  // request links are shown to the company that sent them and the importer's side of the file, and a link to itself
+  st.requests = st.requests.map((r) => {
+    const s = byId.get(r.shipment);
+    const sees = admin || r.from === v.org || r.to === v.org || (s && onImporterSide(s, v.org));
+    return sees ? r : { ...r, token: "" };
+  });
+  st.mails = st.mails.map((m) => (admin || (m.shipment && byId.get(m.shipment) && onImporterSide(byId.get(m.shipment)!, v.org)) ? m : { ...m, token: undefined, href: undefined, email: "" }));
+  // a document set is its maker's and the importer's side's
+  st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || (s && onImporterSide(s, v.org)); });
+  return st;
+}
+
+/** Can this viewer see the document that carries an uploaded file? */
+export async function seesBlob(pool: Pool, v: Viewer, sha256: string, uploader: string): Promise<boolean> {
+  const { rows } = await pool.query<{ shipment: string | null; by: string | null }>("select shipment, submitted_by as by from docs where blob = $1", [sha256]);
+  const created = await pool.query<{ created_by: string }>("select created_by from blobs where sha256 = $1", [sha256]);
+  if (created.rows[0]?.created_by === uploader) return true;
+  if (v.kind === "seat" && v.ws === "admin") return rows.length > 0;
+  for (const r of rows) {
+    if (!r.shipment) { if (r.by === v.org) return true; continue; }
+    if (v.kind === "link") { if (r.shipment === v.shipment) return true; continue; }
+    const where = v.ws === "customs" ? "id = $1 and shared and ($2::text is null or post = $2)" : v.ws === "agency" ? "id = $1 and $2 = any(agency_orgs) and shared" : "id = $1 and $2 = any(parties)";
+    const ok = await pool.query(`select 1 from shipments where ${where}`, [r.shipment, v.ws === "customs" ? v.post ?? null : v.org]);
+    if (ok.rowCount) return true;
+  }
+  return false;
+}
+
+export const tableOf = (k: keyof State) => COLL[k].table;

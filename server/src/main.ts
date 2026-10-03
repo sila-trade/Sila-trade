@@ -1,0 +1,49 @@
+import { loadConfig } from "./config";
+import { buildApp } from "./app";
+import { connect } from "./db/client";
+import { migrate } from "./db/migrate";
+import { installServerEnv, loadTariffFile, tariffPath } from "./core/env";
+import { Bus } from "./http/bus";
+import { drainOutbox } from "./mail/outbox";
+import { sweepRateLimits } from "./auth/ratelimit";
+import { sweepSessions } from "./auth/sessions";
+
+// Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
+// then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
+
+const config = loadConfig();
+installServerEnv();
+loadTariffFile(tariffPath(config.TARIFF_FILE));
+const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
+if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);
+
+const bus = new Bus();
+const app = await buildApp(config, pool, bus);
+const log = app.log;
+let stopping = false;
+
+if (config.ROLE !== "worker") await app.listen({ port: config.PORT, host: config.HOST });
+
+if (config.ROLE !== "web") {
+  let running = false, again = false;
+  const work = async () => {
+    if (running) { again = true; return; }
+    running = true;
+    try { do { again = false; while ((await drainOutbox(pool, config, log)) > 0 && !stopping); } while (again && !stopping); }
+    catch (e) { log.error({ err: (e as Error).message }, "outbox"); }
+    finally { running = false; }
+  };
+  bus.onMail(() => void work());
+  const tick = setInterval(() => void work(), 5_000);
+  const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); });
+  void work();
+}
+
+for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => {
+  stopping = true;
+  log.info({ sig }, "stopping");
+  await app.close().catch(() => {});
+  await close().catch(() => {});
+  process.exit(0);
+});

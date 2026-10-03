@@ -7,8 +7,8 @@ import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureTex
 import { KYB_NAME } from "./kyb";
 import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs } from "./bank";
 import { isAdmin } from "./roles";
-import { agencySees, canAddDocument, canAmend, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
-import type { AgencyPath, BlForm, BlKind, ChecklistItem, DocType, Goods, KybKey, Line, Measure, Message, Mode, Notice, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
+import { agencySees, canAddDocument, canAddPersonAt, canAmend, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
+import type { AgencyPath, BlForm, BlKind, ChecklistItem, DocFile, DocType, Goods, KybKey, Line, Measure, Message, Mode, Notice, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks policy.ts first and
 // changes nothing when it may not act. The browser runs them on its copy (store.ts); the server runs the same functions
@@ -213,7 +213,7 @@ function setAgent(st: State, s: Shipment, agent: string, from: string) {
   askAgent(st, s, from);
 }
 
-export function submitDocument(st: State, a: Actor, shipId: string, key: string, file?: { name: string; size: number }, via: "member" | "link" = "member", confirmed?: Confirmed) {
+export function submitDocument(st: State, a: Actor, shipId: string, key: string, file?: DocFile, via: "member" | "link" = "member", confirmed?: Confirmed) {
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   if (!it || !canSubmit(s, a, it)) return;
@@ -236,7 +236,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const number = (type === "INV" || type === "PL") && !s.refs.invoice && s.exporter.startsWith("org-") ? `${initials}-${type}-26-${s.id.slice(-4)}` : undefined;
   const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number });
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
-  if (file) doc.fingerprint = digest(`${file.name}|${file.size}|${doc.id}`);
+  if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   st.docs[doc.id] = doc;
   it.doc = doc.id;
   it.state = "checked";
@@ -465,12 +465,12 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
 }
 
 /** Any document from the library, added to a file outside the checklist (research/08 §2.1). */
-export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: { name: string; size: number }) {
+export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile) {
   const s = ship(st, shipId);
   if (!canAddDocument(s, a)) return;
   const t = now();
   const doc = readDocument(s, type, a.org, a.person, t, { source: "member" });
-  if (file) doc.fingerprint = digest(`${file.name}|${file.size}|${doc.id}`);
+  if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   st.docs[doc.id] = doc;
   s.docs.push(doc.id);
   addEvent(s, t, b(`${DOC[type].name.en} added and signed`, `أُضيف ${DOC[type].name.ar} ووُقّع`), nameOf(st, a));
@@ -816,6 +816,24 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
     if (licence) checkLicence(st, p);
     audit(st, a, ws, b(`Added ${name.en} (${p.email})`, `أضاف ${name.ar} (${p.email})`), p.post);
   }
+  return id;
+}
+
+/**
+ * Sila adds the first person at a company it runs on the platform: the head of a customs post (with the post), an
+ * agency's head. They get an invitation by e-mail and add their own colleagues from then on.
+ */
+export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { post?: string }): string | undefined {
+  if (!canAddPersonAt(st, a, org)) return undefined;
+  const o = st.orgs[org];
+  if (o.kind === "customs" && m.post && !POSTS[m.post]) return undefined;
+  const id = `p-${uid("").toLowerCase().slice(1, 9)}`;
+  const name = { en: m.name.trim(), ar: m.name.trim() };
+  const title = m.title?.trim();
+  st.people[id] = { id, org, name, email: m.email.trim(), invited: now(), admin: true,
+    role: title ? { en: title, ar: title } : o.kind === "customs" && m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head", "الرئيس"),
+    post: o.kind === "customs" ? m.post : undefined };
+  audit(st, a, "admin", b(`Added ${name.en} (${m.email.trim()}) at ${o.short.en}`, `أضاف ${name.ar} (${m.email.trim()}) في ${o.short.ar}`));
   return id;
 }
 
@@ -1447,7 +1465,7 @@ export const COMMANDS = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, appointBroker, setMandateSharing, renewPaper, endMandate, inviteOrg,
-  inviteClient, claimAccount, registerCompany, addMember, setAccess, removeMember, joined, returnItem,
+  inviteClient, claimAccount, registerCompany, addMember, addPersonAt, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort, bankDecide, waiveDiscrepancies,
   makeBankSet, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,

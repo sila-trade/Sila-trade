@@ -154,6 +154,8 @@ export const users = pgTable("users", {
   /** the TOTP secret, encrypted with a key from APP_SECRET */
   totpSecret: text("totp_secret"),
   totpEnabledAt: ts("totp_enabled_at"),
+  /** the last 30-second step a code was accepted for: a code works once */
+  totpLastStep: integer("totp_last_step"),
   /** SHA-256 of each unused recovery code */
   recoveryCodes: text("recovery_codes").array(),
   failedLogins: integer("failed_logins").notNull().default(0),
