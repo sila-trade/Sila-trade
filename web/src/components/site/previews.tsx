@@ -73,7 +73,7 @@ export function FilePreview({ compact = false, size = "md" }: { compact?: boolea
   );
 }
 
-/** The six checks on SF-26-0412: on 1 Oct the weight fails; by 3 Oct the exporter has corrected it. */
+/** The checks on SF-26-0412: on 1 Oct the weight fails; by 3 Oct the exporter has corrected it. */
 export function ChecksPreview({ state = "first", size = "md" }: { state?: "first" | "corrected"; size?: "md" | "lg" }) {
   const tx = useTx();
   const first = state === "first";
@@ -81,10 +81,12 @@ export function ChecksPreview({ state = "first", size = "md" }: { state?: "first
     [tx("Weights and packages agree", "تطابق الأوزان والطرود"),
       first ? tx("Invoice 10,900 kg · packing list 10,540 kg", "الفاتورة 10,900 كغ · قائمة التعبئة 10,540 كغ") : tx("Invoice and corrected packing list: 450 packages, 10,900 kg", "الفاتورة وقائمة التعبئة المصححة: 450 طرداً، 10,900 كغ"),
       first ? "fail" : "pass"],
-    [tx("HS codes in the 12-digit GCC format", "رموز النظام المنسق بصيغة التعرفة الخليجية من 12 رقماً"), tx("3 lines, all 12 digits", "3 بنود، كلها من 12 رقماً"), "pass"],
+    [tx("HS codes are in Kuwait's tariff", "رموز النظام المنسق موجودة في التعرفة الكويتية"), tx("3 lines, all found in Kuwait's tariff", "3 بنود، جميعها في التعرفة الكويتية"), "pass"],
     [tx("Invoice adds up", "حسابات الفاتورة صحيحة"), tx("Lines total USD 48,215", "مجموع البنود 48,215 دولاراً"), "pass"],
     [tx("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), <>{tx("Gulf Horizon on the eBL; licence ", "الأفق الخليجي مرسلاً إليه في البوليصة، والرخصة ")}<Id>IL-2026-118834</Id>{tx(" valid", " سارية")}</>, "pass"],
     [tx("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), <>{tx("No earlier file carries ", "لا يحمل أي ملف سابق الرقم ")}<Id>NEL-INV-2609-118</Id></>, "pass"],
+    [tx("Documents match what the file declares", "المستندات تطابق ما يصرّح به الملف"), tx("Codes and quantities agree on the invoice and the packing list", "الرموز والكميات متطابقة في الفاتورة وقائمة التعبئة"), "pass"],
+    [tx("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة"), tx("Waiting for the certificate of origin", "بانتظار شهادة المنشأ"), "pending"],
     [tx("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), tx("Waiting for the conformity certificate", "بانتظار شهادة المطابقة"), "pending"],
   ];
   const I = { pass: CircleCheck, fail: CircleX, pending: CircleDashed };

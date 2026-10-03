@@ -76,7 +76,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
             <h2 className="text-[15px] font-semibold">{tx("Documents for this shipment", "مستندات هذه الشحنة")}</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
               {open.length ? tx(`${done.length} of ${s.checklist.length} in`, `${done.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
-              {" · "}{tx("Kuwait's rules for", "قواعد الكويت لـ")} {lang === "en" ? lowerFirst(L(GOODS[s.category].name)) : L(GOODS[s.category].name)}
+              {" · "}{lang === "en" ? `Kuwait's rules for ${lowerFirst(L(GOODS[s.category].name))}` : `قواعد الكويت الخاصة ب${L(GOODS[s.category].name)}`}
             </p>
           </div>
           <Progress s={s} className="w-40" />

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, FolderLock, LayoutList, ShieldCheck, TimerReset } from "lucide-react";
+import { ArrowRight, BadgeCheck, Calculator, FolderLock, Landmark, LayoutList, ShieldCheck, TimerReset } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
 import { ShipmentsPreview } from "@/components/site/previews";
 import { Card, CtaBand, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
@@ -36,6 +36,9 @@ export default function Importers() {
           <Card icon={LayoutList} title={tx("Every shipment in one view", "كل شحناتك في مكان واحد")}>{tx("Sea, air and land, each with what it is still waiting for.", "بحراً وجواً وبراً، وكل شحنة بما تنتظره.")}</Card>
           <Card icon={FolderLock} title={tx("Company papers added once", "أوراق الشركة مرة واحدة")}>{tx("Your registration, import licence and signatory are checked once and reused on every file.", "يُتحقق من سجلك التجاري ورخصة الاستيراد والمفوض بالتوقيع مرة واحدة، وتُستخدم في كل ملف.")}</Card>
           <Card icon={ShieldCheck} title={tx("Share with customs if you choose", "شارك مع الجمارك إن شئت")}>{tx("Let the customs post see the file before arrival. You see every time they open it.", "اسمح للمنفذ الجمركي برؤية الملف قبل الوصول، وترى كل مرة يفتحه فيها.")}</Card>
+          <Card icon={BadgeCheck} title={tx("Suppliers you can trust", "موردون يمكنك الوثوق بهم")}>{tx("Each supplier is verified and watched every day. If one changes the bank account on its invoices, you see it before you pay.", "يُتحقق من كل مورد ويُراقب يومياً، وإن غيّر الحساب المصرفي في فواتيره ترى ذلك قبل أن تدفع.")}</Card>
+          <Card icon={Calculator} title={tx("Duty and approvals known early", "الرسوم والموافقات معروفة مبكراً")}>{tx("From the tariff codes, Sila estimates the duty and lists the agencies that must approve the goods, and you see their plan before arrival.", "من رموز التعرفة تقدّر صلة الرسوم وتحدد الجهات التي يلزم أن توافق على البضاعة، وترى خطتها قبل الوصول.")}</Card>
+          <Card icon={Landmark} title={tx("Your bank on the same file", "بنكك على الملف نفسه")} className="sm:col-span-2">{tx("Paying by letter of credit or against documents, your bank gets the documents from the file once they are complete and checked, and releases them to you there once paid.", "عند الدفع باعتماد مستندي أو مقابل المستندات، يتسلّم بنكك المستندات من الملف بعد اكتمالها وفحصها، ويفرج عنها لك فيه بعد الدفع.")}</Card>
         </div>
         <div className="mt-16 max-w-3xl">
           <h3 className="hx-3 text-fg">{tx("Questions importers ask", "أسئلة يطرحها المستوردون")}</h3>

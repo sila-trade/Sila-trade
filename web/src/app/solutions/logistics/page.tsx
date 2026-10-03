@@ -32,13 +32,13 @@ export default function Logistics() {
     {
       id: "agents", label: tx("Shipping agents", "الوكلاء الملاحيون"),
       job: tx("The delivery order, in the file", "إذن التسليم في الملف"),
-      ticks: [tx("The importer hands you the eBL from the file, for the shipping line you represent", "يسلّمك المستورد البوليصة الإلكترونية من الملف، عن الخط الملاحي الذي تمثله"), tx("Your delivery order is then added to the same file, where the broker sees it", "ثم يُضاف إذن التسليم إلى الملف نفسه، حيث يراه المخلّص"), tx("Issuing delivery orders straight into the file comes next", "إصدار أذونات التسليم مباشرة في الملف يأتي لاحقاً")],
+      ticks: [tx("The importer hands you the eBL from the file, for the shipping line you represent", "يسلّمك المستورد البوليصة الإلكترونية من الملف، عن الخط الملاحي الذي تمثله"), tx("Your arrival notice from your link, with your charges, the free days and the container return date", "إشعار الوصول من رابطك، مع رسومك وأيام السماح وموعد إعادة الحاوية"), tx("Your delivery order issued into the same file once your charges are paid and the bill is surrendered or handed in; the broker sees it there", "إذن التسليم يصدر في الملف نفسه بعد دفع رسومك وتسليم البوليصة، ويراه المخلّص هناك")],
       panel: modes(tx("Delivery order once the bill of lading is handed over, electronic or paper", "إذن التسليم بعد تسليم البوليصة، إلكترونية أو ورقية"), tx("Release note from the airline's agent", "إذن الإفراج من وكيل شركة الطيران"), tx("Not used: road shipments clear at the border", "غير مستخدم: تُخلَّص الشحنات البرية في المنفذ")),
     },
     {
       id: "carriers", label: tx("Carriers", "الناقلون"),
-      job: tx("Your eBLs, with the shipment's other documents", "بوالصك الإلكترونية مع بقية مستندات الشحنة"),
-      ticks: [tx("eBLs issued on your platform, kept in the file with who holds them and each handover", "البوالص الإلكترونية الصادرة على منصتك، محفوظة في الملف مع من يحملها وكل انتقال"), tx("Switch to paper when someone can't accept an eBL, with the switch recorded", "التحويل إلى الورق عندما يتعذر على طرف قبول البوليصة، مع تسجيل التحويل"), tx("Sending eBLs from your platform straight into the file comes later", "إرسال البوالص الإلكترونية من منصتك مباشرة إلى الملف يأتي لاحقاً")],
+      job: tx("Issue the bill of lading in the file", "أصدر بوليصة الشحن في الملف"),
+      ticks: [tx("The bill of lading pre-filled from the file, or read from your own PDF; the shipper checks the draft before you issue it", "البوليصة مملوءة مسبقاً من الملف، أو مقروءة من ملفك PDF؛ ويراجع الشاحن المسودة قبل إصدارها"), tx("Issued as an eBL, a sea waybill or paper, with who holds it and every handover kept in the file", "تصدر بوليصة إلكترونية أو بحرية غير قابلة للتداول أو ورقية، مع من يحملها وكل انتقال محفوظاً في الملف"), tx("Amendments as new versions, and a switch to paper when someone can't accept an eBL", "التعديلات إصدارات جديدة، والتحويل إلى الورق عندما يتعذر على طرف قبول البوليصة")],
       panel: modes(tx("Master eBL, to order or to a named consignee; sea waybill", "البوليصة الرئيسية الإلكترونية لأمر أو لمرسل إليه مسمّى؛ والبوليصة البحرية غير القابلة للتداول"), tx("Master air waybill", "بوليصة الشحن الجوي الرئيسية"), tx("FIATA multimodal bill for routes through Saudi and UAE ports", "بوليصة فياتا متعددة الوسائط للطرق عبر الموانئ السعودية والإماراتية")),
     },
   ];

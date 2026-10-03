@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Anchor, ArrowRight, Check, FileCheck2, FileOutput, FileStack, Landmark, ScanSearch, Send, ShieldCheck, Ship } from "lucide-react";
+import { Anchor, ArrowRight, BadgeCheck, Banknote, Check, ClipboardCheck, FileCheck2, FileOutput, FileStack, Landmark, PackageCheck, ScanSearch, Send, ShieldCheck, Ship } from "lucide-react";
 import { FilmHero } from "@/components/film-intro";
 import { ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
@@ -20,7 +20,7 @@ const PAPER = "bg-[#f7f9fc]";
  * The home page names no country: Kuwait appears on the pages where it is product fact.
  */
 export default function Home() {
-  const { L, lang } = useT();
+  const { lang } = useT();
   const tx = useTx();
 
   /** what the one shared file gives each side: only what the product does today */
@@ -29,12 +29,14 @@ export default function Home() {
       tx("Every document requested and submitted once, into one file", "كل مستند يُطلب ويُقدَّم مرة واحدة، في ملف واحد"),
       tx("Mismatches flagged as each document arrives, not at the port", "التنبيه إلى التعارضات فور وصول كل مستند، لا في الميناء"),
       tx("A declaration sheet built from checked values, ready to key in", "ورقة بيان من قيم مفحوصة، جاهزة للإدخال"),
+      tx("Suppliers verified and watched; a changed bank account is held until confirmed", "موردون موثّقون ومراقَبون، ويُعلَّق أي حساب مصرفي جديد حتى يُتحقق منه"),
       tx("Sea, air and land, from any origin, in Arabic and English", "بحراً وجواً وبراً، ومن أي منشأ، بالعربية والإنجليزية"),
     ] },
     { icon: Landmark, title: tx("For customs", "للجمارك"), lines: [
       tx("Shipment files shared with the post before the goods arrive, when the importer chooses", "ملفات الشحنات تُشارك مع المنفذ قبل وصول البضاعة، حين يختار المستورد"),
       tx("Each document signed by the company that sent it, and verifiable by its number", "كل مستند موقّع من الشركة التي أرسلته، ويمكن التحقق منه برقمه"),
       tx("The cross-checks and questions to the broker, on the record", "المطابقات والأسئلة الموجهة للمخلّص، مسجّلة"),
+      tx("What to look at first: values and origins that don't hold up, with the duty at stake", "ما يُنظر فيه أولاً: قيم ومنشأ لا يصمدان، مع الرسوم المعرّضة للخطر"),
       tx("Nothing to integrate; the decision stays with customs", "دون أي ربط تقني، ويبقى القرار للجمارك"),
     ] },
   ];
@@ -46,13 +48,21 @@ export default function Home() {
     { icon: Send, href: "/use-cases/supplier-document-collection/", title: tx("Supplier requests", "طلبات الموردين"),
       body: tx("Suppliers and forwarders submit through a secure link, with no account needed.", "يقدّم الموردون ووكلاء الشحن عبر رابط آمن، دون حاجة إلى حساب.") },
     { icon: FileCheck2, href: "/platform/checks/", title: tx("Mismatch flags", "التنبيه إلى التعارضات"),
-      body: tx("Weights, tariff codes, totals, consignee and reused invoices compared as each document arrives.", "مقارنة الأوزان ورموز التعرفة والمجاميع والمرسل إليه والفواتير المكررة فور وصول كل مستند.") },
+      body: tx("Weights, tariff codes, totals, consignee, origin and reused invoices compared as each document arrives.", "مقارنة الأوزان ورموز التعرفة والمجاميع والمرسل إليه والمنشأ والفواتير المكررة فور وصول كل مستند.") },
     { icon: FileOutput, href: "/use-cases/declaration-preparation/", title: tx("Declaration data", "بيانات البيان"),
       body: tx("Declaration values from checked documents, approved by the licensed broker.", "قيم البيان من مستندات مفحوصة، باعتماد المخلّص المرخّص.") },
     { icon: Landmark, href: "/use-cases/pre-arrival-review/", title: tx("Customs review", "المراجعة الجمركية"),
       body: tx("Files shared with the customs post before arrival, with questions on record.", "ملفات تُشارك مع المنفذ الجمركي قبل الوصول، والأسئلة مسجّلة.") },
+    { icon: ClipboardCheck, href: "/solutions/government/", title: tx("Approving agencies", "الجهات المعتمِدة"),
+      body: tx("Food and conformity agencies see the goods they approve before arrival, and record their decisions with their own reference.", "ترى جهات الغذاء والمطابقة البضائع التي تعتمدها قبل وصولها، وتسجّل قراراتها بمرجعها.") },
+    { icon: BadgeCheck, href: "/solutions/exporters/", title: tx("Supplier verification", "توثيق الموردين"),
+      body: tx("Every supplier checked at its registry, signatory, bank and chamber, then screened every day.", "كل مورد يُتحقق منه في سجله ومن مفوضه وبنكه وغرفته، ثم يُفحص كل يوم.") },
     { icon: Anchor, href: "/platform/ebl/", title: tx("Electronic bills of lading", "بوالص الشحن الإلكترونية"),
       body: tx("The bill of lading passes to the buyer, then to the shipping agent for the delivery order, inside the file.", "تنتقل البوليصة إلى المشتري، ثم إلى الوكيل الملاحي مقابل إذن التسليم، داخل الملف.") },
+    { icon: PackageCheck, href: "/solutions/logistics/", title: tx("Arrival and delivery", "الوصول والتسليم"),
+      body: tx("The arrival notice, the delivery order, collection and the empty container's return, tracked in the file.", "إشعار الوصول وإذن التسليم والاستلام وإعادة الحاوية فارغة، متابَعة في الملف.") },
+    { icon: Banknote, href: "/solutions/importers/", title: tx("Letters of credit", "الاعتمادات المستندية"),
+      body: tx("The importer's bank examines the documents from the file, and releases them once paid.", "يفحص بنك المستورد المستندات من الملف، ويفرج عنها بعد الدفع.") },
     { icon: ScanSearch, href: "/verify/", title: tx("Document verification", "التحقق من المستندات"),
       body: tx("Any document verified by number, QR code or file, without an account.", "التحقق من أي مستند برقمه أو رمزه أو ملفه، دون حساب.") },
     { icon: ShieldCheck, href: "/platform/security/", title: tx("A record no one can rewrite", "سجل لا يُعاد كتابته"),
@@ -109,7 +119,7 @@ export default function Home() {
 
           <div className="mt-16 grid grid-cols-1 gap-x-8 gap-y-6 sm:mt-20 sm:grid-cols-2 sm:gap-y-10 lg:mt-24 lg:grid-cols-4">
             {platform.map((it) => (
-              <Link key={it.href} href={it.href} className="reveal group block border-t border-fg/15 pt-4 sm:pt-5">
+              <Link key={it.title} href={it.href} className="reveal group block border-t border-fg/15 pt-4 sm:pt-5">
                 <div className="flex items-center gap-3 sm:block">
                   <it.icon className="size-5 shrink-0 text-sea-600" strokeWidth={1.75} />
                   <h3 className="text-[17px] font-semibold text-fg group-hover:underline sm:mt-4">{it.title}</h3>

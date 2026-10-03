@@ -40,7 +40,8 @@ export default function Brokers() {
           <p>{tx("By the time a file is ready to declare, its documents have been read, cross-checked and corrected by whoever provided them. What's left is keying values you can trust into the customs system.", "حين يصبح الملف جاهزاً للبيان تكون مستنداته قد قُرئت وطوبقت وصُحّحت ممن قدّمها. ويبقى إدخال قيم تثق بها في نظام الجمارك.")}</p>
           <Ticks items={[
             tx("Weights and packages agree across the invoice, packing list and transport document", "الأوزان والطرود متطابقة بين الفاتورة وقائمة التعبئة ومستند النقل"),
-            tx("HS codes in the GCC tariff's 12-digit format", "رموز النظام المنسق بصيغة التعرفة الخليجية من 12 رقماً"),
+            tx("HS codes that are lines of the tariff, with their duty and the agencies that release the goods", "رموز نظام منسق هي بنود في التعرفة، مع رسومها والجهات التي تفرج عن البضاعة"),
+            tx("Origin on the invoice and the certificate agree, and a duty-free origin is backed by its certificate", "المنشأ متطابق في الفاتورة والشهادة، والمنشأ المعفى من الرسوم تُثبته شهادته"),
             tx("A one-page check report to attach to the declaration", "تقرير فحص من صفحة واحدة يُرفق بالبيان"),
             tx("Sila never files for you: you remain the declarant", "لا تقدّم صلة البيان نيابة عنك: تبقى أنت مقدّم البيان"),
           ]} />
