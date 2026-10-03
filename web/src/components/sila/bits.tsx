@@ -170,12 +170,13 @@ export function TrustMark({ org, className }: { org?: Org; className?: string })
   return <CircleAlert className={cx("size-3.5 shrink-0", status === "hold" ? "text-bad" : "text-warn", className)} aria-label={L(KYB_STATUS[status])} role="img" />;
 }
 
-export function OrgLine({ org, className }: { org?: Org; className?: string }) {
+/** A company by its short name, with its country's flag (unless the line already says where) and its verification mark. */
+export function OrgLine({ org, className, flag = true }: { org?: Org; className?: string; flag?: boolean }) {
   const { L } = useT();
   if (!org) return <span className={className}>—</span>;
   return (
     <span className={cx("inline-flex min-w-0 items-center gap-1.5", className)}>
-      <Flag cc={org.country} />
+      {flag && <Flag cc={org.country} />}
       <span className="truncate">{L(org.short)}</span>
       <TrustMark org={org} />
     </span>

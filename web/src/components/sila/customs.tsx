@@ -65,7 +65,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted">
           <Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span>
         </div>
-        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} /><span className="text-faint">·</span><OrgLine org={st.orgs[s.broker ?? ""]} /></div>
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} flag={false} /><span className="text-faint">·</span><OrgLine org={st.orgs[s.broker ?? ""]} flag={false} /></div>
       </div>
       <Progress s={s} />
       <div className="flex w-full min-w-0 flex-col items-start gap-1">

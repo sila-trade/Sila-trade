@@ -70,8 +70,8 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
         <div className="col-span-2 min-w-0 @2xl:col-span-1">
           <div className="ltr font-mono text-[12px] text-faint">{s.id}</div>
           <div className="text-[13.5px] font-semibold leading-snug">{L(s.goods)}</div>
-          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted"><Flag cc={exp?.country ?? s.origin.country} /><span>{L(exp?.short ?? { en: "", ar: "" })}</span><span className="text-faint">·</span><span>{L(POSTS[s.post].name)}</span></div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} /></div>
+          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted"><Flag cc={s.origin.from ?? s.origin.country} /><span>{L(s.origin.place)}</span><span className="inline-block text-faint rtl:-scale-x-100">→</span><span>{L(POSTS[s.post].name)}</span></div>
+          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted"><OrgLine org={exp} flag={false} /><span className="inline-block text-faint rtl:-scale-x-100">→</span><OrgLine org={st.orgs[s.importer]} flag={false} /></div>
         </div>
         <div className="flex min-w-0 flex-col items-start gap-1">
           <CheckLine s={s} st={st} o={me.org} />
