@@ -1,0 +1,180 @@
+# Sila architecture
+
+How the product is built: what runs where, how a change travels from a click to the database and back to every screen
+that shows it, and what keeps it safe. Decisions and their reasons are in `docs/adr/`. Progress is in
+`docs/build/STATUS.md`. The functions themselves are listed in `research/22_FUNCTIONAL_SPEC.md`.
+
+## 1. Shape
+
+```
+             browser (Next.js static build, live mode)
+             │  same screens as the demo; the same rules run locally for instant feedback
+             │  cookie session · CSRF header · SSE for changes
+             ▼
+   ┌──────────────── app server (Node 22, Fastify) ────────────────┐
+   │  /api/auth/*      accounts, sessions, MFA, invitations, links │
+   │  /api/state       the viewer's slice of the world             │
+   │  /api/commands/*  every change, through the shared rules      │
+   │  /api/blobs       uploads: SHA-256 of the bytes, then stored  │
+   │  /api/ref/*       tariff, document rules, agencies, posts     │
+   │  /api/events      server-sent events: "something changed"     │
+   │  /*               the live web build (same origin)            │
+   │  worker loop      e-mail outbox, link expiry, monitoring      │
+   └───────────────┬───────────────────────────────┬───────────────┘
+                   ▼                               ▼
+           PostgreSQL (Neon in               object storage
+           development and staging;          (Postgres chunks first,
+           Kuwait for production data)        S3-compatible later)
+```
+
+One deployable today: the app server serves the API and the live web build from one origin, so the session cookie is
+first-party and never crosses sites. The worker loop runs inside it; it can run as its own process without code
+changes (same entry point, `ROLE=worker`). The demo stays a separate static site and keeps working with no server.
+
+## 2. The rules are one codebase
+
+The rules (document checklist, checks, policy, agencies, tariff, bank terms, valuation, signals) live in
+`web/src/lib/sila/` and run unchanged in the browser and on the server. They are plain TypeScript with no React, no
+browser APIs and no I/O; a CI check fails the build if anything in the core imports React, Next or `window`.
+
+The core has three parts:
+
+| Part | Files | What it is |
+|---|---|---|
+| Model | `types.ts`, `catalog.ts`, `library.ts`, `process.ts` | The objects and the reference lists |
+| Rules | `engine.ts`, `agency.ts`, `bank.ts`, `signals.ts`, `valuation.ts`, `tariff.ts`, `kyb.ts`, `guide.ts`, `wco.ts` | Pure functions over a `State` |
+| Actions | `actions.ts`, `policy.ts` | Every change: `(st, actor, ...args) → result`, each checking `policy.ts` first |
+
+`store.ts` is the browser shell around the actions: in the demo it keeps the state in `localStorage`; in live mode it
+applies the action to the screen's copy for instant feedback and sends it to the server, whose answer wins.
+
+The clock, identifiers and hashing come from `env.ts`. The browser uses the demo's defaults; the server installs the
+real ones (the server clock, random identifiers from a CSPRNG, SHA-256), so history hashes and fingerprints are real.
+
+## 3. A change, end to end
+
+```
+POST /api/commands/submitDocument   { id: <idempotency key>, args: [...] }
+ 1  session → user → seat (the person and organisation acting) → actor; a request link acts as its one party on its one file
+ 2  arguments validated (Zod); the command's name must be on the list the seat's workspace may send
+ 3  load the slice the command needs (§4) inside a transaction
+ 4  run the same action the browser ran, with the server's clock and identifiers
+ 5  diff the slice before and after → rows inserted, updated, deleted
+ 6  write them; every updated aggregate row carries `version = version + 1 WHERE version = <read>`; a conflict rolls back
+    and the command re-runs on fresh data (three tries)
+ 7  record the command (who, which session, arguments, result, rows touched) in the command log; the e-mails it queued
+    go to the outbox in the same transaction
+ 8  commit → publish "changed" to the organisations whose data moved (SSE) → the worker sends the e-mails
+```
+
+A command the rules refuse changes nothing and returns `changed: false`; one that names a missing file returns 404; one
+the seat may not send returns 403. The same idempotency key returns the first answer again.
+
+## 4. Data
+
+PostgreSQL. Each kind of object the rules use is a table with its key, its object as JSONB, a `version`, and the columns
+the queries filter on, written from the object on every save:
+
+| Table | Indexed columns | Notes |
+|---|---|---|
+| `shipments` | `parties text[]` (GIN), `importer`, `broker`, `post`, `shared`, `agencies int[]` (GIN), `stage`, `eta`, `created_at` | The file aggregate: checklist, checks, declaration, customs and agency sides, history |
+| `docs` | `shipment`, `type`, `number`, `submitted_by`, `fingerprint`, `supersedes` | Documents; a new version is a new row |
+| `requests` | `shipment`, `from_org`, `to_org`, `state`, `token_hash` (unique) | Request links; the link's token is looked up by its hash |
+| `orgs`, `people` | `kind`; `org`, `user_id`, `email` | People are seats: one person per organisation a user works for |
+| `mandates`, `papers`, `verifications`, `reviews`, `bank_sets`, `measures` | their owners and states | |
+| `notices`, `messages`, `mails`, `audit` | owner, time | Append-mostly; `audit` is append-only (a trigger refuses updates and deletes) |
+| `rules`, `posts` | | Reference data the rules read; changes go through commands |
+
+Accounts and infrastructure are ordinary relational tables: `users`, `sessions`, `auth_tokens`, `rate_limits`,
+`commands`, `outbox`, `blobs`, `blob_chunks`, and the reference-data tables (`ref_tariff_*`).
+
+**Slices.** A command loads only what it reads: the file, its documents, requests, reviews and bank sets; the
+organisations on it and their people; the importer's mandates and company papers; the rules, posts and measures; and
+the files the cross-file checks compare against, found by index (the same invoice number or inspection report
+elsewhere, the importer's earlier released imports). Commands about a company (a verification decided, a bank account
+changed) load the company and the files it is on.
+
+**Why aggregates in JSONB.** The rules already work on whole files; storing a file as one versioned row keeps their
+invariants in one place, makes the optimistic version check exact, and needs no object-relational mapping that could
+drift from the browser. Everything a query needs is a real column with an index. If a field later needs relational
+treatment (reporting, cross-file analytics) it gets a column or a read table written on save, not a rewrite.
+
+## 5. Who sees what
+
+`GET /api/state` returns the viewer's slice in the same `State` shape the screens already read:
+
+| Viewer | Files | Also |
+|---|---|---|
+| Trading company, brokerage | Files it is a party to (`parties @> {org}`) | Its people, mandates, papers, verifications, notices, messages; the public directory (brokers, banks, carriers, agencies, customs); other companies' people without e-mail addresses |
+| Customs officer | Files shared with customs at the officer's post (all posts for the pre-arrival desk) | The post's people, settings and audit |
+| Agency | Shared files whose goods it approves (`agencies && {its numbers}`) | Its measures |
+| Sila operator | Everything | Verifications, monitoring, the mail outbox, the audit log |
+| Request link | The one file, as its one party | Nothing else |
+
+Request tokens are shown only to the company that sent the request. Bank sets only to their maker and the importer's
+side. Document files are served only to viewers who can see a document that carries them.
+
+## 6. Accounts and access
+
+- **Users** sign in with an e-mail address and a password (argon2id), confirm their e-mail, and can add a TOTP second
+  factor (required for Sila operators and customs). Sessions are server-side rows; the browser holds a random token in
+  an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; every write also carries a CSRF header. Sessions expire after 12 hours,
+  or 30 minutes idle for customs and Sila.
+- **Seats.** A user works as a person at an organisation. A user with seats at several organisations picks one; the seat
+  decides the workspace (trading, brokerage, customs, agency, Sila).
+- **Registration** creates the company, its first person (an admin) and the user together, then queues the company for
+  Sila's verification. **Invitations** (a colleague, a customs officer by the head of the post, a client by its broker)
+  are e-mailed links that set the password and bind the seat.
+- **Request links** carry a 128-bit random token, stored hashed and in clear for the sender to show again; a link acts
+  as one party on one file and stops when the file is cancelled or the request is done. Finishing sign-up from a link
+  binds the new account to that party.
+- **Policy** is `policy.ts`, the same table the screens use. The server also refuses suspended companies, people who
+  left, and commands outside the seat's workspace.
+- **Rate limits** on sign-in, registration, reset and link use, kept in Postgres so they hold across instances.
+
+## 7. Documents and files
+
+Uploads go to `POST /api/blobs`: size and type checked against the bytes, SHA-256 computed while streaming, stored once
+per hash. The document's fingerprint is that hash. Until a reader clears the bar for a document type (`research/21`,
+gate G2 in `research/23`), live mode takes the document's fields by structured entry from the sender, prefilled from
+the file, and the sender confirms them; nothing is invented. Documents Sila produces (the declaration sheet, bank sets,
+the WCO dataset) are generated from confirmed fields.
+
+## 8. Reference data
+
+Kuwait's tariff (`web/public/data/kw-tariff.json`: headings, lines, duty, agencies, decrees) is imported into
+`ref_tariff_*` tables with a version and its source; the API serves lookups and the browser keeps using the same
+file for instant checks. Document rules, posts and agency measures are rows the admin, the heads of posts and the
+agencies change through commands, each change in the audit log.
+
+## 9. Notifications and e-mail
+
+Notices are rows the rules write for organisations (and posts or people at customs). E-mails go into the outbox in the
+same transaction as the change; the worker sends them through the provider adapter (`log` until a provider is chosen,
+then SMTP or an API with delivery records). Open screens hear `changed` over SSE and refresh their slice.
+
+## 10. Environments
+
+| Environment | Runs on | Database | Data |
+|---|---|---|---|
+| Local / tests | This container or a laptop | Local PostgreSQL | Fixtures |
+| CI | GitHub Actions | PostgreSQL service container | Fixtures |
+| Staging | Render (app server) | Neon, Frankfurt | Synthetic and demo scenarios only |
+| Production | Kuwait (gate G1) | PostgreSQL in Kuwait, two sites | Real |
+
+Configuration is environment variables only (`server/.env.example`); secrets never enter git.
+
+## 11. Security baseline
+
+TLS everywhere; secure headers; strict content security policy on the live build; argon2id; hashed session and link
+tokens; MFA for staff and customs; CSRF header; rate limits; parameterised SQL only; JSON size limits; upload type and
+size checks; append-only audit; least-privilege database role for the app; secrets from the environment; dependency and
+secret scanning in CI. No real customer data before gate G1 (Kuwait hosting, penetration test, DPIA).
+
+## 12. Scaling
+
+The app server is stateless (sessions, rate limits, idempotency and the outbox are in Postgres), so it scales
+horizontally; SSE fan-out moves to Postgres `LISTEN/NOTIFY` when there is more than one instance. Commands touch one
+file at a time and lock nothing but the rows they write. The heavy reads (the state slice) are indexed by party, post
+and agency; history beyond the active and recent files pages in. Large tables (`audit`, `notices`, `commands`) are
+partitioned by month when they need it. Files move from Postgres chunks to object storage behind the same adapter.

@@ -1,0 +1,56 @@
+import { createHash, randomBytes } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { setEnv } from "@core/env";
+import { setTariff, type TariffData } from "@core/tariff";
+
+// The server's clock, identifiers and hash for the shared rules (docs/adr/0001), and Kuwait's tariff loaded once.
+
+const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base32: no I, L, O, U
+function base32(bytes: Buffer) {
+  let out = "", bits = 0, value = 0;
+  for (const byte of bytes) {
+    value = (value << 8) | byte; bits += 8;
+    while (bits >= 5) { out += ALPHABET[(value >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits > 0) out += ALPHABET[(value << (5 - bits)) & 31];
+  return out;
+}
+
+export const sha256 = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
+/** 80 random bits: identifiers that never collide in practice and say nothing about order or volume. */
+export const newServerId = (prefix: string) => `${prefix}-${base32(randomBytes(10))}`;
+/** 128 random bits, URL-safe: request links, session cookies, one-time tokens. */
+export const newSecret = () => randomBytes(16).toString("base64url");
+
+let pendingFileRef: string | undefined;
+/** The next file's number, fetched from the sequence before the command runs. */
+export function withFileRef<T>(ref: string | undefined, fn: () => T): T {
+  pendingFileRef = ref;
+  try { return fn(); } finally { pendingFileRef = undefined; }
+}
+
+export function installServerEnv() {
+  setEnv({
+    now: () => Date.now(),
+    id: newServerId,
+    token: newSecret,
+    digest: (s) => sha256(s),
+    fileRef: () => { const r = pendingFileRef; pendingFileRef = undefined; return r; },
+  });
+}
+
+/** The tariff file: TARIFF_FILE, or the web app's copy next to the source or the bundle. */
+export function tariffPath(configured?: string) {
+  if (configured) return configured;
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  for (const p of [path.resolve(here, "../../../web/public/data/kw-tariff.json"), path.resolve(here, "data/kw-tariff.json"), path.resolve(here, "../data/kw-tariff.json")]) if (fs.existsSync(p)) return p;
+  throw new Error("kw-tariff.json not found: set TARIFF_FILE");
+}
+
+export function loadTariffFile(file: string): TariffData {
+  const d = JSON.parse(fs.readFileSync(file, "utf8")) as TariffData;
+  setTariff(d);
+  return d;
+}

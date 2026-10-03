@@ -1,0 +1,15 @@
+# Architecture decisions
+
+One file per decision: the context, the decision, and what it costs. A decision is replaced by a new record, never
+edited away.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-shared-rules-core.md) | The rules run unchanged in the browser and on the server | Accepted |
+| [0002](0002-postgres-aggregates.md) | PostgreSQL with file aggregates in JSONB, indexed columns and optimistic versions | Accepted |
+| [0003](0003-commands-through-the-core.md) | Every change is a command run through the shared actions on a loaded slice | Accepted |
+| [0004](0004-in-app-accounts.md) | Accounts, sessions and MFA in the app server (not Keycloak) | Accepted |
+| [0005](0005-same-origin-app-server.md) | One app server serves the API and the live web build from one origin | Accepted |
+| [0006](0006-neon-for-staging.md) | Neon for development and staging; real data only in Kuwait | Accepted |
+| [0007](0007-uploads-and-structured-entry.md) | Uploads hashed on the server; fields by structured entry until a reader clears the bar | Accepted |
+| [0008](0008-repository-layout.md) | `web/` and `server/` as separate npm packages; the core stays in `web/src/lib/sila` behind an import boundary | Accepted |

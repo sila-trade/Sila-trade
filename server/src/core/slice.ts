@@ -1,0 +1,187 @@
+import { docOf } from "@core/engine";
+import type { Shipment, State } from "@core/types";
+import type { Q } from "../db/q";
+import { sha256 } from "./env";
+import { COLL, emptyState, type Coll } from "./rows";
+
+// A slice: the part of the database a command reads, loaded into the State shape the rules work on, with the version of
+// every row so the write can check nobody changed it meanwhile (docs/adr/0003).
+
+export type Need = {
+  /** files the command may change: each comes with everything on it */
+  files?: string[];
+  /** more files the command may change, found by a query on `shipments` (a WHERE clause over its columns) */
+  filesWhere?: { where: string; params: unknown[] }[];
+  orgs?: string[];
+  /** mandates where these companies are the importer or the broker */
+  mandatesOf?: string[];
+  papersOf?: string[];
+  verificationsOf?: string[];
+  verifications?: string[];
+  reviews?: string[];
+  people?: string[];
+  mandates?: string[];
+  measures?: boolean;
+  /** unread notices for a company in a workspace */
+  noticesFor?: { org: string; ws: string };
+  /** unread messages to a company from another */
+  messagesTo?: { to: string; from: string };
+  /** the request a link's token names (looked up by its hash) */
+  requestTokenPlain?: string;
+  /** after loading `verifications`: the company each is about, and the files it is on (a decision rechecks them) */
+  verificationFiles?: boolean;
+  /** trading companies with this e-mail address (a supplier invited once) */
+  orgEmail?: string;
+};
+
+type Row = { id: string; data: unknown; version: number };
+
+export class Slice {
+  st: State = emptyState();
+  /** `<table>:<id>` → version read */
+  versions = new Map<string, number>();
+  /** rows loaded only for reading (other files the checks compare against): writing them is a bug */
+  readonly = new Set<string>();
+  /** invoice numbers whose other files are loaded */
+  invoices = new Set<string>();
+  private files = new Set<string>();
+
+  constructor(private q: Q) {}
+
+  private put(coll: Coll, rows: Row[], ro = false) {
+    for (const r of rows) {
+      const k = `${coll.table}:${r.id}`;
+      if (this.versions.has(k)) continue;
+      this.versions.set(k, r.version);
+      if (ro) this.readonly.add(k);
+      if (coll.shape === "record") (this.st[coll.key] as Record<string, unknown>)[r.id] = r.data;
+      else ((this.st[coll.key] ??= [] as never) as unknown[]).push(r.data);
+    }
+  }
+
+  async rows(key: keyof State, where: string, params: unknown[], ro = false) {
+    const coll = COLL[key];
+    const { rows } = await this.q.query<Row>(`select id, data, version from ${coll.table} where ${where}`, params);
+    this.put(coll, rows, ro);
+    return rows;
+  }
+
+  /** The reference data every command may read: rules, posts, measures, and the companies that aren't traders. */
+  async base() {
+    await this.rows("rules", "true", []);
+    await this.rows("posts", "true", []);
+    await this.rows("measures", "true", []);
+    await this.rows("orgs", "kind <> 'trading'", []);
+    // people at banks and carriers are the contacts Sila e-mails; at customs and agencies, who acts
+    await this.rows("people", "org in (select id from orgs where kind in ('bank', 'carrier', 'operator'))", []);
+  }
+
+  async orgs(ids: string[]) {
+    const want = [...new Set(ids.filter((id) => id && !this.versions.has(`orgs:${id}`)))];
+    if (want.length) await this.rows("orgs", "id = any($1)", [want]);
+    const people = [...new Set(ids.filter(Boolean))];
+    if (people.length) await this.rows("people", "org = any($1)", [people]);
+  }
+
+  /** Files the command may change, with their documents, requests, reviews, bank sets and companies. */
+  async loadFiles(ids: string[], ro = false) {
+    const want = ids.filter((id) => !this.files.has(id));
+    if (!want.length) return;
+    const rows = await this.rows("shipments", "id = any($1)", [want], ro);
+    for (const r of rows) this.files.add(r.id);
+    await this.fileParts(rows.map((r) => r.data as Shipment), ro);
+  }
+
+  async filesWhere(where: string, params: unknown[]) {
+    const rows = await this.q.query<Row>(`select id from shipments where ${where}`, params);
+    await this.loadFiles(rows.rows.map((r) => r.id));
+  }
+
+  private async fileParts(files: Shipment[], ro: boolean) {
+    if (!files.length) return;
+    const ids = files.map((s) => s.id);
+    await this.rows("docs", "shipment = any($1)", [ids], ro);
+    // company papers and appointments sit on files without belonging to one
+    const refs = files.flatMap((s) => [...s.docs, ...s.checklist.map((i) => i.doc).filter((d): d is string => !!d)]).filter((d) => !this.st.docs[d]);
+    if (refs.length) await this.rows("docs", "id = any($1)", [[...new Set(refs)]], ro);
+    if (ro) return;
+    await this.rows("requests", "shipment = any($1)", [ids]);
+    await this.rows("reviews", "shipment = any($1)", [ids]);
+    await this.rows("bankSets", "shipment = any($1)", [ids]);
+    const importers = [...new Set(files.map((s) => s.importer))];
+    await this.rows("mandates", "importer = any($1)", [importers]);
+    await this.rows("papers", "org = any($1)", [importers]);
+    const orgs = files.flatMap((s) => [
+      ...[s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.bank?.org, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee].filter((x): x is string => !!x),
+      ...Object.keys(s.agencies ?? {}),
+    ]);
+    const fromDocs = Object.values(this.st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x));
+    const fromRequests = this.st.requests.flatMap((r) => [r.from, r.to]);
+    const fromMandates = this.st.mandates.flatMap((m) => [m.importer, m.broker]);
+    await this.orgs([...orgs, ...fromDocs, ...fromRequests, ...fromMandates]);
+    await this.related(files);
+  }
+
+  /** Other files with the same invoice number: the duplicate check compares against them (read only). */
+  async related(files: Shipment[]) {
+    await this.relatedNumbers(files.map((s) => docOf(this.st, s, "INV")?.number).filter((n): n is string => !!n));
+  }
+
+  async relatedNumbers(all: string[]) {
+    const numbers = [...new Set(all.filter((n) => !this.invoices.has(n)))];
+    if (!numbers.length) return;
+    for (const n of numbers) this.invoices.add(n);
+    const { rows } = await this.q.query<{ shipment: string }>("select distinct shipment from docs where type = 'INV' and number = any($1) and shipment is not null", [numbers]);
+    const others = rows.map((r) => r.shipment).filter((id) => !this.files.has(id));
+    if (!others.length) return;
+    const loaded = await this.rows("shipments", "id = any($1)", [others], true);
+    for (const r of loaded) this.files.add(r.id);
+    await this.rows("docs", "shipment = any($1) and type = 'INV'", [others], true);
+  }
+
+  /** The invoice numbers on the command's files after it ran that have no other files loaded yet. */
+  missingInvoices(st: State): string[] {
+    return [...new Set(st.shipments.map((s) => docOf(st, s, "INV")?.number).filter((n): n is string => !!n && !this.invoices.has(n)))];
+  }
+
+  async load(need: Need, actor: { org: string; person: string } | null) {
+    await this.base();
+    if (actor?.org) await this.orgs([actor.org]);
+    if (need.orgs?.length) await this.orgs(need.orgs);
+    if (need.files?.length) await this.loadFiles(need.files);
+    for (const f of need.filesWhere ?? []) await this.filesWhere(f.where, f.params);
+    if (need.mandatesOf?.length) await this.rows("mandates", "importer = any($1) or broker = any($1)", [need.mandatesOf]);
+    if (need.mandates?.length) await this.rows("mandates", "id = any($1)", [need.mandates]);
+    if (need.papersOf?.length) await this.rows("papers", "org = any($1)", [need.papersOf]);
+    if (need.verificationsOf?.length) await this.rows("verifications", "org = any($1)", [need.verificationsOf]);
+    if (need.verifications?.length) await this.rows("verifications", "id = any($1)", [need.verifications]);
+    if (need.people?.length) await this.rows("people", "id = any($1)", [need.people]);
+    if (need.reviews?.length) {
+      const rows = await this.rows("reviews", "id = any($1)", [need.reviews]);
+      await this.loadFiles(rows.map((r) => (r.data as { shipment: string }).shipment));
+    }
+    if (need.noticesFor) await this.rows("notices", "org = $1 and ws = $2 and not read", [need.noticesFor.org, need.noticesFor.ws]);
+    if (need.messagesTo) await this.rows("messages", "to_org = $1 and from_org = $2 and not (data->>'read')::boolean", [need.messagesTo.to, need.messagesTo.from]);
+    if (need.requestTokenPlain) await this.rows("requests", "token_hash = $1", [sha256(need.requestTokenPlain)]);
+    if (need.orgEmail) {
+      const found = await this.rows("orgs", "kind = 'trading' and lower(email) = lower($1)", [need.orgEmail]);
+      await this.orgs(found.map((r) => r.id));
+    }
+    if (need.requestTokenPlain) {
+      const req = this.st.requests[0];
+      if (req) await this.orgs([req.from, req.to]);
+    }
+    if (need.verificationFiles) {
+      for (const v of this.st.verifications) {
+        await this.orgs([v.org]);
+        if (!v.person) await this.filesWhere("$1 = any(parties)", [v.org]);
+      }
+    }
+    // the documents company papers and appointments point at (a new file attaches them; checks read them)
+    const paperDocs = [...this.st.papers.map((p) => p.doc), ...this.st.mandates.map((m) => m.doc)].filter((d): d is string => !!d && !this.st.docs[d]);
+    if (paperDocs.length) await this.rows("docs", "id = any($1)", [[...new Set(paperDocs)]]);
+    // verifications a person's licence check points at (removing the person drops a pending one)
+    const checking = Object.values(this.st.people).map((p) => p.checking).filter((x): x is string => !!x);
+    if (checking.length) await this.rows("verifications", "id = any($1)", [checking]);
+  }
+}

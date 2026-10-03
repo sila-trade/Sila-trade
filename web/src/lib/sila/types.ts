@@ -518,7 +518,8 @@ export type Message = {
 };
 
 /** `post`: for customs, the post it concerns (the file's post, or the officer's), so each head sees their own. */
-export type AuditEntry = { at: string; who: Bi; what: Bi; ws: Ws; post?: string };
+/** `org`: the company that acted (absent on entries from before it was kept). */
+export type AuditEntry = { id?: string; at: string; who: Bi; what: Bi; ws: Ws; org?: string; post?: string };
 
 export type State = {
   v: number;

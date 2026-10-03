@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { clock } from "./env";
 import { DAY, docOf, exportGaps, isOpen, originClaim } from "./engine";
 import { isApproval } from "./process";
 import { toKwd } from "./tariff";
@@ -31,7 +32,7 @@ function perKg(st: Pick<State, "docs">, s: Shipment) {
   return lines.filter((l) => l.grossKg > 0 && l.value > 0).map((l) => ({ hs: l.hs.replace(/\D/g, "").slice(0, 6), desc: l.desc, kwd: toKwd(l.value, inv?.currency ?? s.currency) / l.grossKg }));
 }
 
-export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
+export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const out: Signal[] = [];
   // what the checks found; a duty-free origin that isn't backed, or an invoice under the export declaration, with the
   // duty at stake

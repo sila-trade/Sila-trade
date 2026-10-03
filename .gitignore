@@ -8,3 +8,11 @@ brand/renders/
 
 # agent worktrees (temporary copies of the repo)
 .claude/worktrees/
+
+# secrets and local environment (never commit)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example

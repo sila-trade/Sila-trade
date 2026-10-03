@@ -1,0 +1,112 @@
+import type { Pool } from "pg";
+import { COMMANDS, type CommandName, Missing } from "@core/actions";
+import type { Actor } from "@core/policy";
+import type { State, Ws } from "@core/types";
+import { Conflict, tx, type Q } from "../db/q";
+import { beginRun } from "@core/env";
+import { withFileRef } from "./env";
+import { diff, write, type Written } from "./persist";
+import { QUIET, REGISTRY } from "./registry";
+import { Slice } from "./slice";
+
+// A command, end to end (docs/architecture/ARCHITECTURE.md §3).
+
+/** Who is sending: a person in a seat, or a request link acting as its one party on its one file. */
+export type Caller =
+  | { kind: "seat"; userId: string; sessionId: string; ws: Ws; actor: Actor }
+  | { kind: "link"; requestId: string; shipment: string; actor: Actor };
+
+export class HttpError extends Error {
+  constructor(public status: number, public code: string, message?: string) { super(message ?? code); }
+}
+
+export type Outcome = { result: unknown; changed: boolean; orgs: string[]; shipments: string[]; mails: string[]; quiet: boolean; replay?: boolean };
+
+const KUWAIT_YEAR = () => Number(new Intl.DateTimeFormat("en-GB", { year: "2-digit", timeZone: "Asia/Kuwait" }).format(new Date()));
+
+async function nextFileRef(q: Q) {
+  const { rows } = await q.query<{ n: number }>("select nextval('file_seq') as n");
+  return `SF-${KUWAIT_YEAR()}-${String(rows[0].n).padStart(5, "0")}`;
+}
+
+/** Validate a command's arguments and fill in the ones the server decides. */
+export function parseArgs(name: string, raw: unknown, caller: Caller): { name: CommandName; args: unknown[] } {
+  const spec = REGISTRY[name as CommandName];
+  if (!spec) throw new HttpError(404, "unknown_command");
+  if (caller.kind === "link" && !spec.link) throw new HttpError(403, "not_from_a_link");
+  if (caller.kind === "seat" && spec.ws && !spec.ws.includes(caller.ws)) throw new HttpError(403, "not_for_this_workspace");
+  const parsed = spec.args.safeParse(raw ?? []);
+  if (!parsed.success) throw new HttpError(422, "invalid_arguments", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+  const args = [...parsed.data];
+  // how a document came in is the server's to say, not the sender's
+  if (name === "submitDocument") { while (args.length < 4) args.push(undefined); args[3] = caller.kind === "link" ? "link" : "member"; }
+  return { name: name as CommandName, args };
+}
+
+function checkActor(st: State, caller: Caller) {
+  const a = caller.actor;
+  const org = st.orgs[a.org], person = st.people[a.person];
+  if (!org) throw new HttpError(403, "no_company");
+  if (caller.kind === "seat") {
+    if (!person || person.org !== a.org || person.left) throw new HttpError(403, "no_seat");
+  }
+  if (org.suspended && org.kind !== "operator") throw new HttpError(403, "company_suspended");
+}
+
+function checkLinkScope(slice: Slice, caller: Caller) {
+  if (caller.kind !== "link") return;
+  for (const s of slice.st.shipments) {
+    if (slice.readonly.has(`shipments:${s.id}`)) continue;
+    if (s.id !== caller.shipment) throw new HttpError(403, "outside_the_link");
+  }
+}
+
+export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string): Promise<Outcome> {
+  const spec = REGISTRY[name]!;
+  const cmdId = `${caller.kind === "seat" ? caller.userId : `link:${caller.requestId}`}:${key}`;
+  const seen = await pool.query<{ result: unknown; status: string; changed: { orgs: string[]; shipments: string[] } | null }>("select result, status, changed from commands where id = $1", [cmdId]);
+  if (seen.rows[0]) return { result: seen.rows[0].result, changed: seen.rows[0].status === "changed", orgs: [], shipments: [], mails: [], quiet: true, replay: true };
+
+  for (let attempt = 1; ; attempt++) {
+    const started = Date.now();
+    try {
+      return await tx(pool, async (q) => {
+        const slice = new Slice(q);
+        await slice.load(spec.need(args as never[], caller.actor), caller.actor);
+        checkActor(slice.st, caller);
+        checkLinkScope(slice, caller);
+        const ref = name === "createShipment" ? await nextFileRef(q) : undefined;
+        const fn = COMMANDS[name] as (st: State, a: Actor | null, ...rest: unknown[]) => unknown;
+
+        // run on a copy; if the change put an invoice number on a file whose other files aren't loaded, load them and run
+        // again from the start (the duplicate check compares against them)
+        let pristine = structuredClone(slice.st), work: State, result: unknown;
+        for (let pass = 0; ; pass++) {
+          work = structuredClone(pristine);
+          beginRun();
+          try { result = withFileRef(ref, () => fn(work, caller.actor, ...args)); }
+          catch (e) { if (e instanceof Missing) throw new HttpError(404, "not_found", `${e.message} not found`); throw e; }
+          const missing = slice.missingInvoices(work);
+          if (!missing.length || pass > 0) break;
+          await slice.relatedNumbers(missing);
+          pristine = structuredClone(slice.st);
+        }
+
+        const changes = diff(pristine, work!, slice);
+        const written: Written = await write(q, changes, slice, work!);
+        for (const m of written.mails) await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [m, { mail: m }]);
+        await q.query(
+          "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+          [cmdId, name, caller.kind === "seat" ? caller.userId : null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
+            JSON.stringify(args), JSON.stringify(result ?? null), changes.length ? "changed" : "unchanged",
+            { orgs: written.orgs, shipments: written.shipments, rows: changes.length }, Date.now() - started],
+        );
+        return { result: result ?? null, changed: changes.length > 0, orgs: written.orgs, shipments: written.shipments, mails: written.mails, quiet: QUIET.includes(name) };
+      });
+    } catch (e) {
+      if (e instanceof Conflict && attempt < 4) continue;
+      if (e instanceof Conflict) throw new HttpError(409, "conflict", "the file changed while saving; try again");
+      throw e;
+    }
+  }
+}

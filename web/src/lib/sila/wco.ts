@@ -1,4 +1,5 @@
 import { DOC, originGroup, POSTS } from "./catalog";
+import { nowIso } from "./env";
 import { docOf, exportDeclOf, linesOf } from "./engine";
 import type { Doc, DocType, Shipment, State } from "./types";
 
@@ -31,11 +32,11 @@ export function wcoDataset(st: State, s: Shipment) {
   const exported = exportDeclOf(st, s);
   return {
     dataModel: "WCO Data Model, goods declaration for import",
-    source: { system: "Sila", file: s.id, generatedAt: new Date().toISOString() },
+    source: { system: "Sila", file: s.id, generatedAt: nowIso() },
     Declaration: {
       FunctionCode: "9",
       FunctionalReferenceID: s.id,
-      IssueDateTime: new Date().toISOString(),
+      IssueDateTime: nowIso(),
       GoodsItemQuantity: lines.length,
       TotalPackageQuantity: pl?.packages ?? inv?.packages ?? lines.reduce((a, l) => a + l.packages, 0),
       InvoiceAmount: { value: inv?.total ?? lines.reduce((a, l) => a + l.value, 0), currencyID: inv?.currency ?? s.currency },

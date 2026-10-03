@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { clock, demoHash, digest, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, type KwLine, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Request, Rule, Shipment, Stage, State } from "./types";
@@ -6,19 +7,11 @@ import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemSta
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
- * Deterministic 64-hex fingerprint (stands in for SHA-256 of the file in the prototype). Its first characters depend
- * only on the seed's first characters, so short codes are taken from its end.
+ * The demo's deterministic 64-hex hash, for values the demo's documents carry (numbers, seals, references). Its first
+ * characters depend only on the seed's first characters, so short codes are taken from its end. Fingerprints and the
+ * history chain use `digest` (SHA-256 on the server).
  */
-export function hash(seed: string) {
-  let x = 2166136261;
-  let out = "";
-  for (let i = 0; i < 64; i++) {
-    x ^= seed.charCodeAt(i % Math.max(1, seed.length)) + i;
-    x = Math.imul(x, 16777619) >>> 0;
-    out += (x & 15).toString(16);
-  }
-  return out;
-}
+export const hash = demoHash;
 
 export const DAY = 86_400_000;
 export const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() + days * DAY).toISOString();
@@ -532,7 +525,6 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
 
 // ------------------------------------------------------------------ documents
 
-let n = 0;
 /**
  * The container numbers the bill of lading shows, as read: the file's own when it has them; for a full container, the
  * owner's prefix and a serial (illustrative here); none when a forwarder consolidates the cargo in a shared container.
@@ -586,9 +578,9 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
 }
 
 /** The request went out when the file opened: chasing it within 12 hours is too soon. */
-export const justAsked = (s: Shipment, now = Date.now()) => now - new Date(s.createdAt).getTime() < 12 * 3_600_000;
+export const justAsked = (s: Shipment, now = clock()) => now - new Date(s.createdAt).getTime() < 12 * 3_600_000;
 /** Someone on the buyer's side asked or reminded this party in the last day (not the request made with the file). */
-export const remindedToday = (requests: Request[], s: Shipment, org: string, now = Date.now()) =>
+export const remindedToday = (requests: Request[], s: Shipment, org: string, now = clock()) =>
   requests.some((r) => {
     if (r.shipment !== s.id || r.to !== org) return false;
     const at = new Date(r.reminded ?? r.at).getTime();
@@ -596,12 +588,12 @@ export const remindedToday = (requests: Request[], s: Shipment, org: string, now
   });
 
 /** The goods are in: the delivery order is out, the arrival date has passed, or customs already released them. */
-export function hasArrived(s: Shipment, now = Date.now()) {
+export function hasArrived(s: Shipment, now = clock()) {
   const order = s.checklist.find((i) => i.type === "DO");
   return (!!order && (order.state === "checked" || order.state === "in_review")) || new Date(s.eta).getTime() <= now || s.declaration.state === "released";
 }
 
-export const uid = (p: string) => `${p}-${Date.now().toString(36).slice(-5)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase();
+export const uid = (p: string) => newId(p);
 
 const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as number), 0);
 
@@ -623,7 +615,7 @@ export function readDocument(
   const id = uid("DOC");
   const base: Doc = {
     id, type, number: opts.number ?? docNumber(s, type), shipment: s.id, issuer: opts.issuer ?? submittedBy, submittedBy, person, at, version: 1,
-    fingerprint: hash(`${id}|${type}|${s.id}|${at}|${flaws.join(",")}`), source: opts.source ?? "member", date: at,
+    fingerprint: digest(`${id}|${type}|${s.id}|${at}|${flaws.join(",")}`), source: opts.source ?? "member", date: at,
   };
   // food: the packing list gives each item's batch, production and expiry dates; the health certificate covers them
   const food = lines.map((l, i) => ((lineOf(l.hs)?.agencies ?? []).includes(2) && !l.batch
@@ -758,5 +750,5 @@ export function docNumber(s: Shipment, type: DocType) {
 /** Events are hash-chained, as in the existing ledger component. */
 export function addEvent(s: Shipment, at: string, action: Bi, actor: Bi) {
   const prev = s.events[s.events.length - 1]?.hash ?? "0".repeat(64);
-  s.events.push({ seq: s.events.length + 1, at, action, actor, hash: hash(prev + at + action.en), anchored: false });
+  s.events.push({ seq: s.events.length + 1, at, action, actor, hash: digest(prev + at + action.en), anchored: false });
 }

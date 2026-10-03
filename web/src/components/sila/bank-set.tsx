@@ -77,8 +77,8 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
   const lc = s.payment === "lc";
   const missing = notIn(st, s, docs.map((d) => d.id));
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
-  const make = () => {
-    const id = makeBankSet(me.actor, s.id, picked, { bank, ref });
+  const make = async () => {
+    const id = await makeBankSet(me.actor, s.id, picked, { bank, ref });
     if (id) router.replace(bankSetHref(me, s, id, token));
   };
   return (

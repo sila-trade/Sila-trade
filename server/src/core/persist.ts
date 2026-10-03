@@ -1,0 +1,88 @@
+import type { State } from "@core/types";
+import { Conflict, type Q } from "../db/q";
+import { COLLS, rowsOf, type Coll } from "./rows";
+import type { Slice } from "./slice";
+
+// Write what a command changed: the slice before and after, compared row by row. New rows are inserted; changed rows
+// are updated only if nobody changed them since they were read (`version`); removed rows are deleted the same way.
+
+export type Change = { table: string; id: string; op: "insert" | "update" | "delete"; row?: unknown };
+export type Written = { changes: Change[]; orgs: string[]; shipments: string[]; mails: string[] };
+
+export function diff(before: State, after: State, slice: Slice): Change[] {
+  const out: Change[] = [];
+  for (const coll of COLLS) {
+    const a = rowsOf(before, coll), b = rowsOf(after, coll);
+    for (const [id, row] of b) {
+      const prev = a.get(id);
+      if (prev === undefined) { out.push({ table: coll.table, id, op: "insert", row }); continue; }
+      if (JSON.stringify(prev) === JSON.stringify(row)) continue;
+      if (coll.appendOnly) throw new Error(`${coll.table} is append-only: ${id} changed`);
+      if (slice.readonly.has(`${coll.table}:${id}`)) throw new Error(`${coll.table}:${id} was loaded to read only, and the command changed it`);
+      out.push({ table: coll.table, id, op: "update", row });
+    }
+    for (const id of a.keys()) {
+      if (b.has(id)) continue;
+      if (coll.appendOnly) throw new Error(`${coll.table} is append-only: ${id} removed`);
+      out.push({ table: coll.table, id, op: "delete" });
+    }
+  }
+  return out;
+}
+
+const byTable = Object.fromEntries(COLLS.map((x) => [x.table, x])) as Record<string, Coll>;
+
+export async function write(q: Q, changes: Change[], slice: Slice, after: State): Promise<Written> {
+  const ctx = { st: after };
+  const orgs = new Set<string>(), shipments = new Set<string>(), mails: string[] = [];
+  for (const ch of changes) {
+    const coll = byTable[ch.table];
+    const version = slice.versions.get(`${ch.table}:${ch.id}`);
+    if (ch.op === "delete") {
+      const r = await q.query(`delete from ${ch.table} where id = $1 and version = $2`, [ch.id, version]);
+      if (r.rowCount !== 1) throw new Conflict(`${ch.table}:${ch.id} changed since it was read`);
+      continue;
+    }
+    const cols = coll.cols(ch.row as never, ctx);
+    const names = Object.keys(cols);
+    const quoted = names.map((n) => `"${n}"`);
+    if (ch.table === "audit") {
+      await q.query(`insert into audit (${["id", "data", ...quoted].join(", ")}) values (${["$1", "$2", ...names.map((_, i) => `$${i + 3}`)].join(", ")})`, [ch.id, ch.row, ...Object.values(cols)]);
+    } else if (ch.op === "insert") {
+      await q.query(`insert into ${ch.table} (${["id", "data", ...quoted].join(", ")}) values (${["$1", "$2", ...names.map((_, i) => `$${i + 3}`)].join(", ")})`, [ch.id, ch.row, ...Object.values(cols)]);
+    } else {
+      const set = quoted.map((n, i) => `${n} = $${i + 4}`).join(", ");
+      const r = await q.query(`update ${ch.table} set data = $3, version = version + 1, updated_at = now()${set ? `, ${set}` : ""} where id = $1 and version = $2`, [ch.id, version, ch.row, ...Object.values(cols)]);
+      if (r.rowCount !== 1) throw new Conflict(`${ch.table}:${ch.id} changed since it was read`);
+    }
+    touched(ch, orgs, shipments);
+    if (ch.table === "mails" && ch.op === "insert") mails.push(ch.id);
+  }
+  return { changes, orgs: [...orgs], shipments: [...shipments], mails };
+}
+
+/** Who should hear that something changed: the companies whose screens show the row. */
+function touched(ch: Change, orgs: Set<string>, shipments: Set<string>) {
+  const r = ch.row as Record<string, unknown> | undefined;
+  if (!r) return;
+  const add = (x: unknown) => { if (typeof x === "string" && x) orgs.add(x); };
+  switch (ch.table) {
+    case "shipments": {
+      shipments.add(ch.id);
+      for (const k of ["importer", "exporter", "forwarder", "agent", "broker", "line"]) add(r[k]);
+      add((r.bank as { org?: string } | undefined)?.org);
+      if ((r.customs as { shared?: boolean } | undefined)?.shared) orgs.add("kgac");
+      for (const k of Object.keys((r.agencies as object) ?? {})) add(k);
+      break;
+    }
+    case "docs": case "requests": case "reviews": case "bank_sets": if (typeof r.shipment === "string") shipments.add(r.shipment); add(r.from); add(r.to); add(r.org); break;
+    case "notices": add(r.org); break;
+    case "messages": add(r.from); add(r.to); break;
+    case "orgs": add(r.id); break;
+    case "people": add(r.org); break;
+    case "mandates": add(r.importer); add(r.broker); break;
+    case "verifications": add(r.org); orgs.add("sila"); break;
+    case "measures": add(r.org); break;
+    case "rules": case "posts": orgs.add("*"); break;
+  }
+}

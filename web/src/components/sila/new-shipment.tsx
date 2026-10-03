@@ -140,13 +140,13 @@ export function NewShipment() {
   };
   const valid = keys.map((k) => ok[k]);
 
-  const submit = () => {
+  const submit = async () => {
     // the named place: where the seller hands over (E and F terms) or where it pays the carriage to (C and D terms)
     const named = /^[EF]/.test(incoterm) ? (f.place.trim().split(",")[0] || (COUNTRY[country]?.en ?? country)) : POSTS[post].name.en.split(" ")[0];
-    const exporter = f.exporter === "__new" ? inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
+    const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     // HS codes, when the importer knows them, stand in for the goods lines until the supplier's invoice supplies them
     const codes = hsList.map((hs) => (kw || !tariffIn ? hs.padEnd(12, "0").slice(0, 12) : hs));
-    const id = createShipment(me.actor, {
+    const id = await createShipment(me.actor, {
       goods: { en: f.goods.trim(), ar: f.goods.trim() }, category, mode: f.mode, country, from: supplierCountry,
       place: { en: f.place.trim() || (COUNTRY[country]?.en ?? country), ar: f.place.trim() || (COUNTRY[country]?.ar ?? country) }, post,
       etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), exporter, forwarder: f.forwarder || undefined, broker: broker || undefined,
@@ -154,7 +154,7 @@ export function NewShipment() {
       share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined, bank: throughBank ? bank : undefined,
       importer: forBroker ? importer : undefined,
     });
-    router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
+    if (id) router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
   };
 
   const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-start text-[13.5px] transition", on ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(6_18_42/0.35)] ring-2 ring-sea-400/20" : "border-line bg-surface-solid/60 hover:border-line-strong");

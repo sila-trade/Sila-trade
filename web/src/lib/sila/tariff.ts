@@ -43,7 +43,7 @@ const subs = new Set<() => void>();
 
 /** Load the tariff once (browser only). Resolves when it is ready. */
 export function loadTariff(): Promise<void> {
-  if (full || typeof window === "undefined") return Promise.resolve();
+  if (full || typeof (globalThis as { window?: unknown }).window === "undefined") return Promise.resolve();
   loading ??= fetch("/data/kw-tariff.json")
     .then((r) => r.json() as Promise<TariffData>)
     .then((d) => {
@@ -53,6 +53,12 @@ export function loadTariff(): Promise<void> {
     })
     .catch(() => { loading = null; });
   return loading;
+}
+/** Install the whole tariff directly (the server reads the file at start). */
+export function setTariff(d: TariffData) {
+  full = indexed(d);
+  version++;
+  for (const f of subs) f();
 }
 /** The whole tariff is loaded: a code it doesn't have is not a line. */
 export const tariffReady = () => !!full;

@@ -43,9 +43,10 @@ function Inner() {
     : [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "IL", name: tx("Import licence", "رخصة الاستيراد") }];
   const ok = !!kind && !!f.name.trim() && !!f.cr.trim() && f.email.includes("@") && (kind === "trading" || !!f.licence.trim())
     && !!f.person.trim() && f.personEmail.includes("@") && needs.every((n) => papers[n.k]);
-  const submit = () => {
-    const r = registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, person: { name: f.person, role: f.role, email: f.personEmail } }, inv?.id);
+  const submit = async () => {
+    const r = await registerCompany({ kind: kind as Kind, name: f.name, cr: f.cr, city: f.city, email: f.email, licence: f.licence, person: { name: f.person, role: f.role, email: f.personEmail } }, inv?.id);
     const ws = kind === "broker" ? "broker" : "trade";
+    if (!r) return;
     enterAs(ws, r.org, r.person);
     // invited by a broker: straight to signing the appointment
     router.push(inv && kind === "trading" ? "/trade/partners/" : HOME[ws]);

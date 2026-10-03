@@ -1,0 +1,280 @@
+import { sql } from "drizzle-orm";
+import { bigint, bigserial, boolean, customType, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { AuditEntry, BankSet, Doc, Mail, Mandate, Measure, Message, Notice, Org, Paper, Person, PostConfig, Request, Review, Rule, Shipment, Verification } from "@core/types";
+
+// The database (docs/architecture/ARCHITECTURE.md §4). Objects the rules use are rows with their key, the object as
+// JSONB, a version for optimistic writes, and real columns for everything a query filters on, written from the object
+// on every save. Accounts, sessions, the command log, the outbox, uploads and reference data are ordinary tables.
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "string" });
+const created = () => ts("created_at").notNull().defaultNow();
+const updated = () => ts("updated_at").notNull().defaultNow();
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+/** The columns every aggregate table has. */
+const aggregate = <T>() => ({
+  id: text("id").primaryKey(),
+  data: jsonb("data").$type<T>().notNull(),
+  version: integer("version").notNull().default(1),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+// ------------------------------------------------------------------ what the rules work on
+
+export const orgs = pgTable("orgs", {
+  ...aggregate<Org>(),
+  kind: text("kind").notNull(),
+  country: text("country"),
+  member: boolean("member").notNull().default(false),
+  verified: text("verified").notNull(),
+  email: text("email"),
+}, (t) => [index("orgs_kind").on(t.kind), index("orgs_email").on(sql`lower(${t.email})`)]);
+
+export const people = pgTable("people", {
+  ...aggregate<Person>(),
+  org: text("org").notNull(),
+  email: text("email"),
+  userId: uuid("user_id"),
+  left: boolean("left").notNull().default(false),
+}, (t) => [index("people_org").on(t.org), index("people_user").on(t.userId), index("people_email").on(sql`lower(${t.email})`)]);
+
+export const shipments = pgTable("shipments", {
+  ...aggregate<Shipment>(),
+  importer: text("importer").notNull(),
+  exporter: text("exporter").notNull(),
+  broker: text("broker"),
+  post: text("post").notNull(),
+  /** every company on the file: importer, supplier, forwarder, agent, broker, the line, the bank */
+  parties: text("parties").array().notNull(),
+  /** the agencies (their organisations) that approve the goods: the files each agency sees */
+  agencyOrgs: text("agency_orgs").array().notNull(),
+  shared: boolean("shared").notNull().default(false),
+  cancelled: boolean("cancelled").notNull().default(false),
+  declState: text("decl_state").notNull(),
+  stage: text("stage").notNull(),
+  eta: ts("eta").notNull(),
+  openedAt: ts("opened_at").notNull(),
+}, (t) => [
+  index("shipments_parties").using("gin", t.parties),
+  index("shipments_agency_orgs").using("gin", t.agencyOrgs),
+  index("shipments_post_shared").on(t.post, t.shared),
+  index("shipments_importer").on(t.importer, t.declState),
+  index("shipments_eta").on(t.eta),
+]);
+
+export const docs = pgTable("docs", {
+  ...aggregate<Doc>(),
+  shipment: text("shipment"),
+  type: text("type").notNull(),
+  number: text("number"),
+  submittedBy: text("submitted_by"),
+  fingerprint: text("fingerprint"),
+  supersedes: text("supersedes"),
+  /** the SHA-256 of the uploaded file, when there is one */
+  blob: text("blob"),
+}, (t) => [index("docs_shipment").on(t.shipment), index("docs_type_number").on(t.type, t.number), index("docs_fingerprint").on(t.fingerprint), index("docs_blob").on(t.blob)]);
+
+export const papers = pgTable("papers", { ...aggregate<Paper>(), org: text("org").notNull(), type: text("type").notNull() },
+  (t) => [index("papers_org").on(t.org)]);
+
+export const mandates = pgTable("mandates", { ...aggregate<Mandate>(), importer: text("importer").notNull(), broker: text("broker").notNull(), state: text("state").notNull() },
+  (t) => [index("mandates_importer").on(t.importer), index("mandates_broker").on(t.broker)]);
+
+export const requests = pgTable("requests", {
+  ...aggregate<Request>(),
+  shipment: text("shipment").notNull(),
+  fromOrg: text("from_org").notNull(),
+  toOrg: text("to_org").notNull(),
+  state: text("state").notNull(),
+  /** SHA-256 of the link's token: links are looked up by it */
+  tokenHash: text("token_hash").notNull(),
+}, (t) => [index("requests_shipment").on(t.shipment), uniqueIndex("requests_token").on(t.tokenHash), index("requests_to").on(t.toOrg, t.state)]);
+
+export const verifications = pgTable("verifications", { ...aggregate<Verification>(), org: text("org").notNull(), state: text("state").notNull() },
+  (t) => [index("verifications_org").on(t.org), index("verifications_state").on(t.state)]);
+
+export const reviews = pgTable("reviews", { ...aggregate<Review>(), shipment: text("shipment").notNull(), doc: text("doc").notNull(), state: text("state").notNull() },
+  (t) => [index("reviews_shipment").on(t.shipment)]);
+
+export const rules = pgTable("rules", { ...aggregate<Rule>(), active: boolean("active").notNull() });
+export const posts = pgTable("posts", { ...aggregate<PostConfig>() });
+export const measures = pgTable("measures", { ...aggregate<Measure>(), org: text("org").notNull(), hs: text("hs").notNull() },
+  (t) => [index("measures_org").on(t.org)]);
+export const bankSets = pgTable("bank_sets", { ...aggregate<BankSet>(), shipment: text("shipment").notNull(), org: text("org").notNull() },
+  (t) => [index("bank_sets_shipment").on(t.shipment)]);
+
+export const notices = pgTable("notices", {
+  ...aggregate<Notice>(),
+  org: text("org").notNull(),
+  ws: text("ws").notNull(),
+  post: text("post"),
+  person: text("person"),
+  at: ts("at").notNull(),
+  read: boolean("read").notNull().default(false),
+}, (t) => [index("notices_owner").on(t.org, t.ws, t.at)]);
+
+export const messages = pgTable("messages", {
+  ...aggregate<Message>(),
+  fromOrg: text("from_org").notNull(),
+  toOrg: text("to_org").notNull(),
+  shipment: text("shipment"),
+  at: ts("at").notNull(),
+}, (t) => [index("messages_from").on(t.fromOrg, t.at), index("messages_to").on(t.toOrg, t.at), index("messages_shipment").on(t.shipment)]);
+
+export const mails = pgTable("mails", {
+  ...aggregate<Mail>(),
+  toOrg: text("to_org").notNull(),
+  shipment: text("shipment"),
+  at: ts("at").notNull(),
+}, (t) => [index("mails_to").on(t.toOrg), index("mails_shipment").on(t.shipment)]);
+
+/** Append-only: a trigger refuses updates and deletes (migration 0001). */
+export const audit = pgTable("audit", {
+  id: text("id").primaryKey(),
+  at: ts("at").notNull(),
+  org: text("org"),
+  ws: text("ws").notNull(),
+  post: text("post"),
+  data: jsonb("data").$type<AuditEntry>().notNull(),
+  createdAt: created(),
+}, (t) => [index("audit_at").on(t.at), index("audit_org").on(t.org, t.at), index("audit_post").on(t.post, t.at)]);
+
+/** File numbers: SF-<year>-<n>, one sequence for every company. */
+export const fileSeq = pgSequence("file_seq", { startWith: 1001 });
+
+// ------------------------------------------------------------------ accounts
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash"),
+  emailVerifiedAt: ts("email_verified_at"),
+  /** the TOTP secret, encrypted with a key from APP_SECRET */
+  totpSecret: text("totp_secret"),
+  totpEnabledAt: ts("totp_enabled_at"),
+  /** SHA-256 of each unused recovery code */
+  recoveryCodes: text("recovery_codes").array(),
+  failedLogins: integer("failed_logins").notNull().default(0),
+  lockedUntil: ts("locked_until"),
+  lastLoginAt: ts("last_login_at"),
+  disabledAt: ts("disabled_at"),
+  lang: text("lang").notNull().default("en"),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [uniqueIndex("users_email").on(sql`lower(${t.email})`)]);
+
+export const sessions = pgTable("sessions", {
+  /** SHA-256 of the cookie's token */
+  id: text("id").primaryKey(),
+  userId: uuid("user_id").notNull(),
+  /** the seat in use: a person id */
+  person: text("person"),
+  createdAt: created(),
+  expiresAt: ts("expires_at").notNull(),
+  lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+  idleSeconds: integer("idle_seconds").notNull(),
+  /** set once the second factor was given (or none is needed) */
+  mfaAt: ts("mfa_at"),
+  ip: text("ip"),
+  userAgent: text("user_agent"),
+}, (t) => [index("sessions_user").on(t.userId), index("sessions_expires").on(t.expiresAt)]);
+
+/** E-mail confirmations, password resets, invitations and sign-up from a request link: one-time, hashed, expiring. */
+export const authTokens = pgTable("auth_tokens", {
+  id: text("id").primaryKey(),
+  purpose: text("purpose").notNull(),
+  userId: uuid("user_id"),
+  email: text("email"),
+  person: text("person"),
+  data: jsonb("data").$type<Record<string, unknown>>(),
+  expiresAt: ts("expires_at").notNull(),
+  usedAt: ts("used_at"),
+  createdAt: created(),
+}, (t) => [index("auth_tokens_user").on(t.userId, t.purpose)]);
+
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").notNull(),
+  window: ts("window").notNull(),
+  count: integer("count").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.key, t.window] })]);
+
+// ------------------------------------------------------------------ the command log and the outbox
+
+export const commands = pgTable("commands", {
+  /** `<user or link>:<idempotency key>` */
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  userId: uuid("user_id"),
+  person: text("person"),
+  org: text("org"),
+  /** the request link it came through, if any */
+  request: text("request"),
+  args: jsonb("args").notNull(),
+  result: jsonb("result"),
+  status: text("status").notNull(),
+  changed: jsonb("changed"),
+  ms: integer("ms"),
+  at: created(),
+}, (t) => [index("commands_at").on(t.at), index("commands_org").on(t.org, t.at)]);
+
+export const outbox = pgTable("outbox", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  kind: text("kind").notNull(),
+  ref: text("ref"),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+  status: text("status").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAt: ts("next_at").notNull().defaultNow(),
+  lastError: text("last_error"),
+  sentAt: ts("sent_at"),
+  createdAt: created(),
+}, (t) => [index("outbox_pending").on(t.status, t.nextAt)]);
+
+// ------------------------------------------------------------------ uploads
+
+export const blobs = pgTable("blobs", {
+  sha256: text("sha256").primaryKey(),
+  size: bigint("size", { mode: "number" }).notNull(),
+  mime: text("mime").notNull(),
+  storage: text("storage").notNull().default("pg"),
+  createdBy: text("created_by"),
+  createdAt: created(),
+});
+export const blobChunks = pgTable("blob_chunks", {
+  sha256: text("sha256").notNull(),
+  seq: integer("seq").notNull(),
+  bytes: bytea("bytes").notNull(),
+}, (t) => [primaryKey({ columns: [t.sha256, t.seq] })]);
+
+// ------------------------------------------------------------------ reference data
+
+export const tariffVersions = pgTable("ref_tariff_versions", {
+  id: serial("id").primaryKey(),
+  checksum: text("checksum").notNull(),
+  source: jsonb("source").$type<Record<string, string>>().notNull(),
+  /** agencies, units, headings, subheadings, groups and decrees, as the tariff file has them */
+  meta: jsonb("meta").$type<Record<string, unknown>>().notNull(),
+  lines: integer("lines").notNull(),
+  active: boolean("active").notNull().default(false),
+  importedAt: created(),
+}, (t) => [uniqueIndex("ref_tariff_versions_checksum").on(t.checksum)]);
+
+export const tariffLines = pgTable("ref_tariff_lines", {
+  version: integer("version").notNull(),
+  code: text("code").notNull(),
+  en: text("en").notNull(),
+  ar: text("ar").notNull(),
+  rate: doublePrecision("rate"),
+  unit: integer("unit").notNull(),
+  agencies: integer("agencies").array().notNull(),
+  prohibited: integer("prohibited").array().notNull(),
+  note: text("note").notNull(),
+  decree: integer("decree").notNull(),
+}, (t) => [primaryKey({ columns: [t.version, t.code] }), index("ref_tariff_lines_agencies").using("gin", t.agencies)]);
+
+/** Which aggregate table holds which part of the rules' state. */
+export const AGGREGATES = {
+  orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, notices, messages, mails,
+} as const;

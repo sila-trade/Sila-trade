@@ -1,8 +1,9 @@
 import { fmtDate } from "../format";
+import { clock } from "./env";
 import type { Bi } from "../i18n";
 import { DAY, docOf, landIn } from "./engine";
 import { lineOf } from "./tariff";
-import type { AgencyPath, AgencySide, ChecklistItem, Doc, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
+import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -124,7 +125,7 @@ export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Ship
 // ------------------------------------------------------------------ measures and outcomes
 
 /** A supplier's consignments the agency refused in the last 12 months, newest first (its record of failures). */
-export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = Date.now()) =>
+export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = clock()) =>
   (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && now - new Date(r.at).getTime() < 365 * DAY).sort((x, y) => y.at.localeCompare(x.at));
 
 /** The agencies whose rules provide precautionary measures on products (PAFN Resolution 6/2023 Art. 57–58). */
