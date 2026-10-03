@@ -12,6 +12,7 @@ import { InvoiceCompare } from "@/components/sila/customs";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
 import { ExporterCard } from "@/components/sila/kyb";
+import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, TabBar, useHashTab } from "@/components/ui";
@@ -74,6 +75,7 @@ function Inner() {
             </div>
             <div className="space-y-6">
               <PackFacts s={s} me={me} />
+              <AgenciesCard s={s} me={me} />
               <ExporterCard o={me.st.orgs[s.exporter]} />
               <DeclarationCard s={s} me={me} />
             </div>

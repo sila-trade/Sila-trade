@@ -40,8 +40,7 @@ export default function Desk() {
 
   return (
     <>
-      <PageHeader title={tx("Desk", "المكتب")}
-        sub={tx("What needs you, your clients, and what's arriving. Open a file for its steps and documents.", "ما ينتظرك، وعملاؤك، وما هو في الطريق. افتح أي ملف لترى خطواته ومستنداته.")} 
+      <PageHeader title={tx("Desk", "المكتب")} 
         actions={<>
           <button onClick={() => setInviting(true)} className={btn.secondary}><UserPlus className="size-4" />{tx("Invite a client", "ادعُ عميلاً")}</button>
           <Link href="/broker/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("Open a file", "افتح ملفاً")}</Link>

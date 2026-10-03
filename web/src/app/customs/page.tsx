@@ -77,7 +77,7 @@ export default function CustomsHome() {
         <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
         <Stat label={tx("Average notice", "متوسط الإشعار المسبق")} value={<>{avgNotice}<span className="text-[18px] text-muted"> {tx("days", "يوماً")}</span></>} hint={tx("before arrival", "قبل الوصول")} />
-        <Stat label={tx("To look at closely", "تستحق التدقيق")} value={close} hint={tx(`${flagged.length - close} more worth a check`, `${flagged.length - close} أخرى تستحق المراجعة`)} tone={close ? "bad" : "ok"} />
+        <Stat label={tx("To look at closely", "تستحق التدقيق")} value={close} hint={flagged.length - close ? tx(`${flagged.length - close} more worth a check`, `${flagged.length - close} أخرى تستحق المراجعة`) : tx("nothing else flagged", "لا ملفات أخرى")} tone={close ? "bad" : "ok"} />
       </div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">

@@ -91,8 +91,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
   /** a document name inside a sentence: "the certificate of origin" */
   const doc = (i: ChecklistItem) => { const n = L(i.label); return lang === "en" ? `the ${n.charAt(0).toLowerCase()}${n.slice(1)}` : n; };
+  /** documents in a sentence; three or more by their short names, so the sentence stays readable */
   const list = (items: ChecklistItem[]) => {
-    const names = items.map((i, n) => { const x = L(i.label); return lang === "en" && n > 0 ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x; });
+    const names = items.map((i, n) => { const x = L(items.length > 2 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x; });
     if (lang === "ar") return names.join("، ");
     return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   };
@@ -300,11 +301,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const canRemind = (isBroker || isImporter) && soon && !reminded && !asked;
     // a document of the viewer's made from one of theirs: say what comes next, so the wait has a reason
     const madeFrom = later.find((i) => i.owner === me.org.id && theirs.includes(waitsFor(i, s)!));
-    const thenYou = madeFrom ? tx(`Then you apply for ${doc(madeFrom)} with ${doc(waitsFor(madeFrom, s)!).replace(/^the /, "their ")}. `, `ثم تتقدّم بطلب ${doc(madeFrom)} بموجب ${doc(waitsFor(madeFrom, s)!)}. `) : "";
+    const pre = madeFrom ? waitsFor(madeFrom, s)! : undefined;
+    const thenYou = madeFrom && pre ? tx(`Then you apply for ${doc(madeFrom)} with their ${L(DOC[pre.type].short).toLowerCase()}. `, `ثم تتقدّم بطلب ${doc(madeFrom)} بموجب ${L(DOC[pre.type].short)}. `) : "";
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
-      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Sila e-mailed them the request on ${day(req.sent, "en")}`, `أرسلت صلة إليهم الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx("; they've opened it. ", "، وقد فتحوه. ") : tx("; not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
+      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
     };
   }

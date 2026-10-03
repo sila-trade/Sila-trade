@@ -37,7 +37,7 @@ export function NeedsYou({ me, files, extra }: { me: Me; files: Shipment[]; extr
   const n = rows.length + (extra?.length ?? 0);
   return (
     <Card>
-      <CardHeader title={tx("Needs you", "بانتظارك")} count={n || undefined} sub={n ? tx("The next step on each file where it's yours to take.", "الخطوة التالية في كل ملف حين تكون عليك.") : undefined} />
+      <CardHeader title={tx("Needs you", "بانتظارك")} count={n || undefined} />
       {n === 0 ? (
         <div className="flex items-center gap-3 px-5 py-5 text-[13.5px] text-muted"><CircleCheck className="size-5 shrink-0 text-ok" />{tx("Nothing needs you right now. It shows here the moment something does.", "لا شيء بانتظارك الآن، وسيظهر هنا فور حدوثه.")}</div>
       ) : (
@@ -63,9 +63,6 @@ export function NeedsYou({ me, files, extra }: { me: Me; files: Shipment[]; extr
 
 /** Where the goods are: the journey step a file is at, in a word or two. */
 function whereNow(s: Shipment, now: number, tx: (en: string, ar: string) => string) {
-  const d = s.declaration;
-  if (d.state === "audited") return tx("Audited", "دُقّق");
-  if (d.state === "filed") return tx("Declared", "قُدّم البيان");
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
   const shipped = transport ? !!transport.doc : new Date(s.etd).getTime() <= now;
   if (new Date(s.eta).getTime() <= now) return tx("Arrived", "وصلت");
@@ -81,7 +78,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
   const sorted = [...files].sort((a, b) => a.eta.localeCompare(b.eta));
   return (
     <Card>
-      <CardHeader title={title ?? tx("Arriving", "الوصول")} count={sorted.length || undefined} sub={tx("By arrival date.", "حسب موعد الوصول.")} />
+      <CardHeader title={title ?? tx("Arriving", "الوصول")} count={sorted.length || undefined} />
       {sorted.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("Nothing on the way.", "لا شحنات في الطريق.")}</p> : (
         <ul className="@container divide-y divide-line">
           {sorted.map((s) => {
@@ -111,28 +108,37 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
   );
 }
 
-/** Documents due in the next two weeks across every file, from anyone: the deadlines to keep an eye on. */
+/**
+ * Documents due in the next two weeks across every file, from anyone: the deadlines to keep an eye on, one line per file
+ * and party, so a supplier owing four documents is one line, not four.
+ */
 export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
   const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && new Date(i.dueAt).getTime() - now < 14 * DAY).map((i) => ({ s, i })))
     .sort((a, b) => a.i.dueAt.localeCompare(b.i.dueAt));
+  const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
+  for (const { s, i } of rows) {
+    const g = groups.find((x) => x.s.id === s.id && x.owner === i.owner);
+    if (g) g.items.push(i); else groups.push({ s, owner: i.owner, items: [i] });
+  }
+  const names = (items: ChecklistItem[]) => items.map((i, n) => { const x = L(items.length > 1 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x; }).join(lang === "ar" ? "، " : ", ");
   return (
     <Card>
       <CardHeader title={tx("Due in the next two weeks", "المستحق خلال أسبوعين")} count={rows.length || undefined} />
       {rows.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("Nothing due in the next two weeks.", "لا شيء مستحق خلال الأسبوعين القادمين.")}</p> : (
         <ul className="divide-y divide-line">
-          {rows.slice(0, 10).map(({ s, i }) => {
-            const late = isOverdue(i, now);
+          {groups.slice(0, 8).map(({ s, owner, items }) => {
+            const late = items.some((i) => isOverdue(i, now));
             return (
-              <li key={s.id + i.key}>
+              <li key={s.id + owner}>
                 <Link href={`${fileLink(me, s.id)}#documents`} className="block px-5 py-3 hover:bg-surface-2">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{L(i.label)}</span>
-                    <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{late ? tx("overdue", "متأخر") : rel(i.dueAt, lang)}</span>
+                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{owner === me.org.id ? tx("You", "أنت") : L(me.st.orgs[owner]?.short ?? { en: "", ar: "" })}<span className="font-normal text-muted"> · {L(s.goods)}</span></span>
+                    <span className={cx("shrink-0 text-[12px]", late ? "font-medium text-warn" : "text-faint")}>{late ? tx("overdue", "متأخر") : rel(items[0].dueAt, lang)}</span>
                   </span>
-                  <span className="mt-0.5 block truncate text-[12px] text-muted">{i.owner === me.org.id ? tx("You", "أنت") : L(me.st.orgs[i.owner]?.short ?? { en: "", ar: "" })} · {L(s.goods)}</span>
+                  <span className="mt-0.5 block text-[12.5px] text-muted">{names(items)}</span>
                 </Link>
               </li>
             );

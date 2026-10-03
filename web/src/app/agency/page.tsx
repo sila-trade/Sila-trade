@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUpRight, QrCode, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { AgencyRow, isOpenForAgency } from "@/components/sila/agency";
+import { AgencyRow, isOpenForAgency, releaseOf } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat } from "@/components/ui";
 import { agencyChecks, agencyFiles, BOOKING, checkSummary } from "@/lib/sila/agency";
@@ -45,7 +45,8 @@ export default function AgencyHome() {
   const past = files.filter((s) => !isOpenForAgency(s)).sort((a, b) => b.eta.localeCompare(a.eta));
   const side = (id: string) => files.find((s) => s.id === id)?.agencies?.[me.org.id];
   const problems = open.filter((s) => checkSummary(agencyChecks(st, s, me.org)).fail > 0).length;
-  const toPlan = open.filter((s) => !side(s.id)?.plan);
+  const toPlan = open.filter((s) => !side(s.id)?.plan && !releaseOf(s, me.org));
+  const planned = open.filter((s) => side(s.id)?.plan).length;
   const booked = open.filter((s) => side(s.id)?.booked).sort((a, b) => side(a.id)!.booked!.on.localeCompare(side(b.id)!.booked!.on));
   const releases = open.filter((s) => side(s.id)?.release && !side(s.id)!.release!.answer);
   const week = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
@@ -55,8 +56,8 @@ export default function AgencyHome() {
       <PageHeader title={L(me.org.name)} actions={<QuickLookup />} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Arriving", "قادمة")} value={open.length} hint={tx(`${week} within 7 days`, `${week} خلال 7 أيام`)} />
-        <Stat label={tx("Problems in the documents", "مشكلات في المستندات")} value={problems} hint={tx("to correct before arrival", "للتصحيح قبل الوصول")} tone={problems ? "bad" : "ok"} />
-        <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} hint={tx(`${open.length - toPlan.length} planned`, `${open.length - toPlan.length} مخططة`)} tone={toPlan.length ? "warn" : "ok"} />
+        <Stat label={tx("Problems in the documents", "مشكلات في المستندات")} value={problems} hint={problems ? tx("to correct before arrival", "للتصحيح قبل الوصول") : tx("none found", "لا مشكلات")} tone={problems ? "bad" : "ok"} />
+        <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} hint={tx(`${planned} planned`, `${planned} مخططة`)} tone={toPlan.length ? "warn" : "ok"} />
         <Stat label={tx("Booked", "محجوزة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse release to answer`, `${releases.length} طلب مستودع للرد`) : tx("inspections and sampling", "معاينات وعينات")} />
       </div>
 

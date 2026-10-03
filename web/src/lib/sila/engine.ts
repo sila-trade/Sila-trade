@@ -5,7 +5,10 @@ import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemSta
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-/** Deterministic 64-hex fingerprint (stands in for SHA-256 of the file in the prototype). */
+/**
+ * Deterministic 64-hex fingerprint (stands in for SHA-256 of the file in the prototype). Its first characters depend
+ * only on the seed's first characters, so short codes are taken from its end.
+ */
 export function hash(seed: string) {
   let x = 2166136261;
   let out = "";
@@ -443,7 +446,7 @@ export function readDocument(
     case "PL": return { ...base, lines: food, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
     case "HEALTH": {
       const covered = food.filter((l) => l.batch);
-      return { ...base, issuingBody: FOOD_AUTHORITY[s.origin.country] ?? b("Food safety authority of the exporting country", "جهة سلامة الغذاء في بلد التصدير"), verifyRef: `HC-${s.origin.country}-${hash(id).slice(0, 6).toUpperCase()}`,
+      return { ...base, issuingBody: FOOD_AUTHORITY[s.origin.country] ?? b("Food safety authority of the exporting country", "جهة سلامة الغذاء في بلد التصدير"), verifyRef: `HC-${s.origin.country}-${hash(`${s.id}hc`).slice(-6).toUpperCase()}`,
         produced: covered.map((l) => l.produced!).sort().pop(), covers: { packages, netKg: net, batches: covered.map((l) => l.batch!) }, ...opts.extra };
     }
     case "COO": return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: CHAMBER[s.origin.country] ?? b("Chamber of commerce", "غرفة التجارة"), ...opts.extra };
@@ -452,7 +455,7 @@ export function readDocument(
     case "KTIR": {
       const body = INSPECTION_BODY[s.origin.country] ?? "SGS";
       return { ...base, body, issuingBody: b(`${body} (PAI-approved inspection body)`, `${body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)`), inspectedAt: at,
-        covers: { models: lines.map((l) => l.model).filter(Boolean) as string[], qty: kucasQty }, ter: { number: `TER-${hash(`${s.id}ter`).slice(0, 6).toUpperCase()}`, tested: addDays(at, -240) }, ...opts.extra };
+        covers: { models: lines.map((l) => l.model).filter(Boolean) as string[], qty: kucasQty }, ter: { number: `TER-${hash(`${s.id}ter`).slice(-6).toUpperCase()}`, tested: addDays(at, -240) }, ...opts.extra };
     }
     case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(s.eta, 10), ...opts.extra };
     case "ARRIVAL": {
@@ -528,14 +531,14 @@ export function docNumber(s: Shipment, type: DocType) {
   switch (type) {
     case "INV": return s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`;
     case "PL": return (s.refs.invoice ?? `${s.exporter.slice(0, 3).toUpperCase()}-INV-26-${k}`).replace("INV", "PL");
-    case "COO": return `CO-${s.origin.country}-26-${hash(s.id + "co").slice(0, 6).toUpperCase()}`;
+    case "COO": return `CO-${s.origin.country}-26-${hash(s.id + "co").slice(-6).toUpperCase()}`;
     case "BL": case "EBL": return s.refs.bl ?? `BL${k}`;
     case "ARRIVAL": return `AN-${s.refs.bl ?? k}`;
     case "AWB": return s.refs.awb ?? `229-${k}`;
     case "CMR": return s.refs.cmr ?? `CMR-${k}`;
     case "DO": return s.refs.do ?? `DO-${s.post.slice(0, 3).toUpperCase()}-26-${k}`;
     case "PRE": return s.refs.pre ?? `PC-26-${k}`;
-    default: return `${type}-26-${hash(s.id + type).slice(0, 6).toUpperCase()}`;
+    default: return `${type}-26-${hash(s.id + type).slice(-6).toUpperCase()}`;
   }
 }
 

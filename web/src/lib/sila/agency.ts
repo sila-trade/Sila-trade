@@ -1,3 +1,4 @@
+import { fmtDate } from "../format";
 import type { Bi } from "../i18n";
 import { DAY, docOf } from "./engine";
 import { lineOf } from "./tariff";
@@ -104,12 +105,12 @@ function riskByType(hs: string): { risk: Risk; kind: Bi } {
 }
 
 /** A line's risk: by its type, raised to high when the importer has never brought this product in before (Art. 6). */
-export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line): { risk: Risk; why: Bi } {
+export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line): { risk: Risk; reason: Bi } {
   const t = riskByType(l.hs);
   const imp = st.orgs[s.importer];
   const before = new Set([...(imp?.imported ?? []), ...st.shipments.filter((x) => x.importer === s.importer && x.id !== s.id && x.createdAt < s.createdAt && x.declaration.state === "released").flatMap((x) => linesOf(st, x).map((y) => hs6(y.hs)))]);
-  if (!before.has(hs6(l.hs))) return { risk: "high", why: b(`${l.desc.en}: first import by ${imp?.short.en ?? "the importer"}`, `${l.desc.ar}: أول استيراد لـ${imp?.short.ar ?? "المستورد"}`) };
-  return { risk: t.risk, why: b(`${l.desc.en}: ${t.kind.en}`, `${l.desc.ar}: ${t.kind.ar}`) };
+  const reason = before.has(hs6(l.hs)) ? t.kind : b(`first import by ${imp?.short.en ?? "the importer"}`, `أول استيراد لـ${imp?.short.ar ?? "المستورد"}`);
+  return { risk: before.has(hs6(l.hs)) ? t.risk : "high", reason };
 }
 
 // ------------------------------------------------------------------ PAI: the KUCAS class
@@ -122,9 +123,10 @@ export const CLASS: Record<"process" | "non_process", Bi> = { process: b("Proces
 
 // ------------------------------------------------------------------ the checks
 
-export type AgencyCheck = { key: string; label: Bi; state: "pass" | "warn" | "fail" | "pending"; detail: Bi; rule: Bi; doc?: DocType };
+/** `fixed`: a corrected document can put it right (not so for the goods themselves, such as their shelf life). */
+export type AgencyCheck = { key: string; label: Bi; state: "pass" | "warn" | "fail" | "pending"; detail: Bi; rule: Bi; doc?: DocType; fixed?: false };
 
-const day = (iso?: string) => (iso ? iso.slice(0, 10) : "");
+const de = (iso?: string) => (iso ? fmtDate(iso, "en") : ""), da = (iso?: string) => (iso ? fmtDate(iso, "ar") : "");
 const days = (a: string, c: string) => Math.round((new Date(a).getTime() - new Date(c).getTime()) / DAY);
 const res = (art: string) => b(`Resolution 6/2023, Art. ${art}`, `القرار 6/2023، المادة ${art}`);
 const kucas = (sec: string) => b(`KUCAS guidelines, ${sec}`, `دليل KUCAS، ${sec}`);
@@ -157,9 +159,9 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
   const early = hc && made && hc.date < made, late = hc && hc.date.slice(0, 10) > s.etd.slice(0, 10);
   out.push({ key: "hc-dates", doc: "HEALTH", rule: res("19.3, 54.4–5"), label: b("Health certificate issued after production and before shipping", "الشهادة الصحية صادرة بعد الإنتاج وقبل الشحن"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
-      : early ? { state: "fail" as const, detail: b(`Issued ${day(hc.date)}, before production on ${day(made)}`, `صدرت ${day(hc.date)} قبل الإنتاج في ${day(made)}`) }
-        : late ? { state: "fail" as const, detail: b(`Issued ${day(hc.date)}, after shipping on ${day(s.etd)}`, `صدرت ${day(hc.date)} بعد الشحن في ${day(s.etd)}`) }
-          : { state: "pass" as const, detail: b(`Issued ${day(hc.date)}; produced by ${day(made)}; shipped ${day(s.etd)}`, `صدرت ${day(hc.date)}؛ الإنتاج حتى ${day(made)}؛ الشحن ${day(s.etd)}`) }) });
+      : early ? { state: "fail" as const, detail: b(`Issued ${de(hc.date)}, before production on ${de(made)}`, `صدرت ${da(hc.date)} قبل الإنتاج في ${da(made)}`) }
+        : late ? { state: "fail" as const, detail: b(`Issued ${de(hc.date)}, after shipping on ${de(s.etd)}`, `صدرت ${da(hc.date)} بعد الشحن في ${da(s.etd)}`) }
+          : { state: "pass" as const, detail: b(`Issued ${de(hc.date)}; produced by ${de(made)}; shipped ${de(s.etd)}`, `صدرت ${da(hc.date)}؛ الإنتاج حتى ${da(made)}؛ الشحن ${da(s.etd)}`) }) });
   // meat, poultry and animal-origin ingredients: a halal certificate
   if (food.some((l) => /^(02|160[12]|0504|1501|1502|3503)/.test(l.hs.replace(/\D/g, "")))) {
     const halal = docOf(st, s, "HALAL");
@@ -170,9 +172,9 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
   const dated = food.filter((l) => l.expires);
   if (pl && dated.length) {
     const short = dated.map((l) => ({ l, left: days(l.expires!, s.eta) })).sort((a, c) => a.left - c.left)[0];
-    out.push({ key: "shelf", doc: "PL", rule: res("16, 31.8"), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
+    out.push({ key: "shelf", doc: "PL", fixed: false, rule: res("16, 31.8"), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
       state: short.left <= 0 ? "fail" : short.left < 30 ? "warn" : "pass",
-      detail: short.left <= 0 ? b(`${short.l.desc.en} expires before it arrives (${day(short.l.expires)})`, `${short.l.desc.ar} تنتهي صلاحيته قبل الوصول (${day(short.l.expires)})`)
+      detail: short.left <= 0 ? b(`${short.l.desc.en} expires before it arrives (${de(short.l.expires)})`, `${short.l.desc.ar} تنتهي صلاحيته قبل الوصول (${da(short.l.expires)})`)
         : b(`${short.l.desc.en}: ${short.left} days left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${short.left} يوماً متبقية عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
   }
   return out;
@@ -205,13 +207,13 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : r.gcc ? { state: "pass" as const, detail: b(`GCC conformity certificate ${r.gcc}: no technical evaluation needed`, `شهادة مطابقة خليجية ${r.gcc}: لا يلزم تقييم فني`) }
         : !r.ter ? { state: "fail" as const, detail: b("No technical evaluation report behind it", "لا يستند إلى تقرير تقييم فني") }
-          : valid ? { state: "pass" as const, detail: b(`${r.ter.number}, tested ${day(r.ter.tested)} (valid ${r.ter.cb ? 3 : 2} years)`, `${r.ter.number}، اختُبر ${day(r.ter.tested)} (ساري ${r.ter.cb ? 3 : 2} سنوات)`) }
-            : { state: "fail" as const, detail: b(`${r.ter.number}, tested ${day(r.ter.tested)}: expired before arrival`, `${r.ter.number}، اختُبر ${day(r.ter.tested)}: انتهى قبل الوصول`) }) });
+          : valid ? { state: "pass" as const, detail: b(`${r.ter.number}, tested ${de(r.ter.tested)} (valid ${r.ter.cb ? 3 : 2} years)`, `${r.ter.number}، اختُبر ${da(r.ter.tested)} (ساري ${r.ter.cb ? 3 : 2} سنوات)`) }
+            : { state: "fail" as const, detail: b(`${r.ter.number}, tested ${de(r.ter.tested)}: expired before arrival`, `${r.ter.number}، اختُبر ${da(r.ter.tested)}: انتهى قبل الوصول`) }) });
   // inspected before the goods left
   out.push({ key: "tir-before", doc: "KTIR", rule: kucas("§1 A.1"), label: b("Inspected before shipping", "فُحصت قبل الشحن"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : r.inspectedAt && r.inspectedAt.slice(0, 10) <= s.etd.slice(0, 10) ? { state: "pass" as const, detail: b(`Inspected ${day(r.inspectedAt)}; shipped ${day(s.etd)}`, `فُحصت ${day(r.inspectedAt)}؛ الشحن ${day(s.etd)}`) }
-        : { state: "warn" as const, detail: b(r.inspectedAt ? `Inspected ${day(r.inspectedAt)}, after shipping on ${day(s.etd)}` : "No inspection date on the report", r.inspectedAt ? `فُحصت ${day(r.inspectedAt)} بعد الشحن في ${day(s.etd)}` : "لا تاريخ فحص في التقرير") }) });
+      : r.inspectedAt && r.inspectedAt.slice(0, 10) <= s.etd.slice(0, 10) ? { state: "pass" as const, detail: b(`Inspected ${de(r.inspectedAt)}; shipped ${de(s.etd)}`, `فُحصت ${da(r.inspectedAt)}؛ الشحن ${da(s.etd)}`) }
+        : { state: "warn" as const, detail: b(r.inspectedAt ? `Inspected ${de(r.inspectedAt)}, after shipping on ${de(s.etd)}` : "No inspection date on the report", r.inspectedAt ? `فُحصت ${da(r.inspectedAt)} بعد الشحن في ${da(s.etd)}` : "لا تاريخ فحص في التقرير") }) });
   return out;
 }
 
@@ -230,11 +232,14 @@ export function suggestPath(st: State, s: Shipment, o: Org): { path: AgencyPath;
   const lines = agencyLines(st, s, o);
   if (!lines.length) return undefined;
   if (o.id === "pafn") {
-    const risks = lines.map((l) => lineRisk(st, s, l));
-    const top = risks.find((x) => x.risk === "high") ?? risks.find((x) => x.risk === "medium") ?? risks[0];
-    return top.risk === "low"
-      ? { path: "documents", why: b(`${RISK.low.en}: ${top.why.en}`, `${RISK.low.ar}: ${top.why.ar}`) }
-      : { path: "sample", why: b(`${RISK[top.risk].en}: ${top.why.en}`, `${RISK[top.risk].ar}: ${top.why.ar}`) };
+    const risks = lines.map((l) => ({ l, ...lineRisk(st, s, l) }));
+    const top = risks.find((x) => x.risk === "high") ?? risks.find((x) => x.risk === "medium");
+    if (!top) {
+      const imp = st.orgs[s.importer]?.short ?? b("the importer", "المستورد");
+      const kinds = [...new Map(risks.map((x) => [x.reason.en, x.reason])).values()];
+      return { path: "documents", why: b(`${RISK.low.en}: ${kinds.map((k) => k.en).join("; ")}, brought in before by ${imp.en}`, `${RISK.low.ar}: ${kinds.map((k) => k.ar).join("؛ ")}، سبق أن استوردها ${imp.ar}`) };
+    }
+    return { path: "sample", why: b(`${RISK[top.risk].en}: ${top.reason.en} (${top.l.desc.en})`, `${RISK[top.risk].ar}: ${top.reason.ar} (${top.l.desc.ar})`) };
   }
   if (o.id === "pai") {
     const checks = paiChecks(st, s, o);

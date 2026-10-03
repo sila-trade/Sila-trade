@@ -1,4 +1,5 @@
 "use client";
+import { kybStatus } from "@/lib/sila/kyb";
 import { Printer } from "lucide-react";
 import { useNow, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
@@ -47,7 +48,9 @@ export default function Brief() {
   const sigs = files.map((s) => signalsOf(st, s, now).map((x) => x.key.replace(/-.*/, "")));
   const SIG: [string, string][] = [["value", tx("Value per kilo far below other shipments", "قيمة الكيلو أقل بكثير من شحنات أخرى")], ["unverified", tx("Sender not verified", "مرسل غير موثّق")], ["origin", tx("Origin differs from the certificate", "المنشأ يختلف عن الشهادة")], ["approval", tx("Approval missing near arrival", "موافقة ناقصة قرب الوصول")], ["notice", tx("Shared later than the post asks", "شورك متأخراً عمّا يطلبه المركز")], ["check", tx("A check failed", "فشل تحقق")]];
   const sigKinds = SIG.map(([key, label]) => ({ key, label, n: sigs.filter((x) => x.includes(key)).length }));
-  const signedByVerified = invoices.filter((d) => st.orgs[d.issuer]?.verified === "verified").length;
+  // verified now: every check made and nothing found since (an exporter on hold doesn't count)
+  const signedByVerified = invoices.filter((d) => kybStatus(st.orgs[d.issuer]) === "verified").length;
+  const onHold = [...new Set(invoices.map((d) => d.issuer))].filter((id) => kybStatus(st.orgs[id]) === "hold").map((id) => st.orgs[id]);
 
   return (
     <>
@@ -74,6 +77,7 @@ export default function Brief() {
               <li>· {tx(`Files were shared ${avg} days before arrival on average.`, `شوركت الملفات قبل الوصول بـ${avg} يوماً في المتوسط.`)}</li>
               <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيدت ${totalCaught} مشكلة في المستندات للتصحيح قبل البيان.`)}</li>
               {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices were signed by a verified exporter.`, `${signedByVerified} من ${invoices.length} فواتير وقّعها مصدّر موثّق.`)}</li>}
+              {onHold.length > 0 && <li>· {tx(`Verification on hold: ${onHold.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${onHold.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`)}</li>}
             </ul>
           </Card>
           <Card>

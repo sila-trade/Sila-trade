@@ -21,6 +21,12 @@ import { ItemBadge, OrgLine, rel, useTx } from "./bits";
 /** Before the declaration: what an agency can still act on ahead of arrival. */
 export const isOpenForAgency = (s: Shipment) => ["collecting", "problems", "ready"].includes(stage(s));
 
+/** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
+export function releaseOf(s: Shipment, o: Org) {
+  const { approvals } = agencyItems(s, o);
+  return approvals.length > 0 && approvals.every((i) => !isOpen(i)) ? approvals[0] : undefined;
+}
+
 /** Where the agency checks the goods: the arrival post's inspection yard, or the importer's warehouse. */
 export const placesFor = (s: Shipment): Bi[] => [
   { en: `Inspection yard, ${POSTS[s.post].name.en}`, ar: `ساحة المعاينة، ${POSTS[s.post].name.ar}` },
@@ -33,13 +39,16 @@ export function certCount(s: Shipment, o: Org) {
   return { done: certificates.filter((i) => !isOpen(i)).length, total: certificates.length };
 }
 
+/** Arabic text with codes in it (batches, certificate numbers): each code kept left to right, in one piece. */
+const isolate = (t: string, lang: string) => (lang === "ar" ? t.replace(/[A-Za-z0-9][A-Za-z0-9\-/.]*[A-Za-z0-9]/g, "\u2066$&\u2069") : t);
+
 /** The checks, as a line in a list: problems, things to come, or in order. */
 function CheckLine({ s, st, o }: { s: Shipment; st: State; o: Org }) {
   const tx = useTx();
   const c = checkSummary(agencyChecks(st, s, o));
-  if (c.fail) return <Badge tone="bad">{tx(`${c.fail} problem${c.fail === 1 ? "" : "s"} in the documents`, `${c.fail} مشكلة في المستندات`)}</Badge>;
+  if (c.fail) return <Badge tone="bad">{tx(`${c.fail} document problem${c.fail === 1 ? "" : "s"}`, `${c.fail} مشكلة في المستندات`)}</Badge>;
   if (c.warn) return <Badge tone="warn">{tx(`${c.warn} to look at`, `${c.warn} للنظر`)}</Badge>;
-  if (c.pending) return <span className="text-[12px] text-faint">{tx(`${c.total - c.pending} of ${c.total} checks; documents to come`, `${c.total - c.pending} من ${c.total}؛ مستندات قادمة`)}</span>;
+  if (c.pending) return <span className="text-[12px] text-muted">{tx("Documents to come", "مستندات قادمة")}</span>;
   return <Badge tone="ok">{tx("Documents in order", "المستندات سليمة")}</Badge>;
 }
 
@@ -54,9 +63,10 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const status = kybStatus(exp);
   const open = isOpenForAgency(s);
   const hint = suggestPath(st, s, me.org);
+  const released = releaseOf(s, me.org);
   return (
     <Link href={`/agency/file/?id=${s.id}`} className="@container block hover:bg-surface-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-5 py-3.5 @2xl:grid-cols-[minmax(0,1fr)_9.5rem_9rem_5.5rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-5 py-3.5 @2xl:grid-cols-[minmax(0,1fr)_10.5rem_9.5rem_5.5rem]">
         <div className="col-span-2 min-w-0 @2xl:col-span-1">
           <div className="ltr font-mono text-[12px] text-faint">{s.id}</div>
           <div className="text-[13.5px] font-semibold leading-snug">{L(s.goods)}</div>
@@ -68,9 +78,10 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
           {status !== "verified" && <Badge tone={kybTone(status)}>{tx("Exporter", "المصدّر")}: {L(KYB_STATUS[status])}</Badge>}
         </div>
         <div className="flex min-w-0 flex-col items-start gap-0.5 text-[12px]">
-          {side?.plan ? <span className="font-medium">{L(pathName(me.org.id, side.plan.path)).split(";")[0]}</span> : open && hint ? <span className="text-warn">{tx("To plan", "للتخطيط")}</span> : null}
+          {side?.plan ? <span className="font-medium">{L(pathName(me.org.id, side.plan.path)).split(";")[0]}</span> : !released && open && hint ? <span className="text-warn">{tx("To plan", "للتخطيط")}</span> : null}
           {side?.booked && <span className="text-muted">{L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}
           {side?.release && !side.release.answer && <span className="text-mark">{tx("Warehouse release asked", "طلب انتظار في المستودع")}</span>}
+          {released && <span className="text-ok">{tx("Released", "أُفرج عنها")}</span>}
         </div>
         <div className="col-span-2 text-[12.5px] @2xl:col-span-1 @2xl:text-end"><span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @2xl:block">{rel(s.eta, lang)}</span></div>
       </div>
@@ -79,7 +90,7 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
 }
 
 /** One checklist item in the agency's view: what it is, who owes it, where it stands, and the document. */
-function ItemLine({ it, me, onView }: { it: ChecklistItem; me: Me; onView: (id: string) => void }) {
+function ItemLine({ it, me, onView, own }: { it: ChecklistItem; me: Me; onView: (id: string) => void; own?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
@@ -93,7 +104,7 @@ function ItemLine({ it, me, onView }: { it: ChecklistItem; me: Me; onView: (id: 
           {it.progress && isOpen(it) && <span className="text-sea-600">· {tx(`applied ${fmtDate(it.progress.appliedAt, "en")}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}`)}{it.progress.ref ? ` · ${it.progress.ref}` : ""}</span>}
         </div>
       </div>
-      <ItemBadge it={it} />
+      {own && !isOpen(it) ? <Badge tone="ok">{tx("Issued", "صدر")}</Badge> : <ItemBadge it={it} />}
       {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2.5 py-1.5 text-[12.5px]")}><Eye className="size-4" />{tx("View", "عرض")}</button>}
     </li>
   );
@@ -110,7 +121,7 @@ export function AgencyItems({ s, me, onView }: { s: Shipment; me: Me; onView: (i
         : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No certificates on the checklist yet.", "لا شهادات في القائمة بعد.")}</p>}
       {approvals.length > 0 && <>
         <div className="border-t border-line px-5 pb-1 pt-3.5 text-[13px] font-semibold">{tx("Your release", "إفراجكم")}</div>
-        <ul className="divide-y divide-line">{approvals.map((it) => <ItemLine key={it.key} it={it} me={me} onView={onView} />)}</ul>
+        <ul className="divide-y divide-line">{approvals.map((it) => <ItemLine key={it.key} it={it} me={me} onView={onView} own />)}</ul>
       </>}
     </Card>
   );
@@ -130,14 +141,15 @@ export function DocumentCheck({ s, me }: { s: Shipment; me: Me }) {
   const checks = agencyChecks(me.st, s, me.org);
   const sum = checkSummary(checks);
   const side = s.agencies?.[me.org.id];
-  const before = isOpenForAgency(s);
+  const released = releaseOf(s, me.org);
+  const before = isOpenForAgency(s) && !released;
   // a correction already asked for: an open question from this agency about the same document
   const asked = (c: AgencyCheck) => s.customs.questions.some((q) => q.org === me.org.id && q.state === "open" && q.type === c.doc);
   const ask = (c: AgencyCheck) => askQuestion(me.actor, s.id, { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one before the goods arrive.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }, c.doc);
   return (
     <Card>
       <CardHeader title={tx("Document check", "فحص المستندات")} count={sum.total}
-        action={side?.checked ? <Badge tone="ok">{tx("Checked", "رُوجع")}</Badge> : sum.fail ? <Badge tone="bad">{tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"}`, `${sum.fail} مشكلة`)}</Badge> : sum.pending ? <Badge tone="neutral">{tx(`${sum.pending} to come`, `${sum.pending} قادمة`)}</Badge> : <Badge tone="ok">{tx("In order", "سليمة")}</Badge>} />
+        action={side?.checked ? <Badge tone="ok">{tx("Checked", "رُوجع")}</Badge> : sum.fail ? <Badge tone="bad">{tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"}`, `${sum.fail} مشكلة`)}</Badge> : sum.warn ? <Badge tone="warn">{tx(`${sum.warn} to look at`, `${sum.warn} للنظر`)}</Badge> : sum.pending ? <Badge tone="neutral">{tx(`${sum.pending} to come`, `${sum.pending} قادمة`)}</Badge> : <Badge tone="ok">{tx("In order", "سليمة")}</Badge>} />
       <ul className="divide-y divide-line">
         {checks.map((c) => {
           const Icon = MARK[c.state];
@@ -146,10 +158,10 @@ export function DocumentCheck({ s, me }: { s: Shipment; me: Me }) {
               <Icon className={cx("mt-0.5 size-4 shrink-0", MARK_TONE[c.state])} />
               <div className="min-w-0 flex-1 basis-60">
                 <div className="text-[13px] font-medium">{L(c.label)}</div>
-                <div className={cx("text-[12.5px]", c.state === "fail" ? "text-bad" : c.state === "warn" ? "text-warn" : "text-muted")}>{L(c.detail)}</div>
+                <div className={cx("text-[12.5px]", c.state === "fail" ? "text-bad" : c.state === "warn" ? "text-warn" : "text-muted")}>{isolate(L(c.detail), lang)}</div>
                 <div className="text-[12px] text-faint">{L(c.rule)}</div>
               </div>
-              {(c.state === "fail" || c.state === "warn") && before && c.doc && (asked(c)
+              {(c.state === "fail" || c.state === "warn") && before && c.doc && c.fixed !== false && (asked(c)
                 ? <span className="text-[12px] font-medium text-mark">{tx("Correction asked", "طُلب التصحيح")}</span>
                 : <button onClick={() => ask(c)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Ask for a correction", "اطلب التصحيح")}</button>)}
             </li>
@@ -163,13 +175,21 @@ export function DocumentCheck({ s, me }: { s: Shipment; me: Me }) {
               <button disabled={sum.fail > 0 || sum.pending > 0} onClick={() => setSign(true)} className={cx(btn.secondary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark documents checked", "علّم المستندات كمراجَعة")}</button>
               {(sum.fail > 0 || sum.pending > 0) && <span className="text-muted">{sum.fail ? tx("Once the problems are corrected", "بعد تصحيح المشكلات") : tx("Once every document is in", "بعد وصول كل المستندات")}</span>}
             </div>
-          ) : <p className="text-muted">{tx("Declared in MicroClear.", "قُدّم البيان في مايكروكلير.")}</p>}
+          ) : released ? <ReleasedLine it={released} me={me} /> : <p className="text-muted">{tx("Declared in MicroClear.", "قُدّم البيان في مايكروكلير.")}</p>}
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Documents checked on ${s.id}`, `مراجعة مستندات الملف ${s.id}`)}
         fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Agency", "الجهة"), value: L(me.org.name) }, { label: tx("Meaning", "المعنى"), value: tx("Documents checked before arrival. Not a release.", "رُوجعت المستندات قبل الوصول. ليس إفراجاً.") }]}
         confirmLabel={tx("Sign", "توقيع")} onSigned={() => markAgencyChecked(me.actor, s.id)} />
     </Card>
   );
+}
+
+/** The agency's release on the file: its number and when it was issued. */
+function ReleasedLine({ it, me }: { it: ChecklistItem; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const doc = it.doc ? me.st.docs[it.doc] : undefined;
+  return <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(it.label)} {tx("issued", "صدر")}{doc && <> · <span className="ltr font-mono">{doc.number}</span> · {fmtDate(doc.date, lang)}</>}</p>;
 }
 
 /**
@@ -183,7 +203,8 @@ export function PlanCard({ s, me }: { s: Shipment; me: Me }) {
   const hint = suggestPath(me.st, s, me.org);
   const paths = AGENCY[me.org.id]?.paths ?? [];
   const places = placesFor(s);
-  const before = isOpenForAgency(s);
+  const released = releaseOf(s, me.org);
+  const before = isOpenForAgency(s) && !released;
   const [editing, setEditing] = useState(!side?.plan);
   const [path, setPath] = useState<AgencyPath>(side?.plan?.path ?? hint?.path ?? paths[0]);
   const [day, setDay] = useState(() => (side?.booked?.on ?? s.eta).slice(0, 10));
@@ -192,9 +213,9 @@ export function PlanCard({ s, me }: { s: Shipment; me: Me }) {
   const save = () => { planAgency(me.actor, s.id, path, booking ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); setEditing(false); };
   return (
     <Card>
-      <CardHeader title={tx("Plan on arrival", "الخطة عند الوصول")} action={side?.plan ? <Badge tone="ok">{tx("Planned", "مخطط")}</Badge> : before ? <Badge tone="warn">{tx("To plan", "للتخطيط")}</Badge> : undefined} />
+      <CardHeader title={tx("Plan on arrival", "الخطة عند الوصول")} action={released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : side?.plan ? <Badge tone="ok">{tx("Planned", "مخطط")}</Badge> : before ? <Badge tone="warn">{tx("To plan", "للتخطيط")}</Badge> : undefined} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
-        {hint && <p className="text-muted"><span className="font-medium text-fg">{tx("Suggested", "المقترح")}: {L(pathName(me.org.id, hint.path))}.</span> {L(hint.why)}.</p>}
+        {hint && before && (!side?.plan || editing) && <p className="text-muted"><span className="font-medium text-fg">{tx("Suggested", "المقترح")}: {L(pathName(me.org.id, hint.path))}.</span> {L(hint.why)}.</p>}
         {side?.plan && !editing ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2.5">
             <span><span className="font-medium">{L(pathName(me.org.id, side.plan.path))}</span>{side.booked && <> · {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}
@@ -224,7 +245,8 @@ export function PlanCard({ s, me }: { s: Shipment; me: Me }) {
               {side?.plan && <button onClick={() => setEditing(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
             </div>
           </div>
-        ) : <p className="text-muted">{tx("Not planned.", "لم يُخطط.")}</p>}
+        ) : !released && <p className="text-muted">{tx("Not planned.", "لم يُخطط.")}</p>}
+        {released && <ReleasedLine it={released} me={me} />}
       </div>
     </Card>
   );
@@ -284,7 +306,7 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
                 <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {l.qty.toLocaleString("en")} {l.unit} · {l.grossKg.toLocaleString("en")} kg{l.model ? ` · ${l.model}` : ""}{kw && kw.agencies.length ? ` · ${kw.agencies.map((a) => L(agencyName(a))).join(tx(", ", "، "))}` : ""}</div>
                 {packed?.batch && <div className="text-[12px] text-muted">{tx("Batch", "التشغيلة")} <span className="ltr font-mono">{packed.batch}</span>{packed.produced ? ` · ${tx("made", "الإنتاج")} ${fmtDate(packed.produced, lang)}` : ""}{packed.expires ? ` · ${tx("expires", "الانتهاء")} ${fmtDate(packed.expires, lang)}` : ""}</div>}
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">{risk
-                  ? <><Badge tone={risk.risk === "high" ? "bad" : risk.risk === "medium" ? "warn" : "neutral"}>{L(RISK[risk.risk])}</Badge><span className="text-muted">{L(risk.why)}</span></>
+                  ? <><Badge tone={risk.risk === "high" ? "bad" : risk.risk === "medium" ? "warn" : "neutral"}>{L(RISK[risk.risk])}</Badge><span className="text-muted first-letter:uppercase">{L(risk.reason)}</span></>
                   : <span className="text-muted">{L(CLASS[kucasClass(l.hs)])}</span>}</div>
               </li>
             );

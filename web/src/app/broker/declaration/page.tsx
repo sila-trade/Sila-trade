@@ -77,7 +77,7 @@ function Inner() {
   ];
   const fails = s.checks.filter((c) => c.state === "fail");
   // the numbers MicroClear gives back, filled in so each step takes one press; the broker can overwrite them
-  const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(0, 7), 16) % 10_000_000).padStart(7, "0");
+  const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(-7), 16) % 10_000_000).padStart(7, "0");
   const tempNo = temp ?? `TD-26-${digits("temp")}`;
   // the duty for the payment request is MicroClear's figure, typed by the broker; Sila's estimate is shown beside it
   const est = dutyEstimate(lines, s);

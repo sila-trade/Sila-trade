@@ -34,6 +34,14 @@ Kuwait's customs single window (MicroClear, Cabinet Resolution 73/2015) routes a
 - **File:** document check (with the article each rule comes from), plan on arrival with Sila's suggestion, warehouse release, certificates, goods with risk or class, questions, history and access log.
 - **Importer and broker:** an Agencies card on the file shows each agency's plan, booking and checks, and the importer's warehouse request; the approval on the checklist shows the plan and booking.
 
+Rules the audit added:
+- Once the agency's own approval is issued (food release, certificate of conformity), the file shows **Released**: no suggestion, nothing to plan, no sign-off left. A file is "to plan" only while the approval is still open.
+- Customs no longer gets "approval not in yet" on a file whose agency has booked its inspection or sampling: the approval follows that booking, after arrival.
+- A suggestion says why in the regulation's terms: "High risk: first import by Al-Dhow Foodstuff (dried red chillies)"; "Low risk: dry, shelf-stable food, brought in before by Al-Dhow Foodstuff".
+- Generated certificate numbers are unique per file (the same health certificate number appeared on two files before).
+
+The demo's agency story: PAI booked the tyres' inspection and cleared their documents (GCC conformity certificate, no technical evaluation needed); the tiles reuse an inspection report from an earlier shipment; the LED lamps and steel have no report yet (local procedure at the port). PAFN planned samples of the turmeric and chillies (a first import, so high risk), agreed Al-Dhow's warehouse can hold them while the lab works, and released them there on arrival; the dates and molasses (low risk, the molasses short-dated) are still to plan.
+
 In the demo: PAFN (Dana Al-Shatti, head) and PAI (Sara Al-Qattan, head) from the workspace chooser. Not built yet: PAFN's precautionary bans list (Art. 57–58) and outcomes coming back from the agencies' systems.
 
 Sources: PAFN Ministerial Resolution 6/2023 on imported food (English translation, published by the Julius Kühn-Institut); PAI, KUCAS guidelines (Bureau Veritas Verigates copy, 2008); Kuwait Times on PAFN's port inspections and lab.

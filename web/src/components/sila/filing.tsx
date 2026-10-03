@@ -11,7 +11,7 @@ type Words = { L: (b: Bi) => string; tx: (en: string, ar: string) => string; lan
 
 /** The check report's number: the file and the last step of its history, so any later change gives a new number. */
 export const reportIdOf = (s: Shipment) =>
-  `SCR-${s.id.slice(3)}-${hash(s.id + (s.events[s.events.length - 1]?.hash ?? "")).slice(0, 6).toUpperCase()}`;
+  `SCR-${s.id.slice(3)}-${hash(s.id + (s.events[s.events.length - 1]?.hash ?? "")).slice(-6).toUpperCase()}`;
 
 /** The declaration header, in the order the broker keys it into MicroClear, each value from a checked document. */
 export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: Words): SheetRow[] {
@@ -38,6 +38,8 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
     { k: tx("Terms · currency", "الشروط · العملة"), v: inv ? `${inv.incoterm} · ${inv.currency}` : "—", from: inv },
     { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${n(pl.packages ?? 0)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
+    // in the declaration's remarks: any officer gets from the declaration back to the file and its checked documents
+    { k: tx("Sila reference (remarks)", "مرجع صلة (الملاحظات)"), v: s.id, id: true },
   ];
 }
 

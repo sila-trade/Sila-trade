@@ -1241,6 +1241,11 @@ export function askQuestion(a: Actor, shipId: string, text: Bi, type?: DocType) 
 
 // ------------------------------------------------------------------ agencies
 
+/** What an agency does on a file concerns the importer and its broker (not the supplier abroad). */
+function tellImporter(st: State, s: Shipment, title: Bi, body: Bi) {
+  for (const p of [s.importer, s.broker].filter(Boolean) as string[]) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id));
+}
+
 const sideOf = (s: Shipment, org: string) => {
   s.agencies = s.agencies ?? {};
   return (s.agencies[org] = s.agencies[org] ?? { views: [] });
@@ -1265,7 +1270,7 @@ export function markAgencyChecked(a: Actor, shipId: string) {
     if (o?.kind !== "agency") return;
     sideOf(s, a.org).checked = { by: a.person, at: now() };
     addEvent(s, now(), b(`${o.short.en} checked the documents before arrival`, `راجعت ${o.short.ar} المستندات قبل الوصول`), o.short);
-    tellParties(st, s, a.org, b(`${o.short.en} checked the documents · ${s.id}`, `راجعت ${o.short.ar} المستندات · ${s.id}`), b("Checked before arrival.", "رُوجعت قبل الوصول."));
+    tellImporter(st, s, b(`${o.short.en} checked the documents · ${s.id}`, `راجعت ${o.short.ar} المستندات · ${s.id}`), b("Checked before arrival.", "رُوجعت قبل الوصول."));
     audit(st, a, "agency", b(`Checked the documents on ${s.id}`, `راجع المستندات في ${s.id}`));
   });
 }
@@ -1284,7 +1289,7 @@ export function planAgency(a: Actor, shipId: string, path: AgencyPath, booking?:
     side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now() } : undefined;
     const what = b(`${o.short.en}: ${pathName(o.id, path).en}${booking ? `, ${booking.on.slice(0, 10)}, ${booking.place.en}` : ""}`, `${o.short.ar}: ${pathName(o.id, path).ar}${booking ? `، ${booking.on.slice(0, 10)}، ${booking.place.ar}` : ""}`);
     addEvent(s, now(), again ? b(`${what.en} (changed)`, `${what.ar} (معدّل)`) : what, o.short);
-    tellParties(st, s, a.org, b(`${o.short.en} ${again ? "changed its plan" : "planned the goods' check"} · ${s.id}`, `${again ? "عدّلت" : "خطّطت"} ${o.short.ar} ${again ? "خطتها" : "لفحص البضاعة"} · ${s.id}`), what);
+    tellImporter(st, s, b(`${o.short.en} ${again ? "changed its plan" : "planned the goods' check"} · ${s.id}`, `${again ? "عدّلت" : "خطّطت"} ${o.short.ar} ${again ? "خطتها" : "لفحص البضاعة"} · ${s.id}`), what);
     audit(st, a, "agency", what);
   });
 }
@@ -1313,7 +1318,7 @@ export function answerRelease(a: Actor, shipId: string, agreed: boolean, note = 
     r.answer = { by: a.person, at: now(), agreed, note: note || undefined };
     const what = agreed ? b(`${o.short.en} agreed the goods can wait for the lab in ${r.asked.warehouse}`, `وافقت ${o.short.ar} على انتظار البضاعة نتائج المختبر في ${r.asked.warehouse}`) : b(`${o.short.en} declined the warehouse release${note ? `: ${note}` : ""}`, `رفضت ${o.short.ar} الانتظار في المستودع${note ? `: ${note}` : ""}`);
     addEvent(s, now(), what, o.short);
-    tellParties(st, s, a.org, b(`${o.short.en} ${agreed ? "agreed" : "declined"} the warehouse release · ${s.id}`, `${agreed ? "وافقت" : "رفضت"} ${o.short.ar} طلب المستودع · ${s.id}`), what);
+    tellImporter(st, s, b(`${o.short.en} ${agreed ? "agreed" : "declined"} the warehouse release · ${s.id}`, `${agreed ? "وافقت" : "رفضت"} ${o.short.ar} طلب المستودع · ${s.id}`), what);
     audit(st, a, "agency", what);
   });
 }

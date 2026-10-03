@@ -7,7 +7,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 26;
+export const VERSION = 27;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -112,7 +112,7 @@ const DEFS: Def[] = [
       line({ desc: b("Dried red chillies, whole", "فلفل أحمر مجفف، كامل"), hs: "090421000000", qty: 180, unit: "bags", unitPrice: 74, netKg: 3600, grossKg: 3690, packages: 180, origin: "IN" }),
     ],
     refs: { invoice: "MSE/EX/26/0457", awb: "229-41877302", do: "DO-AIR-26-30551" },
-    submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "COO", at: -5 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "FOOD", at: -1, by: "mirqab" }, { type: "DO", at: 0, by: "mirqab" }],
+    submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "COO", at: -5 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "FOOD", at: 0, by: "mirqab" }, { type: "DO", at: 0, by: "mirqab" }],
     decl: { state: "draft", preparedBy: "p-mona", at: 0 }, shared: true },
   // waiting on a supplier who is not on Sila yet: request link sent, items overdue
   { id: "SF-26-0405", goods: b("Hot-rolled steel profiles", "مقاطع حديدية مدرفلة على الساخن"), category: "regulated", mode: "sea", country: "TR", place: b("Aliağa, Izmir, Türkiye", "علي آغا، إزمير، تركيا"), post: "shuaiba",
@@ -386,9 +386,10 @@ export function seed(nowIso = new Date().toISOString()): State {
   if (r15) Object.assign(r15, { gcc: "GSO-TC-26-04412", covers: { models: ["205/55 R16"], qty: 3600 } });
   for (const l of [...(doc("SF-26-0415", "INV")?.lines ?? []), ...(doc("SF-26-0415", "PL")?.lines ?? [])]) l.model = "205/55 R16";
 
-  // the agencies' side: PAI planned an inspection of the tyres, checked their documents and booked it; PAFN asked the
-  // broker one question on the dates and molasses, planned samples, booked them at the border and agreed Al-Dhow's
-  // warehouse can hold the goods while the lab tests run; PAI opened the tiles
+  // the agencies' side: PAI planned an inspection of the tyres, checked their documents and booked it; PAFN planned
+  // samples of the turmeric and chillies (a first import), booked them on arrival, agreed Al-Dhow's warehouse can hold
+  // the goods while the lab tests run, and released them there today; PAFN asked the broker one question on the dates
+  // and molasses, still to plan; PAI opened the tiles
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
   const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
   const yard = (x: Shipment) => b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`);
@@ -401,20 +402,23 @@ export function seed(nowIso = new Date().toISOString()): State {
     addEvent(x, at(-2, 11), b(`PAI: technical inspection at the port, ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `هيئة الصناعة: فحص فني في المنفذ، ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
     addEvent(x, at(-2, 11), b("PAI checked the documents before arrival", "راجعت هيئة الصناعة المستندات قبل الوصول"), b("PAI", "هيئة الصناعة"));
   });
-  side("SF-26-0389", "pafn", (x) => {
+  side("SF-26-0398", "pafn", (x) => {
     const a = x.agencies!.pafn;
-    a.views.push({ by: "p-ahmad", at: at(-3, 9) });
+    a.views.push({ by: "p-ahmad", at: at(-2, 9) });
+    a.plan = { path: "sample", by: "p-ahmad", at: at(-2, 11) };
+    a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-2, 11) };
+    a.checked = { by: "p-ahmad", at: at(-2, 11) };
+    a.release = { asked: { by: "p-saud", at: at(-1, 10), warehouse: "Al-Rai, block 1, plot 48", licence: "PAFN-WH-2025-1187" }, answer: { by: "p-ahmad", at: at(-1, 13), agreed: true } };
+    addEvent(x, at(-2, 11), b(`PAFN: samples for the lab, ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `هيئة الغذاء: عينات للمختبر، ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
+    addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
+    addEvent(x, at(-1, 10), b("Asked PAFN to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "طلب من هيئة الغذاء انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
+    addEvent(x, at(-1, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48"), b("PAFN", "هيئة الغذاء"));
+  });
+  side("SF-26-0389", "pafn", (x) => {
+    x.agencies!.pafn.views.push({ by: "p-ahmad", at: at(-3, 9) });
     x.customs.questions.push({ id: "Q-0389-P1", by: "p-ahmad", org: "pafn", at: at(-3, 9), type: "HEALTH", state: "answered",
       text: b("Is the molasses from the same producer as on the health certificate?", "هل الدبس من المنتج نفسه المذكور في الشهادة الصحية؟"),
       answer: { text: b("Yes: Najd Food Industries makes both; the certificate covers both lines.", "نعم، تنتج نجد للصناعات الغذائية الصنفين، والشهادة تشمل البندين."), by: "p-khalid", at: at(-3, 12) } });
-    a.plan = { path: "sample", by: "p-ahmad", at: at(-3, 14) };
-    a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-3, 14) };
-    a.checked = { by: "p-ahmad", at: at(-3, 14) };
-    a.release = { asked: { by: "p-saud", at: at(-2, 10), warehouse: "Al-Rai, block 1, plot 48", licence: "PAFN-WH-2025-1187" }, answer: { by: "p-ahmad", at: at(-2, 13), agreed: true } };
-    addEvent(x, at(-3, 14), b(`PAFN: samples for the lab, ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `هيئة الغذاء: عينات للمختبر، ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
-    addEvent(x, at(-3, 14), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
-    addEvent(x, at(-2, 10), b("Asked PAFN to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "طلب من هيئة الغذاء انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
-    addEvent(x, at(-2, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48"), b("PAFN", "هيئة الغذاء"));
   });
   side("SF-26-0416", "pai", (x) => { x.agencies!.pai.views.push({ by: "p-sara", at: at(-1, 9) }); });
   for (const x of st.shipments) {

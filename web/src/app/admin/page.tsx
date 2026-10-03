@@ -32,6 +32,7 @@ export default function AdminHome() {
     { key: "trading", label: tx("Trading companies", "شركات تجارية"), n: orgs.filter((o) => o.kind === "trading").length },
     { key: "broker", label: tx("Brokerages", "مكاتب تخليص"), n: orgs.filter((o) => o.kind === "broker").length },
     { key: "customs", label: tx("Customs", "الجمارك"), n: orgs.filter((o) => o.kind === "customs").length },
+    { key: "agency", label: tx("Agencies", "الجهات الرقابية"), n: orgs.filter((o) => o.kind === "agency").length },
   ];
   return (
     <>
