@@ -148,6 +148,8 @@ export const fileSeq = pgSequence("file_seq", { startWith: 1001 });
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull(),
+  /** an optional short sign-in name (Sila's own staff), used instead of the e-mail */
+  username: text("username"),
   name: text("name").notNull(),
   passwordHash: text("password_hash"),
   emailVerifiedAt: ts("email_verified_at"),
@@ -165,7 +167,7 @@ export const users = pgTable("users", {
   lang: text("lang").notNull().default("en"),
   createdAt: created(),
   updatedAt: updated(),
-}, (t) => [uniqueIndex("users_email").on(sql`lower(${t.email})`)]);
+}, (t) => [uniqueIndex("users_email").on(sql`lower(${t.email})`), uniqueIndex("users_username").on(sql`lower(${t.username})`)]);
 
 export const sessions = pgTable("sessions", {
   /** SHA-256 of the cookie's token */

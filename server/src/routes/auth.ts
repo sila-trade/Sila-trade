@@ -29,6 +29,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   const cookie = { httpOnly: true, secure: config.secure, sameSite: "lax" as const, path: "/", maxAge: 12 * 3600 };
   const ipOf = (req: FastifyRequest) => req.ip;
   const userByEmail = async (e: string) => (await pool.query<User>("select * from users where lower(email) = lower($1)", [e])).rows[0];
+  /** signing in: an e-mail address, or a staff account's username */
+  const userByLogin = async (l: string) => (await pool.query<User>(l.includes("@") ? "select * from users where lower(email) = lower($1)" : "select * from users where lower(username) = lower($1)", [l])).rows[0];
   const userById = async (id: string) => (await pool.query<User>("select * from users where id = $1", [id])).rows[0];
   const seatsOf = async (userId: string) => (await pool.query<{ person: Person; org: Org }>(
     "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\" order by o.id", [userId])).rows;
@@ -120,10 +122,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   // ---------------------------------------------------------------- signing in and out
 
   route("POST", "/api/auth/login", async (req, reply) => {
-    const b = body(z.object({ email, password }), req);
+    const b = body(z.object({ email: z.string().trim().toLowerCase().min(1).max(254), password }), req);
     await limited(LIMITS.loginIp(ipOf(req)));
     await limited(LIMITS.loginEmail(b.email));
-    const u = await userByEmail(b.email);
+    const u = await userByLogin(b.email);
     const ok = await verifyPassword(u?.password_hash ?? (await dummy), b.password);
     if (!u || !u.password_hash || !ok) {
       if (u) await pool.query("update users set failed_logins = failed_logins + 1, locked_until = case when failed_logins + 1 >= 10 then now() + interval '15 minutes' else locked_until end where id = $1", [u.id]);

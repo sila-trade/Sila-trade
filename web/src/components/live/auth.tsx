@@ -25,7 +25,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
   const code = e instanceof ApiError ? e.code : "network";
   const detail = e instanceof ApiError ? e.message : "";
   switch (code) {
-    case "wrong_email_or_password": return tx("That e-mail address and password don't match.", "البريد الإلكتروني وكلمة المرور غير متطابقين.");
+    case "wrong_email_or_password": return tx("That sign-in name and password don't match.", "اسم الدخول وكلمة المرور غير متطابقين.");
     case "email_not_verified": return tx("Confirm your e-mail address first: use the link we sent you.", "أكّد بريدك الإلكتروني أولاً من الرابط الذي أرسلناه.");
     case "locked": return tx("Too many wrong passwords. Try again in 15 minutes, or set a new password.", "محاولات خاطئة كثيرة. حاول بعد 15 دقيقة أو عيّن كلمة مرور جديدة.");
     case "too_many_attempts": return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجدداً.");
@@ -133,8 +133,8 @@ export function LiveLoginForm() {
             : <button type="button" onClick={async () => { await api("POST", "/api/auth/verify/resend", { email: unverified }).catch(() => {}); setResent(true); }} className="text-[12.5px] font-medium text-accent-text">{tx("Send the confirmation link again", "أرسل رابط التأكيد مجدداً")}</button>
         )}
         <div>
-          <label htmlFor="email" className={label}>{tx("E-mail", "البريد الإلكتروني")}</label>
-          <input id="email" name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus className={cx(field, "ltr")} />
+          <label htmlFor="email" className={label}>{tx("E-mail or username", "البريد الإلكتروني أو اسم المستخدم")}</label>
+          <input id="email" name="email" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required autoFocus className={cx(field, "ltr")} />
         </div>
         <div>
           <div className="flex items-baseline justify-between"><label htmlFor="password" className={label}>{tx("Password", "كلمة المرور")}</label>

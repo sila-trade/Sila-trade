@@ -92,6 +92,12 @@ describe("signing in", () => {
     const r = await b.call("POST", "/api/auth/login", { email: "omar@sila.kw", password: PW });
     expect([423, 429]).toContain(r.statusCode);
   });
+  it("a staff account signs in with its username too", async () => {
+    await pool.query("update users set username = 'admin' where lower(email) = 'mariam@sila.kw'");
+    const b = new Browser();
+    expect((await b.login("Admin")).statusCode).toBe(200);
+    expect((await b.call("GET", "/api/state")).json().viewer.ws).toBe("admin");
+  });
   it("needs a seat and the CSRF header to change anything; signing out ends it", async () => {
     const b = new Browser();
     await b.login("khalid@almirqab.com.kw");
