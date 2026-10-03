@@ -13,3 +13,4 @@ edited away.
 | [0006](0006-neon-for-staging.md) | Neon for development and staging; real data only in Kuwait | Accepted |
 | [0007](0007-uploads-and-structured-entry.md) | Uploads hashed on the server; fields by structured entry until a reader clears the bar | Accepted |
 | [0008](0008-repository-layout.md) | `web/` and `server/` as separate npm packages; the core stays in `web/src/lib/sila` behind an import boundary | Accepted |
+| [0009](0009-evidence-ledger-and-anchoring.md) | An evidence ledger in PostgreSQL, batched into Merkle trees, with only roots anchored on a public chain | Accepted |

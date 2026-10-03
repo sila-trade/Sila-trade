@@ -7,6 +7,7 @@ import { Bus } from "./http/bus";
 import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
+import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { buildBatch } from "./ledger/batch";
 import { ensureGenesis } from "./ledger/genesis";
 
@@ -43,7 +44,13 @@ if (config.ROLE !== "web") {
   const batch = config.LEDGER_BATCH_SECONDS > 0 ? setInterval(() => {
     void buildBatch(pool).then((b) => b && log.info({ batch: b.n, size: b.size, root: b.root }, "ledger batch")).catch((e) => log.error({ err: (e as Error).message }, "ledger batch"));
   }, config.LEDGER_BATCH_SECONDS * 1000) : undefined;
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); });
+  // and each batch's root onto the public chain, in order, when anchoring is configured
+  const anchoring = anchoringFrom(config);
+  const anchor = anchoring ? setInterval(() => {
+    void anchorPending(pool, anchoring, log).catch((e) => log.error({ err: (e as Error).message }, "ledger anchoring"));
+  }, config.ANCHOR_INTERVAL_SECONDS * 1000) : undefined;
+  if (anchoring) log.info({ chainId: anchoring.chainId, contract: anchoring.contract, from: anchoring.signer.address }, "ledger anchoring on");
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); });
   void work();
 }
 

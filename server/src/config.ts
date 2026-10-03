@@ -22,6 +22,16 @@ const Schema = z.object({
   TARIFF_FILE: z.string().optional(),
   /** how often waiting ledger events go into a Merkle batch, in seconds (0: never, by hand only) */
   LEDGER_BATCH_SECONDS: z.coerce.number().int().min(0).default(600),
+  /** anchoring the ledger's batches on a public chain: all four set, or none (no anchoring) */
+  ANCHOR_RPC_URL: z.string().url().optional(),
+  ANCHOR_CHAIN_ID: z.coerce.number().int().positive().optional(),
+  ANCHOR_CONTRACT: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
+  /** the anchoring key (development and testnet); production signs through the HSM behind the same interface */
+  ANCHOR_KEY: z.string().regex(/^0x[0-9a-fA-F]{64}$/).optional(),
+  ANCHOR_CONFIRMATIONS: z.coerce.number().int().min(1).default(2),
+  ANCHOR_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(600),
+  /** skip a round when the network asks more than this per gas (gwei); unset: no cap */
+  ANCHOR_MAX_FEE_GWEI: z.coerce.number().positive().optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
@@ -49,5 +59,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const c = parsed.data;
   if (c.NODE_ENV === "production" && c.TEST_ROUTES) throw new Error("TEST_ROUTES is refused in production");
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");
+  const anchoring = [c.ANCHOR_RPC_URL, c.ANCHOR_CHAIN_ID, c.ANCHOR_CONTRACT, c.ANCHOR_KEY].filter((x) => x !== undefined).length;
+  if (anchoring !== 0 && anchoring !== 4) throw new Error("Anchoring needs ANCHOR_RPC_URL, ANCHOR_CHAIN_ID, ANCHOR_CONTRACT and ANCHOR_KEY together");
   return { ...c, secure: c.PUBLIC_URL.startsWith("https://") };
 }

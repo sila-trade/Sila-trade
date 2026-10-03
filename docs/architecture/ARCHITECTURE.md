@@ -62,8 +62,8 @@ POST /api/commands/submitDocument   { id: <idempotency key>, args: [...] }
  5  diff the slice before and after → rows inserted, updated, deleted
  6  write them; every updated aggregate row carries `version = version + 1 WHERE version = <read>`; a conflict rolls back
     and the command re-runs on fresh data (three tries)
- 7  record the command (who, which session, arguments, result, rows touched) in the command log; the e-mails it queued
-    go to the outbox in the same transaction
+ 7  record the command (who, which session, arguments, result, rows touched) in the command log, and one ledger event per
+    history it touched (§13); the e-mails it queued go to the outbox in the same transaction
  8  commit → publish "changed" to the organisations whose data moved (SSE) → the worker sends the e-mails
 ```
 
@@ -178,3 +178,18 @@ horizontally; SSE fan-out moves to Postgres `LISTEN/NOTIFY` when there is more t
 file at a time and lock nothing but the rows they write. The heavy reads (the state slice) are indexed by party, post
 and agency; history beyond the active and recent files pages in. Large tables (`audit`, `notices`, `commands`) are
 partitioned by month when they need it. Files move from Postgres chunks to object storage behind the same adapter.
+
+## 13. Evidence ledger and anchoring
+
+Decision record: [ADR 0009](../adr/0009-evidence-ledger-and-anchoring.md).
+
+| Part | Where | What it does |
+|---|---|---|
+| Events | `server/src/ledger/events.ts`, table `ledger_events` | One event per history a command touches (`file:<id>` or `org:<id>`), written in the command's transaction: rows by content hash, documents by fingerprint, linked to the history's previous event |
+| Batches | `server/src/ledger/batch.ts`, table `ledger_batches` | Every `LEDGER_BATCH_SECONDS`, the waiting events become an RFC 6962 Merkle tree whose root links to the previous root |
+| Anchoring | `server/src/ledger/anchor.ts`, `contracts/contracts/SilaAnchor.sol` | Each root, in order, on a public EVM chain; lost receipts recovered from the contract; off unless `ANCHOR_*` is set |
+| Proofs | `GET /api/ledger/proof?file=<sha256>`, `/api/ledger/batches` (public); `/api/ledger/history/<chain>` (parties); `/api/ledger/check` (Sila) | What a verifier needs, without an account; the integrity check compares every row with its last recorded digest |
+| Shared code | `web/src/lib/ledger` | Canonical JSON, tagged hashes, Merkle proofs and bundle checks, imported by the server and the public verifier alike |
+| Title on chain | `contracts/` (TradeTrust 5.5.2, published bytecode) | The eBL's life on a corridor that asks for it, with TradeTrust's own contracts |
+
+Operators run `npm run ledger -- check | batch | proof <sha256> | genesis` in `server/`.

@@ -30,7 +30,10 @@ export async function checkLedger(pool: Pool, opts: { chain?: string } = {}): Pr
 
   // every row against what its latest event says it was left as
   const latest = new Map<string, string | undefined>();
-  for (const list of byChain.values()) for (const e of list) for (const r of e.body.rows) latest.set(`${r.t}:${r.id}`, r.op === "delete" ? undefined : r.d);
+  for (const [chain, list] of byChain) for (const e of list) {
+    if (!Array.isArray(e.body?.rows)) { problems.push({ kind: "chain", where: `${chain} ${e.hash.slice(0, 12)}`, why: "the event has no rows: not a ledger event" }); continue; }
+    for (const r of e.body.rows) latest.set(`${r.t}:${r.id}`, r.op === "delete" ? undefined : r.d);
+  }
   let rows = 0;
   for (const coll of COLLS) {
     const ids = [...latest.keys()].filter((k) => k.startsWith(`${coll.table}:`)).map((k) => k.slice(coll.table.length + 1));

@@ -41,6 +41,44 @@ jobs:
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
 
+  contracts:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sila
+          POSTGRES_PASSWORD: sila
+          POSTGRES_DB: sila_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sila" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and test (unit, fuzz, invariant, TradeTrust lifecycle), with gas statistics
+        working-directory: contracts
+        run: npm ci && npx hardhat build && npx hardhat test --gas-stats
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Slither (nothing above informational)
+        working-directory: contracts
+        run: |
+          pip install slither-analyzer==0.11.3 solc-select
+          solc-select install 0.8.28 && solc-select use 0.8.28
+          slither contracts/SilaAnchor.sol --solc-remaps "@openzeppelin/=node_modules/@openzeppelin/" --solc-args "--optimize --optimize-runs 10000 --evm-version cancun" --filter-paths node_modules --fail-low
+      - name: The ledger anchored on a local chain
+        run: |
+          (cd contracts && npx hardhat node > ../hardhat-node.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' http://127.0.0.1:8545 && break; sleep 1; done
+          cd server && npm ci && npx vitest run test/anchor.test.ts
+        env:
+          ANCHOR_TEST_RPC: http://127.0.0.1:8545
+          TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
+
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -98,7 +136,10 @@ jobs:
           node-version: 22
       - name: Live web build
         working-directory: web
-        run: npm ci && NEXT_PUBLIC_SILA_MODE=live npm run build && mv out out-live
+        # a production build: the job's NODE_ENV is the server's, and Next refuses to prerender under "development"
+        env:
+          NODE_ENV: production
+        run: npm ci --include=dev && NEXT_PUBLIC_SILA_MODE=live npm run build && mv out out-live
       - name: Server
         working-directory: server
         run: |
