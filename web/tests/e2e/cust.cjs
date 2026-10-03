@@ -1,0 +1,166 @@
+// Customs refinements: signals on shared files, the arrivals list by day and attention, the head assigns files,
+// the officer's own list and shift e-mail, the post's rules and notice signed by its head, the admin's view of them.
+const http = require("http"), fs = require("fs"), path = require("path");
+const { chromium } = require("playwright");
+const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res); });
+fs.mkdirSync("cust", { recursive: true });
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); const base = `http://127.0.0.1:${srv.address().port}`;
+  const browser = await chromium.launch();
+  const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m); const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
+  p.on("dialog", (d) => d.accept());
+  const as = async (ws, org, person, url) => { await p.evaluate(([ws, org, person]) => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws, org, person, exp: Date.now() + 36e5 })), [ws, org, person]); await p.goto(base + url); await p.reload(); await p.waitForTimeout(900); };
+  const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
+  const sign = async () => { const d = p.getByRole("dialog", { name: "Review and sign" }); await d.locator("input[type=checkbox]").check(); await d.locator("button").last().click(); await p.waitForTimeout(3300); };
+  const newFile = async () => {
+    await as("trade", "gulf", "p-fatima", "/trade/new/");
+    await p.getByRole("button", { name: /Ningbo Everbright/ }).first().click();
+    await p.getByRole("button", { name: /Pay later/ }).click();
+    await p.getByRole("button", { name: "Continue" }).click();
+    await p.getByPlaceholder("e.g. Office chairs and desks").fill("Desk lamps");
+    await p.getByRole("button", { name: /General goods/ }).click();
+    await p.getByRole("button", { name: "Continue" }).click();
+    await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
+    await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
+    const s = await st(); return s.shipments[0];
+  };
+  await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
+  try {
+
+  // 1. the head of Shuwaikh: arrivals by day, the reused invoice first, assigned to Abdullah
+  await as("customs", "kgac", "p-fahad", "/customs/arrivals/");
+  ok(await p.getByRole("heading", { name: "Arrivals at Shuwaikh Port" }).isVisible(), "head sees his post's arrivals");
+  ok(await p.getByRole("tab", { name: /To review/ }).isVisible() && await p.getByRole("tab", { name: /Assigned to you/ }).isVisible() && await p.getByRole("tab", { name: /Declared or released/ }).isVisible(), "tabs: to review, assigned to you, reviewed, declared or released");
+  const week = p.locator("main div").filter({ has: p.locator("div", { hasText: /^This week/ }) }).last();
+  const ids = await p.locator("main a[href*='/customs/pack/']").evaluateAll((as) => as.map((a) => a.getAttribute("href").split("id=")[1]));
+  ok(ids.indexOf("SF-26-0416") >= 0 && ids.indexOf("SF-26-0416") < ids.indexOf("SF-26-0415"), "within the week, the reused invoice comes before the tyres (look closely first)");
+  const r416 = p.locator("main a[href*='SF-26-0416']");
+  ok(await r416.getByText(/Look closely/).isVisible() && await r416.getByText(/Abdullah/).isVisible(), "0416 row: Look closely, assigned to Abdullah");
+  ok(await p.locator("main a[href*='SF-26-0412']").getByText("No signals").isVisible(), "0412 row: no signals");
+  await p.screenshot({ path: "cust/1-head-arrivals.png", fullPage: true });
+
+  // 2. the pack: signals, assignment, declaration from what the broker recorded
+  await p.goto(base + "/customs/pack/?id=SF-26-0416"); await p.waitForTimeout(900);
+  const sigCard = p.locator("main").getByRole("heading", { name: "Signals" }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]");
+  ok(await sigCard.getByText(/Invoice CL-2026-0871 is also on file SF-26-0353/).isVisible() && await sigCard.getByText("Look closely", { exact: true }).first().isVisible(), "signals: the reused invoice, look closely");
+  ok(await sigCard.getByText(/Certificate of conformity \(KUCAS\) not in yet; the goods arrive in [23] days/).isVisible(), "signals: approval missing close to arrival");
+  const opts = await p.locator("#assign option").allTextContents();
+  ok(opts.includes("Abdullah Al-Enezi") && !opts.includes("Fahad Al-Rashidi") && !opts.includes("Noura Al-Mutairi") && !opts.includes("Mishari Al-Dousari"), "assign: only this post's officers, not the head");
+  ok(await p.locator("#assign").inputValue() === "p-enezi", "assigned to Abdullah");
+  await p.locator("#assign").selectOption(""); await p.waitForTimeout(300);
+  let s = await st();
+  ok(!s.shipments.find((x) => x.id === "SF-26-0416").customs.assignee, "head takes the file back");
+  await p.locator("#assign").selectOption("p-enezi"); await p.waitForTimeout(300);
+  s = await st();
+  ok(s.shipments.find((x) => x.id === "SF-26-0416").customs.assignee === "p-enezi" && s.audit.some((a) => /Assigned SF-26-0416 to Abdullah Al-Enezi/.test(a.what.en) && a.post === "shuwaikh"), "assigned again, in the post's access log");
+  ok(await p.getByText(/Not declared yet · Al-Bahar Clearing/).isVisible(), "declaration card: not declared yet");
+  ok(!(await p.getByPlaceholder(/MicroClear/).count()), "no box for officers to retype MicroClear");
+  await p.screenshot({ path: "cust/2-head-pack.png", fullPage: true });
+  await p.goto(base + "/customs/pack/?id=SF-26-0377"); await p.waitForTimeout(900);
+  await p.screenshot({ path: "cust/2b-pack-0377.png", fullPage: true });
+  ok(await p.getByText("TD-26-0884731").first().isVisible() && await p.getByText("Temporary number").isVisible(), "declaration card: the temporary number the broker recorded");
+
+  // 3. the customs home: look at first
+  await p.goto(base + "/customs/"); await p.waitForTimeout(900);
+  const first = p.locator("main").getByRole("heading", { name: "Look at first" }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]");
+  ok(await first.isVisible() && (await first.locator("a").first().textContent()).includes("SF-26-0416"), "home: the reused invoice is first to look at");
+
+  // 4. the head's post settings: notice and rules
+  ok(await p.getByRole("link", { name: "Post settings" }).isVisible(), "the head has Post settings");
+  await p.getByRole("link", { name: "Post settings" }).click(); await p.waitForURL(/customs\/post/); await p.waitForTimeout(700);
+  ok(await p.getByText(/Signed by Fahad Al-Rashidi/).isVisible() && await p.getByText(/Signed by Fahad Al-Rashidi on .*: 26 rules/).isVisible(), "the post's rules were signed by its head (the 26 that apply here)");
+  ok(await p.getByRole("tab", { name: /Overview/ }).getAttribute("aria-selected") === "true", "post settings open on the overview");
+  await p.getByRole("tab", { name: /Baseline/ }).click(); await p.waitForTimeout(200);
+  ok(await p.getByText("Always on").first().isVisible(), "baseline rules are always on");
+  await p.getByRole("tab", { name: /Overview/ }).click(); await p.waitForTimeout(200);
+  await p.fill("#notice", "25"); await p.waitForTimeout(300);
+  s = await st();
+  ok(s.posts.shuwaikh.notice === 25, "notice set to 25 days");
+  await p.goto(base + "/customs/pack/?id=SF-26-0412"); await p.waitForTimeout(900);
+  ok(await p.getByText(/Shared \d+ days before arrival; the post asks for 25 days/).isVisible(), "a file shared with less notice shows a signal");
+  await p.goto(base + "/customs/post/"); await p.waitForTimeout(800);
+  await p.fill("#notice", "5"); await p.waitForTimeout(200);
+  await p.getByRole("tab", { name: /Origin/ }).click(); await p.waitForTimeout(200);
+  await p.getByLabel("Certificate of origin applies at this post").first().uncheck(); await p.waitForTimeout(300);
+  s = await st();
+  ok(s.posts.shuwaikh.off.includes("O-COO") && !s.posts.shuwaikh.off.some((id) => id.startsWith("B-")), "certificate of origin (non-GCC) turned off; the baseline can't be");
+  await p.getByRole("tab", { name: /Overview/ }).click(); await p.waitForTimeout(200);
+  ok(await p.getByText(/Origin\s*2 apply · 1 off here/).isVisible(), "the overview shows the rule turned off");
+  await p.getByRole("button", { name: /^(Sign the rules for this post|Sign again)$/ }).click(); await sign();
+  s = await st();
+  ok(s.posts.shuwaikh.approved.by === "p-fahad" && !s.posts.shuwaikh.approved.rules.includes("O-COO") && s.audit.some((a) => /Approved the document rules for Shuwaikh Port/.test(a.what.en)), "the head signs: the rules on now apply, in the access log");
+  await p.screenshot({ path: "cust/3-post-settings.png", fullPage: true });
+
+  // 5. Sila adds a rule: off where turned off, waiting where the head signed
+  await as("admin", "sila", "p-mariam", "/admin/rules/");
+  await p.getByRole("tab", { name: /Origin/ }).click(); await p.waitForTimeout(200);
+  ok(await p.getByText("Off at Shuwaikh Port").first().isVisible(), "admin sees the rule off at Shuwaikh");
+  await p.getByRole("button", { name: "Add a rule" }).click();
+  await p.locator("#ru-type").selectOption("INSCERT"); await p.locator("#ru-layer").selectOption("mode"); await p.locator("#ru-mode").selectOption("sea");
+  await p.fill("#ru-note", "Insurance certificate for every sea shipment"); await p.fill("#ru-source", "Circular 12/2026");
+  await p.getByRole("button", { name: "Add the rule" }).click(); await p.waitForTimeout(400);
+  s = await st();
+  const added = s.rules.find((r) => r.note.en === "Insurance certificate for every sea shipment");
+  ok(added && await p.getByText(/Waiting for the head's signature at Shuwaikh Port/).first().isVisible(), "a new rule waits for the head's signature at Shuwaikh");
+  // a new file at Shuwaikh: no certificate of origin, no insurance certificate yet
+  let f = await newFile();
+  ok(f.post === "shuwaikh", "the new file goes to Shuwaikh");
+  ok(!f.checklist.some((c) => c.type === "COO") && !f.checklist.some((c) => c.type === "INSCERT") && f.checklist.some((c) => c.type === "INV"), "new file: the post's signed rules (no certificate of origin, new rule not signed yet)");
+  // the head sees the new rule and signs it in
+  await as("customs", "kgac", "p-fahad", "/customs/post/");
+  ok(await p.getByText(/1 new, not signed yet/).isVisible() && await p.getByText(/1 new rule to sign/).isVisible(), "the overview shows the new rule waiting");
+  await p.getByRole("tab", { name: /Transport/ }).click(); await p.waitForTimeout(200);
+  ok(await p.getByText("New · not signed").isVisible(), "the head sees the new rule waiting");
+  await p.getByRole("tab", { name: /Overview/ }).click(); await p.waitForTimeout(200);
+  await p.getByRole("button", { name: /^(Sign the rules for this post|Sign again)$/ }).click(); await sign();
+  f = await newFile();
+  ok(f.checklist.some((c) => c.type === "INSCERT") && !f.checklist.some((c) => c.type === "COO"), "after signing, new files carry the new rule");
+
+  // 6. the officer: his own list, no settings, shift e-mail
+  await as("customs", "kgac", "p-enezi", "/customs/arrivals/");
+  await p.getByRole("tab", { name: /Assigned to you/ }).click(); await p.waitForTimeout(300);
+  const mine = await p.locator("main a[href*='/customs/pack/']").evaluateAll((as) => as.map((a) => a.getAttribute("href").split("id=")[1]));
+  ok(mine.length === 1 && mine[0] === "SF-26-0416", "Assigned to you: the reused invoice");
+  ok(!(await p.getByRole("link", { name: "Post settings" }).count()), "an officer has no Post settings");
+  await p.getByLabel(/E-mail me this list at the start of each shift/).check(); await p.waitForTimeout(300);
+  s = await st();
+  ok(s.people["p-enezi"].digest === true, "shift e-mail switched on");
+  await p.screenshot({ path: "cust/4-officer-mine.png", fullPage: true });
+  await p.goto(base + "/customs/pack/?id=SF-26-0416"); await p.waitForTimeout(900);
+  ok(await p.getByText("Assigned to you.").isVisible() && !(await p.locator("#assign").count()), "officer sees the file is his, can't reassign");
+  await p.goto(base + "/customs/post/"); await p.waitForTimeout(800);
+  ok(await p.getByText("For the head of the post.").isVisible(), "post settings are for the head only");
+
+  // 7. the all-posts desk and the brief
+  await as("customs", "kgac", "p-noura", "/customs/arrivals/");
+  ok(await p.getByRole("heading", { name: "Arrivals at every post" }).isVisible(), "pre-arrival desk sees every post");
+  await as("customs", "kgac", "p-fahad", "/customs/brief/");
+  ok(await p.getByRole("heading", { name: "Summary" }).isVisible() && !(await p.getByRole("heading", { name: "Signals on shared files" }).isVisible()), "brief: opens on its overview");
+  await p.emulateMedia({ media: "print" });
+  ok(await p.getByRole("heading", { name: "Signals on shared files" }).isVisible() && await p.getByRole("heading", { name: "Where shared files come from" }).isVisible() && !(await p.locator("[role=tablist]").isVisible()), "brief: printing includes every section, without the tabs");
+  await p.emulateMedia({ media: "screen" });
+  await p.getByRole("tab", { name: /Problems and signals/ }).click(); await p.waitForTimeout(300);
+  ok(await p.getByRole("heading", { name: "Signals on shared files" }).isVisible() && await p.getByText("A check failed").isVisible(), "brief: signals on shared files");
+
+  // 8. phone and Arabic: no sideways scroll
+  const ph = await browser.newContext({ viewport: { width: 390, height: 844 } }); const q = await ph.newPage(); q.on("pageerror", (e) => errors.push(e.message));
+  await q.goto(base + "/login/");
+  for (const [lang, person, url] of [["en", "p-fahad", "/customs/arrivals/"], ["ar", "p-fahad", "/customs/arrivals/"], ["ar", "p-fahad", "/customs/pack/?id=SF-26-0416"], ["ar", "p-fahad", "/customs/post/"], ["en", "p-fahad", "/customs/post/"], ["ar", "p-fahad", "/customs/brief/"], ["ar", "p-noura", "/customs/"]]) {
+    await q.evaluate(([lang, person]) => { localStorage.setItem("lang", lang); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "customs", org: "kgac", person, exp: Date.now() + 36e5 })); }, [lang, person]);
+    await q.goto(base + url); await q.reload(); await q.waitForTimeout(900);
+    const w = await q.evaluate(() => document.documentElement.scrollWidth);
+    ok(w <= 390, `phone ${lang} ${url}: width ${w}`);
+  }
+  await q.screenshot({ path: "cust/5-phone-ar-home.png", fullPage: true });
+  await q.evaluate(() => { localStorage.setItem("lang", "ar"); }); await q.goto(base + "/customs/pack/?id=SF-26-0416"); await q.waitForTimeout(900);
+  await q.screenshot({ path: "cust/6-phone-ar-pack.png", fullPage: true });
+
+  } catch (e) { out.push("ERROR " + e.message.split("\n")[0]); await p.screenshot({ path: "cust/error.png", fullPage: true }); }
+  console.log(out.join("\n"));
+  console.log("errors:", errors.length ? errors.join(" | ") : "none");
+  console.log(`cust: ${out.filter((x) => x.startsWith("PASS")).length} pass, ${out.filter((x) => !x.startsWith("PASS")).length} fail`);
+  await browser.close(); srv.close();
+})();

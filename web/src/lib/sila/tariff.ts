@@ -160,18 +160,6 @@ export function agencyName(id: number): Bi {
   return a ? { en: a[0] || a[1], ar: a[1] || a[0] } : { en: `Agency ${id}`, ar: `جهة ${id}` };
 }
 
-/** What a short code covers in Kuwait's tariff: the line itself, or the heading it falls under. */
-export type TariffLine = { desc: Bi; rate: number | null; agencies: number[]; exact: boolean };
-export function tariffOf(hs: string): TariffLine | undefined {
-  const l = lineOf(hs);
-  if (l) return { desc: lineName(l), rate: l.rate, agencies: l.agencies, exact: true };
-  const under = linesUnder(hs, 400);
-  if (!under.length) return undefined;
-  const rates = [...new Set(under.map((x) => x.rate))];
-  const ags = [...new Set(under.flatMap((x) => x.agencies))].sort((a, c) => a - c);
-  return { desc: under[0].heading, rate: rates.length === 1 ? rates[0] : null, agencies: ags, exact: false };
-}
-
 /** Approximate dinars per unit of each invoice currency, for estimates only. */
 const KWD: Record<string, number> = { KWD: 1, USD: 0.307, EUR: 0.335, GBP: 0.39, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
 export const toKwd = (amount: number, currency: string) => amount * (KWD[currency] ?? 0.307);

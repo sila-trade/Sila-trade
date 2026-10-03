@@ -1,0 +1,74 @@
+// New shipment: the documents follow the origin, the goods, the transport and the terms, grouped by why.
+const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
+const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "wz";
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json" };
+const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); const B = `http://127.0.0.1:${srv.address().port}`; const browser = await chromium.launch();
+  const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m); const errs = [];
+  for (const [vpn, vp, lang] of [["desk", { width: 1440, height: 900 }, "en"], ["phone", { width: 390, height: 844 }, "en"]]) {
+    const p = await (await browser.newContext({ viewport: vp, isMobile: vpn === "phone" })).newPage(); p.on("pageerror", (e) => errs.push(e.message));
+    await p.goto(B + "/verify/"); await p.evaluate((lang) => { localStorage.clear(); localStorage.setItem("lang", lang); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "sahara", person: "p-hamad", exp: Date.now() + 36e5 })); }, lang);
+    await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(700);
+    const card = p.getByRole("heading", { name: /What this shipment will need/ }).locator("xpath=ancestor::div[contains(@class,'glass')][1]");
+    if (vpn === "phone") await p.getByRole("button", { name: /^Show/ }).click().catch(() => {});
+    const need = async () => (await card.innerText()).replace(/\s+/g, " ");
+    const tag = `${vpn}`;
+    // a supplier in Thailand
+    await p.getByRole("button", { name: /Siam Tyre Industry/ }).click(); await p.waitForTimeout(300);
+    let t = await need();
+    ok(/Every import/.test(t) && /Made in Thailand Certificate of origin/.test(t) && /By sea/.test(t) && /Approvals for the goods Added when you describe the goods/.test(t), `${tag} Thailand: every import, made in Thailand (certificate of origin), by sea, goods to come`);
+    ok(/Certificate of origin legalised by the Kuwaiti embassy/.test(await p.locator("main").innerText()), `${tag} the origin note: legalised by the Kuwaiti embassy`);
+    if (vpn === "desk") await p.screenshot({ path: `${OUT}/1-thailand.png`, fullPage: true });
+    // goods made somewhere else: a GCC state, an Arab state
+    await p.locator("#origin").selectOption("SA"); await p.waitForTimeout(300); t = await need();
+    ok(/Made in Saudi Arabia GCC certificate of origin/.test(t) && !/Certificate of origin legalised/.test(t), `${tag} Saudi origin: GCC certificate of origin`);
+    ok(/GCC origin: duty-free with a GCC certificate of origin/.test(await p.locator("main").innerText()), `${tag} the origin note: GCC duty-free`);
+    await p.locator("#origin").selectOption("EG"); await p.waitForTimeout(300); t = await need();
+    ok(/Made in Egypt Arab certificate of origin \(GAFTA\)/.test(t), `${tag} Egyptian origin: Arab certificate of origin (GAFTA)`);
+    await p.locator("#origin").selectOption("TH"); await p.waitForTimeout(200);
+    // another supplier resets the origin to its own country
+    await p.getByRole("button", { name: /Izmir Steel/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(/Made in Türkiye/.test(t) && /Izmir Steel/.test(t), `${tag} another supplier: made in Türkiye, the documents now theirs`);
+    await p.getByRole("button", { name: /Siam Tyre Industry/ }).click();
+    await p.getByRole("button", { name: /Pay later/ }).click(); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
+    // the goods decide the approvals
+    await p.locator("main input").first().fill("Passenger car tyres");
+    const before = (await need()).match(/What this shipment will need (\d+)/)?.[1];
+    await p.getByRole("button", { name: /Electrical goods, tyres/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(/Regulated products \(KUCAS\) .*Certificate of conformity/.test(t), `${tag} tyres: the KUCAS certificate of conformity`);
+    await p.getByRole("button", { name: /Food and drink/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(/Food and drink .*(Food release|PAFN).*Health certificate/i.test(t) && !/Certificate of conformity/.test(t), `${tag} food: food release and health certificate instead`);
+    await p.getByRole("button", { name: /General goods/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(/General goods No approval needed for these goods/.test(t), `${tag} general goods: no approval`);
+    await p.getByRole("button", { name: /Electrical goods, tyres/ }).click(); await p.waitForTimeout(200);
+    if (vpn === "desk") await p.screenshot({ path: `${OUT}/2-tyres.png`, fullPage: true });
+    await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
+    // transport and terms
+    await p.getByRole("button", { name: /^Air$/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(/By air .*Air waybill/.test(t) && !/Bill of lading/.test(t), `${tag} by air: air waybill, no bill of lading`);
+    await p.getByRole("button", { name: /^Road$/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(/By road .*(Road consignment note|CMR)/.test(t), `${tag} by road: road consignment note`);
+    await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
+    await p.getByRole("button", { name: /^CIF/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(/CIF terms .*Insurance certificate/.test(t) && /Arrival notice Before declaration · The carrier.s shipping agent/.test(t), `${tag} CIF: insurance certificate`);
+    if (vpn === "desk") await p.screenshot({ path: `${OUT}/3-transport.png`, fullPage: true });
+    if (vpn === "phone") await p.screenshot({ path: `${OUT}/phone-transport.png`, fullPage: true });
+    ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${tag} nothing sideways`);
+    await p.context().close();
+  }
+  // a file opened for goods made in Egypt carries the Arab certificate and no duty on the estimate
+  const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(B + "/verify/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("lang", "en"); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "sahara", person: "p-hamad", exp: Date.now() + 36e5 })); });
+  await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(700);
+  await p.getByRole("button", { name: /Siam Tyre Industry/ }).click(); await p.locator("#origin").selectOption("EG");
+  await p.getByRole("button", { name: /Pay later/ }).click(); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  await p.locator("main input").first().fill("Ceramic tiles"); await p.getByRole("button", { name: /Electrical goods, tyres/ }).click();
+  await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(900);
+  const s = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); return st.shipments[st.shipments.length - 1] ?? st.shipments[0]; });
+  const sh = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); const id = new URLSearchParams(location.search).get("id"); return st.shipments.find((x) => x.id === id); });
+  ok(sh && sh.origin.country === "EG" && sh.checklist.some((i) => i.rule === "O-COO-ARAB" && /Arab certificate of origin/.test(i.label.en)), `the file: made in Egypt, Arab certificate of origin on the checklist (${sh && sh.origin.country})`);
+  await p.screenshot({ path: `${OUT}/4-egypt-file.png`, fullPage: true });
+  console.log(out.join("\n")); console.log("errors:", errs.length ? [...new Set(errs)].join(" | ") : "none"); await browser.close(); srv.close();
+})();

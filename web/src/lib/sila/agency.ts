@@ -313,5 +313,3 @@ export function planMeaning(org: string, p: AgencyPath): Bi {
   return org === "pai" ? b("Released on the inspection report, unless picked for a check.", "يُفرج عنها على تقرير الفحص ما لم تُختر للفحص.") : b("A visual inspection on arrival, with no samples.", "معاينة ظاهرية عند الوصول دون عينات.");
 }
 
-/** Documents the agency reads for a check (for "ask for a correction"). */
-export const checkDoc = (st: State, s: Shipment, c: AgencyCheck): Doc | undefined => (c.doc ? docOf(st, s, c.doc) : undefined);

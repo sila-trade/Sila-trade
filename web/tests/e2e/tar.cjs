@@ -1,0 +1,48 @@
+const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
+const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "tar";
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json" };
+const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); const B = `http://127.0.0.1:${srv.address().port}`; const browser = await chromium.launch();
+  const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m); const errs = [];
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.removeItem("sila_state"); localStorage.setItem("lang", "en"); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "gulf", person: "p-fatima", exp: Date.now() + 36e5 })); });
+  // a seeded file after the tariff loads: no checklist changes, HS check reads the tariff
+  await p.goto(B + "/trade/shipment/?id=SF-26-0398", { waitUntil: "networkidle" }); await p.waitForTimeout(1500);
+  const st = await p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
+  const added = st.shipments.flatMap((s) => s.events.filter((e) => /Kuwait's tariff/.test(e.action.en)).map((e) => `${s.id}: ${e.action.en}`));
+  ok(added.length === 0, "no seeded file changes when the tariff loads " + JSON.stringify(added));
+  const hs = st.shipments.map((s) => `${s.id} ${s.checks.find((c) => c.key === "hs")?.state} ${s.checks.find((c) => c.key === "hs")?.detail.en}`);
+  console.log(hs.join("\n"));
+  await p.screenshot({ path: `${OUT}/0398.png`, fullPage: true });
+  // the goods step
+  await p.goto(B + "/trade/new/", { waitUntil: "networkidle" });
+  await p.getByRole("button", { name: /Someone new/ }).click();
+  await p.locator("input").nth(0).fill("Al Rajhi Dates Co."); await p.locator("input").nth(1).fill("sales@rajhidates.sa");
+  await p.getByRole("button", { name: /Paid in advance/ }).click();
+  await p.getByRole("button", { name: "Continue" }).click();
+  await p.locator("input").first().fill("Khalas dates");
+  const codes = p.getByLabel("HS codes", { exact: true });
+  await codes.fill("080410"); await p.waitForTimeout(500);
+  const body = await p.locator("main").innerText();
+  ok(/lines? under it in Kuwait's tariff/.test(body), "short code lists the lines under it");
+  ok(await p.getByRole("button", { name: "Continue" }).isDisabled(), "continue disabled with a short code");
+  await p.screenshot({ path: `${OUT}/goods-short.png`, fullPage: true });
+  await p.getByRole("button", { name: /0804\.10\.29/ }).click(); await p.waitForTimeout(300);
+  const body2 = await p.locator("main").innerText();
+  ok(/released by .*PAFN.*PAAF \(plant resources\)/i.test(body2), "picked line shows its releases");
+  ok(/free of duty/.test(body2), "dates are free of duty");
+  ok(!(await p.getByRole("button", { name: "Continue" }).isDisabled()), "continue enabled with a 12-digit line");
+  const side = await p.locator("aside, .xl\\:sticky").first().innerText().catch(() => "");
+  ok(/Phytosanitary/.test(body2 + side) && /Agriculture permit/.test(body2 + side), "the checklist adds PAAF and the phytosanitary certificate");
+  await p.getByLabel("Find a code in Kuwait's tariff").fill("swine"); await p.waitForTimeout(400);
+  await p.screenshot({ path: `${OUT}/goods-search.png`, fullPage: true });
+  const res = await p.locator("main").innerText();
+  ok(/0203|0206|0210|1601|1602/.test(res), "search by words finds lines");
+  await p.getByRole("button", { name: /0203\./ }).first().click(); await p.waitForTimeout(300);
+  ok(/Import prohibited/.test(await p.locator("main").innerText()), "swine meat shows as prohibited");
+  await p.screenshot({ path: `${OUT}/goods-prohibited.png`, fullPage: true });
+  console.log(out.join("\n")); console.log("errors:", errs.length ? errs.join(" | ") : "none");
+  await browser.close(); srv.close();
+})();

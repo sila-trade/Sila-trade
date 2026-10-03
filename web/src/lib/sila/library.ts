@@ -122,14 +122,8 @@ export const LIBRARY: LibraryEntry[] = [
 
   // origin
   E("COO", "origin", "checked", b("Certificate of origin", "شهادة المنشأ"), b("Origin", "المنشأ"),
-    b("Where the goods were made, issued by a chamber of commerce and legalised.", "بلد صنع البضائع، تصدرها غرفة تجارة وتُصدَّق."),
-    b("Required for non-GCC origin; Kuwaiti embassy legalisation.", "مطلوبة للمنشأ غير الخليجي مع تصديق السفارة الكويتية.")),
-  E("GCCO", "origin", "checked", b("GCC certificate of origin", "شهادة المنشأ الخليجية"), b("GCC origin", "المنشأ الخليجي"),
-    b("National origin within the GCC Customs Union.", "المنشأ الوطني داخل الاتحاد الجمركي الخليجي."),
-    b("Duty-free entry for GCC-made goods.", "دخول السلع الخليجية معفاة من الرسوم.")),
-  E("GAFTA", "origin", "signed", b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية"), b("Arab origin", "المنشأ العربي"),
-    b("Origin under the Greater Arab Free Trade Area.", "المنشأ وفق منطقة التجارة الحرة العربية الكبرى."),
-    b("Arab free-trade preferences.", "تفضيلات التجارة الحرة العربية.")),
+    b("Where the goods were made, issued by a chamber of commerce. The GCC and Arab (GAFTA) certificates are its forms for duty-free entry.", "بلد صنع البضائع، تصدرها غرفة تجارة. والشهادتان الخليجية والعربية صيغتاها للإعفاء من الرسوم."),
+    b("Required on every import: the general certificate, or the GCC or Arab certificate for duty-free entry.", "مطلوبة في كل استيراد: الشهادة العامة، أو الخليجية أو العربية للإعفاء من الرسوم.")),
 
   // certificates, permits and approvals
   E("HEALTH", "certificates", "signed", b("Health certificate", "الشهادة الصحية"), b("Health cert.", "الشهادة الصحية"),
@@ -282,7 +276,6 @@ export const HANDLING: Record<Handling, { name: Bi; desc: Bi }> = {
   signed: { name: b("Signed record", "سجل موقّع"), desc: b("Signed by its sender, with the company's verification status, fingerprinted, versioned, verifiable by anyone.", "موقّع من مرسله مع حالة توثيق شركته، وله بصمة رقمية وإصدارات محفوظة، ويمكن لأي شخص التحقق منه.") },
 };
 
-export const entryOf = (t: DocType) => LIBRARY.find((e) => e.type === t)!;
 
 /** The role a company plays on a shipment file. */
 export type FileRole = "importer" | "exporter" | "forwarder" | "broker";

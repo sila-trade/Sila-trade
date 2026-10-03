@@ -1,0 +1,125 @@
+// Audit 2 fixes: broker opens a file and invites a client; Sila's e-mails and link opened; messages from everyone on
+// the link; release only after arrival; correct and cancel a file; suspend a company; add a rule; forwarder link title.
+const http = require("http"), fs = require("fs"), path = require("path");
+const { chromium } = require("playwright");
+const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
+const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIComponent(req.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res); });
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); const base = `http://127.0.0.1:${srv.address().port}`;
+  const browser = await chromium.launch();
+  const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m); const errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
+  p.on("dialog", (d) => d.accept());
+  const as = async (ws, org, person, url) => { await p.evaluate(([ws, org, person]) => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws, org, person, exp: Date.now() + 36e5 })), [ws, org, person]); await p.goto(base + url); await p.reload(); await p.waitForTimeout(900); };
+  const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
+  const patch = (fn) => p.evaluate((src) => { const s = JSON.parse(localStorage.getItem("sila_state")); new Function("s", src)(s); localStorage.setItem("sila_state", JSON.stringify(s)); }, fn);
+  await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
+
+  // M1: the broker opens a file for a client
+  await as("broker", "mirqab", "p-khalid", "/broker/");
+  await p.getByRole("link", { name: "Open a file" }).click(); await p.waitForURL(/broker\/new/); await p.waitForTimeout(700);
+  await p.getByRole("button", { name: /Gulf Horizon Trading/ }).click();
+  await p.getByRole("button", { name: "Continue" }).click();
+  await p.getByRole("button", { name: /Ningbo Everbright/ }).first().click();
+  ok(await p.getByRole("heading", { name: "How is Gulf Horizon Trading paying them?" }).isVisible(), "the form speaks about the client");
+  await p.getByRole("button", { name: /Pay later/ }).click();
+  await p.locator("#forwarder").selectOption({ label: "Al-Wafra Logistics" });
+  await p.getByRole("button", { name: "Continue" }).click();
+  await p.getByPlaceholder("e.g. Office chairs and desks").fill("Desk lamps");
+  await p.getByRole("button", { name: /General goods/ }).click();
+  await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
+  ok(await p.getByText("What happens when you open it").isVisible(), "the last step says what happens");
+  await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/broker\/file/); await p.waitForTimeout(800);
+  let s = await st();
+  const nf = s.shipments[0];
+  ok(nf.importer === "gulf" && nf.broker === "mirqab" && nf.createdBy === "mirqab" && nf.goods.en === "Desk lamps", `file opened for the client (${nf.id})`);
+  ok(s.notices.some((n) => n.org === "gulf" && /opened a file for you/.test(n.title.en)), "the client is told");
+  ok(s.mails.some((m) => m.to === "ningbo" && m.shipment === nf.id) && s.mails.some((m) => m.to === "wafra" && m.shipment === nf.id), "Sila e-mailed the supplier and the forwarder");
+  const fwReq = s.requests.find((r) => r.shipment === nf.id && r.to === "wafra");
+  // P1: the forwarder owes the bill of lading first
+  await as("admin", "sila", "p-mariam", `/request/?t=${fwReq.token}`);
+  ok(await p.getByRole("heading", { name: "Documents for a shipment to Kuwait" }).isVisible(), "forwarder link: titled for its documents, not the delivery order");
+  s = await st();
+  ok(!!s.requests.find((r) => r.token === fwReq.token).opened, "opening the link is recorded");
+
+  // M1: invite a client
+  await as("broker", "mirqab", "p-khalid", "/broker/");
+  await p.getByRole("button", { name: "Invite a client" }).click();
+  await p.fill("#inv-name", "Burgan Home Supplies"); await p.fill("#inv-email", "ops@burganhome.com.kw");
+  await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(500);
+  ok(await p.getByText(/waiting for them to register and appoint you/).isVisible(), "the invited client waits on the desk");
+  s = await st();
+  ok(s.mails.some((m) => m.email === "ops@burganhome.com.kw" && /invites you to Sila/.test(m.subject.en)), "Sila e-mailed the invitation");
+  await p.screenshot({ path: "fixes/1-desk.png", fullPage: true });
+
+  // W2: the importer sees Sila's e-mails and whether links were opened
+  await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412#documents");
+  const reqCard = p.locator("div.glass, section, div").filter({ has: p.getByRole("heading", { name: /^Requests/ }) }).last();
+  ok(await p.getByText(/E-mailed by Sila/).first().isVisible() && await p.getByText(/Opened /).first().isVisible() && await p.getByText("Not opened yet").first().isVisible(), "requests show Sila's e-mail and opened / not opened");
+  await p.screenshot({ path: "fixes/2-requests.png", fullPage: true });
+
+  // W3: the broker's message reaches the supplier's link, by e-mail and on the page
+  await patch(`s.messages.push({ id: "M-T1", from: "mirqab", by: "p-mona", to: "ningbo", at: new Date().toISOString(), text: { en: "Please add the HS codes on the invoice.", ar: "Please add the HS codes on the invoice." }, shipment: "SF-26-0412", read: false });`);
+  await as("admin", "sila", "p-mariam", "/request/?t=t-0412");
+  ok(await p.getByRole("button", { name: /Al-Mirqab Brokerage/ }).isVisible(), "the link shows the broker as a party to message");
+  await p.getByRole("button", { name: /Al-Mirqab Brokerage/ }).click(); await p.waitForTimeout(300);
+  ok(await p.getByText("Please add the HS codes on the invoice.").isVisible(), "the broker's message is on the supplier's link");
+
+  // W1: no release before arrival
+  await patch(`const x = s.shipments.find((y) => y.id === "SF-26-0377"); x.declaration.state = "audited"; x.declaration.finalNo = "KWI-26-1"; x.eta = new Date(Date.now() + 4 * 864e5).toISOString(); x.checklist.forEach((i) => { if (i.type === "DO") { i.state = "to_submit"; i.doc = undefined; } });`);
+  await as("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0377");
+  ok(await p.getByRole("button", { name: "Record the release" }).isDisabled() && await p.getByText(/Customs releases them after that/).isVisible(), "release can't be recorded before arrival");
+
+  // M3: correct the details, then cancel
+  await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
+  await p.getByRole("button", { name: "Correct the details" }).click();
+  await p.fill("#cd-goods", "LED lamps, fittings and drivers");
+  ok(await p.locator("#cd-supplier").isEnabled(), "a supplier who hasn't sent anything yet can still be swapped");
+  await p.getByRole("button", { name: "Save the corrections" }).click(); await p.waitForTimeout(400);
+  s = await st();
+  let f12 = s.shipments.find((x) => x.id === "SF-26-0412");
+  ok(f12.goods.en === "LED lamps, fittings and drivers" && JSON.stringify(f12.events).includes("Details corrected"), "details corrected and recorded");
+  await p.getByRole("button", { name: "Cancel the file" }).click();
+  await p.fill("#cx-why", "Order cancelled by the supplier");
+  await p.getByRole("dialog").getByRole("button", { name: "Cancel the file" }).click(); await p.waitForTimeout(500);
+  s = await st();
+  f12 = s.shipments.find((x) => x.id === "SF-26-0412");
+  ok(!!f12.cancelled && s.requests.filter((r) => r.shipment === "SF-26-0412").every((r) => r.state === "done"), "file cancelled, its requests closed");
+  ok(await p.getByText(/Cancelled on/).first().isVisible(), "the next step says it was cancelled");
+  await as("admin", "sila", "p-mariam", "/request/?t=t-0412");
+  ok(await p.getByText(/cancelled this shipment/).isVisible(), "the supplier's link says the shipment was cancelled");
+
+  // M6: suspend a company; add a rule
+  await as("admin", "sila", "p-mariam", "/admin/organisations/");
+  await p.locator("tr", { hasText: "Al-Dhow Foodstuff" }).getByRole("button", { name: "Suspend" }).click();
+  await p.fill("#o-why", "Commercial registration expired");
+  await p.getByRole("dialog").getByRole("button", { name: "Suspend" }).click(); await p.waitForTimeout(400);
+  ok(await p.locator("tr", { hasText: "Al-Dhow Foodstuff" }).getByText("Suspended").isVisible(), "company suspended");
+  await as("trade", "dhow", "p-saud", "/trade/");
+  ok(await p.getByText("Your company's account is suspended").isVisible(), "its people see why and can't act");
+  await as("admin", "sila", "p-mariam", "/admin/organisations/");
+  await p.locator("tr", { hasText: "Al-Dhow Foodstuff" }).getByRole("button", { name: "Reinstate" }).click(); await p.waitForTimeout(300);
+  s = await st();
+  ok(!s.orgs.dhow.suspended, "company reinstated");
+  const before = s.rules.length;
+  await as("admin", "sila", "p-mariam", "/admin/rules/");
+  await p.getByRole("button", { name: "Add a rule" }).click();
+  await p.fill("#ru-note", "Issued by the exporting country's food authority, dated before loading");
+  await p.fill("#ru-source", "PAFN Circular 3/2026");
+  await p.getByRole("dialog").getByRole("button", { name: "Add the rule" }).click(); await p.waitForTimeout(400);
+  s = await st();
+  ok(s.rules.length === before + 1 && s.rules[s.rules.length - 1].active, "rule added and on");
+
+  // phone, Arabic: the new screens fit
+  const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); const q = await ph.newPage(); q.on("pageerror", (e) => errors.push(e.message));
+  await q.goto(base + "/login/");
+  for (const [lang, ws, org, person, url] of [["en", "broker", "mirqab", "p-khalid", "/broker/new/"], ["ar", "broker", "mirqab", "p-khalid", "/broker/new/?client=gulf"], ["ar", "broker", "mirqab", "p-khalid", "/broker/"], ["en", "admin", "sila", "p-mariam", "/admin/rules/"], ["ar", "trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0377"], ["en", "trade", "gulf", "p-fatima", "/request/?t=t-0412"]]) {
+    await q.evaluate(([lang, ws, org, person]) => { localStorage.setItem("lang", lang); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws, org, person, exp: Date.now() + 36e5 })); }, [lang, ws, org, person]);
+    await q.goto(base + url); await q.reload(); await q.waitForTimeout(900);
+    ok(!(await q.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `phone ${lang} ${url}: no sideways overflow`);
+    await q.screenshot({ path: `fixes/ph-${lang}-${url.replace(/[^a-z0-9]+/gi, "_")}.png`, fullPage: true });
+  }
+  console.log(out.join("\n")); console.log("errors:", errors.length ? errors : "none");
+  await browser.close(); srv.close();
+})();

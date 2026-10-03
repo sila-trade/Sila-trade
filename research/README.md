@@ -27,6 +27,7 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 19 | [UI/UX audit](19_UX_AUDIT.md) | Every screen, every seat, desktop and phone, English and Arabic: what was wrong, what changed, what's left to decide |
 | 20 | [Agencies and exporter checks](20_AGENCIES_AND_EXPORTERS.md) | The agency desk (PAFN, PAI) with measures, outcomes and the supplier's record; continuous verification of foreign exporters; the decisions on references, integration, shipping agents and filing |
 | 21 | [AI scope](21_AI_SCOPE.md) | AI only reads uploads into fields; every check is a rule; only the sender confirms what Sila was unsure of |
+| 22 | [Functional spec and backend readiness](22_FUNCTIONAL_SPEC.md) | Everything Sila does, consolidated: who uses it, what it holds, every action with who may take it, the rules, what the prototype simulates, and how to build the back end |
 
 ## Summary in eight points
 

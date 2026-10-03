@@ -1,6 +1,6 @@
 # 17 · Readiness, the MVP and the stages after it
 
-Written 2 October 2026. Where Sila stands, what the MVP is, what each later stage adds, and how we get a connection to customs like CargoX's. It consolidates 04 (roadmap), 05 (north star), 06 (customs product), 08 (CargoX parity), 10 (customs additions), 13 (eBL), 15 (tariff checks) and 16 (trade finance).
+Written 2 October 2026; the consolidated function list and the back end's starting point are now in 22. Where Sila stands, what the MVP is, what each later stage adds, and how we get a connection to customs like CargoX's. It consolidates 04 (roadmap), 05 (north star), 06 (customs product), 08 (CargoX parity), 10 (customs additions), 13 (eBL), 15 (tariff checks) and 16 (trade finance).
 
 ## 1. Readiness in one table
 
@@ -32,8 +32,9 @@ The MVP is the broker's desk and the free customs tools (05 §2). It needs nothi
 | eBL issued and transferred in Sila; paper and sea waybill; public verification | Built (title under English law until Kuwait's law is confirmed, 13, 16 §4) |
 | The importer's bank through its link: examine, discrepancies, release; documents downloadable | Built |
 | Sila for Customs: shared files, review before arrival, signals, questions, look-up and verify, integrity brief, posts, officers, access log, rule sign-off by the head of post | Built |
-| Sila's admin: organisations, verification of companies (KYB), reading reviews, rules | Built |
-| Sanctions and denied-party screening of the parties | **Missing** |
+| Sila's admin: organisations, verification of companies (KYB), monitoring alerts, uncertain reads (read-only), rules | Built |
+| Agencies (PAFN, PAI): heads-up desk, document checks, plan, warehouse decision and outcome recorded with their reference, precautionary measures | Built (20) |
+| Sanctions screening and registry watch of foreign suppliers, daily (20 §2) | Built; Kuwaiti parties and denied-party lists not yet |
 | Exports from Kuwait (export declaration, re-export, transit) | **Missing**: the shell is import-only |
 | Document creation (invoice, packing list, certificate of origin drafted in Sila) | **Missing**: to research (agreed) |
 | Pricing and billing (free for brokers; who pays and when) | **Missing**: not decided |
@@ -84,9 +85,9 @@ In parallel, outside the code: the data annex ready to sign, the dataset specifi
 ## 5. What's missing, in order
 
 1. **The KGAC connection demo** (§4): the biggest gap against CargoX.
-2. **Sanctions and denied-party screening**: KGAC and the banks both expect it.
+2. **Screening of Kuwaiti parties and denied-party lists**: foreign suppliers are screened daily already; KGAC and the banks expect every party covered.
 3. **Exports from Kuwait**: half of the trade, and needed for corridors.
 4. **The back end for the MVP**: accounts, database, file storage, document reading, signatures (PACI Mobile ID), e-mail, Kuwait hosting, security programme (ISO 27001).
 5. **Document creation**, after its research note.
-6. **Agencies' read-only access** (PAFN first) and **issuers' verification** (MOCI, KCCI).
+6. **Issuers' verification** (MOCI, KCCI). The agencies' desk is built in the shell (20).
 7. **Pricing and billing**, once decided.

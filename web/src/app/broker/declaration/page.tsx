@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { WcoDownload } from "@/components/sila/wco";
+import { dutySettled } from "@/lib/sila/policy";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, ShieldAlert, TriangleAlert } from "lucide-react";
@@ -149,7 +150,8 @@ function Inner() {
               </>}
               {d.state === "audited" && <><p className="text-muted">{L(d.outcome ?? { en: "", ar: "" })}{d.inspection ? tx(` · inspection on ${fmtDate(d.inspection, "en")}`, ` · المعاينة في ${fmtDate(d.inspection, "ar")}`) : ""}</p>
                 {!hasArrived(s, now) && <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx(`The goods arrive on ${fmtDate(s.eta, "en")}. Customs releases them after that; record the release then.`, `تصل البضاعة في ${fmtDate(s.eta, "ar")}، وتفرج عنها الجمارك بعد ذلك، فسجّل الإفراج حينها.`)}</p>}
-                <button disabled={!hasArrived(s, now)} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
+                {hasArrived(s, now) && !dutySettled(s) && <p className="rounded-xl bg-warn-soft px-3 py-2 text-warn">{tx(`Customs releases the goods once ${L(imp.short)} pays the duty (${fmtFils(d.duty!.amount, "en")}) on the customs eServices.`, `تفرج الجمارك عن البضاعة بعد أن تدفع ${L(imp.short)} الرسوم (${fmtFils(d.duty!.amount, "ar")}) في الخدمات الإلكترونية للجمارك.`)}</p>}
+                <button disabled={!hasArrived(s, now) || !dutySettled(s)} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button></>}
               {d.state === "released" && <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Released", "أُفرج عنه")} · {fmtDate(d.releasedAt ?? "", lang)}</p>}
             </div>
           </Card>

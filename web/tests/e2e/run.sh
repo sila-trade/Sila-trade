@@ -1,0 +1,14 @@
+#!/bin/bash
+# The regression suite: every workflow, as every kind of user, against the static build in web/out
+# (npm run build first). Screenshots land in tests/e2e/out. Needs Playwright with Chromium; the two
+# sign-in tests need SILA_DEMO_PW. One test: bash tests/e2e/run.sh origin
+cd "$(dirname "$0")" && mkdir -p out && cd out
+TESTS=${*:-"ns p1 p2 p3 p4 p5 p6 p7 p8 msg clients decl team fixes bl cust walk4 walk3t tar tar2 tar3 tabs bank inline cxnew custlogin wizard adddoc caselogin sheet agency confirm stake origin"}
+fails=0
+for t in $TESTS; do
+  timeout 900 node ../$t.cjs > $t.log 2>&1
+  p=$(grep -c '^PASS' $t.log); f=$(grep -c '^FAIL\|^ERROR' $t.log)
+  echo "$t: $p pass, $f fail"; grep '^FAIL\|^ERROR' $t.log | head -5
+  fails=$((fails + f))
+done
+exit $((fails > 0))

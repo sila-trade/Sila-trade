@@ -1,0 +1,55 @@
+import { forAgency } from "./agency";
+import { isOpen, partiesOf, stage } from "./engine";
+import { isLicensed } from "./roles";
+import type { ChecklistItem, Shipment, State } from "./types";
+
+/**
+ * Who may do what (research/22 §4). Every action in the store checks these before it changes anything, the screens
+ * use the same rules to offer an action, and the backend enforces the same table on every request. An actor is a
+ * person acting for their company (or, at customs, for their post).
+ */
+export type Actor = { org: string; person: string };
+type St = Pick<State, "orgs" | "people" | "mandates" | "docs">;
+
+const kind = (st: St, a: Actor) => st.orgs[a.org]?.kind;
+const person = (st: St, a: Actor) => {
+  const p = st.people[a.person];
+  return p && p.org === a.org && !p.left ? p : undefined;
+};
+
+/** Sila's own staff. */
+export const isSila = (st: St, a: Actor) => kind(st, a) === "operator" && !!person(st, a);
+/** On the file: its supplier, forwarder, shipping agent, importer or broker, or the line asked to issue its bill of lading. */
+export const isParty = (s: Shipment, org: string) => partiesOf(s).includes(org) || s.line === org;
+/** The buyer's side of the file: the importer and its broker. */
+export const onImporterSide = (s: Shipment, org: string) => org === s.importer || org === s.broker;
+/** The file's broker, acting through a licensed broker (approving a declaration). */
+export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broker && isLicensed(person(st, a));
+
+/** Customs sees a file the trader shared, at the officer's post (the pre-arrival desk, with no post, sees every post). */
+export function customsSees(st: St, a: Actor, s: Shipment) {
+  const p = person(st, a);
+  return kind(st, a) === "customs" && !!p && s.customs.shared && (!p.post || p.post === s.post);
+}
+/** An agency sees a shared file whose goods it approves. */
+export const agencySees = (st: St, a: Actor, s: Shipment) =>
+  kind(st, a) === "agency" && !!person(st, a) && s.customs.shared && !s.cancelled && forAgency(st as State, s, st.orgs[a.org]);
+
+/** Submitting into a checklist slot: only the company that owes it, while it is open. */
+export const canSubmit = (s: Shipment, a: Actor, it: ChecklistItem) => !s.cancelled && it.owner === a.org && isOpen(it);
+/** Adding a document from the library: anyone on the file. */
+export const canAddDocument = (s: Shipment, a: Actor) => !s.cancelled && isParty(s, a.org);
+/** Moving the dates: anyone on the file, until the goods are released. */
+export const canDate = (s: Shipment, a: Actor) => isParty(s, a.org) && s.declaration.state !== "released" && !s.cancelled;
+/** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
+export const canAmend = (s: Shipment, a: Actor) =>
+  (a.org === s.importer || a.org === s.createdBy) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
+/** Sharing with customs: the importer, or its broker where the importer consented in the appointment. */
+export const canShare = (st: St, a: Actor, s: Shipment) =>
+  !s.cancelled && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));
+
+/** The declaration, step by step: prepared once the file is ready, approved by a licensed broker, then recorded from MicroClear. */
+export const canPrepare = (s: Shipment, a: Actor) => a.org === s.broker && !s.cancelled && s.declaration.state === "not_ready" && stage(s) === "ready";
+export const canApprove = (st: St, a: Actor, s: Shipment) => isLicensedOn(st, a, s) && s.declaration.state === "draft";
+/** Customs releases goods that are here and whose duty is paid (or none is due). */
+export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration.duty.amount <= 0 || !!s.declaration.duty.paidAt;

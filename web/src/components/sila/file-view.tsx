@@ -9,6 +9,7 @@ import { DECL_STATE, DOC, GOODS, GOODS_ORDER, PAYMENTS, POSTS } from "@/lib/sila
 import type { Me } from "@/lib/sila/me";
 import { requestMessage } from "@/lib/sila/request-message";
 import { cancelShipment, correctDetails, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { canAmend as mayAmend, canDate as mayDate, canShare as mayShare } from "@/lib/sila/policy";
 import type { DocType, Goods, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { termsIn } from "@/lib/i18n";
@@ -88,7 +89,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const post = POSTS[s.post];
-  const canShare = me.org.id === s.importer || (me.ws === "broker" && me.st.mandates.some((m) => m.importer === s.importer && m.broker === me.org.id && m.shareWithCustoms && m.state === "active"));
+  const canShare = mayShare(me.st, me.actor, s);
   const views = s.customs.views.length;
   // the agencies that approve the goods see a shared file too
   const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o));
@@ -252,9 +253,9 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const est = invLines.length ? dutyEstimate(invLines, s) : undefined;
   const [dates, setDates] = useState(false);
   const [fix, setFix] = useState<"details" | "cancel" | null>(null);
-  const canDate = partiesOf(s).includes(me.org.id) && s.declaration.state !== "released" && !s.cancelled;
+  const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or cancels the file until it is declared
-  const canAmend = (me.org.id === s.importer || me.org.id === s.createdBy) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
+  const canAmend = mayAmend(s, me.actor);
   const rows: [React.ReactNode, React.ReactNode][] = ([
     [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
     [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],

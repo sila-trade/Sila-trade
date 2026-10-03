@@ -81,8 +81,8 @@ export const DOC_TYPES = [
   "BKRQ", "BKCF", "SI", "VGM", "DGD", "MATE", "LOI", "DN", "DMG", "SURVEY",
   // commercial
   "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM",
-  // origin
-  "COO", "GCCO", "GAFTA",
+  // origin (the GCC and Arab certificates are forms of COO)
+  "COO",
   // certificates, permits and approvals
   "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
   // finance and insurance

@@ -1,0 +1,50 @@
+// An approval from another agency: apply and note the reference, the inspection date, then the certificate.
+const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
+const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "p5"; fs.mkdirSync(OUT, { recursive: true });
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".mp4": "video/mp4" };
+const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); const B = `http://127.0.0.1:${srv.address().port}`; const browser = await chromium.launch();
+  const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m); const errs = [];
+  const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true })).newPage(); p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.removeItem("sila_state"); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "gulf", person: "p-fatima", exp: Date.now() + 36e5 })); });
+  const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
+  const coc = async () => (await st()).shipments.find((s) => s.id === "SF-26-0412").checklist.find((i) => i.type === "COC");
+  const card = async () => (await p.locator("section[aria-label='Next step']").innerText()).replace(/\n+/g, " | ");
+  const next = (name) => p.locator("section[aria-label='Next step']").getByRole("button", { name });
+  try {
+    await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" });
+    let c = await card(); console.log("0:", c); ok(/Waiting on Ningbo/.test(c) && /Then you apply for the certificate of conformity/.test(c), "the certificate waits for the exporter's inspection report");
+    // the supplier sends the inspection report on its link
+    await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });
+    await p.locator("li", { hasText: "Technical inspection report" }).getByRole("button", { name: /^Upload$/ }).first().click();
+    await p.getByRole("button", { name: /Use an example document/ }).click();
+    await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 });
+    { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and send" }).click(); await p.waitForTimeout(3300); }
+    await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "gulf", person: "p-fatima", exp: Date.now() + 36e5 })));
+    await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" });
+    c = await card(); console.log("1:", c); ok(/Apply and track it/.test(c), "the certificate is applied for and tracked");
+    await next("Apply and track it").click(); await p.waitForTimeout(400);
+    await p.getByRole("dialog").getByLabel("Application reference").fill("KUCAS-26-77120");
+    await p.screenshot({ path: `${OUT}/sheet-apply.png` });
+    await p.getByRole("dialog").getByRole("button", { name: "Mark applied" }).click(); await p.waitForTimeout(400);
+    ok((await coc()).progress?.ref === "KUCAS-26-77120", "applied with its reference");
+    await p.getByRole("dialog").locator("input[type=date]").fill(new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10));
+    await p.getByRole("dialog").getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(400);
+    ok(!!(await coc()).progress?.inspectionOn, "inspection date saved");
+    await p.screenshot({ path: `${OUT}/sheet-applied.png` });
+    await p.keyboard.press("Escape");
+    c = await card(); console.log("2:", c);
+    ok(/Waiting for the Public Authority for Industry/.test(c) && /KUCAS-26-77120/.test(c), "the file waits on the agency, with the reference");
+    await p.screenshot({ path: `${OUT}/file-waiting.png`, fullPage: true });
+    await next("Submit the certificate").click();
+    await p.getByRole("button", { name: /Use an example document/ }).click();
+    await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 });
+    { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and send" }).click(); await p.waitForTimeout(3300); }
+    ok((await coc()).state === "checked", "certificate in");
+    c = await card(); console.log("3:", c);
+  } catch (e) { console.log("ERROR", e.message.split("\n")[0]); await p.screenshot({ path: `${OUT}/error.png`, fullPage: true }); }
+  ok(errs.length === 0, `no page errors ${errs.slice(0, 2).join(" | ")}`);
+  console.log(out.join("\n"));
+  await browser.close(); srv.close();
+})();

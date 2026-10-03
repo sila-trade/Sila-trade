@@ -1,0 +1,153 @@
+// Origin checks, the export declaration against the invoice, the WCO dataset, and the agency loop (measures, outcomes).
+const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
+const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out");
+const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
+const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); const B = `http://127.0.0.1:${srv.address().port}`;
+  const br = await chromium.launch(); const ctx = await br.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true }); const p = await ctx.newPage();
+  const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m);
+  const as = async (ws, org, person, url) => { await p.evaluate((s) => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ...s, exp: Date.now() + 36e5 })), { ws, org, person }); await p.goto(B + url); await p.waitForTimeout(1000); };
+  const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
+  const text = () => p.locator("main").innerText();
+  const ship = (s, id) => s.shipments.find((x) => x.id === id);
+  await p.goto(B + "/login/"); await p.evaluate(() => localStorage.clear());
+
+  // ---- origin: a duty-free GCC origin the certificate doesn't back
+  await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0418#goods");
+  let t = await text();
+  ok(/Origin\s+Not backed/.test(t) && /Duty-free entry is claimed for goods of the United Arab Emirates, but the certificate names Jebel Ali Distribution as the producer, a company registered to trade goods, not make them, and goods from the Jebel Ali Free Zone count as foreign goods \(GCC Common Customs Law, Art\. 85 and 88\)/.test(t), "desks: the GCC claim isn't backed: a trader, and a free zone");
+  ok(/GCC certificate of origin · CO-AE-26-/.test(t) && /Registered to trade goods in the Jebel Ali Free Zone · JAFZA 184402/.test(t) && /Claimed, not backed · about KWD 1,087 of duty at stake/.test(t), "desks: the certificate, the producer's registration and free zone, the duty at stake");
+  await p.goto(B + "/customs/pack/?id=SF-26-0418"); await p.waitForTimeout(900);
+  t = await text();
+  ok(/Duty at stake: about KWD 1,087/.test(t) && /Look closely/.test(t) && /Trades goods made by others/.test(t), "desks: a close look, KWD 1,087 at stake, the exporter trades goods");
+  await p.goto(B + "/customs/pack/?id=SF-26-0377#goods"); await p.waitForTimeout(900);
+  ok(/Türkiye on the file, the invoice and the certificate \(Izmir Chamber of Commerce\); shipped from the United Arab Emirates/.test(await text()) && /Shipped from\s+United Arab Emirates/.test(await text()), "fridges: Turkish goods shipped from the UAE, certificate from Izmir");
+  await as("customs", "kgac", "p-noura", "/customs/pack/?id=SF-26-0389#goods");
+  t = await text();
+  ok(/Saudi Arabia on the file, the invoice and the GCC certificate \(Federation of Saudi Chambers\); produced by Najd Food Industries, duty-free/.test(t) && /GCC customs union/.test(t) && /of duty waived/.test(t), "dates: Saudi produce, duty-free, backed");
+  // a real factory inside the free zone: still foreign goods
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("sila_state"));
+    s.orgs.jebel.activity = "maker";
+    localStorage.setItem("sila_state", JSON.stringify(s));
+  });
+  // (the claim row is worked out live; registered to make goods, only the free zone is left against it)
+  await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0418#goods");
+  t = await text();
+  ok(/Registered to make goods in the Jebel Ali Free Zone/.test(t) && /Claimed, not backed/.test(t), "desks: made by a factory in the free zone, the claim still fails");
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("sila_state"));
+    s.orgs.jebel.activity = "trader";
+    localStorage.setItem("sila_state", JSON.stringify(s));
+  });
+  // the importer sees the check; the certificate goes back to the exporter
+  await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0418#checks");
+  ok(/Origin agrees and is certified/.test(await text()) && /registered to trade goods, not make them/.test(await text()), "importer: the origin check on its checks");
+  let s = await st();
+  ok(ship(s, "SF-26-0418").checklist.find((i) => i.type === "COO").state === "needs_correction", "desks: the certificate of origin goes back to Jebel Ali Distribution");
+  ok(ship(s, "SF-26-0377").checks.find((c) => c.key === "origin").state === "pass" && ship(s, "SF-26-0389").checks.find((c) => c.key === "origin").state === "pass", "fridges and dates: origin passes");
+  ok(!ship(s, "SF-26-0398").checks.find((c) => c.key === "declared").detail.en.includes("origin "), "the declared check is codes and quantities only");
+
+  // ---- the export declaration: customs asks the exporter; the answer is checked against the invoice
+  await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0412#goods");
+  t = await text();
+  ok(/Export declaration/.test(t) && /Not on the file\. The export declaration filed in China states the goods and their value on leaving/.test(t), "lamps: no export declaration yet");
+  await p.getByRole("button", { name: "Ask the exporter" }).click(); await p.waitForTimeout(500);
+  s = await st();
+  let item = ship(s, "SF-26-0412").checklist.find((i) => i.type === "EXPORTDECL");
+  ok(item && item.owner === "ningbo" && item.state === "to_submit" && ship(s, "SF-26-0412").customs.questions.some((q) => q.type === "EXPORTDECL" && q.state === "open"), "lamps: the question lands on Ningbo's checklist");
+  ok(/Asked of Ningbo Everbright Lighting on/.test(await text()), "lamps: customs sees it asked");
+  // the exporter answers from its file (the invoice first, so there is something to compare)
+  await as("trade", "ningbo", "p-chen", "/trade/shipment/?id=SF-26-0412#documents");
+  ok(/Export declaration \(customs question\)/.test(await text()), "Ningbo: the export declaration on its documents");
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("sila_state"));
+    localStorage.setItem("sila_state", JSON.stringify(s));
+  });
+  // ---- 0416: the invoice under the export declaration
+  s = await st();
+  const c16 = ship(s, "SF-26-0416").checks.find((c) => c.key === "export");
+  ok(c16 && c16.state === "fail" && /declared for export from Spain at EUR 60,480; the invoice says EUR 43,920, 27% less/.test(c16.detail.en), "tiles: the invoice is 27% under the export declaration");
+  ok(ship(s, "SF-26-0415").checks.find((c) => c.key === "export").state === "pass" && ship(s, "SF-26-0353").checks.find((c) => c.key === "export").state === "pass", "tyres and the earlier tiles: export declarations agree");
+  ok(ship(s, "SF-26-0416").customs.questions.some((q) => q.type === "EXPORTDECL" && q.state === "answered"), "tiles: customs' question answered with the declaration");
+
+  // ---- WCO dataset
+  await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0418");
+  let [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Declaration data (WCO)" }).click()]);
+  let j = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  const gi = j.Declaration.GoodsShipment.GovernmentAgencyGoodsItem;
+  ok(dl.suggestedFilename() === "SF-26-0418-wco.json" && /WCO Data Model/.test(j.dataModel) && j.Declaration.FunctionalReferenceID === "SF-26-0418", "WCO: the file downloads as a goods declaration");
+  ok(gi.length === 1 && gi[0].Commodity.Classification[0].ID === "940330100000" && gi[0].Origin.CountryCode === "AE" && gi[0].Origin.TypeCode === "2" && gi[0].AdditionalDocument[0].TypeCode === "861", "WCO: goods item with code, preferential origin, certificate");
+  ok(j.Declaration.DeclarationOffice.ID === "KWSWK" && j.Declaration.BorderTransportMeans.ModeCode === "1" && j.Declaration.GoodsShipment.TradeTerms.ConditionCode === "CFR" && j.sila.documents.length >= 4 && j.sila.checks.some((c) => c.result === "fail"), "WCO: office, mode, terms, Sila's documents and checks");
+  await as("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0398");
+  [dl] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Declaration data (WCO)" }).click()]);
+  j = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  ok(j.Declaration.GoodsShipment.GovernmentAgencyGoodsItem.length === 2 && j.Declaration.BorderTransportMeans.ModeCode === "4", "WCO: from the broker's declaration sheet too");
+
+  // ---- PAFN: measures and outcomes
+  await as("agency", "pafn", "p-dana", "/agency/");
+  t = await text();
+  ok(/Precautionary measures\s*2/.test(t) && /Dried chillies and peppers/.test(t) && /Poultry meat/.test(t), "PAFN overview: the measures in force");
+  await p.goto(B + "/agency/file/?id=SF-26-0398"); await p.waitForTimeout(900);
+  t = await text();
+  ok(/Goods not under a precautionary measure/.test(t) && /Every consignment of dried chillies and peppers from India is sampled for aflatoxins \(PAFN-PM-26-014\)/.test(t), "turmeric file: the aflatoxin measure on the chillies");
+  ok(/Outcome\s+Released/.test(t) && /Released · decided in your system · FOOD-26-/.test(t), "turmeric file: the outcome recorded from PAFN's system");
+  ok(/Supplier's record/.test(t) && /Dried red chillies/.test(t) && /PAFN-OUT-26-2211/.test(t), "turmeric file: Mumbai Spice's refused consignment");
+  await p.goto(B + "/agency/file/?id=SF-26-0398#goods"); await p.waitForTimeout(700);
+  ok(/Mumbai Spice Exports had a consignment refused on/.test(await text()) && /[Ff]irst import by Al-Dhow Foodstuff/.test(await text()), "turmeric goods: high risk from the refusal and the first import");
+  // a new measure on dates from Saudi Arabia covers the dates file
+  await p.goto(B + "/agency/measures/"); await p.waitForTimeout(800);
+  await p.getByRole("button", { name: "Add a measure" }).click();
+  await p.getByLabel("Product").fill("Dates");
+  await p.getByLabel("HS code (4 or 6 digits)").fill("0804");
+  await p.getByLabel("From").selectOption("SA");
+  await p.getByLabel("Your reference").fill("PAFN-PM-26-021");
+  await p.getByLabel("Hazard").fill("pesticide residues");
+  await p.getByRole("button", { name: "Add the measure" }).click(); await p.waitForTimeout(500);
+  t = await text();
+  ok(/In force\s*3/.test(t) && /Every consignment of dates from Saudi Arabia is sampled for pesticide residues/.test(t) && /1 file/.test(t), "measures: added, covering one file");
+  await p.goto(B + "/agency/file/?id=SF-26-0389"); await p.waitForTimeout(900);
+  t = await text();
+  ok(/Suggested: Samples for the lab; goods held until the results\. PAFN-PM-26-021: every consignment of dates from Saudi Arabia is sampled for pesticide residues/.test(t), "dates file: the measure decides the suggested plan");
+  await as("trade", "dhow", "p-saud", "/trade/shipment/?id=SF-26-0389#customs");
+  t = await text();
+  ok(/Every consignment of dates from Saudi Arabia is sampled for pesticide residues/.test(t) && /PAFN-PM-26-021/.test(t), "importer: the measure on its file");
+  s = await st();
+  ok(ship(s, "SF-26-0389").events.some((e) => /PAFN measure PAFN-PM-26-021/.test(e.action.en)) && s.notices.some((n) => n.org === "dhow" && /PAFN measure/.test(n.title.en)), "the measure is on the file's history, and the importer is told");
+  // a suspension raises a customs signal
+  await as("agency", "pafn", "p-dana", "/agency/measures/");
+  await p.getByRole("button", { name: "Add a measure" }).click();
+  await p.getByLabel("Product").fill("Turmeric");
+  await p.getByLabel("HS code (4 or 6 digits)").fill("091030");
+  await p.getByLabel("From").selectOption("IN");
+  await p.getByLabel("Your reference").fill("PAFN-PM-26-022");
+  await p.getByLabel("Hazard").fill("lead chromate");
+  await p.getByLabel("Suspend imports").check();
+  await p.getByRole("button", { name: "Add the measure" }).click(); await p.waitForTimeout(500);
+  await as("customs", "kgac", "p-noura", "/customs/pack/?id=SF-26-0398");
+  ok(/PAFN measure PAFN-PM-26-022: Imports of turmeric from India are suspended: lead chromate/.test(await text()), "customs: a signal for the suspension");
+  // lifting it
+  await as("agency", "pafn", "p-dana", "/agency/measures/");
+  const row = p.locator("li", { hasText: "PAFN-PM-26-022" });
+  await row.getByRole("button", { name: "Lift" }).click(); await p.waitForTimeout(400);
+  t = await text();
+  ok(/Lifted\s*1/.test(t) && /In force\s*3/.test(t), "measures: lifted");
+  // PAI records a refusal from its system on the fridges; it goes on Jebel Ali's record
+  await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0377");
+  ok(/Record the outcome decided in your system/.test(await text()), "fridges: PAI can record the outcome");
+  await p.getByLabel("Refused: re-export within 2 weeks").check();
+  await p.getByLabel("Reference").last().fill("PAI-RX-26-0712");
+  await p.getByLabel("Reason").fill("Energy label missing on the 300 L freezers");
+  await p.getByRole("button", { name: "Record the outcome" }).click(); await p.waitForTimeout(500);
+  t = await text();
+  ok(/Outcome\s+Refused/.test(t) && /PAI-RX-26-0712/.test(t) && /Supplier's record\s*1/.test(t), "fridges: refused, on the supplier's record");
+  s = await st();
+  ok((s.orgs.jebel.refused ?? []).some((r) => r.ref === "PAI-RX-26-0712" && r.file === "SF-26-0377") && ship(s, "SF-26-0377").events.some((e) => /PAI recorded the outcome from its system: Refused/.test(e.action.en)), "fridges: the refusal on Jebel Ali's record and the file's history");
+  await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0377#customs");
+  ok(/Decided in PAI's system: Refused: re-export within 2 weeks · PAI-RX-26-0712/.test(await text()), "importer: the outcome with PAI's reference");
+
+  console.log(out.join("\n")); console.log("errors:", errs.length ? errs.slice(0, 3).join(" | ") : "none");
+  await br.close(); srv.close();
+})();
