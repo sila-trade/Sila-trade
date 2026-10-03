@@ -71,7 +71,7 @@ export const COUNTRY: Record<string, Bi> = {
   SA: b("Saudi Arabia", "السعودية"), DE: b("Germany", "ألمانيا"), TH: b("Thailand", "تايلاند"), ES: b("Spain", "إسبانيا"),
   OM: b("Oman", "عُمان"), QA: b("Qatar", "قطر"), BH: b("Bahrain", "البحرين"), EG: b("Egypt", "مصر"), JO: b("Jordan", "الأردن"),
   LB: b("Lebanon", "لبنان"), IT: b("Italy", "إيطاليا"), GB: b("United Kingdom", "المملكة المتحدة"), US: b("United States", "الولايات المتحدة"),
-  JP: b("Japan", "اليابان"), KR: b("South Korea", "كوريا الجنوبية"), VN: b("Vietnam", "فيتنام"), PK: b("Pakistan", "باكستان"),
+  JP: b("Japan", "اليابان"), KR: b("South Korea", "كوريا الجنوبية"), VN: b("Vietnam", "فيتنام"), PK: b("Pakistan", "باكستان"), AT: b("Austria", "النمسا"), PL: b("Poland", "بولندا"),
 };
 export const GCC = ["KW", "SA", "AE", "QA", "BH", "OM"];
 /** Greater Arab Free Trade Area members outside the GCC: goods of Arab origin enter Kuwait duty-free with an Arab certificate of origin. */

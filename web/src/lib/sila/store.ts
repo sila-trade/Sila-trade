@@ -4,13 +4,13 @@ import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, readField } from "./catalog";
 import { addDays, addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { agencyOf } from "./process";
-import { bookingKind, forAgency, pathName } from "./agency";
+import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME } from "./kyb";
 import { bankDocsFor, bankDocsReady, bankKind } from "./bank";
 import { loadTariff } from "./tariff";
 import { seed, VERSION } from "./seed";
 import { isAdmin } from "./roles";
-import type { AgencyPath, BlForm, BlKind, ChecklistItem, DocType, Goods, KybKey, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
+import type { AgencyPath, BlForm, BlKind, ChecklistItem, DocType, Goods, KybKey, Line, Measure, Message, Mode, Notice, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
 // broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
@@ -573,6 +573,7 @@ export function addDocument(a: Actor, shipId: string, type: DocType, file?: { na
     st.docs[doc.id] = doc;
     s.docs.push(doc.id);
     addEvent(s, t, b(`${DOC[type].name.en} added and signed`, `أُضيف ${DOC[type].name.ar} ووُقّع`), nameOf(st, a));
+    recheck(st, s); // an export declaration is checked against the invoice
     tellParties(st, s, a.org, b(`${DOC[type].short.en} added · ${s.id}`, `أُضيف ${DOC[type].short.ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
     audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} to ${s.id}`, `أضاف ${DOC[type].name.ar} إلى ${s.id}`));
   });
@@ -1236,8 +1237,9 @@ export function askQuestion(a: Actor, shipId: string, text: Bi, type?: DocType) 
     const who = agency?.short ?? b("Customs", "الجمارك");
     const qid = uid("Q");
     s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, state: "open" });
+    // whoever owes that document on the checklist; the exporting country's declaration comes from the exporter
     const base = type ? s.checklist.find((i) => i.type === type) : undefined;
-    const owner = base?.owner ?? s.broker ?? s.importer;
+    const owner = base?.owner ?? (type === "EXPORTDECL" ? s.exporter : undefined) ?? s.broker ?? s.importer;
     const asked = agency ? b(`${agency.short.en} question`, `سؤال ${agency.short.ar}`) : b("customs question", "سؤال الجمارك");
     const item: ChecklistItem = {
       key: `Q-${qid}`, type: type ?? "OTHER", label: type ? b(`${DOC[type].name.en} (${asked.en})`, `${DOC[type].name.ar} (${asked.ar})`) : agency ? b(`Answer to ${agency.short.en}`, `إجابة إلى ${agency.short.ar}`) : b("Answer to customs", "إجابة للجمارك"),
@@ -1336,6 +1338,57 @@ export function recordReleaseDecision(a: Actor, shipId: string, agreed: boolean,
     addEvent(s, now(), what, o.short);
     tellImporter(st, s, b(`${o.short.en} ${agreed ? "agreed" : "declined"} the warehouse request · ${s.id}`, `${agreed ? "وافقت" : "رفضت"} ${o.short.ar} طلب المستودع · ${s.id}`), what);
     audit(st, a, "agency", what);
+  });
+}
+
+/**
+ * The outcome on the goods, decided in the agency's own system (release, re-test, re-export or destruction) and recorded
+ * here with its reference. A refusal goes on the supplier's record: its next food consignments are high risk for a year.
+ */
+export function recordOutcome(a: Actor, shipId: string, kind: Outcome, ref: string, note = "") {
+  update((st) => {
+    const s = ship(st, shipId), o = st.orgs[a.org];
+    if (o?.kind !== "agency" || !ref.trim()) return;
+    const side = sideOf(s, a.org);
+    side.outcome = { kind, ref: ref.trim(), by: a.person, at: now(), note: note || undefined };
+    const what = b(`${o.short.en} recorded the outcome from its system: ${outcomeName(o.id, kind).en} (ref ${ref.trim()})${note ? `: ${note}` : ""}`, `سجّلت ${o.short.ar} النتيجة من نظامها: ${outcomeName(o.id, kind).ar} (المرجع ${ref.trim()})${note ? `: ${note}` : ""}`);
+    addEvent(s, now(), what, o.short);
+    const exp = st.orgs[s.exporter];
+    if (isRefusal(kind) && exp) {
+      exp.refused = [...(exp.refused ?? []).filter((r) => r.file !== s.id || r.org !== o.id), { org: o.id, at: now(), ref: ref.trim(), outcome: kind, goods: s.goods, file: s.id }];
+    }
+    tellImporter(st, s, b(`${o.short.en}: ${outcomeName(o.id, kind).en} · ${s.id}`, `${o.short.ar}: ${outcomeName(o.id, kind).ar} · ${s.id}`), what);
+    audit(st, a, "agency", what);
+  });
+}
+
+/**
+ * A precautionary measure the agency put in place in its own system, added to Sila so the files it covers show it to
+ * the agency's inspectors, the importer and the broker before the goods arrive.
+ */
+export function addMeasure(a: Actor, m: Omit<Measure, "id" | "org" | "by" | "since">) {
+  update((st) => {
+    const o = st.orgs[a.org];
+    if (o?.kind !== "agency" || !m.ref.trim() || !m.hs) return;
+    const measure: Measure = { ...m, ref: m.ref.trim(), id: uid("PM"), org: a.org, by: a.person, since: now() };
+    st.measures = [...(st.measures ?? []), measure];
+    const what = measureText(st, measure);
+    // everyone with a shared file the measure covers hears of it
+    for (const s of agencyFiles(st, o).filter((x) => measuresFor(st, x, o.id).some((y) => y.id === measure.id))) {
+      addEvent(s, now(), b(`${o.short.en} measure ${measure.ref}: ${what.en}`, `إجراء ${o.short.ar} ${measure.ref}: ${what.ar}`), o.short);
+      tellImporter(st, s, b(`${o.short.en} measure · ${s.id}`, `إجراء من ${o.short.ar} · ${s.id}`), what);
+    }
+    audit(st, a, "agency", b(`Added measure ${measure.ref}: ${what.en}`, `أضاف الإجراء ${measure.ref}: ${what.ar}`));
+  });
+}
+
+/** The agency lifted a measure in its own system. */
+export function liftMeasure(a: Actor, id: string) {
+  update((st) => {
+    const m = st.measures?.find((x) => x.id === id && x.org === a.org);
+    if (!m || m.lifted) return;
+    m.lifted = { by: a.person, at: now() };
+    audit(st, a, "agency", b(`Lifted measure ${m.ref}`, `رفع الإجراء ${m.ref}`));
   });
 }
 

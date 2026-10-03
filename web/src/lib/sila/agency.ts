@@ -1,8 +1,8 @@
 import { fmtDate } from "../format";
 import type { Bi } from "../i18n";
-import { DAY, docOf } from "./engine";
+import { DAY, docOf, landIn } from "./engine";
 import { lineOf } from "./tariff";
-import type { AgencyPath, AgencySide, ChecklistItem, Doc, DocType, Line, Org, Shipment, State } from "./types";
+import type { AgencyPath, AgencySide, ChecklistItem, Doc, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -105,13 +105,56 @@ function riskByType(hs: string): { risk: Risk; kind: Bi } {
   return { risk: "low", kind: b("dry, shelf-stable food", "أغذية جافة ثابتة") };
 }
 
-/** A line's risk: by its type, raised to high when the importer has never brought this product in before (Art. 6). */
+/**
+ * A line's risk: by its type, raised to high when the importer has never brought this product in before, or the
+ * supplier had a consignment refused in the last 12 months (Art. 6).
+ */
 export function lineRisk(st: Pick<State, "orgs" | "shipments" | "docs">, s: Shipment, l: Line): { risk: Risk; reason: Bi } {
   const t = riskByType(l.hs);
-  const imp = st.orgs[s.importer];
+  const imp = st.orgs[s.importer], exp = st.orgs[s.exporter];
   const before = new Set([...(imp?.imported ?? []), ...st.shipments.filter((x) => x.importer === s.importer && x.id !== s.id && x.createdAt < s.createdAt && x.declaration.state === "released").flatMap((x) => linesOf(st, x).map((y) => hs6(y.hs)))]);
-  const reason = before.has(hs6(l.hs)) ? t.kind : b(`first import by ${imp?.short.en ?? "the importer"}`, `أول استيراد لـ${imp?.short.ar ?? "المستورد"}`);
-  return { risk: before.has(hs6(l.hs)) ? t.risk : "high", reason };
+  const failed = refusals(st, s.exporter, "pafn")[0];
+  const raised = [
+    ...(before.has(hs6(l.hs)) ? [] : [b(`first import by ${imp?.short.en ?? "the importer"}`, `أول استيراد لـ${imp?.short.ar ?? "المستورد"}`)]),
+    ...(failed ? [b(`${exp?.short.en ?? "the supplier"} had a consignment refused on ${de(failed.at)}`, `رُفضت شحنة من ${exp?.short.ar ?? "المورد"} في ${da(failed.at)}`)] : []),
+  ];
+  return raised.length ? { risk: "high", reason: b(raised.map((x) => x.en).join("; "), raised.map((x) => x.ar).join("؛ ")) } : { risk: t.risk, reason: t.kind };
+}
+
+// ------------------------------------------------------------------ measures and outcomes
+
+/** A supplier's consignments the agency refused in the last 12 months, newest first (its record of failures). */
+export const refusals = (st: Pick<State, "orgs">, exporter: string, org: string, now = Date.now()) =>
+  (st.orgs[exporter]?.refused ?? []).filter((r) => r.org === org && now - new Date(r.at).getTime() < 365 * DAY).sort((x, y) => y.at.localeCompare(x.at));
+
+/** The agencies whose rules provide precautionary measures on products (PAFN Resolution 6/2023 Art. 57–58). */
+export const MEASURES = ["pafn"];
+
+/** The outcomes each agency decides in its own system (PAFN Art. 40–42, 47, 50; KUCAS), recorded on the file. */
+export const OUTCOMES: Record<string, Outcome[]> = { pafn: ["released", "retest", "reexport", "destroy"], pai: ["released", "retest", "reexport"] };
+export const outcomeName = (org: string, k: Outcome): Bi =>
+  k === "released" ? b("Released", "أُفرج عنها")
+    : k === "retest" ? (org === "pafn" ? b("Re-test within 15 days", "إعادة الفحص خلال 15 يوماً") : b("Further testing", "اختبارات إضافية"))
+      : k === "reexport" ? (org === "pafn" ? b("Refused: re-export within 30 days", "مرفوضة: إعادة التصدير خلال 30 يوماً") : b("Refused: re-export within 2 weeks", "مرفوضة: إعادة التصدير خلال أسبوعين"))
+        : b("Refused: destruction", "مرفوضة: الإتلاف");
+export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy";
+
+const lower = (x: Bi): Bi => ({ en: x.en.charAt(0).toLowerCase() + x.en.slice(1), ar: x.ar });
+/** A measure in words: "Every consignment of dried chillies from India is sampled for aflatoxins". */
+export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
+  const exp = m.exporter ? st.orgs[m.exporter]?.short : undefined;
+  const where = exp ?? (m.country ? landIn(m.country) : b("any country", "أي بلد"));
+  const p = lower(m.product);
+  return m.action === "ban"
+    ? b(`Imports of ${p.en} from ${where.en} are suspended: ${m.hazard.en}`, `استيراد ${p.ar} من ${where.ar} موقوف: ${m.hazard.ar}`)
+    : b(`Every consignment of ${p.en} from ${where.en} is sampled for ${m.hazard.en}`, `تُسحب عينات من كل شحنة ${p.ar} من ${where.ar} لفحص ${m.hazard.ar}`);
+}
+
+/** The measures in force on a file's goods: their product, from their origin (or that supplier). */
+export function measuresFor(st: Pick<State, "docs" | "measures">, s: Shipment, org?: string): Measure[] {
+  const lines = linesOf(st, s);
+  return (st.measures ?? []).filter((m) => !m.lifted && (!org || m.org === org) && (!m.exporter || m.exporter === s.exporter)
+    && lines.some((l) => hs6(l.hs).startsWith(m.hs) && (!m.country || m.country === l.origin)));
 }
 
 // ------------------------------------------------------------------ PAI: the KUCAS class
@@ -178,6 +221,12 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
       detail: short.left <= 0 ? b(`${short.l.desc.en} expires before it arrives (${de(short.l.expires)})`, `${short.l.desc.ar} تنتهي صلاحيته قبل الوصول (${da(short.l.expires)})`)
         : b(`${short.l.desc.en}: ${short.left} days left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${short.left} يوماً متبقية عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
   }
+  // a precautionary measure on the goods: imports suspended, or every consignment sampled
+  const ms = measuresFor(st, s, "pafn");
+  const ban = ms.find((m) => m.action === "ban");
+  out.push({ key: "measure", fixed: false, rule: res("57–58"), label: b("Goods not under a precautionary measure", "البضاعة غير خاضعة لإجراء احترازي"),
+    state: ban ? "fail" : ms.length ? "warn" : "pass",
+    detail: ms.length ? b(ms.map((m) => `${measureText(st, m).en} (${m.ref})`).join("; "), ms.map((m) => `${measureText(st, m).ar} (${m.ref})`).join("؛ ")) : b("No measure on these goods or their origin", "لا إجراء على هذه البضاعة أو منشئها") });
   return out;
 }
 
@@ -233,6 +282,9 @@ export function suggestPath(st: State, s: Shipment, o: Org): { path: AgencyPath;
   const lines = agencyLines(st, s, o);
   if (!lines.length) return undefined;
   if (o.id === "pafn") {
+    // a measure on the goods decides it
+    const m = measuresFor(st, s, o.id)[0];
+    if (m) return { path: "sample", why: b(`${m.ref}: ${measureText(st, m).en.charAt(0).toLowerCase()}${measureText(st, m).en.slice(1)}`, `${m.ref}: ${measureText(st, m).ar}`) };
     const risks = lines.map((l) => ({ l, ...lineRisk(st, s, l) }));
     const top = risks.find((x) => x.risk === "high") ?? risks.find((x) => x.risk === "medium");
     if (!top) {
@@ -244,6 +296,8 @@ export function suggestPath(st: State, s: Shipment, o: Org): { path: AgencyPath;
   }
   if (o.id === "pai") {
     const checks = paiChecks(st, s, o);
+    const failed = refusals(st, s.exporter, "pai")[0];
+    if (failed) return { path: "sample", why: b(`${st.orgs[s.exporter]?.short.en ?? "The supplier"} had a consignment refused on ${de(failed.at)}: inspection and testing at the port`, `رُفضت شحنة من ${st.orgs[s.exporter]?.short.ar ?? "المورد"} في ${da(failed.at)}: فحص واختبار في المنفذ`) };
     const cls = lines.some((l) => kucasClass(l.hs) === "process") ? "process" : "non_process";
     if (checks.some((c) => c.state === "pending")) return { path: "inspection", why: b("No inspection report yet: local procedure at the port unless one arrives", "لا تقرير فحص بعد: الإجراء المحلي في المنفذ ما لم يصل التقرير") };
     if (checks.some((c) => c.state === "fail")) return { path: "sample", why: b("The inspection report doesn't stand: inspection and testing at the port", "تقرير الفحص لا يُعتد به: فحص واختبار في المنفذ") };

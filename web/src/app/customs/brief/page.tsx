@@ -30,10 +30,12 @@ export default function Brief() {
   const reviewed = files.filter((s) => s.customs.reviewed).length;
   const notice = files.map((s) => (new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
   const avg = Math.round(notice.reduce((a, b) => a + b, 0) / Math.max(1, notice.length));
-  const kinds = ["weights", "hs", "math", "consignee", "duplicate", "issuer"] as const;
+  const kinds = ["weights", "hs", "math", "consignee", "duplicate", "declared", "origin", "export", "issuer"] as const;
   const label: Record<(typeof kinds)[number], string> = {
     weights: tx("Weights or packages disagree", "عدم تطابق الأوزان أو الطرود"), hs: tx("HS code not in Kuwait's tariff, or goods prohibited", "رمز غير موجود في التعرفة الكويتية أو بضاعة ممنوعة"), math: tx("Invoice doesn't add up", "خطأ في حساب الفاتورة"),
-    consignee: tx("Consignee isn't the licence holder", "المرسل إليه ليس صاحب الرخصة"), duplicate: tx("Invoice reused on another file", "فاتورة مكررة في ملف آخر"), issuer: tx("Sender not yet verified", "مرسل غير موثّق بعد"),
+    consignee: tx("Consignee isn't the licence holder", "المرسل إليه ليس صاحب الرخصة"), duplicate: tx("Invoice reused on another file", "فاتورة مكررة في ملف آخر"),
+    declared: tx("Documents differ from what the file declares", "مستندات تخالف ما يصرّح به الملف"), origin: tx("Origin disagrees, or a duty-free origin isn't backed", "منشأ غير متطابق أو منشأ معفى غير مُثبت"),
+    export: tx("Invoice under the export declaration", "فاتورة دون بيان التصدير"), issuer: tx("Sender not yet verified", "مرسل غير موثّق بعد"),
   };
   const counts = kinds.map((k) => ({ k, n: files.filter((s) => s.checks.some((c) => c.key === k && (c.state === "fail" || c.state === "warn"))).length }));
   const totalCaught = counts.reduce((a, c) => a + c.n, 0);
@@ -69,7 +71,7 @@ export default function Brief() {
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
           <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
-          <Stat label={tx("Duty at stake", "الرسوم المعرّضة للخطر")} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={tx(`on ${staked} file${staked === 1 ? "" : "s"} valued under Kuwait's imports`, `في ${staked} ملف بقيمة دون واردات الكويت`)} tone={stake ? "warn" : "ok"} />
+          <Stat label={tx("Duty at stake", "الرسوم المعرّضة للخطر")} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={tx(`on ${staked} file${staked === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${staked} ملف، من قيم منخفضة ومنشأ معفى غير مُثبت`)} tone={stake ? "warn" : "ok"} />
           <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("returned for correction", "أُعيدت للتصحيح")} tone="warn" />
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -78,7 +80,7 @@ export default function Brief() {
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
               <li>· {tx(`Files were shared ${avg} days before arrival on average.`, `شوركت الملفات قبل الوصول بـ${avg} يوماً في المتوسط.`)}</li>
               <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيدت ${totalCaught} مشكلة في المستندات للتصحيح قبل البيان.`)}</li>
-              {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"} whose invoice values are well under Kuwait's imports of the same goods (UN Comtrade).`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم تتعلق بـ${staked} ملف قيمة فواتيره دون واردات الكويت من السلع نفسها بكثير (UN Comtrade).`)}</li>}
+              {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم تتعلق بـ${staked} ملف: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
               {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices were signed by a verified exporter.`, `${signedByVerified} من ${invoices.length} فواتير وقّعها مصدّر موثّق.`)}</li>}
               {onHold.length > 0 && <li>· {tx(`Verification on hold: ${onHold.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${onHold.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`)}</li>}
             </ul>

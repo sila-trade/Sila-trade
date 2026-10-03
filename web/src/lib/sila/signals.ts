@@ -1,11 +1,11 @@
 import type { Bi } from "../i18n";
-import { DAY, docOf, isOpen } from "./engine";
+import { DAY, docOf, exportGaps, isOpen, originClaim } from "./engine";
 import { isApproval } from "./process";
 import { toKwd } from "./tariff";
 import type { Shipment, State } from "./types";
 import { DOC } from "./catalog";
 import { KYB_NAME, kybStatus, missingChecks } from "./kyb";
-import { sidesFor } from "./agency";
+import { measuresFor, measureText, sidesFor } from "./agency";
 import { LOOK_CLOSELY, valuationOf, valuationText, WORTH_A_CHECK } from "./valuation";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -33,8 +33,23 @@ function perKg(st: Pick<State, "docs">, s: Shipment) {
 
 export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
   const out: Signal[] = [];
-  // what the checks found
-  for (const c of s.checks) if (c.state === "fail") out.push({ key: `check-${c.key}`, level: c.key === "duplicate" || c.key === "math" ? "high" : "medium", text: c.detail });
+  // what the checks found; a duty-free origin that isn't backed, or an invoice under the export declaration, with the
+  // duty at stake
+  const exported = exportGaps(st, s);
+  for (const c of s.checks) {
+    if (c.state !== "fail") continue;
+    const claim = c.key === "origin" ? originClaim(st, s) : undefined;
+    const stake = claim?.state === "fail" ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
+    const n = Math.round(stake).toLocaleString("en-GB");
+    out.push({ key: `check-${c.key}`, level: c.key === "duplicate" || c.key === "math" || stake > 0 ? "high" : "medium", ...(stake > 0
+      ? { stake, text: b(`${c.detail.en}. Duty at stake: about KWD ${n}`, `${c.detail.ar}. الرسوم المعرّضة للخطر: نحو ${n} د.ك`) } : { text: c.detail }) });
+  }
+  // an agency has suspended imports of the goods
+  for (const m of measuresFor(st, s).filter((x) => x.action === "ban")) {
+    const o = st.orgs[m.org]?.short ?? b("An agency", "جهة");
+    const t = measureText(st, m);
+    out.push({ key: `measure-${m.id}`, level: "high", text: b(`${o.en} measure ${m.ref}: ${t.en}`, `إجراء ${o.ar} ${m.ref}: ${t.ar}`) });
+  }
   // who sent it: its verification, kept up to date by monitoring
   const exp = st.orgs[s.exporter];
   const status = kybStatus(exp);
@@ -51,8 +66,11 @@ export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
     out.push({ key: "unverified", level: "medium", text: m ? b(`${exp.short.en}: ${m.en} not verified yet`, `${exp.short.ar}: لم يُتحقق بعد من ${m.ar}`) : b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
   } else if (exp && !exp.kyb && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
   // the invoice's values against Kuwait's imports of the same product from the same country: the duty at stake
+  // (not for a product the export declaration already prices: that is the stronger evidence)
   const valued = new Set<string>();
+  const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   for (const l of docOf(st, s, "INV")?.lines ?? []) {
+    if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) { valued.add(l.hs); continue; }
     const v = valuationOf(l, s);
     if (!v || v.ratio >= WORTH_A_CHECK || v.stake <= 0) continue;
     valued.add(l.hs);

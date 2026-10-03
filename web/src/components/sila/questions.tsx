@@ -21,7 +21,8 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const [text, setText] = useState("");
   const [type, setType] = useState<DocType | "">("");
   const [reply, setReply] = useState<Record<string, string>>({});
-  const types = [...new Set(s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type))];
+  // the file's documents, and for customs the exporting country's export declaration
+  const types = [...new Set([...s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type), ...(me.ws === "customs" ? ["EXPORTDECL" as DocType] : [])])];
   const gov = me.ws === "customs" || me.ws === "agency";
   const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();
 

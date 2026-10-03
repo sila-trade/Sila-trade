@@ -8,7 +8,8 @@ import { LedgerTimeline } from "@/components/ledger";
 import { Parties, rel, useNow, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
-import { InvoiceCompare } from "@/components/sila/customs";
+import { ExportCard, InvoiceCompare, OriginCard } from "@/components/sila/customs";
+import { WcoDownload } from "@/components/sila/wco";
 import { DocumentsCard, FileHeader } from "@/components/sila/file-view";
 import { DocModal } from "@/components/sila/paper";
 import { ExporterCard } from "@/components/sila/kyb";
@@ -64,7 +65,7 @@ function Inner() {
   ];
   return (
     <>
-      <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Overview", "نظرة عامة") }} />
+      <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Overview", "نظرة عامة") }} actions={<WcoDownload s={s} st={me.st} />} />
       <TabBar label={tx("Shared file", "الملف المشارك")} value={tab} onChange={go} barRef={bar} items={tabs} />
       <div role="tabpanel" className="min-w-0">
         {tab === "review" && (
@@ -87,7 +88,7 @@ function Inner() {
             <DocumentsCard s={s} me={me} onView={setView} />
           </div>
         )}
-        {tab === "goods" && <div className="max-w-[760px]"><InvoiceCompare s={s} st={me.st} /></div>}
+        {tab === "goods" && <div className="max-w-[760px] space-y-4"><InvoiceCompare s={s} st={me.st} /><OriginCard s={s} st={me.st} /><ExportCard s={s} st={me.st} me={me} /></div>}
         {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setView} />}
         {tab === "questions" && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
         {tab === "history" && (
@@ -178,8 +179,8 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
   const waiting = s.checks.filter((c) => c.state === "pending").length;
   // where the evidence for each signal is
   const where = (key: string): [Tab, string] | undefined =>
-    key.startsWith("check-") ? ["checks", tx("See the check", "اعرض الفحص")]
-      : key.startsWith("value-") || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرض البضاعة")]
+    key === "check-origin" || key === "check-export" || key.startsWith("value-") || key.startsWith("valuation-") ? ["goods", tx("See the goods", "اعرض البضاعة")]
+      : key.startsWith("check-") ? ["checks", tx("See the check", "اعرض الفحص")]
         : key.startsWith("approval-") ? ["documents", tx("See the documents", "اعرض المستندات")]
           : undefined;
   return (

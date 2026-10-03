@@ -1,0 +1,85 @@
+import { DOC, originGroup, POSTS } from "./catalog";
+import { docOf, exportDeclOf, linesOf } from "./engine";
+import type { Doc, DocType, Shipment, State } from "./types";
+
+/**
+ * A file as a goods declaration for import, laid out on the WCO Data Model (the classes customs systems built on it
+ * share: Declaration, GoodsShipment, Consignment, GovernmentAgencyGoodsItem, Commodity, Origin, AdditionalDocument).
+ * It is what a customs system would take in instead of the broker retyping the file; Sila's own evidence (each
+ * document's fingerprint and the checks) travels alongside. Nothing in it is filed: the broker still files in MicroClear.
+ */
+
+/** UN/EDIFACT document name codes (1001) for the documents a declaration cites. */
+const DOC_CODE: Partial<Record<DocType, string>> = {
+  INV: "380", PL: "271", COO: "861", BL: "705", EBL: "705", SWB: "710", AWB: "740", CMR: "730", EXPORTDECL: "830", IL: "911", PHYTO: "851",
+};
+/** UN/ECE Recommendation 19 transport mode codes. */
+const MODE: Record<Shipment["mode"], string> = { sea: "1", land: "3", air: "4" };
+/** Each post by its UN/LOCODE, where it has one (KGAC's own office codes replace these once a pilot gives them). */
+const OFFICE: Record<string, string> = { shuwaikh: "KWSWK", shuaiba: "KWSAA", airport: "KWKWI" };
+
+export function wcoDataset(st: State, s: Shipment) {
+  const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL"), coo = docOf(st, s, "COO");
+  const tr = (["BL", "EBL", "AWB", "CMR"] as DocType[]).map((t) => docOf(st, s, t)).find(Boolean);
+  const lines = inv?.lines ?? linesOf(s);
+  const party = (id?: string) => {
+    const o = id ? st.orgs[id] : undefined;
+    return o ? { Name: o.name.en, ID: o.ids.cr ?? o.ids.brokerLicence ?? o.kyb?.checks.registry.ref ?? o.id, Address: { CityName: o.city.en, CountryCode: o.country } } : undefined;
+  };
+  const docs = [...new Set([...s.checklist.map((i) => i.doc), ...s.docs])].filter(Boolean).map((id) => st.docs[id!]).filter((d): d is Doc => !!d)
+    .filter((d) => !Object.values(st.docs).some((x) => x.supersedes === d.id));
+  const exported = exportDeclOf(st, s);
+  return {
+    dataModel: "WCO Data Model, goods declaration for import",
+    source: { system: "Sila", file: s.id, generatedAt: new Date().toISOString() },
+    Declaration: {
+      FunctionCode: "9",
+      FunctionalReferenceID: s.id,
+      IssueDateTime: new Date().toISOString(),
+      GoodsItemQuantity: lines.length,
+      TotalPackageQuantity: pl?.packages ?? inv?.packages ?? lines.reduce((a, l) => a + l.packages, 0),
+      InvoiceAmount: { value: inv?.total ?? lines.reduce((a, l) => a + l.value, 0), currencyID: inv?.currency ?? s.currency },
+      DeclarationOffice: { ID: OFFICE[s.post], Name: POSTS[s.post]?.name.en },
+      Declarant: party(s.broker),
+      Agent: s.broker ? { ...party(s.broker), FunctionCode: "2" } : undefined,
+      Exporter: party(s.exporter),
+      Importer: { ...party(s.importer), ImportLicenceID: st.orgs[s.importer]?.ids.importLicence },
+      BorderTransportMeans: { ModeCode: MODE[s.mode], ID: s.refs.vessel ?? s.refs.flight ?? s.refs.plate, JourneyID: s.refs.voyage },
+      GoodsShipment: {
+        ExportCountry: { ID: s.origin.from ?? s.origin.country },
+        Destination: { CountryCode: "KW" },
+        TradeTerms: { ConditionCode: s.incoterm.split(" ")[0], LocationName: s.incoterm.split(" ").slice(1).join(" ") },
+        Invoice: inv ? { ID: inv.number, IssueDateTime: inv.date } : undefined,
+        Consignment: {
+          ArrivalTransportMeans: { ModeCode: MODE[s.mode] },
+          LoadingLocation: { Name: s.origin.place.en },
+          TransportContractDocument: tr ? { ID: tr.number, TypeCode: DOC_CODE[tr.type] } : undefined,
+          TransportEquipment: (s.refs.container ?? "").split(/,\s*/).filter(Boolean).map((id, i) => ({ SequenceNumeric: i + 1, ID: id.replace(/\s/g, "") })),
+          GrossMassMeasure: { value: tr?.grossKg ?? pl?.grossKg, unitCode: "KGM" },
+        },
+        PreviousDocument: exported ? [{ ID: exported.number, TypeCode: DOC_CODE.EXPORTDECL, IssuingCountryCode: s.origin.from ?? s.origin.country }] : [],
+        GovernmentAgencyGoodsItem: lines.map((l, i) => ({
+          SequenceNumeric: i + 1,
+          StatisticalValueAmount: { value: l.value, currencyID: inv?.currency ?? s.currency },
+          Commodity: {
+            Description: l.desc.en,
+            Classification: [{ ID: l.hs, IdentificationTypeCode: "TSP" }],
+            GoodsMeasure: { GrossMassMeasure: { value: l.grossKg, unitCode: "KGM" }, NetNetWeightMeasure: { value: l.netKg, unitCode: "KGM" }, TariffQuantity: { value: l.qty, unitCode: l.unit } },
+            InvoiceLine: { ItemChargeAmount: { value: l.value, currencyID: inv?.currency ?? s.currency } },
+          },
+          Origin: { CountryCode: l.origin, TypeCode: originGroup(l.origin) === "other" ? "1" : "2" },
+          Packaging: [{ SequenceNumeric: 1, QuantityQuantity: l.packages }],
+          AdditionalDocument: coo ? [{ ID: coo.number, TypeCode: DOC_CODE.COO, CategoryCode: coo.form === "general" ? "N" : "P" }] : [],
+        })),
+      },
+      AdditionalDocument: docs.filter((d) => DOC_CODE[d.type] && d.type !== "COO").map((d) => ({ ID: d.number, TypeCode: DOC_CODE[d.type], Name: DOC[d.type].name.en, EffectiveDateTime: d.date })),
+    },
+    sila: {
+      documents: docs.map((d) => ({ type: d.type, name: DOC[d.type].name.en, number: d.number, version: d.version, signedBy: st.orgs[d.submittedBy]?.name.en, signedAt: d.at, fingerprint: d.fingerprint })),
+      checks: s.checks.map((c) => ({ check: c.label.en, result: c.state, detail: c.detail.en })),
+    },
+  };
+}
+
+/** The dataset as a JSON file to download. */
+export const wcoFile = (st: State, s: Shipment) => ({ name: `${s.id}-wco.json`, body: JSON.stringify(wcoDataset(st, s), null, 2) });

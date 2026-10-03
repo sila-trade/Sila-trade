@@ -1,17 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, Eye, FileText, TriangleAlert, Warehouse } from "lucide-react";
+import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert, Warehouse } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, kucasClass, lineRisk, needsBooking, pathName, planMeaning, PLACES, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
+import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
-import { isOpen, stage } from "@/lib/sila/engine";
+import { hasArrived, isOpen, stage } from "@/lib/sila/engine";
 import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
-import { askQuestion, askRelease, markAgencyChecked, planAgency, recordReleaseDecision } from "@/lib/sila/store";
+import { askQuestion, askRelease, markAgencyChecked, planAgency, recordOutcome, recordReleaseDecision } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
-import type { AgencyPath, ChecklistItem, Org, Shipment, State } from "@/lib/sila/types";
+import type { AgencyPath, ChecklistItem, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -376,16 +376,21 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
   const [warehouse, setWarehouse] = useState("");
   const [licence, setLicence] = useState("");
   const [pledge, setPledge] = useState(false);
-  const sides = Object.entries(s.agencies ?? {}).map(([id, side]) => ({ o: me.st.orgs[id], side })).filter((x) => x.o && (x.side.plan || x.side.checked || x.side.release));
+  const measures = measuresFor(me.st, s);
+  const ids = [...new Set([...Object.keys(s.agencies ?? {}), ...measures.map((m) => m.org)])];
+  const sides = ids.map((id) => ({ o: me.st.orgs[id], side: s.agencies?.[id] ?? { views: [] }, ms: measures.filter((m) => m.org === id) }))
+    .filter((x) => x.o && (x.side.plan || x.side.checked || x.side.release || x.side.outcome || x.ms.length));
   if (!s.customs.shared || !sides.length) return null;
   const importer = me.org.id === s.importer;
   return (
     <Card>
       <CardHeader title={tx("Agencies", "الجهات الرقابية")} count={sides.length} />
       <ul className="divide-y divide-line">
-        {sides.map(({ o, side }) => (
+        {sides.map(({ o, side, ms }) => (
           <li key={o.id} className="space-y-1.5 px-5 py-3.5 text-[12.5px]">
-            <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(o.name)}</span>{side.checked && <Badge tone="ok">{tx("Documents checked", "المستندات مراجَعة")}</Badge>}</div>
+            <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(o.name)}</span>{side.outcome ? <Badge tone={isRefusal(side.outcome.kind) ? "bad" : side.outcome.kind === "released" ? "ok" : "warn"}>{L(outcomeName(o.id, side.outcome.kind)).split(":")[0]}</Badge> : side.checked && <Badge tone="ok">{tx("Documents checked", "المستندات مراجَعة")}</Badge>}</div>
+            {ms.map((m) => <p key={m.id} className={cx("flex items-start gap-1.5", m.action === "ban" ? "font-medium text-bad" : "text-fg")}><ShieldBan className="mt-0.5 size-3.5 shrink-0" /><span>{L(measureText(me.st, m))} <span className="ltr font-mono text-[12px] text-muted">{m.ref}</span></span></p>)}
+            {side.outcome && <p className="text-muted">{tx("Decided in", "صدر في نظام")} {L(o.short)}{tx("'s system", "")}: {L(outcomeName(o.id, side.outcome.kind))} · <span className="ltr font-mono">{side.outcome.ref}</span> · {fmtDate(side.outcome.at, lang)}{side.outcome.note ? ` · ${side.outcome.note}` : ""}</p>}
             {side.plan && <p><span className="font-medium">{L(pathName(o.id, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
             {side.plan && <p className="text-muted">{L(planMeaning(o.id, side.plan.path))}</p>}
             {side.release ? (
@@ -408,5 +413,89 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
         </div>
       </Modal>
     </Card>
+  );
+}
+
+/**
+ * The outcome on the goods, decided in the agency's own system and recorded here with its reference: release, re-test,
+ * re-export or destruction. A refusal goes on the supplier's record.
+ */
+export function OutcomeCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const side = s.agencies?.[me.org.id];
+  const kinds = OUTCOMES[me.org.id] ?? [];
+  const [kind, setKind] = useState<Outcome | null>(null);
+  const [ref, setRef] = useState("");
+  const [note, setNote] = useState("");
+  const o = side?.outcome;
+  if (!o && !hasArrived(s)) return null;
+  const refused = kind ? isRefusal(kind) : false;
+  const ready = !!kind && !!ref.trim() && (!refused || !!note.trim());
+  return (
+    <Card>
+      <CardHeader title={tx("Outcome", "النتيجة")} action={o ? <Badge tone={isRefusal(o.kind) ? "bad" : o.kind === "released" ? "ok" : "warn"}>{L(outcomeName(me.org.id, o.kind)).split(":")[0]}</Badge> : <Badge tone="warn">{tx("To record", "للتسجيل")}</Badge>} />
+      <div className="space-y-3 px-5 py-4 text-[12.5px]">
+        {o ? (
+          <p className="text-muted"><span className="font-medium text-fg">{L(outcomeName(me.org.id, o.kind))}</span> · {tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{o.ref}</span> · {L(me.st.people[o.by]?.name ?? { en: "", ar: "" })} · {fmtDate(o.at, lang)}{o.note ? ` · ${o.note}` : ""}</p>
+        ) : (
+          <div className="space-y-2.5">
+            <div className="text-[13px] font-medium">{tx("Record the outcome decided in your system", "سجّل النتيجة الصادرة في نظامكم")}</div>
+            <fieldset className="space-y-1.5">
+              <legend className="sr-only">{tx("Outcome", "النتيجة")}</legend>
+              {kinds.map((k) => (
+                <label key={k} className={cx("flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2", kind === k ? "border-sea-400 bg-accent-soft" : "border-line")}>
+                  <input type="radio" name="outcome" checked={kind === k} onChange={() => setKind(k)} className="size-4" /><span className="text-[13px]">{L(outcomeName(me.org.id, k))}</span>
+                </label>
+              ))}
+            </fieldset>
+            <div><label htmlFor="out-ref" className={label}>{tx("Reference", "المرجع")}</label><input id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+            {refused && <div><label htmlFor="out-note" className={label}>{tx("Reason", "السبب")}</label><input id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={tx("e.g. Aflatoxins above the limit", "مثال: الأفلاتوكسينات فوق الحد")} /></div>}
+            {refused && <p className="text-muted">{tx(`A refusal goes on ${L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "" })}'s record: its consignments are high risk for 12 months.`, `يُسجَّل الرفض في سجل ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })}: تُعد شحناته عالية الخطورة لمدة 12 شهراً.`)}</p>}
+            <button disabled={!ready} onClick={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</button>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** The supplier's consignments this agency refused in the last 12 months: its record, which raises the risk. */
+export function RecordCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const exp = me.st.orgs[s.exporter];
+  if (!exp) return null;
+  const rs = refusals(me.st, exp.id, me.org.id);
+  return (
+    <Card>
+      <CardHeader title={tx("Supplier's record", "سجل المورد")} count={rs.length || undefined} sub={L(exp.short)} />
+      {rs.length ? (
+        <ul className="divide-y divide-line text-[12.5px]">
+          {rs.map((r, i) => (
+            <li key={i} className="px-5 py-2.5">
+              <div className="flex items-center justify-between gap-2"><span className="font-medium">{L(r.goods)}</span><span className="text-faint">{fmtDate(r.at, lang)}</span></div>
+              <div className="text-muted">{L(outcomeName(me.org.id, r.outcome))} · <span className="ltr whitespace-nowrap font-mono">{r.ref}</span>{r.file ? <> · <span className="ltr font-mono">{r.file}</span></> : null}</div>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No consignment refused in the last 12 months.", "لم تُرفض أي شحنة خلال آخر 12 شهراً.")}</p>}
+    </Card>
+  );
+}
+
+/** One measure in a list: what it covers, since when, under which reference. */
+export function MeasureRow({ m, st, action }: { m: Measure; st: State; action?: React.ReactNode }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  return (
+    <li className="flex items-start justify-between gap-3 px-5 py-3 text-[12.5px]">
+      <span className="min-w-0">
+        <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{L(m.product)}</span>{m.action === "ban" ? <Badge tone="bad">{tx("Suspended", "موقوف")}</Badge> : <Badge tone="warn">{tx("Every consignment sampled", "عينات من كل شحنة")}</Badge>}</span>
+        <span className="mt-0.5 block text-muted">{L(measureText(st, m))}</span>
+        <span className="block text-[12px] text-faint"><span className="ltr font-mono">{m.ref}</span> · HS <span className="ltr font-mono">{m.hs}</span> · {tx("since", "منذ")} {fmtDate(m.since, lang)}</span>
+      </span>
+      {action}
+    </li>
   );
 }

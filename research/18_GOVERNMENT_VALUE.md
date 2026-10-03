@@ -101,9 +101,32 @@ Each invoice line is compared with Kuwait's own imports of the same product (HS 
 - **Duty at stake:** the gap to the benchmark, times the quantity, times the line's duty rate (nothing for GCC or Arab-origin goods).
 - **Where customs sees it:** the overview (total across arriving files), "Look at first", the file's signals and its goods tab (each line against the benchmark, with the source), and the monthly integrity brief.
 - **What it isn't:** a customs value. The transaction value stays the basis (WTO Valuation Agreement); the benchmark only points an officer at a file. Traders don't see it.
-- **In the demo:** the second tiles shipment, already flagged for reusing an earlier invoice, is at 57% of Kuwait's average for Spanish porcelain tiles: about KWD 550 of duty at stake. The tyres pass at 89% per kilo (per tyre they would be 50%; the kinder measure is used).
+- **In the demo:** the second tiles shipment, already flagged for reusing an earlier invoice, is at 57% of Kuwait's average for Spanish porcelain tiles. Its export declaration (below) now prices the same line, so the stake comes from that instead: about KWD 277. The tyres pass at 89% per kilo (per tyre they would be 50%; the kinder measure is used).
 
-Alongside it, a rule every party sees: **the documents match what the file declares** (each line's code, quantity and origin on the invoice, packing list and certificate of origin). Customs keeps its manual comparison of the MicroClear declared value against the exporter's signed invoice.
+Alongside it, a rule every party sees: **the documents match what the file declares** (each line's code and quantity on the invoice, packing list and certificate of origin). Customs keeps its manual comparison of the MicroClear declared value against the exporter's signed invoice.
+
+## 8. Origin (built)
+
+One check on every file, **origin agrees and is certified**, that every party sees:
+
+- **Agreement:** each line's country on the file, the invoice and the certificate of origin. The documents that differ from the file go back to their sender ("Germany on the file and the invoice, Austria on the certificate of origin").
+- **Duty-free origin:** goods of a GCC state enter free under the customs union, and of an Arab state under GAFTA, each with its own certificate. The claim stands when the certificate is of that form, was issued in that country, and names a producer registered there to make goods, whose chamber Sila has confirmed. Otherwise the certificate goes back, and customs gets a "look closely" signal with the duty the claim waives as the duty at stake.
+- **Route:** goods shipped from a third country show it ("Türkiye on the file, the invoice and the certificate (Izmir Chamber of Commerce); shipped from the United Arab Emirates").
+- **Boycott:** goods of Israeli origin fail (Law 21 of 1964).
+- **Exporters** carry whether their registration is to make goods or to trade them; customs and the agencies see it on the exporter card.
+- **In the demo:** a free-zone distributor's office desks, on a GCC certificate that names the distributor as the producer: about KWD 1,087 of duty at stake. Saudi dates made by their exporter pass as duty-free; Turkish fridges shipped from Jebel Ali pass.
+
+## 9. Export declaration against the invoice (built)
+
+The exporting country's export declaration states the goods and the value declared on leaving (usually free on board, so lower than an invoice that includes freight). When a file has one, a check compares it with the invoice product by product (HS 6): the same quantities, and an invoice no lower than 95% of the export value. Below that, the invoice goes back and customs sees the gap with the duty at stake; where the export declaration prices a line, it replaces the UN Comtrade benchmark for that line's stake (direct evidence over a statistic).
+
+Customs can **ask the exporter** for it from the file's goods tab; the question lands on the exporter's checklist, and the answer is checked when it arrives. Exporters can also add it themselves.
+
+In the demo: the second tiles shipment's export declaration from Spain states EUR 60,480 (EUR 8.40 a square metre, the earlier shipment's price); its invoice says EUR 43,920, 27% less. The earlier tiles and the tyres agree with theirs.
+
+## 10. Declaration data on the WCO Data Model (built)
+
+Each file downloads as a goods declaration for import laid out on the WCO Data Model classes (Declaration, GoodsShipment, Consignment, GovernmentAgencyGoodsItem, Commodity, Origin, AdditionalDocument), with UN/EDIFACT document codes, UN/ECE transport mode codes and UN/LOCODEs for the posts, plus Sila's evidence (each document's fingerprint, the checks). From the broker's declaration sheet and the customs file. It is what a customs system would take in instead of the broker retyping the file; nothing is filed by it. KGAC's own office and procedure codes replace the placeholders once a pilot gives them.
 
 ## Sources
 

@@ -1,16 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { CircleAlert, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
+import { CircleAlert, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { docOf, stage } from "@/lib/sila/engine";
+import { docOf, exportGaps, land, landIn, originClaim, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
+import { askQuestion } from "@/lib/sila/store";
 import { ATTENTION_RANK, attentionOf, signalsOf } from "@/lib/sila/signals";
 import type { Line, Shipment, State } from "@/lib/sila/types";
 import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
 import { useT } from "../i18n-provider";
-import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag } from "../ui";
 import { FromTo, OrgLine, PartiesLine, Progress, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
@@ -102,7 +103,7 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
 }
 
 /** A line's value against Kuwait's imports of the same product from the same country (UN Comtrade). */
-function Benchmark({ l, s }: { l: Line; s: Shipment }) {
+function Benchmark({ l, s, priced }: { l: Line; s: Shipment; priced?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const v = valuationOf(l, s);
@@ -112,7 +113,8 @@ function Benchmark({ l, s }: { l: Line; s: Shipment }) {
   return (
     <span className={cx("block text-[12px]", v.ratio < WORTH_A_CHECK ? "font-medium text-warn" : "text-muted")}>
       {tx(`KWD ${n(v.declared)} ${v.per.en}; Kuwait's imports from ${c}: KWD ${n(v.benchmark)} (UN Comtrade, ${v.years}, CIF) · ${Math.round(v.ratio * 100)}%`, `${n(v.declared)} د.ك ${v.per.ar}؛ واردات الكويت من ${c}: ${n(v.benchmark)} د.ك (UN Comtrade، ${v.years}، سيف) · ${Math.round(v.ratio * 100)}%`)}
-      {v.stake > 0 && v.ratio < WORTH_A_CHECK && tx(` · about KWD ${fmtNum(Math.round(v.stake), lang)} of duty at stake`, ` · نحو ${fmtNum(Math.round(v.stake), lang)} د.ك من الرسوم معرّضة`)}
+      {/* the export declaration, when it prices the line, gives the duty at stake instead */}
+      {!priced && v.stake > 0 && v.ratio < WORTH_A_CHECK && tx(` · about KWD ${fmtNum(Math.round(v.stake), lang)} of duty at stake`, ` · نحو ${fmtNum(Math.round(v.stake), lang)} د.ك من الرسوم معرّضة`)}
     </span>
   );
 }
@@ -134,6 +136,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
     </Card>
   );
   const total = inv.total ?? 0;
+  const priced = new Set(exportGaps(st, s)?.under.map((g) => g.hs) ?? []);
   const d = Number(declared.replace(/[^\d.]/g, ""));
   const gap = d ? Math.round(((total - d) / total) * 1000) / 10 : null;
   return (
@@ -142,7 +145,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
       <div className="divide-y divide-line">
         {(inv.lines ?? []).map((l, i) => (
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /><Benchmark l={l} s={s} /></span>
+            <span className="min-w-0"><span className="block truncate">{L(l.desc)}</span><span className="ltr block text-start font-mono text-[12px] text-faint">{l.hs} · {fmtNum(l.qty, lang)} {l.unit}</span><TariffNote hs={l.hs} /><Benchmark l={l} s={s} priced={priced.has(l.hs.replace(/\D/g, "").slice(0, 6))} /></span>
             <span className="shrink-0 tabular-nums">{fmtNum(l.value, lang)}</span>
           </div>
         ))}
@@ -173,6 +176,109 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
           </div>
         )}
       </div>
+    </Card>
+  );
+}
+
+/** A key and its value, in a card's list of facts. */
+function Fact({ k, children }: { k: string; children: React.ReactNode }) {
+  return <div className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{children}</dd></div>;
+}
+
+/**
+ * Where the goods are from: each line's origin on the file, the invoice and the certificate of origin; the certificate;
+ * the route; and, for a duty-free origin (GCC or Arab), whether the certificate backs it and the duty it waives.
+ */
+export function OriginCard({ s, st }: { s: Shipment; st: State }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO");
+  const check = s.checks.find((c) => c.key === "origin");
+  const claim = originClaim(st, s);
+  const file = s.lines.length ? s.lines : inv?.lines ?? [];
+  const name = (cc?: string) => (cc ? L(land(cc)) : tx("not yet", "لم تصل بعد"));
+  const mismatch = file.some((l, i) => [inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin].some((x) => x && x !== l.origin));
+  const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
+  const form = coo?.form === "gcc" ? tx("GCC certificate of origin", "شهادة منشأ خليجية") : coo?.form === "arab" ? tx("Arab certificate of origin", "شهادة منشأ عربية") : tx("Certificate of origin", "شهادة منشأ");
+  return (
+    <Card>
+      <CardHeader title={tx("Origin", "المنشأ")}
+        action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
+      <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ")}</p>
+      <ul className="divide-y divide-line border-t border-line text-[12.5px]">
+        {file.map((l, i) => {
+          const said = [l.origin, inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin];
+          return (
+            <li key={i} className="px-5 py-2.5">
+              <span className="block truncate">{L(l.desc)}</span>
+              <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
+                {[tx("File", "الملف"), tx("Invoice", "الفاتورة"), tx("Certificate", "الشهادة")].map((k, j) => (
+                  <span key={k} className={cx(said[j] && said[j] !== l.origin && "font-medium text-bad")}>{k}: {name(said[j])}</span>
+                ))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="divide-y divide-line border-t border-line text-[12.5px]">
+        {coo && <Fact k={tx("Certificate", "الشهادة")}>{form} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
+        {producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : tx("Registered to trade goods", "مسجّلة للتجارة")}{producer.kyb?.checks.registry.source ? ` · ${L(producer.kyb.checks.registry.source)}` : ""}</span></Fact>}
+        {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)} · {L(s.origin.place)}</Fact>}
+        {claim && (
+          <Fact k={tx("Duty-free entry", "الإعفاء من الرسوم")}>
+            {claim.state === "fail"
+              ? <span className="font-medium text-bad">{tx(`Claimed, not backed · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب وغير مُثبت · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`)}</span>
+              : claim.state === "pass" ? <>{claim.group === "gcc" ? tx("GCC customs union", "الاتحاد الجمركي الخليجي") : tx("Greater Arab Free Trade Area", "منطقة التجارة الحرة العربية الكبرى")}<span className="block text-[12px] text-faint">{tx(`About KWD ${fmtNum(claim.stake, lang)} of duty waived`, `نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معفاة`)}</span></>
+                : tx("Waiting for the certificate of origin", "بانتظار شهادة المنشأ")}
+          </Fact>
+        )}
+      </dl>
+    </Card>
+  );
+}
+
+/**
+ * The exporting country's export declaration against the invoice, product by product. Customs can ask the exporter
+ * for it; the question lands on the exporter's checklist.
+ */
+export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const g = exportGaps(st, s);
+  const check = s.checks.find((c) => c.key === "export");
+  const asked = s.customs.questions.find((q) => q.type === "EXPORTDECL" && q.state === "open");
+  const exp = st.orgs[s.exporter];
+  const from = L(land(s.origin.from ?? s.origin.country));
+  const ask = () => me && askQuestion(me.actor, s.id, {
+    en: `Please send the export declaration filed in ${land(s.origin.from ?? s.origin.country).en} for these goods, with its reference.`,
+    ar: `يرجى إرسال بيان التصدير المقدّم في ${land(s.origin.from ?? s.origin.country).ar} لهذه البضاعة، مع مرجعه.`,
+  }, "EXPORTDECL");
+  if (!g) return (
+    <Card>
+      <CardHeader title={tx("Export declaration", "بيان التصدير")} sub={asked ? tx(`Asked of ${L(exp?.short ?? { en: "", ar: "" })} on ${fmtDate(asked.at, lang)}`, `طُلب من ${L(exp?.short ?? { en: "", ar: "" })} في ${fmtDate(asked.at, lang)}`) : tx(`Not on the file. The export declaration filed in ${landIn(s.origin.from ?? s.origin.country).en} states the goods and their value on leaving.`, `ليس في الملف. يذكر بيان التصدير المقدّم في ${from} البضاعة وقيمتها عند المغادرة.`)}
+        action={me?.ws === "customs" && !asked && s.customs.shared ? <button onClick={ask} className={cx(btn.secondary, "shrink-0 whitespace-nowrap")}><FileSearch className="size-4" />{tx("Ask the exporter", "اطلبه من المصدّر")}</button> : undefined} />
+    </Card>
+  );
+  const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmtNum(Math.round(v), lang)}`;
+  return (
+    <Card>
+      <CardHeader title={<>{tx("Export declaration", "بيان التصدير")} · <span className="ltr whitespace-nowrap">{g.doc.number}</span></>} sub={<>{L(g.doc.issuingBody ?? { en: "", ar: "" })} · {fmtDate(g.doc.date, lang)}</>}
+        action={check ? <Badge tone={check.state === "pass" ? "ok" : "bad"}>{check.state === "pass" ? tx("Matches the invoice", "يطابق الفاتورة") : tx("Invoice is lower", "الفاتورة أقل")}</Badge> : undefined} />
+      <ul className="divide-y divide-line border-t border-line text-[12.5px]">
+        {g.groups.map((x) => {
+          const under = g.under.includes(x);
+          return (
+            <li key={x.hs} className="px-5 py-2.5">
+              <span className="block truncate">{L(x.desc)} <span className="ltr font-mono text-[12px] text-faint">{x.hs}</span></span>
+              <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
+                <span>{tx("Export", "التصدير")}: {fmtNum(x.exportQty, lang)} {x.unit} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
+                <span className={cx(under && "font-medium text-bad")}>{tx("Invoice", "الفاتورة")}: {fmtNum(x.invoiceQty, lang)} {x.unit} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
+                {under && x.stake > 0 && <span className="font-medium text-warn">{tx(`about KWD ${fmtNum(Math.round(x.stake), lang)} of duty at stake`, `نحو ${fmtNum(Math.round(x.stake), lang)} د.ك من الرسوم معرّضة`)}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }

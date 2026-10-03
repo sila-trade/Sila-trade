@@ -77,7 +77,7 @@ export default function CustomsHome() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
-        <Stat label={tx("Duty at stake", "الرسوم المعرّضة للخطر")} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={staked.length ? tx(`on ${staked.length} file${staked.length === 1 ? "" : "s"} valued under Kuwait's imports`, `في ${staked.length} ملف بقيمة دون واردات الكويت`) : tx("no values under Kuwait's imports", "لا قيم دون واردات الكويت")} tone={stake ? "warn" : "ok"} />
+        <Stat label={tx("Duty at stake", "الرسوم المعرّضة للخطر")} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={staked.length ? tx(`on ${staked.length} file${staked.length === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${staked.length} ملف، من قيم منخفضة ومنشأ معفى غير مُثبت`) : tx("no low values or unbacked origins", "لا قيم منخفضة ولا منشأ غير مُثبت")} tone={stake ? "warn" : "ok"} />
         <Stat label={tx("To look at closely", "تستحق التدقيق")} value={close} hint={flagged.length - close ? tx(`${flagged.length - close} more worth a check`, `${flagged.length - close} أخرى تستحق المراجعة`) : tx("nothing else flagged", "لا ملفات أخرى")} tone={close ? "bad" : "ok"} />
       </div>
 

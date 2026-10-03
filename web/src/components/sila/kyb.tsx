@@ -78,7 +78,7 @@ export function ExporterCard({ o, title }: { o?: Org; title?: React.ReactNode })
   const status = kybStatus(o);
   return (
     <Card>
-      <CardHeader title={title ?? tx("Exporter", "المصدّر")} sub={<span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{L(o.short)}</span>} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
+      <CardHeader title={title ?? tx("Exporter", "المصدّر")} sub={<><span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{L(o.short)}</span>{o.activity && <span className="mt-0.5 block text-[12px] text-faint">{o.activity === "maker" ? tx("Makes the goods it sells", "تصنّع ما تبيعه") : tx("Trades goods made by others", "تتاجر في بضائع يصنعها غيرها")}</span>}</>} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
       <OpenAlerts o={o} holds />
       {o.kyb ? <div className="py-1.5"><KybChecks o={o} /></div> : <p className="px-5 py-4 text-[12.5px] text-muted">{o.verified === "verified" ? tx("Verified by Sila.", "موثّقة لدى صلة.") : tx("Not verified yet.", "لم تُوثّق بعد.")}</p>}
       {o.kyb && <Monitoring o={o} className="border-t border-line px-5 py-3" />}

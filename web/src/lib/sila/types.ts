@@ -32,6 +32,10 @@ export type Org = {
   kyb?: Kyb;
   /** An importer: the products (6-digit HS codes) it has brought in before, from its earlier declarations. */
   imported?: string[];
+  /** A foreign supplier: whether its registration is for making goods or for trading them. */
+  activity?: "maker" | "trader";
+  /** A foreign supplier: consignments an agency refused, as recorded from the agency's system (its record of failures). */
+  refused?: { org: string; at: string; ref: string; outcome: Outcome; goods: Bi; file?: string }[];
 };
 
 /**
@@ -168,6 +172,13 @@ export type Doc = {
   ter?: { number: string; tested: string; cb?: boolean };
   /** tyres or vehicles holding a GCC conformity certificate (no technical evaluation needed under KUCAS) */
   gcc?: string;
+  /**
+   * a certificate of origin: its form (a GCC or Arab certificate, for duty-free entry, or the general one), the country
+   * whose chamber issued it, and the company it names as the producer
+   */
+  form?: "gcc" | "arab" | "general";
+  issuedIn?: string;
+  producer?: string;
 };
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
@@ -348,6 +359,8 @@ export type AgencySide = {
    * sell or move any of them until released (PAFN Resolution 6/2023 Art. 46, 56; KUCAS temporary clearance).
    */
   release?: { asked: { by: string; at: string; warehouse: string; licence: string }; answer?: { by: string; at: string; agreed: boolean; ref: string; note?: string } };
+  /** the outcome on the goods, as decided in the agency's own system */
+  outcome?: { kind: Outcome; ref: string; by: string; at: string; note?: string };
 };
 export type AgencyPath = "documents" | "inspection" | "sample";
 
@@ -521,4 +534,19 @@ export type State = {
   mails: Mail[];
   posts: Record<string, PostConfig>;
   audit: AuditEntry[];
+  /** the agencies' precautionary measures on products, by country or company */
+  measures?: Measure[];
 };
+
+/**
+ * An agency's precautionary measure (PAFN Resolution 6/2023 Art. 57–58): imports of a product suspended, or every
+ * consignment sampled for a hazard, from one country (or one company, or everywhere), under the agency's reference.
+ * `hs`: the 4- or 6-digit code it covers.
+ */
+export type Measure = {
+  id: string; org: string; ref: string; hs: string; product: Bi; country?: string; exporter?: string;
+  action: "ban" | "test"; hazard: Bi; since: string; by: string; lifted?: { by: string; at: string };
+};
+
+/** What the agency decided on the goods in its own system, recorded on the file with its reference. */
+export type Outcome = "released" | "reexport" | "destroy" | "retest";

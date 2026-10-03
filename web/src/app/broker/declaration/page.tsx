@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { WcoDownload } from "@/components/sila/wco";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, ShieldAlert, TriangleAlert } from "lucide-react";
@@ -97,7 +98,7 @@ function Inner() {
             <div className="mt-1.5 text-[14px]">{L(s.goods)} · <OrgLine org={imp} /></div>
             <div className="mt-1"><RouteLine s={s} /></div>
           </div>
-          <Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the file", "العودة إلى الملف")}</Link>
+          <div className="flex flex-wrap gap-2"><WcoDownload s={s} st={st} /><Link href={`/broker/file/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the file", "العودة إلى الملف")}</Link></div>
         </div>
       </div>
 

@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Archive, ArrowLeftRight, BarChart3, Bell, Building2, CalendarClock, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
-  LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldCheck,
+  LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
@@ -21,7 +21,7 @@ import { LangToggle } from "./lang-toggle";
 import { Logo } from "./logo";
 import { nowMinute } from "./sila/bits";
 import { isOpenForCustoms, postsOf } from "./sila/customs";
-import { agencyFiles } from "@/lib/sila/agency";
+import { agencyFiles, MEASURES } from "@/lib/sila/agency";
 import { type Words } from "./sila/next-step";
 import { liveFiles, needsYou } from "./sila/overview";
 import { cx, useFocusTrap } from "./ui";
@@ -81,6 +81,7 @@ const NAV: Record<Ws, Group[]> = {
     { items: [
       { href: "/agency", label: b("Overview", "نظرة عامة"), icon: LayoutDashboard, exact: true, count: (me) => agencyFiles(me.st, me.org).filter((s) => isOpenForCustoms(s) && !s.agencies?.[me.org.id]?.checked).length },
       { href: "/agency/lookup", label: b("Look up and verify", "البحث والتحقق"), icon: ScanSearch },
+      { href: "/agency/measures", label: b("Measures", "الإجراءات الاحترازية"), icon: ShieldBan, show: (me) => MEASURES.includes(me.org.id), count: (me) => (me.st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).length },
       { href: "/agency/questions", label: b("Questions to brokers", "الأسئلة للمخلّصين"), icon: MessageSquareText },
     ] },
   ],

@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
-import { AgencyGoods, AgencyItems, AgencyViews, certCount, DocumentCheck, PlanCard, ReleaseCard } from "@/components/sila/agency";
+import { AgencyGoods, AgencyItems, AgencyViews, certCount, DocumentCheck, OutcomeCard, PlanCard, RecordCard, ReleaseCard } from "@/components/sila/agency";
 import { Parties, rel, useNow, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
@@ -60,11 +60,13 @@ function Inner() {
               <DocumentCheck s={s} me={me} />
               <PlanCard s={s} me={me} />
               <ReleaseCard s={s} me={me} />
+              <OutcomeCard s={s} me={me} />
               <AgencyItems s={s} me={me} onView={setView} />
             </div>
             <div className="space-y-6">
               <Facts s={s} me={me} certs={tx(`${done} of ${total}`, `${done} من ${total}`)} />
               <ExporterCard o={me.st.orgs[s.exporter]} />
+              <RecordCard s={s} me={me} />
             </div>
           </div>
         )}

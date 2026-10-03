@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUpRight, QrCode, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { AgencyRow, isOpenForAgency, releaseOf } from "@/components/sila/agency";
+import { AgencyRow, isOpenForAgency, MeasureRow, releaseOf } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat } from "@/components/ui";
-import { agencyChecks, agencyFiles, BOOKING, checkSummary } from "@/lib/sila/agency";
+import { agencyChecks, agencyFiles, BOOKING, checkSummary, MEASURES } from "@/lib/sila/agency";
 import { DAY } from "@/lib/sila/engine";
 import { fmtDate } from "@/lib/format";
 import { useMe } from "@/lib/sila/me";
@@ -50,6 +50,7 @@ export default function AgencyHome() {
   const releases = open.filter((s) => side(s.id)?.release && !side(s.id)!.release!.answer);
   const week = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
   const questions = files.flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").map((q) => ({ s, q })));
+  const measures = (st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).sort((a, b) => b.since.localeCompare(a.since));
   return (
     <>
       <PageHeader title={L(me.org.name)} actions={<QuickLookup />} />
@@ -99,6 +100,16 @@ export default function AgencyHome() {
                     <div className="mt-0.5 text-muted">{side(s.id)!.release!.asked.warehouse}</div>
                   </Link></li>
                 ))}
+              </ul>
+            </Card>
+          )}
+          {MEASURES.includes(me.org.id) && (
+            <Card>
+              <CardHeader title={tx("Precautionary measures", "الإجراءات الاحترازية")} count={measures.length}
+                action={<Link href="/agency/measures/" className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("Measures", "الإجراءات")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />
+              <ul className="divide-y divide-line">
+                {measures.slice(0, 3).map((m) => <MeasureRow key={m.id} m={m} st={st} />)}
+                {measures.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("No measures in force.", "لا إجراءات سارية.")}</li>}
               </ul>
             </Card>
           )}

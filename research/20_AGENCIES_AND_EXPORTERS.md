@@ -43,7 +43,15 @@ Rules the audits added:
 
 The demo's agency story: PAI booked the tyres' inspection and cleared their documents (GCC conformity certificate, no technical evaluation needed); the tiles reuse an inspection report from an earlier shipment; the LED lamps and steel have no report yet (local procedure at the port). PAFN planned samples of the turmeric and chillies (a first import, so high risk), agreed Al-Dhow's warehouse can hold them while the lab works, and released them there on arrival; the dates and molasses (low risk, the molasses short-dated) are still to plan.
 
-In the demo: PAFN (Dana Al-Shatti, head) and PAI (Sara Al-Qattan, head) from the workspace chooser. Not built yet: PAFN's precautionary bans list (Art. 57–58) and outcomes coming back from the agencies' systems.
+In the demo: PAFN (Dana Al-Shatti, head) and PAI (Sara Al-Qattan, head) from the workspace chooser.
+
+### Measures and outcomes (built)
+
+- **Precautionary measures (PAFN, Art. 57–58):** PAFN keeps its measures in force on Sila, each with its own reference: a product (HS 4 or 6), from a country, one company or anywhere, either suspended or sampled on every consignment for a named hazard. Every file a measure covers shows it: a check on PAFN's document check, the suggested plan ("PAFN-PM-26-014: every consignment of dried chillies and peppers from India is sampled for aflatoxins"), the importer's and broker's Agencies card, and the file's history. A suspension also gives customs a signal. Measures are added and lifted under Agency › Measures; the decision itself is PAFN's, made in its own system.
+- **Outcomes:** once the goods have arrived, the agency records the outcome decided in its own system with its reference: released, re-test (15 days), re-export (30 days for PAFN, 2 weeks for PAI) or destruction, with the reason for a refusal. The importer and broker see it on the file.
+- **Record of failures (Art. 6):** a refusal goes on the supplier's record. For 12 months its consignments are high risk for PAFN ("Mumbai Spice Exports had a consignment refused on 20 Jul 2026") and go to inspection and testing for PAI. The agency sees the record on the file.
+
+In the demo: Mumbai Spice Exports had chillies refused for aflatoxins in July, after which PAFN put Indian chillies under testing (the turmeric and chillies file shows both); poultry from Poland is suspended for avian influenza; the turmeric and chillies' release is recorded with PAFN's reference.
 
 Sources: PAFN Ministerial Resolution 6/2023 on imported food (English translation, published by the Julius Kühn-Institut); PAI, KUCAS guidelines (Bureau Veritas Verigates copy, 2008); Kuwait Times on PAFN's port inspections and lab.
 

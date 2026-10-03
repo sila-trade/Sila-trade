@@ -7,7 +7,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 28;
+export const VERSION = 29;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -17,14 +17,14 @@ const ORGS: Org[] = [
   { id: "sahara", kind: "trading", profile: "importer", name: b("Sahara Building Materials Co.", "شركة الصحراء لمواد البناء"), short: b("Sahara Building Materials", "الصحراء لمواد البناء"), country: "KW", city: b("Amghara, Kuwait", "أمغرة، الكويت"), verified: "verified", member: true, email: "logistics@saharabm.com.kw", ids: { cr: "CR 455120", importLicence: "IL-2026-131902" } },
   { id: "kap", kind: "trading", profile: "importer", name: b("Kuwait Auto Parts Co.", "شركة الكويت لقطع غيار السيارات"), short: b("Kuwait Auto Parts", "الكويت لقطع الغيار"), country: "KW", city: b("Al-Rai, Kuwait", "الري، الكويت"), verified: "verified", member: true, email: "import@kap.com.kw", ids: { cr: "CR 290144", importLicence: "IL-2026-120557" } },
   // trading companies: foreign exporters and forwarders
-  { id: "ningbo", kind: "trading", profile: "exporter", name: b("Ningbo Everbright Lighting Co., Ltd.", "نينغبو إيفربرايت للإنارة المحدودة"), short: b("Ningbo Everbright Lighting", "نينغبو إيفربرايت"), country: "CN", city: b("Ningbo, Zhejiang, China", "نينغبو، تشجيانغ، الصين"), verified: "verified", member: true, email: "export@everbright-light.cn", ids: { chamber: "CCPIT-NB 33021" } },
-  { id: "mumbai", kind: "trading", profile: "exporter", name: b("Mumbai Spice Exports Pvt. Ltd.", "مومباي لتصدير التوابل"), short: b("Mumbai Spice Exports", "مومباي للتوابل"), country: "IN", city: b("Navi Mumbai, India", "نافي مومباي، الهند"), verified: "verified", member: true, email: "docs@mumbaispice.in", ids: {} },
-  { id: "izmir", kind: "trading", profile: "exporter", name: b("Izmir Steel Profiles A.Ş.", "إزمير لمقاطع الصلب"), short: b("Izmir Steel Profiles", "إزمير للصلب"), country: "TR", city: b("Izmir, Türkiye", "إزمير، تركيا"), verified: "pending", member: false, email: "export@izmirsteel.com.tr", ids: {} },
-  { id: "najd", kind: "trading", profile: "exporter", name: b("Najd Food Industries", "نجد للصناعات الغذائية"), short: b("Najd Food Industries", "نجد للأغذية"), country: "SA", city: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), verified: "verified", member: true, email: "export@najdfood.sa", ids: {} },
-  { id: "jebel", kind: "trading", profile: "exporter", name: b("Jebel Ali Distribution FZE", "جبل علي للتوزيع"), short: b("Jebel Ali Distribution", "جبل علي للتوزيع"), country: "AE", city: b("Jebel Ali Free Zone, Dubai", "المنطقة الحرة بجبل علي، دبي"), verified: "verified", member: true, email: "shipping@jadist.ae", ids: {} },
-  { id: "hansa", kind: "trading", profile: "exporter", name: b("Hansa Antriebstechnik GmbH", "هانزا لتقنيات نقل الحركة"), short: b("Hansa Antriebstechnik", "هانزا"), country: "DE", city: b("Hamburg, Germany", "هامبورغ، ألمانيا"), verified: "verified", member: true, email: "export@hansa-antrieb.de", ids: {} },
-  { id: "siam", kind: "trading", profile: "exporter", name: b("Siam Tyre Industry Co.", "سيام لصناعة الإطارات"), short: b("Siam Tyre Industry", "سيام للإطارات"), country: "TH", city: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), verified: "verified", member: true, email: "export@siamtyre.co.th", ids: {} },
-  { id: "levante", kind: "trading", profile: "exporter", name: b("Cerámica Levante S.L.", "سيراميكا ليفانتي"), short: b("Cerámica Levante", "سيراميكا ليفانتي"), country: "ES", city: b("Castellón, Spain", "كاستيون، إسبانيا"), verified: "verified", member: true, email: "export@ceramicalevante.es", ids: {} },
+  { id: "ningbo", kind: "trading", profile: "exporter", activity: "maker", name: b("Ningbo Everbright Lighting Co., Ltd.", "نينغبو إيفربرايت للإنارة المحدودة"), short: b("Ningbo Everbright Lighting", "نينغبو إيفربرايت"), country: "CN", city: b("Ningbo, Zhejiang, China", "نينغبو، تشجيانغ، الصين"), verified: "verified", member: true, email: "export@everbright-light.cn", ids: { chamber: "CCPIT-NB 33021" } },
+  { id: "mumbai", kind: "trading", profile: "exporter", activity: "maker", name: b("Mumbai Spice Exports Pvt. Ltd.", "مومباي لتصدير التوابل"), short: b("Mumbai Spice Exports", "مومباي للتوابل"), country: "IN", city: b("Navi Mumbai, India", "نافي مومباي، الهند"), verified: "verified", member: true, email: "docs@mumbaispice.in", ids: {} },
+  { id: "izmir", kind: "trading", profile: "exporter", activity: "maker", name: b("Izmir Steel Profiles A.Ş.", "إزمير لمقاطع الصلب"), short: b("Izmir Steel Profiles", "إزمير للصلب"), country: "TR", city: b("Izmir, Türkiye", "إزمير، تركيا"), verified: "pending", member: false, email: "export@izmirsteel.com.tr", ids: {} },
+  { id: "najd", kind: "trading", profile: "exporter", activity: "maker", name: b("Najd Food Industries", "نجد للصناعات الغذائية"), short: b("Najd Food Industries", "نجد للأغذية"), country: "SA", city: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), verified: "verified", member: true, email: "export@najdfood.sa", ids: {} },
+  { id: "jebel", kind: "trading", profile: "exporter", activity: "trader", name: b("Jebel Ali Distribution FZE", "جبل علي للتوزيع"), short: b("Jebel Ali Distribution", "جبل علي للتوزيع"), country: "AE", city: b("Jebel Ali Free Zone, Dubai", "المنطقة الحرة بجبل علي، دبي"), verified: "verified", member: true, email: "shipping@jadist.ae", ids: {} },
+  { id: "hansa", kind: "trading", profile: "exporter", activity: "maker", name: b("Hansa Antriebstechnik GmbH", "هانزا لتقنيات نقل الحركة"), short: b("Hansa Antriebstechnik", "هانزا"), country: "DE", city: b("Hamburg, Germany", "هامبورغ، ألمانيا"), verified: "verified", member: true, email: "export@hansa-antrieb.de", ids: {} },
+  { id: "siam", kind: "trading", profile: "exporter", activity: "maker", name: b("Siam Tyre Industry Co.", "سيام لصناعة الإطارات"), short: b("Siam Tyre Industry", "سيام للإطارات"), country: "TH", city: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), verified: "verified", member: true, email: "export@siamtyre.co.th", ids: {} },
+  { id: "levante", kind: "trading", profile: "exporter", activity: "maker", name: b("Cerámica Levante S.L.", "سيراميكا ليفانتي"), short: b("Cerámica Levante", "سيراميكا ليفانتي"), country: "ES", city: b("Castellón, Spain", "كاستيون، إسبانيا"), verified: "verified", member: true, email: "export@ceramicalevante.es", ids: {} },
   { id: "wafra", kind: "trading", profile: "forwarder", name: b("Al-Wafra Logistics & Freight", "الوفرة للخدمات اللوجستية والشحن"), short: b("Al-Wafra Logistics", "الوفرة للشحن"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "air@alwafra.com.kw", ids: { cr: "CR 388104" } },
   // the carrier and its agent in Kuwait (eBLs are issued by the carrier and surrendered to its agent for the delivery order)
   { id: "pearl", kind: "carrier", name: b("Pearl Gulf Line", "خط اللؤلؤ الخليجي"), short: b("Pearl Gulf Line", "خط اللؤلؤ الخليجي"), country: "AE", city: b("Dubai, UAE", "دبي، الإمارات"), verified: "verified", member: true, email: "ebl@pearlgulfline.ae", ids: {} },
@@ -92,6 +92,8 @@ type Def = {
   port?: { paid?: number; collected?: number; returned?: number }; // days, relative to now
   /** paid by letter of credit or against documents: the case at the importer's bank (days relative to now) */
   bank?: { ref: string; amount: number; latest?: number; expiry?: number; ready?: number };
+  /** the exporting country's export declaration: sent by the exporter, or asked for by customs; its price when it differs */
+  exported?: { at: number; unitPrice?: number; asked?: { at: number; by: string; text: Bi } };
 };
 
 const DEFS: Def[] = [
@@ -160,18 +162,25 @@ const DEFS: Def[] = [
     lines: [line({ desc: b("Radial tyres 205/55 R16", "إطارات شعاعية 205/55 R16"), hs: "401110100000", qty: 3600, unit: "pcs", unitPrice: 31.5, netKg: 30240, grossKg: 30960, packages: 3600, origin: "TH" })],
     refs: { invoice: "STI-EX-26-3318", bl: "ONEYLCB77120", container: "ONEU 552014-8, ONEU 552030-1" },
     submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }, { type: "KTIR", at: -13 }], shared: true,
-    bank: { ref: "LC-26-QB-01188", amount: 113400, latest: -9, expiry: 20, ready: -10 } },
+    bank: { ref: "LC-26-QB-01188", amount: 113400, latest: -9, expiry: 20, ready: -10 }, exported: { at: -11 } },
   { id: "SF-26-0353", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC30441", do: "DO-SWK-26-15519", container: "CMAU 300115-9" },
     submit: [{ type: "INV", at: -50 }, { type: "PL", at: -50 }, { type: "COO", at: -49 }, { type: "BL", at: -48 }, { type: "KTIR", at: -50 }, { type: "COC", at: -30, by: "sahara" }, { type: "ARRIVAL", at: -28, by: "bahar" }, { type: "DO", at: -25, by: "bahar" }],
-    shared: true, reviewed: -28, port: { paid: -26, collected: -22, returned: -16 }, decl: { state: "released", tempNo: "TD-26-0790344", finalNo: "KWI-26-1088120", at: -25, dutyKwd: 1330.6, dutyPaid: -25 } },
+    shared: true, reviewed: -28, port: { paid: -26, collected: -22, returned: -16 }, decl: { state: "released", tempNo: "TD-26-0790344", finalNo: "KWI-26-1088120", at: -25, dutyKwd: 1330.6, dutyPaid: -25 }, exported: { at: -48 } },
   { id: "SF-26-0416", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -17, eta: 3, created: -21, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 7200, unit: "m²", unitPrice: 6.1, netKg: 155200, grossKg: 157100, packages: 300, origin: "ES" })],
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC31187", container: "CMAU 301877-2" },
-    submit: [{ type: "INV", at: -18 }, { type: "PL", at: -18 }, { type: "COO", at: -17 }, { type: "BL", at: -16 }, { type: "KTIR", at: -19 }], shared: true },
+    submit: [{ type: "INV", at: -18 }, { type: "PL", at: -18 }, { type: "COO", at: -17 }, { type: "BL", at: -16 }, { type: "KTIR", at: -19 }], shared: true,
+    exported: { at: -2, unitPrice: 8.4, asked: { at: -3, by: "p-enezi", text: b("Please send the export declaration filed in Spain for these tiles, with its MRN.", "يرجى إرسال بيان التصدير المقدّم في إسبانيا لهذا البلاط، مع رقمه المرجعي MRN.") } } },
+  // duty-free GCC origin claimed for desks a free-zone distributor sells: the certificate names the distributor as the producer
+  { id: "SF-26-0418", goods: b("Office desks", "مكاتب"), category: "general", mode: "sea", country: "AE", place: b("Jebel Ali, UAE", "جبل علي، الإمارات"), post: "shuwaikh",
+    etd: -2, eta: 4, created: -8, importer: "gulf", exporter: "jebel", agent: "gma", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open",
+    lines: [line({ desc: b("Office desks, 160 × 80 cm, melamine", "مكاتب 160 × 80 سم، ميلامين"), hs: "940330100000", qty: 600, unit: "pcs", unitPrice: 118, netKg: 21000, grossKg: 23400, packages: 600, origin: "AE" })],
+    refs: { invoice: "JAD-26-8102", bl: "PGLU2694417", container: "PGLU 450331-7, PGLU 450346-2" },
+    submit: [{ type: "INV", at: -5 }, { type: "PL", at: -5 }, { type: "COO", at: -4 }, { type: "BL", at: -2 }], shared: true },
 ];
 
 const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: number }[] = [
@@ -228,7 +237,7 @@ const KYB: Record<string, KybDef> = {
     bank: ["ok", -298, letter],
     chamber: ["ok", -297, b("Riyadh Chamber: certificates of origin confirmed", "غرفة الرياض: أُكّدت شهادات المنشأ")] } },
   jebel: { since: -257, checks: {
-    registry: ["ok", -260, b("Jebel Ali Free Zone Authority licence", "رخصة سلطة المنطقة الحرة بجبل علي"), "JAFZA 184402"],
+    registry: ["ok", -260, b("Jebel Ali Free Zone Authority: trading licence", "سلطة المنطقة الحرة بجبل علي: رخصة تجارية"), "JAFZA 184402"],
     signatory: ["ok", -260, b("Rashid Khan, by power of attorney", "راشد خان، بوكالة")],
     bank: ["ok", -258, letter],
     chamber: ["ok", -257, b("Dubai Chambers: certificates of origin confirmed", "غرف دبي: أُكّدت شهادات المنشأ")] } },
@@ -292,6 +301,13 @@ export function seed(nowIso = new Date().toISOString()): State {
   }
   st.mandates.push({ id: "MDT-KAP-MIRQAB", importer: "kap", broker: "mirqab", state: "pending", from: at(0), until: at(365), shareWithCustoms: true });
 
+  // PAFN's precautionary measures: Indian chillies sampled for aflatoxins since Mumbai Spice Exports' consignment was
+  // refused for them; poultry from Poland suspended for avian influenza
+  st.orgs.mumbai.refused = [{ org: "pafn", at: at(-75, 12), ref: "PAFN-OUT-26-2211", outcome: "reexport", goods: b("Dried red chillies", "فلفل أحمر مجفف") }];
+  st.measures = [
+    { id: "PM-PAFN-014", org: "pafn", ref: "PAFN-PM-26-014", hs: "0904", product: b("Dried chillies and peppers", "الفلفل والفليفلة المجففة"), country: "IN", action: "test", hazard: b("aflatoxins", "الأفلاتوكسينات"), since: at(-70, 10), by: "p-dana" },
+    { id: "PM-PAFN-009", org: "pafn", ref: "PAFN-PM-26-009", hs: "0207", product: b("Poultry meat", "لحوم الدواجن"), country: "PL", action: "ban", hazard: b("avian influenza", "إنفلونزا الطيور"), since: at(-120, 10), by: "p-dana" },
+  ];
   for (const d of DEFS) st.shipments.push(buildShipment(st, d, at));
   for (const s of st.shipments) recheck(st, s); // duplicate-invoice check needs every file
 
@@ -387,9 +403,9 @@ export function seed(nowIso = new Date().toISOString()): State {
   for (const l of [...(doc("SF-26-0415", "INV")?.lines ?? []), ...(doc("SF-26-0415", "PL")?.lines ?? [])]) l.model = "205/55 R16";
 
   // the agencies' side: PAI checked the tyres' documents and plans an inspection at the port; PAFN planned samples of
-  // the turmeric and chillies (a first import) on arrival, recorded its agreement (given in its own system) that
-  // Al-Dhow's warehouse can hold the goods while the lab tests run, and released them there today; PAFN asked the broker
-  // one question on the dates and molasses, still to plan; PAI opened the tiles
+  // the turmeric and chillies (a first import, under its aflatoxin measure) on arrival, recorded its agreement (given in
+  // its own system) that Al-Dhow's warehouse can hold the goods while the lab tests run, and released them there today;
+  // PAFN asked the broker one question on the dates and molasses, still to plan; PAI opened the tiles
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
   const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
   const yard = (x: Shipment) => b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`);
@@ -413,6 +429,17 @@ export function seed(nowIso = new Date().toISOString()): State {
     addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
     addEvent(x, at(-1, 10), b("Sent PAFN a request to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "أرسل إلى هيئة الغذاء طلب انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
     addEvent(x, at(-1, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48 (ref PAFN-TR-26-30418)", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48 (المرجع PAFN-TR-26-30418)"), b("PAFN", "هيئة الغذاء"));
+    // the release it issued today, recorded from its system
+    const food = x.checklist.find((i) => i.type === "FOOD" && i.doc);
+    const ref = food ? st.docs[food.doc!].number : "PAFN-REL-26-30562";
+    a.outcome = { kind: "released", ref, by: "p-ahmad", at: at(0, 12) };
+    addEvent(x, at(0, 12), b(`PAFN recorded the outcome from its system: Released (ref ${ref})`, `سجّلت هيئة الغذاء النتيجة من نظامها: أُفرج عنها (المرجع ${ref})`), b("PAFN", "هيئة الغذاء"));
+  });
+  side("SF-26-0353", "pai", (x) => {
+    const coc = x.checklist.find((i) => i.type === "COC" && i.doc);
+    const ref = coc ? st.docs[coc.doc!].number : "PAI-COC-26-11820";
+    x.agencies!.pai.outcome = { kind: "released", ref, by: "p-faisal", at: at(-26, 12) };
+    addEvent(x, at(-26, 12), b(`PAI recorded the outcome from its system: Released (ref ${ref})`, `سجّلت هيئة الصناعة النتيجة من نظامها: أُفرج عنها (المرجع ${ref})`), b("PAI", "هيئة الصناعة"));
   });
   side("SF-26-0389", "pafn", (x) => {
     x.agencies!.pafn.views.push({ by: "p-ahmad", at: at(-3, 9) });
@@ -489,6 +516,22 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     it.doc = doc.id; it.state = sub.review ? "in_review" : "checked"; s.docs.push(doc.id);
     addEvent(s, doc.at, sub.ebl ? b(`Electronic bill of lading endorsed to ${imp.short.en}, who now holds title`, `ظُهّرت بوليصة الشحن الإلكترونية إلى ${imp.short.ar} وأصبحت الملكية لها`) : b(`${DOC[sub.type].name.en} submitted and signed`, `قُدّمت ${DOC[sub.type].name.ar} ووُقّعت`), st.orgs[org].short);
     if (sub.review) st.reviews.push({ id: `RV-${s.id.slice(-4)}-${sub.type}`, shipment: s.id, doc: doc.id, field: sub.review.field, read: sub.review.read, confidence: sub.review.confidence, at: doc.at, state: "open" });
+  }
+  // the exporting country's export declaration: sent by the exporter, or in answer to customs
+  if (d.exported) {
+    const e = d.exported, org = d.exporter;
+    const priced = e.unitPrice !== undefined ? s.lines.map((l) => ({ ...l, unitPrice: e.unitPrice!, value: Math.round(l.qty * e.unitPrice! * 100) / 100 })) : undefined;
+    const doc = readDocument(s, "EXPORTDECL", org, signer(org), at(e.at, 15), { source: "member", ...(priced ? { extra: { lines: priced, total: priced.reduce((a, l) => a + l.value, 0) } } : {}) });
+    st.docs[doc.id] = doc; s.docs.push(doc.id);
+    if (e.asked) {
+      const qid = `Q-${s.id.slice(-4)}-EX`;
+      s.customs.questions.push({ id: qid, by: e.asked.by, at: at(e.asked.at, 10), type: "EXPORTDECL", state: "answered", text: e.asked.text,
+        answer: { text: b("Export declaration submitted", "قُدّم بيان التصدير"), by: signer(org), at: doc.at, doc: doc.id } });
+      s.checklist.push({ key: `Q-${qid}`, type: "EXPORTDECL", label: b("Export declaration (customs question)", "بيان التصدير (سؤال الجمارك)"), owner: org, due: "before_arrival",
+        dueAt: at(e.asked.at + 2, 10), state: "checked", addedBy: "customs", reason: e.asked.text, question: qid, doc: doc.id });
+      addEvent(s, at(e.asked.at, 10), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Customs", "الجمارك"));
+    }
+    addEvent(s, doc.at, b("Export declaration submitted and signed", "قُدّم بيان التصدير ووُقّع"), st.orgs[org].short);
   }
   // every document the collection calls for is in: the bank has its link
   if (s.bank && d.bank?.ready !== undefined && bankDocsReady(s)) {

@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
-import { DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
-import { agencyName, agencyRef, type KwLine, lineOf, tariffLines, tariffReady } from "./tariff";
+import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
+import { agencyName, agencyRef, dutyLine, type KwLine, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -306,8 +306,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: other ? "fail" : "pass",
       detail: other ? b(`Invoice ${inv.number} is also on file ${other.id}`, `الفاتورة ${inv.number} موجودة أيضاً في الملف ${other.id}`) : b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`), docs: [inv.id] });
   }
-  // 6. the documents say what the file declares: each line's code, quantity and origin, on the invoice, the packing
-  //    list and the certificate of origin (codes and origin only, where the importer gave estimates when opening the file)
+  // 6. the documents say what the file declares: each line's code and quantity, on the invoice, the packing list and the
+  //    certificate of origin (codes only, where the importer gave estimates when opening the file)
   {
     const label = b("Documents match what the file declares", "المستندات تطابق ما يصرّح به الملف");
     const coo = docOf(st, s, "COO");
@@ -324,17 +324,24 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           if (!x) return;
           if (six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${l.desc.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${l.desc.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
           if (!l.estimate && d.type !== "COO" && x.qty !== l.qty) diffs.push({ doc: d.id, text: b(`${l.desc.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${l.desc.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
-          if (x.origin && l.origin && x.origin !== l.origin) diffs.push({ doc: d.id, text: b(`${l.desc.en}: origin ${l.origin} on the file, ${x.origin} on ${on.en}`, `${l.desc.ar}: المنشأ ${l.origin} في الملف و${x.origin} في ${on.ar}`) });
         });
       }
       const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
       checks.push({ key: "declared", label, state: diffs.length ? "fail" : "pass",
         detail: diffs.length ? b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`)
-          : b(`Codes, quantities and origin agree on ${ds.map((d) => DOC[d.type].short.en.toLowerCase()).join(", ")}`, `الرموز والكميات والمنشأ متطابقة في ${ds.map((d) => DOC[d.type].short.ar).join("، ")}`),
+          : b(`Codes and quantities agree on ${joinBi(ds.map((d) => b(`the ${DOC[d.type].name.en.toLowerCase()}`, DOC[d.type].name.ar))).en}`, `الرموز والكميات متطابقة في ${ds.map((d) => DOC[d.type].name.ar).join("، و")}`),
         docs: diffs.length ? [...new Set(diffs.map((x) => x.doc))] : ds.map((d) => d.id) });
     }
   }
-  // 7. issuers verified, documents signed and unaltered
+  // 7. origin: the file, the invoice and the certificate of origin name the same country for each line; a duty-free
+  //    origin is backed by its certificate and producer; no goods of a boycotted origin
+  checks.push(originCheck(st, s, inv));
+  // 8. the exporting country's export declaration, when the file has one, states the goods and value the invoice does
+  {
+    const c = exportCheck(st, s, inv);
+    if (c) checks.push(c);
+  }
+  // 9. issuers verified, documents signed and unaltered
   {
     const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
     const unverified = ds.filter((d) => st.orgs[d.submittedBy]?.verified !== "verified");
@@ -346,13 +353,139 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   return checks;
 }
 
+// ------------------------------------------------------------------ origin and the export declaration
+
+/** A country by name, in both languages (its code when Sila doesn't name it). */
+export const land = (cc: string): Bi => COUNTRY[cc] ?? b(cc, cc);
+/** A country inside a sentence: "the United Arab Emirates", "Spain". */
+export const landIn = (cc: string): Bi => (["AE", "GB", "US"].includes(cc) ? b(`the ${land(cc).en}`, land(cc).ar) : land(cc));
+/** Goods of Israeli origin may not enter Kuwait (Law 21 of 1964 on the boycott of Israel). */
+const BOYCOTT = ["IL"];
+const joinBi = (xs: Bi[]): Bi => ({
+  en: xs.length < 2 ? xs[0]?.en ?? "" : `${xs.slice(0, -1).map((x) => x.en).join(", ")} and ${xs[xs.length - 1].en}`,
+  ar: xs.map((x) => x.ar).join(" و"),
+});
+
+/**
+ * A duty-free origin: goods of a GCC state enter free under the customs union, and of an Arab state under GAFTA, each
+ * with its own certificate. The claim stands when the certificate is of that form, was issued in that country, and names
+ * a producer registered there to make goods, whose chamber Sila has confirmed. The duty at stake is what the goods would
+ * carry at the tariff's rate if the claim failed.
+ */
+export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
+  const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO");
+  const lines = (inv?.lines ?? linesOf(s)).filter((l) => originGroup(l.origin) !== "other");
+  if (!lines.length) return undefined;
+  const country = lines[0].origin, group = originGroup(country) as "gcc" | "arab";
+  const stake = Math.round(lines.reduce((a, l) => a + dutyLine({ ...l, origin: "" }, s).kwd, 0));
+  const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
+  const problems: Bi[] = [];
+  if (coo) {
+    if (coo.form !== group) problems.push(group === "gcc" ? b("the certificate isn't a GCC certificate of origin", "الشهادة ليست شهادة منشأ خليجية") : b("the certificate isn't an Arab certificate of origin", "الشهادة ليست شهادة منشأ عربية"));
+    else if (coo.issuedIn && coo.issuedIn !== country) problems.push(b(`the certificate was issued in ${landIn(coo.issuedIn).en}`, `الشهادة صادرة في ${land(coo.issuedIn).ar}`));
+    if (!producer) problems.push(b("the certificate names no producer", "لا تذكر الشهادة المنتِج"));
+    else if (producer.activity !== "maker" || producer.country !== country) problems.push(b(`the certificate names ${producer.short.en} as the producer, a company registered to trade goods, not make them`, `الشهادة تذكر ${producer.short.ar} منتِجاً، وهي شركة مسجّلة للتجارة لا للتصنيع`));
+    else if (producer.kyb && producer.kyb.checks.chamber.state !== "ok") problems.push(b(`${producer.short.en}'s chamber isn't confirmed yet`, `لم تُؤكَّد غرفة ${producer.short.ar} بعد`));
+  }
+  return { country, group, lines, stake, producer, problems, state: !coo ? ("pending" as const) : problems.length ? ("fail" as const) : ("pass" as const) };
+}
+
+/** Each line's origin on the file, the invoice and the certificate of origin; the documents that differ from the file. */
+function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): Check {
+  const label = b("Origin agrees and is certified", "المنشأ متطابق وموثّق بشهادة");
+  const coo = docOf(st, s, "COO");
+  const file = s.lines.length ? s.lines : inv?.lines ?? [];
+  const banned = [...file, ...(inv?.lines ?? []), ...(coo?.lines ?? [])].some((l) => BOYCOTT.includes(l.origin));
+  if (banned) return { key: "origin", label, state: "fail", detail: b("Goods of Israeli origin can't be imported into Kuwait (Law 21 of 1964 on the boycott of Israel)", "لا يجوز استيراد بضائع منشؤها إسرائيل إلى الكويت (القانون رقم 21 لسنة 1964 بشأن مقاطعة إسرائيل)"), docs: [] };
+  if (!inv || !coo) return { key: "origin", label, state: "pending", docs: [],
+    detail: !inv && !coo ? b("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ") : !coo ? b("Waiting for the certificate of origin", "بانتظار شهادة المنشأ") : b("Waiting for the invoice", "بانتظار الفاتورة") };
+  // where the sources part: "Germany on the file and the invoice, Austria on the certificate of origin"
+  const diffs: { text: Bi; docs: string[] }[] = [];
+  file.forEach((l, i) => {
+    const said = [{ on: b("the file", "الملف"), cc: l.origin }, { on: b("the invoice", "الفاتورة"), cc: inv.lines?.[i]?.origin, doc: inv.id }, { on: b("the certificate of origin", "شهادة المنشأ"), cc: coo.lines?.[i]?.origin, doc: coo.id }]
+      .filter((x) => x.cc);
+    const ccs = [...new Set(said.map((x) => x.cc!))];
+    if (ccs.length < 2) return;
+    const parts = ccs.map((cc) => ({ cc, on: joinBi(said.filter((x) => x.cc === cc).map((x) => x.on)) }));
+    diffs.push({ docs: said.filter((x) => x.doc && x.cc !== l.origin).map((x) => x.doc!),
+      text: b(`${l.desc.en}: ${parts.map((p) => `${land(p.cc).en} on ${p.on.en}`).join(", ")}`, `${l.desc.ar}: ${parts.map((p) => `${land(p.cc).ar} في ${p.on.ar}`).join("، و")}`) });
+  });
+  if (diffs.length) {
+    const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
+    return { key: "origin", label, state: "fail", docs: [...new Set(diffs.flatMap((d) => d.docs))],
+      detail: b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`) };
+  }
+  const where = joinBi([...new Set(file.map((l) => l.origin))].map(land));
+  const claim = originClaim(st, s);
+  const body = coo.issuingBody ?? b("chamber of commerce", "غرفة التجارة");
+  if (claim?.state === "fail") {
+    const p = claim.problems;
+    return { key: "origin", label, state: "fail", docs: [coo.id],
+      detail: b(`Duty-free entry is claimed for goods of ${joinBi(claim.lines.map((l) => l.origin).filter((x, i, a) => a.indexOf(x) === i).map(landIn)).en}, but ${joinBi(p).en}`, `يُطلب الإعفاء من الرسوم لبضائع منشؤها ${where.ar}، لكن ${p.map((x) => x.ar).join("، و")}`) };
+  }
+  const form = claim ? (claim.group === "gcc" ? b("GCC certificate", "الشهادة الخليجية") : b("Arab certificate", "الشهادة العربية")) : b("certificate", "الشهادة");
+  const via = s.origin.from && s.origin.from !== s.origin.country ? b(`; shipped from ${landIn(s.origin.from).en}`, `؛ شُحنت من ${land(s.origin.from).ar}`) : b("", "");
+  const free = claim?.producer ? b(`; produced by ${claim.producer.short.en}, duty-free`, `؛ من إنتاج ${claim.producer.short.ar}، معفاة من الرسوم`) : b("", "");
+  return { key: "origin", label, state: "pass", docs: [inv.id, coo.id],
+    detail: b(`${where.en} on the file, the invoice and the ${form.en} (${body.en})${free.en}${via.en}`, `${where.ar} في الملف والفاتورة و${form.ar} (${body.ar})${free.ar}${via.ar}`) };
+}
+
+/** The exporting country's export declaration on a file: answered on its checklist, or added by its sender. */
+export function exportDeclOf(st: Pick<State, "docs">, s: Shipment): Doc | undefined {
+  return docOf(st, s, "EXPORTDECL") ?? s.docs.map((id) => st.docs[id]).find((d) => d?.type === "EXPORTDECL");
+}
+
+/**
+ * The export declaration against the invoice, product by product (6-digit HS): the same quantities, and an invoice
+ * value no lower than the value declared for export (an export value is usually free on board, so an invoice that
+ * includes freight should be higher, not lower). The duty at stake is what the gap would carry at each line's rate.
+ */
+export function exportGaps(st: Pick<State, "docs">, s: Shipment) {
+  const ed = exportDeclOf(st, s), inv = docOf(st, s, "INV");
+  if (!ed?.lines?.length || !inv?.lines?.length) return undefined;
+  const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
+  const kwd = (v: number, cur?: string) => toKwd(v, cur ?? s.currency);
+  const groups = [...new Set([...ed.lines, ...inv.lines].map((l) => six(l.hs)))].map((hs) => {
+    const e = ed.lines!.filter((l) => six(l.hs) === hs), i = inv.lines!.filter((l) => six(l.hs) === hs);
+    const sum = (ls: Line[], k: "qty" | "value") => ls.reduce((a, l) => a + l[k], 0);
+    const first = i[0] ?? e[0];
+    const exportKwd = kwd(sum(e, "value"), ed.currency), invoiceKwd = kwd(sum(i, "value"), inv.currency);
+    const rate = dutyLine(first, s).rate;
+    return { hs, desc: first.desc, unit: first.unit, exportQty: sum(e, "qty"), invoiceQty: sum(i, "qty"), exportValue: sum(e, "value"), invoiceValue: sum(i, "value"),
+      exportKwd, invoiceKwd, rate, stake: Math.round(Math.max(0, exportKwd - invoiceKwd) * rate) / 100 };
+  });
+  return { doc: ed, inv, groups, under: groups.filter((g) => g.invoiceKwd < g.exportKwd * 0.95), qty: groups.filter((g) => Math.abs(g.exportQty - g.invoiceQty) > Math.max(g.exportQty, g.invoiceQty) * 0.005) };
+}
+
+function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | undefined {
+  const g = exportGaps(st, s);
+  if (!g || !inv) return undefined;
+  const label = b("Invoice matches the export declaration", "الفاتورة تطابق بيان التصدير");
+  const from = land(s.origin.from ?? s.origin.country);
+  const money = (v: number, cur?: string) => `${cur ?? s.currency} ${fmt(Math.round(v))}`;
+  const diffs: Bi[] = [
+    ...g.qty.map((x) => b(`${x.desc.en}: ${fmt(x.exportQty)} ${x.unit} on the export declaration, ${fmt(x.invoiceQty)} on the invoice`, `${x.desc.ar}: ${fmt(x.exportQty)} ${x.unit} في بيان التصدير و${fmt(x.invoiceQty)} في الفاتورة`)),
+    ...g.under.map((x) => {
+      const less = Math.round((1 - x.invoiceKwd / x.exportKwd) * 100);
+      return b(`${x.desc.en}: declared for export from ${from.en} at ${money(x.exportValue, g.doc.currency)}; the invoice says ${money(x.invoiceValue, g.inv.currency)}, ${less}% less`,
+        `${x.desc.ar}: صُرّح بها للتصدير من ${from.ar} بقيمة ${money(x.exportValue, g.doc.currency)}، والفاتورة تذكر ${money(x.invoiceValue, g.inv.currency)}، أي أقل بنسبة ${less}%`);
+    }),
+  ];
+  if (diffs.length) return { key: "export", label, state: "fail", detail: b(diffs.map((d) => d.en).join("; "), diffs.map((d) => d.ar).join("؛ ")), docs: [g.doc.id, inv.id] };
+  const total = g.groups.reduce((a, x) => a + x.exportValue, 0);
+  return { key: "export", label, state: "pass", docs: [g.doc.id, inv.id],
+    detail: b(`${from.en}'s export declaration ${g.doc.number}: the same goods, declared at ${money(total, g.doc.currency)}`, `بيان التصدير ${g.doc.number} من ${from.ar}: البضاعة نفسها، بقيمة ${money(total, g.doc.currency)}`) };
+}
+
 /** Which checklist item a failed check sends back for correction. */
 function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.state !== "fail") return [];
   if (c.key === "hs" || c.key === "math" || c.key === "duplicate") return ["INV"];
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
-  // the documents that differ from what the file declares
-  if (c.key === "declared") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  // the documents that differ from what the file declares, or don't back its origin
+  if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
+  // the invoice states less than the goods were declared for export at
+  if (c.key === "export") return ["INV"];
   if (c.key === "weights") {
     // the document that disagrees with the others
     const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter(Boolean) as Doc[];
@@ -480,7 +613,21 @@ export function readDocument(
       return { ...base, issuingBody: FOOD_AUTHORITY[s.origin.country] ?? b("Food safety authority of the exporting country", "جهة سلامة الغذاء في بلد التصدير"), verifyRef: `HC-${s.origin.country}-${hash(`${s.id}hc`).slice(-6).toUpperCase()}`,
         produced: covered.map((l) => l.produced!).sort().pop(), covers: { packages, netKg: net, batches: covered.map((l) => l.batch!) }, ...opts.extra };
     }
-    case "COO": return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: CHAMBER[s.origin.country] ?? b("Chamber of commerce", "غرفة التجارة"), ...opts.extra };
+    case "COO": {
+      // a GCC or Arab certificate, for goods of those origins, names the exporter as the producer
+      const where = lines[0]?.origin ?? s.origin.country, group = originGroup(where);
+      return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: CHAMBER[where] ?? b("Chamber of commerce", "غرفة التجارة"),
+        form: group === "other" ? "general" : group, issuedIn: where, ...(group !== "other" ? { producer: s.exporter } : {}), ...opts.extra };
+    }
+    case "EXPORTDECL": {
+      // the exporting country's declaration: values usually free on board, so below an invoice that includes freight
+      const cc = s.origin.from ?? s.origin.country, fob = /^[CD]/.test(s.incoterm) ? 0.96 : 1;
+      const out = lines.map((l) => ({ ...l, value: Math.round(l.value * fob * 100) / 100 }));
+      const eu = ["ES", "DE", "IT", "FR", "NL", "BE", "PL", "PT"].includes(cc);
+      const ref = hash(`${s.id}ex`).slice(-12).toUpperCase();
+      return { ...base, number: eu ? `26${cc}${ref.slice(0, 4)}E${ref.slice(4)}7` : `EX-${cc}-26-${ref.slice(-8)}`, issuingBody: EXPORT_CUSTOMS[cc] ?? b(`Customs of ${land(cc).en}`, `جمارك ${land(cc).ar}`),
+        currency: s.currency, lines: out, total: sumBy(out, "value"), packages, grossKg: gross, netKg: net, date: addDays(s.etd, -2), ...opts.extra };
+    }
     case "BL": case "EBL": case "AWB": case "CMR":
       return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
     case "KTIR": {
@@ -543,18 +690,29 @@ export function goodsOf(kw: KwLine[]): Goods {
   if (needs([5, 51, 52]) || kw.some((l) => l.decree !== undefined)) return "regulated";
   return "general";
 }
+/** The customs administration that takes export declarations, by exporting country. */
+const EXPORT_CUSTOMS: Record<string, Bi> = {
+  ES: b("Spanish Tax Agency, Customs (AEAT)", "الوكالة الضريبية الإسبانية، الجمارك"),
+  TH: b("Thai Customs Department", "إدارة الجمارك التايلاندية"),
+  CN: b("General Administration of Customs of China", "الإدارة العامة للجمارك الصينية"),
+  TR: b("Ministry of Trade, Customs, Türkiye", "وزارة التجارة، الجمارك، تركيا"),
+  IN: b("Central Board of Indirect Taxes and Customs, India", "المجلس المركزي للضرائب غير المباشرة والجمارك، الهند"),
+  DE: b("German Customs (Zoll)", "الجمارك الألمانية"),
+  AE: b("Dubai Customs", "جمارك دبي"),
+  SA: b("Zakat, Tax and Customs Authority, Saudi Arabia", "هيئة الزكاة والضريبة والجمارك، السعودية"),
+};
 const CHAMBER: Record<string, Bi> = {
   CN: b("CCPIT Ningbo (China Council for the Promotion of International Trade)", "المجلس الصيني لتنمية التجارة الدولية، نينغبو"),
   IN: b("Federation of Indian Export Organisations", "اتحاد منظمات التصدير الهندية"),
   TR: b("Izmir Chamber of Commerce", "غرفة تجارة إزمير"),
   AE: b("Dubai Chamber", "غرفة دبي"),
-  SA: b("Federation of Saudi Chambers (GCC certificate)", "اتحاد الغرف السعودية (شهادة خليجية)"),
+  SA: b("Federation of Saudi Chambers", "اتحاد الغرف السعودية"),
   DE: b("IHK Hamburg", "غرفة تجارة هامبورغ"),
   TH: b("Board of Trade of Thailand", "مجلس التجارة التايلاندي"),
   ES: b("Cámara de Comercio de Valencia", "غرفة تجارة فالنسيا"),
-  EG: b("Federation of Egyptian Chambers of Commerce (Arab certificate)", "الاتحاد العام للغرف التجارية المصرية (شهادة عربية)"),
-  JO: b("Amman Chamber of Industry (Arab certificate)", "غرفة صناعة عمّان (شهادة عربية)"),
-  OM: b("Oman Chamber of Commerce and Industry (GCC certificate)", "غرفة تجارة وصناعة عُمان (شهادة خليجية)"),
+  EG: b("Federation of Egyptian Chambers of Commerce", "الاتحاد العام للغرف التجارية المصرية"),
+  JO: b("Amman Chamber of Industry", "غرفة صناعة عمّان"),
+  OM: b("Oman Chamber of Commerce and Industry", "غرفة تجارة وصناعة عُمان"),
 };
 
 export function docNumber(s: Shipment, type: DocType) {
