@@ -83,7 +83,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   t = await text();
   ok(/Health certificate covers the goods and their batches/.test(t) && /Export Inspection Council of India/.test(t), "turmeric file: health certificate checked against the batches, verifiable with EIC");
   ok(/Samples for the lab; goods held until the results\s+expected \d+ Oct 2026/.test(t) && /Released\s+decided in your system · FOOD-26-/.test(t) && !/Suggested:/.test(t) && !/Save the plan/.test(t), "turmeric file: samples planned, food release issued, nothing left to plan");
-  ok(/Agreed/.test(t) && /Al-Rai, block 1, plot 48/.test(t) && /decided in your system · PAFN-TR-26-30418/.test(t) && !/Record the decision/.test(t), "turmeric file: the warehouse decision is recorded with PAFN's reference");
+  ok(/Warehouse request agreed/.test(t) && /Al-Rai, block 1, plot 48/.test(t) && /decided in your system · PAFN-TR-26-30418/.test(t) && !/Record the decision/.test(t), "turmeric file: the warehouse decision is recorded with PAFN's reference");
   await page.goto(base + "/agency/file/?id=SF-26-0398#goods"); await page.waitForTimeout(600);
   ok(/High risk/.test(await text()) && /[Ff]irst import by Al-Dhow Foodstuff/.test(await text()), "turmeric goods: the chillies are a first import, high risk");
 

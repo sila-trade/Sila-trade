@@ -37,7 +37,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(new RegExp(t("Issuing bank", "البنك المصدر")).test(await body()), `${lang} maker: the credit and its issuing bank`);
     ok(await flat(), `${lang} maker: no sideways scroll`);
     await p.screenshot({ path: `${OUT}/${lang}-1-maker.png`, fullPage: true });
-    await p.getByRole("button", { name: t("Make the set", "أعدّ المجموعة") }).click(); await p.waitForTimeout(900);
+    await p.getByRole("button", { name: t("Make the set", "أعدّ المجموعة") }).click(); await p.waitForURL(/set=BDS-/); await p.waitForTimeout(500);
     const url = p.url();
     let s = await st();
     const mine = (s.bankSets ?? [])[0];
@@ -64,7 +64,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const bp = Object.values(s.people).find((x) => x.org === "bahar" && !x.left)?.id;
     await as("broker", "bahar", bp); await go("/broker/bank-set/?id=SF-26-0415");
     await p.locator("main label", { hasText: t("Certificate of origin", "شهادة المنشأ") }).locator("input").uncheck();
-    await p.getByRole("button", { name: t("Make the set", "أعدّ المجموعة") }).click(); await p.waitForTimeout(900);
+    await p.getByRole("button", { name: t("Make the set", "أعدّ المجموعة") }).click(); await p.waitForURL(/set=BDS-/); await p.waitForTimeout(500);
     s = await st();
     const theirs = s.bankSets.find((x) => x.org === "bahar");
     const called = theirs?.terms.find((r) => r.label.en === "Documents called for");
@@ -73,9 +73,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
 
     // the seller sees only its own set
     await as("trade", "siam", "p-somchai"); await go("/trade/shipment/?id=SF-26-0415#documents");
+    await p.getByText(mine.id).first().waitFor({ timeout: 5000 }).catch(() => {});
     b = await body();
     ok(b.includes(mine.id) && !b.includes(theirs.id), `${lang} the seller doesn't see the broker's set`);
     await go(`/trade/bank-set/?id=SF-26-0415&set=${theirs.id}`);
+    await p.getByText(t("Set not found", "المجموعة غير موجودة")).first().waitFor({ timeout: 5000 }).catch(() => {});
     ok(new RegExp(t("Set not found", "المجموعة غير موجودة")).test(await body()), `${lang} nor by its address`);
 
     // a supplier on its link, under a collection, before its documents are in
