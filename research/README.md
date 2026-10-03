@@ -28,6 +28,7 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 20 | [Agencies and exporter checks](20_AGENCIES_AND_EXPORTERS.md) | The agency desk (PAFN, PAI) with measures, outcomes and the supplier's record; continuous verification of foreign exporters; the decisions on references, integration, shipping agents and filing |
 | 21 | [AI scope](21_AI_SCOPE.md) | AI only reads uploads into fields; every check is a rule; only the sender confirms what Sila was unsure of |
 | 22 | [Functional spec and backend readiness](22_FUNCTIONAL_SPEC.md) | Everything Sila does, consolidated: who uses it, what it holds, every action with who may take it, the rules, what the prototype simulates, and how to build the back end |
+| 23 | [Build plan](23_BUILD_PLAN.md) | How the shell becomes a working product: gates, decisions, milestones and every step (server, documents, reading, checks, evidence and smart contracts, signatures, title, monitoring, production in Kuwait, docs), each with its "done when" |
 
 ## Summary in eight points
 

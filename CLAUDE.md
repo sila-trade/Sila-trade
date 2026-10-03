@@ -23,7 +23,7 @@ Every product, design and engineering decision should move us toward that goal. 
 - AI only reads uploads into fields (`research/21_AI_SCOPE.md`). Every check, signal and suggestion is a fixed rule on codes and confirmed fields, and only the sender confirms or corrects what Sila read with low confidence.
 
 ## Repo map
-- `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes; `22_FUNCTIONAL_SPEC.md` is the consolidated function list and the back end's starting point.
+- `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes; `22_FUNCTIONAL_SPEC.md` is the consolidated function list and the back end's starting point; `23_BUILD_PLAN.md` is the execution plan from shell to product (gates, decisions, steps), with progress in `docs/build/STATUS.md` once work starts.
 - `web/`: the Next.js prototype (static export, deployed on Render from `platform-frontend`). See `web/AGENTS.md`. Every action in `lib/sila/store.ts` checks who may take it in `lib/sila/policy.ts`; a new action gets its rule there too.
 - `brand/`: logo generator (`logo/`) and the Blender pipeline for icons, the crystal logo and the hero sea film (`blender/sila_assets.py`). Render work lives in `brand/renders/` (ignored).
 
