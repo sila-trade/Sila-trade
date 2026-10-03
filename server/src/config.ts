@@ -25,7 +25,20 @@ const Schema = z.object({
 
 export type Config = z.infer<typeof Schema> & { secure: boolean };
 
+/**
+ * The database URL as given: the driver prefix some tools write (postgresql+psycopg://) is dropped, and DB_NAME, when
+ * set, names the database (so the provider's connection string can be pasted as it is).
+ */
+export function databaseUrl(raw: string, name?: string) {
+  let u = raw.trim().replace(/^postgres(ql)?\+[a-z0-9]+:\/\//, "postgresql://");
+  if (name) u = u.replace(/^(postgres(?:ql)?:\/\/[^/]+\/)([^?]*)/, `$1${name}`);
+  return u;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  // on Render the public address is known: no need to set it by hand
+  if (!env.PUBLIC_URL && env.RENDER_EXTERNAL_URL) env = { ...env, PUBLIC_URL: env.RENDER_EXTERNAL_URL };
+  if (env.DATABASE_URL) env = { ...env, DATABASE_URL: databaseUrl(env.DATABASE_URL, env.DB_NAME) };
   const parsed = Schema.safeParse(env);
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");

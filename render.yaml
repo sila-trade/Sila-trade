@@ -1,5 +1,5 @@
-# Render blueprint for the live app (staging). The demo stays its own static site. Apply from the Render dashboard
-# (Blueprints) or the API; DATABASE_URL is set by hand (Neon, database "sila"), never in this file.
+# Render blueprint for the live app. The demo stays its own static site. One value to give when applying it:
+# DATABASE_URL, the Neon connection string as Neon shows it (DB_NAME picks Sila's own database in it).
 services:
   - type: web
     name: sila-app
@@ -15,14 +15,14 @@ services:
         value: production
       - key: DATABASE_URL
         sync: false
+      - key: DB_NAME
+        value: sila
       - key: DB_DRIVER
         value: pg
       - key: DB_POOL
         value: "5"
       - key: APP_SECRET
         generateValue: true
-      - key: PUBLIC_URL
-        sync: false
       - key: MAIL_TRANSPORT
         value: log
       - key: MAIL_FROM

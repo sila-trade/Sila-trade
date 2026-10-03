@@ -4,6 +4,7 @@ import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
 import { Pool as NeonPool, neonConfig } from "@neondatabase/serverless";
 import WebSocket from "ws";
 import * as schema from "./schema";
+import { databaseUrl } from "../config";
 
 // One adapter, two drivers (docs/adr/0006): `pg` over TCP wherever Postgres is reachable directly, and Neon's
 // WebSocket driver where only HTTPS leaves the network. Both give the same Drizzle API and the same `pg`-style pool.
@@ -18,6 +19,7 @@ pg.types.setTypeParser(1700, (v) => Number(v)); // numeric
 pg.types.setTypeParser(1184, (v) => new Date(v).toISOString()); // timestamptz
 
 export async function connect(url: string, driver: "pg" | "neon", max = 10): Promise<{ db: Db; pool: Pool; close: () => Promise<void> }> {
+  url = databaseUrl(url, process.env.DB_NAME);
   if (driver === "neon") {
     neonConfig.webSocketConstructor = await proxiedWebSocket();
     const pool = new NeonPool({ connectionString: url, max }) as unknown as Pool;
