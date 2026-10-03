@@ -34,6 +34,8 @@ export type Org = {
   imported?: string[];
   /** A foreign supplier: whether its registration is for making goods or for trading them. */
   activity?: "maker" | "trader";
+  /** A supplier licensed in a free zone: goods coming out of one count as foreign goods (GCC Common Customs Law Art. 85, 88). */
+  freeZone?: Bi;
   /** A foreign supplier: consignments an agency refused, as recorded from the agency's system (its record of failures). */
   refused?: { org: string; at: string; ref: string; outcome: Outcome; goods: Bi; file?: string }[];
 };

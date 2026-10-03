@@ -37,11 +37,12 @@ export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
   // duty at stake
   const exported = exportGaps(st, s);
   for (const c of s.checks) {
-    if (c.state !== "fail") continue;
+    // (a duty-free origin sold out of a free zone is worth a check even when the check only warns)
+    if (c.state !== "fail" && !(c.state === "warn" && c.key === "origin")) continue;
     const claim = c.key === "origin" ? originClaim(st, s) : undefined;
-    const stake = claim?.state === "fail" ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
+    const stake = claim?.state === "fail" || claim?.state === "warn" ? claim.stake : c.key === "export" ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
     const n = Math.round(stake).toLocaleString("en-GB");
-    out.push({ key: `check-${c.key}`, level: c.key === "duplicate" || c.key === "math" || stake > 0 ? "high" : "medium", ...(stake > 0
+    out.push({ key: `check-${c.key}`, level: c.state === "warn" ? "medium" : c.key === "duplicate" || c.key === "math" || stake > 0 ? "high" : "medium", ...(stake > 0
       ? { stake, text: b(`${c.detail.en}. Duty at stake: about KWD ${n}`, `${c.detail.ar}. الرسوم المعرّضة للخطر: نحو ${n} د.ك`) } : { text: c.detail }) });
   }
   // an agency has suspended imports of the goods

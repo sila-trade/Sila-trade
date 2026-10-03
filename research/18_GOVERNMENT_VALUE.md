@@ -111,10 +111,11 @@ One check on every file, **origin agrees and is certified**, that every party se
 
 - **Agreement:** each line's country on the file, the invoice and the certificate of origin. The documents that differ from the file go back to their sender ("Germany on the file and the invoice, Austria on the certificate of origin").
 - **Duty-free origin:** goods of a GCC state enter free under the customs union, and of an Arab state under GAFTA, each with its own certificate. The claim stands when the certificate is of that form, was issued in that country, and names a producer registered there to make goods, whose chamber Sila has confirmed. Otherwise the certificate goes back, and customs gets a "look closely" signal with the duty the claim waives as the duty at stake.
+- **Free zones:** a free zone is outside the customs territory, and goods that come out of one count as foreign goods, even when made there from local materials (GCC Common Customs Law, issued in Kuwait by Law 10/2003: Art. 1(32), 15, 85 and 88). So a duty-free GCC claim fails when the producer is in a free zone or the goods are shipped by a company in one. When a free-zone company only sells goods made by a factory outside the zone, the claim is "worth a check": the goods must ship straight from the factory. Saudi Arabia applies the same line explicitly (Ministerial Decision 3852 of 2021: free-zone goods get no GCC preference, and invoicing or shipping through a free zone doesn't qualify). Exporters carry their free zone, from their licence.
 - **Route:** goods shipped from a third country show it ("Türkiye on the file, the invoice and the certificate (Izmir Chamber of Commerce); shipped from the United Arab Emirates").
 - **Boycott:** goods of Israeli origin fail (Law 21 of 1964).
 - **Exporters** carry whether their registration is to make goods or to trade them; customs and the agencies see it on the exporter card.
-- **In the demo:** a free-zone distributor's office desks, on a GCC certificate that names the distributor as the producer: about KWD 1,087 of duty at stake. Saudi dates made by their exporter pass as duty-free; Turkish fridges shipped from Jebel Ali pass.
+- **In the demo:** office desks from a distributor in the Jebel Ali Free Zone, on a GCC certificate that names the distributor as the producer. The claim fails twice over (a trading licence, and a free zone): about KWD 1,087 of duty at stake. Saudi dates made by their exporter pass as duty-free; Turkish fridges shipped from Jebel Ali pass.
 
 ## 9. Export declaration against the invoice (built)
 
@@ -141,4 +142,7 @@ Each file downloads as a goods declaration for import laid out on the WCO Data M
 - CargoX, UAE MPCI filing service: https://cargox.io/uae-mpci-cargox-platform-filing
 - CargoX and TradeSun, Document Validation (Business Wire, Mar 2026): https://www.businesswire.com/news/home/20260326828649/en/CargoX-and-TradeSun-Drive-Secure-Trade-Efficiency-With-Launch-of-Automated-Document-Validation-Prior-Filing
 - GTR, CargoX automates document checking with TradeSun AI tool: https://www.gtreview.com/news/digital-trade/cargox-automates-document-checking-with-tradesun-ai-tool/
+- Kuwait Law No. 10/2003 issuing the GCC Common Customs Law (English text): https://bwcimplementation.org/sites/default/files/resource/Kuwait_GCCCustoms.pdf (free zones: Art. 1(32), 15, 77–88)
+- EY, Saudi Arabia clarifies GCC origin of goods (Ministerial Decision 3852, 2021): https://globaltaxnews.ey.com/news/2021-5753-saudi-arabia-clarifies-gcc-origin-of-goods
+- Gowling WLG (Mondaq, Sep 2021), Supply of goods to Saudi Arabia and GCC preferential treatment: https://www.mondaq.com/saudiarabia/international-trade-investment/1113724/qa-supply-of-goods-to-saudi-arabia-and-gcc-preferential-tax-treatment
 - UN Comtrade (comtradeapi.un.org, public preview): Kuwait (reporter 414), imports by HS 6 and partner, 2023 and 2024, CIF value, net weight and supplementary quantity. Used for the duty-at-stake benchmarks (web/src/lib/sila/valuation.ts).

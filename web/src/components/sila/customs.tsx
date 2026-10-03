@@ -203,8 +203,8 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
   return (
     <Card>
       <CardHeader title={tx("Origin", "المنشأ")}
-        action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
-      <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ")}</p>
+        action={check && check.state !== "pending" ? <Badge tone={check.state === "pass" ? "ok" : check.state === "warn" ? "warn" : "bad"}>{check.state === "pass" ? tx("Agrees", "متطابق") : check.state === "warn" ? tx("Worth a check", "يستحق المراجعة") : claim?.state === "fail" && !mismatch ? tx("Not backed", "غير مُثبت") : tx("Doesn't agree", "غير متطابق")}</Badge> : undefined} />
+      <p className={cx("border-t border-line px-5 py-3 text-[12.5px]", check?.state === "fail" ? "text-bad" : check?.state === "warn" ? "text-warn" : "text-muted")}>{check && check.state !== "pending" ? L(check.detail) : tx("Waiting for the invoice and the certificate of origin", "بانتظار الفاتورة وشهادة المنشأ")}</p>
       <ul className="divide-y divide-line border-t border-line text-[12.5px]">
         {file.map((l, i) => {
           const said = [l.origin, inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin];
@@ -222,11 +222,12 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
       </ul>
       <dl className="divide-y divide-line border-t border-line text-[12.5px]">
         {coo && <Fact k={tx("Certificate", "الشهادة")}>{form} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
-        {producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : tx("Registered to trade goods", "مسجّلة للتجارة")}{producer.kyb?.checks.registry.source ? ` · ${L(producer.kyb.checks.registry.source)}` : ""}</span></Fact>}
+        {producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : tx("Registered to trade goods", "مسجّلة للتجارة")}{producer.freeZone ? tx(` in the ${producer.freeZone.en}`, ` في ${producer.freeZone.ar}`) : ""}{producer.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{producer.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
         {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)} · {L(s.origin.place)}</Fact>}
         {claim && (
           <Fact k={tx("Duty-free entry", "الإعفاء من الرسوم")}>
-            {claim.state === "fail"
+            {claim.state === "warn" ? <span className="font-medium text-warn">{tx(`Claimed · worth a check · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب · يستحق المراجعة · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`)}</span>
+              : claim.state === "fail"
               ? <span className="font-medium text-bad">{tx(`Claimed, not backed · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب وغير مُثبت · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`)}</span>
               : claim.state === "pass" ? <>{claim.group === "gcc" ? tx("GCC customs union", "الاتحاد الجمركي الخليجي") : tx("Greater Arab Free Trade Area", "منطقة التجارة الحرة العربية الكبرى")}<span className="block text-[12px] text-faint">{tx(`About KWD ${fmtNum(claim.stake, lang)} of duty waived`, `نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معفاة`)}</span></>
                 : tx("Waiting for the certificate of origin", "بانتظار شهادة المنشأ")}

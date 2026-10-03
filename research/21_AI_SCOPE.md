@@ -31,7 +31,7 @@ Each rule runs on confirmed fields and codes, cites its source and gives the sam
   - the documents agree with each other (weights, packages, values, origin, parties);
   - the documents agree with what the file declares (goods, HS codes, quantities, value).
 - **Tariff:** valid codes; prohibited goods; which agencies approve; duty.
-- **Origin:** the same country on the file, the invoice and the certificate; a duty-free GCC or Arab origin backed by its certificate and a registered producer; the boycott list.
+- **Origin:** the same country on the file, the invoice and the certificate; a duty-free GCC or Arab origin backed by its certificate and a registered producer, and not out of a free zone; the boycott list.
 - **Valuation:** value per unit against benchmarks, the invoice against the exporting country's export declaration, and the duty at stake.
 - **Reuse:** an invoice or an inspection report already used on another file.
 - **Agency rules:** PAFN Resolution 6/2023 (with PAFN's precautionary measures and the supplier's record of refusals); the KUCAS guidelines.

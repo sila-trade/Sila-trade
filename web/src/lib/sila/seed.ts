@@ -7,7 +7,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 29;
+export const VERSION = 30;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -21,7 +21,7 @@ const ORGS: Org[] = [
   { id: "mumbai", kind: "trading", profile: "exporter", activity: "maker", name: b("Mumbai Spice Exports Pvt. Ltd.", "مومباي لتصدير التوابل"), short: b("Mumbai Spice Exports", "مومباي للتوابل"), country: "IN", city: b("Navi Mumbai, India", "نافي مومباي، الهند"), verified: "verified", member: true, email: "docs@mumbaispice.in", ids: {} },
   { id: "izmir", kind: "trading", profile: "exporter", activity: "maker", name: b("Izmir Steel Profiles A.Ş.", "إزمير لمقاطع الصلب"), short: b("Izmir Steel Profiles", "إزمير للصلب"), country: "TR", city: b("Izmir, Türkiye", "إزمير، تركيا"), verified: "pending", member: false, email: "export@izmirsteel.com.tr", ids: {} },
   { id: "najd", kind: "trading", profile: "exporter", activity: "maker", name: b("Najd Food Industries", "نجد للصناعات الغذائية"), short: b("Najd Food Industries", "نجد للأغذية"), country: "SA", city: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), verified: "verified", member: true, email: "export@najdfood.sa", ids: {} },
-  { id: "jebel", kind: "trading", profile: "exporter", activity: "trader", name: b("Jebel Ali Distribution FZE", "جبل علي للتوزيع"), short: b("Jebel Ali Distribution", "جبل علي للتوزيع"), country: "AE", city: b("Jebel Ali Free Zone, Dubai", "المنطقة الحرة بجبل علي، دبي"), verified: "verified", member: true, email: "shipping@jadist.ae", ids: {} },
+  { id: "jebel", kind: "trading", profile: "exporter", activity: "trader", freeZone: b("Jebel Ali Free Zone", "المنطقة الحرة بجبل علي"), name: b("Jebel Ali Distribution FZE", "جبل علي للتوزيع"), short: b("Jebel Ali Distribution", "جبل علي للتوزيع"), country: "AE", city: b("Jebel Ali Free Zone, Dubai", "المنطقة الحرة بجبل علي، دبي"), verified: "verified", member: true, email: "shipping@jadist.ae", ids: {} },
   { id: "hansa", kind: "trading", profile: "exporter", activity: "maker", name: b("Hansa Antriebstechnik GmbH", "هانزا لتقنيات نقل الحركة"), short: b("Hansa Antriebstechnik", "هانزا"), country: "DE", city: b("Hamburg, Germany", "هامبورغ، ألمانيا"), verified: "verified", member: true, email: "export@hansa-antrieb.de", ids: {} },
   { id: "siam", kind: "trading", profile: "exporter", activity: "maker", name: b("Siam Tyre Industry Co.", "سيام لصناعة الإطارات"), short: b("Siam Tyre Industry", "سيام للإطارات"), country: "TH", city: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), verified: "verified", member: true, email: "export@siamtyre.co.th", ids: {} },
   { id: "levante", kind: "trading", profile: "exporter", activity: "maker", name: b("Cerámica Levante S.L.", "سيراميكا ليفانتي"), short: b("Cerámica Levante", "سيراميكا ليفانتي"), country: "ES", city: b("Castellón, Spain", "كاستيون، إسبانيا"), verified: "verified", member: true, email: "export@ceramicalevante.es", ids: {} },
@@ -175,7 +175,8 @@ const DEFS: Def[] = [
     refs: { invoice: "CL-2026-0871", bl: "CMDUVLC31187", container: "CMAU 301877-2" },
     submit: [{ type: "INV", at: -18 }, { type: "PL", at: -18 }, { type: "COO", at: -17 }, { type: "BL", at: -16 }, { type: "KTIR", at: -19 }], shared: true,
     exported: { at: -2, unitPrice: 8.4, asked: { at: -3, by: "p-enezi", text: b("Please send the export declaration filed in Spain for these tiles, with its MRN.", "يرجى إرسال بيان التصدير المقدّم في إسبانيا لهذا البلاط، مع رقمه المرجعي MRN.") } } },
-  // duty-free GCC origin claimed for desks a free-zone distributor sells: the certificate names the distributor as the producer
+  // duty-free GCC origin claimed for desks a free-zone distributor sells: the certificate names the distributor as the
+  // producer, and goods out of a free zone count as foreign anyway
   { id: "SF-26-0418", goods: b("Office desks", "مكاتب"), category: "general", mode: "sea", country: "AE", place: b("Jebel Ali, UAE", "جبل علي، الإمارات"), post: "shuwaikh",
     etd: -2, eta: 4, created: -8, importer: "gulf", exporter: "jebel", agent: "gma", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Office desks, 160 × 80 cm, melamine", "مكاتب 160 × 80 سم، ميلامين"), hs: "940330100000", qty: 600, unit: "pcs", unitPrice: 118, netKg: 21000, grossKg: 23400, packages: 600, origin: "AE" })],
