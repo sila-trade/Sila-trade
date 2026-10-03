@@ -434,13 +434,26 @@ export function readDocument(
     id, type, number: opts.number ?? docNumber(s, type), shipment: s.id, issuer: opts.issuer ?? submittedBy, submittedBy, person, at, version: 1,
     fingerprint: hash(`${id}|${type}|${s.id}|${at}|${flaws.join(",")}`), source: opts.source ?? "member", date: at,
   };
+  // food: the packing list gives each item's batch, production and expiry dates; the health certificate covers them
+  const food = lines.map((l, i) => ((lineOf(l.hs)?.agencies ?? []).includes(2) && !l.batch
+    ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(s.etd, -30 - i * 7), expires: addDays(s.etd, 365 - i * 60) } : l));
+  const kucasQty = lines.reduce((n, l) => n + l.qty, 0);
   switch (type) {
     case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, legalised: true, ...opts.extra };
-    case "PL": return { ...base, lines, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
+    case "PL": return { ...base, lines: food, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
+    case "HEALTH": {
+      const covered = food.filter((l) => l.batch);
+      return { ...base, issuingBody: FOOD_AUTHORITY[s.origin.country] ?? b("Food safety authority of the exporting country", "جهة سلامة الغذاء في بلد التصدير"), verifyRef: `HC-${s.origin.country}-${hash(id).slice(0, 6).toUpperCase()}`,
+        produced: covered.map((l) => l.produced!).sort().pop(), covers: { packages, netKg: net, batches: covered.map((l) => l.batch!) }, ...opts.extra };
+    }
     case "COO": return { ...base, lines, legalised: !flaws.includes("legalisation"), issuingBody: CHAMBER[s.origin.country] ?? b("Chamber of commerce", "غرفة التجارة"), ...opts.extra };
     case "BL": case "EBL": case "AWB": case "CMR":
       return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
-    case "KTIR": return { ...base, issuingBody: b("PAI-approved certification and inspection body", "جهة اعتماد وفحص معتمدة لدى الهيئة العامة للصناعة"), ...opts.extra };
+    case "KTIR": {
+      const body = INSPECTION_BODY[s.origin.country] ?? "SGS";
+      return { ...base, body, issuingBody: b(`${body} (PAI-approved inspection body)`, `${body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)`), inspectedAt: at,
+        covers: { models: lines.map((l) => l.model).filter(Boolean) as string[], qty: kucasQty }, ter: { number: `TER-${hash(`${s.id}ter`).slice(0, 6).toUpperCase()}`, tested: addDays(at, -240) }, ...opts.extra };
+    }
     case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(s.eta, 10), ...opts.extra };
     case "ARRIVAL": {
       const boxes = (s.refs.container ?? "").split(",").filter((x) => x.trim()).length || 1;
@@ -452,6 +465,15 @@ export function readDocument(
 }
 
 const VESSEL = ["COSCO Shipping Taurus", "MSC Aurora", "Al Murabba", "Maersk Kensington"];
+/** Who issues food export health certificates, by exporting country. */
+const FOOD_AUTHORITY: Record<string, Bi> = {
+  IN: b("Export Inspection Council of India", "مجلس فحص الصادرات الهندي"),
+  SA: b("Saudi Food and Drug Authority", "الهيئة العامة للغذاء والدواء السعودية"),
+  CN: b("General Administration of Customs of China", "الإدارة العامة للجمارك الصينية"),
+  TR: b("Ministry of Agriculture and Forestry, Türkiye", "وزارة الزراعة والغابات التركية"),
+};
+/** The PAI-approved body that usually inspects KUCAS goods before shipment, by exporting country (demo). */
+const INSPECTION_BODY: Record<string, string> = { CN: "SGS", ES: "Bureau Veritas", TH: "Intertek", TR: "TÜV SÜD", AE: "Intertek", DE: "TÜV Rheinland" };
 
 /**
  * The goods on a file. Opened without them (the importer doesn't have the invoice yet), they come from the

@@ -368,16 +368,38 @@ export function seed(nowIso = new Date().toISOString()): State {
     shuwaikh: { notice: 5, off: [], approved: { at: at(-20, 10), by: "p-fahad", rules: st.rules.filter((r) => r.active).map((r) => r.id) } },
     shuaiba: { notice: 3, off: [] }, airport: { notice: 2, off: [] }, nuwaiseeb: { notice: 2, off: [] },
   };
-  // the agencies' side: PAI checked the tyres' certificates and booked its inspection; PAFN did the same for the dates
-  // and molasses at the border, after asking the broker one question; PAI opened the tiles
+  // what the agencies check, on the documents: Al-Dhow has brought in dates, molasses and turmeric before (not dried
+  // chillies); the molasses is short-dated; the tiles reuse the inspection report from the earlier shipment; the tyres
+  // hold a GCC conformity certificate
+  st.orgs.dhow.imported = ["080410", "200989", "091030"];
+  const doc = (id: string, type: DocType) => { const x = st.shipments.find((y) => y.id === id); const it = x?.checklist.find((i) => i.type === type); return it?.doc ? st.docs[it.doc] : undefined; };
+  const molasses = doc("SF-26-0389", "PL")?.lines?.find((l) => l.hs.startsWith("2009"));
+  if (molasses) { molasses.batch = "DM-26-0311"; molasses.produced = at(-200); molasses.expires = at(20); }
+  const hc89 = doc("SF-26-0389", "HEALTH");
+  if (hc89?.covers) hc89.covers.batches = (doc("SF-26-0389", "PL")?.lines ?? []).map((l) => l.batch!).filter(Boolean);
+  const tiles = (id: string) => ({ models: ["60×60 matt"], qty: id === "SF-26-0353" ? 9600 : 7200 });
+  for (const id of ["SF-26-0353", "SF-26-0416"]) for (const l of [...(doc(id, "INV")?.lines ?? []), ...(doc(id, "PL")?.lines ?? [])]) l.model = tiles(id).models[0];
+  const r53 = doc("SF-26-0353", "KTIR"), r16 = doc("SF-26-0416", "KTIR");
+  if (r53) Object.assign(r53, { number: "BV-ES-26-1187", inspectedAt: at(-50, 10), covers: tiles("SF-26-0353"), ter: { number: "BV-TER-ES-25-2207", tested: at(-300) } });
+  if (r16 && r53) Object.assign(r16, { number: r53.number, inspectedAt: r53.inspectedAt, covers: r53.covers, ter: r53.ter });
+  const r15 = doc("SF-26-0415", "KTIR");
+  if (r15) Object.assign(r15, { gcc: "GSO-TC-26-04412", covers: { models: ["205/55 R16"], qty: 3600 } });
+  for (const l of [...(doc("SF-26-0415", "INV")?.lines ?? []), ...(doc("SF-26-0415", "PL")?.lines ?? [])]) l.model = "205/55 R16";
+
+  // the agencies' side: PAI planned an inspection of the tyres, checked their documents and booked it; PAFN asked the
+  // broker one question on the dates and molasses, planned samples, booked them at the border and agreed Al-Dhow's
+  // warehouse can hold the goods while the lab tests run; PAI opened the tiles
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
   const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
+  const yard = (x: Shipment) => b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`);
   side("SF-26-0415", "pai", (x) => {
     const a = x.agencies!.pai;
     a.views.push({ by: "p-faisal", at: at(-2, 10) });
+    a.plan = { path: "inspection", by: "p-faisal", at: at(-2, 11) };
+    a.booked = { on: after(x, 1), kind: "inspection", place: yard(x), by: "p-faisal", at: at(-2, 11) };
     a.checked = { by: "p-faisal", at: at(-2, 11) };
-    a.booked = { on: after(x, 1), kind: "inspection", place: b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`), by: "p-faisal", at: at(-2, 11) };
-    addEvent(x, at(-2, 11), b("PAI checked the certificates before arrival and booked its inspection", "راجعت هيئة الصناعة الشهادات قبل الوصول وحجزت موعد المعاينة"), b("PAI", "هيئة الصناعة"));
+    addEvent(x, at(-2, 11), b(`PAI: technical inspection at the port, ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `هيئة الصناعة: فحص فني في المنفذ، ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
+    addEvent(x, at(-2, 11), b("PAI checked the documents before arrival", "راجعت هيئة الصناعة المستندات قبل الوصول"), b("PAI", "هيئة الصناعة"));
   });
   side("SF-26-0389", "pafn", (x) => {
     const a = x.agencies!.pafn;
@@ -385,9 +407,14 @@ export function seed(nowIso = new Date().toISOString()): State {
     x.customs.questions.push({ id: "Q-0389-P1", by: "p-ahmad", org: "pafn", at: at(-3, 9), type: "HEALTH", state: "answered",
       text: b("Is the molasses from the same producer as on the health certificate?", "هل الدبس من المنتج نفسه المذكور في الشهادة الصحية؟"),
       answer: { text: b("Yes: Najd Food Industries makes both; the certificate covers both lines.", "نعم، تنتج نجد للصناعات الغذائية الصنفين، والشهادة تشمل البندين."), by: "p-khalid", at: at(-3, 12) } });
+    a.plan = { path: "sample", by: "p-ahmad", at: at(-3, 14) };
+    a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-3, 14) };
     a.checked = { by: "p-ahmad", at: at(-3, 14) };
-    a.booked = { on: after(x, 0), kind: "sample", place: b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`), by: "p-ahmad", at: at(-3, 14) };
-    addEvent(x, at(-3, 14), b("PAFN checked the certificates before arrival and booked its sampling", "راجعت هيئة الغذاء الشهادات قبل الوصول وحجزت موعد أخذ العينات"), b("PAFN", "هيئة الغذاء"));
+    a.release = { asked: { by: "p-saud", at: at(-2, 10), warehouse: "Al-Rai, block 1, plot 48", licence: "PAFN-WH-2025-1187" }, answer: { by: "p-ahmad", at: at(-2, 13), agreed: true } };
+    addEvent(x, at(-3, 14), b(`PAFN: samples for the lab, ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `هيئة الغذاء: عينات للمختبر، ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
+    addEvent(x, at(-3, 14), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
+    addEvent(x, at(-2, 10), b("Asked PAFN to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "طلب من هيئة الغذاء انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
+    addEvent(x, at(-2, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48"), b("PAFN", "هيئة الغذاء"));
   });
   side("SF-26-0416", "pai", (x) => { x.agencies!.pai.views.push({ by: "p-sara", at: at(-1, 9) }); });
   for (const x of st.shipments) {

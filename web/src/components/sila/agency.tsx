@@ -1,21 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarCheck, CheckCheck, Eye, FileText } from "lucide-react";
+import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, Eye, FileText, TriangleAlert, Warehouse } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { AGENCY, agencyItems, agencyLines, BOOKING, PLACES, sidesFor } from "@/lib/sila/agency";
+import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, kucasClass, lineRisk, needsBooking, pathName, planMeaning, PLACES, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, stage } from "@/lib/sila/engine";
 import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
-import { bookAgency, markAgencyChecked } from "@/lib/sila/store";
+import { answerRelease, askQuestion, askRelease, markAgencyChecked, planAgency } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
-import type { ChecklistItem, Org, Shipment, State } from "@/lib/sila/types";
+import type { AgencyPath, ChecklistItem, Org, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, label } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, label, Modal } from "../ui";
 import { ItemBadge, OrgLine, rel, useTx } from "./bits";
 
 /** Before the declaration: what an agency can still act on ahead of arrival. */
@@ -33,32 +33,44 @@ export function certCount(s: Shipment, o: Org) {
   return { done: certificates.filter((i) => !isOpen(i)).length, total: certificates.length };
 }
 
-/** A file as a row in the agency's lists: what it is, from whom, its certificates, the booking, and when it lands. */
+/** The checks, as a line in a list: problems, things to come, or in order. */
+function CheckLine({ s, st, o }: { s: Shipment; st: State; o: Org }) {
+  const tx = useTx();
+  const c = checkSummary(agencyChecks(st, s, o));
+  if (c.fail) return <Badge tone="bad">{tx(`${c.fail} problem${c.fail === 1 ? "" : "s"} in the documents`, `${c.fail} مشكلة في المستندات`)}</Badge>;
+  if (c.warn) return <Badge tone="warn">{tx(`${c.warn} to look at`, `${c.warn} للنظر`)}</Badge>;
+  if (c.pending) return <span className="text-[12px] text-faint">{tx(`${c.total - c.pending} of ${c.total} checks; documents to come`, `${c.total - c.pending} من ${c.total}؛ مستندات قادمة`)}</span>;
+  return <Badge tone="ok">{tx("Documents in order", "المستندات سليمة")}</Badge>;
+}
+
+/** A file as a row in the agency's lists: what it is, from whom, its document checks, the plan, and when it lands. */
 export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
   if (!me) return null;
   const side = s.agencies?.[me.org.id];
-  const certs = certCount(s, me.org);
   const exp = st.orgs[s.exporter];
   const status = kybStatus(exp);
   const open = isOpenForAgency(s);
+  const hint = suggestPath(st, s, me.org);
   return (
     <Link href={`/agency/file/?id=${s.id}`} className="@container block hover:bg-surface-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-4 gap-y-2 px-5 py-3.5 @2xl:grid-cols-[minmax(0,1fr)_10rem_9rem_6.5rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-5 py-3.5 @2xl:grid-cols-[minmax(0,1fr)_9.5rem_9rem_5.5rem]">
         <div className="col-span-2 min-w-0 @2xl:col-span-1">
-          <div className="flex min-w-0 items-center gap-2"><span className="ltr shrink-0 font-mono text-[12px] text-faint">{s.id}</span><span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span></div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted"><Flag cc={exp?.country ?? s.origin.country} /><span className="truncate">{L(exp?.short ?? { en: "", ar: "" })}</span><span className="text-faint">·</span><span className="truncate">{L(POSTS[s.post].name)}</span></div>
+          <div className="ltr font-mono text-[12px] text-faint">{s.id}</div>
+          <div className="text-[13.5px] font-semibold leading-snug">{L(s.goods)}</div>
+          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted"><Flag cc={exp?.country ?? s.origin.country} /><span>{L(exp?.short ?? { en: "", ar: "" })}</span><span className="text-faint">·</span><span>{L(POSTS[s.post].name)}</span></div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted"><OrgLine org={st.orgs[s.importer]} /></div>
         </div>
-        <div className="flex min-w-0 flex-col items-start gap-1 text-[12px]">
-          <span className={cx("font-medium", certs.done === certs.total ? "text-ok" : "text-fg")}>{tx(`Certificates ${certs.done} of ${certs.total}`, `الشهادات ${certs.done} من ${certs.total}`)}</span>
-          <Badge tone={kybTone(status)}>{tx("Exporter", "المصدّر")}: {L(KYB_STATUS[status])}</Badge>
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <CheckLine s={s} st={st} o={me.org} />
+          {status !== "verified" && <Badge tone={kybTone(status)}>{tx("Exporter", "المصدّر")}: {L(KYB_STATUS[status])}</Badge>}
         </div>
         <div className="flex min-w-0 flex-col items-start gap-0.5 text-[12px]">
-          {side?.booked ? <span className="font-medium">{L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span> : open && <span className="text-faint">{tx("Not booked", "لم يُحجز")}</span>}
-          {side?.checked ? <span className="text-ok">{tx("Certificates checked", "رُوجعت الشهادات")}</span> : open && <span className="text-faint">{tx("Not checked", "لم تُراجع")}</span>}
+          {side?.plan ? <span className="font-medium">{L(pathName(me.org.id, side.plan.path)).split(";")[0]}</span> : open && hint ? <span className="text-warn">{tx("To plan", "للتخطيط")}</span> : null}
+          {side?.booked && <span className="text-muted">{L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}
+          {side?.release && !side.release.answer && <span className="text-mark">{tx("Warehouse release asked", "طلب انتظار في المستودع")}</span>}
         </div>
         <div className="col-span-2 text-[12.5px] @2xl:col-span-1 @2xl:text-end"><span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @2xl:block">{rel(s.eta, lang)}</span></div>
       </div>
@@ -67,7 +79,7 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
 }
 
 /** One checklist item in the agency's view: what it is, who owes it, where it stands, and the document. */
-function ItemLine({ it, s, me, onView }: { it: ChecklistItem; s: Shipment; me: Me; onView: (id: string) => void }) {
+function ItemLine({ it, me, onView }: { it: ChecklistItem; me: Me; onView: (id: string) => void }) {
   const { L, lang } = useT();
   const tx = useTx();
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
@@ -87,81 +99,176 @@ function ItemLine({ it, s, me, onView }: { it: ChecklistItem; s: Shipment; me: M
   );
 }
 
-/** What the agency approves on this file, and the certificates it looks at before arrival. */
+/** The certificates the agency reads, and its own release item. */
 export function AgencyItems({ s, me, onView }: { s: Shipment; me: Me; onView: (id: string) => void }) {
   const tx = useTx();
   const { approvals, certificates } = agencyItems(s, me.org);
   return (
     <Card>
       <CardHeader title={tx("Certificates", "الشهادات")} count={certificates.length} />
-      {certificates.length ? <ul className="divide-y divide-line">{certificates.map((it) => <ItemLine key={it.key} it={it} s={s} me={me} onView={onView} />)}</ul>
+      {certificates.length ? <ul className="divide-y divide-line">{certificates.map((it) => <ItemLine key={it.key} it={it} me={me} onView={onView} />)}</ul>
         : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No certificates on the checklist yet.", "لا شهادات في القائمة بعد.")}</p>}
       {approvals.length > 0 && <>
         <div className="border-t border-line px-5 pb-1 pt-3.5 text-[13px] font-semibold">{tx("Your release", "إفراجكم")}</div>
-        <ul className="divide-y divide-line">{approvals.map((it) => <ItemLine key={it.key} it={it} s={s} me={me} onView={onView} />)}</ul>
+        <ul className="divide-y divide-line">{approvals.map((it) => <ItemLine key={it.key} it={it} me={me} onView={onView} />)}</ul>
       </>}
     </Card>
   );
 }
 
-/** Before arrival: the certificates checked (signed), and the sampling or inspection booked, which the importer and broker see. */
-export function AgencyReview({ s, me }: { s: Shipment; me: Me }) {
+const MARK = { pass: CircleCheck, fail: CircleX, warn: TriangleAlert, pending: CircleDashed } as const;
+const MARK_TONE = { pass: "text-ok", fail: "text-bad", warn: "text-warn", pending: "text-faint" } as const;
+
+/**
+ * The documents against the agency's own rules, before the goods land: each problem is a reason to stop them on arrival,
+ * and a correction asked for now arrives before the ship. Signed off once nothing is missing or wrong.
+ */
+export function DocumentCheck({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const side = s.agencies?.[me.org.id];
-  const kind = AGENCY[me.org.id]?.kind ?? "inspection";
-  const places = placesFor(s);
   const [sign, setSign] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [day, setDay] = useState(() => (side?.booked?.on ?? s.eta).slice(0, 10));
-  const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
+  const checks = agencyChecks(me.st, s, me.org);
+  const sum = checkSummary(checks);
+  const side = s.agencies?.[me.org.id];
   const before = isOpenForAgency(s);
-  const certs = certCount(s, me.org);
-  const book = () => { bookAgency(me.actor, s.id, new Date(`${day}T09:00:00+03:00`).toISOString(), places[place]); setEditing(false); };
+  // a correction already asked for: an open question from this agency about the same document
+  const asked = (c: AgencyCheck) => s.customs.questions.some((q) => q.org === me.org.id && q.state === "open" && q.type === c.doc);
+  const ask = (c: AgencyCheck) => askQuestion(me.actor, s.id, { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one before the goods arrive.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }, c.doc);
   return (
     <Card>
-      <CardHeader title={tx("Before arrival", "قبل الوصول")} action={<Badge tone={side?.checked ? "ok" : "neutral"}>{side?.checked ? tx("Checked", "رُوجع") : before ? tx("Not checked yet", "لم يُراجع بعد") : tx("Arrived", "وصل")}</Badge>} />
-      <div className="space-y-4 px-5 py-4 text-[12.5px]">
-        <div>
-          <div className="mb-1.5 flex items-center gap-2 text-[13px] font-semibold"><CalendarCheck className="size-4 text-sea-600" />{L(BOOKING[kind])}</div>
-          {side?.booked && !editing ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2.5">
-              <span><span className="font-medium">{fmtDate(side.booked.on, lang)}</span> · {L(side.booked.place)}<span className="block text-[12px] text-muted">{L(me.st.people[side.booked.by]?.name ?? { en: "", ar: "" })} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span></span>
-              {before && <button onClick={() => setEditing(true)} className={cx(btn.ghost, "px-2.5 py-1.5 text-[12.5px]")}>{tx("Change", "تغيير")}</button>}
-            </div>
-          ) : before ? (
-            <div className="flex flex-wrap items-end gap-2">
-              <div><label htmlFor="ag-day" className={label}>{tx("Day", "اليوم")}</label><input id="ag-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
-              <div className="min-w-0 flex-1"><label htmlFor="ag-place" className={label}>{tx("Where", "المكان")}</label>
-                <select id="ag-place" value={place} onChange={(e) => setPlace(Number(e.target.value))} className={cx(field, "py-2")}>{places.map((p, i) => <option key={i} value={i}>{L(p)}</option>)}</select></div>
-              <button disabled={!day} onClick={book} className={btn.primary}>{side?.booked ? tx("Move", "نقل الموعد") : tx("Book", "احجز")}</button>
-              {side?.booked && <button onClick={() => setEditing(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
-            </div>
-          ) : <p className="text-muted">{tx("Not booked.", "لم يُحجز.")}</p>}
-        </div>
-        <div className="border-t border-line pt-4">
-          {side?.checked ? (
-            <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Certificates checked", "رُوجعت الشهادات")} · {L(me.st.people[side.checked.by]?.name ?? { en: "", ar: "" })} · {fmtDate(side.checked.at, lang, true)}</p>
-          ) : before ? (
+      <CardHeader title={tx("Document check", "فحص المستندات")} count={sum.total}
+        action={side?.checked ? <Badge tone="ok">{tx("Checked", "رُوجع")}</Badge> : sum.fail ? <Badge tone="bad">{tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"}`, `${sum.fail} مشكلة`)}</Badge> : sum.pending ? <Badge tone="neutral">{tx(`${sum.pending} to come`, `${sum.pending} قادمة`)}</Badge> : <Badge tone="ok">{tx("In order", "سليمة")}</Badge>} />
+      <ul className="divide-y divide-line">
+        {checks.map((c) => {
+          const Icon = MARK[c.state];
+          return (
+            <li key={c.key} className="flex flex-wrap items-start gap-x-3 gap-y-2 px-5 py-3">
+              <Icon className={cx("mt-0.5 size-4 shrink-0", MARK_TONE[c.state])} />
+              <div className="min-w-0 flex-1 basis-60">
+                <div className="text-[13px] font-medium">{L(c.label)}</div>
+                <div className={cx("text-[12.5px]", c.state === "fail" ? "text-bad" : c.state === "warn" ? "text-warn" : "text-muted")}>{L(c.detail)}</div>
+                <div className="text-[12px] text-faint">{L(c.rule)}</div>
+              </div>
+              {(c.state === "fail" || c.state === "warn") && before && c.doc && (asked(c)
+                ? <span className="text-[12px] font-medium text-mark">{tx("Correction asked", "طُلب التصحيح")}</span>
+                : <button onClick={() => ask(c)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Ask for a correction", "اطلب التصحيح")}</button>)}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="border-t border-line px-5 py-4 text-[12.5px]">
+        {side?.checked ? <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{tx("Documents checked", "رُوجعت المستندات")} · {L(me.st.people[side.checked.by]?.name ?? { en: "", ar: "" })} · {fmtDate(side.checked.at, lang, true)}</p>
+          : before ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <button disabled={certs.done < certs.total} onClick={() => setSign(true)} className={cx(btn.secondary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark certificates checked", "علّم الشهادات كمراجَعة")}</button>
-              {certs.done < certs.total && <span className="text-muted">{tx(`Waiting for ${certs.total - certs.done} of ${certs.total} certificates`, `بانتظار ${certs.total - certs.done} من ${certs.total} شهادات`)}</span>}
+              <button disabled={sum.fail > 0 || sum.pending > 0} onClick={() => setSign(true)} className={cx(btn.secondary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark documents checked", "علّم المستندات كمراجَعة")}</button>
+              {(sum.fail > 0 || sum.pending > 0) && <span className="text-muted">{sum.fail ? tx("Once the problems are corrected", "بعد تصحيح المشكلات") : tx("Once every document is in", "بعد وصول كل المستندات")}</span>}
             </div>
           ) : <p className="text-muted">{tx("Declared in MicroClear.", "قُدّم البيان في مايكروكلير.")}</p>}
-        </div>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Certificates checked on ${s.id}`, `مراجعة الشهادات للملف ${s.id}`)}
-        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Agency", "الجهة"), value: L(me.org.name) }, { label: tx("Meaning", "المعنى"), value: tx("Certificates checked before arrival. Not a release.", "رُوجعت الشهادات قبل الوصول. ليس إفراجاً.") }]}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Documents checked on ${s.id}`, `مراجعة مستندات الملف ${s.id}`)}
+        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Agency", "الجهة"), value: L(me.org.name) }, { label: tx("Meaning", "المعنى"), value: tx("Documents checked before arrival. Not a release.", "رُوجعت المستندات قبل الوصول. ليس إفراجاً.") }]}
         confirmLabel={tx("Sign", "توقيع")} onSigned={() => markAgencyChecked(me.actor, s.id)} />
     </Card>
   );
 }
 
-/** The goods lines that need the agency, as Kuwait's tariff names them. */
+/**
+ * The plan for the goods on arrival: Sila suggests one from the risk (food) or the inspection report and the product
+ * class (KUCAS goods); the inspector decides and books the day and place, which the importer and broker see.
+ */
+export function PlanCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const side = s.agencies?.[me.org.id];
+  const hint = suggestPath(me.st, s, me.org);
+  const paths = AGENCY[me.org.id]?.paths ?? [];
+  const places = placesFor(s);
+  const before = isOpenForAgency(s);
+  const [editing, setEditing] = useState(!side?.plan);
+  const [path, setPath] = useState<AgencyPath>(side?.plan?.path ?? hint?.path ?? paths[0]);
+  const [day, setDay] = useState(() => (side?.booked?.on ?? s.eta).slice(0, 10));
+  const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
+  const booking = needsBooking(me.org.id, path);
+  const save = () => { planAgency(me.actor, s.id, path, booking ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); setEditing(false); };
+  return (
+    <Card>
+      <CardHeader title={tx("Plan on arrival", "الخطة عند الوصول")} action={side?.plan ? <Badge tone="ok">{tx("Planned", "مخطط")}</Badge> : before ? <Badge tone="warn">{tx("To plan", "للتخطيط")}</Badge> : undefined} />
+      <div className="space-y-3 px-5 py-4 text-[12.5px]">
+        {hint && <p className="text-muted"><span className="font-medium text-fg">{tx("Suggested", "المقترح")}: {L(pathName(me.org.id, hint.path))}.</span> {L(hint.why)}.</p>}
+        {side?.plan && !editing ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2.5">
+            <span><span className="font-medium">{L(pathName(me.org.id, side.plan.path))}</span>{side.booked && <> · {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}
+              <span className="block text-[12px] text-muted">{L(me.st.people[side.plan.by]?.name ?? { en: "", ar: "" })} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span></span>
+            {before && <button onClick={() => setEditing(true)} className={cx(btn.ghost, "px-2.5 py-1.5 text-[12.5px]")}>{tx("Change", "تغيير")}</button>}
+          </div>
+        ) : before ? (
+          <div className="space-y-3">
+            <fieldset className="space-y-1.5">
+              <legend className={label}>{tx("On arrival", "عند الوصول")}</legend>
+              {paths.map((p) => (
+                <label key={p} className={cx("flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2", path === p ? "border-sea-400 bg-accent-soft" : "border-line")}>
+                  <input type="radio" name="plan" checked={path === p} onChange={() => setPath(p)} className="size-4" />
+                  <span className="text-[13px]">{L(pathName(me.org.id, p))}</span>
+                </label>
+              ))}
+            </fieldset>
+            {booking && (
+              <div className="flex flex-wrap items-end gap-2">
+                <div><label htmlFor="ag-day" className={label}>{tx("Day", "اليوم")}</label><input id="ag-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
+                <div className="min-w-0 flex-1"><label htmlFor="ag-place" className={label}>{tx("Where", "المكان")}</label>
+                  <select id="ag-place" value={place} onChange={(e) => setPlace(Number(e.target.value))} className={cx(field, "py-2")}>{places.map((p, i) => <option key={i} value={i}>{L(p)}</option>)}</select></div>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button disabled={booking && !day} onClick={save} className={btn.primary}><CalendarCheck className="size-4" />{booking && !side?.plan ? tx("Plan and book", "خطّط واحجز") : tx("Save the plan", "احفظ الخطة")}</button>
+              {side?.plan && <button onClick={() => setEditing(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
+            </div>
+          </div>
+        ) : <p className="text-muted">{tx("Not planned.", "لم يُخطط.")}</p>}
+      </div>
+    </Card>
+  );
+}
+
+/** The importer's request to let the goods wait for the lab in its own licensed warehouse, for the agency to answer. */
+export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [note, setNote] = useState("");
+  const [declining, setDeclining] = useState(false);
+  const r = s.agencies?.[me.org.id]?.release;
+  if (!r) return null;
+  return (
+    <Card>
+      <CardHeader title={tx("Release to the importer's warehouse", "الانتظار في مستودع المستورد")} action={r.answer ? <Badge tone={r.answer.agreed ? "ok" : "bad"}>{r.answer.agreed ? tx("Agreed", "موافق") : tx("Declined", "مرفوض")}</Badge> : <Badge tone="warn">{tx("To answer", "للرد")}</Badge>} />
+      <div className="space-y-3 px-5 py-4 text-[12.5px]">
+        <div className="flex items-start gap-2.5"><Warehouse className="mt-0.5 size-4 shrink-0 text-sea-600" />
+          <div><div className="font-medium">{r.asked.warehouse}</div><div className="text-muted">{tx("Warehouse licence", "ترخيص المستودع")} <span className="ltr font-mono">{r.asked.licence}</span> · {L(me.st.people[r.asked.by]?.name ?? { en: "", ar: "" })}, {L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · {fmtDate(r.asked.at, lang)}</div>
+            <div className="mt-1 text-muted">{tx("Undertakes not to sell or move any of the goods until you release them.", "يتعهد بعدم بيع أي من البضاعة أو نقلها حتى تفرجوا عنها.")}</div></div></div>
+        {r.answer ? <p className="text-muted">{L(me.st.people[r.answer.by]?.name ?? { en: "", ar: "" })} · {fmtDate(r.answer.at, lang)}{r.answer.note ? ` · ${r.answer.note}` : ""}</p>
+          : declining ? (
+            <div className="space-y-2">
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} aria-label={tx("Reason", "السبب")} className={field} placeholder={tx("Reason the importer will see", "السبب الذي سيراه المستورد")} />
+              <div className="flex gap-2"><button disabled={!note.trim()} onClick={() => answerRelease(me.actor, s.id, false, note.trim())} className={btn.danger}>{tx("Decline", "رفض")}</button><button onClick={() => setDeclining(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => answerRelease(me.actor, s.id, true)} className={btn.primary}>{tx("Agree", "موافقة")}</button>
+              <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline", "رفض")}</button>
+            </div>
+          )}
+      </div>
+    </Card>
+  );
+}
+
+/** The goods lines that need the agency, with their risk (food) or KUCAS class, as Kuwait's tariff names them. */
 export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
-  const { L } = useT();
+  const { L, lang } = useT();
   const tx = useTx();
   const lines = agencyLines(me.st, s, me.org);
+  const pl = s.checklist.find((i) => i.type === "PL" && i.doc);
+  const plLines = pl ? me.st.docs[pl.doc!]?.lines ?? [] : [];
   return (
     <Card>
       <CardHeader title={tx("Goods for your release", "البضائع الخاضعة لإفراجكم")} count={lines.length} />
@@ -169,10 +276,16 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
         <ul className="divide-y divide-line">
           {lines.map((l, i) => {
             const kw = lineOf(l.hs);
+            const risk = me.org.id === "pafn" ? lineRisk(me.st, s, l) : undefined;
+            const packed = plLines.find((x) => x.hs === l.hs);
             return (
               <li key={i} className="px-5 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><span className="text-[13.5px] font-medium">{L(l.desc)}</span><span className="ltr font-mono text-[12px] text-muted">{l.hs}</span></div>
-                <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {l.qty.toLocaleString("en")} {l.unit} · {l.grossKg.toLocaleString("en")} kg{kw ? ` · ${kw.agencies.map((a) => L(agencyName(a))).join(tx(", ", "، "))}` : ""}</div>
+                <div className="mt-0.5 text-[12px] text-muted"><Flag cc={l.origin ?? s.origin.country} /> {l.qty.toLocaleString("en")} {l.unit} · {l.grossKg.toLocaleString("en")} kg{l.model ? ` · ${l.model}` : ""}{kw && kw.agencies.length ? ` · ${kw.agencies.map((a) => L(agencyName(a))).join(tx(", ", "، "))}` : ""}</div>
+                {packed?.batch && <div className="text-[12px] text-muted">{tx("Batch", "التشغيلة")} <span className="ltr font-mono">{packed.batch}</span>{packed.produced ? ` · ${tx("made", "الإنتاج")} ${fmtDate(packed.produced, lang)}` : ""}{packed.expires ? ` · ${tx("expires", "الانتهاء")} ${fmtDate(packed.expires, lang)}` : ""}</div>}
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">{risk
+                  ? <><Badge tone={risk.risk === "high" ? "bad" : risk.risk === "medium" ? "warn" : "neutral"}>{L(RISK[risk.risk])}</Badge><span className="text-muted">{L(risk.why)}</span></>
+                  : <span className="text-muted">{L(CLASS[kucasClass(l.hs)])}</span>}</div>
               </li>
             );
           })}
@@ -197,8 +310,9 @@ export function AgencyViews({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** On an approval, for the importer and the broker: what the agency did ahead of arrival. */
+/** On an approval, for the importer and the broker: what the agency plans, booked and checked ahead of arrival. */
 export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; it: ChecklistItem; className?: string }) {
+  const { L } = useT();
   const tx = useTx();
   const sides = sidesFor(st, s, it);
   if (!sides.length) return null;
@@ -206,11 +320,58 @@ export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; i
     <>
       {sides.map(({ o, side }) => (
         <div key={o.id} className={cx("mt-1 text-[12px] font-medium text-sea-600", className)}>
-          {[side.checked && tx(`${o.short.en} checked the certificates`, `راجعت ${o.short.ar} الشهادات`),
-            side.booked && tx(`${BOOKING[side.booked.kind].en} booked for ${fmtDate(side.booked.on, "en")}, ${side.booked.place.en}`, `${BOOKING[side.booked.kind].ar} محجوز في ${fmtDate(side.booked.on, "ar")}، ${side.booked.place.ar}`)]
+          {[side.plan && `${L(o.short)}: ${L(pathName(o.id, side.plan.path)).split(";")[0]}`,
+            side.booked && tx(`${BOOKING[side.booked.kind].en} booked for ${fmtDate(side.booked.on, "en")}, ${side.booked.place.en}`, `${BOOKING[side.booked.kind].ar} محجوز في ${fmtDate(side.booked.on, "ar")}، ${side.booked.place.ar}`),
+            side.checked && tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`)]
             .filter(Boolean).join(" · ")}
         </div>
       ))}
     </>
+  );
+}
+
+/**
+ * For the importer and the broker: each agency on the file, what it plans for the goods and when, and, when the goods
+ * will wait for the lab, the importer's request to let them wait in its own licensed warehouse.
+ */
+export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [asking, setAsking] = useState<string | null>(null);
+  const [warehouse, setWarehouse] = useState("");
+  const [licence, setLicence] = useState("");
+  const [pledge, setPledge] = useState(false);
+  const sides = Object.entries(s.agencies ?? {}).map(([id, side]) => ({ o: me.st.orgs[id], side })).filter((x) => x.o && (x.side.plan || x.side.checked || x.side.release));
+  if (!s.customs.shared || !sides.length) return null;
+  const importer = me.org.id === s.importer;
+  return (
+    <Card>
+      <CardHeader title={tx("Agencies", "الجهات الرقابية")} count={sides.length} />
+      <ul className="divide-y divide-line">
+        {sides.map(({ o, side }) => (
+          <li key={o.id} className="space-y-1.5 px-5 py-3.5 text-[12.5px]">
+            <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(o.name)}</span>{side.checked && <Badge tone="ok">{tx("Documents checked", "المستندات مراجَعة")}</Badge>}</div>
+            {side.plan && <p><span className="font-medium">{L(pathName(o.id, side.plan.path))}</span>{side.booked && <> · {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
+            {side.plan && <p className="text-muted">{L(planMeaning(o.id, side.plan.path))}</p>}
+            {side.release ? (
+              <p className={side.release.answer ? (side.release.answer.agreed ? "text-ok" : "text-bad") : "text-muted"}>
+                {side.release.answer ? (side.release.answer.agreed ? tx(`Agreed: the goods wait in ${side.release.asked.warehouse}`, `موافقة: تنتظر البضاعة في ${side.release.asked.warehouse}`) : tx(`Warehouse release declined${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`, `رُفض الانتظار في المستودع${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`))
+                  : tx(`Warehouse release asked for ${side.release.asked.warehouse}; waiting for ${o.short.en}`, `طُلب الانتظار في ${side.release.asked.warehouse}؛ بانتظار ${o.short.ar}`)}
+              </p>
+            ) : importer && side.plan?.path === "sample" && isOpenForAgency(s) && (
+              <button onClick={() => setAsking(o.id)} className={cx(btn.secondary, "mt-1 px-2.5 py-1.5 text-[12.5px]")}><Warehouse className="size-4" />{tx("Ask to wait in your warehouse", "اطلب الانتظار في مستودعك")}</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Modal open={!!asking} onClose={() => setAsking(null)} title={tx("Wait for the lab in your warehouse", "انتظار نتائج المختبر في مستودعك")}
+        footer={<><button onClick={() => setAsking(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!warehouse.trim() || !licence.trim() || !pledge} onClick={() => { if (asking) askRelease(me.actor, s.id, asking, warehouse.trim(), licence.trim()); setAsking(null); }} className={btn.primary}>{tx("Send the request", "أرسل الطلب")}</button></>}>
+        <div className="space-y-3 text-[12.5px]">
+          <div><label htmlFor="rel-wh" className={label}>{tx("Licensed warehouse", "المستودع المرخّص")}</label><input id="rel-wh" value={warehouse} onChange={(e) => setWarehouse(e.target.value)} className={field} placeholder={tx("e.g. Al-Rai, block 1, plot 48", "مثال: الري، قطعة 1، قسيمة 48")} /></div>
+          <div><label htmlFor="rel-lic" className={label}>{tx("Warehouse licence", "ترخيص المستودع")}</label><input id="rel-lic" value={licence} onChange={(e) => setLicence(e.target.value)} className={cx(field, "ltr")} /></div>
+          <label className="flex items-start gap-2"><input type="checkbox" checked={pledge} onChange={(e) => setPledge(e.target.checked)} className="mt-0.5 size-4" /><span>{tx("We won't sell, move or open any of the goods until the agency releases them.", "نتعهد بعدم بيع أي من البضاعة أو نقلها أو فتحها حتى تفرج عنها الجهة.")}</span></label>
+        </div>
+      </Modal>
+    </Card>
   );
 }

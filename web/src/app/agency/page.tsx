@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUpRight, QrCode, Search } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { AgencyRow, certCount, isOpenForAgency } from "@/components/sila/agency";
+import { AgencyRow, isOpenForAgency } from "@/components/sila/agency";
 import { useNow, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat } from "@/components/ui";
-import { agencyFiles, BOOKING } from "@/lib/sila/agency";
+import { agencyChecks, agencyFiles, BOOKING, checkSummary } from "@/lib/sila/agency";
 import { DAY } from "@/lib/sila/engine";
 import { fmtDate } from "@/lib/format";
 import { useMe } from "@/lib/sila/me";
@@ -44,9 +44,10 @@ export default function AgencyHome() {
   const open = files.filter(isOpenForAgency).sort((a, b) => a.eta.localeCompare(b.eta));
   const past = files.filter((s) => !isOpenForAgency(s)).sort((a, b) => b.eta.localeCompare(a.eta));
   const side = (id: string) => files.find((s) => s.id === id)?.agencies?.[me.org.id];
-  const toCheck = open.filter((s) => !side(s.id)?.checked);
+  const problems = open.filter((s) => checkSummary(agencyChecks(st, s, me.org)).fail > 0).length;
+  const toPlan = open.filter((s) => !side(s.id)?.plan);
   const booked = open.filter((s) => side(s.id)?.booked).sort((a, b) => side(a.id)!.booked!.on.localeCompare(side(b.id)!.booked!.on));
-  const missing = open.filter((s) => { const c = certCount(s, me.org); return c.done < c.total; }).length;
+  const releases = open.filter((s) => side(s.id)?.release && !side(s.id)!.release!.answer);
   const week = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
   const questions = files.flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").map((q) => ({ s, q })));
   return (
@@ -54,9 +55,9 @@ export default function AgencyHome() {
       <PageHeader title={L(me.org.name)} actions={<QuickLookup />} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Arriving", "قادمة")} value={open.length} hint={tx(`${week} within 7 days`, `${week} خلال 7 أيام`)} />
-        <Stat label={tx("To check before arrival", "للمراجعة قبل الوصول")} value={toCheck.length} hint={tx(`${open.length - toCheck.length} checked`, `${open.length - toCheck.length} رُوجعت`)} tone={toCheck.length ? "warn" : "ok"} />
-        <Stat label={tx("Booked", "محجوزة")} value={booked.length} hint={tx(`${open.length - booked.length} not booked`, `${open.length - booked.length} غير محجوزة`)} />
-        <Stat label={tx("Certificates missing", "شهادات ناقصة")} value={missing} hint={tx("on files arriving", "في الملفات القادمة")} tone={missing ? "warn" : "ok"} />
+        <Stat label={tx("Problems in the documents", "مشكلات في المستندات")} value={problems} hint={tx("to correct before arrival", "للتصحيح قبل الوصول")} tone={problems ? "bad" : "ok"} />
+        <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} hint={tx(`${open.length - toPlan.length} planned`, `${open.length - toPlan.length} مخططة`)} tone={toPlan.length ? "warn" : "ok"} />
+        <Stat label={tx("Booked", "محجوزة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse release to answer`, `${releases.length} طلب مستودع للرد`) : tx("inspections and sampling", "معاينات وعينات")} />
       </div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -88,6 +89,19 @@ export default function AgencyHome() {
               {booked.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("Nothing booked yet.", "لا مواعيد محجوزة بعد.")}</li>}
             </ul>
           </Card>
+          {releases.length > 0 && (
+            <Card>
+              <CardHeader title={tx("Warehouse release asked", "طلبات الانتظار في المستودع")} count={releases.length} />
+              <ul className="divide-y divide-line">
+                {releases.map((s) => (
+                  <li key={s.id}><Link href={`/agency/file/?id=${s.id}`} className="block px-5 py-3 text-[12.5px] hover:bg-surface-2">
+                    <div className="flex items-center justify-between gap-2"><span className="font-medium">{L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}</span><span className="ltr font-mono text-[12px] text-faint">{s.id}</span></div>
+                    <div className="mt-0.5 text-muted">{side(s.id)!.release!.asked.warehouse}</div>
+                  </Link></li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Card>
             <CardHeader title={tx("Open questions", "أسئلة مفتوحة")} count={questions.length}
               action={<Link href="/agency/questions/" className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-accent-text">{tx("Questions", "الأسئلة")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>} />

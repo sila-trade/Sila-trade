@@ -1,4 +1,5 @@
 "use client";
+import { AgenciesCard } from "./agency";
 import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -479,6 +480,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             <div className="grid gap-6 lg:grid-cols-2">
               <DeclarationCard s={s} me={me} />
               <CustomsCard s={s} me={me} />
+              <AgenciesCard s={s} me={me} />
             </div>
             {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
           </div>

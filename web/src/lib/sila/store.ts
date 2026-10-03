@@ -4,13 +4,13 @@ import { type Bi, owns } from "../i18n";
 import { DOC, POSTS } from "./catalog";
 import { addDays, addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { agencyOf } from "./process";
-import { AGENCY, BOOKING, forAgency } from "./agency";
+import { bookingKind, forAgency, pathName } from "./agency";
 import { KYB_NAME } from "./kyb";
 import { bankDocsFor, bankDocsReady, bankKind } from "./bank";
 import { loadTariff } from "./tariff";
 import { seed, VERSION } from "./seed";
 import { isAdmin } from "./roles";
-import type { BlForm, BlKind, ChecklistItem, DocType, Goods, KybKey, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
+import type { AgencyPath, BlForm, BlKind, ChecklistItem, DocType, Goods, KybKey, Line, Message, Mode, Notice, Payment, Person, Rule, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
 // broker's desk and in the customs pack; a customs question lands in the exporter's checklist.
@@ -1258,31 +1258,62 @@ export function viewAgencyFile(a: Actor, shipId: string) {
   });
 }
 
-/** The agency checked the certificates before arrival. Not a release: that is given in the agency's own system. */
+/** The agency checked the documents before arrival. Not a release: that is given in the agency's own system. */
 export function markAgencyChecked(a: Actor, shipId: string) {
   update((st) => {
     const s = ship(st, shipId), o = st.orgs[a.org];
     if (o?.kind !== "agency") return;
     sideOf(s, a.org).checked = { by: a.person, at: now() };
-    addEvent(s, now(), b(`${o.short.en} checked the certificates before arrival`, `راجعت ${o.short.ar} الشهادات قبل الوصول`), o.short);
-    tellParties(st, s, a.org, b(`${o.short.en} checked the certificates · ${s.id}`, `راجعت ${o.short.ar} الشهادات · ${s.id}`), b("Checked before arrival.", "رُوجعت قبل الوصول."));
-    audit(st, a, "agency", b(`Checked the certificates on ${s.id}`, `راجع الشهادات في ${s.id}`));
+    addEvent(s, now(), b(`${o.short.en} checked the documents before arrival`, `راجعت ${o.short.ar} المستندات قبل الوصول`), o.short);
+    tellParties(st, s, a.org, b(`${o.short.en} checked the documents · ${s.id}`, `راجعت ${o.short.ar} المستندات · ${s.id}`), b("Checked before arrival.", "رُوجعت قبل الوصول."));
+    audit(st, a, "agency", b(`Checked the documents on ${s.id}`, `راجع المستندات في ${s.id}`));
   });
 }
 
-/** The agency books its sampling or inspection ahead of arrival; the importer and the broker see the day and the place. */
-export function bookAgency(a: Actor, shipId: string, on: string, place: Bi) {
+/**
+ * The agency's plan for the goods on arrival (a visual inspection, an inspection, or samples held for the lab), with the
+ * day and place it booked. The importer and the broker see both, and what they mean for them.
+ */
+export function planAgency(a: Actor, shipId: string, path: AgencyPath, booking?: { on: string; place: Bi }) {
   update((st) => {
     const s = ship(st, shipId), o = st.orgs[a.org];
     if (o?.kind !== "agency") return;
-    const kind = AGENCY[o.id]?.kind ?? "inspection";
     const side = sideOf(s, a.org);
-    const again = !!side.booked;
-    side.booked = { on, kind, place, by: a.person, at: now() };
-    const day = on.slice(0, 10);
-    const what = b(`${BOOKING[kind].en} by ${o.short.en} on ${day}, ${place.en}`, `${BOOKING[kind].ar} من ${o.short.ar} في ${day}، ${place.ar}`);
-    addEvent(s, now(), again ? b(`${what.en} (moved)`, `${what.ar} (موعد جديد)`) : what, o.short);
-    tellParties(st, s, a.org, b(`${o.short.en} ${again ? "moved" : "booked"} its ${kind === "sample" ? "sampling" : "inspection"} · ${s.id}`, `${again ? "غيّرت" : "حجزت"} ${o.short.ar} موعد ${BOOKING[kind].ar} · ${s.id}`), what);
+    const again = !!side.plan;
+    side.plan = { path, by: a.person, at: now() };
+    side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now() } : undefined;
+    const what = b(`${o.short.en}: ${pathName(o.id, path).en}${booking ? `, ${booking.on.slice(0, 10)}, ${booking.place.en}` : ""}`, `${o.short.ar}: ${pathName(o.id, path).ar}${booking ? `، ${booking.on.slice(0, 10)}، ${booking.place.ar}` : ""}`);
+    addEvent(s, now(), again ? b(`${what.en} (changed)`, `${what.ar} (معدّل)`) : what, o.short);
+    tellParties(st, s, a.org, b(`${o.short.en} ${again ? "changed its plan" : "planned the goods' check"} · ${s.id}`, `${again ? "عدّلت" : "خطّطت"} ${o.short.ar} ${again ? "خطتها" : "لفحص البضاعة"} · ${s.id}`), what);
+    audit(st, a, "agency", what);
+  });
+}
+
+/**
+ * The importer asks the agency to let the goods wait for the lab in its own licensed warehouse, undertaking not to sell
+ * or move any of them until released.
+ */
+export function askRelease(a: Actor, shipId: string, agency: string, warehouse: string, licence: string) {
+  update((st) => {
+    const s = ship(st, shipId), o = st.orgs[agency];
+    if (o?.kind !== "agency" || a.org !== s.importer) return;
+    sideOf(s, agency).release = { asked: { by: a.person, at: now(), warehouse, licence } };
+    addEvent(s, now(), b(`Asked ${o.short.en} to let the goods wait in its warehouse (${warehouse}, licence ${licence}), undertaking not to sell or move them until released`, `طلب من ${o.short.ar} انتظار البضاعة في مستودعه (${warehouse}، ترخيص ${licence}) مع التعهد بعدم بيعها أو نقلها حتى الإفراج`), nameOf(st, a));
+    notify(st, "agency", agency, b(`Warehouse release asked · ${s.id}`, `طلب انتظار في المستودع · ${s.id}`), b(`${orgName(st, s.importer).en}: ${warehouse}`, `${orgName(st, s.importer).ar}: ${warehouse}`), `/agency/file/?id=${s.id}`);
+    audit(st, a, "trade", b(`Asked ${o.short.en} for release to its warehouse on ${s.id}`, `طلب من ${o.short.ar} الانتظار في المستودع للملف ${s.id}`));
+  });
+}
+
+/** The agency agrees, in principle, before arrival; the release itself is given in its own system on the day. */
+export function answerRelease(a: Actor, shipId: string, agreed: boolean, note = "") {
+  update((st) => {
+    const s = ship(st, shipId), o = st.orgs[a.org];
+    const r = s.agencies?.[a.org]?.release;
+    if (o?.kind !== "agency" || !r) return;
+    r.answer = { by: a.person, at: now(), agreed, note: note || undefined };
+    const what = agreed ? b(`${o.short.en} agreed the goods can wait for the lab in ${r.asked.warehouse}`, `وافقت ${o.short.ar} على انتظار البضاعة نتائج المختبر في ${r.asked.warehouse}`) : b(`${o.short.en} declined the warehouse release${note ? `: ${note}` : ""}`, `رفضت ${o.short.ar} الانتظار في المستودع${note ? `: ${note}` : ""}`);
+    addEvent(s, now(), what, o.short);
+    tellParties(st, s, a.org, b(`${o.short.en} ${agreed ? "agreed" : "declined"} the warehouse release · ${s.id}`, `${agreed ? "وافقت" : "رفضت"} ${o.short.ar} طلب المستودع · ${s.id}`), what);
     audit(st, a, "agency", what);
   });
 }

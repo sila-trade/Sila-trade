@@ -4,19 +4,39 @@ Written 3 October 2026. It follows 18 §6: what was built, and what was decided 
 
 ## 1. The agency desk
 
-Kuwait's customs single window (MicroClear, Cabinet Resolution 73/2015) routes a declaration to 18 agencies. It does so only once the broker files, usually after the goods arrive. The agencies get the declaration and scans: no notice before arrival, and no way to check a certificate is genuine.
+Kuwait's customs single window (MicroClear, Cabinet Resolution 73/2015) routes a declaration to 18 agencies, but only once the broker files, usually after the goods arrive. The agencies get the declaration and scans, with no notice before arrival and no way to check a certificate is genuine. What follows is how PAFN and PAI actually work, from their own rules, and what Sila gives each step.
 
-Sila gives each agency that approves goods a free desk, as Sila for Customs does for customs:
+### PAFN: imported food (Ministerial Resolution 6/2023, in force 1 Sep 2023)
 
-| | What it does |
-|---|---|
-| **Who sees what** | A file shared before arrival reaches the agencies whose goods it carries, by KGAC's agency numbers in the tariff: PAFN (2) for food, PAI (5, 51–53) for KUCAS goods |
-| **Overview** | Arriving files with their certificates, the exporter's verification and the booking; what's booked; open questions |
-| **File** | Certificates and the agency's own release item; book sampling or inspection (day and place), which the importer and broker see on that item; mark the certificates checked once they're in (signed; "not a release"); the goods lines that need the agency; questions to the broker; history and access log |
-| **Questions** | Same mechanism as customs: the question becomes a checklist item named for the agency. The broker's page is now "Government questions" and names who asked |
-| **Look up and verify** | The customs look-up, limited to the agency's files |
+| Step in the regulation | What the inspector does | What Sila gives before arrival |
+|---|---|---|
+| Documents (Art. 15, 18–27) | Customs declaration, certificate of origin, delivery permit, importer's licence, health certificate, packing list with each item's batch, net weight and expiry, halal certificates for meat and animal-origin ingredients, temperature records for chilled and frozen goods | The documents in the file, checked against these articles: batches and expiry on the packing list; the health certificate covers the batches and can be verified (reference or QR); issued after production and before shipping; halal where needed |
+| Seizure grounds (Art. 54) | A missing packing list, a health certificate that doesn't match the goods or can't be verified, certificates dated wrongly, a missing halal certificate | Each ground shows as a problem with "Ask for a correction": the exporter or broker gets it on their checklist and the correction arrives before the ship |
+| Path by risk (Art. 1, 6, 32) | High risk (meat, poultry, fish, dairy; and anything imported for the first time or with a record of failures), medium (fresh or frozen fruit and vegetables), low (dry, shelf-stable food) | Each line's risk, with the first-import rule applied from the importer's history; a suggested plan |
+| Inspection (Art. 29–31) and samples (Art. 34–39) | Visual inspection always; samples sealed and sent to the lab unless the risk system says visual is enough | The inspector sets the plan (visual only, or samples held for the lab) and books the day and place; the importer and broker see both and what they mean |
+| Shelf life (Art. 16, 31.8) | Validity dates checked against the technical regulations | Days of shelf life left on arrival, from the packing list, flagged when short |
+| Temporary release (Art. 46, 49, 56) | Goods may wait in the importer's licensed warehouse under an undertaking not to sell or move them | The importer asks in the file (warehouse, licence, undertaking); PAFN agrees or declines before the goods arrive |
+| Outcomes (Art. 40–42, 47, 50) | Release, re-export within 30 days, destruction, re-test within 15 days | Stays in PAFN's own system |
 
-The release itself stays in the agency's own system. In the demo: PAFN (Dana Al-Shatti, head) and PAI (Sara Al-Qattan, head) from the workspace chooser.
+### PAI: KUCAS goods (Kuwait Conformity Assurance Scheme guidelines)
+
+| Step | What PAI does | What Sila gives before arrival |
+|---|---|---|
+| Route | Exporting-country route: an approved body (SGS, Bureau Veritas, Intertek, TÜV) inspects before shipment and issues a technical inspection report; PAI gives a clearance approval on it. Otherwise the local route: inspection and testing at the port | Which route the file is on, and whether the report is from an approved body |
+| The report | One report per consignment, covering its models and quantities, inspected before shipping, backed by a technical evaluation valid 2 years (3 for CB reports); tyres and vehicles with a GCC conformity certificate need no evaluation | Each of these checked; a report reused from another consignment is caught (the demo tiles reuse the earlier shipment's report) |
+| Class | Process products (batch-made: chemicals, paints, cement, steel, ceramics) are sampled often; non-process products (appliances, lamps, tyres) seldom | The class per line and a suggested plan: clearance on documents, inspection at the port, or inspection and samples |
+| Temporary clearance | When testing takes more than 4 days, goods go to the importer's warehouse under an undertaking | The same warehouse request as PAFN |
+| Outcomes | Certificate of conformity, clearance approval, re-export order (2 weeks) | Stays in PAI's own system |
+
+### The screens
+
+- **Overview:** arriving files with their document problems, what's still to plan, bookings, warehouse requests to answer, open questions.
+- **File:** document check (with the article each rule comes from), plan on arrival with Sila's suggestion, warehouse release, certificates, goods with risk or class, questions, history and access log.
+- **Importer and broker:** an Agencies card on the file shows each agency's plan, booking and checks, and the importer's warehouse request; the approval on the checklist shows the plan and booking.
+
+In the demo: PAFN (Dana Al-Shatti, head) and PAI (Sara Al-Qattan, head) from the workspace chooser. Not built yet: PAFN's precautionary bans list (Art. 57–58) and outcomes coming back from the agencies' systems.
+
+Sources: PAFN Ministerial Resolution 6/2023 on imported food (English translation, published by the Julius Kühn-Institut); PAI, KUCAS guidelines (Bureau Veritas Verigates copy, 2008); Kuwait Times on PAFN's port inspections and lab.
 
 ## 2. Continuous exporter verification
 

@@ -30,6 +30,8 @@ export type Org = {
   agencies?: number[];
   /** A foreign company's verification, kept up to date all the time (research/18 §6). */
   kyb?: Kyb;
+  /** An importer: the products (6-digit HS codes) it has brought in before, from its earlier declarations. */
+  imported?: string[];
 };
 
 /**
@@ -105,6 +107,12 @@ export type Line = {
   grossKg: number;
   packages: number;
   origin: string;
+  /** food, as the packing list gives each item (PAFN Resolution 6/2023 Art. 15): its batch, production and expiry dates */
+  batch?: string;
+  produced?: string;
+  expires?: string;
+  /** a regulated product's model or size, as the inspection report names it */
+  model?: string;
 };
 
 export type Doc = {
@@ -147,6 +155,17 @@ export type Doc = {
   charges?: number; // arrival notice: the agent's charges, KWD
   freeUntil?: string; // arrival notice: free time at the port
   returnBy?: string; // arrival notice: return the empty container by
+  /** a health certificate: the latest production date it covers, and the reference to verify it with the issuing authority */
+  produced?: string;
+  verifyRef?: string;
+  /** what a certificate or inspection report covers: packages, net weight, batches; models and quantity for KUCAS goods */
+  covers?: { packages?: number; netKg?: number; batches?: string[]; models?: string[]; qty?: number };
+  /** a KUCAS technical inspection report: the approved body that inspected, when, and the technical evaluation behind it */
+  body?: string;
+  inspectedAt?: string;
+  ter?: { number: string; tested: string; cb?: boolean };
+  /** tyres or vehicles holding a GCC conformity certificate (no technical evaluation needed under KUCAS) */
+  gcc?: string;
 };
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
@@ -312,8 +331,16 @@ export type CustomsSide = {
 export type AgencySide = {
   views: { by: string; at: string }[];
   checked?: { by: string; at: string };
+  /** what the agency plans for the goods on arrival: a document check, an inspection, or samples held for the lab */
+  plan?: { path: AgencyPath; by: string; at: string };
   booked?: { on: string; kind: "sample" | "inspection"; place: Bi; by: string; at: string };
+  /**
+   * The importer asks to move the goods to its own licensed warehouse while the agency's tests run, undertaking not to
+   * sell or move any of them until released (PAFN Resolution 6/2023 Art. 46, 56; KUCAS temporary clearance).
+   */
+  release?: { asked: { by: string; at: string; warehouse: string; licence: string }; answer?: { by: string; at: string; agreed: boolean; note?: string } };
 };
+export type AgencyPath = "documents" | "inspection" | "sample";
 
 export type LedgerEvent = { seq: number; at: string; action: Bi; actor: Bi; hash: string; anchored: boolean };
 
