@@ -25,7 +25,7 @@ type Tab = "review" | "documents" | "goods" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "questions", "history"];
 
 /**
- * A shared file, for the agency that approves its goods: the certificates and the booking before arrival, the
+ * A shared file, for the agency that approves its goods: the certificates and the plan before arrival, the
  * documents, the goods that need the agency, questions to the broker and the history. The release itself is given in
  * the agency's own system.
  */

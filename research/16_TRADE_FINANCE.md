@@ -44,7 +44,8 @@ When the importer chooses cash against documents or a letter of credit, the file
 **On the link the bank can:**
 1. **See the documents** the credit or collection calls for, each signed by its sender, with Sila's checks against the others.
 2. **Check them against the terms.** The importer or the broker enters the credit's terms when opening the file (documents required, latest shipment date, expiry, amount, description); the link shows each one against what the documents say, and flags what disagrees.
-3. **Record its decision:** documents comply, or the discrepancies, which go to the importer to waive or to the supplier to fix.
+3. **Under a letter of credit, record its examination** (UCP 600 Art. 14, 16): the documents comply, or the discrepancies, which go to the importer to waive or to the supplier to fix. A waiver goes back to the bank, which decides whether to accept it.
+   **Under a collection there is no examination** (URC 522 Art. 12): the bank checks that the listed documents are there and presents them for payment. Sila's checks show for reference; the importer decides whether to pay.
 4. **Record payment and release the documents** to the importer. With paper originals, the file then shows them on their way; with an eBL (later), the bank holds title until it is paid and endorses it to the importer.
 
 **What the others see:** the importer's payment step shows "With your bank: checked, waiting for payment" and then "Released"; the broker sees when the importer can collect; the supplier sees when its bank has been paid.
@@ -53,8 +54,9 @@ When the importer chooses cash against documents or a letter of credit, the file
 
 ## 6. In the shell
 
-- The payment step on files paid by letter of credit (SF-26-0405) or cash against documents (SF-26-0415) names the bank and opens its link.
-- A bank link page: the file, the documents, the terms against what the documents say, and the three actions (comply / discrepancies / paid and released).
+- The payment step on files paid by letter of credit (SF-26-0415) or cash against documents (SF-26-0405) names the bank and opens its link.
+- A bank link page: the file, the documents, the terms against what the documents say, and the actions for its rules: for a credit, comply / discrepancies / accept the importer's waiver / paid and released; for a collection, paid and released.
+- The tyres (SF-26-0415) are paid by letter of credit; the steel (SF-26-0405) by documentary collection.
 - Notices for the importer and the broker at each step; history entries on the file.
 - The eBL held by the bank as security is shown as coming later (research/13, stage 3).
 

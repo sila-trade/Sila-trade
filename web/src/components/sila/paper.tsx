@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
-import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
+import { COUNTRY, DOC, POSTS, readField } from "@/lib/sila/catalog";
 import { hash } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { AGENT, askAmendment, eblToPaper, surrenderEbl } from "@/lib/sila/store";
@@ -343,7 +343,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
             <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{tx("Download", "تنزيل")}</button>
           </div>
           {doc.lowConfidence && (
-            <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Sila is double-checking the ${doc.lowConfidence.field} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `تراجع صلة ${doc.lowConfidence.field} (قُرئت "${doc.lowConfidence.read}" بثقة ${doc.lowConfidence.confidence}%).`)}</p>
+            <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Waiting for ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} to confirm the ${readField(doc.lowConfidence.field).en} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `بانتظار تأكيد ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} ${readField(doc.lowConfidence.field).ar} (قُرئ "${doc.lowConfidence.read}" بثقة ${doc.lowConfidence.confidence}%).`)}</p>
           )}
         </aside>
       </div>

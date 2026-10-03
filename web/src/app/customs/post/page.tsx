@@ -116,7 +116,7 @@ export default function PostSettings() {
         );
       })}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Document rules for ${L(POSTS[post].name)}`, `قواعد المستندات لـ${L(POSTS[post].name)}`)}
-        fields={[{ label: tx("Post", "المركز"), value: L(POSTS[post].name) }, { label: tx("Transport", "النقل"), value: L(MODE[mode]) }, { label: tx("Rules that apply", "القواعد المنطبقة"), value: String(rules.filter(on).length) }, { label: tx("Notice", "الإشعار"), value: tx(`${c.notice} days`, `${c.notice} أيام`) }, { label: tx("Applies to", "تنطبق على"), value: tx("New files arriving here", "الملفات الجديدة الواصلة إلى هنا") }]}
+        fields={[{ label: tx("Post", "المركز"), value: L(POSTS[post].name) }, { label: tx("Transport", "النقل"), value: L(MODE[mode]) }, { label: tx("Rules that apply", "القواعد المنطبقة"), value: String(rules.filter(on).length) }, { label: tx("Notice", "الإشعار"), value: tx(`${c.notice} days`, `${c.notice} أيام`) }, { label: tx("Applies to", "تنطبق على"), value: tx("New files arriving here", "الملفات الجديدة الواصلة إلى هنا") }, { label: tx("Meaning", "المعنى"), value: tx("The documents Sila asks for on files to this post. Customs' own requirements and MicroClear are unchanged.", "المستندات التي تطلبها صلة في الملفات الواصلة إلى هذا المركز. متطلبات الجمارك ومايكروكلير كما هي.") }]}
         confirmLabel={tx("Sign the rules", "وقّع القواعد")} onSigned={() => approvePostRules(me.actor, post)} />
     </>
   );

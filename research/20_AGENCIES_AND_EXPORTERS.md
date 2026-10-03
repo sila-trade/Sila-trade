@@ -13,9 +13,9 @@ Kuwait's customs single window (MicroClear, Cabinet Resolution 73/2015) routes a
 | Documents (Art. 15, 18–27) | Customs declaration, certificate of origin, delivery permit, importer's licence, health certificate, packing list with each item's batch, net weight and expiry, halal certificates for meat and animal-origin ingredients, temperature records for chilled and frozen goods | The documents in the file, checked against these articles: batches and expiry on the packing list; the health certificate covers the batches and can be verified (reference or QR); issued after production and before shipping; halal where needed |
 | Seizure grounds (Art. 54) | A missing packing list, a health certificate that doesn't match the goods or can't be verified, certificates dated wrongly, a missing halal certificate | Each ground shows as a problem with "Ask for a correction": the exporter or broker gets it on their checklist and the correction arrives before the ship |
 | Path by risk (Art. 1, 6, 32) | High risk (meat, poultry, fish, dairy; and anything imported for the first time or with a record of failures), medium (fresh or frozen fruit and vegetables), low (dry, shelf-stable food) | Each line's risk, with the first-import rule applied from the importer's history; a suggested plan |
-| Inspection (Art. 29–31) and samples (Art. 34–39) | Visual inspection always; samples sealed and sent to the lab unless the risk system says visual is enough | The inspector sets the plan (visual only, or samples held for the lab) and books the day and place; the importer and broker see both and what they mean |
+| Inspection (Art. 29–31) and samples (Art. 34–39) | Visual inspection always; samples sealed and sent to the lab unless the risk system says visual is enough | The inspector notes the plan (visual only, or samples held for the lab) and the day and place expected, as a heads-up the importer and broker see; the appointment itself is made in PAFN's system |
 | Shelf life (Art. 16, 31.8) | Validity dates checked against the technical regulations | Days of shelf life left on arrival, from the packing list, flagged when short |
-| Temporary release (Art. 46, 49, 56) | Goods may wait in the importer's licensed warehouse under an undertaking not to sell or move them | The importer asks in the file (warehouse, licence, undertaking); PAFN agrees or declines before the goods arrive |
+| Temporary release (Art. 46, 49, 56) | Goods may wait in the importer's licensed warehouse under an undertaking not to sell or move them | The importer sends the request through the file (warehouse, licence, signed undertaking). PAFN decides in its own system; the decision is recorded on the file with PAFN's reference |
 | Outcomes (Art. 40–42, 47, 50) | Release, re-export within 30 days, destruction, re-test within 15 days | Stays in PAFN's own system |
 
 ### PAI: KUCAS goods (Kuwait Conformity Assurance Scheme guidelines)
@@ -25,16 +25,17 @@ Kuwait's customs single window (MicroClear, Cabinet Resolution 73/2015) routes a
 | Route | Exporting-country route: an approved body (SGS, Bureau Veritas, Intertek, TÜV) inspects before shipment and issues a technical inspection report; PAI gives a clearance approval on it. Otherwise the local route: inspection and testing at the port | Which route the file is on, and whether the report is from an approved body |
 | The report | One report per consignment, covering its models and quantities, inspected before shipping, backed by a technical evaluation valid 2 years (3 for CB reports); tyres and vehicles with a GCC conformity certificate need no evaluation | Each of these checked; a report reused from another consignment is caught (the demo tiles reuse the earlier shipment's report) |
 | Class | Process products (batch-made: chemicals, paints, cement, steel, ceramics) are sampled often; non-process products (appliances, lamps, tyres) seldom | The class per line and a suggested plan: clearance on documents, inspection at the port, or inspection and samples |
-| Temporary clearance | When testing takes more than 4 days, goods go to the importer's warehouse under an undertaking | The same warehouse request as PAFN |
+| Temporary clearance | When testing takes more than 4 days, goods go to the importer's warehouse under an undertaking | The same warehouse request as PAFN, decided in PAI's system and recorded with its reference |
 | Outcomes | Certificate of conformity, clearance approval, re-export order (2 weeks) | Stays in PAI's own system |
 
 ### The screens
 
 - **Overview:** arriving files with their document problems, what's still to plan, bookings, warehouse requests to answer, open questions.
-- **File:** document check (with the article each rule comes from), plan on arrival with Sila's suggestion, warehouse release, certificates, goods with risk or class, questions, history and access log.
-- **Importer and broker:** an Agencies card on the file shows each agency's plan, booking and checks, and the importer's warehouse request; the approval on the checklist shows the plan and booking.
+- **File:** document check (with the article each rule comes from), plan on arrival with Sila's suggestion, the warehouse request and the decision recorded from the agency's system, certificates, goods with risk or class, questions, history and access log.
+- **Importer and broker:** an Agencies card on the file shows each agency's plan, the day expected and its checks, and the importer's warehouse request with the agency's decision and reference; the approval on the checklist shows the plan.
 
-Rules the audit added:
+Rules the audits added:
+- Sila decides nothing for an agency. The warehouse release is decided in the agency's own system and recorded on the file with its reference; the plan and its day are a heads-up, the appointment is made in the agency's system.
 - Once the agency's own approval is issued (food release, certificate of conformity), the file shows **Released**: no suggestion, nothing to plan, no sign-off left. A file is "to plan" only while the approval is still open.
 - Customs no longer gets "approval not in yet" on a file whose agency has booked its inspection or sampling: the approval follows that booking, after arrival.
 - A suggestion says why in the regulation's terms: "High risk: first import by Al-Dhow Foodstuff (dried red chillies)"; "Low risk: dry, shelf-stable food, brought in before by Al-Dhow Foodstuff".

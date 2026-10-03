@@ -7,7 +7,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 27;
+export const VERSION = 28;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -116,12 +116,12 @@ const DEFS: Def[] = [
     decl: { state: "draft", preparedBy: "p-mona", at: 0 }, shared: true },
   // waiting on a supplier who is not on Sila yet: request link sent, items overdue
   { id: "SF-26-0405", goods: b("Hot-rolled steel profiles", "مقاطع حديدية مدرفلة على الساخن"), category: "regulated", mode: "sea", country: "TR", place: b("Aliağa, Izmir, Türkiye", "علي آغا، إزمير، تركيا"), post: "shuaiba",
-    etd: -1, eta: 16, created: -6, importer: "sahara", exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba", payment: "lc",
+    etd: -1, eta: 16, created: -6, importer: "sahara", exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba", payment: "cad",
     lines: [
       line({ desc: b("IPE 200 beams, S275JR", "جسور IPE 200 من فولاذ S275JR"), hs: "721632100002", qty: 180, unit: "t", unitPrice: 612, netKg: 180000, grossKg: 180400, packages: 90, origin: "TR" }),
       line({ desc: b("UPN 160 channels", "مجاري UPN 160"), hs: "721631100002", qty: 64, unit: "t", unitPrice: 598, netKg: 64000, grossKg: 64150, packages: 32, origin: "TR" }),
     ],
-    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true, bank: { ref: "LC-26-QB-04417", amount: 150000, latest: 5, expiry: 25 } },
+    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true, bank: { ref: "DC-26-QB-04417", amount: 0 } },
   // problems: the road note disagrees with the packing list
   { id: "SF-26-0389", goods: b("Dates and date molasses", "تمور ودبس تمر"), category: "food", mode: "land", country: "SA", place: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), post: "nuwaiseeb",
     etd: -1, eta: 1, created: -5, importer: "dhow", exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Kuwait", payment: "open",
@@ -156,11 +156,11 @@ const DEFS: Def[] = [
     submit: [{ type: "INV", at: -2 }, { type: "PL", at: -2 }, { type: "COO", at: -1, review: { field: "country of origin", read: "DE", confidence: 71 } }] },
   // other brokers' files that customs sees at Shuwaikh
   { id: "SF-26-0415", goods: b("Passenger car tyres", "إطارات سيارات ركاب"), category: "regulated", mode: "sea", country: "TH", place: b("Laem Chabang, Thailand", "لايم تشابانغ، تايلاند"), post: "shuwaikh",
-    etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh", payment: "cad",
+    etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh", payment: "lc",
     lines: [line({ desc: b("Radial tyres 205/55 R16", "إطارات شعاعية 205/55 R16"), hs: "401110100000", qty: 3600, unit: "pcs", unitPrice: 31.5, netKg: 30240, grossKg: 30960, packages: 3600, origin: "TH" })],
     refs: { invoice: "STI-EX-26-3318", bl: "ONEYLCB77120", container: "ONEU 552014-8, ONEU 552030-1" },
     submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }, { type: "KTIR", at: -13 }], shared: true,
-    bank: { ref: "DC-26-QB-01188", amount: 113400, ready: -10 } },
+    bank: { ref: "LC-26-QB-01188", amount: 113400, latest: -9, expiry: 20, ready: -10 } },
   { id: "SF-26-0353", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
@@ -386,10 +386,10 @@ export function seed(nowIso = new Date().toISOString()): State {
   if (r15) Object.assign(r15, { gcc: "GSO-TC-26-04412", covers: { models: ["205/55 R16"], qty: 3600 } });
   for (const l of [...(doc("SF-26-0415", "INV")?.lines ?? []), ...(doc("SF-26-0415", "PL")?.lines ?? [])]) l.model = "205/55 R16";
 
-  // the agencies' side: PAI planned an inspection of the tyres, checked their documents and booked it; PAFN planned
-  // samples of the turmeric and chillies (a first import), booked them on arrival, agreed Al-Dhow's warehouse can hold
-  // the goods while the lab tests run, and released them there today; PAFN asked the broker one question on the dates
-  // and molasses, still to plan; PAI opened the tiles
+  // the agencies' side: PAI checked the tyres' documents and plans an inspection at the port; PAFN planned samples of
+  // the turmeric and chillies (a first import) on arrival, recorded its agreement (given in its own system) that
+  // Al-Dhow's warehouse can hold the goods while the lab tests run, and released them there today; PAFN asked the broker
+  // one question on the dates and molasses, still to plan; PAI opened the tiles
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
   const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
   const yard = (x: Shipment) => b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`);
@@ -399,7 +399,7 @@ export function seed(nowIso = new Date().toISOString()): State {
     a.plan = { path: "inspection", by: "p-faisal", at: at(-2, 11) };
     a.booked = { on: after(x, 1), kind: "inspection", place: yard(x), by: "p-faisal", at: at(-2, 11) };
     a.checked = { by: "p-faisal", at: at(-2, 11) };
-    addEvent(x, at(-2, 11), b(`PAI: technical inspection at the port, ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `هيئة الصناعة: فحص فني في المنفذ، ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
+    addEvent(x, at(-2, 11), b(`PAI plans: technical inspection at the port, expected ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `خطة هيئة الصناعة: فحص فني في المنفذ، المتوقع ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
     addEvent(x, at(-2, 11), b("PAI checked the documents before arrival", "راجعت هيئة الصناعة المستندات قبل الوصول"), b("PAI", "هيئة الصناعة"));
   });
   side("SF-26-0398", "pafn", (x) => {
@@ -408,11 +408,11 @@ export function seed(nowIso = new Date().toISOString()): State {
     a.plan = { path: "sample", by: "p-ahmad", at: at(-2, 11) };
     a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-2, 11) };
     a.checked = { by: "p-ahmad", at: at(-2, 11) };
-    a.release = { asked: { by: "p-saud", at: at(-1, 10), warehouse: "Al-Rai, block 1, plot 48", licence: "PAFN-WH-2025-1187" }, answer: { by: "p-ahmad", at: at(-1, 13), agreed: true } };
-    addEvent(x, at(-2, 11), b(`PAFN: samples for the lab, ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `هيئة الغذاء: عينات للمختبر، ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
+    a.release = { asked: { by: "p-saud", at: at(-1, 10), warehouse: "Al-Rai, block 1, plot 48", licence: "PAFN-WH-2025-1187" }, answer: { by: "p-ahmad", at: at(-1, 13), agreed: true, ref: "PAFN-TR-26-30418" } };
+    addEvent(x, at(-2, 11), b(`PAFN plans: samples for the lab, expected ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `خطة هيئة الغذاء: عينات للمختبر، المتوقع ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
     addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
-    addEvent(x, at(-1, 10), b("Asked PAFN to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "طلب من هيئة الغذاء انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
-    addEvent(x, at(-1, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48"), b("PAFN", "هيئة الغذاء"));
+    addEvent(x, at(-1, 10), b("Sent PAFN a request to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "أرسل إلى هيئة الغذاء طلب انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
+    addEvent(x, at(-1, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48 (ref PAFN-TR-26-30418)", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48 (المرجع PAFN-TR-26-30418)"), b("PAFN", "هيئة الغذاء"));
   });
   side("SF-26-0389", "pafn", (x) => {
     x.agencies!.pafn.views.push({ by: "p-ahmad", at: at(-3, 9) });
@@ -492,8 +492,10 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   }
   // every document the collection calls for is in: the bank has its link
   if (s.bank && d.bank?.ready !== undefined && bankDocsReady(s)) {
-    s.bank.state = "examining"; s.bank.readyAt = at(d.bank.ready, 14);
-    addEvent(s, s.bank.readyAt, b(`Documents complete for documentary collection ${s.bank.ref}; Qibla Bank can examine them`, `اكتملت المستندات للتحصيل المستندي ${s.bank.ref}، ويمكن لبنك القبلة فحصها`), b("Sila", "صلة"));
+    const lc = d.payment === "lc";
+    s.bank.state = lc ? "examining" : "payable"; s.bank.readyAt = at(d.bank.ready, 14);
+    addEvent(s, s.bank.readyAt, lc ? b(`Documents complete for letter of credit ${s.bank.ref}; Qibla Bank can examine them`, `اكتملت المستندات للاعتماد المستندي ${s.bank.ref}، ويمكن لبنك القبلة فحصها`)
+      : b(`Documents complete for documentary collection ${s.bank.ref}; Qibla Bank presents them for payment`, `اكتملت المستندات للتحصيل المستندي ${s.bank.ref}، ويقدّمها بنك القبلة للدفع`), b("Sila", "صلة"));
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

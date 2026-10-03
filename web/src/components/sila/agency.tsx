@@ -8,7 +8,7 @@ import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, stage } from "@/lib/sila/engine";
 import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
-import { answerRelease, askQuestion, askRelease, markAgencyChecked, planAgency } from "@/lib/sila/store";
+import { askQuestion, askRelease, markAgencyChecked, planAgency, recordReleaseDecision } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, Org, Shipment, State } from "@/lib/sila/types";
@@ -80,7 +80,7 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
         <div className="flex min-w-0 flex-col items-start gap-0.5 text-[12px]">
           {side?.plan ? <span className="font-medium">{L(pathName(me.org.id, side.plan.path)).split(";")[0]}</span> : !released && open && hint ? <span className="text-warn">{tx("To plan", "للتخطيط")}</span> : null}
           {side?.booked && <span className="text-muted">{L(BOOKING[side.booked.kind])} · {fmtDate(side.booked.on, lang)}</span>}
-          {side?.release && !side.release.answer && <span className="text-mark">{tx("Warehouse release asked", "طلب انتظار في المستودع")}</span>}
+          {side?.release && !side.release.answer && <span className="text-mark">{tx("Warehouse request", "طلب انتظار في المستودع")}</span>}
           {released && <span className="text-ok">{tx("Released", "أُفرج عنها")}</span>}
         </div>
         <div className="col-span-2 text-[12.5px] @2xl:col-span-1 @2xl:text-end"><span className="font-medium">{fmtDate(s.eta, lang)}</span> <span className="text-[12px] text-muted @2xl:block">{rel(s.eta, lang)}</span></div>
@@ -194,7 +194,8 @@ function ReleasedLine({ it, me }: { it: ChecklistItem; me: Me }) {
 
 /**
  * The plan for the goods on arrival: Sila suggests one from the risk (food) or the inspection report and the product
- * class (KUCAS goods); the inspector decides and books the day and place, which the importer and broker see.
+ * class (KUCAS goods); the inspector decides it, with the day and place expected, and the importer and broker see it.
+ * The appointment itself is made in the agency's own system.
  */
 export function PlanCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
@@ -218,7 +219,7 @@ export function PlanCard({ s, me }: { s: Shipment; me: Me }) {
         {hint && before && (!side?.plan || editing) && <p className="text-muted"><span className="font-medium text-fg">{tx("Suggested", "المقترح")}: {L(pathName(me.org.id, hint.path))}.</span> {L(hint.why)}.</p>}
         {side?.plan && !editing ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2.5">
-            <span><span className="font-medium">{L(pathName(me.org.id, side.plan.path))}</span>{side.booked && <> · {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}
+            <span><span className="font-medium">{L(pathName(me.org.id, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}
               <span className="block text-[12px] text-muted">{L(me.st.people[side.plan.by]?.name ?? { en: "", ar: "" })} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span></span>
             {before && <button onClick={() => setEditing(true)} className={cx(btn.ghost, "px-2.5 py-1.5 text-[12.5px]")}>{tx("Change", "تغيير")}</button>}
           </div>
@@ -235,13 +236,13 @@ export function PlanCard({ s, me }: { s: Shipment; me: Me }) {
             </fieldset>
             {booking && (
               <div className="flex flex-wrap items-end gap-2">
-                <div><label htmlFor="ag-day" className={label}>{tx("Day", "اليوم")}</label><input id="ag-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
+                <div><label htmlFor="ag-day" className={label}>{tx("Expected on", "الموعد المتوقع")}</label><input id="ag-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
                 <div className="min-w-0 flex-1"><label htmlFor="ag-place" className={label}>{tx("Where", "المكان")}</label>
                   <select id="ag-place" value={place} onChange={(e) => setPlace(Number(e.target.value))} className={cx(field, "py-2")}>{places.map((p, i) => <option key={i} value={i}>{L(p)}</option>)}</select></div>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <button disabled={booking && !day} onClick={save} className={btn.primary}><CalendarCheck className="size-4" />{booking && !side?.plan ? tx("Plan and book", "خطّط واحجز") : tx("Save the plan", "احفظ الخطة")}</button>
+              <button disabled={booking && !day} onClick={save} className={btn.primary}><CalendarCheck className="size-4" />{tx("Save the plan", "احفظ الخطة")}</button>
               {side?.plan && <button onClick={() => setEditing(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>}
             </div>
           </div>
@@ -252,33 +253,43 @@ export function PlanCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** The importer's request to let the goods wait for the lab in its own licensed warehouse, for the agency to answer. */
+/**
+ * The importer's request to let the goods wait for the lab in its own licensed warehouse. The agency decides it in its
+ * own system; here it records that decision with its reference, for the importer and the broker to see.
+ */
 export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
+  const [agreed, setAgreed] = useState<boolean | null>(null);
+  const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
-  const [declining, setDeclining] = useState(false);
   const r = s.agencies?.[me.org.id]?.release;
   if (!r) return null;
+  const ready = agreed !== null && !!ref.trim() && (agreed || !!note.trim());
   return (
     <Card>
-      <CardHeader title={tx("Release to the importer's warehouse", "الانتظار في مستودع المستورد")} action={r.answer ? <Badge tone={r.answer.agreed ? "ok" : "bad"}>{r.answer.agreed ? tx("Agreed", "موافق") : tx("Declined", "مرفوض")}</Badge> : <Badge tone="warn">{tx("To answer", "للرد")}</Badge>} />
+      <CardHeader title={tx("Release to the importer's warehouse", "الانتظار في مستودع المستورد")} action={r.answer ? <Badge tone={r.answer.agreed ? "ok" : "bad"}>{r.answer.agreed ? tx("Agreed", "موافق") : tx("Declined", "مرفوض")}</Badge> : <Badge tone="warn">{tx("To decide", "للبت")}</Badge>} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
         <div className="flex items-start gap-2.5"><Warehouse className="mt-0.5 size-4 shrink-0 text-sea-600" />
           <div><div className="font-medium">{r.asked.warehouse}</div><div className="text-muted">{tx("Warehouse licence", "ترخيص المستودع")} <span className="ltr font-mono">{r.asked.licence}</span> · {L(me.st.people[r.asked.by]?.name ?? { en: "", ar: "" })}, {L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · {fmtDate(r.asked.at, lang)}</div>
             <div className="mt-1 text-muted">{tx("Undertakes not to sell or move any of the goods until you release them.", "يتعهد بعدم بيع أي من البضاعة أو نقلها حتى تفرجوا عنها.")}</div></div></div>
-        {r.answer ? <p className="text-muted">{L(me.st.people[r.answer.by]?.name ?? { en: "", ar: "" })} · {fmtDate(r.answer.at, lang)}{r.answer.note ? ` · ${r.answer.note}` : ""}</p>
-          : declining ? (
-            <div className="space-y-2">
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} aria-label={tx("Reason", "السبب")} className={field} placeholder={tx("Reason the importer will see", "السبب الذي سيراه المستورد")} />
-              <div className="flex gap-2"><button disabled={!note.trim()} onClick={() => answerRelease(me.actor, s.id, false, note.trim())} className={btn.danger}>{tx("Decline", "رفض")}</button><button onClick={() => setDeclining(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div>
-            </div>
-          ) : (
+        {r.answer ? (
+          <p className="text-muted">{tx("Decided in your system", "صدر القرار في نظامكم")} · <span className="ltr font-mono">{r.answer.ref}</span> · {L(me.st.people[r.answer.by]?.name ?? { en: "", ar: "" })} · {fmtDate(r.answer.at, lang)}{r.answer.note ? ` · ${r.answer.note}` : ""}</p>
+        ) : (
+          <div className="space-y-2.5 border-t border-line pt-3">
+            <div className="text-[13px] font-medium">{tx("Record the decision made in your system", "سجّل القرار الصادر في نظامكم")}</div>
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => answerRelease(me.actor, s.id, true)} className={btn.primary}>{tx("Agree", "موافقة")}</button>
-              <button onClick={() => setDeclining(true)} className={btn.secondary}>{tx("Decline", "رفض")}</button>
+              {([true, false] as const).map((v) => (
+                <label key={String(v)} className={cx("flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5", agreed === v ? "border-sea-400 bg-accent-soft" : "border-line")}>
+                  <input type="radio" name="rel-decision" checked={agreed === v} onChange={() => setAgreed(v)} className="size-4" />{v ? tx("Agreed", "موافقة") : tx("Declined", "رفض")}
+                </label>
+              ))}
             </div>
-          )}
+            <div><label htmlFor="rel-ref" className={label}>{tx("Reference", "المرجع")}</label><input id="rel-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
+            {agreed === false && <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} aria-label={tx("Reason", "السبب")} className={field} placeholder={tx("Reason the importer will see", "السبب الذي سيراه المستورد")} />}
+            <button disabled={!ready} onClick={() => recordReleaseDecision(me.actor, s.id, !!agreed, ref, note.trim())} className={btn.primary}>{tx("Record the decision", "سجّل القرار")}</button>
+          </div>
+        )}
       </div>
     </Card>
   );
@@ -332,7 +343,7 @@ export function AgencyViews({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** On an approval, for the importer and the broker: what the agency plans, booked and checked ahead of arrival. */
+/** On an approval, for the importer and the broker: what the agency plans and checked ahead of arrival. */
 export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; it: ChecklistItem; className?: string }) {
   const { L } = useT();
   const tx = useTx();
@@ -343,7 +354,7 @@ export function AgencyNote({ s, st, it, className }: { s: Shipment; st: State; i
       {sides.map(({ o, side }) => (
         <div key={o.id} className={cx("mt-1 text-[12px] font-medium text-sea-600", className)}>
           {[side.plan && `${L(o.short)}: ${L(pathName(o.id, side.plan.path)).split(";")[0]}`,
-            side.booked && tx(`${BOOKING[side.booked.kind].en} booked for ${fmtDate(side.booked.on, "en")}, ${side.booked.place.en}`, `${BOOKING[side.booked.kind].ar} محجوز في ${fmtDate(side.booked.on, "ar")}، ${side.booked.place.ar}`),
+            side.booked && tx(`${BOOKING[side.booked.kind].en} expected ${fmtDate(side.booked.on, "en")}, ${side.booked.place.en}`, `${BOOKING[side.booked.kind].ar} متوقعة ${fmtDate(side.booked.on, "ar")}، ${side.booked.place.ar}`),
             side.checked && tx(`${o.short.en} checked the documents`, `راجعت ${o.short.ar} المستندات`)]
             .filter(Boolean).join(" · ")}
         </div>
@@ -373,15 +384,15 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
         {sides.map(({ o, side }) => (
           <li key={o.id} className="space-y-1.5 px-5 py-3.5 text-[12.5px]">
             <div className="flex items-center justify-between gap-2"><span className="text-[13px] font-semibold">{L(o.name)}</span>{side.checked && <Badge tone="ok">{tx("Documents checked", "المستندات مراجَعة")}</Badge>}</div>
-            {side.plan && <p><span className="font-medium">{L(pathName(o.id, side.plan.path))}</span>{side.booked && <> · {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
+            {side.plan && <p><span className="font-medium">{L(pathName(o.id, side.plan.path))}</span>{side.booked && <> · {tx("expected", "المتوقع")} {fmtDate(side.booked.on, lang)} · {L(side.booked.place)}</>}</p>}
             {side.plan && <p className="text-muted">{L(planMeaning(o.id, side.plan.path))}</p>}
             {side.release ? (
               <p className={side.release.answer ? (side.release.answer.agreed ? "text-ok" : "text-bad") : "text-muted"}>
-                {side.release.answer ? (side.release.answer.agreed ? tx(`Agreed: the goods wait in ${side.release.asked.warehouse}`, `موافقة: تنتظر البضاعة في ${side.release.asked.warehouse}`) : tx(`Warehouse release declined${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`, `رُفض الانتظار في المستودع${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`))
-                  : tx(`Warehouse release asked for ${side.release.asked.warehouse}; waiting for ${o.short.en}`, `طُلب الانتظار في ${side.release.asked.warehouse}؛ بانتظار ${o.short.ar}`)}
+                {side.release.answer ? (side.release.answer.agreed ? tx(`${o.short.en} agreed (ref ${side.release.answer.ref}): the goods wait in ${side.release.asked.warehouse}`, `وافقت ${o.short.ar} (المرجع ${side.release.answer.ref}): تنتظر البضاعة في ${side.release.asked.warehouse}`) : tx(`${o.short.en} declined the warehouse request (ref ${side.release.answer.ref})${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`, `رفضت ${o.short.ar} طلب المستودع (المرجع ${side.release.answer.ref})${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`))
+                  : tx(`Request sent for ${side.release.asked.warehouse}; waiting for ${o.short.en}'s decision`, `أُرسل طلب الانتظار في ${side.release.asked.warehouse}؛ بانتظار قرار ${o.short.ar}`)}
               </p>
             ) : importer && side.plan?.path === "sample" && isOpenForAgency(s) && (
-              <button onClick={() => setAsking(o.id)} className={cx(btn.secondary, "mt-1 px-2.5 py-1.5 text-[12.5px]")}><Warehouse className="size-4" />{tx("Ask to wait in your warehouse", "اطلب الانتظار في مستودعك")}</button>
+              <button onClick={() => setAsking(o.id)} className={cx(btn.secondary, "mt-1 px-2.5 py-1.5 text-[12.5px]")}><Warehouse className="size-4" />{tx("Request to wait in your warehouse", "اطلب الانتظار في مستودعك")}</button>
             )}
           </li>
         ))}

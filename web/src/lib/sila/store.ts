@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { type Bi, owns } from "../i18n";
-import { DOC, POSTS } from "./catalog";
+import { DOC, POSTS, readField } from "./catalog";
 import { addDays, addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { agencyOf } from "./process";
 import { bookingKind, forAgency, pathName } from "./agency";
@@ -1064,25 +1064,34 @@ function syncBank(st: State, s: Shipment) {
   // a collection is for the invoice's amount: known once the invoice is in
   if (!k.amount && s.payment === "cad") { const inv = s.checklist.find((i) => i.type === "INV" && i.doc); if (inv) k.amount = st.docs[inv.doc!]?.total ?? 0; }
   if (k.state !== "waiting" || !bankDocsReady(s)) return;
-  k.state = "examining"; k.readyAt = now();
+  // a credit's documents are examined; a collection's are presented for payment as listed (URC 522 Art. 12)
+  const lc = s.payment === "lc";
+  k.state = lc ? "examining" : "payable"; k.readyAt = now();
   let req = st.requests.find((r) => r.shipment === s.id && r.to === k.org && r.state === "open");
   if (!req) { req = { id: uid("REQ"), shipment: s.id, from: s.importer, to: k.org, keys: [], at: now(), token: uid("t").toLowerCase(), via: "link", state: "open" }; st.requests.push(req); }
-  addEvent(s, now(), b(`Documents complete for ${bankKind(s).en.toLowerCase()} ${k.ref}; ${orgName(st, k.org).en} can examine them`, `اكتملت المستندات لـ${bankKind(s).ar} ${k.ref}، ويمكن لـ${orgName(st, k.org).ar} فحصها`), b("Sila", "صلة"));
-  notify(st, "trade", k.org, b(`Documents ready to examine · ${k.ref}`, `مستندات جاهزة للفحص · ${k.ref}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`);
-  notify(st, "trade", s.importer, b(`Documents with ${orgName(st, k.org).en} · ${s.id}`, `المستندات لدى ${orgName(st, k.org).ar} · ${s.id}`), b(`Every document ${k.ref} calls for is in; the bank examines them.`, `اكتملت كل المستندات التي يطلبها ${k.ref}، ويفحصها البنك.`), `/trade/shipment/?id=${s.id}`);
+  const bank = orgName(st, k.org);
+  addEvent(s, now(), lc ? b(`Documents complete for letter of credit ${k.ref}; ${bank.en} can examine them`, `اكتملت المستندات للاعتماد المستندي ${k.ref}، ويمكن لـ${bank.ar} فحصها`)
+    : b(`Documents complete for documentary collection ${k.ref}; ${bank.en} presents them for payment`, `اكتملت المستندات للتحصيل المستندي ${k.ref}، ويقدّمها ${bank.ar} للدفع`), b("Sila", "صلة"));
+  notify(st, "trade", k.org, lc ? b(`Documents ready to examine · ${k.ref}`, `مستندات جاهزة للفحص · ${k.ref}`) : b(`Documents ready to present · ${k.ref}`, `مستندات جاهزة للتقديم · ${k.ref}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`);
+  notify(st, "trade", s.importer, b(`Documents with ${bank.en} · ${s.id}`, `المستندات لدى ${bank.ar} · ${s.id}`), lc ? b(`Every document ${k.ref} calls for is in; the bank examines them.`, `اكتملت كل المستندات التي يطلبها ${k.ref}، ويفحصها البنك.`) : b(`Every document ${k.ref} lists is in. Pay the bank to release them.`, `اكتملت كل المستندات التي يذكرها ${k.ref}. ادفع للبنك ليفرج عنها.`), `/trade/shipment/?id=${s.id}`);
 }
 
-/** The bank's examination: the documents comply, or the discrepancies it found. */
+/**
+ * A credit's examination by the bank: the documents comply, or the discrepancies it found; or, once the importer has
+ * waived them, the bank accepting the waiver. A collection has no examination: its documents are presented as listed.
+ */
 export function bankDecide(a: Actor, shipId: string, comply: boolean, discrepancies?: string) {
   update((st) => {
     const s = ship(st, shipId);
     const k = s.bank;
-    if (!k || a.org !== k.org || !(k.state === "examining" || k.state === "discrepant")) return;
-    k.state = comply ? "complied" : "discrepant";
+    if (!k || s.payment !== "lc" || a.org !== k.org || !(k.state === "examining" || k.state === "discrepant")) return;
+    const accepted = comply && k.state === "discrepant" && !!k.waived;
+    k.state = comply ? "payable" : "discrepant";
     k.decided = { by: a.person, at: now() };
-    k.discrepancies = comply ? undefined : discrepancies?.trim();
+    if (!accepted) k.discrepancies = comply ? undefined : discrepancies?.trim();
     const bank = orgName(st, k.org);
-    const what = comply ? b(`${bank.en}: the documents comply with ${k.ref}`, `${bank.ar}: المستندات مطابقة لـ${k.ref}`) : b(`${bank.en} found discrepancies under ${k.ref}`, `وجد ${bank.ar} اختلافات بموجب ${k.ref}`);
+    const what = accepted ? b(`${bank.en} accepted ${orgName(st, s.importer).en}'s waiver of the discrepancies under ${k.ref}`, `قبل ${bank.ar} تنازل ${orgName(st, s.importer).ar} عن الاختلافات بموجب ${k.ref}`)
+      : comply ? b(`${bank.en}: the documents comply with ${k.ref}`, `${bank.ar}: المستندات مطابقة لـ${k.ref}`) : b(`${bank.en} found discrepancies under ${k.ref}`, `وجد ${bank.ar} اختلافات بموجب ${k.ref}`);
     addEvent(s, now(), what, nameOf(st, a));
     const body = comply ? b(`Pay the bank ${s.currency} ${k.amount.toLocaleString("en-GB")} to release the documents.`, `ادفع للبنك ${s.currency} ${k.amount.toLocaleString("en-GB")} ليفرج عن المستندات.`) : { en: k.discrepancies ?? "", ar: k.discrepancies ?? "" };
     for (const o of [s.importer, s.broker].filter((x): x is string => !!x)) notify(st, wsOf(st, o), o, b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`), body, fileHref(wsOf(st, o), s.id));
@@ -1090,15 +1099,18 @@ export function bankDecide(a: Actor, shipId: string, comply: boolean, discrepanc
   });
 }
 
-/** The importer accepts the documents despite the bank's discrepancies, so the bank can be paid and release them. */
+/**
+ * The importer waives a credit's discrepancies (UCP 600 Art. 16 b). The waiver goes to the bank, which decides whether
+ * to accept it.
+ */
 export function waiveDiscrepancies(a: Actor, shipId: string) {
   update((st) => {
     const s = ship(st, shipId);
     const k = s.bank;
-    if (!k || k.state !== "discrepant" || a.org !== s.importer) return;
-    k.state = "complied"; k.waived = { by: a.person, at: now() };
-    addEvent(s, now(), b(`Discrepancies under ${k.ref} waived by the importer`, `تنازل المستورد عن الاختلافات بموجب ${k.ref}`), nameOf(st, a));
-    notify(st, "trade", k.org, b(`Discrepancies waived · ${k.ref}`, `التنازل عن الاختلافات · ${k.ref}`), b(`${orgName(st, s.importer).en} accepts the documents; release them once paid.`, `تقبل ${orgName(st, s.importer).ar} المستندات؛ أفرج عنها بعد الدفع.`), `/trade/shipment/?id=${s.id}`);
+    if (!k || s.payment !== "lc" || k.state !== "discrepant" || k.waived || a.org !== s.importer) return;
+    k.waived = { by: a.person, at: now() };
+    addEvent(s, now(), b(`Discrepancies under ${k.ref} waived by the importer; with ${orgName(st, k.org).en} to accept`, `تنازل المستورد عن الاختلافات بموجب ${k.ref}؛ ولـ${orgName(st, k.org).ar} أن يقبل`), nameOf(st, a));
+    notify(st, "trade", k.org, b(`Waiver to decide · ${k.ref}`, `تنازل للبت فيه · ${k.ref}`), b(`${orgName(st, s.importer).en} waives the discrepancies and asks you to accept the documents.`, `تتنازل ${orgName(st, s.importer).ar} عن الاختلافات وتطلب قبول المستندات.`), `/trade/shipment/?id=${s.id}`);
     audit(st, a, wsOf(st, a.org), b(`Waived the discrepancies under ${k.ref} (${s.id})`, `تنازل عن الاختلافات بموجب ${k.ref} (${s.id})`));
   });
 }
@@ -1108,7 +1120,7 @@ export function bankRelease(a: Actor, shipId: string) {
   update((st) => {
     const s = ship(st, shipId);
     const k = s.bank;
-    if (!k || a.org !== k.org || k.state !== "complied") return;
+    if (!k || a.org !== k.org || k.state !== "payable") return;
     k.state = "released"; k.releasedAt = now();
     if (s.originals?.how === "bank" && !s.originals.receivedAt) s.originals.receivedAt = now();
     const bank = orgName(st, k.org);
@@ -1277,7 +1289,8 @@ export function markAgencyChecked(a: Actor, shipId: string) {
 
 /**
  * The agency's plan for the goods on arrival (a visual inspection, an inspection, or samples held for the lab), with the
- * day and place it booked. The importer and the broker see both, and what they mean for them.
+ * day and place it expects: a heads-up for the importer and the broker, who see what it means for them. The appointment
+ * itself is made in the agency's own system.
  */
 export function planAgency(a: Actor, shipId: string, path: AgencyPath, booking?: { on: string; place: Bi }) {
   update((st) => {
@@ -1287,7 +1300,7 @@ export function planAgency(a: Actor, shipId: string, path: AgencyPath, booking?:
     const again = !!side.plan;
     side.plan = { path, by: a.person, at: now() };
     side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now() } : undefined;
-    const what = b(`${o.short.en}: ${pathName(o.id, path).en}${booking ? `, ${booking.on.slice(0, 10)}, ${booking.place.en}` : ""}`, `${o.short.ar}: ${pathName(o.id, path).ar}${booking ? `، ${booking.on.slice(0, 10)}، ${booking.place.ar}` : ""}`);
+    const what = b(`${o.short.en} plans: ${pathName(o.id, path).en}${booking ? `, expected ${booking.on.slice(0, 10)}, ${booking.place.en}` : ""}`, `خطة ${o.short.ar}: ${pathName(o.id, path).ar}${booking ? `، المتوقع ${booking.on.slice(0, 10)}، ${booking.place.ar}` : ""}`);
     addEvent(s, now(), again ? b(`${what.en} (changed)`, `${what.ar} (معدّل)`) : what, o.short);
     tellImporter(st, s, b(`${o.short.en} ${again ? "changed its plan" : "planned the goods' check"} · ${s.id}`, `${again ? "عدّلت" : "خطّطت"} ${o.short.ar} ${again ? "خطتها" : "لفحص البضاعة"} · ${s.id}`), what);
     audit(st, a, "agency", what);
@@ -1295,30 +1308,33 @@ export function planAgency(a: Actor, shipId: string, path: AgencyPath, booking?:
 }
 
 /**
- * The importer asks the agency to let the goods wait for the lab in its own licensed warehouse, undertaking not to sell
- * or move any of them until released.
+ * The importer's request to the agency to let the goods wait for the lab in its own licensed warehouse, undertaking not
+ * to sell or move any of them until released. Sila carries it to the agency; the agency decides in its own system.
  */
 export function askRelease(a: Actor, shipId: string, agency: string, warehouse: string, licence: string) {
   update((st) => {
     const s = ship(st, shipId), o = st.orgs[agency];
     if (o?.kind !== "agency" || a.org !== s.importer) return;
     sideOf(s, agency).release = { asked: { by: a.person, at: now(), warehouse, licence } };
-    addEvent(s, now(), b(`Asked ${o.short.en} to let the goods wait in its warehouse (${warehouse}, licence ${licence}), undertaking not to sell or move them until released`, `طلب من ${o.short.ar} انتظار البضاعة في مستودعه (${warehouse}، ترخيص ${licence}) مع التعهد بعدم بيعها أو نقلها حتى الإفراج`), nameOf(st, a));
-    notify(st, "agency", agency, b(`Warehouse release asked · ${s.id}`, `طلب انتظار في المستودع · ${s.id}`), b(`${orgName(st, s.importer).en}: ${warehouse}`, `${orgName(st, s.importer).ar}: ${warehouse}`), `/agency/file/?id=${s.id}`);
+    addEvent(s, now(), b(`Sent ${o.short.en} a request to let the goods wait in its warehouse (${warehouse}, licence ${licence}), undertaking not to sell or move them until released`, `أرسل إلى ${o.short.ar} طلب انتظار البضاعة في مستودعه (${warehouse}، ترخيص ${licence}) مع التعهد بعدم بيعها أو نقلها حتى الإفراج`), nameOf(st, a));
+    notify(st, "agency", agency, b(`Warehouse request · ${s.id}`, `طلب انتظار في المستودع · ${s.id}`), b(`${orgName(st, s.importer).en}: ${warehouse}`, `${orgName(st, s.importer).ar}: ${warehouse}`), `/agency/file/?id=${s.id}`);
     audit(st, a, "trade", b(`Asked ${o.short.en} for release to its warehouse on ${s.id}`, `طلب من ${o.short.ar} الانتظار في المستودع للملف ${s.id}`));
   });
 }
 
-/** The agency agrees, in principle, before arrival; the release itself is given in its own system on the day. */
-export function answerRelease(a: Actor, shipId: string, agreed: boolean, note = "") {
+/**
+ * The agency's decision on the warehouse request, made in its own system and recorded here with its reference, so the
+ * importer and the broker see it on the file.
+ */
+export function recordReleaseDecision(a: Actor, shipId: string, agreed: boolean, ref: string, note = "") {
   update((st) => {
     const s = ship(st, shipId), o = st.orgs[a.org];
     const r = s.agencies?.[a.org]?.release;
-    if (o?.kind !== "agency" || !r) return;
-    r.answer = { by: a.person, at: now(), agreed, note: note || undefined };
-    const what = agreed ? b(`${o.short.en} agreed the goods can wait for the lab in ${r.asked.warehouse}`, `وافقت ${o.short.ar} على انتظار البضاعة نتائج المختبر في ${r.asked.warehouse}`) : b(`${o.short.en} declined the warehouse release${note ? `: ${note}` : ""}`, `رفضت ${o.short.ar} الانتظار في المستودع${note ? `: ${note}` : ""}`);
+    if (o?.kind !== "agency" || !r || !ref.trim()) return;
+    r.answer = { by: a.person, at: now(), agreed, ref: ref.trim(), note: note || undefined };
+    const what = agreed ? b(`${o.short.en} agreed the goods can wait for the lab in ${r.asked.warehouse} (ref ${r.answer.ref})`, `وافقت ${o.short.ar} على انتظار البضاعة نتائج المختبر في ${r.asked.warehouse} (المرجع ${r.answer.ref})`) : b(`${o.short.en} declined the warehouse request (ref ${r.answer.ref})${note ? `: ${note}` : ""}`, `رفضت ${o.short.ar} طلب المستودع (المرجع ${r.answer.ref})${note ? `: ${note}` : ""}`);
     addEvent(s, now(), what, o.short);
-    tellImporter(st, s, b(`${o.short.en} ${agreed ? "agreed" : "declined"} the warehouse release · ${s.id}`, `${agreed ? "وافقت" : "رفضت"} ${o.short.ar} طلب المستودع · ${s.id}`), what);
+    tellImporter(st, s, b(`${o.short.en} ${agreed ? "agreed" : "declined"} the warehouse request · ${s.id}`, `${agreed ? "وافقت" : "رفضت"} ${o.short.ar} طلب المستودع · ${s.id}`), what);
     audit(st, a, "agency", what);
   });
 }
@@ -1402,19 +1418,30 @@ export function decideVerification(a: Actor, id: string, approve: boolean, note 
   });
 }
 
+/**
+ * A field Sila read with low confidence, confirmed or corrected by the company that uploaded the document. Only the
+ * uploader can: what its document says is for it to state, not for Sila.
+ */
 export function resolveReview(a: Actor, id: string, value?: string) {
   update((st) => {
     const r = st.reviews.find((x) => x.id === id);
-    if (!r || r.state !== "open") return;
-    r.state = value && value !== r.read ? "corrected" : "confirmed"; r.value = value ?? r.read;
+    const d = r ? st.docs[r.doc] : undefined;
+    if (!r || !d || r.state !== "open" || d.submittedBy !== a.org) return;
+    const v = value?.trim() || r.read;
+    r.state = v !== r.read ? "corrected" : "confirmed"; r.value = v; r.by = a.person; r.resolvedAt = now();
+    if (r.field === "country of origin") for (const l of d.lines ?? []) l.origin = v;
+    d.lowConfidence = undefined;
     const s = ship(st, r.shipment);
     const it = s.checklist.find((i) => i.doc === r.doc);
     if (it && it.state === "in_review") it.state = "checked";
-    const d = st.docs[r.doc];
-    if (d) d.lowConfidence = undefined;
     recheck(st, s);
-    addEvent(s, now(), b(`Reading confirmed by Sila review (${r.field})`, `أكّدت مراجعة صلة القراءة (${r.field})`), b("Sila review", "مراجعة صلة"));
-    audit(st, a, "admin", b(`Confirmed the ${r.field} on ${s.id}`, `أكّد ${r.field} في ${s.id}`));
+    const f = readField(r.field), name = DOC[d.type].name, o = orgName(st, a.org);
+    const what = r.state === "corrected"
+      ? b(`${o.en} corrected the ${f.en} on the ${name.en.toLowerCase()}: ${v} (read as ${r.read})`, `صحّحت ${o.ar} ${f.ar} في ${name.ar}: ${v} (قُرئ ${r.read})`)
+      : b(`${o.en} confirmed the ${f.en} on the ${name.en.toLowerCase()}: ${v}`, `أكّدت ${o.ar} ${f.ar} في ${name.ar}: ${v}`);
+    addEvent(s, now(), what, nameOf(st, a));
+    tellParties(st, s, a.org, b(`${f.en.charAt(0).toUpperCase()}${f.en.slice(1)} confirmed · ${s.id}`, `أُكّد ${f.ar} · ${s.id}`), what);
+    audit(st, a, wsOf(st, a.org), what);
   });
 }
 

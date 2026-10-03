@@ -22,13 +22,17 @@ export const bankDocsReady = (s: Shipment) => !!s.bank && bankItems(s).every((x)
 
 export const bankKind = (s: Pick<Shipment, "payment">) => (s.payment === "lc" ? b("Letter of credit", "اعتماد مستندي") : b("Documentary collection", "تحصيل مستندي"));
 
-export const BANK_STATE: Record<BankCase["state"], Bi> = {
-  waiting: b("Waiting for the documents", "بانتظار المستندات"),
-  examining: b("Documents with the bank", "المستندات لدى البنك"),
-  discrepant: b("Discrepancies found", "توجد اختلافات"),
-  complied: b("Documents comply; waiting for payment", "المستندات مطابقة؛ بانتظار الدفع"),
-  released: b("Paid; documents released", "دُفع وأُفرج عن المستندات"),
-};
+/** Where the bank's case stands, in the terms of its rules: a credit's examination, or a collection's presentation. */
+export function bankStatus(s: Pick<Shipment, "payment" | "bank">): Bi {
+  const k = s.bank;
+  if (!k) return b("", "");
+  if (k.state === "waiting") return b("Waiting for the documents", "بانتظار المستندات");
+  if (k.state === "examining") return b("Documents with the bank to examine", "المستندات لدى البنك للفحص");
+  if (k.state === "discrepant") return k.waived ? b("Discrepancies waived by the importer; with the bank to accept", "تنازل المستورد عن الاختلافات؛ للبنك أن يقبل") : b("Discrepancies found", "توجد اختلافات");
+  if (k.state === "payable") return s.payment !== "lc" ? b("Presented for payment", "مقدّمة للدفع")
+    : k.waived ? b("Waiver accepted; waiting for payment", "قُبل التنازل؛ بانتظار الدفع") : b("Documents comply; waiting for payment", "المستندات مطابقة؛ بانتظار الدفع");
+  return b("Paid; documents released", "دُفع وأُفرج عن المستندات");
+}
 
 /**
  * The documents against the case's terms, as a bank examiner reads them: the amount, the shipment and presentation

@@ -97,7 +97,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
 
   // what happens now, for the person reading
   const nowText = !open
-    ? tx(`${it.state === "in_review" ? "Being read" : "Checked"}${doc ? ` · sent ${day(doc.at)}` : ""}. Nothing to do.`, `${it.state === "in_review" ? "قيد القراءة" : "تم الفحص"}${doc ? ` · أُرسل ${day(doc.at)}` : ""}. لا شيء مطلوب.`)
+    ? tx(`${it.state === "in_review" ? "Sent, a field to confirm by the sender" : "Checked"}${doc ? ` · sent ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " Nothing to do."}`, `${it.state === "in_review" ? "أُرسل، وبانتظار تأكيد المرسل لحقل فيه" : "تم الفحص"}${doc ? ` · أُرسل ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " لا شيء مطلوب."}`)
     : mine
       ? it.state === "needs_correction" ? tx("Returned to you. Send a corrected version.", "أُعيد إليك. أرسل نسخة مصحّحة.")
         : later && after ? tx(`Your step, ${after}: ${how.you} and submit it by ${day(it.dueAt)}.`, `خطوتك، ${after}: ${how.you} ثم قدّم المستند بحلول ${day(it.dueAt)}.`)

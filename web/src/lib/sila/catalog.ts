@@ -19,7 +19,7 @@ export const MILESTONES: Milestone[] = ["before_shipping", "before_arrival", "be
 
 export const ITEM_STATE: Record<ItemState, { label: Bi; tone: Tone }> = {
   to_submit: { label: b("To be submitted", "بانتظار التقديم"), tone: "neutral" },
-  in_review: { label: b("Being read", "قيد القراءة"), tone: "info" },
+  in_review: { label: b("To confirm", "للتأكيد"), tone: "info" },
   checked: { label: b("Checked", "تم الفحص"), tone: "ok" },
   needs_correction: { label: b("Needs correction", "يحتاج تصحيحاً"), tone: "bad" },
 };
@@ -118,6 +118,10 @@ export function goodsFor(hsCodes: string[]): Goods {
   for (const g of GOODS_ORDER) for (const p of GOODS[g].hs) for (const hs of hsCodes) if (hs.startsWith(p) && p.length > len) { best = g; len = p.length; }
   return best;
 }
+
+/** The fields Sila may read with low confidence, in each language. */
+export const READ_FIELD: Record<string, Bi> = { "country of origin": b("country of origin", "بلد المنشأ"), "legalisation stamp": b("legalisation stamp", "ختم التصديق") };
+export const readField = (f: string): Bi => READ_FIELD[f] ?? b(f, f);
 
 const S = {
   trade: b("US International Trade Administration, Kuwait country guide, Apr 2026", "دليل إدارة التجارة الدولية الأمريكية عن الكويت، أبريل 2026"),

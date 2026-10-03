@@ -113,6 +113,8 @@ export type Line = {
   expires?: string;
   /** a regulated product's model or size, as the inspection report names it */
   model?: string;
+  /** a stand-in from the codes the importer gave when opening the file: only its code and origin are firm */
+  estimate?: true;
 };
 
 export type Doc = {
@@ -278,9 +280,14 @@ export type BankCase = {
   expiry?: string;
   /** the documents it calls for */
   docs: DocType[];
-  /** waiting for the documents; examining them; discrepancies found; compliant (or the importer waived); released */
-  state: "waiting" | "examining" | "discrepant" | "complied" | "released";
+  /**
+   * Waiting for the documents; a credit's documents being examined, or its discrepancies found (UCP 600 Art. 14, 16);
+   * payable: a credit's documents comply, or the bank accepted the importer's waiver, or a collection's documents are
+   * presented for payment (URC 522: the bank checks they are as listed, not what they say); released once paid.
+   */
+  state: "waiting" | "examining" | "discrepant" | "payable" | "released";
   discrepancies?: string;
+  /** the importer's waiver of a credit's discrepancies, for the bank to accept or not */
   waived?: { by: string; at: string };
   readyAt?: string;
   decided?: { by: string; at: string };
@@ -326,19 +333,21 @@ export type CustomsSide = {
 
 /**
  * An agency's side of a file it approves (PAFN for food, PAI for KUCAS goods): who opened it, the certificates checked
- * before arrival, and the sampling or inspection it booked. The release itself is given in the agency's own system.
+ * before arrival, and the sampling or inspection it plans. Its decisions (the warehouse release, the release itself) are
+ * made in its own system; Sila carries the request and records the decision with the agency's reference.
  */
 export type AgencySide = {
   views: { by: string; at: string }[];
   checked?: { by: string; at: string };
   /** what the agency plans for the goods on arrival: a document check, an inspection, or samples held for the lab */
   plan?: { path: AgencyPath; by: string; at: string };
+  /** the day and place the agency expects to sample or inspect: a heads-up; the appointment is made in its own system */
   booked?: { on: string; kind: "sample" | "inspection"; place: Bi; by: string; at: string };
   /**
    * The importer asks to move the goods to its own licensed warehouse while the agency's tests run, undertaking not to
    * sell or move any of them until released (PAFN Resolution 6/2023 Art. 46, 56; KUCAS temporary clearance).
    */
-  release?: { asked: { by: string; at: string; warehouse: string; licence: string }; answer?: { by: string; at: string; agreed: boolean; note?: string } };
+  release?: { asked: { by: string; at: string; warehouse: string; licence: string }; answer?: { by: string; at: string; agreed: boolean; ref: string; note?: string } };
 };
 export type AgencyPath = "documents" | "inspection" | "sample";
 
@@ -449,6 +458,9 @@ export type Review = {
   at: string;
   state: "open" | "confirmed" | "corrected";
   value?: string;
+  /** who confirmed or corrected it: someone at the company that uploaded the document */
+  by?: string;
+  resolvedAt?: string;
 };
 
 export type Rule = {

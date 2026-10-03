@@ -26,6 +26,7 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 18 | [Government value](18_GOVERNMENT_VALUE.md) | What customs gets from CargoX and from Sila, side by side, and how far Sila's value can grow |
 | 19 | [UI/UX audit](19_UX_AUDIT.md) | Every screen, every seat, desktop and phone, English and Arabic: what was wrong, what changed, what's left to decide |
 | 20 | [Agencies and exporter checks](20_AGENCIES_AND_EXPORTERS.md) | The agency desk (PAFN, PAI), continuous verification of foreign exporters, and the decisions on references, integration, shipping agents and filing |
+| 21 | [AI scope](21_AI_SCOPE.md) | AI only reads uploads into fields; every check is a rule; only the sender confirms what Sila was unsure of |
 
 ## Summary in eight points
 

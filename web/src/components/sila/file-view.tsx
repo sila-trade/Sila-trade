@@ -17,7 +17,7 @@ import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } 
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
-import { BANK_STATE } from "@/lib/sila/bank";
+import { bankStatus } from "@/lib/sila/bank";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -261,7 +261,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
     [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],
     [tx("Payment", "الدفع"), pay && L(pay.name)],
-    [tx("Bank", "البنك"), s.bank && <>{L(me.st.orgs[s.bank.org]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{s.bank.ref}</span><span className="block text-muted">{L(BANK_STATE[s.bank.state])}{bankLink ? <> · <Link href={bankLink} className="text-accent-text hover:underline">{tx("See what the bank sees", "ما يراه البنك")}</Link></> : null}</span></>],
+    [tx("Bank", "البنك"), s.bank && <>{L(me.st.orgs[s.bank.org]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{s.bank.ref}</span><span className="block text-muted">{L(bankStatus(s))}{bankLink ? <> · <Link href={bankLink} className="text-accent-text hover:underline">{tx("See what the bank sees", "ما يراه البنك")}</Link></> : null}</span></>],
     [tx("Invoice", "الفاتورة"), sent("INV") && mono(s.refs.invoice)],
     [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],

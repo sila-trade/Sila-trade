@@ -161,11 +161,11 @@ function Inner() {
             return (
             <Card className={blocked ? "border-warn/30" : undefined}>
               <CardHeader title={blocked ? tx("Not ready yet", "غير جاهز بعد") : tx("Almost ready", "أوشك على الجاهزية")}
-                sub={blocked ? tx("Preparing starts once every checklist item is checked and no check fails.", "يبدأ الإعداد عند التحقق من كل البنود دون فشل أي تحقق.") : tx("Every document is in. Sila is still checking what was read; preparing starts once it has.", "كل المستندات مقدّمة، وما زالت صلة تتحقق مما قُرئ، ويبدأ الإعداد بعد ذلك.")}
+                sub={blocked ? tx("Preparing starts once every checklist item is checked and no check fails.", "يبدأ الإعداد عند التحقق من كل البنود دون فشل أي تحقق.") : tx("Every document is in. A field read with low confidence waits for its sender to confirm; preparing starts once they have.", "كل المستندات مقدّمة، وما زالت صلة تتحقق مما قُرئ، ويبدأ الإعداد بعد ذلك.")}
                 action={blocked ? <TriangleAlert className="size-5 text-warn" /> : undefined} />
               <ul className="divide-y divide-line text-[12.5px]">
                 {open.map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted"><OrgLine org={st.orgs[i.owner]} /></span></li>)}
-                {reading.map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted">{tx("Being checked", "قيد التحقق")}</span></li>)}
+                {reading.map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted">{tx("To confirm", "للتأكيد")} · <OrgLine org={st.orgs[i.doc ? st.docs[i.doc]?.submittedBy ?? "" : ""]} /></span></li>)}
                 {fails.map((c) => <li key={c.key} className="px-5 py-2.5 text-bad">{L(c.detail)}</li>)}
               </ul>
             </Card>

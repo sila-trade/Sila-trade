@@ -6,6 +6,7 @@ import type { Shipment, State } from "./types";
 import { DOC } from "./catalog";
 import { KYB_NAME, kybStatus, missingChecks } from "./kyb";
 import { sidesFor } from "./agency";
+import { LOOK_CLOSELY, valuationOf, valuationText, WORTH_A_CHECK } from "./valuation";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -15,7 +16,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * file, only that a match exists.
  */
 export type Level = "high" | "medium" | "low";
-export type Signal = { key: string; level: Level; text: Bi };
+/** `stake`: the duty, in dinars, a value well under Kuwait's imports of the same goods would carry */
+export type Signal = { key: string; level: Level; text: Bi; stake?: number };
 
 const RANK: Record<Level, number> = { high: 0, medium: 1, low: 2 };
 
@@ -48,8 +50,16 @@ export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
     const m = missingChecks(exp);
     out.push({ key: "unverified", level: "medium", text: m ? b(`${exp.short.en}: ${m.en} not verified yet`, `${exp.short.ar}: لم يُتحقق بعد من ${m.ar}`) : b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
   } else if (exp && !exp.kyb && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
-  // value per kilo far below other shipments of the same code
-  const mine = perKg(st, s);
+  // the invoice's values against Kuwait's imports of the same product from the same country: the duty at stake
+  const valued = new Set<string>();
+  for (const l of docOf(st, s, "INV")?.lines ?? []) {
+    const v = valuationOf(l, s);
+    if (!v || v.ratio >= WORTH_A_CHECK || v.stake <= 0) continue;
+    valued.add(l.hs);
+    out.push({ key: `valuation-${l.hs}`, level: v.ratio < LOOK_CLOSELY ? "high" : "medium", text: valuationText(l, v), stake: v.stake });
+  }
+  // value per kilo far below other shipments of the same code (unless the benchmark already says so)
+  const mine = perKg(st, s).filter((l) => !valued.has(l.hs));
   if (mine.length) {
     // only files shared with customs at the same post: one trader's prices are not shown against another's otherwise
     const others = st.shipments.filter((x) => x.id !== s.id && x.customs.shared && x.post === s.post).flatMap((x) => perKg(st, x));
@@ -59,13 +69,6 @@ export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
       const median = same[Math.floor(same.length / 2)];
       if (l.kwd < median * 0.5) out.push({ key: `value-${l.hs}`, level: "high", text: b(`${l.desc.en}: KWD ${l.kwd.toFixed(2)} a kilo, under half the KWD ${median.toFixed(2)} on other shipments of HS ${l.hs}`, `${l.desc.ar}: ${l.kwd.toFixed(2)} د.ك للكيلو، أقل من نصف ${median.toFixed(2)} د.ك في شحنات أخرى للرمز ${l.hs}`) });
     }
-  }
-  // origin on the invoice lines against what the certificate of origin says
-  const coo = docOf(st, s, "COO");
-  const said = new Set((coo?.lines ?? []).map((l) => l.origin).filter(Boolean));
-  if (said.size) {
-    const odd = [...new Set((docOf(st, s, "INV")?.lines ?? s.lines).map((l) => l.origin).filter((o) => o && !said.has(o)))];
-    if (odd.length) out.push({ key: "origin", level: "medium", text: b(`Invoice lines show origin ${odd.join(", ")}; the certificate of origin says ${[...said].join(", ")}`, `بنود الفاتورة تُظهر المنشأ ${odd.join("، ")}، وشهادة المنشأ تقول ${[...said].join("، ")}`) });
   }
   // an approval still missing close to arrival
   const days = Math.round((new Date(s.eta).getTime() - now) / DAY);
@@ -78,6 +81,9 @@ export function signalsOf(st: State, s: Shipment, now = Date.now()): Signal[] {
   if (want && s.customs.shared && notice < want) out.push({ key: "notice", level: "low", text: notice > 0 ? b(`Shared ${count(notice).en} before arrival; the post asks for ${count(want).en}`, `شورك قبل الوصول بـ${count(notice).ar}، ويطلب المركز ${count(want).ar}`) : b(`Shared on or after arrival; the post asks for ${count(want).en} before`, `شورك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل ${count(want).ar}`) });
   return out.sort((a, c) => RANK[a.level] - RANK[c.level]);
 }
+
+/** The duty at stake across a file's signals, in dinars. */
+export const dutyAtStake = (sig: Signal[]) => Math.round(sig.reduce((a, x) => a + (x.stake ?? 0), 0));
 
 /** How much a file needs an officer's attention: its highest signal. */
 export const attentionOf = (signals: Signal[]): Level | undefined => signals[0]?.level;

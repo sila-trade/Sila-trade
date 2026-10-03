@@ -239,7 +239,7 @@ export function NewShipment() {
                   <div className="mt-4 max-w-sm">
                     <label className={label} htmlFor="bank">{forBroker ? tx(`${clientName}'s bank`, `بنك ${clientName}`) : tx("Your bank", "بنكك")}</label>
                     <select id="bank" value={bank} onChange={(e) => set({ bank: e.target.value })} className={field}>{banks.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}</select>
-                    <p className="mt-1 text-[12px] text-muted">{tx(`Once every document the ${f.payment === "lc" ? "letter of credit" : "collection"} calls for is in, Sila sends the bank a link to examine them. Nothing to send by courier.`, `عند اكتمال المستندات التي يطلبها ${f.payment === "lc" ? "الاعتماد" : "التحصيل"}، ترسل صلة إلى البنك رابطاً لفحصها، دون إرسال شيء بالبريد السريع.`)}</p>
+                    <p className="mt-1 text-[12px] text-muted">{f.payment === "lc" ? tx("Once every document the letter of credit calls for is in, Sila sends the bank a link to examine them.", "عند اكتمال المستندات التي يطلبها الاعتماد، ترسل صلة إلى البنك رابطاً لفحصها.") : tx("Once every document the collection lists is in, Sila sends the bank a link to present them for payment.", "عند اكتمال المستندات التي يذكرها التحصيل، ترسل صلة إلى البنك رابطاً لتقديمها للدفع.")}</p>
                   </div>
                 )}
               </div>

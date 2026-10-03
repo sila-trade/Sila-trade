@@ -1,0 +1,63 @@
+import type { Bi } from "../i18n";
+import { COUNTRY } from "./catalog";
+import { dutyLine, toKwd } from "./tariff";
+import type { Line, Shipment } from "./types";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+/**
+ * Kuwait's imports of each product (HS 6) from each country, from UN Comtrade (reporter Kuwait, imports, CIF value):
+ * the lower of the 2023 and 2024 values per kilo and, where Kuwait reports a count or an area, per item or square
+ * metre. A benchmark points at a value worth a look; it is never the customs value, which stays the transaction
+ * value (WTO Valuation Agreement).
+ */
+const BENCHMARK: Record<string, { usdKg: number; usdUnit?: number; unit?: "item" | "m2"; years: string }> = {
+  "080410-SA": { usdKg: 1.63, years: "2023–2024" },
+  "090421-IN": { usdKg: 2.64, years: "2023–2024" },
+  "091030-IN": { usdKg: 1.39, years: "2023–2024" },
+  "200989-SA": { usdKg: 0.70, years: "2023–2024" },
+  "401110-TH": { usdKg: 4.22, usdUnit: 63.51, unit: "item", years: "2023–2024" },
+  "520821-CN": { usdKg: 4.12, years: "2023–2024" },
+  "690721-ES": { usdKg: 0.57, usdUnit: 11.63, unit: "m2", years: "2023–2024" },
+  "721631-TR": { usdKg: 0.84, years: "2023–2024" },
+  "721632-TR": { usdKg: 0.71, years: "2023–2024" },
+  "841810-TR": { usdKg: 4.73, usdUnit: 379.12, unit: "item", years: "2023–2024" },
+  "841830-TR": { usdKg: 4.68, usdUnit: 211.63, unit: "item", years: "2023–2024" },
+  "848340-DE": { usdKg: 27.64, years: "2023–2024" },
+  "853952-CN": { usdKg: 14.62, years: "2023–2024" },
+  "940542-CN": { usdKg: 6.25, years: "2023–2024" },
+  "940599-CN": { usdKg: 2.80, years: "2023–2024" },
+};
+
+/** Under 70% of the benchmark is worth a check; under half, a close look. */
+export const WORTH_A_CHECK = 0.7, LOOK_CLOSELY = 0.5;
+
+const PER: Record<"kg" | "item" | "m2", Bi> = { kg: b("a kilo", "للكيلو"), item: b("each", "للقطعة"), m2: b("a square metre", "للمتر المربع") };
+const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²": "m2" };
+
+/**
+ * A goods line's value against Kuwait's imports of the same product from the same country, measured per kilo and, where
+ * both sides count it, per item or square metre; the measure kinder to the trader is the one used. The duty at stake is
+ * what the gap to the benchmark would carry at the line's rate (nothing for duty-free goods).
+ */
+export function valuationOf(l: Line, s: Pick<Shipment, "currency">) {
+  const bm = BENCHMARK[`${l.hs.replace(/\D/g, "").slice(0, 6)}-${l.origin}`];
+  if (!bm || !l.netKg || !l.value) return undefined;
+  const kwd = (usd: number) => toKwd(usd, "USD");
+  const measures: { per: "kg" | "item" | "m2"; declared: number; benchmark: number; qty: number }[] = [
+    { per: "kg", declared: toKwd(l.value, s.currency) / l.netKg, benchmark: kwd(bm.usdKg), qty: l.netKg },
+  ];
+  if (bm.usdUnit && bm.unit && UNIT_OF[l.unit] === bm.unit && l.qty) measures.push({ per: bm.unit, declared: toKwd(l.value, s.currency) / l.qty, benchmark: kwd(bm.usdUnit), qty: l.qty });
+  const m = measures.reduce((a, x) => (x.declared / x.benchmark > a.declared / a.benchmark ? x : a));
+  const rate = dutyLine(l, s).rate;
+  const stake = Math.round(Math.max(0, m.benchmark - m.declared) * m.qty * (rate / 100) * 1000) / 1000;
+  return { ...m, ratio: m.declared / m.benchmark, rate, stake, years: bm.years, per: PER[m.per] };
+}
+
+/** The signal's words: the line's value, the benchmark it is under, and the duty at stake. */
+export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
+  const n = (x: number, d = 2) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const c = COUNTRY[l.origin] ?? b(l.origin, l.origin);
+  return b(`${l.desc.en}: KWD ${n(v.declared)} ${v.per.en}, ${Math.round(v.ratio * 100)}% of the KWD ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${v.years}, CIF). Duty at stake: about KWD ${n(v.stake, 0)}`,
+    `${l.desc.ar}: ${n(v.declared)} د.ك ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} د.ك في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${v.years}، سيف). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} د.ك`);
+}

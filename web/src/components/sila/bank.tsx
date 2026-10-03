@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, CircleCheck, FileText, Landmark, Lock, Minus, X } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { againstTerms, bankItems, bankKind, BANK_STATE } from "@/lib/sila/bank";
+import { againstTerms, bankItems, bankKind, bankStatus } from "@/lib/sila/bank";
 import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { bankDecide, bankRelease } from "@/lib/sila/store";
@@ -15,7 +15,7 @@ import { ItemBadge, OrgLine, RouteLine, useTx } from "./bits";
 import { DocInline, DownloadAll } from "./doc-inline";
 import { Logo } from "../logo";
 
-const TONE = { waiting: "neutral", examining: "info", discrepant: "bad", complied: "ok", released: "ok" } as const;
+const TONE = { waiting: "neutral", examining: "info", discrepant: "bad", payable: "ok", released: "ok" } as const;
 
 /**
  * The importer's bank on its link to the file (research/16): the documents a letter of credit or a collection calls
@@ -60,7 +60,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
       <ul className="mt-2 divide-y divide-line border-y border-line text-[12px]">{rows.map((r) => <li key={r.label.en} className="flex gap-3 py-2"><span className={cx("w-16 shrink-0 font-medium", r.ok === null ? "text-faint" : r.ok ? "text-ok" : "text-bad")}>{r.ok === null ? tx("Waiting", "بانتظار") : r.ok ? tx("Agrees", "مطابق") : tx("Differs", "مختلف")}</span><span><span className="font-medium">{L(r.label)}</span> · {L(r.detail)}</span></li>)}</ul>
       <h3 className="mt-6 text-[14px] font-semibold">{tx("Documents", "المستندات")}</h3>
       <ol className="mt-2 list-decimal ps-5 text-[12px]">{presentedIds.map((id) => <li key={id}>{L(DOC[st.docs[id].type].name)} · {L(st.orgs[st.docs[id].submittedBy]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">sha256 {st.docs[id].fingerprint.slice(0, 16)}…</span></li>)}</ol>
-      <p className="mt-6 text-[12px] text-muted">{L(BANK_STATE[k.state])}{k.discrepancies ? ` · ${k.discrepancies}` : ""}</p>
+      <p className="mt-6 text-[12px] text-muted">{L(bankStatus(s))}{k.discrepancies ? ` · ${k.discrepancies}` : ""}</p>
     </div>
   );
   return (
@@ -71,13 +71,14 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
           <h1 className="title text-[24px] text-fg sm:text-[28px]">{kind} <span className="ltr font-mono text-[0.8em]">{k.ref}</span></h1>
           <DownloadAll ids={presentedIds} st={st} cover={cover} label={tx(`Download all documents (${presentedIds.length})`, `تنزيل كل المستندات (${presentedIds.length})`)} />
         </div>
-        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx(`Every document the ${lc ? "credit" : "collection"} calls for, read against its terms and against each other. The examination and the decision are yours; Sila records them in the shipment file.`, `كل مستند يطلبه ${lc ? "الاعتماد" : "التحصيل"}، مقروءاً مقابل شروطه ومقابل بعضه. الفحص والقرار لكم، وتسجّلهما صلة في ملف الشحنة.`)}</p>
+        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{lc ? tx("Every document the credit calls for, read against its terms and against each other. The examination and the decision are yours; Sila records them in the shipment file.", "كل مستند يطلبه الاعتماد، مقروءاً مقابل شروطه ومقابل بعضه. الفحص والقرار لكم، وتسجّلهما صلة في ملف الشحنة.")
+          : tx("Every document the collection lists, each signed by its sender, with Sila's checks for reference. They are presented to the importer for payment; you release them once paid.", "كل مستند يذكره التحصيل، وكلٌّ موقّع من مرسله، مع فحوصات صلة للاطلاع. تُقدَّم للمستورد للدفع، وتفرجون عنها بعد السداد.")}</p>
       </div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
           <Card>
-            <CardHeader title={L(s.goods)} sub={<span className="ltr font-mono">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</span>} action={<Badge tone={TONE[k.state]}>{L(BANK_STATE[k.state])}</Badge>} />
+            <CardHeader title={L(s.goods)} sub={<span className="ltr font-mono">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</span>} action={<Badge tone={TONE[k.state]}>{L(bankStatus(s))}</Badge>} />
             <div className="border-b border-line px-5 py-3"><RouteLine s={s} /></div>
             <dl className="divide-y divide-line text-[12.5px]">
               {facts.map(([label, v]) => <div key={label} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{label}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
@@ -134,23 +135,28 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
           <CardHeader title={tx("Your decision", "قراركم")} action={<Landmark className="size-4 text-faint" />} />
           <div className="space-y-3 px-5 py-4 text-[13px]">
             {k.state === "waiting" && <p className="text-muted">{tx(`Waiting for ${items.length - presented} of ${items.length} documents. You'll be e-mailed when all are in.`, `بانتظار ${items.length - presented} من ${items.length} مستندات. يصلكم بريد عند اكتمالها.`)}</p>}
-            {(k.state === "examining" || k.state === "discrepant") && (
+            {lc && k.state === "examining" && (
               <>
-                {k.state === "discrepant" && <div className="rounded-lg bg-bad-soft px-3 py-2 text-[12.5px] text-bad">{k.discrepancies}<div className="mt-1 text-muted">{tx(`Waiting for ${importer} to waive them, or ${exporter} to correct the documents.`, `بانتظار تنازل ${importer} عنها، أو تصحيح ${exporter} للمستندات.`)}</div></div>}
-                <p className="text-muted">{tx("Record what you found. Discrepancies go to the importer to waive, and to the supplier to correct.", "سجّلوا ما وجدتم. تذهب الاختلافات إلى المستورد للتنازل عنها، وإلى المورد لتصحيحها.")}</p>
                 <button onClick={() => setSign("comply")} className={cx(btn.primary, "w-full")}><CircleCheck className="size-4" />{tx("The documents comply", "المستندات مطابقة")}</button>
-                {k.state === "examining" && (
-                  <>
-                    <label className="block text-[12px] font-medium text-muted" htmlFor="disc">{tx("Discrepancies", "الاختلافات")}</label>
-                    <textarea id="disc" rows={3} value={text} onChange={(e) => setText(e.target.value)} className={field} placeholder={tx("e.g. Insurance certificate missing; invoice amount exceeds the credit", "مثال: شهادة التأمين غير موجودة؛ مبلغ الفاتورة يتجاوز الاعتماد")} />
-                    <button disabled={!text.trim()} onClick={() => setSign("discrepant")} className={cx(btn.secondary, "w-full")}>{tx("Record the discrepancies", "سجّلوا الاختلافات")}</button>
-                  </>
-                )}
+                <label className="block text-[12px] font-medium text-muted" htmlFor="disc">{tx("Discrepancies", "الاختلافات")}</label>
+                <textarea id="disc" rows={3} value={text} onChange={(e) => setText(e.target.value)} className={field} placeholder={tx("e.g. Insurance certificate missing; invoice amount exceeds the credit", "مثال: شهادة التأمين غير موجودة؛ مبلغ الفاتورة يتجاوز الاعتماد")} />
+                <button disabled={!text.trim()} onClick={() => setSign("discrepant")} className={cx(btn.secondary, "w-full")}>{tx("Record the discrepancies", "سجّلوا الاختلافات")}</button>
               </>
             )}
-            {k.state === "complied" && (
+            {lc && k.state === "discrepant" && (
               <>
-                <p className="text-muted">{k.waived ? tx(`${importer} waived the discrepancies.`, `تنازلت ${importer} عن الاختلافات.`) : tx("The documents comply.", "المستندات مطابقة.")} {tx(`Release them to ${importer} once ${money(k.amount)} is paid${lc ? " under the credit" : ""}.`, `أفرجوا عنها إلى ${importer} بعد سداد ${money(k.amount)}${lc ? " بموجب الاعتماد" : ""}.`)}</p>
+                <div className="rounded-lg bg-bad-soft px-3 py-2 text-[12.5px] text-bad">{k.discrepancies}</div>
+                {k.waived
+                  ? <>
+                      <p className="text-muted">{tx(`${importer} waived the discrepancies on ${fmtDate(k.waived.at, "en")}.`, `تنازلت ${importer} عن الاختلافات في ${fmtDate(k.waived.at, "ar")}.`)}</p>
+                      <button onClick={() => setSign("comply")} className={cx(btn.primary, "w-full")}><CircleCheck className="size-4" />{tx("Accept the waiver", "اقبلوا التنازل")}</button>
+                    </>
+                  : <p className="text-muted">{tx(`Waiting for ${importer} to waive them, or ${exporter} to correct the documents.`, `بانتظار تنازل ${importer} عنها، أو تصحيح ${exporter} للمستندات.`)}</p>}
+              </>
+            )}
+            {k.state === "payable" && (
+              <>
+                <p className="text-muted">{!lc ? tx("Presented for payment.", "مقدّمة للدفع.") : k.waived ? tx(`You accepted ${importer}'s waiver.`, `قبلتم تنازل ${importer}.`) : tx("The documents comply.", "المستندات مطابقة.")} {tx(`Release them to ${importer} once ${money(k.amount)} is paid${lc ? " under the credit" : ""}.`, `أفرجوا عنها إلى ${importer} بعد سداد ${money(k.amount)}${lc ? " بموجب الاعتماد" : ""}.`)}</p>
                 <button onClick={() => setSign("release")} className={cx(btn.primary, "w-full")}>{tx("Paid: release the documents", "تم الدفع: أفرجوا عن المستندات")}</button>
               </>
             )}
@@ -161,13 +167,13 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
 
       <SignDrawer open={!!sign} onClose={() => setSign(null)} tone="company"
         signer={{ name: me.person.name, role: me.person.role, org: me.org.short }}
-        title={sign === "release" ? tx(`Release the documents under ${k.ref}`, `الإفراج عن المستندات بموجب ${k.ref}`) : sign === "comply" ? tx(`Documents comply with ${k.ref}`, `مطابقة المستندات لـ${k.ref}`) : tx(`Discrepancies under ${k.ref}`, `اختلافات بموجب ${k.ref}`)}
+        title={sign === "release" ? tx(`Release the documents under ${k.ref}`, `الإفراج عن المستندات بموجب ${k.ref}`) : sign === "comply" ? (k.waived ? tx(`Waiver accepted under ${k.ref}`, `قبول التنازل بموجب ${k.ref}`) : tx(`Documents comply with ${k.ref}`, `مطابقة المستندات لـ${k.ref}`)) : tx(`Discrepancies under ${k.ref}`, `اختلافات بموجب ${k.ref}`)}
         fields={[
           { label: kind, value: k.ref, mono: true },
           { label: tx("File", "الملف"), value: s.id, mono: true },
           { label: tx("Amount", "المبلغ"), value: money(k.amount) },
           ...(sign === "discrepant" ? [{ label: tx("Discrepancies", "الاختلافات"), value: text.trim() }] : []),
-          { label: tx("Meaning", "المعنى"), value: sign === "release" ? tx(`Paid; the documents go to ${importer}`, `تم الدفع؛ تذهب المستندات إلى ${importer}`) : sign === "comply" ? tx("The documents comply with the terms", "المستندات مطابقة للشروط") : tx("The documents don't comply as presented", "المستندات غير مطابقة كما قُدّمت") },
+          { label: tx("Meaning", "المعنى"), value: sign === "release" ? tx(`Paid; the documents go to ${importer}`, `تم الدفع؛ تذهب المستندات إلى ${importer}`) : sign === "comply" ? (k.waived ? tx(`${importer}'s waiver is accepted; the documents are taken up`, `قُبل تنازل ${importer}؛ وتُقبل المستندات`) : tx("The documents comply with the terms", "المستندات مطابقة للشروط")) : tx("The documents don't comply as presented", "المستندات غير مطابقة كما قُدّمت") },
         ]}
         confirmLabel={sign === "release" ? tx("Sign and release", "وقّعوا وأفرجوا") : tx("Sign", "وقّعوا")}
         onSigned={() => { if (sign === "release") bankRelease(me.actor, s.id); else bankDecide(me.actor, s.id, sign === "comply", text); setText(""); }} />

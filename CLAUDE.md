@@ -18,7 +18,9 @@ Every product, design and engineering decision should move us toward that goal. 
 - every flow leaves verified data behind;
 - government-grade from day one (security, Kuwait hosting, audit, Arabic-first);
 - mode- and origin-agnostic;
-- partners over enemies.
+- partners over enemies;
+- decisions stay with whoever owns them: Sila never shows itself, or anyone working in it, granting what another body decides in its own system (customs, the agencies, banks, carriers). Sila carries the request and records the decision with that body's reference. Follow the rules that govern each step for who acts (a credit's documents are examined; a collection's are only presented);
+- AI only reads uploads into fields (`research/21_AI_SCOPE.md`). Every check, signal and suggestion is a fixed rule on codes and confirmed fields, and only the sender confirms or corrects what Sila read with low confidence.
 
 ## Repo map
 - `research/`: CargoX study (01–02), target architecture (03), roadmap (04), north star (05), customs product (06), platform structure and workflows (07), evidence notes.

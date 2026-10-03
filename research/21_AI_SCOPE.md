@@ -1,0 +1,53 @@
+# 21 · AI scope
+
+AI has one job in Sila: reading an uploaded document into fields. Everything else stays fixed rules, so that a check gives the same answer every time and can be explained by the rule and the source it cites.
+
+## 1. What AI does
+
+**Read a document into fields**, the same fields a sender would otherwise type.
+
+| | |
+|---|---|
+| **Documents** | Invoice, packing list, transport document (bill of lading, air waybill, road consignment note), certificate of origin, and the regulated-goods certificates (health certificate, inspection report, conformity certificate) |
+| **Output** | Each field with where on the page it was read, and how sure the reader is |
+| **Below the confidence threshold** | The field goes to the sender to confirm or correct, in its own file. It shows in their "Needs you" and at the top of their documents |
+| **Nobody else edits it** | What a document says is for its sender to state. Sila's staff see only how the reader performs (Admin › Uncertain reads), never a field to change |
+
+## 2. What AI does not do
+
+- **Classify goods.** HS codes come from the trader and the broker, and are checked by rule against Kuwait's tariff.
+- **Check compliance.** Every check is a rule (section 3). There's no AI review of documents.
+- **Score risk or raise signals.** Customs' signals, an agency's suggested plan and duty at stake are all rules.
+- **Decide or approve anything**, or file anything on anyone's behalf.
+- **Change a confirmed value.**
+- **Write to people.** Messages, questions, corrections and decisions come from people.
+
+## 3. Rules, not AI
+
+Each rule runs on confirmed fields and codes, cites its source and gives the same answer for the same file.
+
+- **Complete:** the documents Kuwait requires for the route, origin, goods, mode and terms (the checklist rules).
+- **Consistent:**
+  - the documents agree with each other (weights, packages, values, origin, parties);
+  - the documents agree with what the file declares (goods, HS codes, quantities, value).
+- **Tariff:** valid codes; prohibited goods; which agencies approve; duty.
+- **Valuation:** value per unit against benchmarks, and the duty at stake.
+- **Reuse:** an invoice or an inspection report already used on another file.
+- **Agency rules:** PAFN Resolution 6/2023; the KUCAS guidelines.
+- **The exporter:** registry, signatory, bank account and chamber checks; daily sanctions screening; registry watch.
+
+## 4. Keeping it safe
+
+- **Fallback:** if the reader is down or unsure, the sender types the fields. Nothing downstream changes.
+- **Traceable:** each reading is logged with the document's fingerprint and the reader's version.
+- **Measured before it goes live:** fields confirmed against fields corrected, for each document type. A document type is read by AI only once it clears the accuracy bar.
+- **Hosting:** in Kuwait in production; documents are never used to train a model.
+
+## 5. Decided
+
+| Topic | Decision |
+|---|---|
+| Classifying goods from their description with AI | No. The trader's and broker's codes are checked by rule; AI would add little and make a stable check unstable |
+| AI compliance review of documents | No |
+| Who confirms an uncertain field | The sender only. The earlier Sila review queue, where Sila's staff confirmed or corrected fields, is withdrawn |
+| Anything else for AI | Needs its own decision first: the job, the measured accuracy, and the fallback |

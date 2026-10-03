@@ -8,8 +8,9 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 // The agencies that approve goods besides customs see what is coming to them before it arrives: the files whose goods
 // Kuwait's tariff sends to them, with their documents checked against the agency's own rules, so they can have
-// mistakes corrected before the goods land, plan the inspection and book it, and agree where the goods wait for the
-// lab. Their release itself stays in their own system.
+// mistakes corrected before the goods land, and plan the inspection so the importer and broker know what is coming.
+// Their decisions (the warehouse release, the release itself) are made in their own systems; Sila carries the
+// importer's request and records the decision with the agency's reference.
 //
 // PAFN: Ministerial Resolution 6/2023 on imported food (in force 1 Sep 2023): documents (Art. 15, 18–27), inspection
 // (Art. 29–31), the path by risk (Art. 1, 6, 32), samples and the lab (Art. 34–42), temporary release (Art. 46, 49, 56),
@@ -37,7 +38,7 @@ export const PATH: Record<string, Partial<Record<AgencyPath, Bi>>> = {
   },
 };
 export const pathName = (org: string, p: AgencyPath) => PATH[org]?.[p] ?? b(p, p);
-/** A day and place to book: always for food (the visual inspection is at the port too); for KUCAS goods unless cleared on documents. */
+/** A day and place to expect: always for food (the visual inspection is at the port too); for KUCAS goods unless cleared on documents. */
 export const needsBooking = (org: string, p: AgencyPath) => org !== "pai" || p !== "documents";
 export const bookingKind = (p: AgencyPath): "sample" | "inspection" => (p === "sample" ? "sample" : "inspection");
 
@@ -81,7 +82,7 @@ export function agencyItems(s: Shipment, o: Org) {
   return { approvals, certificates };
 }
 
-/** The agencies working on an approval on the file (its documents checked, a plan or a booking made). */
+/** The agencies working on an approval on the file (its documents checked, or a plan made). */
 export function sidesFor(st: Pick<State, "orgs">, s: Shipment, it: ChecklistItem): { o: Org; side: AgencySide }[] {
   return Object.entries(s.agencies ?? {}).flatMap(([id, side]) => {
     const o = st.orgs[id];

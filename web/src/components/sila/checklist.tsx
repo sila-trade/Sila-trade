@@ -1,15 +1,15 @@
 "use client";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, ChevronDown, Eye, FileUp, Info, RotateCcw, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Info, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC, GOODS, LAYER } from "@/lib/sila/catalog";
+import { DOC, GOODS, LAYER, readField } from "@/lib/sila/catalog";
 import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { surrenderEbl } from "@/lib/sila/store";
+import { resolveReview, surrenderEbl } from "@/lib/sila/store";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { lowerFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, cx } from "../ui";
+import { Badge, btn, Card, cx, field } from "../ui";
 import { ItemBadge, laterText, OrgLine, Progress, questionTag, rel, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 
@@ -29,7 +29,8 @@ type Props = {
 
 /**
  * The documents for this shipment (Kuwait's rules for it, 07 §5.2), grouped by what can be done about them now:
- * your turn, waiting on others, later (the bill of lading before loading, the delivery order before arrival), done.
+ * to confirm (a field Sila read with low confidence, on a document you uploaded), your turn, waiting on others, later
+ * (the bill of lading before loading, the delivery order before arrival), done.
  * Reminders are offered only for what is due within a week and wasn't reminded today. Customs sees the same groups,
  * read-only.
  */
@@ -40,8 +41,12 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const [showDone, setShowDone] = useState(initial === "all");
   const rules = me.st.rules;
   const open = s.checklist.filter(isOpen);
-  const done = s.checklist.filter((i) => !isOpen(i));
+  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review");
   const party = !readOnly;
+  // a field Sila read with low confidence: the company that uploaded the document confirms it
+  const uploader = (i: ChecklistItem) => (i.doc ? me.st.docs[i.doc]?.submittedBy : undefined);
+  const confirming = s.checklist.filter((i) => i.state === "in_review");
+  const toConfirm = party ? confirming.filter((i) => uploader(i) === me.org.id) : [];
   // the delivery order waits on the eBL its holder has to surrender: that makes it the holder's turn
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const ebl = blItem?.doc ? me.st.docs[blItem.doc]?.ebl : undefined;
@@ -50,7 +55,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id && (!notice || !isOpen(notice)) ? blItem!.doc : undefined;
   const mine = (i: ChecklistItem) => i.owner === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);
   const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || a.dueAt.localeCompare(b.dueAt)) : [];
-  const othersNow = open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const later = open.filter((i) => isLater(i, s, now)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const owners = [...new Set(othersNow.map((i) => i.owner))];
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
@@ -78,6 +83,13 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
         </div>
       </div>
 
+      {toConfirm.length > 0 && (
+        <section>
+          {head(tx("To confirm", "للتأكيد"), tx(`${toConfirm.length} on your documents`, `${toConfirm.length} في مستنداتك`))}
+          <ul className="divide-y divide-line">{toConfirm.map((i) => row(i))}</ul>
+        </section>
+      )}
+
       {mineNow.length > 0 && (
         <section>
           {head(tx("Your turn", "دورك"), tx(`${mineNow.length} to send`, `${mineNow.length} للإرسال`))}
@@ -90,7 +102,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
           {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party ? tx("nothing for you to do", "لا شيء عليك") : undefined)}
           {owners.map((o) => {
             const items = othersNow.filter((i) => i.owner === o);
-            const soon = items.some((i) => isDueSoon(i, now));
+            const soon = items.some((i) => isOpen(i) && isDueSoon(i, now));
             return (
               <div key={o} className="border-b border-line last:border-b-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-3">
@@ -166,6 +178,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
               : bl.state === "approved" ? tx(`Draft approved; ${who(bl.issuer)} issues it next`, `اعتُمدت المسودة ويصدرها ${who(bl.issuer)} تالياً`)
               : tx(`Draft being prepared in Sila by ${who(bl.issuer)}`, `يُعدّ ${who(bl.issuer)} المسودة في صلة`)}</div>;
           })()}
+          {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {it.progress && isOpen(it) && <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Applied ${fmtDate(it.progress.appliedAt, "en")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · inspection ${fmtDate(it.progress.inspectionOn, "en")}` : ""}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · المعاينة ${fmtDate(it.progress.inspectionOn, "ar")}` : ""}`)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rule && isOpen(it) && <div className="mt-0.5 text-[12px] text-faint">{surrender ? tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`) : L(rule.note)}</div>}
@@ -193,6 +206,40 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
         </div>
       </div>
     </li>
+  );
+}
+
+/**
+ * A field Sila read with low confidence on a document: the company that uploaded it confirms it or corrects it; everyone
+ * else sees who it waits on.
+ */
+function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment; me: Me; readOnly?: boolean }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [fixing, setFixing] = useState(false);
+  const [value, setValue] = useState("");
+  const r = me.st.reviews.find((x) => x.shipment === s.id && x.doc === it.doc && x.state === "open");
+  if (!r) return null;
+  const f = L(readField(r.field));
+  const uploader = me.st.docs[r.doc]?.submittedBy;
+  if (readOnly || uploader !== me.org.id)
+    return <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Waiting for ${L(me.st.orgs[uploader ?? ""]?.short ?? { en: "", ar: "" })} to confirm the ${f}`, `بانتظار تأكيد ${L(me.st.orgs[uploader ?? ""]?.short ?? { en: "", ar: "" })} ${f}`)}</div>;
+  return (
+    <div className="mt-2 rounded-lg bg-info-soft px-3 py-2.5 text-[12.5px]">
+      <div className="flex items-start gap-2 text-info"><ScanText className="mt-px size-3.5 shrink-0" /><span>{tx(`Sila read the ${f} as "${r.read}" (${r.confidence}% sure). Is that what your document says?`, `قرأت صلة ${f} على أنه "${r.read}" (بثقة ${r.confidence}%). هل هذا ما يقوله مستندك؟`)}</span></div>
+      {fixing ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <input value={value} onChange={(e) => setValue(e.target.value)} aria-label={tx(`The ${f} on the document`, `${f} في المستند`)} className={cx(field, "ltr w-56 py-1.5 font-mono text-[12.5px]")} />
+          <button disabled={!value.trim()} onClick={() => resolveReview(me.actor, r.id, value)} className={cx(btn.primary, "px-3 py-1.5")}>{tx("Save the correction", "احفظ التصحيح")}</button>
+          <button onClick={() => setFixing(false)} className={cx(btn.ghost, "px-3 py-1.5")}>{tx("Cancel", "إلغاء")}</button>
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button onClick={() => resolveReview(me.actor, r.id)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx(`It says ${r.read}`, `نعم، ${r.read}`)}</button>
+          <button onClick={() => { setValue(r.read); setFixing(true); }} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Correct it", "صحّحه")}</button>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -31,13 +31,13 @@ export default function Partners() {
   return (
     <>
       <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
-        sub={importer ? tx("The appointment replaces the letter of representation and shares your company papers with your broker.", "يحل التفويض محل خطاب التمثيل ويشارك أوراق شركتك مع مخلّصك.")
+        sub={importer ? tx("Signing the appointment gives your broker your letter of representation and end-user letter, and shares your company papers with them.", "يمنح توقيعُ التفويض مخلّصك خطاب التمثيل وإقرار المستخدم النهائي، ويشارك أوراق شركتك معه.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           {importer && (
             <Card>
-              <CardHeader title={tx("Customs broker", "المخلّص الجمركي")} sub={tx("Only licensed Kuwaiti brokers file declarations; Sila checks the licence against KGAC's list.", "يقدّم البيانات المخلّصون المرخّصون فقط؛ تتحقق صلة من الرخصة في قائمة الجمارك.")} />
+              <CardHeader title={tx("Customs broker", "المخلّص الجمركي")} sub={tx("Only licensed Kuwaiti brokers file declarations; Sila verifies each brokerage's licence.", "يقدّم البيانات المخلّصون المرخّصون فقط؛ وتتحقق صلة من رخصة كل مكتب تخليص.")} />
               {mandates.length === 0 ? <Empty icon="contacts" title={tx("No broker appointed", "لا مخلّص مفوّض")} /> : (
                 <ul className="divide-y divide-line">
                   {mandates.map((m) => {

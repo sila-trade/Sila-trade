@@ -131,7 +131,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
   },
   bank: {
     title: b("Payment through the bank", "الدفع عبر البنك"),
-    detail: b("The importer's bank examines the documents its letter of credit or collection calls for, against its terms. Once they comply (or the importer waives the discrepancies) and it is paid, it releases them to the importer.", "يفحص بنك المستورد المستندات التي يطلبها الاعتماد أو التحصيل مقابل شروطه. وعند مطابقتها (أو تنازل المستورد عن الاختلافات) والدفع، يفرج عنها للمستورد."),
+    detail: b("Under a letter of credit, the importer's bank examines the documents against the credit; discrepancies can be waived by the importer if the bank accepts. Under a collection, the bank presents the listed documents for payment. Once paid, it releases them to the importer.", "في الاعتماد المستندي يفحص بنك المستورد المستندات مقابل الاعتماد، ويمكن للمستورد التنازل عن الاختلافات إن قبل البنك. وفي التحصيل يقدّم البنك المستندات المذكورة للدفع. وبعد الدفع يفرج عنها للمستورد."),
   },
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),

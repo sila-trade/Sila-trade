@@ -31,7 +31,7 @@ function QuickLookup() {
 
 /**
  * An agency's overview: the shared files whose goods it approves, before they arrive, with their certificates and the
- * sampling or inspection it booked; then the files that have arrived.
+ * sampling or inspection it plans; then the files that have arrived.
  */
 export default function AgencyHome() {
   const me = useMe();
@@ -46,7 +46,6 @@ export default function AgencyHome() {
   const side = (id: string) => files.find((s) => s.id === id)?.agencies?.[me.org.id];
   const problems = open.filter((s) => checkSummary(agencyChecks(st, s, me.org)).fail > 0).length;
   const toPlan = open.filter((s) => !side(s.id)?.plan && !releaseOf(s, me.org));
-  const planned = open.filter((s) => side(s.id)?.plan).length;
   const booked = open.filter((s) => side(s.id)?.booked).sort((a, b) => side(a.id)!.booked!.on.localeCompare(side(b.id)!.booked!.on));
   const releases = open.filter((s) => side(s.id)?.release && !side(s.id)!.release!.answer);
   const week = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
@@ -57,8 +56,8 @@ export default function AgencyHome() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Arriving", "قادمة")} value={open.length} hint={tx(`${week} within 7 days`, `${week} خلال 7 أيام`)} />
         <Stat label={tx("Problems in the documents", "مشكلات في المستندات")} value={problems} hint={problems ? tx("to correct before arrival", "للتصحيح قبل الوصول") : tx("none found", "لا مشكلات")} tone={problems ? "bad" : "ok"} />
-        <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} hint={tx(`${planned} planned`, `${planned} مخططة`)} tone={toPlan.length ? "warn" : "ok"} />
-        <Stat label={tx("Booked", "محجوزة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse release to answer`, `${releases.length} طلب مستودع للرد`) : tx("inspections and sampling", "معاينات وعينات")} />
+        <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} hint={tx("before arrival", "قبل الوصول")} tone={toPlan.length ? "warn" : "ok"} />
+        <Stat label={tx("Planned", "مخططة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse request to decide`, `${releases.length} طلب مستودع للبت`) : tx("inspections and sampling", "معاينات وعينات")} />
       </div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -76,7 +75,7 @@ export default function AgencyHome() {
         </div>
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx("Booked", "المواعيد المحجوزة")} count={booked.length} />
+            <CardHeader title={tx("Planned", "المخطط لها")} count={booked.length} />
             <ul className="divide-y divide-line">
               {booked.map((s) => {
                 const b = side(s.id)!.booked!;
@@ -87,12 +86,12 @@ export default function AgencyHome() {
                   </Link></li>
                 );
               })}
-              {booked.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("Nothing booked yet.", "لا مواعيد محجوزة بعد.")}</li>}
+              {booked.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("Nothing planned yet.", "لا شيء مخطط بعد.")}</li>}
             </ul>
           </Card>
           {releases.length > 0 && (
             <Card>
-              <CardHeader title={tx("Warehouse release asked", "طلبات الانتظار في المستودع")} count={releases.length} />
+              <CardHeader title={tx("Warehouse requests", "طلبات الانتظار في المستودع")} count={releases.length} />
               <ul className="divide-y divide-line">
                 {releases.map((s) => (
                   <li key={s.id}><Link href={`/agency/file/?id=${s.id}`} className="block px-5 py-3 text-[12.5px] hover:bg-surface-2">

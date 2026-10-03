@@ -306,7 +306,35 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: other ? "fail" : "pass",
       detail: other ? b(`Invoice ${inv.number} is also on file ${other.id}`, `الفاتورة ${inv.number} موجودة أيضاً في الملف ${other.id}`) : b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`), docs: [inv.id] });
   }
-  // 6. issuers verified, documents signed and unaltered
+  // 6. the documents say what the file declares: each line's code, quantity and origin, on the invoice, the packing
+  //    list and the certificate of origin (codes and origin only, where the importer gave estimates when opening the file)
+  {
+    const label = b("Documents match what the file declares", "المستندات تطابق ما يصرّح به الملف");
+    const coo = docOf(st, s, "COO");
+    const ds = ([inv, pl, coo].filter(Boolean) as Doc[]).filter((d) => d.lines?.length);
+    if (!inv || !s.lines.length) checks.push({ key: "declared", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
+    else {
+      const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
+      const diffs: { text: Bi; doc: string }[] = [];
+      for (const d of ds) {
+        const on = b(`the ${DOC[d.type].name.en.toLowerCase()}`, DOC[d.type].name.ar);
+        if (d.lines!.length !== s.lines.length) diffs.push({ doc: d.id, text: b(`The file declares ${s.lines.length} line${s.lines.length === 1 ? "" : "s"}; ${on.en} has ${d.lines!.length}`, `يصرّح الملف بـ${s.lines.length} بند، و${on.ar} فيها ${d.lines!.length}`) });
+        s.lines.forEach((l, i) => {
+          const x = d.lines![i];
+          if (!x) return;
+          if (six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${l.desc.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${l.desc.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
+          if (!l.estimate && d.type !== "COO" && x.qty !== l.qty) diffs.push({ doc: d.id, text: b(`${l.desc.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${l.desc.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
+          if (x.origin && l.origin && x.origin !== l.origin) diffs.push({ doc: d.id, text: b(`${l.desc.en}: origin ${l.origin} on the file, ${x.origin} on ${on.en}`, `${l.desc.ar}: المنشأ ${l.origin} في الملف و${x.origin} في ${on.ar}`) });
+        });
+      }
+      const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
+      checks.push({ key: "declared", label, state: diffs.length ? "fail" : "pass",
+        detail: diffs.length ? b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`)
+          : b(`Codes, quantities and origin agree on ${ds.map((d) => DOC[d.type].short.en.toLowerCase()).join(", ")}`, `الرموز والكميات والمنشأ متطابقة في ${ds.map((d) => DOC[d.type].short.ar).join("، ")}`),
+        docs: diffs.length ? [...new Set(diffs.map((x) => x.doc))] : ds.map((d) => d.id) });
+    }
+  }
+  // 7. issuers verified, documents signed and unaltered
   {
     const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
     const unverified = ds.filter((d) => st.orgs[d.submittedBy]?.verified !== "verified");
@@ -323,6 +351,8 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.state !== "fail") return [];
   if (c.key === "hs" || c.key === "math" || c.key === "duplicate") return ["INV"];
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
+  // the documents that differ from what the file declares
+  if (c.key === "declared") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
   if (c.key === "weights") {
     // the document that disagrees with the others
     const ds = (["INV", "PL", ...TRANSPORT] as DocType[]).map((t) => docOf(st, s, t)).filter(Boolean) as Doc[];
@@ -427,7 +457,8 @@ export function readDocument(
   opts: { flaws?: string[]; number?: string; issuer?: string; source?: Doc["source"]; extra?: Partial<Doc> } = {},
 ): Doc {
   const flaws = opts.flaws ?? [];
-  const lines: Line[] = linesOf(s).map((l, i) => (flaws.includes("hs") && i === 0 ? { ...l, hs: l.hs.slice(0, 10) } : l));
+  // a document states its own lines: no stand-in marks
+  const lines: Line[] = linesOf(s).map(({ estimate: _, ...l }, i) => (flaws.includes("hs") && i === 0 ? { ...l, hs: l.hs.slice(0, 10) } : l));
   const total = sumBy(lines, "value");
   const packages = sumBy(lines, "packages");
   const gross = sumBy(lines, "grossKg");
@@ -497,7 +528,7 @@ export function standInLines(id: string, goods: Bi, origin: string, codes: strin
     const packages = 40 + (h % 160), qty = packages * 10;
     const unitPrice = value ? Math.round((value / codes.length / qty) * 100) / 100 : 8 + (h % 40);
     const desc = codes.length > 1 ? { en: `${goods.en} (${i + 1})`, ar: `${goods.ar} (${i + 1})` } : goods;
-    return { desc, hs, qty, unit: "pcs", unitPrice, value: Math.round(qty * unitPrice * 100) / 100, netKg: packages * 22, grossKg: packages * 25, packages, origin };
+    return { desc, hs, qty, unit: "pcs", unitPrice, value: Math.round(qty * unitPrice * 100) / 100, netKg: packages * 22, grossKg: packages * 25, packages, origin, estimate: true as const };
   });
 }
 

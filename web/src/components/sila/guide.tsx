@@ -6,7 +6,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { STEP, stepsOf, type Step } from "@/lib/sila/process";
-import { BANK_STATE } from "@/lib/sila/bank";
+import { bankStatus } from "@/lib/sila/bank";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
@@ -31,7 +31,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       : st.state !== "now" ? null
       : s.importer === me.org.id ? tx("Approve the payment request and pay on the customs eServices", "اعتمد طلب الدفع وادفع في الخدمات الإلكترونية للجمارك")
       : tx(`Waiting for ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} to approve and pay on the customs eServices`, `بانتظار اعتماد ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })} والدفع في الخدمات الإلكترونية للجمارك`);
-    if (st.key === "bank" && s.bank) return st.state === "upcoming" ? null : `${L(BANK_STATE[s.bank.state])} · ${s.bank.ref}`;
+    if (st.key === "bank" && s.bank) return st.state === "upcoming" ? null : `${L(bankStatus(s))} · ${s.bank.ref}`;
     if (st.key === "release") return d.state === "released" ? tx(`Released ${fmtDate(d.releasedAt!, "en")}`, `أُفرج عنها ${fmtDate(d.releasedAt!, "ar")}`) : d.state === "audited" ? tx(`Audited as ${d.finalNo}`, `دُقّق برقم ${d.finalNo}`) : null;
     return null;
   };

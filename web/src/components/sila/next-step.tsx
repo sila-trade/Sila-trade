@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hourglass, MessagesSquare, PenLine, Wrench } from "lucide-react";
 import { fmtDate, fmtFils } from "@/lib/format";
-import { DOC, POSTS } from "@/lib/sila/catalog";
+import { DOC, POSTS, readField } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
 import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage, waitsFor } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
-import { byLink, type PortStep, recordPort, surrenderEbl, waiveDiscrepancies } from "@/lib/sila/store";
+import { byLink, type PortStep, recordPort, resolveReview, surrenderEbl, waiveDiscrepancies } from "@/lib/sila/store";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { type Bi, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -23,7 +23,8 @@ type Action =
   | { kind: "sheet"; key: string; label: string }
   | { kind: "surrender"; doc: string; label: string }
   | { kind: "port"; step: PortStep; label: string }
-  | { kind: "waive"; label: string };
+  | { kind: "waive"; label: string }
+  | { kind: "confirm"; review: string; label: string };
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action };
 
 const byDue = (a: ChecklistItem, b: ChecklistItem) => a.dueAt.localeCompare(b.dueAt);
@@ -50,10 +51,11 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
     else if (a.kind === "surrender") surrenderEbl(me.actor, s.id, a.doc);
     else if (a.kind === "port") recordPort(me.actor, s.id, a.step);
     else if (a.kind === "waive") waiveDiscrepancies(me.actor, s.id);
+    else if (a.kind === "confirm") resolveReview(me.actor, a.review);
   };
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
-    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "port" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "port" || a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
     if (a.kind === "link") return a.external
       ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className={cls}>{a.label}{icon}</a>
       : <Link key={a.label} href={a.href} className={cls}>{a.label}</Link>;
@@ -122,6 +124,15 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
   const agentName = s.agent ? name(s.agent) : tx("the shipping agent", "الوكيل الملاحي");
 
+  // ---- a field Sila read with low confidence on a document this company uploaded: it confirms what its document says
+  const read = st.reviews.find((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]?.submittedBy === me.org.id);
+  if (read) {
+    const f = L(readField(read.field)), on = L(DOC[st.docs[read.doc].type].name);
+    return { tone: "do", title: tx(`Confirm the ${f} on your ${on.charAt(0).toLowerCase()}${on.slice(1)}`, `أكّد ${f} في ${on}`),
+      body: tx(`Sila read it as "${read.read}" (${read.confidence}% sure). If your document says something else, correct it in Documents.`, `قرأته صلة "${read.read}" (بثقة ${read.confidence}%). إن كان مستندك يقول غير ذلك فصحّحه في المستندات.`),
+      primary: { kind: "confirm", review: read.id, label: tx(`It says ${read.read}`, `نعم، ${read.read}`) }, secondary: { kind: "link", href: "#documents", label: tx("Correct it", "صحّحه") } };
+  }
+
   // ---- after release: collecting the goods, and returning the empty container
   if (d.state === "released") {
     const released = tx(`Released on ${day(d.releasedAt!, "en")}.`, `أُفرج عنها في ${day(d.releasedAt!, "ar")}.`);
@@ -146,7 +157,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- the importer or broker, when the delivery order is the shipping agent's
   // (after anything that is the viewer's own to send or fix)
   // the importer: the original bills of lading, wherever they travel, before the ship arrives
-  // paid by letter of credit or against documents: the importer's bank examines the documents, then is paid
+  // paid by letter of credit (the bank examines the documents) or against documents (it presents them), then is paid
   const bankPlan = (): Plan | undefined => {
     const k = s.bank;
     if (!k || !(isImporter || isBroker) || d.state !== "not_ready") return undefined;
@@ -157,12 +168,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // the bank may work outside Sila: the importer records the originals it collected, which closes the case
     const collected: Action | undefined = isImporter && s.originals && !s.originals.receivedAt ? { kind: "port", step: "received", label: tx("Originals collected from the bank", "استُلمت الأصول من البنك") } : undefined;
     if (k.state === "examining") return { tone: "wait", title: tx(`${bank} is examining the documents`, `يفحص ${bank} المستندات`), body: tx(`Every document ${k.ref} calls for is in. The bank records here whether they comply; then ${isImporter ? "you pay" : `${name(s.importer)} pays`} to release them.`, `اكتملت كل المستندات التي يطلبها ${k.ref}. يسجّل البنك هنا مطابقتها، ثم ${isImporter ? "تدفع أنت" : `تدفع ${name(s.importer)}`} ليُفرج عنها.`), primary: see, secondary: collected };
+    if (k.state === "discrepant" && k.waived) return { tone: "wait", title: tx(`Waiver with ${bank}`, `التنازل لدى ${bank}`), body: tx(`${isImporter ? "You" : name(s.importer)} waived the discrepancies under ${k.ref}. The bank decides whether to accept the documents.`, `تنازل ${isImporter ? "تَ" : name(s.importer)} عن الاختلافات بموجب ${k.ref}، وللبنك أن يقرر قبول المستندات.`), primary: see };
     if (k.state === "discrepant") return isImporter
-      ? { tone: "fix", title: tx(`${bank} found discrepancies`, `وجد ${bank} اختلافات`), body: tx(`${k.discrepancies ?? ""}. Waive them to pay and take the documents, or ask ${name(s.exporter)} to correct them.`, `${k.discrepancies ?? ""}. تنازل عنها لتدفع وتستلم المستندات، أو اطلب من ${name(s.exporter)} تصحيحها.`), primary: { kind: "waive", label: tx("Waive the discrepancies", "تنازل عن الاختلافات") }, secondary: message(s.exporter) ?? see }
+      ? { tone: "fix", title: tx(`${bank} found discrepancies`, `وجد ${bank} اختلافات`), body: tx(`${k.discrepancies ?? ""}. Waive them and ask the bank to accept the documents, or ask ${name(s.exporter)} to correct them.`, `${k.discrepancies ?? ""}. تنازل عنها واطلب من البنك قبول المستندات، أو اطلب من ${name(s.exporter)} تصحيحها.`), primary: { kind: "waive", label: tx("Waive the discrepancies", "تنازل عن الاختلافات") }, secondary: message(s.exporter) ?? see }
       : { tone: "wait", title: tx(`Discrepancies at ${bank}`, `اختلافات لدى ${bank}`), body: tx(`${k.discrepancies ?? ""}. ${name(s.importer)} waives them, or ${name(s.exporter)} corrects the documents.`, `${k.discrepancies ?? ""}. تتنازل ${name(s.importer)} عنها، أو تصحح ${name(s.exporter)} المستندات.`), primary: message(s.importer) ?? see };
-    if (k.state === "complied") return isImporter
+    if (k.state === "payable") return isImporter
       ? { tone: "do", title: tx(`Pay ${bank} to release the documents`, `ادفع لـ${bank} ليفرج عن المستندات`), body: tx(`${amount} under ${k.ref}. Pay as you usually do; the bank releases the documents here once it's paid, and ${broker} can then get the delivery order.`, `${amount} بموجب ${k.ref}. ادفع كالمعتاد، ويفرج البنك عن المستندات هنا بعد الدفع، ويحصل ${broker} بعدها على إذن التسليم.`), primary: see, secondary: collected }
-      : { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to pay ${bank}`, `بانتظار دفع ${name(s.importer)} لـ${bank}`), body: tx(`The documents comply with ${k.ref}. The bank releases them once paid; you need one original for the delivery order.`, `المستندات مطابقة لـ${k.ref}. يفرج البنك عنها بعد الدفع، وتحتاج أصلاً لإذن التسليم.`), primary: message(s.importer) ?? see };
+      : { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to pay ${bank}`, `بانتظار دفع ${name(s.importer)} لـ${bank}`), body: tx(`${s.payment !== "lc" ? `Presented for payment under ${k.ref}.` : k.waived ? `The bank accepted the waiver under ${k.ref}.` : `The documents comply with ${k.ref}.`} The bank releases them once paid; you need one original for the delivery order.`, `${s.payment !== "lc" ? `مقدّمة للدفع بموجب ${k.ref}.` : k.waived ? `قبل البنك التنازل بموجب ${k.ref}.` : `المستندات مطابقة لـ${k.ref}.`} يفرج البنك عنها بعد الدفع، وتحتاج أصلاً لإذن التسليم.`), primary: message(s.importer) ?? see };
     return undefined;
   };
   const originalsPlan = (): Plan | undefined => {
