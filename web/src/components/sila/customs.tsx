@@ -11,7 +11,7 @@ import type { Line, Shipment, State } from "@/lib/sila/types";
 import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
 import { useT } from "../i18n-provider";
 import { Badge, Card, CardHeader, cx, field, Flag } from "../ui";
-import { FromTo, OrgLine, Progress, rel, useNow, useTx } from "./bits";
+import { FromTo, OrgLine, PartiesLine, Progress, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
 
@@ -77,7 +77,7 @@ export function PackRow({ s, st }: { s: Shipment; st: State }) {
   );
 }
 
-/** A shared file on one line, for overviews: what it is, from where, its signal and when it lands. */
+/** A shared file in short, for overviews: what it is, from where to where and between whom, its signal, when it lands. */
 export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boolean }) {
   const { L, lang } = useT();
   return (
@@ -92,6 +92,7 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
             <Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span>
             {post && <><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span></>}
           </div>
+          <PartiesLine s={s} st={st} className="mt-0.5 text-[12px]" />
         </div>
         <Attention s={s} st={st} brief />
         <span className="ms-auto shrink-0 text-end text-[12.5px] @xl:w-24"><span className="font-medium">{fmtDate(s.eta, lang)}</span><span className="block text-[12px] text-muted">{rel(s.eta, lang)}</span></span>

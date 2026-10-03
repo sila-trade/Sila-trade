@@ -6,12 +6,12 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { ItemBadge, OrgLine, RouteLine, rel, useNow, useTx } from "@/components/sila/bits";
+import { FromTo, ItemBadge, rel, useNow, useTx } from "@/components/sila/bits";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
-import { MILESTONE } from "@/lib/sila/catalog";
+import { MILESTONE, MODE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen, orderWaits } from "@/lib/sila/engine";
 import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
@@ -113,11 +113,14 @@ function Inner() {
       </div>
 
       <Card className="mt-6 px-5 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0"><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</div><div className="text-[15px] font-semibold">{L(s.goods)}</div></div>
-          <div className="text-[12.5px] text-muted">{tx("Buyer", "المشتري")}: <OrgLine org={st.orgs[s.importer]} className="font-medium text-fg" /></div>
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <div className="ltr text-start font-mono text-[12px] text-faint">{s.id}{s.refs.invoice ? ` · ${s.refs.invoice}` : ""}</div>
+            <div className="text-[15px] font-semibold">{L(s.goods)}</div>
+            <FromTo s={s} st={st} self={org.id} />
+          </div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`)}</div><div className="text-muted">{L(MODE[s.mode])} · {rel(s.eta, lang)}</div></div>
         </div>
-        <div className="mt-2"><RouteLine s={s} /></div>
       </Card>
 
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}

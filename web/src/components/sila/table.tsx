@@ -8,10 +8,10 @@ import { stage } from "@/lib/sila/engine";
 import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
-import { OrgLine, Progress, RouteCell, StageBadge, rel, useTx } from "./bits";
+import { Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
 
 /** Searchable list of shipment files with stage tabs. `href` decides where a row opens. */
-export function ShipmentTable({ rows, st, href, party = "importer" }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; party?: "importer" | "exporter" | "broker" }) {
+export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; self?: string }) {
   const { L, lang } = useT();
   const tx = useTx();
   const router = useRouter();
@@ -36,14 +36,14 @@ export function ShipmentTable({ rows, st, href, party = "importer" }: { rows: Sh
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px]">
               <thead className="border-b border-line"><tr>
-                <Th>{tx("File", "الملف")}</Th><Th>{tx("Route", "المسار")}</Th><Th>{party === "exporter" ? tx("Buyer", "المشتري") : party === "broker" ? tx("Client", "العميل") : tx("Exporter", "المصدّر")}</Th><Th>{tx("Checklist", "القائمة")}</Th><Th>{tx("Stage", "المرحلة")}</Th><Th>{tx("Arrival", "الوصول")}</Th>
+                <Th>{tx("File", "الملف")}</Th><Th>{tx("From", "من")}</Th><Th>{tx("To", "إلى")}</Th><Th>{tx("Checklist", "القائمة")}</Th><Th>{tx("Stage", "المرحلة")}</Th><Th>{tx("Arrival", "الوصول")}</Th>
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {filtered.map((s) => (
                   <tr key={s.id} onClick={() => router.push(href(s))} className="cursor-pointer transition hover:bg-surface-2">
                     <Td><div className="ltr text-start font-mono text-[12px] text-faint">{s.id}</div><div className="max-w-[220px] truncate font-medium">{L(s.goods)}</div></Td>
-                    <Td className="max-w-[15rem]"><RouteCell s={s} /></Td>
-                    <Td><OrgLine org={st.orgs[party === "exporter" || party === "broker" ? s.importer : s.exporter]} className="text-[13px]" /></Td>
+                    <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="from" self={self} /></Td>
+                    <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="to" self={self} /></Td>
                     <Td className="w-40"><Progress s={s} /></Td>
                     <Td><StageBadge s={s} /></Td>
                     <Td className={cx("whitespace-nowrap text-[12.5px]")}><div>{fmtDate(s.eta, lang)}</div><div className="text-[12px] text-faint">{rel(s.eta, lang)}</div></Td>

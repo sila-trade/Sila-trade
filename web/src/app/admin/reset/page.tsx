@@ -1,8 +1,8 @@
 "use client";
 import { RotateCcw } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { StageBadge, useTx } from "@/components/sila/bits";
-import { btn, Card, CardHeader, cx, Flag, PageHeader, useConfirm } from "@/components/ui";
+import { PartiesLine, StageBadge, useTx } from "@/components/sila/bits";
+import { btn, Card, CardHeader, cx, PageHeader, useConfirm } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { useMe } from "@/lib/sila/me";
 import { resetDemo, restoreFile } from "@/lib/sila/store";
@@ -30,7 +30,8 @@ export default function Reset() {
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="flex items-center gap-2"><span className="ltr font-mono text-[12px] text-faint">{s.id}</span><span className="truncate text-[13.5px] font-medium">{L(s.goods)}</span></span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted"><Flag cc={st.orgs[s.importer]?.country ?? "KW"} />{L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · {tx("arrives", "الوصول")} {fmtDate(s.eta, lang)}</span>
+                  <PartiesLine s={s} st={st} className="mt-0.5 text-[12px]" />
+                  <span className="block text-[12px] text-faint">{tx("Arrives", "الوصول")} {fmtDate(s.eta, lang)}</span>
                 </span>
                 <StageBadge s={s} />
                 <button onClick={() => ask({ ...again, run: () => restoreFile(s.id) })} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}><RotateCcw className="size-3.5" />{tx("Start again", "ابدأ من جديد")}</button>

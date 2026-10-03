@@ -283,7 +283,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     <div className="space-y-6">
       <Card>
         <CardHeader title={tx("Who's on this file", "أطراف الملف")} />
-        <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
+        <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} /></div>
       </Card>
       <Card>
         <CardHeader title={tx("Key facts", "أهم المعلومات")}

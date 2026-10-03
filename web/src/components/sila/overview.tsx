@@ -9,7 +9,7 @@ import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx } from "../ui";
-import { MODE_ICON, rel, StageBadge, useNow, useTx } from "./bits";
+import { MODE_ICON, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
 import { planFor, type Words } from "./next-step";
 import { SubmitModal } from "./submit";
 
@@ -93,6 +93,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                   </span>
                   <span className="min-w-0 flex-1 basis-0">
                     <span className="block truncate text-[14px] font-semibold text-fg">{L(s.goods)}</span>
+                    <PartiesLine s={s} st={me.st} self={me.org.id} className="mt-0.5" />
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate">{whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
                     <span className={cx("mt-0.5 block truncate text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{p.title}</span>
                   </span>

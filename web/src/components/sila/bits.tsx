@@ -130,18 +130,6 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
   );
 }
 
-/** Route on two lines, for table cells: origin, then mode and the Kuwaiti post. */
-export function RouteCell({ s }: { s: Shipment }) {
-  const { L } = useT();
-  const Icon = MODE_ICON[s.mode];
-  return (
-    <div className="min-w-0 space-y-0.5 text-[12px] text-muted">
-      <div className="flex min-w-0 items-center gap-1.5"><Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span></div>
-      <div className="flex min-w-0 items-center gap-1.5"><Icon className="size-3.5 shrink-0 text-faint" /><Flag cc="KW" /><span className="truncate">{L(POSTS[s.post].name)}</span></div>
-    </div>
-  );
-}
-
 export function ItemBadge({ it, arrives }: { it: ChecklistItem; arrives?: string }) {
   const { L } = useT();
   const tx = useTx();
@@ -170,29 +158,52 @@ export function TrustMark({ org, className }: { org?: Org; className?: string })
   return <CircleAlert className={cx("size-3.5 shrink-0", status === "hold" ? "text-bad" : "text-warn", className)} aria-label={L(KYB_STATUS[status])} role="img" />;
 }
 
+/** A party by name, or "You" for the company looking; its verification mark when it isn't verified. */
+function partyName(o: Org | undefined, self: string | undefined, L: (b: Bi) => string, lang: Lang) {
+  return o && o.id === self ? (lang === "ar" ? "أنتم" : "You") : L(o?.short ?? { en: "—", ar: "—" });
+}
+
 /**
- * The two sides of a shipment, side by side: who sends it and from where (with the origin's flag), and who receives
- * it in Kuwait and where it lands (with the transport). `extra` goes under the receiving side, e.g. the broker.
+ * One side of a shipment: who sends it and from where (with the origin's flag), or who receives it in Kuwait and where
+ * it lands (with the transport). `self` is the company looking, shown as "You".
  */
-export function FromTo({ s, st, extra }: { s: Shipment; st: Pick<State, "orgs">; extra?: React.ReactNode }) {
-  const { L } = useT();
+export function ShipSide({ s, st, side, self, extra }: { s: Shipment; st: Pick<State, "orgs">; side: "from" | "to"; self?: string; extra?: React.ReactNode }) {
+  const { L, lang } = useT();
   const Icon = MODE_ICON[s.mode];
-  const party = (o?: Org) => (
-    <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words">{L(o?.short ?? { en: "—", ar: "—" })}</span><TrustMark org={o} className="mt-0.5" /></div>
-  );
+  const o = st.orgs[side === "from" ? s.exporter : s.importer];
   return (
-    <div className="mt-1.5 grid max-w-[32rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-3 text-[12px]">
-      <div className="min-w-0">
-        {party(st.orgs[s.exporter])}
-        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted"><Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span></div>
+    <div className="min-w-0 text-[12px]">
+      <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words">{partyName(o, self, L, lang)}</span>{o?.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>
+      <div className="mt-0.5 flex min-w-0 items-start gap-1.5 text-muted">
+        {side === "from" ? <Flag cc={s.origin.from ?? s.origin.country} /> : <Icon className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} />}
+        <span className="min-w-0 break-words">{side === "from" ? L(s.origin.place) : L(POSTS[s.post].name)}</span>
       </div>
-      <span aria-hidden className="inline-block pt-px text-faint rtl:-scale-x-100">→</span>
-      <div className="min-w-0">
-        {party(st.orgs[s.importer])}
-        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted"><Icon className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} /><span className="truncate">{L(POSTS[s.post].name)}</span></div>
-        {extra}
-      </div>
+      {extra}
     </div>
+  );
+}
+
+/** The two sides of a shipment side by side, one arrow between. `extra` goes under the receiving side, e.g. the broker. */
+export function FromTo({ s, st, self, extra }: { s: Shipment; st: Pick<State, "orgs">; self?: string; extra?: React.ReactNode }) {
+  return (
+    <div className="mt-1.5 grid max-w-[32rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-3">
+      <ShipSide s={s} st={st} side="from" self={self} />
+      <span aria-hidden className="inline-block pt-px text-[12px] text-faint rtl:-scale-x-100">→</span>
+      <ShipSide s={s} st={st} side="to" self={self} extra={extra} />
+    </div>
+  );
+}
+
+/** The two sides in one line, for narrow lists: "Ningbo Everbright Lighting → You". */
+export function PartiesLine({ s, st, self, className }: { s: Shipment; st: Pick<State, "orgs">; self?: string; className?: string }) {
+  const { L, lang } = useT();
+  const exp = st.orgs[s.exporter], imp = st.orgs[s.importer];
+  return (
+    <span className={cx("flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12.5px] leading-snug text-muted", className)}>
+      <span className="inline-flex items-center gap-1">{partyName(exp, self, L, lang)}{exp?.id !== self && <TrustMark org={exp} />}</span>
+      {/* the arrow travels with the receiver, so a wrapped line starts "→ …" */}
+      <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block text-faint rtl:-scale-x-100">→</span>{partyName(imp, self, L, lang)}</span>
+    </span>
   );
 }
 
@@ -209,21 +220,31 @@ export function OrgLine({ org, className, flag = true }: { org?: Org; className?
   );
 }
 
-export function Parties({ s, st }: { s: Shipment; st: State }) {
-  const { L } = useT();
+/**
+ * Who's on the file: its two sides (the sender and origin, the receiver and port), then the others who work on it,
+ * each by role. `self` is the company looking, shown as "You".
+ */
+export function Parties({ s, st, self }: { s: Shipment; st: State; self?: string }) {
+  const { L, lang } = useT();
   const tx = useTx();
-  const rows: [string, string | undefined][] = [
-    [tx("Importer", "المستورد"), s.importer], [tx("Exporter", "المصدّر"), s.exporter], [tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Shipping agent", "الوكيل الملاحي"), s.agent], [tx("Broker", "المخلّص"), s.broker],
+  const others: [string, string | undefined][] = [
+    [tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Shipping agent", "الوكيل الملاحي"), s.agent], [tx("Broker", "المخلّص"), s.broker],
   ];
+  const shown = others.filter(([, id]) => id);
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
-      {rows.filter(([, id]) => id).map(([k, id]) => (
-        <div key={k} className="min-w-0">
-          <dt className="subhead">{k}</dt>
-          <dd className="mt-1 flex min-w-0 items-start gap-1.5 text-[13px] font-medium leading-snug text-fg"><Flag cc={st.orgs[id!]?.country ?? "KW"} /><span className="min-w-0">{L(st.orgs[id!]?.short ?? { en: "—", ar: "—" })}</span><TrustMark org={st.orgs[id!]} className="mt-0.5" /></dd>
-        </div>
-      ))}
-    </dl>
+    <div>
+      <FromTo s={s} st={st} self={self} />
+      {shown.length > 0 && (
+        <dl className="mt-3.5 space-y-1.5 border-t border-line pt-3 text-[12.5px]">
+          {shown.map(([k, id]) => (
+            <div key={k} className="flex min-w-0 items-baseline gap-3">
+              <dt className="w-28 shrink-0 text-muted">{k}</dt>
+              <dd className="flex min-w-0 items-center gap-1 font-medium text-fg"><span className="min-w-0 break-words">{partyName(st.orgs[id!], self, L, lang)}</span>{id !== self && <TrustMark org={st.orgs[id!]} />}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 
