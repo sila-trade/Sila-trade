@@ -4,17 +4,15 @@ import { useSearchParams } from "next/navigation";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
-import { AgencyGoods, AgencyItems, AgencyViews, certCount, DocumentCheck, OutcomeCard, PlanCard, RecordCard, ReleaseCard } from "@/components/sila/agency";
-import { Parties, rel, useNow, useTx } from "@/components/sila/bits";
+import { AgencyGoods, AgencyItems, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
+import { Parties, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
 import { ExporterCard } from "@/components/sila/kyb";
 import { DocModal } from "@/components/sila/paper";
 import { Questions } from "@/components/sila/questions";
 import { Card, CardHeader, Empty, TabBar, useHashTab } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
 import { forAgency } from "@/lib/sila/agency";
-import { POSTS } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { viewAgencyFile } from "@/lib/sila/store";
@@ -40,10 +38,9 @@ function Inner() {
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
   if (!s) return <Card><Empty icon="verify" title={tx("Not shared with you", "غير مشارك معكم")} sub={tx("You see the files traders share before arrival whose goods you approve. A document's QR can still be verified on its own.", "تطّلعون على الملفات التي يشاركها التجار قبل الوصول وتعتمدون بضائعها. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
-  const { done, total } = certCount(s, me.org);
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
-    { value: "review", label: tx("Before arrival", "قبل الوصول") },
+    { value: "review", label: tx("Review", "المراجعة") },
     { value: "documents", label: tx("Documents", "المستندات"), count: s.checklist.filter(isOpen).length || undefined },
     { value: "goods", label: tx("Goods", "البضاعة") },
     { value: "questions", label: tx("Questions", "الأسئلة"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
@@ -57,16 +54,12 @@ function Inner() {
         {tab === "review" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0 space-y-6">
-              <DocumentCheck s={s} me={me} />
-              <PlanCard s={s} me={me} />
-              <ReleaseCard s={s} me={me} />
-              <OutcomeCard s={s} me={me} />
+              <AgencySteps s={s} me={me} />
               <AgencyItems s={s} me={me} onView={setView} />
             </div>
             <div className="space-y-6">
-              <Facts s={s} me={me} certs={tx(`${done} of ${total}`, `${done} من ${total}`)} />
-              <ExporterCard o={me.st.orgs[s.exporter]} />
-              <RecordCard s={s} me={me} />
+              <Facts s={s} me={me} />
+              <ExporterCard o={me.st.orgs[s.exporter]}><SupplierRecord s={s} me={me} /></ExporterCard>
             </div>
           </div>
         )}
@@ -88,25 +81,14 @@ function Inner() {
   );
 }
 
-/** When it lands and where, how many certificates are in, and who is on the file. */
-function Facts({ s, me, certs }: { s: Shipment; me: Me; certs: string }) {
-  const { L, lang } = useT();
+/** Who is on the file (the route, the dates and the certificates are already on the page). */
+function Facts({ s, me }: { s: Shipment; me: Me }) {
+  const { lang } = useT();
   const tx = useTx();
-  const now = useNow();
-  const left = Math.round((new Date(s.eta).getTime() - now) / 86_400_000);
-  const rows: [string, React.ReactNode][] = [
-    [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)} · {left >= 0 ? rel(s.eta, lang, now) : tx("arrived", "وصل")}</>],
-    [tx("Post", "المنفذ"), L(POSTS[s.post].name)],
-    [tx("Certificates in", "الشهادات المقدّمة"), certs],
-    [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],
-  ];
   return (
     <Card>
-      <CardHeader title={tx("Key facts", "أهم المعلومات")} />
-      <dl className="divide-y divide-line text-[12.5px]">
-        {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
-      </dl>
-      <div className="border-t border-line px-5 py-4"><Parties s={s} st={me.st} /></div>
+      <CardHeader title={tx("Who's on the file", "أطراف الملف")} sub={tx(`Terms of sale: ${termsIn(s.incoterm, "en")}`, `شرط التسليم: ${termsIn(s.incoterm, lang)}`)} />
+      <div className="px-5 py-4"><Parties s={s} st={me.st} /></div>
     </Card>
   );
 }

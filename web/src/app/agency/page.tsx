@@ -56,9 +56,9 @@ export default function AgencyHome() {
       <PageHeader title={L(me.org.name)} actions={<QuickLookup />} />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Arriving", "قادمة")} value={open.length} hint={tx(`${week} within 7 days`, `${week} خلال 7 أيام`)} />
-        <Stat label={tx("Problems in the documents", "مشكلات في المستندات")} value={problems} hint={problems ? tx("to correct before arrival", "للتصحيح قبل الوصول") : tx("none found", "لا مشكلات")} tone={problems ? "bad" : "ok"} />
-        <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} hint={tx("before arrival", "قبل الوصول")} tone={toPlan.length ? "warn" : "ok"} />
-        <Stat label={tx("Planned", "مخططة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse request to decide`, `${releases.length} طلب مستودع للبت`) : tx("inspections and sampling", "معاينات وعينات")} />
+        <Stat label={tx("Document problems", "مشكلات المستندات")} value={problems} tone={problems ? "bad" : "ok"} />
+        <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} tone={toPlan.length ? "warn" : "ok"} />
+        <Stat label={tx("Planned", "مخططة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse request to decide`, `${releases.length} طلب مستودع للبت`) : undefined} />
       </div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">

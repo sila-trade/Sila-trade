@@ -2,7 +2,7 @@
 import { createElement, useEffect, useId, useRef, useState } from "react";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
-  MessageSquareText, Package, Send, ShieldCheck, Users, X,
+  ChevronDown, MessageSquareText, Package, Send, ShieldCheck, Users, X,
 } from "lucide-react";
 import type { Tone } from "@/lib/labels";
 import { useT } from "./i18n-provider";
@@ -38,6 +38,22 @@ export const iconOf = (name: string): LucideIcon => ICON[name] ?? Inbox;
 
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cx("glass min-w-0 rounded-xl shadow-[0_1px_2px_rgb(6_18_42/0.05),0_8px_24px_-18px_rgb(6_18_42/0.2)]", className)}>{children}</div>;
+}
+
+/**
+ * Details on demand: a summary stays on screen and the rest opens with one press ("Show all 6 checks"). Long lists,
+ * evidence and legal references go behind it, so a card leads with what matters.
+ */
+export function More({ show, hide, children, className }: { show: React.ReactNode; hide: React.ReactNode; children: React.ReactNode; className?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {open && children}
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cx("inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text hover:underline", className)}>
+        {open ? hide : show}<ChevronDown className={cx("size-3.5 transition", open && "rotate-180")} />
+      </button>
+    </>
+  );
 }
 
 export function CardHeader({ title, action, sub, count }: { title: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode; count?: number }) {

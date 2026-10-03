@@ -60,7 +60,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const owners = [...new Set(othersNow.map((i) => i.owner))];
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
   const reminded = (org: string) => remindedToday(me.st.requests, s, org, now);
-  const row = (it: ChecklistItem, isLaterRow = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} readOnly={readOnly} lang={lang} later={isLaterRow} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
+  // the owner shows on a row only where no heading names it already ("Your turn", a supplier's group)
+  const row = (it: ChecklistItem, isLaterRow = false, owner = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} readOnly={readOnly} lang={lang} later={isLaterRow} owner={owner} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
   const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line bg-surface-2 px-5 py-2">
       <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-[12.5px] font-semibold text-fg">{title}</span>{hint && <span className="text-[12px] text-faint">{hint}</span>}</span>
@@ -121,7 +122,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
       {later.length > 0 && (
         <section>
           {head(tx("Later", "لاحقاً"), tx("can't be sent yet", "لا يمكن إرسالها بعد"))}
-          <ul className="divide-y divide-line">{later.map((i) => row(i, true))}</ul>
+          <ul className="divide-y divide-line">{later.map((i) => row(i, true, true))}</ul>
         </section>
       )}
 
@@ -133,15 +134,15 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
                 <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">{showDone ? tx("Hide", "إخفاء") : tx("Show", "عرض")}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} /></span>
               </button>
             : head(tx("Done", "مكتملة"), `${done.length}`)}
-          {(showDone || open.length === 0) && <ul className="divide-y divide-line">{done.map((i) => row(i))}</ul>}
+          {(showDone || open.length === 0) && <ul className="divide-y divide-line">{done.map((i) => row(i, false, true))}</ul>}
         </section>
       )}
     </Card>
   );
 }
 
-function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, lang, later, surrender }: {
-  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean; surrender?: string;
+function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, lang, later, owner, surrender }: {
+  it: ChecklistItem; s: Shipment; me: Me; rule?: Me["st"]["rules"][number]; onSubmit?: (k: string) => void; onReturn?: (k: string) => void; onView: (d: string) => void; onOpen?: (k: string) => void; readOnly?: boolean; lang: "en" | "ar"; later?: boolean; owner?: boolean; surrender?: string;
 }) {
   const { L } = useT();
   const tx = useTx();
@@ -150,9 +151,9 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
   const layer = it.layer === "goods" ? L(GOODS[s.category].name) : it.layer ? L(LAYER[it.layer]) : "";
   return (
-    <li className={cx("px-5 py-3.5", mine && isOpen(it) && "bg-sea-300/[0.07]")}>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1 basis-64">
+    <li className={cx("px-5 py-3", mine && isOpen(it) && "bg-sea-300/[0.07]")}>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {onOpen
               ? <button onClick={() => onOpen(it.key)} className="-my-1 py-1 text-start text-[13.5px] font-semibold text-fg underline decoration-line-strong decoration-1 underline-offset-[3px] hover:decoration-fg">{L(it.label)}</button>
@@ -161,7 +162,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
             {rule && !onOpen && <span title={`${layer ? `${tx("Rule", "القاعدة")}: ${layer}\n` : ""}${L(rule.note)}\n${L(rule.source)}`} className="text-faint"><Info className="size-3.5" /></span>}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
-            <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>
+            {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
             {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
               : later ? <span>{laterText(it, s, me.st, lang)}</span>
                 : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
@@ -181,7 +182,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           {it.state === "in_review" && <ReadToConfirm it={it} s={s} me={me} readOnly={readOnly} />}
           {it.progress && isOpen(it) && <div className="mt-1 text-[12px] font-medium text-sea-600">{tx(`Applied ${fmtDate(it.progress.appliedAt, "en")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · inspection ${fmtDate(it.progress.inspectionOn, "en")}` : ""}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}${it.progress.ref ? ` · ${it.progress.ref}` : ""}${it.progress.inspectionOn ? ` · المعاينة ${fmtDate(it.progress.inspectionOn, "ar")}` : ""}`)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
-          {rule && isOpen(it) && <div className="mt-0.5 text-[12px] text-faint">{surrender ? tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`) : L(rule.note)}</div>}
+          {surrender && isOpen(it) && <div className="mt-0.5 text-[12px] text-muted">{tx(`${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} issues it into the file once you surrender the eBL and their charges are paid.`, `تصدره ${L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })} في الملف بعد تسليمك البوليصة الإلكترونية ودفع رسومها.`)}</div>}
           {it.reason && (it.state === "needs_correction" || it.addedBy === "customs") && (
             <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}>
               {it.addedBy === "customs" ? <ShieldQuestion className="mt-px size-3.5 shrink-0" /> : <Wrench className="mt-px size-3.5 shrink-0" />}
@@ -189,22 +190,24 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
             </div>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} />
-          {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2.5 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
-          {!readOnly && surrender && !later && isOpen(it) && (
-            <button onClick={() => surrenderEbl(me.actor, s.id, surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>
+        <div className="flex shrink-0 items-center gap-1">
+          <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />
+          {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
+          {!readOnly && me.ws === "broker" && onReturn && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
+            <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Return for correction", "إعادة للتصحيح")} aria-label={tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
           )}
-          {!readOnly && mine && isOpen(it) && onSubmit && (
+        </div>
+      </div>
+      {!readOnly && isOpen(it) && ((surrender && !later) || (mine && onSubmit)) && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {surrender && !later && <button onClick={() => surrenderEbl(me.actor, s.id, surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
+          {mine && onSubmit && (
             <button onClick={() => onSubmit(it.key)} className={cx(later ? btn.secondary : btn.primary, "px-3 py-1.5")}>
               <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
             </button>
           )}
-          {!readOnly && me.ws === "broker" && onReturn && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
-            <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2.5 py-1.5")} title={tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
-          )}
         </div>
-      </div>
+      )}
     </li>
   );
 }

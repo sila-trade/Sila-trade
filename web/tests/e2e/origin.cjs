@@ -91,10 +91,12 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   t = await text();
   ok(/Precautionary measures\s*2/.test(t) && /Dried chillies and peppers/.test(t) && /Poultry meat/.test(t), "PAFN overview: the measures in force");
   await p.goto(B + "/agency/file/?id=SF-26-0398"); await p.waitForTimeout(900);
+  // the documents were checked: their checks open on demand
+  await p.getByRole("button", { name: /Show all \d+ checks/ }).click(); await p.waitForTimeout(300);
   t = await text();
   ok(/Goods not under a precautionary measure/.test(t) && /Every consignment of dried chillies and peppers from India is sampled for aflatoxins \(PAFN-PM-26-014\)/.test(t), "turmeric file: the aflatoxin measure on the chillies");
-  ok(/Outcome\s+Released/.test(t) && /Released · decided in your system · FOOD-26-/.test(t), "turmeric file: the outcome recorded from PAFN's system");
-  ok(/Supplier's record/.test(t) && /Dried red chillies/.test(t) && /PAFN-OUT-26-2211/.test(t), "turmeric file: Mumbai Spice's refused consignment");
+  ok(/Released\s+decided in your system · FOOD-26-/.test(t), "turmeric file: the outcome recorded from PAFN's system");
+  ok(/Refused by you once in the last 12 months/.test(t) && /Dried red chillies/.test(t) && /PAFN-OUT-26-2211/.test(t), "turmeric file: Mumbai Spice's refused consignment");
   await p.goto(B + "/agency/file/?id=SF-26-0398#goods"); await p.waitForTimeout(700);
   ok(/Mumbai Spice Exports had a consignment refused on/.test(await text()) && /[Ff]irst import by Al-Dhow Foodstuff/.test(await text()), "turmeric goods: high risk from the refusal and the first import");
   // a new measure on dates from Saudi Arabia covers the dates file
@@ -142,7 +144,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.getByLabel("Reason").fill("Energy label missing on the 300 L freezers");
   await p.getByRole("button", { name: "Record the outcome" }).click(); await p.waitForTimeout(500);
   t = await text();
-  ok(/Outcome\s+Refused/.test(t) && /PAI-RX-26-0712/.test(t) && /Supplier's record\s*1/.test(t), "fridges: refused, on the supplier's record");
+  ok(/Refused: re-export within 2 weeks\s+decided in your system · PAI-RX-26-0712/.test(t) && /Refused by you once in the last 12 months/.test(t), "fridges: refused, on the supplier's record");
   s = await st();
   ok((s.orgs.jebel.refused ?? []).some((r) => r.ref === "PAI-RX-26-0712" && r.file === "SF-26-0377") && ship(s, "SF-26-0377").events.some((e) => /PAI recorded the outcome from its system: Refused/.test(e.action.en)), "fridges: the refusal on Jebel Ali's record and the file's history");
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0377#customs");

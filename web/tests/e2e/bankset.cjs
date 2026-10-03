@@ -81,7 +81,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // a supplier on its link, under a collection, before its documents are in
     await p.evaluate(() => localStorage.removeItem("sila_session"));
     await go("/request/?t=izm-7f3k2");
-    ok(new RegExp(t("Document set for the bank", "مجموعة مستندات للبنك")).test(await body()) && /DC-26-QB-04417/.test(await body()), `${lang} supplier link: the card under the collection`);
+    ok(!new RegExp(t("Document set for the bank", "مجموعة مستندات للبنك")).test(await body()), `${lang} supplier link: no card before any of its documents is in`);
     await go("/request/bank-set/?t=izm-7f3k2");
     ok(await p.getByRole("button", { name: t("Make the set", "أعدّ المجموعة") }).isDisabled() && new RegExp(t("Not in the file yet", "لم يصل إلى الملف بعد")).test(await body()), `${lang} supplier link: nothing to put in a set yet`);
     await p.screenshot({ path: `${OUT}/${lang}-4-link.png`, fullPage: true });

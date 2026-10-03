@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { STEP, stepsOf, type Step } from "@/lib/sila/process";
@@ -46,7 +45,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
           const folded = st.state !== "now" && !shown[st.key];
           const toggle = () => setShown({ ...shown, [st.key]: !shown[st.key] });
           return (
-            <li key={st.key} className={cx("px-5 py-4", st.state === "now" && "bg-sea-300/[0.06]")}>
+            <li key={st.key} className={cx("px-5 py-3", st.state === "now" && "bg-sea-300/[0.06]")}>
               <div className="flex items-start gap-3">
                 <Icon className={cx("mt-0.5 size-5 shrink-0", st.state === "done" ? "text-ok" : st.state === "now" ? "text-sea-600" : "text-faint")} strokeWidth={1.9} />
                 <div className="min-w-0 flex-1">
@@ -54,19 +53,23 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                     <h3 className={cx("text-[14px] font-semibold", st.state === "upcoming" ? "text-muted" : "text-fg")}>{title(st)}</h3>
                     {st.when && <span className="text-[12px] text-faint">{fmtDate(st.when, lang)}</span>}
                   </div>
-                  {st.who.length > 0 && <div className="mt-0.5 text-[12.5px] text-muted">{tx("By", "بواسطة")} {who(st)}</div>}
+                  {/* who does it and, for a finished or later step, what's behind it: one line */}
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted">
+                    {st.who.length > 0 && <span>{tx("By", "بواسطة")} {who(st)}</span>}
+                    {st.who.length > 0 && ((st.state === "done" && st.items.length > 0) || st.state === "upcoming") && <span aria-hidden className="text-faint">·</span>}
+                    {st.state === "done" && st.items.length > 0 && (
+                      <button onClick={toggle} aria-expanded={!folded} className="inline-flex items-center gap-1 font-medium text-accent-text">
+                        {tx(`${st.items.length} document${st.items.length === 1 ? "" : "s"}, all in`, `${st.items.length} مستندات، كلها مقدّمة`)}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
+                      </button>
+                    )}
+                    {st.state === "upcoming" && (
+                      <button onClick={toggle} aria-expanded={!folded} className="inline-flex items-center gap-1 font-medium text-accent-text">
+                        {st.items.length ? tx(`What happens, ${st.items.length} document${st.items.length === 1 ? "" : "s"}`, `ما يحدث، ${st.items.length} مستندات`) : tx("What happens", "ما يحدث")}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
+                      </button>
+                    )}
+                  </div>
                   {st.state !== "done" && !folded && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
-                  {st.state === "done" && st.items.length > 0 && (
-                    <button onClick={toggle} aria-expanded={!folded} className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-[12.5px] font-medium text-accent-text">
-                      {tx(`${st.items.length} document${st.items.length === 1 ? "" : "s"}, all in`, `${st.items.length} مستندات، كلها مقدّمة`)}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
-                    </button>
-                  )}
-                  {st.state === "upcoming" && (
-                    <button onClick={toggle} aria-expanded={!folded} className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-[12.5px] font-medium text-accent-text">
-                      {st.items.length ? tx(`What happens, ${st.items.length} document${st.items.length === 1 ? "" : "s"}`, `ما يحدث، ${st.items.length} مستندات`) : tx("What happens", "ما يحدث")}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
-                    </button>
-                  )}
                   {st.items.length > 0 && !folded && (
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">
                       {st.items.map((it) => {

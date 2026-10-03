@@ -8,6 +8,7 @@ import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, Pen
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { OrgLine, RouteLine, useNow, useTx } from "@/components/sila/bits";
 import { HashGlyph } from "@/components/sila/paper";
+import { StepList } from "@/components/sila/steps";
 import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
@@ -175,29 +176,8 @@ function Inner() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:grid-rows-[auto_1fr]">
         {/* the steps come first on a phone: where the declaration stands and the one thing to do now */}
         <div className="xl:col-start-2 xl:row-start-1">
-          <Card>
-            <CardHeader title={tx("Steps", "الخطوات")} sub={status} />
-            <ol className="divide-y divide-line text-[12.5px]">
-              {steps.map((x, i) => {
-                const done = i < at, current = i === at;
-                return (
-                  <li key={i} aria-current={current ? "step" : undefined} className={cx("px-5 py-3", current && "bg-ice-50")}>
-                    <div className="flex items-start gap-3">
-                      {done ? <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-ok-soft"><Check className="size-3.5 text-ok" /></span>
-                        : current ? <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-sea-500"><span className="size-2 rounded-full bg-sea-500" /></span>
-                        : <span className="mt-px size-5 shrink-0 rounded-full border border-line-strong" />}
-                      <div className="min-w-0 flex-1">
-                        <div className={cx("text-[13.5px] font-semibold", done || current ? "text-fg" : "text-muted")}>{done ? x.done : x.now}</div>
-                        {done && x.meta && <div className="mt-0.5 text-muted">{x.meta}</div>}
-                        {!done && !current && <div className="mt-0.5 text-faint">{x.hint}</div>}
-                        {current && <div className="mt-2 space-y-3">{x.body}</div>}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </Card>
+          <StepList title={tx("Steps", "الخطوات")} status={status}
+            steps={steps.map((x, i) => ({ name: x.now, done: x.done, hint: x.hint, meta: x.meta, body: x.body, state: i < at ? "done" : i === at ? "current" : "later" }))} />
         </div>
 
         <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-span-2 xl:row-start-1">

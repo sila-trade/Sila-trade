@@ -130,7 +130,7 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
   );
 }
 
-export function ItemBadge({ it, arrives }: { it: ChecklistItem; arrives?: string }) {
+export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?: string; quiet?: boolean }) {
   const { L } = useT();
   const tx = useTx();
   const now = useNow();
@@ -140,6 +140,8 @@ export function ItemBadge({ it, arrives }: { it: ChecklistItem; arrives?: string
   if (arrives && it.state === "to_submit") return (it.type === "ARRIVAL" || it.type === "DO") && new Date(arrives).getTime() > now
     ? <Badge tone="neutral">{tx("After arrival", "بعد الوصول")}</Badge>
     : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
+  // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
+  if (quiet && it.state === "to_submit") return null;
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
 

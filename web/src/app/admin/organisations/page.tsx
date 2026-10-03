@@ -37,7 +37,26 @@ export default function Organisations() {
         { value: "agency", label: tx("Agencies", "الجهات الرقابية"), count: orgs.filter((o) => o.kind === "agency").length },
       ]} /></div>
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* on a phone, each organisation in two lines; only what isn't in order carries a badge */}
+        <ul className="divide-y divide-line text-[12.5px] md:hidden">
+          {list.map((o) => (
+            <li key={o.id} className="px-4 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <OrgLine org={o} className="min-w-0 font-medium" />
+                <span className="flex shrink-0 flex-wrap justify-end gap-1">{o.suspended ? <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge> : o.verified !== "verified" && <Badge tone={o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>}</span>
+              </div>
+              <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""} · {tx(`${files(o.id)} files`, `${files(o.id)} ملفات`)}{!o.member ? tx(" · request link only", " · رابط طلب فقط") : ""}</div>
+              {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
+              {o.kind !== "operator" && o.kind !== "customs" && <div className="mt-1 flex gap-4">
+                <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "" }); setEdit(o); }} className="font-medium text-fg hover:text-accent-text">{tx("Edit", "تعديل")}</button>
+                {o.suspended
+                  ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className="font-medium text-ok">{tx("Reinstate", "إعادة التفعيل")}</button>
+                  : <button onClick={() => { setWhy(""); setSuspend(o); }} className="font-medium text-muted hover:text-bad">{tx("Suspend", "تعليق")}</button>}
+              </div>}
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[820px]">
             <thead className="border-b border-line"><tr><Th>{tx("Organisation", "الجهة")}</Th><Th>{tx("Type", "النوع")}</Th><Th>{tx("Country", "الدولة")}</Th><Th>{tx("Identifiers", "المعرّفات")}</Th><Th>{tx("Files", "الملفات")}</Th><Th>{tx("Status", "الحالة")}</Th><Th /></tr></thead>
             <tbody className="divide-y divide-line">

@@ -122,6 +122,7 @@ function Inner() {
           </div>
           <div className="text-[12.5px] sm:text-end"><div className="font-medium">{tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`)}</div><div className="text-muted">{L(MODE[s.mode])} · {rel(s.eta, lang)}</div></div>
         </div>
+        {s.declaration.state === "not_ready" && (canShip || canArrive) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
       </Card>
 
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
@@ -136,20 +137,23 @@ function Inner() {
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="text-[14px] font-semibold">{L(it.label)}</div>
                   <div className="mt-0.5 text-[12px] text-muted">{L(MILESTONE[it.due].label)} · {fmtDate(it.dueAt, lang)} ({rel(it.dueAt, lang)})</div>
-                  {rule && <div className="mt-0.5 text-[12px] text-faint">{L(rule.note)}</div>}
-                  {it.type === "BL" && isOpen(it) && blPreference(s) && <div className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</div>}
-                  {SHEET[it.type] && isOpen(it) && (
+                  {/* what the document must show and how to get it, on demand */}
+                  {isOpen(it) && (rule || SHEET[it.type]) && (
                     <>
                       <button onClick={() => setHow(how === it.key ? null : it.key)} aria-expanded={how === it.key} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text">
-                        {tx("How to get it", "كيف تحصل عليه")}<ChevronDown className={cx("size-3.5 transition", how === it.key && "rotate-180")} />
+                        {tx("What it needs", "ما يحتاجه")}<ChevronDown className={cx("size-3.5 transition", how === it.key && "rotate-180")} />
                       </button>
-                      {how === it.key && <HowTo sheet={sheetFor(it.type, s.mode)!} />}
+                      {how === it.key && <>
+                        {rule && <p className="mt-1.5 text-[12.5px] text-muted">{L(rule.note)}</p>}
+                        {it.type === "BL" && blPreference(s) && <p className="mt-1 text-[12.5px] font-medium text-sea-600">{L(blPreference(s)!)}</p>}
+                        {SHEET[it.type] && <HowTo sheet={sheetFor(it.type, s.mode)!} />}
+                      </>}
                     </>
                   )}
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
                 </div>
-                <ItemBadge it={it} />
+                <ItemBadge it={it} quiet />
                 {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <BlAction s={s} token={token} />
                   : isOpen(it) && blocked(it) ? <span className="text-[12.5px] text-muted">{blocked(it)}</span>
                   : isOpen(it) ? <button onClick={() => setKey(it.key)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
@@ -160,7 +164,7 @@ function Inner() {
         </ul>
       </Card>
 
-      {s.declaration.state === "not_ready" && (canShip || canArrive) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
+
       {org.id === s.exporter && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />
       {org.member && <OwnChecks me={me} />}
@@ -201,10 +205,10 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
   const title = ship && arrive ? tx("The dates changed?", "تغيّرت المواعيد؟") : ship ? tx("The ship date changed?", "تغيّر موعد الشحن؟") : tx("The arrival date changed?", "تغيّر موعد الوصول؟");
   const now = ship && arrive ? tx(`Ships ${fmtDate(s.etd, lang)}, arrives ${fmtDate(s.eta, lang)}.`, `الشحن ${fmtDate(s.etd, lang)}، الوصول ${fmtDate(s.eta, lang)}.`) : ship ? tx(`Ships ${fmtDate(s.etd, lang)}.`, `الشحن ${fmtDate(s.etd, lang)}.`) : tx(`Arrives ${fmtDate(s.eta, lang)}.`, `الوصول ${fmtDate(s.eta, lang)}.`);
   return (
-    <Card className="mt-6 px-5 py-4">
+    <div className="-mx-5 mt-4 border-t border-line px-5 pt-3.5">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-60">
-          <h2 className="text-[14px] font-semibold">{title}</h2>
+          <h2 className="text-[13.5px] font-semibold">{title}</h2>
           <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved. ${now} Everyone on the file was told.`, `حُفظ. ${now} أُبلغ كل أطراف الملف.`) : tx(`${now} Every deadline on the file moves with it, and everyone on it is told.`, `${now} تتحرك معه كل مواعيد الملف ويُبلَّغ كل أطرافه.`)}</p>
         </div>
         {ship && <div className="w-44"><input type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
@@ -216,7 +220,7 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
           updateDates(me.actor, s.id, newEtd, newEta); setSaved(true);
         }} className={btn.secondary}>{tx("Update", "حدّث")}</button>
       </div>
-    </Card>
+    </div>
   );
 }
 

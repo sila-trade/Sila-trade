@@ -33,6 +33,7 @@ A working product, not a slide deck. One light "ice" theme everywhere; never dar
 - Use cases are jobs, grouped by user (importers, exporters, forwarders, brokers, customs, banks), never by cargo, route or mode.
 - Type: one sans family (Inter; IBM Plex Sans Arabic for Arabic). Headings are sentence case and semibold: no serif or calligraphic display faces, no all-caps, no italics for emphasis.
 - No decorative labels: no letter-spaced eyebrow tags above titles, numbered "(01)" markers, progress dots, rules or coordinates. A card has one title (plus an optional count and a one-line description).
+- Structure, not a swarm of facts: a screen leads with where things stand and the one thing to do now. Finished work collapses to one line (who, when, the reference); lists show what needs attention, and the rest (passing checks, evidence, legal references, requirement notes) opens on demand. A row never repeats what its heading already says, and a status shows once per screen. A job with an order is a step list (`components/sila/steps.tsx`).
 - Badges only for real status (checked, overdue, released). Everything else is plain text.
 - Icons: plain line icons (lucide). No 3D renders inside the app.
 - Logo: the front-on cut-crystal S with the "Sila" wordmark in the same sans.

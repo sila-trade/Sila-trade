@@ -36,6 +36,7 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
   const tx = useTx();
   if (!canMakeBankSet(me.st, s, me.actor)) return null;
   const sets = setsOn(me, s);
+  if (!sets.length && !bankSetDocs(me.st, s).length) return null;
   const lc = s.payment === "lc";
   const ref = s.bank?.ref;
   return (

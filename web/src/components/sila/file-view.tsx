@@ -14,7 +14,7 @@ import type { DocType, Goods, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, TabBar } from "../ui";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
@@ -141,7 +141,7 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
 }
 
 export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
-  const { L, lang } = useT();
+  const { L } = useT();
   const tx = useTx();
   const [copied, setCopied] = useState("");
   // requests for documents (the bank's link is in the key facts: it examines documents, it doesn't send them)
@@ -152,35 +152,29 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={tx("Requests", "الطلبات")} count={reqs.length} sub={tx("Each party gets a link to the documents it owes. You see when they open it.", "يصل كل طرف رابط بالمستندات المطلوبة منه، وترى متى يفتحه.")} />
       <ul className="divide-y divide-line">
         {reqs.map((r) => (
-          <li key={r.id} className="space-y-1.5 px-5 py-3 text-[12.5px]">
-            <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" /><span className="text-faint">{rel(r.at, lang)}</span></div>
+          <li key={r.id} className="space-y-1 px-5 py-3 text-[12.5px]">
+            {/* who, what they still owe, and whether they opened it; sending it yourself on demand */}
+            <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" />{r.opened ? <span className="text-ok">{tx(`Opened ${rel(r.opened, "en")}`, `فُتح ${rel(r.opened, "ar")}`)}</span> : <span className="text-muted">{tx("Not opened yet", "لم يُفتح بعد")}</span>}</div>
             <div className="text-muted">{(() => {
               // what the link shows them now: everything they still owe on the file
               const owed = s.checklist.filter((i) => i.owner === r.to && isOpen(i));
               return owed.length ? owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(" · ") : tx("All in", "اكتملت كلها");
             })()}</div>
-            {(() => {
-              // only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see
-              const mails = me.st.mails.filter((m) => m.to === r.to && m.shipment === s.id);
-              const strip = (b: { en: string; ar: string }) => L(b).replace(` · ${s.id}`, "");
-              return (
-                <div className="text-muted">
-                  {r.sent ? tx(`E-mailed by Sila ${rel(r.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}
-                  {" · "}
-                  {r.opened ? <span className="text-ok">{tx(`Opened ${rel(r.opened, "en")}`, `فُتح ${rel(r.opened, "ar")}`)}</span> : tx("Not opened yet", "لم يُفتح بعد")}
-                  {mails.length > 1 && <ul className="mt-1 space-y-0.5 text-[12px] text-faint">{mails.slice(0, 3).map((m) => <li key={m.id}>{tx("E-mail", "بريد")}: {strip(m.subject)} · {rel(m.at, lang)}</li>)}</ul>}
-                </div>
-              );
-            })()}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5">
-              <button onClick={() => { const m = requestMessage(me.st, s, r, `${location.origin}/request/?t=${r.token}`); navigator.clipboard?.writeText(`${m.subject}\n\n${m.body}`).catch(() => {}); setCopied(r.id); setTimeout(() => setCopied(""), 1500); }}
-                className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text">
-                {copied === r.id ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}{copied === r.id ? tx("Copied", "نُسخ") : tx("Copy the request", "انسخ الطلب")}
-              </button>
-              <a href={(() => { const m = requestMessage(me.st, s, r, `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r.token}`); return `mailto:${m.email}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; })()}
-                className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><Mail className="size-3.5" />{tx("E-mail it yourself", "أرسله من بريدك")}</a>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
+              {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
+              <span>{r.sent ? tx(`E-mailed by Sila ${rel(r.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}</span>
               <Link href={`/request/?t=${r.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
             </div>
+            <More show={tx("Send it yourself", "أرسله بنفسك")} hide={tx("Hide", "إخفاء")}>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-1">
+                <button onClick={() => { const m = requestMessage(me.st, s, r, `${location.origin}/request/?t=${r.token}`); navigator.clipboard?.writeText(`${m.subject}\n\n${m.body}`).catch(() => {}); setCopied(r.id); setTimeout(() => setCopied(""), 1500); }}
+                  className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text">
+                  {copied === r.id ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}{copied === r.id ? tx("Copied", "نُسخ") : tx("Copy the request", "انسخ الطلب")}
+                </button>
+                <a href={(() => { const m = requestMessage(me.st, s, r, `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r.token}`); return `mailto:${m.email}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`; })()}
+                  className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text"><Mail className="size-3.5" />{tx("E-mail it yourself", "أرسله من بريدك")}</a>
+              </div>
+            </More>
           </li>
         ))}
       </ul>

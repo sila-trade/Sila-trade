@@ -7,7 +7,7 @@ import type { Me } from "@/lib/sila/me";
 import { changeDetails } from "@/lib/sila/store";
 import type { KybCheck, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, Flag, label } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
 import { useNow, useTx } from "./bits";
 
 /** One check's mark: made, waiting to be made, or held after a change. */
@@ -71,17 +71,25 @@ export function Monitoring({ o, className }: { o: Org; className?: string }) {
  * A file's exporter as Sila knows it: where it stands, what monitoring found, the four checks and when it was last
  * screened. For customs and the agencies.
  */
-export function ExporterCard({ o, title }: { o?: Org; title?: React.ReactNode }) {
+export function ExporterCard({ o, title, children }: { o?: Org; title?: React.ReactNode; children?: React.ReactNode }) {
   const { L } = useT();
   const tx = useTx();
   if (!o) return null;
   const status = kybStatus(o);
+  // a verified exporter in one line, with the checks behind it on demand; anything less shows its checks straight away
+  const clear = status === "verified" && !openAlerts(o).some((a) => a.kind !== "pattern");
   return (
     <Card>
       <CardHeader title={title ?? tx("Exporter", "المصدّر")} sub={<><span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{L(o.short)}</span>{o.activity && <span className="mt-0.5 block text-[12px] text-faint">{o.activity === "maker" ? tx("Makes the goods it sells", "تصنّع ما تبيعه") : tx("Trades goods made by others", "تتاجر في بضائع يصنعها غيرها")}</span>}</>} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
       <OpenAlerts o={o} holds />
-      {o.kyb ? <div className="py-1.5"><KybChecks o={o} /></div> : <p className="px-5 py-4 text-[12.5px] text-muted">{o.verified === "verified" ? tx("Verified by Sila.", "موثّقة لدى صلة.") : tx("Not verified yet.", "لم تُوثّق بعد.")}</p>}
-      {o.kyb && <Monitoring o={o} className="border-t border-line px-5 py-3" />}
+      {!o.kyb ? <p className="px-5 py-4 text-[12.5px] text-muted">{o.verified === "verified" ? tx("Verified by Sila.", "موثّقة لدى صلة.") : tx("Not verified yet.", "لم تُوثّق بعد.")}</p>
+        : clear ? (
+          <div className="px-5 py-3 text-[12.5px]">
+            <p className="text-muted">{tx("Registry, signatory, bank account and chamber checked · screened daily", "السجل والمفوض بالتوقيع والحساب المصرفي والغرفة: تم التحقق · تُفحص يومياً")}</p>
+            <More show={tx("Show the checks", "اعرض عمليات التحقق")} hide={tx("Hide the checks", "أخفِ عمليات التحقق")} className="mt-1"><div className="-mx-5 mt-2 border-y border-line py-1"><KybChecks o={o} /></div><Monitoring o={o} className="my-2" /></More>
+          </div>
+        ) : <><div className="py-1.5"><KybChecks o={o} /></div><Monitoring o={o} className="border-t border-line px-5 py-3" /></>}
+      {children}
     </Card>
   );
 }
