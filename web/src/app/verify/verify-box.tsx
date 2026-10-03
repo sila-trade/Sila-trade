@@ -4,10 +4,10 @@ import { BadgeCheck, CircleAlert, FileSearch, History, LoaderCircle, Search, Shi
 import { useT } from "@/components/i18n-provider";
 import { HashGlyph } from "@/components/sila/paper";
 import { btn, cx, field } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, short } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { useSila } from "@/lib/sila/store";
-import type { Doc } from "@/lib/sila/types";
+import type { BankSet, Doc } from "@/lib/sila/types";
 
 async function sha256(file: File) {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -22,6 +22,8 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
   const [q, setQ] = useState(initial);
   const [phase, setPhase] = useState<"idle" | "checking" | "done">(initial ? "checking" : "idle");
   const [hit, setHit] = useState<Doc | null>(null);
+  // a document set made for a bank, by its reference
+  const [set, setSet] = useState<BankSet | null>(null);
   const [asked, setAsked] = useState(initial);
 
   const find = (v: string) => {
@@ -30,14 +32,15 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
     return Object.values(st.docs).find((d) => d.fingerprint === k || d.number.toLowerCase() === k) ?? null;
   };
 
+  const findSet = (v: string) => (st.bankSets ?? []).find((x) => x.id.toLowerCase() === v.trim().toLowerCase()) ?? null;
   const run = (v: string) => {
     setAsked(v); setPhase("checking");
-    setTimeout(() => { setHit(find(v)); setPhase("done"); }, 900);
+    setTimeout(() => { setHit(find(v)); setSet(findSet(v)); setPhase("done"); }, 900);
   };
 
   useEffect(() => {
     if (!initial) return;
-    const t = setTimeout(() => { setHit(find(initial)); setPhase("done"); }, 900);
+    const t = setTimeout(() => { setHit(find(initial)); setSet(findSet(initial)); setPhase("done"); }, 900);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -63,7 +66,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           <span className="text-[12px] text-muted">{tx("We check it is exactly the file that was signed. It stays on your device.", "نتحقق من أنه الملف نفسه الذي وُقّع، ويبقى على جهازك.")}</span>
           <input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const h = await sha256(f); setQ(h); run(h); } }} />
         </label>
-        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, such as ", "استخدم الرقم المطبوع على المستند، مثل ")}<span className="ltr whitespace-nowrap">IL-2026-118834</span>{tx(", or a bill of lading number.", "، أو رقم بوليصة الشحن.")}</p>
+        <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, such as ", "استخدم الرقم المطبوع على المستند، مثل ")}<span className="ltr whitespace-nowrap">IL-2026-118834</span>{tx(", a bill of lading number, or the reference on a document set for a bank.", "، أو رقم بوليصة الشحن، أو مرجع مجموعة مستندات لبنك.")}</p>
       </div>
 
       <div className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
@@ -80,7 +83,8 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
             <p className="ltr max-w-[300px] truncate font-mono text-[12px] text-faint">{asked}</p>
           </div>
         )}
-        {phase === "done" && !hit && (
+        {phase === "done" && set && <SetResult set={set} />}
+        {phase === "done" && !hit && !set && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
             <CircleAlert className="size-10 text-warn" strokeWidth={1.4} />
             <div className="text-[15px] font-semibold">{tx("Not found on Sila", "غير موجود في صلة")}</div>
@@ -111,6 +115,45 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A document set made for a bank: who made it and when, and each document in it with its sender and whether it is
+ * still the current version. The bank compares these fingerprints with the pages it holds.
+ */
+function SetResult({ set }: { set: BankSet }) {
+  const st = useSila();
+  const { L, lang } = useT();
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const all = Object.values(st.docs);
+  const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
+  const replaced = docs.filter((d) => all.some((x) => x.supersedes === d.id)).length;
+  return (
+    <div className="rise">
+      <div className={cx("flex items-center gap-2 text-[13px] font-semibold", replaced ? "text-warn" : "text-ok")}>
+        {replaced ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
+        {replaced ? tx(`Found; ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة؛ ولـ${replaced} من مستنداتها إصدار أحدث`) : tx("Found on Sila", "موجودة في صلة")}
+      </div>
+      <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك")}</div>
+      <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`, `أعدّتها ${L(st.orgs[set.org]?.short ?? { en: "—", ar: "—" })}`)} · {fmtDate(set.at, lang, true)}</div>
+      <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
+        {docs.map((d) => {
+          const newer = all.find((x) => x.supersedes === d.id);
+          const by = st.orgs[d.submittedBy];
+          return (
+            <li key={d.id} className="px-4 py-2.5">
+              <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{L(DOC[d.type].name)}{d.version > 1 ? ` v${d.version}` : ""}</span><span className="ltr shrink-0 font-mono text-[11.5px] text-muted">{short(d.fingerprint)}</span></div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
+                <span className="ltr font-mono">{d.number}</span> · <span className="inline-flex items-center gap-1">{L(by?.short ?? { en: "—", ar: "—" })}{by?.verified === "verified" && <BadgeCheck className="size-3.5 text-sea-500" />}</span> · {fmtDate(d.at, lang)}
+                {newer && <span className="text-warn"> · {tx(`replaced by v${newer.version} on ${fmtDate(newer.at, "en")}`, `حلّ محله الإصدار ${newer.version} في ${fmtDate(newer.at, "ar")}`)}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-4 text-[12px] text-faint">{tx("Each document was signed in Sila by the company that sent it. Compare the fingerprints with the pages you hold, or choose a document's PDF to check it is unchanged.", "كل مستند وقّعته في صلة الشركة التي أرسلته. قارن البصمات بالصفحات التي لديك، أو اختر ملف PDF لمستند للتأكد من أنه لم يتغير.")}</p>
     </div>
   );
 }

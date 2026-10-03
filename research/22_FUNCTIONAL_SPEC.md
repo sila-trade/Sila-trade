@@ -51,6 +51,7 @@ Verification has two forms. Kuwaiti companies are checked once on registration: 
 | Port | Arrival notice charges and free days, charges paid, original handed in, collected, container returned | dates of each step |
 | Originals | Where the paper bills of lading are | courier, bank, telex; received |
 | Bank case | A letter of credit or documentary collection at the importer's bank | waiting, examining, discrepant, payable, released; waiver |
+| Document set for a bank | The documents picked for a bank, each at its version then, with Sila's pre-check against the terms (16 §5.1) | reference; documents; pre-check; maker; a bank outside the case and its reference |
 | Bill of lading | Prepared, checked by the shipper and issued in Sila | draft, checking, changes, approved, issued; amendment |
 | eBL | Title record of an electronic bill of lading | active, surrendered, paper; holder; endorsement chain |
 | Customs side | Sharing, review before arrival, assigned officer, questions, views | shared; reviewed |
@@ -133,6 +134,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Documents comply, or discrepancies; accept a waiver | The bank | Letter of credit, examining (or discrepant and waived) | Payable, or discrepant (exporter told) |
 | Waive the discrepancies | The importer | Discrepant | Waiver for the bank to accept |
 | Release the documents | The bank | Payable | Released; paper originals received |
+| Make a document set for a bank | The seller, the importer or its broker | Paid by letter of credit or collection; not cancelled; only current documents of the kinds a bank takes | A set with its reference and pre-check, verifiable by anyone; history entry. Seen by its maker and the importer's side |
 
 ### Customs
 

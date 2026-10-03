@@ -6,11 +6,11 @@ import { addDays, addEvent, blDraft, buildChecklist, dueAt, hash, hasArrived, is
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME } from "./kyb";
-import { bankDocsFor, bankDocsReady, bankKind } from "./bank";
+import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs } from "./bank";
 import { loadTariff } from "./tariff";
 import { seed, VERSION } from "./seed";
 import { isAdmin } from "./roles";
-import { agencySees, canAddDocument, canAmend, canApprove, canDate, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
+import { agencySees, canAddDocument, canAmend, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
 import type { AgencyPath, BlForm, BlKind, ChecklistItem, DocType, Goods, KybKey, Line, Measure, Message, Mode, Notice, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
 
 // One shared state for the four workspaces, kept in this browser. A document the exporter submits shows up on the
@@ -631,7 +631,7 @@ export function requestItems(a: Actor, shipId: string, to: string, keys: string[
     const o = st.orgs[to];
     // one open request per party: a reminder adds to it (and the e-mail carries the same link)
     const open = st.requests.find((r) => r.shipment === s.id && r.to === to && r.state === "open");
-    if (open) open.keys = [...new Set([...open.keys, ...keys])];
+    if (open) { open.keys = [...new Set([...open.keys, ...keys])]; open.reminded = now(); }
     else st.requests.push({ id: uid("REQ"), shipment: shipId, from: a.org, to, keys, at: now(), token: uid("t").toLowerCase(), via: o?.member ? "sila" : "link", state: "open" });
     const names = keys.map((k) => s.checklist.find((i) => i.key === k)).filter((i): i is ChecklistItem => !!i).map((i) => DOC[i.type]?.short ?? i.label);
     notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} is waiting for ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} بانتظار ${keys.length} مستند`), b(`${s.id} · ${names.map((n) => n.en).join(", ")}`, `${s.id} · ${names.map((n) => n.ar).join("، ")}`), fileHref(wsOf(st, to), s.id));
@@ -1143,6 +1143,30 @@ export function waiveDiscrepancies(a: Actor, shipId: string) {
     notify(st, "trade", k.org, b(`Waiver to decide · ${k.ref}`, `تنازل للبت فيه · ${k.ref}`), b(`${orgName(st, s.importer).en} waives the discrepancies and asks you to accept the documents.`, `تتنازل ${orgName(st, s.importer).ar} عن الاختلافات وتطلب قبول المستندات.`), `/trade/shipment/?id=${s.id}`);
     audit(st, a, wsOf(st, a.org), b(`Waived the discrepancies under ${k.ref} (${s.id})`, `تنازل عن الاختلافات بموجب ${k.ref} (${s.id})`));
   });
+}
+
+/**
+ * A document set for a bank, made on request: the documents picked (each at its current version), Sila's pre-check
+ * against the credit's or the collection's terms, and a reference the bank verifies the set by. A bank outside the
+ * file's case is named with its reference there.
+ */
+export function makeBankSet(a: Actor, shipId: string, docs: string[], other?: { bank: string; ref: string }): string | undefined {
+  let id: string | undefined;
+  update((st) => {
+    const s = ship(st, shipId);
+    if (!canMakeBankSet(st, s, a)) return;
+    const allowed = new Set(bankSetDocs(st, s).map((d) => d.id));
+    const pick = [...new Set(docs)].filter((d) => allowed.has(d));
+    if (!pick.length) return;
+    const at = now();
+    id = `BDS-${s.id.slice(3)}-${hash(s.id + at + pick.join()).slice(-6).toUpperCase()}`;
+    const bank = s.bank ? "" : other?.bank.trim(), ref = s.bank ? "" : other?.ref.trim();
+    (st.bankSets ??= []).push({ id, shipment: s.id, org: a.org, by: a.person, at, docs: pick, terms: againstTerms(st, s, { docs: pick, at }), ...(bank ? { bank } : {}), ...(ref ? { ref } : {}) });
+    const n = pick.length;
+    addEvent(s, at, b(`Document set ${id} made for the bank: ${n} document${n > 1 ? "s" : ""}`, `أُعدّت مجموعة المستندات ${id} للبنك: ${n} ${n > 2 && n < 11 ? "مستندات" : "مستند"}`), nameOf(st, a));
+    audit(st, a, wsOf(st, a.org), b(`Made document set ${id} on ${s.id}`, `أعدّ مجموعة المستندات ${id} في ${s.id}`));
+  });
+  return id;
 }
 
 /** Paid: the bank releases the documents to the importer. Paper originals are then in the importer's hands. */

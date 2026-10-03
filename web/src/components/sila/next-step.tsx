@@ -4,11 +4,14 @@ import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hou
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DOC, POSTS, readField } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
-import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, stage, waitsFor } from "@/lib/sila/engine";
+import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, remindedToday as askedToday, stage, waitsFor } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { byLink, type PortStep, recordPort, resolveReview, surrenderEbl, waiveDiscrepancies } from "@/lib/sila/store";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
+import { canMakeBankSet } from "@/lib/sila/policy";
+import { bankSetDocs, notIn } from "@/lib/sila/bank";
+import { bankSetHref } from "./bank-set";
 import { type Bi, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -107,7 +110,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const note = (i: ChecklistItem) => { const r = st.rules.find((x) => x.id === i.rule); return r ? sentence(L(r.note)) : ""; };
   const broker = s.broker ? name(s.broker) : tx("your broker", "مخلّصك");
   // a reminder: any request after the first one sent when the file opened
-  const remindedToday = (org: string) => st.requests.some((r) => r.shipment === s.id && r.to === org && now - new Date(r.at).getTime() < 864e5 && new Date(r.at).getTime() - new Date(s.createdAt).getTime() > 60_000);
+  const remindedToday = (org: string) => askedToday(st.requests, s, org, now);
   const isBroker = me.ws === "broker";
   const isImporter = me.org.id === s.importer;
   const message = (org?: string): Action | undefined => (org && st.orgs[org]?.member && org !== me.org.id ? { kind: "message", org, label: tx(`Message ${name(org)}`, `راسل ${name(org)}`) } : undefined);
@@ -274,6 +277,16 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   }
   // the importer: the original bills of lading, wherever they travel, before the ship arrives
   { const o = originalsPlan(); if (o) return o; }
+  // the seller paid through the banks: once every document the credit or the collection calls for is in, it presents
+  // them to its own bank (once; the set stays on the file's documents)
+  const bk = s.bank;
+  if (me.org.id === s.exporter && canMakeBankSet(st, s, me.actor) && !notIn(st, s, bankSetDocs(st, s).map((x) => x.id)).length && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === me.org.id)) return {
+    tone: "do", title: tx("Present the documents to your bank", "قدّم المستندات إلى بنكك"),
+    body: s.payment === "lc"
+      ? tx(`Every document ${bk?.ref ?? "the credit"} calls for is in. Make the document set and present it to your bank${bk?.expiry ? ` before the credit expires on ${day(bk.expiry, "en")}` : ""}.`, `اكتملت كل المستندات التي يطلبها ${bk?.ref ?? "الاعتماد"}. أعدّ مجموعة المستندات وقدّمها إلى بنكك${bk?.expiry ? ` قبل انتهاء الاعتماد في ${day(bk.expiry, "ar")}` : ""}.`)
+      : tx(`Every document ${bk?.ref ?? "the collection"} lists is in. Make the document set and send it to your bank for collection.`, `اكتملت كل المستندات التي يذكرها ${bk?.ref ?? "التحصيل"}. أعدّ مجموعة المستندات وأرسلها إلى بنكك للتحصيل.`),
+    primary: { kind: "link", href: bankSetHref(me, s), label: tx("Make the document set", "أعدّ مجموعة المستندات") }, secondary: message(s.importer),
+  };
   // a supplier or forwarder with nothing left to send
   if (!isBroker && !isImporter) return {
     tone: "done", title: tx("Nothing needed from you right now", "لا شيء مطلوب منك الآن"),

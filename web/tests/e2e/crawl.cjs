@@ -64,9 +64,12 @@ const BAD = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bnull\b|Infin
     }
     if (s.ws === "broker") for (const sh of st.shipments.filter((x) => x.broker === s.org)) { await visit(who, `/broker/declaration/?id=${sh.id}`); await visit(who, `/broker/package/?id=${sh.id}`); }
     if (s.ws === "trade") for (const sh of st.shipments.filter((x) => x.importer === s.org).slice(0, 3)) await visit(who, `/trade/messages/?id=${sh.id}`);
+    // the document set for the bank, on files paid through the banks
+    for (const sh of st.shipments.filter((x) => (x.payment === "lc" || x.payment === "cad") && [x.importer, x.exporter, x.broker].includes(s.org))) await visit(who, `/${s.ws === "broker" ? "broker" : "trade"}/bank-set/?id=${sh.id}`);
   }
   // request links
   for (const r of st.requests) await visit(`link:${r.to}`, `/request/?t=${r.token}`, 700);
+  for (const r of st.requests.filter((x) => st.shipments.some((sh) => sh.id === x.shipment && sh.exporter === x.to && (sh.payment === "lc" || sh.payment === "cad")))) await visit(`link:${r.to}`, `/request/bank-set/?t=${r.token}`, 700);
   console.log(JSON.stringify({ pages, issues }, null, 1));
   await br.close(); srv.close();
 })();

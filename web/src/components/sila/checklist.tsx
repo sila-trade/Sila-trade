@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Info, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, GOODS, LAYER, readField } from "@/lib/sila/catalog";
-import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked } from "@/lib/sila/engine";
+import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { resolveReview, surrenderEbl } from "@/lib/sila/store";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -59,7 +59,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const later = open.filter((i) => isLater(i, s, now)).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const owners = [...new Set(othersNow.map((i) => i.owner))];
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
-  const reminded = (org: string) => me.st.requests.some((r) => r.shipment === s.id && r.to === org && now - new Date(r.at).getTime() < 864e5 && new Date(r.at).getTime() - new Date(s.createdAt).getTime() > 60_000);
+  const reminded = (org: string) => remindedToday(me.st.requests, s, org, now);
   const row = (it: ChecklistItem, isLaterRow = false) => <Row key={it.key} it={it} s={s} me={me} rule={rules.find((r) => r.id === it.rule)} onSubmit={onSubmit} onReturn={onReturn} onView={onView} onOpen={onOpen} readOnly={readOnly} lang={lang} later={isLaterRow} surrender={it.type === "DO" && it.owner === s.agent ? surrender : undefined} />;
   const head = (title: string, hint?: React.ReactNode, end?: React.ReactNode) => (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line bg-surface-2 px-5 py-2">

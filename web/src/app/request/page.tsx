@@ -20,6 +20,7 @@ import { onDay } from "@/components/sila/sailing";
 import { answerBl, askLine, claimAccount, eblReady, endorseEbl, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { BankView } from "@/components/sila/bank";
+import { BankSetCard } from "@/components/sila/bank-set";
 import { SignDrawer } from "@/components/sign-drawer";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
@@ -160,6 +161,7 @@ function Inner() {
       </Card>
 
       {s.declaration.state === "not_ready" && (canShip || canArrive) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
+      {org.id === s.exporter && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />
       {org.member && <OwnChecks me={me} />}
 

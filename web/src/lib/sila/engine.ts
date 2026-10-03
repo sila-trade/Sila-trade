@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, type KwLine, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Request, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -587,6 +587,13 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
 
 /** The request went out when the file opened: chasing it within 12 hours is too soon. */
 export const justAsked = (s: Shipment, now = Date.now()) => now - new Date(s.createdAt).getTime() < 12 * 3_600_000;
+/** Someone on the buyer's side asked or reminded this party in the last day (not the request made with the file). */
+export const remindedToday = (requests: Request[], s: Shipment, org: string, now = Date.now()) =>
+  requests.some((r) => {
+    if (r.shipment !== s.id || r.to !== org) return false;
+    const at = new Date(r.reminded ?? r.at).getTime();
+    return now - at < 864e5 && at - new Date(s.createdAt).getTime() > 60_000;
+  });
 
 /** The goods are in: the delivery order is out, the arrival date has passed, or customs already released them. */
 export function hasArrived(s: Shipment, now = Date.now()) {

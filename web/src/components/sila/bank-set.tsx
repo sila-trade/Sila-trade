@@ -1,0 +1,289 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
+import { fmtDate, short as shortHash } from "@/lib/format";
+import { termsIn } from "@/lib/i18n";
+import { bankCalls, bankKind, bankSetDefault, bankSetDocs, notIn } from "@/lib/sila/bank";
+import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
+import { docOf } from "@/lib/sila/engine";
+import type { Me } from "@/lib/sila/me";
+import { canMakeBankSet, onImporterSide } from "@/lib/sila/policy";
+import { makeBankSet } from "@/lib/sila/store";
+import type { BankSet, Shipment } from "@/lib/sila/types";
+import { useT } from "../i18n-provider";
+import { Logo } from "../logo";
+import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
+import { OrgLine, useTx } from "./bits";
+import { HashGlyph, Paper } from "./paper";
+
+/** Where a set lives for this viewer: in their workspace, or on their request link. */
+export function bankSetHref(me: Me, s: Shipment, set?: string, token?: string) {
+  const q = set ? `&set=${set}` : "";
+  return token ? `/request/bank-set/?t=${token}${q}` : `/${me.ws === "broker" ? "broker" : "trade"}/bank-set/?id=${s.id}${q}`;
+}
+
+/** A set is seen by the company that made it, and by the importer and its broker (the file is theirs). */
+export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || onImporterSide(s, org);
+export const setsOn = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, me.org.id)).sort((a, b) => b.at.localeCompare(a.at));
+
+const money = (s: Shipment, n: number, lang: string) => `${s.currency} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
+
+/** On the file, for a shipment paid through the banks: make a document set for the bank, and the sets made so far. */
+export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  if (!canMakeBankSet(me.st, s, me.actor)) return null;
+  const sets = setsOn(me, s);
+  const lc = s.payment === "lc";
+  const ref = s.bank?.ref;
+  return (
+    <Card className={className}>
+      <CardHeader title={tx("Document set for the bank", "مجموعة مستندات للبنك")} count={sets.length || undefined}
+        sub={lc ? tx(`The documents ${ref ?? "the credit"} calls for, checked against its terms, in one PDF to present.`, `المستندات التي يطلبها ${ref ?? "الاعتماد"}، مفحوصة مقابل شروطه، في ملف PDF واحد للتقديم.`)
+          : tx(`The documents ${ref ?? "the collection"} lists, in one PDF to send with it.`, `المستندات التي يذكرها ${ref ?? "التحصيل"}، في ملف PDF واحد يُرسل معه.`)}
+        action={<Link href={bankSetHref(me, s, undefined, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Make a set", "أعدّ مجموعة")}</Link>} />
+      {!sets.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None made yet.", "لم تُعدّ أي مجموعة بعد.")}</p>}
+      <ul className="divide-y divide-line">
+        {sets.map((x) => (
+          <li key={x.id}>
+            <Link href={bankSetHref(me, s, x.id, token)} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
+              <FileStack className="size-4 shrink-0 text-faint" />
+              <span className="min-w-0 flex-1">
+                <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
+                <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${x.docs.length} مستندات`)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** Picking the documents for a new set: what the case calls for is picked to begin with. */
+export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; token?: string; back: { href: string; label: string } }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const router = useRouter();
+  const st = me.st;
+  const [picked, setPicked] = useState<string[]>(() => bankSetDefault(st, s));
+  const [bank, setBank] = useState("");
+  const [ref, setRef] = useState("");
+  const docs = bankSetDocs(st, s);
+  const k = s.bank;
+  const lc = s.payment === "lc";
+  const missing = notIn(st, s, docs.map((d) => d.id));
+  const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+  const make = () => {
+    const id = makeBankSet(me.actor, s.id, picked, { bank, ref });
+    if (id) router.replace(bankSetHref(me, s, id, token));
+  };
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 max-w-2xl">
+          <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
+          <p className="mt-1.5 text-[13.5px] text-muted">{lc ? tx("Pick the documents to present under the credit. Sila puts them in one PDF with a schedule, a check against the credit's terms and a reference the bank can verify.", "اختر المستندات لتقديمها بموجب الاعتماد. تضعها صلة في ملف PDF واحد مع بيان بها وفحص مقابل شروط الاعتماد ومرجع يتحقق منه البنك.")
+            : tx("Pick the documents to send for collection. Sila puts them in one PDF with a schedule and a reference the bank can verify.", "اختر المستندات لإرسالها للتحصيل. تضعها صلة في ملف PDF واحد مع بيان بها ومرجع يتحقق منه البنك.")}</p>
+        </div>
+        <Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card>
+          <CardHeader title={tx("Documents", "المستندات")} sub={tx(`${picked.length} of ${docs.length} picked`, `${picked.length} من ${docs.length} مختارة`)} />
+          <ul className="divide-y divide-line">
+            {docs.map((d) => {
+              const on = picked.includes(d.id);
+              const called = bankCalls(s).some((t) => t === d.type || (t === "BL" && d.type === "EBL"));
+              return (
+                <li key={d.id}>
+                  <label className="flex cursor-pointer items-center gap-3 px-5 py-3 hover:bg-surface-2">
+                    <input type="checkbox" checked={on} onChange={() => toggle(d.id)} className="size-4 shrink-0 accent-sea-500" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                      <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.date, lang)}</span>
+                    </span>
+                    {called && <span className="shrink-0 text-[12px] text-muted">{k ? tx(`Called for by ${k.ref}`, `يطلبه ${k.ref}`) : tx("Usually called for", "يُطلب عادة")}</span>}
+                  </label>
+                </li>
+              );
+            })}
+            {missing.map((t) => (
+              <li key={t} className="flex items-center gap-3 px-5 py-3">
+                <Minus className="size-4 shrink-0 text-faint" />
+                <span className="min-w-0 flex-1 text-[13px] text-muted">{L(DOC[t].name)}</span>
+                <span className="shrink-0 text-[12px] text-warn">{tx("Not in the file yet", "لم يصل إلى الملف بعد")}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card className="lg:sticky lg:top-6">
+          <CardHeader title={k ? L(bankKind(s)) : tx("The bank", "البنك")} />
+          <div className="space-y-3 px-5 py-4 text-[13px]">
+            {k ? (
+              <dl className="space-y-2 text-[12.5px]">
+                <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Reference", "المرجع")}</dt><dd className="ltr font-mono">{k.ref}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted">{lc ? tx("Issuing bank", "البنك المصدر") : tx("Collecting bank", "البنك المحصّل")}</dt><dd className="text-end">{L(st.orgs[k.org]?.short ?? { en: "", ar: "" })}</dd></div>
+                {(k.amount > 0 || !!docOf(st, s, "INV")?.total) && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Amount", "المبلغ")}</dt><dd>{money(s, k.amount || docOf(st, s, "INV")?.total || 0, lang)}</dd></div>}
+                {k.expiry && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Expiry", "انتهاء الصلاحية")}</dt><dd>{fmtDate(k.expiry, lang)}</dd></div>}
+              </dl>
+            ) : (
+              <>
+                <div><label className={label} htmlFor="bs-bank">{tx("Bank", "البنك")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
+                <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference", "مرجع التحصيل")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+              </>
+            )}
+            <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّ المجموعة")}</button>
+            <p className="text-[12px] text-muted">{tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
+          </div>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+/** One printed page: a white A4 sheet on screen, a page of its own on paper. */
+function Page({ children }: { children: React.ReactNode }) {
+  return <section className="pkg-page mx-auto w-full max-w-[794px] bg-white px-6 py-7 text-fg shadow-[0_20px_60px_-30px_rgb(6_18_42/0.4)] sm:px-10 sm:py-9">{children}</section>;
+}
+
+/**
+ * The set as one PDF: a schedule (the case, the parties, Sila's pre-check against the terms, the documents with their
+ * fingerprints, and the set's reference to verify), then every document in it.
+ */
+export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me; set: BankSet; token?: string; back: { href: string; label: string } }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const st = me.st;
+  const k = s.bank;
+  const lc = s.payment === "lc";
+  const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
+  const all = Object.values(st.docs);
+  const newer = (id: string) => all.find((x) => x.supersedes === id);
+  const maker = st.orgs[set.org];
+  const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
+  const short = (org?: string) => L(st.orgs[org ?? ""]?.short ?? { en: "—", ar: "—" });
+  const transport = docs.find((d) => ["BL", "EBL", "HBL", "SWB"].includes(d.type));
+  const facts: [string, React.ReactNode][] = [
+    ...(k ? [
+      [L(bankKind(s)), <span key="r" className="ltr font-mono">{k.ref}</span>],
+      [lc ? tx("Issuing bank", "البنك المصدر") : tx("Collecting bank", "البنك المحصّل"), L(st.orgs[k.org]?.name ?? { en: "", ar: "" })],
+    ] as [string, React.ReactNode][] : [
+      [tx("Bank", "البنك"), set.bank ?? "—"],
+      [lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference", "مرجع التحصيل"), set.ref ? <span key="r" className="ltr font-mono">{set.ref}</span> : "—"],
+    ] as [string, React.ReactNode][]),
+    [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],
+    [lc ? tx("Beneficiary", "المستفيد") : tx("Drawer", "الساحب"), <OrgLine key="b" org={st.orgs[s.exporter]} />],
+    [tx("Amount", "المبلغ"), k?.amount ? money(s, k.amount, lang) : inv?.total ? money(s, inv.total, lang) : "—"],
+    [tx("Terms of sale", "شروط البيع"), termsIn(s.incoterm, lang)],
+    ...(k?.latestShipment ? [[tx("Latest shipment", "آخر موعد للشحن"), fmtDate(k.latestShipment, lang)] as [string, React.ReactNode]] : []),
+    ...(k?.expiry ? [[tx("Expiry", "انتهاء الصلاحية"), fmtDate(k.expiry, lang)] as [string, React.ReactNode]] : []),
+    [tx("Goods", "البضاعة"), <>{L(s.goods)} · {L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country })} {tx("to", "إلى")} {L(POSTS[s.post].name)}</>],
+    [tx("Made by", "أعدّها"), <>{L(st.people[set.by]?.name ?? { en: "—", ar: "—" })}, {L(maker?.short ?? { en: "", ar: "" })}<span className="text-muted"> · {fmtDate(set.at, lang, true)}</span></>],
+  ];
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 print:hidden">
+        <div className="min-w-0 max-w-2xl">
+          <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
+          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${docs.length} مستندات، أعدّتها ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
+          {canMakeBankSet(st, s, me.actor) && <Link href={bankSetHref(me, s, undefined, token)} className={btn.secondary}><Plus className="size-4" />{tx("Make another", "أعدّ مجموعة أخرى")}</Link>}
+          <button onClick={() => window.print()} className={btn.primary}><FileDown className="size-4" />{tx("Save as PDF", "احفظ بصيغة PDF")}</button>
+        </div>
+      </div>
+
+      <div className="space-y-6 print:space-y-0">
+        <Page>
+          <div className="flex items-start justify-between gap-6 border-b border-line pb-4">
+            <div className="min-w-0">
+              <Logo lang={lang} size="sm" />
+              <h2 className="mt-3 text-[21px] font-semibold">{lc ? tx("Documents presented under a letter of credit", "مستندات مقدّمة بموجب اعتماد مستندي") : tx("Documents for collection", "مستندات للتحصيل")}</h2>
+              <div className="ltr mt-1 text-start font-mono text-[13px] text-muted">{set.id}</div>
+            </div>
+            <div className="shrink-0 text-center">
+              <HashGlyph value={set.id} className="size-20" />
+              <div className="mt-1.5 max-w-[9rem] text-[10.5px] leading-snug text-muted">{tx("Scan to verify every document in this set", "امسح الرمز للتحقق من كل مستند في هذه المجموعة")}</div>
+            </div>
+          </div>
+          <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-[12px] sm:grid-cols-2">
+            {facts.map(([key, v], i) => <div key={i}><dt className="text-[11.5px] text-muted">{key}</dt><dd className="mt-0.5">{v}</dd></div>)}
+          </dl>
+
+          {set.terms.length > 0 && <>
+            <h3 className="mt-5 text-[14px] font-semibold">{k ? tx("Against the terms", "مقابل الشروط") : tx("Checks", "الفحوصات")}</h3>
+            <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px]">
+              {set.terms.map((r) => (
+                <li key={r.label.en} className="flex items-start gap-2.5 py-1.5">
+                  {r.ok === null ? <Minus className="mt-0.5 size-4 shrink-0 text-faint" /> : r.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleX className="mt-0.5 size-4 shrink-0 text-bad" />}
+                  <div className="min-w-0 flex-1"><div className="font-medium">{L(r.label)}</div><div className={r.ok === false ? "text-bad" : "text-muted"}>{L(r.detail)}</div></div>
+                  <span className={cx("shrink-0 text-[11.5px] font-medium", r.ok === null ? "text-faint" : r.ok ? "text-ok" : "text-bad")}>{r.ok === null ? tx("Not checked", "لم يُفحص") : r.ok ? tx("Agrees", "مطابق") : tx("Differs", "مختلف")}</span>
+                </li>
+              ))}
+            </ul>
+          </>}
+
+          <h3 className="mt-5 text-[14px] font-semibold">{tx("Documents in this set", "مستندات هذه المجموعة")}</h3>
+          <div className="mt-1.5 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-[11.5px]">
+              <thead className="border-b border-line text-muted"><tr>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Page", "الصفحة")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Document", "المستند")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Number", "الرقم")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Dated", "التاريخ")}</th>
+                <th className="py-1.5 pe-3 text-start font-medium">{tx("Issued by", "أصدره")}</th>
+                <th className="py-1.5 text-start font-medium">{tx("Fingerprint", "البصمة")}</th>
+              </tr></thead>
+              <tbody className="divide-y divide-line">
+                {docs.map((d, i) => (
+                  <tr key={d.id}>
+                    <td className="py-1 pe-3 tabular-nums text-muted">{i + 2}</td>
+                    <td className="py-1 pe-3">{L(DOC[d.type].name)}{d.version > 1 ? ` v${d.version}` : ""}{newer(d.id) && <span className="block text-warn print:hidden">{tx(`Replaced by v${newer(d.id)!.version} since`, `حلّ محله الإصدار ${newer(d.id)!.version} بعد ذلك`)}</span>}</td>
+                    <td className="ltr py-1 pe-3 text-start font-mono">{d.number}</td>
+                    <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
+                    <td className="py-1 pe-3">{short(d.issuer)}</td>
+                    <td className="ltr py-1 text-start font-mono text-muted">{shortHash(d.fingerprint)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
+            {tx(`Each document is signed in Sila by the company that sent it. Verify this set at sila.kw/verify with ${set.id}, or any document by its number or its PDF. `, `كل مستند موقّع في صلة من الشركة التي أرسلته. تحقق من هذه المجموعة على sila.kw/verify بالمرجع ${set.id}، أو من أي مستند برقمه أو بملف PDF. `)}
+            {lc ? tx("Sila's check compares the documents with the credit's terms on the file; the bank examines the presentation. ", "يقارن فحص صلة المستندات بشروط الاعتماد المسجلة في الملف، ويفحص البنك المستندات المقدّمة. ")
+              : tx("The bank presents the documents as listed; Sila's check is for reference. ", "يقدّم البنك المستندات كما هي مذكورة، وفحص صلة للاطلاع. ")}
+            {transport?.ebl ? tx("The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة.")
+              : transport && s.originals?.how !== "telex" ? tx("The bill of lading here is a copy: present the originals on paper where the credit calls for them.", "البوليصة هنا نسخة: قدّم الأصول الورقية حيث يطلبها الاعتماد.") : ""}
+          </p>
+        </Page>
+
+        {docs.map((d, i) => (
+          <section key={d.id} className="pkg-page mx-auto w-full max-w-[794px]">
+            <div className="mb-2 flex justify-between text-[11.5px] text-muted print:mb-3">
+              <span>{tx(`Document ${i + 1} of ${docs.length}`, `المستند ${i + 1} من ${docs.length}`)} · {L(DOC[d.type].name)}</span>
+              <span className="tabular-nums">{tx(`Page ${i + 2}`, `الصفحة ${i + 2}`)}</span>
+            </div>
+            <Paper doc={d} st={st} />
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** The set for a page: a new one to make, or one already made (seen by its maker and the importer's side). */
+export function BankSetScreen({ s, me, setId, token, back }: { s: Shipment; me: Me; setId?: string; token?: string; back: { href: string; label: string } }) {
+  const tx = useTx();
+  const set = setId ? (me.st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id && seesSet(s, x, me.org.id)) : undefined;
+  if (set) return <BankSetPrint s={s} me={me} set={set} token={token} back={back} />;
+  if (setId || !canMakeBankSet(me.st, s, me.actor)) return <Card><Empty icon="inbox" title={tx("Set not found", "المجموعة غير موجودة")} action={<Link href={back.href} className={btn.secondary}>{back.label}</Link>} /></Card>;
+  return <BankSetMaker s={s} me={me} token={token} back={back} />;
+}

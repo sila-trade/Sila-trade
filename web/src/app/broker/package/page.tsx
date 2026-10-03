@@ -10,7 +10,7 @@ import { useTx } from "@/components/sila/bits";
 import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
 import { HashGlyph, Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
-import { fmtDate, fmtNum } from "@/lib/format";
+import { fmtDate, fmtNum, short } from "@/lib/format";
 import { COUNTRY, DOC, MODE, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -122,7 +122,7 @@ function Inner() {
                     <td className="py-1 pe-3">{L(DOC[doc.type].name)}{doc.version > 1 ? ` v${doc.version}` : ""}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{doc.number}</td>
                     <td className="py-1 pe-3">{L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
-                    <td className="ltr py-1 text-start font-mono text-muted">{doc.fingerprint.slice(0, 12)}</td>
+                    <td className="ltr py-1 text-start font-mono text-muted">{short(doc.fingerprint)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -51,5 +51,8 @@ export const canShare = (st: St, a: Actor, s: Shipment) =>
 /** The declaration, step by step: prepared once the file is ready, approved by a licensed broker, then recorded from MicroClear. */
 export const canPrepare = (s: Shipment, a: Actor) => a.org === s.broker && !s.cancelled && s.declaration.state === "not_ready" && stage(s) === "ready";
 export const canApprove = (st: St, a: Actor, s: Shipment) => isLicensedOn(st, a, s) && s.declaration.state === "draft";
+/** A document set for a bank: the seller, the buyer or the buyer's broker, on a file paid through the banks. */
+export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
+  !s.cancelled && (s.payment === "lc" || s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);
 /** Customs releases goods that are here and whose duty is paid (or none is due). */
 export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration.duty.amount <= 0 || !!s.declaration.duty.paidAt;

@@ -52,11 +52,24 @@ When the importer chooses cash against documents or a letter of credit, the file
 
 **What it doesn't do:** issue credits (that stays in the bank's own system), move money, or replace the bank's examination. Sila prepares the documents and the comparison, and records the outcome.
 
+### 5.1 A document set for any bank, on request
+
+Most banks will not open a link at first, and the seller presents to its own bank, not to the importer's. So any of the seller, the importer or its broker can make a **document set for the bank** from a file paid by letter of credit or collection, whenever they need one:
+
+- **What goes in:** the documents the credit or collection calls for, picked to begin with, plus any other the bank asks for (packing, weight, inspection, health and origin certificates, insurance, the draft). Each at its current version; the set keeps that version even if the document is corrected later. Customs, port and company papers are never offered.
+- **The schedule (page 1):** the credit or collection and the bank (or a bank outside the file, named with its reference), applicant and beneficiary (drawee and drawer), amount, latest shipment and expiry, the goods, who made the set and when; Sila's pre-check against the terms; the documents with number, date, issuer and fingerprint. Then each document, a page each, as one PDF.
+- **The pre-check** is fixed rules on the case and the confirmed fields: every document called for is in the set; the invoice within the credit (or the collection's amount); the transport document dated by the latest shipment date; made before the expiry; within 21 days of shipment (UCP 600 Art. 14 c, unless the credit sets another period); the buyer on the transport document; the documents agree. It is stored with the set as it stood. The bank's examination is its own; the schedule says so.
+- **Copies and title:** a paper bill in the set is a copy, and the schedule says to present the originals where the credit calls for them; an eBL's title passes only by transfer in Sila.
+- **Verifiable:** the set has a reference (BDS-…). Anyone can enter it at sila.kw/verify and see the documents in it, their senders, and whether a newer version has since replaced any of them.
+- **Who sees a set:** the company that made it, and the importer and its broker. The seller sees only its own.
+- **The guide:** once every document the credit calls for is in, the seller's next step is to make the set and present it to its bank.
+
 ## 6. In the shell
 
 - The payment step on files paid by letter of credit (SF-26-0415) or cash against documents (SF-26-0405) names the bank and opens its link.
 - A bank link page: the file, the documents, the terms against what the documents say, and the actions for its rules: for a credit, comply / discrepancies / accept the importer's waiver / paid and released; for a collection, paid and released.
 - The tyres (SF-26-0415) are paid by letter of credit; the steel (SF-26-0405) by documentary collection.
+- A document set for the bank from the file's documents tab (the importer, the broker, the seller) or the supplier's request link; the seller's guide offers it once the credit's documents are in.
 - Notices for the importer and the broker at each step; history entries on the file.
 - The eBL held by the bank as security is shown as coming later (research/13, stage 3).
 

@@ -381,6 +381,8 @@ export type Request = {
   /** Sila e-mailed the link; the link was first opened. */
   sent?: string;
   opened?: string;
+  /** The last reminder, which adds to this open request rather than starting another. */
+  reminded?: string;
 };
 
 /**
@@ -538,6 +540,27 @@ export type State = {
   audit: AuditEntry[];
   /** the agencies' precautionary measures on products, by country or company */
   measures?: Measure[];
+  /** document sets made for banks, on request from a file */
+  bankSets?: BankSet[];
+};
+
+/**
+ * A document set for a bank, made on request from the file: the documents a credit or a collection calls for (or the
+ * ones the maker picked), each at the version it had then, under a reference anyone can verify. Sila prepares the
+ * set; the bank examines a credit's documents (UCP 600) or presents a collection's as listed (URC 522) in its own
+ * systems. `bank` and `ref` name a bank outside the file's case.
+ */
+export type BankSet = {
+  id: string;
+  shipment: string;
+  org: string;
+  by: string;
+  at: string;
+  docs: string[];
+  /** Sila's pre-check against the case's terms when the set was made (the bank examines the documents itself) */
+  terms: { label: Bi; ok: boolean | null; detail: Bi; docs: string[] }[];
+  bank?: string;
+  ref?: string;
 };
 
 /**

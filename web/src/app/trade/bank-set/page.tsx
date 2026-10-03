@@ -1,0 +1,25 @@
+"use client";
+import Link from "next/link";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { BankSetScreen } from "@/components/sila/bank-set";
+import { useTx } from "@/components/sila/bits";
+import { btn, Card, Empty } from "@/components/ui";
+import { partiesOf } from "@/lib/sila/engine";
+import { useMe } from "@/lib/sila/me";
+
+// /trade/bank-set/?id=SF-…[&set=BDS-…]: a new document set for the bank, or one already made.
+function Inner() {
+  const q = useSearchParams();
+  const id = q.get("id") ?? "";
+  const me = useMe();
+  const tx = useTx();
+  if (!me) return null;
+  const s = me.st.shipments.find((x) => x.id === id && partiesOf(x).includes(me.org.id));
+  if (!s) return <Card><Empty icon="queue" title={tx("Shipment not found", "الشحنة غير موجودة")} action={<Link href="/trade/shipments/" className={btn.secondary}>{tx("All shipments", "كل الشحنات")}</Link>} /></Card>;
+  return <BankSetScreen key={q.get("set") ?? "new"} s={s} me={me} setId={q.get("set") ?? undefined} back={{ href: `/trade/shipment/?id=${s.id}#documents`, label: tx("Back to the file", "العودة إلى الملف") }} />;
+}
+
+export default function Page() {
+  return <Suspense fallback={null}><Inner /></Suspense>;
+}

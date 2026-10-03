@@ -18,6 +18,7 @@ import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, TabBar } 
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
+import { BankSetCard } from "./bank-set";
 import { bankStatus } from "@/lib/sila/bank";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
@@ -470,7 +471,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             <div className="min-w-0">
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" ? setReturnKey : undefined} onRemind={remind} />
             </div>
-            <div className="space-y-6"><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /></div>
+            <div className="space-y-6"><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSetCard s={s} me={me} /></div>
           </div>
         )}
         {tab === "goods" && <div className="max-w-[760px]"><GoodsCard s={s} me={me} /></div>}
