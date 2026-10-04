@@ -5,11 +5,13 @@ import { Eye } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
-import { Card, Empty, PageHeader, Tabs, Td, Th } from "@/components/ui";
+import { btn, Card, cx, Empty, field, PageHeader, Tabs, Td, Th } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { partiesOf } from "@/lib/sila/engine";
+import { attachEbl } from "@/lib/sila/store";
+import type { Doc, Shipment } from "@/lib/sila/types";
 
 /** Everything this company sent into files and received from others (CargoX's inbox and sent, by shipment). */
 export default function Documents() {
@@ -25,10 +27,19 @@ export default function Documents() {
   const sent = rows.filter(({ d }) => d.submittedBy === me.org.id);
   const received = rows.filter(({ d }) => d.submittedBy !== me.org.id);
   const list = (tab === "sent" ? sent : received).sort((a, b) => b.d.at.localeCompare(a.d.at));
+  // eBLs other platforms sent to this company that no file has claimed yet
+  const loose = Object.values(st.docs).filter((d) => d.type === "EBL" && !d.shipment && d.ebl?.holder === me.org.id);
+  const open = files.filter((s) => !s.cancelled && s.mode === "sea");
   return (
     <>
       <PageHeader title={tx("Sent and received", "المرسلة والمستلمة")}
         sub={tx("Every document across your shipment files.", "كل المستندات في ملفات شحناتك.")} />
+      {loose.length > 0 && (
+        <Card className="mb-4 overflow-hidden">
+          <div className="border-b border-line px-4 py-3 text-[13.5px] font-semibold">{tx("eBLs to attach", "بوالص إلكترونية بانتظار الإرفاق")} <span className="font-normal text-faint">{loose.length}</span></div>
+          <ul className="divide-y divide-line">{loose.map((d) => <Loose key={d.id} d={d} files={open} onView={() => setView(d.id)} />)}</ul>
+        </Card>
+      )}
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[{ value: "received", label: tx("Received", "المستلمة"), count: received.length }, { value: "sent", label: tx("Sent", "المرسلة"), count: sent.length }]} /></div>
       <Card className="overflow-hidden">
         {list.length === 0 ? <Empty icon="documents" title={tx("Nothing here yet", "لا شيء بعد")} /> : (
@@ -52,5 +63,27 @@ export default function Documents() {
       </Card>
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
     </>
+  );
+}
+
+/** A received eBL and the file it belongs to: the holder picks the file and attaches it. */
+function Loose({ d, files, onView }: { d: Doc; files: Shipment[]; onView: () => void }) {
+  const me = useMe();
+  const { L } = useT();
+  const tx = useTx();
+  const [file, setFile] = useState("");
+  if (!me) return null;
+  return (
+    <li className="flex flex-wrap items-center gap-3 px-4 py-3">
+      <button onClick={onView} className="min-w-0 flex-1 text-start">
+        <div className="ltr text-start font-mono text-[13px]">{d.number}</div>
+        <div className="text-[12px] text-muted">{tx(`From ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`, `من ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`)}</div>
+      </button>
+      <select aria-label={tx("Shipment file", "ملف الشحنة")} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
+        <option value="">{tx("Choose its shipment file", "اختر ملف شحنتها")}</option>
+        {files.map((s) => <option key={s.id} value={s.id}>{s.id} · {L(s.goods)}</option>)}
+      </select>
+      <button disabled={!file} onClick={() => attachEbl(me.actor, d.id, file)} className={btn.primary}>{tx("Attach", "إرفاق")}</button>
+    </li>
   );
 }

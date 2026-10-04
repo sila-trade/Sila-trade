@@ -102,8 +102,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   saveBl: spec(t(id, z.object({
     number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), pod: text(120).optional(), onBoard: text(40).optional(),
     containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(),
-    goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(1e9), kind: text(60), grossKg: money, cbm: money, hs: text(20) }).strict()).max(200).optional(),
+    goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(1e9), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
     marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
+    booking: text(35).optional(), terms: z.string().max(50_000).optional(), receipt: z.enum(["CY", "SD", "CFS"]).optional(), delivery: z.enum(["CY", "SD", "CFS"]).optional(),
   }).strict()), onFile, { link: true }),
   sendBlForCheck: spec(t(id), onFile, { link: true }),
   answerBl: spec(t(id, z.boolean(), text(1000).optional()), onFile, { link: true }),
@@ -172,7 +173,24 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   decideAlert: spec(t(id, id, z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { ws: ["admin"] }),
   makeCheck: spec(t(id, z.enum(["registry", "signatory", "bank", "chamber"]), text(500)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   suspendOrg: spec(t(id, text(500).nullable()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
-  editOrg: spec(t(id, z.object({ name: text(200), email: z.string().max(254), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+  // ---- eBLs between platforms (DCSA PINT): the holder sends one away; the server records the answer and what arrives
+  sendEblAway: spec(t(id, id, z.object({ name: text(70), platform: z.string().regex(/^[A-Za-z0-9]{1,4}$/), code: text(150), codeList: text(100), codeListName: text(100).optional() }).strict()), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
+  attachEbl: spec(t(id, id), (a) => ({ docs: [a[0] as string], files: [a[1] as string] }), { ws: ["trade", "broker"] }),
+  eblAnswered: spec(t(id, z.boolean(), text(10), z.string().regex(/^[0-9a-f]{64}$/).optional()), (a) => ({ docs: [a[0] as string] }), { system: true }),
+  receiveEbl: spec(t(z.object({
+    number: text(20), holder: id, platform: text(4), td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
+    carrier: z.object({ name: text(70), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional() }).strict(),
+    shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
+    containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(),
+    history: z.array(z.object({ action: text(50), by: text(70), to: text(70).optional(), on: text(4), at: iso }).strict()).max(200),
+  }).strict()), (a) => {
+    const r = a[0] as { holder: string; consignee?: string; td: string; carrier: { code?: string } };
+    return { orgs: [r.holder, ...(r.consignee ? [r.consignee] : [])], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [r.holder] }], docsWhere: [{ where: "data->'ebl'->'dcsa'->>'td' = $1", params: [r.td] }], carrierCode: r.carrier.code };
+  }, { system: true }),
+  editOrg: spec(t(id, z.object({
+    name: text(200), email: z.string().max(254), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(),
+    street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA"]).optional(), terms: z.string().max(50_000).optional(),
+  }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   addRule: spec(t(z.object({
     layer: z.enum(["baseline", "mode", "origin", "goods", "terms"]), type: docType, label: bi.optional(), owner: z.enum(["importer", "exporter", "forwarder", "broker", "agent"]),
     due: z.enum(["before_shipping", "before_arrival", "before_declaration"]),

@@ -193,3 +193,20 @@ Decision record: [ADR 0009](../adr/0009-evidence-ledger-and-anchoring.md).
 | Title on chain | `contracts/` (TradeTrust 5.5.2, published bytecode) | The eBL's life on a corridor that asks for it, with TradeTrust's own contracts |
 
 Operators run `npm run ledger -- check | batch | proof <sha256> | genesis` in `server/`.
+
+## 14. eBLs between platforms
+
+Decision record: [ADR 0010](../adr/0010-ebl-interop-dcsa-pint.md).
+
+| Part | Where | What it does |
+|---|---|---|
+| DCSA's schemas | `server/src/dcsa/spec/`, `schema.ts` | PINT 3.0.0, Issuance and Surrender 3.0.2 as published, compiled with Ajv; every envelope in or out is checked against them |
+| Transport document | `server/src/dcsa/td.ts` | A bill issued in Sila as DCSA's transport document, or the list of what it still needs |
+| Signatures | `server/src/dcsa/jws.ts` | JWS compact, keys by JWK thumbprint, checksums of RFC 8785 canonical JSON |
+| Receiving | `POST /api/dcsa/v3/envelopes`, `PUT …/additional-documents/{checksum}`, `PUT …/finish-transfer`, `POST /api/dcsa/v3/receiver-validation` | Each platform with its own key; signed answers (RECE, DUPE, BSIG, BENV, INCD, MDOC, DISE) |
+| Sending | `server/src/dcsa/pint.ts` (`deliver`, `drainTransfers`), outbox rows of kind `pint` | The envelope built once and kept; retried while the other platform is unreachable; recorded through the rules on its signed answer |
+| For the holder | `/api/dcsa/platforms`, `/api/dcsa/ready`, `/api/dcsa/receiver` | Where an eBL can go, what it still needs, and who a code names on the other platform |
+| For Sila | `/api/dcsa/jwks` (public), `/api/dcsa/partners`, `/api/dcsa/retry` | Sila's public key for partners; platforms and stuck transfers |
+
+Operators onboard platforms with `npm run dcsa -- add-platform | add-key | outbound | new-inbound | partners | retry` in `server/`.
+

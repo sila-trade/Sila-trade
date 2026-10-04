@@ -564,8 +564,9 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   const plDoc = pl?.doc ? st.docs[pl.doc] : undefined;
   const lines = s.lines.length ? s.lines : plDoc?.lines ?? [];
   const goods = lines.length
-    ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: "cartons", grossKg: l.grossKg, cbm: Math.round(l.grossKg / 18) / 10, hs: l.hs.slice(0, 6) }))
-    : [{ desc: s.goods.en, packages: plDoc?.packages ?? 0, kind: "packages", grossKg: plDoc?.grossKg ?? 0, cbm: 0, hs: "" }];
+    // the real product leaves the kind of package and the volume to the issuer: nothing guessed onto a bill
+    ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: fabricating() ? "cartons" : "", grossKg: l.grossKg, cbm: fabricating() ? Math.round(l.grossKg / 18) / 10 : 0, hs: l.hs.slice(0, 6) }))
+    : [{ desc: s.goods.en, packages: plDoc?.packages ?? 0, kind: fabricating() ? "packages" : "", grossKg: plDoc?.grossKg ?? 0, cbm: 0, hs: "" }];
   const boxes = readContainers(s).split(/[\s,;]+/).filter(Boolean);
   const kind = suggestKind(s);
   return {
@@ -573,8 +574,11 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     shipper: s.exporter, consignee: s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
     vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place.en, pod: s.post, onBoard: s.etd,
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
-    goods, marks: `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase(),
+    goods, marks: fabricating() ? `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase() : "",
     freight: /^[CD]/.test(s.incoterm) ? "prepaid" : "collect", kind, notes: [], version: 1,
+    // a full container is taken at the yard; cargo in a shared one at the freight station
+    receipt: boxes.length ? "CY" : "CFS", delivery: boxes.length ? "CY" : "CFS",
+    booking: fabricating() ? `BK${hash(`${s.id}bk`).replace(/\D/g, "").slice(0, 8)}` : "", terms: st.orgs[issuer]?.carrier?.terms ?? "",
   };
 }
 

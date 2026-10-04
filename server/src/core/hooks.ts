@@ -2,13 +2,15 @@ import type { CommandName } from "@core/actions";
 import type { State } from "@core/types";
 import type { Q } from "../db/q";
 import { createAuthToken } from "../auth/tokens";
+import { queueTransfer } from "../dcsa/queue";
 import { queueMail } from "../mail/outbox";
 import type { Caller } from "./execute";
 
 // What the server does beside the rules when a command lands, in the same transaction: invitations become one-time
-// links by e-mail, and a client's invitation to register carries a token instead of the company's id.
+// links by e-mail, a client's invitation to register carries a token instead of the company's id, and an eBL sent to
+// another platform is queued for the transfer worker.
 
-export type HookCtx = { q: Q; st: State; caller: Caller; result: unknown; publicUrl: string };
+export type HookCtx = { q: Q; st: State; caller: Caller; args: unknown[]; result: unknown; publicUrl: string };
 type Hook = (c: HookCtx) => Promise<void>;
 
 async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
@@ -21,6 +23,11 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
 }
 
 export const HOOKS: Partial<Record<CommandName, Hook>> = {
+  // an eBL on its way to another platform: the transfer worker sends it and records the answer
+  sendEblAway: async ({ q, st, args }) => {
+    const doc = st.docs[args[1] as string];
+    if (doc?.ebl?.state === "transferring") await queueTransfer(q, doc.id);
+  },
   addMember: invitePerson,
   addPersonAt: invitePerson,
   inviteClient: async ({ q, st, result }) => {

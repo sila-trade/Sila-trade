@@ -8,23 +8,14 @@ import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
 import { projection, seesBlob, type Viewer } from "../core/projection";
 import { sendError, who, type Who } from "../http/caller";
+import { sniff } from "../lib/sniff";
 import type { Bus } from "../http/bus";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
 
 const MAX_UPLOAD = 25 * 1024 * 1024;
-/** What an upload may be, by its first bytes: PDF, PNG, JPEG, TIFF, WebP. */
-function sniff(b: Buffer): string | null {
-  if (b.subarray(0, 5).toString("latin1") === "%PDF-") return "application/pdf";
-  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a && b[3] === 0) || (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 0x2a)) return "image/tiff";
-  if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
-  return null;
-}
-
-export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
+export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>, opts: { bodyLimit?: number } = {}) =>
     app.route({ method, url, ...opts, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const linkLimit = async (req: FastifyRequest) => { if (req.headers["x-sila-link"] && !(await hit(pool, LIMITS.link(req.ip)))) throw new HttpError(429, "too_many_attempts"); };
@@ -58,9 +49,15 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
         if (!r.rowCount) throw new HttpError(422, "unknown_file");
       }
     }
+    // an eBL goes only to a platform Sila is connected to
+    if (name === "sendEblAway") {
+      const to = args[2] as { platform: string };
+      const ok = interop && (await pool.query("select 1 from dcsa_partners where kind = 'platform' and platform = $1 and base_url is not null and outbound_sealed is not null", [to.platform.toUpperCase()])).rowCount;
+      if (!ok) throw new HttpError(422, "unknown_platform", "Sila isn't connected to that platform");
+    }
     const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL });
     if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
-    if (out.mails.length) bus.wakeMailer();
+    if (out.mails.length || (name === "sendEblAway" && out.changed)) bus.wakeMailer();
     return { result: out.result, changed: out.changed, replay: !!out.replay };
   });
 

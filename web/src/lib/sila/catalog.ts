@@ -63,10 +63,10 @@ export const PROFILE: Record<Profile, Bi> = {
   forwarder: b("Forwarder", "وكيل شحن"),
 };
 
-export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean }> = {
-  shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), mode: "sea", pilot: true },
-  shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), mode: "sea", pilot: false },
-  airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), mode: "air", pilot: false },
+export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string }> = {
+  shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), mode: "sea", pilot: true, locode: "KWSWK" },
+  shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA" },
+  airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), mode: "air", pilot: false, locode: "KWKWI" },
   nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), mode: "land", pilot: false },
 };
 

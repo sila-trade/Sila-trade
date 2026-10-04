@@ -12,4 +12,13 @@ describe("configuration", () => {
     expect(c.PUBLIC_URL).toBe("https://sila-app.onrender.com");
     expect(c.secure).toBe(true);
   });
+
+  it("takes a variable left empty as not set, and wants eBL interop's code and key together", () => {
+    const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40) };
+    const c = loadConfig({ ...base, ANCHOR_RPC_URL: "", ANCHOR_CHAIN_ID: "", DCSA_PLATFORM: " ", DCSA_SIGNING_KEY: "" });
+    expect(c.ANCHOR_RPC_URL).toBeUndefined();
+    expect(c.DCSA_PLATFORM).toBeUndefined();
+    expect(() => loadConfig({ ...base, DCSA_PLATFORM: "SILA" })).toThrow(/DCSA_PLATFORM and DCSA_SIGNING_KEY together/);
+    expect(() => loadConfig({ ...base, DCSA_PLATFORM: "TOO-LONG", DCSA_SIGNING_KEY: "k" })).toThrow(/DCSA_PLATFORM/);
+  });
 });

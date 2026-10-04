@@ -68,6 +68,8 @@ export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
   st.papers = admin ? await rows(q, "papers", "true", []) : await rows(q, "papers", "org = any($1)", [paperOrgs]);
   const more = [...refs, ...st.papers.map((p) => p.doc), ...st.mandates.map((m) => m.doc).filter((x): x is string => !!x)].filter((d) => !st.docs[d]);
   if (more.length) for (const d of await rows<State["docs"][string]>(q, "docs", "id = any($1)", [[...new Set(more)]])) st.docs[d.id] = d;
+  // eBLs received from other platforms that their holder hasn't attached to a file yet
+  if (v.kind === "seat" && (v.ws === "trade" || v.ws === "broker")) for (const d of await rows<State["docs"][string]>(q, "docs", "shipment is null and type = 'EBL' and data->'ebl'->>'holder' = $1", [v.org])) st.docs[d.id] = d;
 
   // the companies: the directory (everyone who isn't a trader), and every trader the viewer deals with
   const traders = new Set<string>([

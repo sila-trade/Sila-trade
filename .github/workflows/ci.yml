@@ -152,9 +152,12 @@ jobs:
         run: |
           npm ci
           set -a; . ../anchor.env; set +a
+          # eBLs between platforms: a signing key made for this run only (owner-only file, never printed)
+          npx tsx scripts/dcsa.ts new-key ../dcsa.pem > /dev/null
+          export DCSA_PLATFORM=SILA DCSA_SIGNING_KEY="$(cat ../dcsa.pem)"
           WEB_ROOT=../web/out-live npx tsx src/main.ts > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 1; done
-      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain)
+      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms)
         working-directory: web
         env:
           ANCHOR_TEST_RPC: http://127.0.0.1:8545
@@ -162,6 +165,7 @@ jobs:
           npm i --no-save playwright@1
           npx playwright install --with-deps chromium
           node tests/e2e-live/live.cjs | tee live.log
+          node tests/e2e-live/ebl.cjs | tee -a live.log
           ! grep -q "^FAIL\|^ERROR" live.log
       - if: failure()
         run: tail -100 server/server.log

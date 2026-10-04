@@ -4,6 +4,7 @@ import { connect } from "./db/client";
 import { migrate } from "./db/migrate";
 import { installServerEnv, loadTariffFile, tariffPath } from "./core/env";
 import { Bus } from "./http/bus";
+import { dcsaFrom, drainTransfers } from "./dcsa/pint";
 import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
@@ -22,7 +23,9 @@ if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER
 await ensureGenesis(pool);
 
 const bus = new Bus();
-const app = await buildApp(config, pool, bus);
+// eBLs between platforms (DCSA PINT), when Sila has its platform code and signing key
+const dcsa = await dcsaFrom(config, (c) => bus.publish(c));
+const app = await buildApp(config, pool, bus, dcsa);
 const log = app.log;
 let stopping = false;
 
@@ -37,8 +40,18 @@ if (config.ROLE !== "web") {
     catch (e) { log.error({ err: (e as Error).message }, "outbox"); }
     finally { running = false; }
   };
-  bus.onMail(() => void work());
-  const tick = setInterval(() => void work(), 5_000);
+  // eBLs on their way to other platforms, beside the e-mail so a slow platform never holds up a message
+  let moving = false, more = false;
+  const transfers = async () => {
+    if (!dcsa) return;
+    if (moving) { more = true; return; }
+    moving = true;
+    try { do { more = false; while ((await drainTransfers(pool, dcsa, log)) > 0 && !stopping); } while (more && !stopping); }
+    catch (e) { log.error({ err: (e as Error).message }, "eBL transfers"); }
+    finally { moving = false; }
+  };
+  bus.onMail(() => { void work(); void transfers(); });
+  const tick = setInterval(() => { void work(); void transfers(); }, 5_000);
   const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
   // the evidence ledger: waiting events into a Merkle batch every few minutes
   const batch = config.LEDGER_BATCH_SECONDS > 0 ? setInterval(() => {
@@ -50,8 +63,10 @@ if (config.ROLE !== "web") {
     void anchorPending(pool, anchoring, log).catch((e) => log.error({ err: (e as Error).message }, "ledger anchoring"));
   }, config.ANCHOR_INTERVAL_SECONDS * 1000) : undefined;
   if (anchoring) log.info({ chainId: anchoring.chainId, contract: anchoring.contract, from: anchoring.signer.address }, "ledger anchoring on");
+  if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
   process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); });
   void work();
+  void transfers();
 }
 
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => {

@@ -7,14 +7,17 @@ import { fmtDate, fmtNum, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS, readField } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
+import { refusal } from "@/lib/sila/actions";
+import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, eblToPaper, surrenderEbl } from "@/lib/sila/store";
-import type { Doc, EblStep, State } from "@/lib/sila/types";
+import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
 import { Qr, verifyUrl } from "../qr";
 import { OpenFile } from "../live/file";
+import { SendElsewhere } from "./send-elsewhere";
 
 /** The printed verification code: a QR leading to the public verify page for this fingerprint or reference. */
 export function HashGlyph({ value, className }: { value: string; className?: string }) {
@@ -57,6 +60,8 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const lines = doc.lines ?? [];
   const isGoods = doc.type === "INV" || doc.type === "PL" || doc.type === "COO";
   const isTransport = doc.type === "BL" || doc.type === "EBL" || doc.type === "AWB" || doc.type === "CMR";
+  /** an eBL that came from another platform: its issuer signed there, not in Sila */
+  const elsewhere = !!doc.ebl?.dcsa?.td && ship?.bl?.doc !== doc.id;
   const n = (x: number) => fmtNum(x, lang);
   // packages and weights, each figure kept on one line when they wrap
   const weights = (pk: number, net: number, gross: number) => [tx(`${n(pk)} packages`, `${n(pk)} طرد`), tx(`net ${n(net)} kg`, `الصافي ${n(net)} كغ`), tx(`gross ${n(gross)} kg`, `القائم ${n(gross)} كغ`)]
@@ -88,8 +93,8 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           {doc.type === "PL" && <><Box label={tx("Invoice reference", "مرجع الفاتورة")}><span className="ltr font-mono">{ship?.refs.invoice}</span></Box><Box label={tx("Packages · gross", "الطرود · القائم")}>{n(doc.packages ?? 0)} · {n(doc.grossKg ?? 0)} kg</Box></>}
         </>}
         {isTransport && <>
-          <Box label={tx("Shipper", "الشاحن")}>{L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
-          <Box label={tx("Consignee", "المرسل إليه")}>{L(st.orgs[doc.consignee ?? ""]?.name ?? { en: "—", ar: "—" })}</Box>
+          <Box label={tx("Shipper", "الشاحن")}>{doc.ebl?.dcsa?.shipper ?? L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
+          <Box label={tx("Consignee", "المرسل إليه")}>{L(st.orgs[doc.consignee ?? ""]?.name ?? (doc.ebl?.form === "to_order" ? { en: "To order", ar: "لأمر" } : { en: "—", ar: "—" }))}</Box>
           <Box label={doc.type === "BL" || doc.type === "EBL" ? tx("Vessel", "السفينة") : doc.type === "AWB" ? tx("Flight", "الرحلة") : tx("Truck plate", "لوحة الشاحنة")}><span className="ltr">{doc.vessel ?? doc.flight ?? doc.plate ?? "—"}</span></Box>
           <Box label={tx("From → to", "من / إلى")}>{L(doc.pol ?? { en: "—", ar: "—" })} <span className="inline-block rtl:-scale-x-100">→</span> {ship ? L(POSTS[ship.post].name) : "—"}</Box>
           {doc.container && <Box label={tx("Containers", "الحاويات")} className="@md:col-span-2"><span className="ltr font-mono text-[12px]">{doc.container}</span></Box>}
@@ -155,17 +160,26 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
       )}
 
       <div className="flex flex-wrap items-end justify-between gap-6 px-4 pb-7 pt-6 @xl:px-7">
-        <div className="flex items-end gap-5">
-          <Seal text={L(issuer?.short ?? { en: "Sila", ar: "صلة" })} initials={initials} />
-          <div>
-            <svg viewBox="0 0 200 50" className="h-10 w-40 text-navy-800" aria-hidden><path d="M6 36 C 26 6, 44 50, 58 26 C 66 12, 74 12, 76 28 C 78 42, 90 40, 100 26 C 108 14, 122 10, 130 26 S 150 46, 168 30 S 186 22, 196 26" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
-            <div className="border-t border-line-strong pt-1 text-[11.5px]">{L(signer?.name ?? { en: "—", ar: "—" })}</div>
-            <div className="text-[11px] text-muted">{L(signer?.role ?? { en: "", ar: "" })}</div>
+        {LIVE ? (
+          // the real product draws no seal or hand: it says who signed, and where
+          <div className="text-[11.5px] leading-relaxed">
+            {elsewhere
+              ? <><div>{tx(`Issued on ${L(doc.ebl!.platform)}`, `صدرت على ${L(doc.ebl!.platform)}`)}</div><div className="text-muted">{tx("Every signature on its way to Sila checked", "تُحقق من كل توقيع في طريقها إلى صلة")}</div></>
+              : <><div>{tx(`Signed and sent by ${L(signer?.name ?? { en: "—", ar: "—" })}`, `وقّعه وأرسله ${L(signer?.name ?? { en: "—", ar: "—" })}`)}</div><div className="text-muted">{L(st.orgs[doc.submittedBy]?.name ?? { en: "", ar: "" })} · {fmtDate(doc.at, lang, true)}</div></>}
           </div>
-        </div>
+        ) : (
+          <div className="flex items-end gap-5">
+            <Seal text={L(issuer?.short ?? { en: "Sila", ar: "صلة" })} initials={initials} />
+            <div>
+              <svg viewBox="0 0 200 50" className="h-10 w-40 text-navy-800" aria-hidden><path d="M6 36 C 26 6, 44 50, 58 26 C 66 12, 74 12, 76 28 C 78 42, 90 40, 100 26 C 108 14, 122 10, 130 26 S 150 46, 168 30 S 186 22, 196 26" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+              <div className="border-t border-line-strong pt-1 text-[11.5px]">{L(signer?.name ?? { en: "—", ar: "—" })}</div>
+              <div className="text-[11px] text-muted">{L(signer?.role ?? { en: "", ar: "" })}</div>
+            </div>
+          </div>
+        )}
         <div className="flex items-end gap-3">
           <div className="text-end text-[10.5px] leading-relaxed text-muted">
-            <div className="subhead">{tx("Verify at sila.kw/verify", "تحقق عبر sila.kw/verify")}</div>
+            <div className="subhead">{LIVE ? tx("Verify on Sila's verify page", "تحقق عبر صفحة التحقق في صلة") : tx("Verify at sila.kw/verify", "تحقق عبر sila.kw/verify")}</div>
             <div className="ltr font-mono">{short(doc.fingerprint)}</div>
           </div>
           <HashGlyph value={doc.fingerprint} className="size-[76px]" />
@@ -189,7 +203,19 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
     surrendered: (x: EblStep) => tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّم ${name(x.by)} البوليصة إلى ${name(x.to)} لاستلام البضاعة`),
     paper: (x: EblStep) => tx(`Switched to paper at ${name(x.by)}'s request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
     amended: (x: EblStep) => tx(`Amended by ${name(x.by)}${x.note ? `: ${x.note}` : ""}`, `عدّلها ${name(x.by)}${x.note ? `: ${x.note}` : ""}`),
+    received: (x: EblStep) => tx(`Received by ${name(x.to)} from ${x.platform ?? "another platform"}`, `استلمها ${name(x.to)} من ${x.platform ?? "منصة أخرى"}`),
+    transferred: (x: EblStep) => !x.code ? tx(`Sent by ${name(x.by)} to ${x.party ?? ""} on ${x.platform ?? ""}`, `أرسلها ${name(x.by)} إلى ${x.party ?? ""} على ${x.platform ?? ""}`)
+      : x.code === "RECE" || x.code === "DUPE" ? tx(`Received by ${x.party ?? ""} on ${x.platform ?? ""}`, `استلمها ${x.party ?? ""} على ${x.platform ?? ""}`)
+      : tx(`Not taken by ${x.platform ?? ""}: ${refusal(x.code).en}; back with ${name(x.to)}`, `لم تقبلها ${x.platform ?? ""}: ${refusal(x.code).ar}؛ عادت إلى ${name(x.to)}`),
   };
+  /** a transaction on another platform, in words */
+  const VERB: Record<string, [string, string]> = {
+    ISSUE: ["Issued", "أصدرها"], TRANSFER: ["Transferred", "نقلها"], ENDORSE: ["Endorsed", "ظهّرها"], ENDORSE_TO_ORDER: ["Endorsed to order", "ظهّرها لأمر"], BLANK_ENDORSE: ["Endorsed in blank", "ظهّرها على بياض"],
+    SIGN: ["Signed", "وقّعها"], SURRENDER_FOR_DELIVERY: ["Surrendered for delivery", "سلّمها لاستلام البضاعة"], SURRENDER_FOR_AMENDMENT: ["Surrendered for amendment", "سلّمها للتعديل"], SACC: ["Surrender accepted", "قُبل التسليم"], SREJ: ["Surrender refused", "رُفض التسليم"],
+  };
+  const there = (h: EblElsewhere) => { const [en, ar] = VERB[h.action] ?? [h.action, h.action]; return tx(`${en} by ${h.by}${h.to ? ` to ${h.to}` : ""} · ${h.on}`, `${ar} ${h.by}${h.to ? ` إلى ${h.to}` : ""} · ${h.on}`); };
+  /** issued elsewhere: the carrier decides surrender and paper on its own platform */
+  const elsewhere = !!e.dcsa?.td && st.shipments.find((s) => s.id === doc.shipment)?.bl?.doc !== doc.id;
   const holder = me && e.holder === me.org.id && e.state === "active";
   const ship = st.shipments.find((s) => s.id === doc.shipment);
   return (
@@ -197,7 +223,10 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       <div className="border-b border-line px-4 py-3">
         <div className="text-[13.5px] font-semibold">{tx("Title", "الملكية")}</div>
         <div className="mt-0.5 text-[12.5px] text-muted">
-          {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت البوليصة إلى ${name(e.holder)} لاستلام البضاعة`) : tx("Switched to paper", "حُوّلت إلى ورقية")}
+          {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت البوليصة إلى ${name(e.holder)} لاستلام البضاعة`)
+            : e.state === "transferring" ? tx(`On its way to ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? ""}`, `في طريقها إلى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? ""}`)
+            : e.state === "elsewhere" ? tx(`Held by ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? "another platform"}`, `لدى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? "منصة أخرى"}`)
+            : tx("Switched to paper", "حُوّلت إلى ورقية")}
           {" · "}{e.form === "to_order" ? tx("to order", "لأمر") : tx("straight", "لاسم محدد")}
         </div>
       </div>
@@ -205,16 +234,25 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
         {e.steps.map((x, i) => (
           <li key={i} className="flex gap-2.5">
             <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", i === e.steps.length - 1 ? "bg-sea-500" : "bg-line-strong")} />
-            <span><span className="text-fg">{STEP[x.kind](x)}</span><span className="block text-[12px] text-faint">{fmtDate(x.at, lang, true)}</span></span>
+            <span className="min-w-0"><span className="text-fg">{STEP[x.kind](x)}</span><span className="block text-[12px] text-faint">{fmtDate(x.at, lang, true)}</span>
+              {x.history?.length ? (
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-[12px] text-accent-text">{tx(`Before Sila: ${x.history.length} steps`, `قبل صلة: ${x.history.length} خطوات`)}</summary>
+                  <ol className="mt-1 space-y-1 text-[12px] text-muted">{x.history.map((h, j) => <li key={j}>{there(h)}<span className="text-faint"> · {fmtDate(h.at, lang, true)}</span></li>)}</ol>
+                </details>
+              ) : null}
+            </span>
           </li>
         ))}
       </ol>
       <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">{tx(`Issued on ${L(e.platform)}. The file shows who holds title and every endorsement.`, `صدرت على ${L(e.platform)}. ويُظهر الملف حامل البوليصة وكل تظهير.`)}</p>
       {holder && ship && (
         <div className="space-y-2 border-t border-line px-4 py-3">
+          {elsewhere ? <p className="text-[12px] text-muted">{tx(`Surrender and paper originals go through ${L(e.platform)}, where the carrier issued it.`, `يتم التسليم والأصول الورقية عبر ${L(e.platform)} حيث أصدرها الناقل.`)}</p> : <>
           <button onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم مقابل الإفراج عن البضاعة")}</button>
           <p className="text-[12px] text-muted">{tx(`${name(ship.agent ?? AGENT)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(ship.agent ?? AGENT)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)}</p>
-          <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button>
+          <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button></>}
+          <SendElsewhere doc={doc} ship={ship} me={me} />
           {ship.bl?.doc === doc.id && (ship.bl.amend
             ? <p className="text-[12px] text-muted">{tx(`Amendment asked: ${ship.bl.amend.text}`, `طُلب تعديل: ${ship.bl.amend.text}`)}</p>
             : amend === null
@@ -282,7 +320,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   const prev = doc.supersedes ? st.docs[doc.supersedes] : undefined;
   const rows: [string, React.ReactNode][] = [
     [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
-    [tx("Signed by", "وقّعه"), `${L(person?.name ?? { en: "—", ar: "—" })} · ${L(person?.role ?? { en: "", ar: "" })}`],
+    [tx("Signed by", "وقّعه"), person ? `${L(person.name)} · ${L(person.role)}` : doc.ebl ? tx(`Its parties, on ${L(doc.ebl.platform)}`, `أطرافها، على ${L(doc.ebl.platform)}`) : "—"],
     [tx("When", "متى"), fmtDate(doc.at, lang, true)],
     [tx("How it arrived", "طريقة الوصول"), doc.ebl ? tx(`Transferred as an eBL from ${L(doc.ebl.platform)}`, `نُقلت كبوليصة إلكترونية من ${L(doc.ebl.platform)}`) : doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
     [tx("Version", "الإصدار"), prev ? tx(`v${doc.version}, replaces v${prev.version}`, `الإصدار ${doc.version}، يحل محل ${prev.version}`) : `v${doc.version}`],

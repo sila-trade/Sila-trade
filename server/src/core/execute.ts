@@ -106,7 +106,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         const written: Written = await write(q, changes, slice, work!);
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
         if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind }, changes });
-        await HOOKS[name]?.({ q, st: work!, caller, result, publicUrl: opts.publicUrl ?? "" });
+        await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         for (const m of written.mails) await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [m, { mail: m }]);
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",

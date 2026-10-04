@@ -7,8 +7,8 @@ import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureTex
 import { KYB_NAME } from "./kyb";
 import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs } from "./bank";
 import { isAdmin } from "./roles";
-import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
-import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, Goods, KybKey, Line, Measure, Message, Mode, Notice, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
+import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canSendEblAway, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
+import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks policy.ts first and
 // changes nothing when it may not act. The browser runs them on its copy (store.ts); the server runs the same functions
@@ -352,6 +352,132 @@ export function eblToPaper(st: State, a: Actor, shipId: string, docId: string) {
   audit(st, a, wsOf(st, a.org), b(`Switched the eBL for ${s.id} to paper`, `حوّل البوليصة الإلكترونية للملف ${s.id} إلى ورقية`));
 }
 
+// ------------------------------------------------------------------ eBLs between platforms (DCSA PINT)
+
+/**
+ * The holder sends the eBL to a party on another eBL platform. It is on its way until that platform's signed answer:
+ * received, and the eBL is held there; refused, and it is back with the holder. Sila signs the transfer.
+ */
+export function sendEblAway(st: State, a: Actor, shipId: string, docId: string, to: OtherPlatformParty) {
+  const s = ship(st, shipId);
+  const doc = st.docs[docId];
+  if (!doc?.ebl || !canSendEblAway(st, a, doc) || !to.name.trim() || !to.platform.trim() || !to.code.trim()) return;
+  const t = now();
+  doc.ebl.state = "transferring";
+  doc.ebl.dcsa = { ...doc.ebl.dcsa, td: doc.ebl.dcsa?.td ?? "", to: { name: to.name.trim(), platform: to.platform.trim().toUpperCase(), code: to.code.trim(), codeList: to.codeList.trim() || to.platform.trim().toUpperCase(), ...(to.codeListName?.trim() ? { codeListName: to.codeListName.trim() } : {}) } };
+  doc.ebl.steps.push({ at: t, kind: "transferred", by: a.org, to: a.org, platform: doc.ebl.dcsa.to!.platform, party: doc.ebl.dcsa.to!.name });
+  addEvent(s, t, b(`eBL sent to ${to.name.trim()} on ${to.platform.trim().toUpperCase()}`, `أُرسلت البوليصة الإلكترونية إلى ${to.name.trim()} على ${to.platform.trim().toUpperCase()}`), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), b(`Sent the eBL for ${s.id} to ${to.name.trim()} on ${to.platform.trim().toUpperCase()}`, `أرسل البوليصة الإلكترونية للملف ${s.id} إلى ${to.name.trim()} على ${to.platform.trim().toUpperCase()}`));
+}
+
+/** Why another platform didn't take an eBL, in words, from its answer (DCSA's response codes, or Sila's own). */
+export function refusal(code: string): Bi {
+  switch (code) {
+    case "BSIG": return b("a signature didn't check out there", "لم يُتحقق من أحد التواقيع هناك");
+    case "BENV": return b("it couldn't take the eBL for that party", "تعذّر قبول البوليصة لذلك الطرف");
+    case "DISE": return b("it disputes the eBL's chain of transfers", "تعترض على سلسلة نقل البوليصة");
+    case "NOPARTNER": return b("Sila isn't connected to that platform", "صلة غير متصلة بتلك المنصة");
+    case "INCOMPLETE": return b("the transport document is missing details", "تنقص مستند النقل تفاصيل");
+    case "MDOC": return b("a document it needs didn't arrive", "لم يصل مستند تحتاجه");
+    default: return b("it refused the request", "رفضت الطلب");
+  }
+}
+
+/** The other platform answered: received (the eBL is held there now) or refused (back with the holder on Sila). */
+export function eblAnswered(st: State, _a: Actor | null, docId: string, received: boolean, code: string, td?: string) {
+  const doc = st.docs[docId];
+  if (!doc?.ebl || doc.ebl.state !== "transferring") return;
+  const s = doc.shipment ? st.shipments.find((x) => x.id === doc.shipment) : undefined;
+  const to = doc.ebl.dcsa?.to;
+  const t = now();
+  if (td) doc.ebl.dcsa = { ...doc.ebl.dcsa, td };
+  doc.ebl.state = received ? "elsewhere" : "active";
+  doc.ebl.steps.push({ at: t, kind: "transferred", by: doc.ebl.holder, to: doc.ebl.holder, platform: to?.platform, party: to?.name, code });
+  if (s) {
+    const why = refusal(code);
+    addEvent(s, t, received ? b(`eBL received by ${to?.name ?? ""} on ${to?.platform ?? ""}`, `استلم ${to?.name ?? ""} البوليصة الإلكترونية على ${to?.platform ?? ""}`) : b(`eBL not taken by ${to?.platform ?? ""}: ${why.en}; it stays with the holder`, `لم تقبل ${to?.platform ?? ""} البوليصة الإلكترونية: ${why.ar}؛ تبقى لدى حاملها`), b("Sila", "صلة"));
+    tellParties(st, s, "sila", received ? b(`eBL now held on ${to?.platform ?? ""} · ${s.id}`, `البوليصة الإلكترونية الآن على ${to?.platform ?? ""} · ${s.id}`) : b(`eBL not taken by ${to?.platform ?? ""} · ${s.id}`, `لم تُقبل البوليصة الإلكترونية · ${s.id}`), received ? b(`Held by ${to?.name ?? ""}`, `لدى ${to?.name ?? ""}`) : why);
+  }
+}
+
+export type ReceivedEbl = {
+  number: string; holder: string; platform: string; td: string; toOrder: boolean; issuedAt: string;
+  carrier: { name: string; code?: string; provider?: "SMDG" | "NMFTA" };
+  shipper: string;
+  /** the company on Sila the transport document consigns the goods to, when it names one by Sila's code */
+  consignee?: string;
+  vessel?: string; voyage?: string; containers: string[]; packages: number; grossKg: number;
+  history: EblElsewhere[];
+  /** the port of loading as the document names it */
+  pol?: string;
+  /** the carrier's visualisation of the eBL, when the envelope carried one */
+  file?: DocFile;
+};
+
+/**
+ * An eBL another platform transferred to a company on Sila. It lands on the company's file for that shipment when one
+ * clearly matches (by the bill's number, or a single open bill of lading from that shipper), otherwise among its
+ * received eBLs until it attaches it. An eBL that had left Sila and comes back is the same document again.
+ */
+export function receiveEbl(st: State, _a: Actor | null, r: ReceivedEbl): string | undefined {
+  if (!st.orgs[r.holder]) return undefined;
+  const t = now();
+  const back = Object.values(st.docs).find((d) => d.ebl?.dcsa?.td && d.ebl.dcsa.td === r.td);
+  const step: EblStep = { at: t, kind: "received", by: r.holder, to: r.holder, platform: r.platform, history: r.history };
+  if (back?.ebl) {
+    // only an eBL that left Sila can come back; one held here can't arrive a second time
+    if (back.ebl.state !== "elsewhere") return undefined;
+    back.ebl.state = "active"; back.ebl.holder = r.holder; back.ebl.steps.push(step);
+    const s = back.shipment ? st.shipments.find((x) => x.id === back.shipment) : undefined;
+    if (s) addEvent(s, t, b(`eBL back on Sila from ${r.platform}, held by ${orgName(st, r.holder).en}`, `عادت البوليصة الإلكترونية إلى صلة من ${r.platform} لدى ${orgName(st, r.holder).ar}`), b("Sila", "صلة"));
+    return back.id;
+  }
+  // the carrier: a company on Sila by its code, or one recorded by name
+  let carrier = r.carrier.code ? Object.values(st.orgs).find((o) => o.carrier?.code === r.carrier.code) : undefined;
+  if (!carrier) {
+    const id = newOrgId(), n = { en: r.carrier.name.trim(), ar: r.carrier.name.trim() };
+    carrier = st.orgs[id] = { id, kind: "carrier", name: n, short: n, country: "", city: b("", ""), verified: "unverified", member: false, email: "", ids: {}, ...(r.carrier.code ? { carrier: { code: r.carrier.code, provider: r.carrier.provider ?? "SMDG" } } : {}) };
+  }
+  const files = st.shipments.filter((s) => !s.cancelled && (s.importer === r.holder || s.exporter === r.holder || s.broker === r.holder));
+  const byNumber = files.filter((s) => s.refs.bl === r.number);
+  const open = files.filter((s) => s.mode === "sea" && blItemOf(s) && isOpen(blItemOf(s)!) && orgName(st, s.exporter).en.trim().toLowerCase() === r.shipper.trim().toLowerCase());
+  const s = byNumber.length === 1 ? byNumber[0] : open.length === 1 ? open[0] : undefined;
+  const id = uid("DOC");
+  const doc: Doc = {
+    id, type: "EBL", number: r.number, issuer: carrier.id, submittedBy: r.holder, person: "", at: t, version: 1, fingerprint: r.td, source: "link", date: r.issuedAt,
+    vessel: r.vessel, voyage: r.voyage, container: r.containers.join(", ") || undefined, packages: r.packages || undefined, grossKg: r.grossKg || undefined,
+    ...(r.consignee && st.orgs[r.consignee] ? { consignee: r.consignee } : {}), ...(r.pol ? { pol: b(r.pol, r.pol) } : {}),
+    issuingBody: carrier.name, ...(r.file ? { file: r.file } : {}),
+    ebl: { carrier: carrier.id, form: r.toOrder ? "to_order" : "straight", state: "active", holder: r.holder, platform: b(r.platform, r.platform), steps: [step], dcsa: { td: r.td, shipper: r.shipper } },
+  };
+  st.docs[id] = doc;
+  if (s) attachTo(st, s, doc);
+  notify(st, wsOf(st, r.holder), r.holder, b(`eBL ${r.number} received from ${r.platform}`, `استُلمت البوليصة الإلكترونية ${r.number} من ${r.platform}`), s ? b(`On ${s.id}`, `في ${s.id}`) : b("Attach it to its shipment file", "أرفقها بملف شحنتها"), s ? fileHref(wsOf(st, r.holder), s.id) : "/trade/documents/");
+  return id;
+}
+
+function attachTo(st: State, s: Shipment, doc: Doc) {
+  doc.shipment = s.id;
+  const it = blItemOf(s);
+  if (it && isOpen(it)) { it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined; }
+  if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
+  s.refs.bl ??= doc.number;
+  if (doc.vessel) s.refs.vessel ??= doc.vessel;
+  if (doc.voyage) s.refs.voyage ??= doc.voyage;
+  if (doc.container) s.refs.container ??= doc.container;
+  addEvent(s, now(), b(`eBL ${doc.number} received from ${doc.ebl?.platform.en ?? "another platform"}`, `استُلمت البوليصة الإلكترونية ${doc.number} من ${doc.ebl?.platform.ar ?? "منصة أخرى"}`), b("Sila", "صلة"));
+  recheck(st, s);
+}
+
+/** The holder attaches a received eBL to its shipment file. */
+export function attachEbl(st: State, a: Actor, docId: string, shipId: string) {
+  const s = ship(st, shipId);
+  const doc = st.docs[docId];
+  if (!doc?.ebl || doc.shipment || doc.ebl.holder !== a.org || ![s.importer, s.exporter, s.broker].includes(a.org)) return;
+  attachTo(st, s, doc);
+  audit(st, a, wsOf(st, a.org), b(`Attached eBL ${doc.number} to ${s.id}`, `أرفق البوليصة الإلكترونية ${doc.number} بالملف ${s.id}`));
+}
+
 // ------------------------------------------------------------------ bills of lading issued in Sila (research/13)
 
 const blItemOf = (s: Shipment) => s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
@@ -384,14 +510,18 @@ export function startBl(st: State, a: Actor, shipId: string, source: BlForm["sou
   addEvent(s, now(), source === "pdf" ? b("Bill of lading read from the issuer's PDF", "قُرئت بوليصة الشحن من ملف المُصدِر") : b("Bill of lading started in Sila", "بدأ إعداد بوليصة الشحن في صلة"), nameOf(st, a));
 }
 
+/** What the issuer edits on a draft bill: the rest (who issues it, its state, its history) is the rules'. */
+export const BL_EDITABLE = ["number", "vessel", "voyage", "pol", "pod", "onBoard", "containers", "goods", "marks", "freight", "consignee", "toOrder", "notify", "booking", "terms", "receipt", "delivery"] as const;
+export const blEdits = (f: BlForm): Partial<BlForm> => Object.fromEntries(BL_EDITABLE.filter((k) => f[k] !== undefined).map((k) => [k, f[k]]));
+
 /** The issuer saves the draft (or the amendment). */
 export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlForm>) {
   const s = ship(st, shipId);
   if (!s.bl || s.bl.issuer !== a.org || !(s.bl.state === "draft" || s.bl.state === "changes")) return;
-  const { number, vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to } = patch;
+  const { number, vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
   // the bill's number is the issuer's own, until it is issued
   const num = !s.bl.doc && number !== undefined ? number.trim() : undefined;
-  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to }).filter(([, v]) => v !== undefined)) };
+  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, pod, onBoard, containers, goods, marks, freight, consignee, toOrder, notify: to, booking: booking?.trim(), terms, receipt, delivery }).filter(([, v]) => v !== undefined)) };
 }
 
 /** The draft goes to the shipper to check. */
@@ -1502,7 +1632,10 @@ export function suspendOrg(st: State, a: Actor, id: string, reason: string | nul
   audit(st, a, "admin", b(`${reason ? "Suspended" : "Reinstated"} ${o.short.en}${reason ? `: ${reason.trim()}` : ""}`, `${reason ? "علّق" : "أعاد تفعيل"} ${o.short.ar}${reason ? `: ${reason.trim()}` : ""}`));
 }
 
-export type OrgDetails = { name: string; email: string; cr?: string; importLicence?: string; brokerLicence?: string };
+export type OrgDetails = {
+  name: string; email: string; cr?: string; importLicence?: string; brokerLicence?: string;
+  street?: string; postCode?: string; carrierCode?: string; carrierProvider?: "SMDG" | "NMFTA"; terms?: string;
+};
 
 /** Sila fixing a company's details (a typo in the name, a renewed licence number), recorded in the audit log. */
 export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
@@ -1513,6 +1646,8 @@ export function editOrg(st: State, a: Actor, id: string, d: OrgDetails) {
   if (name && name !== o.name.en) { o.name = { en: name, ar: o.name.ar === o.name.en ? name : o.name.ar }; if (o.short.en === o.short.ar) o.short = { en: name, ar: name }; }
   o.email = d.email.trim() || o.email;
   o.ids = { ...o.ids, cr: d.cr?.trim() || undefined, importLicence: d.importLicence?.trim() || undefined, brokerLicence: d.brokerLicence?.trim() || undefined };
+  if (d.street !== undefined) o.address = d.street.trim() ? { street: d.street.trim(), postCode: d.postCode?.trim() || undefined } : undefined;
+  if (o.kind === "carrier" && d.carrierCode !== undefined) o.carrier = d.carrierCode.trim() ? { code: d.carrierCode.trim().toUpperCase(), provider: d.carrierProvider ?? "SMDG", terms: d.terms?.trim() || undefined } : undefined;
   audit(st, a, "admin", b(`Corrected the details of ${o.short.en}`, `صحّح بيانات ${o.short.ar}`));
 }
 
@@ -1573,7 +1708,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 
 /** Every change, by the name the browser and the server both use for it. */
 export const COMMANDS = {
-  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, askLine, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, eblAnswered, receiveEbl, attachEbl, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   inviteClient, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,

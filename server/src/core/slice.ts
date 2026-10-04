@@ -32,6 +32,11 @@ export type Need = {
   verificationFiles?: boolean;
   /** trading companies with this e-mail address (a supplier invited once) */
   orgEmail?: string;
+  /** documents by id, or found by a query on `docs`, each with the file it is on */
+  docs?: string[];
+  docsWhere?: { where: string; params: unknown[] }[];
+  /** carriers with this carrier code */
+  carrierCode?: string;
   /** carriers or banks with these e-mail addresses (a party named by e-mail on a file is found, not made twice) */
   partyEmails?: { email: string; kind: "carrier" | "bank" }[];
 };
@@ -169,6 +174,14 @@ export class Slice {
       const found = await this.rows("orgs", "kind = 'trading' and lower(email) = lower($1)", [need.orgEmail]);
       await this.orgs(found.map((r) => r.id));
     }
+    const docRows = [
+      ...(need.docs?.length ? await this.rows("docs", "id = any($1)", [need.docs]) : []),
+      ...(await Promise.all((need.docsWhere ?? []).map((w) => this.rows("docs", w.where, w.params)))).flat(),
+    ];
+    const onFiles = docRows.map((r) => (r.data as { shipment?: string }).shipment).filter((x): x is string => !!x);
+    if (onFiles.length) await this.loadFiles([...new Set(onFiles)]);
+    if (docRows.length) await this.orgs(docRows.flatMap((r) => { const d = r.data as { issuer?: string; submittedBy?: string; ebl?: { holder?: string; carrier?: string } }; return [d.issuer, d.submittedBy, d.ebl?.holder, d.ebl?.carrier].filter((x): x is string => !!x); }));
+    if (need.carrierCode) await this.orgs((await this.rows("orgs", "kind = 'carrier' and data->'carrier'->>'code' = $1", [need.carrierCode])).map((r) => r.id));
     for (const p of need.partyEmails ?? []) {
       const found = await this.rows("orgs", "kind = $1 and lower(email) = lower($2)", [p.kind, p.email]);
       await this.orgs(found.map((r) => r.id));

@@ -44,7 +44,7 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Pr
   let sent = 0;
   try {
     await client.query("BEGIN");
-    const { rows } = await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and next_at <= now() order by id limit $1 for update skip locked", [max]);
+    const { rows } = await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind in ('account', 'mail') and next_at <= now() order by id limit $1 for update skip locked", [max]);
     const smtp = transport(c);
     for (const r of rows) {
       try {

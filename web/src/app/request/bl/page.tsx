@@ -18,6 +18,7 @@ import { fmtDate } from "@/lib/format";
 import { PAYMENTS } from "@/lib/sila/catalog";
 import { suggestKind } from "@/lib/sila/engine";
 import { eblReady, issueBl, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
+import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 
 /**
@@ -118,7 +119,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const shipper = L(st.orgs[bl.shipper]?.short ?? { en: "", ar: "" });
   const amending = !!bl.doc && bl.state === "draft";
   const editable = bl.state === "draft" || bl.state === "changes";
-  const ok = !!f.number.trim() && !!f.vessel.trim() && !!f.voyage.trim() && !!f.onBoard && f.goods.every((g) => g.desc.trim() && g.packages > 0) && f.containers.every((c) => c.no.trim() && c.seal.trim());
+  const ok = !!f.number.trim() && (!LIVE || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.onBoard && f.goods.every((g) => g.desc.trim() && g.packages > 0) && f.containers.every((c) => c.no.trim() && c.seal.trim());
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
   const eblBlocked = !eblReady(st, org) ? tx("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم") : !eblReady(st, holder) ? tx(`${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} isn't verified on Sila yet`, `${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} غير موثّقة في صلة بعد`) : "";
   const pay = PAYMENTS.find((p) => p.k === s.payment);
@@ -162,11 +163,11 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
             <BlFields f={f} set={set} s={s} st={st} readOnly={!editable} />
             {editable && (
               <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
-                <button onClick={() => { saveBl(actor, s.id, f); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظ")}</button>
+                <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظ")}</button>
                 {amending
-                  ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, f); setSign(true); }} className={btn.primary}>{tx(`Reissue as version ${bl.version + 1}`, `أعيدوا الإصدار بالإصدار ${bl.version + 1}`)}</button>
-                  : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, f); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{tx(`Send to ${shipper} to check`, `أرسلوها إلى ${shipper} للمراجعة`)}</button>}
-                {!ok && <span className="text-[12.5px] text-muted">{tx("Number, vessel, voyage, on-board date, packages, containers and seals first.", "الرقم والسفينة والرحلة وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
+                  ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); setSign(true); }} className={btn.primary}>{tx(`Reissue as version ${bl.version + 1}`, `أعيدوا الإصدار بالإصدار ${bl.version + 1}`)}</button>
+                  : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{tx(`Send to ${shipper} to check`, `أرسلوها إلى ${shipper} للمراجعة`)}</button>}
+                {!ok && <span className="text-[12.5px] text-muted">{tx("Number, booking, vessel, voyage, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
               </div>
             )}
           </Card>

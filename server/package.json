@@ -18,7 +18,8 @@
     "db:reset": "tsx --env-file-if-exists=.env scripts/db-reset.ts",
     "check:core": "node scripts/check-core-boundary.mjs",
     "ledger": "tsx --env-file-if-exists=.env scripts/ledger.ts",
-    "verify-proof": "tsx scripts/verify-proof.ts"
+    "verify-proof": "tsx scripts/verify-proof.ts",
+    "dcsa": "tsx --env-file-if-exists=.env scripts/dcsa.ts"
   },
   "engines": {
     "node": ">=22"
@@ -28,9 +29,12 @@
     "@fastify/static": "^10.1.5",
     "@neondatabase/serverless": "^1.2.0",
     "@node-rs/argon2": "^2.2.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "drizzle-orm": "^0.45.3",
     "fastify": "^5.12.5",
     "https-proxy-agent": "^7.0.6",
+    "jose": "^6.2.12",
     "nodemailer": "^10.0.14",
     "pg": "^8.23.1",
     "viem": "^2.57.2",

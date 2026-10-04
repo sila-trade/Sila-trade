@@ -101,6 +101,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
   const inp = (id: string, lab: string, value: string, on: (v: string) => void, opts: { ltr?: boolean; type?: string; disabled?: boolean } = {}) => (
     <div><label className={label} htmlFor={id}>{lab}</label><input id={id} type={opts.type} disabled={readOnly || opts.disabled} value={value} onChange={(e) => on(e.target.value)} className={cx(field, opts.ltr && "ltr")} /></div>
   );
+  const place = { CY: tx("Container yard", "ساحة الحاويات"), CFS: tx("Freight station", "محطة الشحن"), SD: tx("Store door", "باب المستودع") };
   const goods = (i: number, p: Partial<BlForm["goods"][number]>) => set({ goods: f.goods.map((g, j) => (j === i ? { ...g, ...p } : g)) });
   return (
     <fieldset disabled={readOnly} className="space-y-5">
@@ -113,6 +114,19 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
           </div>
           <div><label className={label} htmlFor="bl-notify">{tx("Notify party", "جهة الإخطار")}</label>
             <select id="bl-notify" value={f.notify} onChange={(e) => set({ notify: e.target.value })} className={field}>{parties.map((id) => <option key={id} value={id}>{L(st.orgs[id].name)}</option>)}</select></div>
+        </div>
+      ))}
+      {sec(tx("Booking and terms", "الحجز والشروط"), (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {inp("bl-booking", tx("Booking reference", "رقم الحجز"), f.booking ?? "", (v) => set({ booking: v.toUpperCase() }), { ltr: true })}
+          <div className="grid grid-cols-2 gap-3">
+            <div><label className={label} htmlFor="bl-receipt">{tx("Taken at", "الاستلام في")}</label>
+              <select id="bl-receipt" value={f.receipt ?? "CY"} onChange={(e) => set({ receipt: e.target.value as BlForm["receipt"] })} className={field}>{(["CY", "CFS", "SD"] as const).map((k) => <option key={k} value={k}>{place[k]}</option>)}</select></div>
+            <div><label className={label} htmlFor="bl-delivery">{tx("Handed over at", "التسليم في")}</label>
+              <select id="bl-delivery" value={f.delivery ?? "CY"} onChange={(e) => set({ delivery: e.target.value as BlForm["delivery"] })} className={field}>{(["CY", "CFS", "SD"] as const).map((k) => <option key={k} value={k}>{place[k]}</option>)}</select></div>
+          </div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="bl-terms">{tx("Terms and conditions, as printed on the bill", "الشروط والأحكام كما تُطبع على البوليصة")}</label>
+            <textarea id="bl-terms" rows={3} disabled={readOnly} value={f.terms ?? ""} onChange={(e) => set({ terms: e.target.value })} className={field} /></div>
         </div>
       ))}
       {sec(tx("Transport", "النقل"), (
@@ -149,6 +163,10 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
               <div className="sm:col-span-2">{inp(`bl-h${i}`, tx("HS code", "الرمز"), g.hs, (v) => goods(i, { hs: v.replace(/\D/g, "").slice(0, 6) }), { ltr: true })}</div>
               <div className="sm:col-span-3">{inp(`bl-w${i}`, tx("Gross weight, kg", "الوزن القائم، كغ"), String(g.grossKg), (v) => goods(i, { grossKg: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
               <div className="sm:col-span-3">{inp(`bl-m${i}`, tx("Volume, m³", "الحجم، م³"), String(g.cbm), (v) => goods(i, { cbm: Number(v.replace(/[^\d.]/g, "")) || 0 }), { ltr: true })}</div>
+              {f.containers.length > 1 && <div className="sm:col-span-6"><label className={label} htmlFor={`bl-cn${i}`}>{tx("In container", "في الحاوية")}</label>
+                <select id={`bl-cn${i}`} value={g.container ?? ""} onChange={(e) => goods(i, { container: e.target.value || undefined })} className={cx(field, "ltr font-mono")}>
+                  <option value="">—</option>{f.containers.filter((c) => c.no.trim()).map((c) => <option key={c.no} value={c.no}>{c.no}</option>)}
+                </select></div>}
             </div>
           ))}
           <div className="grid gap-3 sm:grid-cols-2">

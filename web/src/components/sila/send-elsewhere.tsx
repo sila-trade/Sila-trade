@@ -1,0 +1,113 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Send } from "lucide-react";
+import { api, ApiError } from "@/lib/live/api";
+import { LIVE } from "@/lib/mode";
+import type { Me } from "@/lib/sila/me";
+import { sendEblAway } from "@/lib/sila/store";
+import type { Doc, Shipment } from "@/lib/sila/types";
+import { SignDrawer } from "../sign-drawer";
+import { btn, cx, field } from "../ui";
+import { useTx } from "./bits";
+
+type Platform = { platform: string; name: string };
+/** How the receiving party is named: the other platform's own code, or a code every platform knows. */
+const LISTS = [
+  { value: "own", en: "Party code on that platform", ar: "رمز الطرف على تلك المنصة" },
+  { value: "lei", en: "LEI", ar: "رمز LEI" },
+  { value: "duns", en: "D-U-N-S number", ar: "رقم D-U-N-S" },
+] as const;
+const listOf = (v: string, platform: string) => (v === "lei" ? { codeList: "GLEIF", codeListName: "LEI" } : v === "duns" ? { codeList: "DNB", codeListName: "DUNS" } : { codeList: platform });
+
+/**
+ * The holder sends the eBL to a party on another eBL platform (DCSA PINT). Sila first asks that platform who the code
+ * names, the holder confirms the name and signs; the eBL is then on its way until the platform's signed answer.
+ */
+export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me: Me }) {
+  const tx = useTx();
+  const [platforms, setPlatforms] = useState<Platform[]>([]);
+  const [open, setOpen] = useState(false);
+  const [problems, setProblems] = useState<string[] | null>(null);
+  const [platform, setPlatform] = useState("");
+  const [list, setList] = useState<string>("own");
+  const [code, setCode] = useState("");
+  const [found, setFound] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [signing, setSigning] = useState(false);
+
+  useEffect(() => {
+    if (!LIVE) return;
+    let live = true;
+    api<{ platforms: Platform[] }>("GET", "/api/dcsa/platforms").then((r) => { if (live) setPlatforms(r.platforms); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  if (!LIVE || !platforms.length) return null;
+
+  const start = () => {
+    setOpen(true); setProblems(null); setFound(null); setErr("");
+    setPlatform((p) => p || platforms[0].platform);
+    api<{ problems: string[] }>("GET", `/api/dcsa/ready?doc=${encodeURIComponent(doc.id)}`).then((r) => setProblems(r.problems)).catch((e: Error) => setProblems([e.message]));
+  };
+  const check = async () => {
+    setBusy(true); setErr(""); setFound(null);
+    try {
+      const r = await api<{ partyName: string }>("POST", "/api/dcsa/receiver", { platform, code: code.trim(), ...listOf(list, platform) });
+      setFound(r.partyName);
+    } catch (e) {
+      setErr(e instanceof ApiError && e.status === 404 ? tx(`${platform} doesn't know a party with this code that can receive eBLs.`, `لا تعرف ${platform} طرفاً بهذا الرمز يمكنه استلام البوالص الإلكترونية.`) : (e as Error).message);
+    } finally { setBusy(false); }
+  };
+  const platformName = platforms.find((p) => p.platform === platform)?.name ?? platform;
+
+  return (
+    <>
+      {!open ? (
+        <button onClick={start} className={cx(btn.ghost, "w-full")}><Send className="size-4" />{tx("Send to another eBL platform", "إرسال إلى منصة بوالص إلكترونية أخرى")}</button>
+      ) : (
+        <div className="space-y-2.5 rounded-lg border border-line p-3">
+          <div className="text-[13px] font-semibold">{tx("Send to another eBL platform", "إرسال إلى منصة بوالص إلكترونية أخرى")}</div>
+          {problems === null ? <p className="text-[12.5px] text-muted">{tx("Checking the eBL…", "جارٍ فحص البوليصة…")}</p>
+            : problems.length ? (
+              <div className="text-[12.5px]">
+                <p className="text-muted">{tx("Before this eBL can leave Sila, it needs:", "قبل أن تغادر البوليصة صلة، يلزم:")}</p>
+                <ul className="mt-1 list-disc space-y-0.5 ps-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+              </div>
+            ) : (
+              <>
+                <label className="block text-[12px] text-muted">{tx("Platform", "المنصة")}
+                  <select value={platform} onChange={(e) => { setPlatform(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
+                    {platforms.map((p) => <option key={p.platform} value={p.platform}>{p.name} ({p.platform})</option>)}
+                  </select>
+                </label>
+                <div className="space-y-2">
+                  <label className="block text-[12px] text-muted">{tx("Code type", "نوع الرمز")}
+                    <select value={list} onChange={(e) => { setList(e.target.value); setFound(null); }} className={cx(field, "mt-1")}>
+                      {LISTS.map((l) => <option key={l.value} value={l.value}>{tx(l.en, l.ar)}</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-[12px] text-muted">{tx("Receiving party's code", "رمز الطرف المستلم")}
+                    <input value={code} onChange={(e) => { setCode(e.target.value); setFound(null); }} className={cx(field, "ltr mt-1 font-mono")} autoComplete="off" />
+                  </label>
+                </div>
+                {found
+                  ? <p className="text-[12.5px]">{tx(`${platformName} names this code ${found}.`, `تعرّف ${platformName} هذا الرمز باسم ${found}.`)}</p>
+                  : err && <p role="alert" className="text-[12.5px] text-bad">{err}</p>}
+              </>
+            )}
+          <div className="flex flex-wrap gap-2">
+            {problems?.length === 0 && (found
+              ? <button onClick={() => setSigning(true)} className={btn.primary}><Send className="size-4" />{tx(`Send to ${found}`, `أرسل إلى ${found}`)}</button>
+              : <button disabled={!code.trim() || busy} onClick={check} className={btn.primary}>{busy ? tx("Asking…", "جارٍ السؤال…") : tx("Check the party", "تحقق من الطرف")}</button>)}
+            <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+          </div>
+        </div>
+      )}
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone={me.ws === "broker" ? "broker" : "company"}
+        title={tx(`Send the eBL for ${ship.id} to ${found ?? ""} on ${platformName}`, `إرسال البوليصة الإلكترونية للملف ${ship.id} إلى ${found ?? ""} على ${platformName}`)}
+        fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("To", "إلى"), value: found ?? "" }, { label: tx("Platform", "المنصة"), value: `${platformName} (${platform})` }, { label: tx("Code", "الرمز"), value: code.trim(), mono: true }]}
+        confirmLabel={tx("Send the eBL", "أرسل البوليصة")}
+        onSigned={() => { sendEblAway(me.actor, ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) }); setOpen(false); }} />
+    </>
+  );
+}

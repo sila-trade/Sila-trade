@@ -35,6 +35,11 @@ const Schema = z.object({
   ANCHOR_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(600),
   /** skip a round when the network asks more than this per gas (gwei); unset: no cap */
   ANCHOR_MAX_FEE_GWEI: z.coerce.number().positive().optional(),
+  /** eBLs between platforms (DCSA PINT): Sila's platform code from DCSA's list and the key it signs with (PKCS #8
+   * PEM, or that PEM in base64); both, or none (no interop) */
+  DCSA_PLATFORM: z.string().regex(/^[A-Z0-9]{1,4}$/, "DCSA_PLATFORM is the code DCSA registered (up to 4 letters or digits)").optional(),
+  DCSA_SIGNING_KEY: z.string().min(1).optional(),
+  DCSA_SIGNING_ALG: z.enum(["RS256", "PS256", "ES256"]).default("RS256"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
@@ -51,6 +56,8 @@ export function databaseUrl(raw: string, name?: string) {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  // a variable left empty (as .env.example has them, or a blank field in a host's dashboard) is not set
+  env = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v.trim() !== ""));
   // on Render the public address is known: no need to set it by hand
   if (!env.PUBLIC_URL && env.RENDER_EXTERNAL_URL) env = { ...env, PUBLIC_URL: env.RENDER_EXTERNAL_URL };
   if (env.DATABASE_URL) env = { ...env, DATABASE_URL: databaseUrl(env.DATABASE_URL, env.DB_NAME) };
@@ -64,5 +71,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");
   const anchoring = [c.ANCHOR_RPC_URL, c.ANCHOR_CHAIN_ID, c.ANCHOR_CONTRACT, c.ANCHOR_KEY].filter((x) => x !== undefined).length;
   if (anchoring !== 0 && anchoring !== 4) throw new Error("Anchoring needs ANCHOR_RPC_URL, ANCHOR_CHAIN_ID, ANCHOR_CONTRACT and ANCHOR_KEY together");
+  if (!c.DCSA_PLATFORM !== !c.DCSA_SIGNING_KEY) throw new Error("eBL interop needs DCSA_PLATFORM and DCSA_SIGNING_KEY together");
   return { ...c, secure: c.PUBLIC_URL.startsWith("https://") };
 }

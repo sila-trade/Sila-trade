@@ -8,6 +8,8 @@ import type { Config } from "./config";
 import { Bus } from "./http/bus";
 import { apiRoutes } from "./routes/api";
 import { authRoutes } from "./routes/auth";
+import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
+import { dcsaRoutes } from "./routes/dcsa";
 import { ledgerRoutes } from "./routes/ledger";
 import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
@@ -20,7 +22,7 @@ const csp = (rpc?: string) => [
   "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
 ].join("; ");
 
-export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Promise<FastifyInstance> {
+export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null): Promise<FastifyInstance> {
   const app = Fastify({
     logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, redact: ["req.headers.cookie", "req.headers[\"x-sila-link\"]", "req.headers[\"x-sila-csrf\"]"] },
     bodyLimit: 1024 * 1024,
@@ -42,7 +44,9 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus()): Pro
   });
 
   authRoutes(app, pool, config);
-  apiRoutes(app, pool, config, bus);
+  const interop = dcsa === undefined ? await dcsaFrom(config, (c) => bus.publish(c)) : dcsa;
+  apiRoutes(app, pool, config, bus, !!interop);
+  dcsaRoutes(app, pool, config, interop);
   ledgerRoutes(app, pool, config);
   verifyRoutes(app, pool);
   testRoutes(app, pool, config);

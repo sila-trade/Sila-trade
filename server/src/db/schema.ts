@@ -322,6 +322,46 @@ export const ledgerBatches = pgTable("ledger_batches", {
   anchoredAt: ts("anchored_at"),
 }, (t) => [index("ledger_batches_state").on(t.state)]);
 
+// ---------------------------------------------------------------- DCSA eBL interoperability
+
+/** A carrier or eBL platform Sila exchanges eBLs with: its keys (from onboarding), where to reach it, and how. */
+export const dcsaPartners = pgTable("dcsa_partners", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(), // platform | carrier
+  name: text("name").notNull(),
+  /** a platform's DCSA code (CARX, WAVE…) */
+  platform: text("platform"),
+  /** the Sila company a carrier is */
+  org: text("org"),
+  /** its API base, up to and without /v3 */
+  baseUrl: text("base_url"),
+  /** its signing keys: [{ kid, jwk, from?, until? }] */
+  keys: jsonb("keys").notNull().default(sql`'[]'::jsonb`),
+  /** the key it calls Sila with, hashed */
+  inboundKeyHash: text("inbound_key_hash"),
+  /** the credential Sila calls it with, sealed with the app secret */
+  outboundSealed: text("outbound_sealed"),
+  createdAt: created(),
+}, (t) => [uniqueIndex("dcsa_partners_inbound").on(t.inboundKeyHash), index("dcsa_partners_platform").on(t.platform)]);
+
+/** An eBL envelope moving between platforms (PINT), either way, with what it carried and how it ended. */
+export const dcsaEnvelopes = pgTable("dcsa_envelopes", {
+  reference: text("reference").primaryKey(),
+  direction: text("direction").notNull(), // in | out
+  partner: text("partner").notNull(),
+  tdChecksum: text("td_checksum").notNull(),
+  lastEntryChecksum: text("last_entry_checksum").notNull(),
+  envelope: jsonb("envelope").notNull(),
+  missing: text("missing").array().notNull().default(sql`'{}'::text[]`),
+  /** started → accepted (RECE), or rejected with its code; sent → accepted | rejected for the ones going out */
+  state: text("state").notNull(),
+  response: jsonb("response"),
+  /** the eBL in Sila it became, or came from */
+  doc: text("doc"),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [index("dcsa_envelopes_td").on(t.tdChecksum), index("dcsa_envelopes_last").on(t.lastEntryChecksum)]);
+
 /** Which aggregate table holds which part of the rules' state. */
 export const AGGREGATES = {
   orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, notices, messages, mails,

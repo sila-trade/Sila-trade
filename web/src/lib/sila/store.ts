@@ -199,6 +199,8 @@ export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => { com
 export const setMandateSharing = (a: Actor, ...args: Args<"setMandateSharing">) => { command("setMandateSharing", a, ...args); };
 export const renewPaper = (a: Actor, ...args: Args<"renewPaper">) => { command("renewPaper", a, ...args); };
 export const addPaper = (a: Actor, ...args: Args<"addPaper">) => { command("addPaper", a, ...args); };
+export const sendEblAway = (a: Actor, ...args: Args<"sendEblAway">) => { command("sendEblAway", a, ...args); };
+export const attachEbl = (a: Actor, ...args: Args<"attachEbl">) => { command("attachEbl", a, ...args); };
 export const addOrg = (a: Actor, ...args: Args<"addOrg">) => { command("addOrg", a, ...args); };
 export const addPersonAt = (a: Actor, ...args: Args<"addPersonAt">) => { command("addPersonAt", a, ...args); };
 export const endMandate = (a: Actor, ...args: Args<"endMandate">) => { command("endMandate", a, ...args); };

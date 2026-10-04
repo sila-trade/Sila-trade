@@ -34,6 +34,10 @@ export type Org = {
   imported?: string[];
   /** A foreign supplier: whether its registration is for making goods or for trading them. */
   activity?: "maker" | "trader";
+  /** Where it is: the street and postcode beside its city and country (an issuing carrier's address goes on its bills). */
+  address?: { street: string; postCode?: string };
+  /** A shipping line or NVOCC: its carrier code (SMDG for lines, SCAC from NMFTA for NVOCCs) and its standard terms. */
+  carrier?: { code: string; provider: "SMDG" | "NMFTA"; terms?: string };
   /** A supplier licensed in a free zone: goods coming out of one count as foreign goods (GCC Common Customs Law Art. 85, 88). */
   freeZone?: Bi;
   /** A foreign supplier: consignments an agency refused, as recorded from the agency's system (its record of failures). */
@@ -189,14 +193,29 @@ export type Doc = {
 };
 
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
-export type EblStep = { at: string; kind: "issued" | "endorsed" | "surrendered" | "paper" | "amended"; by: string; to: string; note?: string };
+export type EblStep = {
+  at: string; kind: "issued" | "endorsed" | "surrendered" | "paper" | "amended" | "received" | "transferred"; by: string; to: string; note?: string;
+  /** between platforms: the other platform, the party there, the other platform's answer (DCSA's code), and what
+   * happened to the eBL on other platforms before it came to Sila */
+  platform?: string; party?: string; code?: string; history?: EblElsewhere[];
+};
+/** One transaction on another platform's transfer chain (DCSA's action code, the parties by name, the platform). */
+export type EblElsewhere = { action: string; by: string; to?: string; on: string; at: string };
+/** A party on another eBL platform, by a DCSA identifying code: the platform's own, or an LEI or D-U-N-S number. */
+export type OtherPlatformParty = { name: string; platform: string; code: string; codeList: string; codeListName?: string };
 export type Ebl = {
   carrier: string; // org id of the issuing carrier
   form: "to_order" | "straight";
-  state: "active" | "surrendered" | "paper";
-  holder: string; // org id holding title now
+  /** on Sila (active), handed in (surrendered), switched to paper, on its way to another platform (transferring), or
+   * held there (elsewhere) */
+  state: "active" | "surrendered" | "paper" | "transferring" | "elsewhere";
+  holder: string; // org id holding title now (the last on Sila, while it is elsewhere)
   platform: Bi; // where it was issued: Sila, or another platform it came from over the DCSA standard
   steps: EblStep[];
+  /** moving between platforms over DCSA PINT: the transport document's checksum, and where it went */
+  /** between platforms: the DCSA transport document's checksum, the party it is going to, and the shipper as the
+   * document names it (an eBL that came from another platform) */
+  dcsa?: { td: string; to?: OtherPlatformParty; shipper?: string };
 };
 
 /** How a bill of lading prepared in Sila is issued: an eBL to order (title), a sea waybill (no title) or paper. */
@@ -223,9 +242,16 @@ export type BlForm = {
   pod: string;
   onBoard: string;
   containers: { no: string; seal: string }[]; // none: part of a shared container
-  goods: { desc: string; packages: number; kind: string; grossKg: number; cbm: number; hs: string }[];
+  /** each line of goods, and (with more than one container) the container it is in */
+  goods: { desc: string; packages: number; kind: string; grossKg: number; cbm: number; hs: string; container?: string }[];
   marks: string;
   freight: "prepaid" | "collect";
+  /** the carrier's booking reference, and its terms and conditions as printed on the bill */
+  booking?: string;
+  terms?: string;
+  /** where the carrier takes and hands over the cargo: container yard, store door, or freight station */
+  receipt?: "CY" | "SD" | "CFS";
+  delivery?: "CY" | "SD" | "CFS";
   kind?: BlKind;
   notes: { at: string; by: string; text: string }[]; // the shipper's change requests, the holder's amendment requests
   version: number;
