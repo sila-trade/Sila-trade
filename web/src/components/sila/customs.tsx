@@ -197,6 +197,8 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
   const inv = docOf(st, s, "INV"), coo = docOf(st, s, "COO");
   const check = s.checks.find((c) => c.key === "origin");
   const claim = originClaim(st, s);
+  // the duty a claim saves, when the invoice's currency has a rate to work it out with
+  const known = !!claim && Number.isFinite(claim.stake);
   const file = s.lines.length ? s.lines : inv?.lines ?? [];
   const name = (cc?: string) => (cc ? L(land(cc)) : tx("not yet", "لم تصل بعد"));
   const mismatch = file.some((l, i) => [inv?.lines?.[i]?.origin, coo?.lines?.[i]?.origin].some((x) => x && x !== l.origin));
@@ -228,10 +230,10 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
         {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)} · {L(s.origin.place)}</Fact>}
         {claim && (
           <Fact k={tx("Duty-free entry", "الإعفاء من الرسوم")}>
-            {claim.state === "warn" ? <span className="font-medium text-warn">{tx(`Claimed · worth a check · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب · يستحق المراجعة · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`)}</span>
+            {claim.state === "warn" ? <span className="font-medium text-warn">{known ? tx(`Claimed · worth a check · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب · يستحق المراجعة · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`) : tx("Claimed · worth a check", "مطلوب · يستحق المراجعة")}</span>
               : claim.state === "fail"
-              ? <span className="font-medium text-bad">{tx(`Claimed, not backed · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب وغير مُثبت · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`)}</span>
-              : claim.state === "pass" ? <>{claim.group === "gcc" ? tx("GCC customs union", "الاتحاد الجمركي الخليجي") : tx("Greater Arab Free Trade Area", "منطقة التجارة الحرة العربية الكبرى")}<span className="block text-[12px] text-faint">{tx(`About KWD ${fmtNum(claim.stake, lang)} of duty waived`, `نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معفاة`)}</span></>
+              ? <span className="font-medium text-bad">{known ? tx(`Claimed, not backed · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب وغير مُثبت · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`) : tx("Claimed, not backed", "مطلوب وغير مُثبت")}</span>
+              : claim.state === "pass" ? <>{claim.group === "gcc" ? tx("GCC customs union", "الاتحاد الجمركي الخليجي") : tx("Greater Arab Free Trade Area", "منطقة التجارة الحرة العربية الكبرى")}{known && <span className="block text-[12px] text-faint">{tx(`About KWD ${fmtNum(claim.stake, lang)} of duty waived`, `نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معفاة`)}</span>}</>
                 : tx("Waiting for the certificate of origin", "بانتظار شهادة المنشأ")}
           </Fact>
         )}
