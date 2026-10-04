@@ -73,7 +73,7 @@ async function start() {
   /** open an item on a request link and choose its file; false when the link doesn't offer it */
   const openOnLink = async (p, token, name) => {
     await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
-    const row = p.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    const row = p.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction|Fix)$/ });
     if (!(await row.count())) return false;
     await row.first().click(); await p.waitForTimeout(500);
     await p.locator("input[type=file]").first().setInputFiles(file(`${name}.pdf`)); await p.waitForTimeout(1500);

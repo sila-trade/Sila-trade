@@ -1922,7 +1922,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
  */
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "surrenderEbl", "eblToPaper",
-  "sendEblAway", "surrenderElsewhere", "askSurrender", "bankDecide", "bankRelease", "markAgencyChecked", "markReviewed", "approvePostRules",
+  "sendEblAway", "surrenderElsewhere", "askSurrender", "bankDecide", "bankRelease", "waiveDiscrepancies", "markAgencyChecked", "markReviewed", "approvePostRules",
   "decideVerification", "decideAlert", "makeCheck",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);

@@ -42,6 +42,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(new RegExp(t("Qibla Bank found discrepancies", "وجد بنك القبلة اختلافات")).test(body), `${lang} importer told of the discrepancies`);
     await p.screenshot({ path: `${OUT}/${lang}-3-discrepant.png`, fullPage: true });
     await p.getByRole("button", { name: t("Waive the discrepancies", "تنازل عن الاختلافات") }).click(); await p.waitForTimeout(500);
+    await sign(t("Sign the waiver", "وقّع التنازل"));
     s = (await st()).shipments.find((x) => x.id === "SF-26-0415");
     ok(s.bank.state === "discrepant" && !!s.bank.waived, `${lang} importer waived; still with the bank to accept`);
     body = await p.locator("main").innerText();

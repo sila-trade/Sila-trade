@@ -9,8 +9,8 @@ import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderW
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
-import { byLink, type PortStep, recordPort, resolveReview, waiveDiscrepancies } from "@/lib/sila/store";
-import { SurrenderSign } from "./surrender";
+import { byLink, type PortStep, recordPort, resolveReview } from "@/lib/sila/store";
+import { SurrenderSign, WaiveSign } from "./surrender";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet } from "@/lib/sila/policy";
 import { bankSetDocs, notIn } from "@/lib/sila/bank";
@@ -50,6 +50,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
   const plan = planFor(s, me, now, { L, lang, tx });
   // surrendering title is signed, as everywhere else
   const [surrender, setSurrender] = useState<string | null>(null);
+  const [waive, setWaive] = useState(false);
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -58,7 +59,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
     else if (a.kind === "sheet") onOpen?.(a.key);
     else if (a.kind === "surrender") setSurrender(a.doc);
     else if (a.kind === "port") recordPort(me.actor, s.id, a.step);
-    else if (a.kind === "waive") waiveDiscrepancies(me.actor, s.id);
+    else if (a.kind === "waive") setWaive(true);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
   };
   const button = (a: Action, primary: boolean) => {
@@ -90,6 +91,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
         </div>
       )}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
+      <WaiveSign s={s} me={me} open={waive} onClose={() => setWaive(false)} />
     </section>
   );
 }

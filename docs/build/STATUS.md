@@ -44,6 +44,7 @@ the goods collected.
 | By road from a GCC country: Sila's registry and chamber checks, a GCC certificate naming the producer, duty-free, the land pre-clearance, the Nuwaiseeb border | — | `everyone-road.cjs` |
 | Kuwait's tariff as a versioned reference, the Central Bank of Kuwait's exchange rates, ISO 3166 countries | `server/src/reference` (ADR 0013) | `reference.test.ts`, `screening.test.ts` |
 | Kuwait's tariff and PAI's conformity list refreshed from their publishers, with what changed | `server/scripts/refresh-tariff.ts` (`npm run ref:tariff`) | reproduces the current file exactly |
+| When something is wrong: an invoice sent back and corrected, a draft bill changed, a discrepancy waived (signed) and accepted, a file cancelled, a mandate ended | `web/tests/e2e-live/everyone-exceptions.cjs` | CI's live job |
 | Every page of every workspace, as each party an A–Z run leaves behind | `web/tests/e2e-live/crawl.cjs` | CI's live job, after the A–Z runs |
 | Document rules published on start, release by release (added, updated, retired; staff's choices kept) | `server/src/reference/rules.ts`, `publishRules` (ADR 0013) | `rules-release.test.ts`; `parties.cjs` (the head signs) |
 
@@ -107,6 +108,8 @@ other platform, the model and the sanctions lists.
   a duty estimate and a valuation signal hundreds of times too high), and the estimate from the supplier's invoice
   used the file's currency rather than the invoice's own. Without a rate there is no estimate and no comparison now;
   the currency pickers offer every currency in the Central Bank of Kuwait's table, and the invoice's currency is one.
+- The importer's waiver of a credit's discrepancies wasn't signed, though it commits them to the documents as they are
+  and the bank's own decision is signed. It is signed now.
 - The bank's check compared the invoice's total with the credit's amount as if both were in the file's currency. An
   invoice in another currency than the credit's now fails the check (UCP 600 Art. 18 a), each figure in its own.
 
