@@ -67,6 +67,7 @@ other platform, the model and the sanctions lists.
 | Sila's PAdES seal on the PDFs it makes (#87) | Choice of signing infrastructure (HSM or a qualified provider) | Owner |
 | Kuwait's tariff straight from KGAC | KGAC's sites don't answer from outside Kuwait, so the tariff comes from hscode-kw.com's copy of it (`npm run ref:tariff`); from a Kuwaiti host, or under an agreement with KGAC, it can come from KGAC itself | Owner, KGAC |
 | A rule Sila changes after a post's head signed it | New rules wait for the head's signature; a changed one (its wording or conditions) applies at once, recorded in the audit. Whether a changed rule should wait for a signature too | Owner, KGAC |
+| Amending a paper bill issued in Sila | The holder of an eBL asks the issuer for an amendment from the file; a paper bill has no such step on the screens (the rule allows it to the importer or the broker). Amending paper means the originals going back to the issuer, which the flow would have to carry | Owner |
 | A bill under a letter of credit consigned to the order of the issuing bank | Common practice; the bill editor offers the importer as consignee and the consignee check expects the importer. Allowing the bank changes the check and the endorsement chain | Owner |
 
 ## Fixed while running every party through
