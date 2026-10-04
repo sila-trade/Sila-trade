@@ -50,6 +50,12 @@ export const PLACES: Bi[] = [b("Port inspection yard", "ساحة المعاين�
 
 /** The bodies PAI approves to inspect and test KUCAS goods in the exporting country. */
 export const APPROVED_BODIES = ["SGS", "Bureau Veritas", "Intertek", "TÜV SÜD", "TÜV Rheinland"];
+const fold = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+/** The approved body a report's issuer belongs to: "Intertek Testing Services Shanghai" is Intertek; "SGSX Ltd" is not SGS. */
+export const approvedBody = (issuer?: string) => {
+  const name = fold(issuer ?? "");
+  return name ? APPROVED_BODIES.find((n) => { const f = fold(n); return name === f || name.startsWith(`${f} `) || name.includes(` ${f} `) || name.endsWith(` ${f}`); }) : undefined;
+};
 
 /** The goods lines as the invoice gives them, or the file's own until it arrives. */
 const linesOf = (st: Pick<State, "docs">, s: Shipment): Line[] => docOf(st, s, "INV")?.lines ?? s.lines;
@@ -238,7 +244,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const name = b("Technical inspection report", "تقرير الفحص الفني");
   out.push({ key: "tir", doc: "KTIR", rule: kucas("§1 A.1, §3"), label: b("Inspection report from a PAI-approved body", "تقرير فحص من جهة معتمدة لدى الهيئة العامة للصناعة"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : r.body && APPROVED_BODIES.includes(r.body) ? { state: "pass" as const, detail: b(`${r.body} · ${r.number}`, `${r.body} · ${r.number}`) }
+      : approvedBody(r.body) ? { state: "pass" as const, detail: b(`${r.body} · ${r.number}`, `${r.body} · ${r.number}`) }
         : { state: "fail" as const, detail: b(`${r.body ?? "The issuer"} is not on PAI's approved list`, `${r.body ?? "الجهة المصدرة"} ليست في قائمة الهيئة المعتمدة`) }) });
   // one report per consignment: the same report on another file
   const other = r && st.shipments.find((x) => x.id !== s.id && x.createdAt < s.createdAt && docOf(st, x, "KTIR")?.number === r.number);

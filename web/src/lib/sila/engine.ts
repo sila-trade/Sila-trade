@@ -560,6 +560,11 @@ export function orderWaits(s: Shipment, st: Pick<State, "docs">): "charges" | "b
  * (a sea waybill); on open account the supplier holds an eBL until paid; under cash against documents or a letter
  * of credit the banks hold title, on paper until banks join Sila (research/13 §2).
  */
+/** A bill of lading ready to go to the shipper or to be issued: its number, booking, vessel, voyage, date, goods, containers and seals. */
+export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "onBoard" | "goods" | "containers">) =>
+  !!f.number.trim() && (fabricating() || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.onBoard
+  && f.goods.length > 0 && f.goods.every((g) => g.desc.trim() && g.packages > 0) && f.containers.every((c) => c.no.trim() && c.seal.trim());
+
 export const suggestKind = (s: Pick<Shipment, "payment">): BlKind => (s.payment === "advance" ? "swb" : s.payment === "cad" || s.payment === "lc" ? "paper" : "ebl");
 
 /** A new bill of lading, pre-filled from the file: the parties, ports, goods from the invoice, containers, freight. */

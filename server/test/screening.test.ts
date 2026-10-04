@@ -11,6 +11,7 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
+import { importTariff } from "../src/reference/tariff";
 import { parseEU, parseOFAC, parseUN } from "../src/screening/lists";
 import { Index, score, skeleton, words } from "../src/screening/match";
 import { refreshLists, screenDue, screeningFrom, type ScreeningCtx } from "../src/screening/screening";
@@ -46,6 +47,8 @@ beforeAll(async () => {
   ({ pool, close } = await freshDb());
   installServerEnv();
   loadTariffFile(tariffPath());
+  // as the server does when it starts: the tariff the rules read is the active version in the reference tables
+  await importTariff(pool, tariffPath());
   await loadScenario(pool, "demo", { password: PW });
   ctx = screeningFrom(config, mirror)!;
   app = await buildApp(config, pool, undefined, null, null, ctx);
@@ -216,6 +219,9 @@ describe("screening on Sila", () => {
     const box = ops.checks.filter((c: { name: string }) => c.name.startsWith("outbox:"));
     expect(box.length).toBeGreaterThan(0);
     expect(box.every((c: { ok: boolean }) => c.ok)).toBe(true);
+    // and the tariff the rules read, by version
+    expect(ops.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: true, detail: expect.stringMatching(/^version \d+, 13312 lines, imported .*hscode-kw\.com/) });
+    expect((await admin.call("GET", "/api/ref/tariff-version")).json()).toMatchObject({ lines: 13312, imported_at: expect.any(String) });
     expect((await imp.call("GET", "/api/ops")).statusCode).toBe(403);
     // the list comes back: all well again
     delete served.ofac;

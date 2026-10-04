@@ -6,7 +6,7 @@ import type { Config } from "../config";
 // uptime monitor (`GET /api/health?deep=1` answers 503 when something is stuck).
 
 export type Check = { name: string; ok: boolean; detail: string };
-export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; screeningHours: number };
+export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number };
 
 const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - Date.parse(iso)) / 60_000) : null);
 const mins = (m: number | null) => (m === null ? "never" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
@@ -51,5 +51,15 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     const b = (await pool.query<{ n: number; failed: number; none: number }>("select count(*)::int as n, count(*) filter (where error is not null)::int as failed, count(*) filter (where usd_kg is null and error is null)::int as none from ref_benchmarks")).rows[0];
     checks.push({ name: "benchmarks", ok: true, detail: `${b.n - b.failed - b.none} products and origins with a benchmark, ${b.none} with none on Comtrade, ${b.failed} to try again` });
   }
+  // the exchange rates: the bank publishes on working days, so a table older than four days means the fetch is failing
+  if (jobs.fx) {
+    const r = (await pool.query<{ day: string | null; at: string | null; n: number }>("select max(day) as day, max(fetched_at) as at, count(*) filter (where day = (select max(day) from ref_fx_rates))::int as n from ref_fx_rates")).rows[0];
+    const old = r.day ? Math.round((Date.now() - Date.parse(`${r.day}T00:00:00Z`)) / 86_400_000) : null;
+    checks.push({ name: "reference:fx", ok: old !== null && old <= 4, detail: r.day ? `Central Bank of Kuwait, ${r.n} currencies for ${r.day}; fetched ${mins(ago(r.at))}` : "never fetched: estimates use round figures" });
+  }
+  // the tariff the rules check against: the active version, from which file and when it was retrieved
+  const t = (await pool.query<{ id: number; checksum: string; lines: number; source: { tariff?: string }; imported_at: string }>("select id, checksum, lines, source, created_at as imported_at from ref_tariff_versions where active")).rows[0];
+  checks.push(t ? { name: "reference:tariff", ok: true, detail: `version ${t.id}, ${t.lines} lines, imported ${mins(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}` }
+    : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing" });
   return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
 }

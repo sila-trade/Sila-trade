@@ -33,3 +33,6 @@ services:
       # valuation benchmarks from UN Comtrade's public data, for the products and origins on files
       - key: BENCHMARKS
         value: "on"
+      # the Central Bank of Kuwait's exchange rates, daily, for duty estimates and the valuation checks
+      - key: FX_RATES
+        value: "on"

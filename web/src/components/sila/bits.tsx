@@ -7,7 +7,7 @@ import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/cat
 import { DAY, hasArrived, isOverdue, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDay } from "@/lib/format";
 import { useT } from "../i18n-provider";
 import { Badge, cx, Flag } from "../ui";
 
@@ -44,7 +44,8 @@ export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land
 
 /** "in 3 days", "2 days ago", "today" */
 export function rel(iso: string, lang: Lang, now = nowCache) {
-  const d = Math.round((new Date(iso).getTime() - now) / DAY);
+  // calendar days in Kuwait, as dates are shown: a date due this morning is "today" all day, not "yesterday" by noon
+  const d = Math.round((Date.parse(kwDay(iso)) - Date.parse(kwDay(now))) / DAY);
   if (lang === "ar") {
     const n = Math.abs(d), unit = n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يوماً`;
     return d === 0 ? "اليوم" : d === 1 ? "غداً" : d === -1 ? "أمس" : d > 0 ? `خلال ${unit}` : `قبل ${unit}`;

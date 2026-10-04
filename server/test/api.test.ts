@@ -34,9 +34,10 @@ class Browser {
   cookie = "";
   csrf = "";
   link = "";
+  ip = "";
   async call(method: "GET" | "POST", url: string, payload?: unknown, headers: Record<string, string> = {}): Promise<LightMyRequestResponse> {
     const res = await app.inject({
-      method, url, payload: payload as never,
+      method, url, payload: payload as never, ...(this.ip ? { remoteAddress: this.ip } : {}),
       headers: { ...(this.cookie ? { cookie: this.cookie } : {}), ...(this.csrf && method === "POST" ? { "x-sila-csrf": this.csrf } : {}), ...(this.link ? { "x-sila-link": this.link } : {}), ...headers },
     });
     const set = res.headers["set-cookie"];
@@ -209,6 +210,21 @@ describe("request links", () => {
     expect((await s.cmd("updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"])).json().error).toBe("outside_the_link");
     s.link = "t-not-a-real-link";
     expect((await s.call("GET", "/api/state")).statusCode).toBe(404);
+  });
+  it("an address guessing at links is held off; one working on real links is not", async () => {
+    const s = new Browser();
+    s.ip = "203.0.113.7"; s.link = "t-0412";
+    for (let i = 0; i < 40; i++) expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
+    s.link = "t-a-guess";
+    const codes: number[] = [];
+    for (let i = 0; i < 31; i++) codes.push((await s.call("GET", "/api/state")).statusCode);
+    expect(codes.slice(0, 30).every((c) => c === 404)).toBe(true);
+    expect(codes[30]).toBe(429);
+    s.link = "t-0412";
+    expect((await s.call("GET", "/api/state")).statusCode).toBe(429);
+    const other = new Browser();
+    other.ip = "203.0.113.8"; other.link = "t-0412";
+    expect((await other.call("GET", "/api/state")).statusCode).toBe(200);
   });
   it("a new supplier finishes sign-up from its link and then signs in like anyone", async () => {
     const imp = new Browser();

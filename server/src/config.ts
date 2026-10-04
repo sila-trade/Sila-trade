@@ -62,6 +62,10 @@ const Schema = z.object({
   BENCHMARKS: z.enum(["off", "on"]).default("off"),
   /** Comtrade's address, or a stand-in in tests */
   COMTRADE_BASE: z.string().url().default("https://comtradeapi.un.org"),
+  // the Central Bank of Kuwait's exchange rates, fetched daily for duty estimates and the valuation checks
+  FX_RATES: z.enum(["off", "on"]).default("off"),
+  /** where the bank's daily table is read (Frankfurter's mirror of it), or a stand-in in tests */
+  FX_BASE: z.string().url().default("https://api.frankfurter.dev"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 

@@ -20,7 +20,8 @@ export const LIMITS = {
   mfa: (session: string): Limit => ({ key: `mfa:${session}`, max: 8, windowSeconds: 900 }),
   register: (ip: string): Limit => ({ key: `register:${ip}`, max: 10, windowSeconds: 3600 }),
   mail: (email: string): Limit => ({ key: `mail:${email}`, max: 5, windowSeconds: 3600 }),
-  link: (ip: string): Limit => ({ key: `link:${ip}`, max: 300, windowSeconds: 300 }),
+  /** links that don't exist, per address */
+  link: (ip: string): Limit => ({ key: `link:${ip}`, max: 30, windowSeconds: 900 }),
   upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),
   commands: (who: string): Limit => ({ key: `cmd:${who}`, max: 600, windowSeconds: 60 }),
   /** files read onto a form, per uploader */
@@ -32,6 +33,13 @@ export const LIMITS = {
   /** the public verifier's look-ups, per address */
   proof: (ip: string): Limit => ({ key: `proof:${ip}`, max: 120, windowSeconds: 300 }),
 };
+
+/** Where a limit stands, without counting an attempt: true while more are allowed. */
+export async function within(pool: Pool, { key, max, windowSeconds }: Limit): Promise<boolean> {
+  const window = new Date(Math.floor(Date.now() / (windowSeconds * 1000)) * windowSeconds * 1000).toISOString();
+  const { rows } = await pool.query<{ count: number }>("select count from rate_limits where key = $1 and \"window\" = $2", [key, window]);
+  return (rows[0]?.count ?? 0) < max;
+}
 
 export async function sweepRateLimits(pool: Pool) {
   await pool.query("delete from rate_limits where \"window\" < now() - interval '1 day'");

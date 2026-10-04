@@ -24,7 +24,7 @@ export default function MonitoringPage() {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const [tab, setTab] = useState<"alerts" | "companies" | "lists">("alerts");
+  const [tab, setTab] = useState<"alerts" | "companies" | "lists" | "system">("alerts");
   const [decide, setDecide] = useState<{ org: string; alert: string; clear: boolean } | null>(null);
   const [check, setCheck] = useState<{ org: string; key: KybKey } | null>(null);
   const [note, setNote] = useState("");
@@ -49,9 +49,10 @@ export default function MonitoringPage() {
         <Stat label={tx("Open alerts", "تنبيهات مفتوحة")} value={open} hint={tx("to clear or confirm", "للإغلاق أو التأكيد")} tone={open ? "warn" : "ok"} />
         <Stat label={tx("Last screening", "آخر فحص")} value={checked ? fmtTime(checked, lang) : "–"} hint={checked ? fmtDate(checked, lang) : tx("Not yet", "لم يتم بعد")} />
       </div>
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Monitoring", "المراقبة")} items={[{ value: "alerts", label: tx("Alerts", "التنبيهات"), count: open }, { value: "companies", label: tx("Companies", "الشركات"), count: orgs.length }, ...(LIVE ? [{ value: "lists" as const, label: tx("Sanctions lists", "قوائم العقوبات") }] : [])]} /></div>
+      <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Monitoring", "المراقبة")} items={[{ value: "alerts", label: tx("Alerts", "التنبيهات"), count: open }, { value: "companies", label: tx("Companies", "الشركات"), count: orgs.length }, ...(LIVE ? [{ value: "lists" as const, label: tx("Sanctions lists", "قوائم العقوبات") }, { value: "system" as const, label: tx("System", "النظام") }] : [])]} /></div>
 
       {tab === "lists" && <Lists />}
+      {tab === "system" && <System />}
 
       {tab === "alerts" && (
         <Card>
@@ -161,6 +162,43 @@ function Lists() {
           ))}
         </ul>
       )}
+    </Card>
+  );
+}
+
+type Ops = { ok: boolean; at: string; checks: { name: string; ok: boolean; detail: string }[] };
+
+/** The background work and the reference data, as the server sees them: what is behind shows first. */
+function System() {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [s, setS] = useState<Ops | null>(null);
+  const [problem, setProblem] = useState("");
+  useEffect(() => { api<Ops>("GET", "/api/ops").then(setS).catch((e: Error) => setProblem(e.message)); }, []);
+  const name = (n: string) => {
+    const [kind, what] = n.split(":");
+    if (kind === "sanctions" && (what === "un" || what === "eu" || what === "ofac")) return L(SANCTION_LIST[what]);
+    const known: Record<string, [string, string]> = {
+      "outbox:mail": ["E-mail", "البريد الإلكتروني"], "outbox:read": ["Reading uploads", "قراءة الملفات المرفوعة"], "outbox:ebl": ["eBL transfers", "نقل البوالص الإلكترونية"],
+      "ledger:batches": ["Ledger batches", "دفعات السجل"], "ledger:anchors": ["Anchoring on the chain", "التثبيت على السلسلة"],
+      benchmarks: ["Valuation benchmarks", "مراجع القيمة"], "reference:tariff": ["Kuwait's tariff", "التعريفة الجمركية الكويتية"], "reference:fx": ["Exchange rates", "أسعار الصرف"],
+    };
+    const k = known[n];
+    return k ? tx(k[0], k[1]) : n;
+  };
+  const checks = [...(s?.checks ?? [])].sort((x, y) => Number(x.ok) - Number(y.ok));
+  return (
+    <Card>
+      <CardHeader title={tx("Background work and reference data", "الأعمال الخلفية والبيانات المرجعية")} sub={s ? (s.ok ? tx("Everything is keeping up", "كل شيء يسير في موعده") : tx("Something is behind", "هناك ما تأخّر")) + ` · ${fmtDate(s.at, lang, true)}` : undefined} />
+      {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
+      <ul className="divide-y divide-line">
+        {checks.map((c) => (
+          <li key={c.name} className="flex items-start gap-3 px-5 py-3">
+            {c.ok ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />}
+            <div className="min-w-0"><div className="text-[13.5px] font-semibold">{name(c.name)}</div><div className="ltr text-start text-[12px] text-muted">{c.detail}</div></div>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

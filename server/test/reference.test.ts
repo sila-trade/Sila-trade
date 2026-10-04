@@ -95,3 +95,38 @@ describe("valuation benchmarks from UN Comtrade", () => {
     expect((await pool.query("select count(*)::int as n from ref_benchmarks where error is not null")).rows[0].n).toBe(0);
   });
 });
+
+// The Central Bank of Kuwait's daily table, as Frankfurter serves it (provider CBKKW, base KWD): units of each currency
+// for one dinar. The stand-in answers with the bank's figures for 4 October 2026.
+describe("exchange rates from the Central Bank of Kuwait", () => {
+  const TABLE = [["USD", 3.2462], ["EUR", 2.8848], ["CNY", 23.0841], ["INR", 288.62], ["JPY", 485.31], ["AED", 11.9234], ["SAR", 12.1733], ["GBP", 2.4187], ["TRY", 133.71], ["VND", 85480], ["EGP", 158.2], ["PKR", 905.4]] as const;
+  const feed: Getter = async (url) => {
+    expect(url).toBe("https://fx.example/v2/rates?base=KWD&providers=cbkkw");
+    return { status: 200, type: "application/json", url, body: Buffer.from(JSON.stringify(TABLE.map(([quote, rate]) => ({ date: "2026-10-04", base: "KWD", quote, rate })))) };
+  };
+  it("keeps the day's table, and the rules convert with it here and in each viewer's state", async () => {
+    const { fxFrom, refreshRates, latestRates } = await import("../src/reference/fx");
+    const { toKwd, ratesAsOf } = await import("@core/tariff");
+    expect(await refreshRates(pool, fxFrom("https://fx.example/", feed))).toEqual({ day: "2026-10-04", currencies: TABLE.length });
+    const fx = await latestRates(pool);
+    expect(fx).toMatchObject({ date: "2026-10-04", source: "Central Bank of Kuwait" });
+    expect(fx!.kwd.USD).toBeCloseTo(1 / 3.2462, 8);
+    // an invoice in rupees or yen is converted at its own rate, not the dollar's
+    expect(toKwd(1000, "USD")).toBeCloseTo(308.05, 2);
+    expect(toKwd(100000, "INR")).toBeCloseTo(346.48, 2);
+    expect(toKwd(1000000, "JPY")).toBeCloseTo(2060.54, 2);
+    expect(ratesAsOf()).toEqual({ date: "2026-10-04", source: "Central Bank of Kuwait" });
+    const st = await projection(pool, { kind: "seat", ws: "trade", org: "kap", person: "p-kap" });
+    expect(st.fx?.kwd.CNY).toBeCloseTo(1 / 23.0841, 8);
+    // the same day again changes nothing
+    expect((await refreshRates(pool, fxFrom("https://fx.example", feed))).day).toBe("2026-10-04");
+    expect((await pool.query("select count(*)::int as n from ref_fx_rates")).rows[0].n).toBe(TABLE.length);
+  });
+  it("refuses a table that isn't the bank's", async () => {
+    const { fxFrom, refreshRates } = await import("../src/reference/fx");
+    const bad: Getter = async (url) => ({ status: 200, type: "application/json", url, body: Buffer.from(JSON.stringify([{ date: "2026-10-05", base: "EUR", quote: "USD", rate: 1.1 }])) });
+    await expect(refreshRates(pool, fxFrom("https://fx.example", bad))).rejects.toThrow(/usable rows/);
+    const down: Getter = async (url) => ({ status: 503, type: "text/plain", url, body: Buffer.from("") });
+    await expect(refreshRates(pool, fxFrom("https://fx.example", down))).rejects.toThrow(/HTTP 503/);
+  });
+});

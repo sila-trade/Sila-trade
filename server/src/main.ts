@@ -9,6 +9,8 @@ import { drainTransfers } from "./dcsa/worker";
 import { drainReads, readerFrom } from "./reader/reader";
 import { refreshLists, releaseIndex, screenDue, screeningFrom } from "./screening/screening";
 import { benchmarksFrom, refreshBenchmarks } from "./reference/comtrade";
+import { importTariff } from "./reference/tariff";
+import { fxFrom, installRates, refreshRates } from "./reference/fx";
 import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
@@ -25,6 +27,13 @@ loadTariffFile(tariffPath(config.TARIFF_FILE));
 const { db, pool, close } = await connect(config.DATABASE_URL, config.DB_DRIVER, config.DB_POOL);
 if (process.env.MIGRATE_ON_START !== "false") await migrate(db, config.DB_DRIVER);
 await ensureGenesis(pool);
+// the tariff the rules read is the active version in the reference tables too
+{
+  const v = await importTariff(pool, tariffPath(config.TARIFF_FILE));
+  if (v.imported) console.log(`tariff version ${v.id} imported and active: ${v.lines} lines (${v.checksum.slice(0, 12)})`);
+}
+// and the exchange rates it converts with: the Central Bank of Kuwait's latest table, once fetched
+await installRates(pool);
 
 const bus = new Bus();
 // eBLs between platforms (DCSA PINT), when Sila has its platform code and signing key
@@ -92,6 +101,21 @@ if (config.ROLE !== "web") {
     finally { valuing = false; }
   };
   const values = comtrade ? setInterval(() => { void value(); }, 600_000) : undefined;
+  // the Central Bank of Kuwait's exchange rates: its table once a day (checked hourly, so a missed day is soon made up)
+  const fx = config.FX_RATES === "on" ? fxFrom(config.FX_BASE) : null;
+  let rating = false;
+  const rate = async () => {
+    if (!fx || rating) return;
+    rating = true;
+    try {
+      const last = await pool.query<{ at: string | null }>("select max(fetched_at) as at from ref_fx_rates");
+      if (last.rows[0].at && Date.now() - Date.parse(last.rows[0].at) < 20 * 3_600_000) return;
+      const r = await refreshRates(pool, fx);
+      log.info({ day: r.day, currencies: r.currencies }, "exchange rates");
+    } catch (e) { log.error({ err: (e as Error).message }, "exchange rates"); }
+    finally { rating = false; }
+  };
+  const rates = fx ? setInterval(() => { void rate(); }, 3_600_000) : undefined;
   bus.onMail(() => { void work(); void transfers(); void reads(); });
   const tick = setInterval(() => { void work(); void transfers(); void reads(); }, 5_000);
   const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
@@ -108,12 +132,14 @@ if (config.ROLE !== "web") {
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
   if (reader) log.info({ reader: reader.id, endpoint: new URL(reader.cfg.baseUrl).host }, "reader on");
   if (comtrade) log.info({ from: new URL(comtrade.base).host }, "valuation benchmarks on");
+  if (fx) log.info({ from: new URL(fx.base).host }, "exchange rates on");
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(screens); clearInterval(values); });
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(screens); clearInterval(values); clearInterval(rates); });
   void work();
   void transfers();
   void screen();
   void value();
+  void rate();
 }
 
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => {

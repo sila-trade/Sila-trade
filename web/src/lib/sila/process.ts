@@ -109,7 +109,7 @@ export function stepsOf(s: Shipment, now: number): Step[] {
 }
 
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
-export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>> }> = {
+export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>>; shared?: { title: Bi; detail: Bi } }> = {
   papers: {
     title: b("Company papers and broker appointment", "أوراق الشركة وتفويض المخلّص"),
     detail: b("Your commercial registration, import licence and signature authentication, and your broker appointment, added from your company papers when the file opened.", "سجلك التجاري ورخصة الاستيراد واعتماد التوقيع وتفويض المخلّص، أُضيفت من أوراق شركتك عند فتح الملف."),
@@ -163,5 +163,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
       land: b("Once released, the truck leaves the border post and delivers the goods.", "بعد الإفراج تغادر الشاحنة المنفذ الحدودي وتسلّم البضاعة."),
     },
     detail: b("The goods leave the port with the delivery order and the release, before the free days run out. By sea, the empty container goes back to the shipping line by the date on the arrival notice.", "تخرج البضاعة من الميناء بإذن التسليم والإفراج قبل انتهاء الأيام المجانية، وفي الشحن البحري تعود الحاوية فارغة إلى الخط الملاحي بالموعد المذكور في إشعار الوصول."),
+    // part of a shared container: the goods come out at the freight station and there is no container to return
+    shared: { title: b("Collection", "الاستلام"), detail: b("The goods leave the freight station with the delivery order and the release, before the free days run out.", "تخرج البضاعة من محطة الشحن بإذن التسليم والإفراج قبل انتهاء الأيام المجانية.") },
   },
 };

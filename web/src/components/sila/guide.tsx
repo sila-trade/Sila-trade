@@ -23,7 +23,9 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const d = s.declaration;
   const who = (st: Step) => st.who.map((o) => (o === me.org.id ? tx("you", "أنت") : L(me.st.orgs[o]?.short ?? { en: o, ar: o }))).join(lang === "ar" ? "، " : ", ");
-  const title = (st: Step) => L(STEP[st.key][s.mode] ?? STEP[st.key].title);
+  // a bill of lading for part of a shared container: no container of the importer's own to return
+  const shared = s.mode === "sea" && !!s.refs.bl && !s.refs.container;
+  const title = (st: Step) => L((shared && STEP[st.key].shared?.title) || (STEP[st.key][s.mode] ?? STEP[st.key].title));
   const status = (st: Step): string | null => {
     if (st.key === "declaration") return d.state === "draft" ? tx("Prepared, waiting for the licensed broker's approval", "مُعدّ، بانتظار اعتماد المخلّص المرخّص") : d.state === "approved" ? tx("Approved, being filed in MicroClear", "معتمد، قيد التقديم في مايكروكلير") : d.tempNo ? tx(`Filed as ${d.tempNo}`, `قُدّم برقم ${d.tempNo}`) : null;
     if (st.key === "payment") return st.state === "done" && d.duty?.amount === 0 ? tx("No duty to pay", "لا رسوم مستحقة")
@@ -68,7 +70,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                       </button>
                     )}
                   </div>
-                  {st.state !== "done" && !folded && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L(STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail)}</p>}
+                  {st.state !== "done" && !folded && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{L((shared && STEP[st.key].shared?.detail) || (STEP[st.key].detailBy?.[s.mode] ?? STEP[st.key].detail))}</p>}
                   {line && <p className="mt-1.5 text-[13px] font-medium text-fg">{line}</p>}
                   {st.items.length > 0 && !folded && (
                     <ul className="mt-2.5 overflow-hidden rounded-xl border border-line bg-white">

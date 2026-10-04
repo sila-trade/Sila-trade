@@ -69,7 +69,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     goods: bi, category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]), mode: z.enum(["sea", "air", "land"]),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi, post: id, etd: iso, eta: iso, exporter: id, forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{4,12}$/)).max(200).optional(),
-    value: money.optional(), bank: z.union([id, newParty]).optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
+    value: money.optional(), bank: z.union([id, newParty]).optional(), credit: z.object({ ref: text(40).optional(), amount: money.optional(), latestShipment: iso.optional(), expiry: iso.optional() }).strict().optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; bank?: string | object };
     const importer = d.importer ?? actor.org;

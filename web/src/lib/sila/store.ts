@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { applyTariff, COMMANDS, type CommandName, Missing, type NewShipment, type Registration } from "./actions";
 import { recheck } from "./engine";
 import { seed, VERSION } from "./seed";
-import { loadTariff } from "./tariff";
+import { loadTariff, setRates } from "./tariff";
 import type { Notice, State, Ws } from "./types";
 import type { Actor } from "./policy";
 import { LIVE } from "../mode";
@@ -77,6 +77,8 @@ let seedCache: State | null = null;
 
 /** Live mode: the server sent a fresh slice. */
 export function replaceState(next: State) {
+  // the rates the server converts with, so estimates here match its own
+  if (next.fx) setRates(next.fx.kwd, { date: next.fx.date, source: next.fx.source });
   state = next;
   window.dispatchEvent(new Event(EVT));
   emit();

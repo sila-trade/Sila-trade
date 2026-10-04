@@ -217,7 +217,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       </>,
     } : {
       name: tx("Check the documents", "مراجعة المستندات"), state: "skipped",
-      meta: <><span className="block">{tx("Not signed off before the declaration", "لم تُراجع قبل تقديم البيان")} · {checkWords(sum, tx)}</span>{allChecks}</>,
+      meta: <><span className="block">{released ? tx("Not signed off here before your certificate was issued", "لم تُراجع هنا قبل إصدار شهادتكم") : tx("Not signed off before the declaration", "لم تُراجع قبل تقديم البيان")} · {checkWords(sum, tx)}</span>{allChecks}</>,
     },
     side?.plan && !editingPlan ? {
       name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط"), state: "done",
@@ -229,7 +229,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
     } : before ? {
       name: tx("Plan on arrival", "الخطة عند الوصول"), state: "current",
       body: <PlanForm s={s} me={me} onDone={() => setEditingPlan(false)} onCancel={side?.plan ? () => setEditingPlan(false) : undefined} />,
-    } : { name: tx("Plan on arrival", "الخطة عند الوصول"), state: "skipped", meta: tx("Not planned before the declaration", "لم يُخطط قبل تقديم البيان") },
+    } : { name: tx("Plan on arrival", "الخطة عند الوصول"), state: "skipped", meta: released ? tx("Your certificate was issued: nothing to plan", "صدرت شهادتكم: لا شيء للتخطيط") : tx("Not planned before the declaration", "لم يُخطط قبل تقديم البيان") },
     ...(r ? [r.answer ? {
       name: tx("Warehouse request", "طلب الانتظار في المستودع"), done: r.answer.agreed ? tx("Warehouse request agreed", "وافقتم على الانتظار في المستودع") : tx("Warehouse request declined", "رفضتم الانتظار في المستودع"), state: "done",
       meta: <>{r.asked.warehouse} · {tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{r.answer.ref}</span> · {day(r.answer.at)}{r.answer.note ? ` · ${r.answer.note}` : ""}</>,

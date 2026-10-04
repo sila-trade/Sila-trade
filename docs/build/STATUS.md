@@ -1,6 +1,6 @@
 # Build status
 
-The single resume point for the build (research/23). Updated 4 Oct 2026.
+The single resume point for the build (research/23). Updated 4 Oct 2026, evening.
 
 ## Where it stands
 
@@ -12,6 +12,18 @@ invoice, packing list, certificate of origin, inspection report and bill of ladi
 names sends its arrival notice and, once the broker marks its charges paid, the delivery order; every document is in
 and checked; the licensed broker prepares and approves the declaration sheet; customs at the post sees the file. Every
 consequential act is signed, every document carries its uploaded file, and nothing is made up.
+
+`web/tests/e2e-live/everyone.cjs` runs one import with every kind of party, each on its own screens: Sila brings in
+the head of a customs post (who adds an officer), the pre-arrival desk, PAI and PAFN; a brokerage (licensed broker and
+clerk) and an importer (manager and colleague) register and are verified; the colleague opens a sea file paid by
+letter of credit with the credit's own number, amount and dates, naming a supplier and a forwarder not on Sila. The
+supplier sends its documents; the forwarder drafts the house bill in Sila, the supplier approves it, and it is issued
+on paper (an eBL is offered only between verified companies); Burgan Bank gets its link, examines the documents
+against the credit, finds they comply and releases them once paid; PAI checks the documents and plans its check
+before arrival and records its outcome after; the forwarder moves the arrival date, sends its arrival notice and,
+once its charges are paid and the original handed in, the delivery order; the clerk prepares the declaration and the
+licensed broker approves and files it; customs (officer, desk, head) sees it; the duty is paid, the release recorded,
+the goods collected.
 
 | Area | Where | Verified by |
 |---|---|---|
@@ -26,6 +38,8 @@ consequential act is signed, every document carries its uploaded file, and nothi
 | Sanctions screening (UN, EU, US SDN), GLEIF registry check, Comtrade benchmarks | `server/src/screening`, `registries`, `reference` (ADR 0013) | `screening.test.ts`, `reference.test.ts`; `screening.cjs` |
 | Job monitoring | `server/src/ops`, `/api/health/jobs`, `/api/ops` | `screening.test.ts` |
 | A whole import from an empty database | — | `empty.cjs` |
+| Every kind of party, one import from start to end | — | `everyone.cjs` |
+| Kuwait's tariff as a versioned reference, the Central Bank of Kuwait's exchange rates, ISO 3166 countries | `server/src/reference` (ADR 0013) | `reference.test.ts`, `screening.test.ts` |
 
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL, the contracts' tests, the demo's browser
 suite, the Docker image build, and every live run above against a real server, a local chain and stand-ins for the
@@ -44,6 +58,26 @@ other platform, the model and the sanctions lists.
 | The reader in production | An in-country model gateway (`ANTHROPIC_BASE_URL`), or `READER_ALLOW_ABROAD` on staging | Owner |
 | TradeTrust title mirror (#86) | Who holds custody of title on the mirror | Owner |
 | Sila's PAdES seal on the PDFs it makes (#87) | Choice of signing infrastructure (HSM or a qualified provider) | Owner |
+| A bill under a letter of credit consigned to the order of the issuing bank | Common practice; the bill editor offers the importer as consignee and the consignee check expects the importer. Allowing the bank changes the check and the endorsement chain | Owner |
+
+## Fixed while running every party through
+
+- The live screens sent commands concurrently, so a save and a send could reach the server out of order (a bill of
+  lading went to the shipper without its number, vessel or weights); they now go one at a time, and the rules refuse
+  to send or issue an incomplete bill.
+- Issuing the bill of lading in Sila never handed the documents to the bank under a credit or collection.
+- A bank or agent Sila added to its directory had no desk to open its link.
+- The credit's number, amount and dates were made up; they are now the bank's, from the importer's copy.
+- The import licence's validity was set to a year from registration; a company paper now counts on a file once its
+  file is uploaded, and goes into the open files waiting for it.
+- A technical evaluation's test date was set to the day it was entered; it is asked for.
+- PAI's approved inspection bodies matched only by exact name ("Intertek", not "Intertek Testing Services Shanghai").
+- Link rate limiting counted every request, so one office working several links was locked out; it counts only links
+  that don't exist.
+- "Yesterday" for a date due today, by the afternoon; the new-file form's "today" in UTC; dates are Kuwait's.
+- Only 24 countries could be chosen; all of ISO 3166-1 can.
+- Invoices in currencies other than the six known ones were converted at the dollar's rate.
+- `GET /api/ref/tariff-version` failed on a wrong column name.
 
 ## Next
 

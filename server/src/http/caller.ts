@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import type { Org, Person, Ws } from "@core/types";
 import { sha256hex, safeEqual } from "../auth/crypto";
+import { hit, LIMITS, within } from "../auth/ratelimit";
 import { COOKIE, csrfFor, readSession, type Session } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError, type Caller } from "../core/execute";
@@ -26,9 +27,12 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   const linkToken = req.headers["x-sila-link"];
   if (typeof linkToken === "string" && linkToken) {
     if (opts.link === false) throw new HttpError(403, "not_from_a_link");
+    // guessing at links is what's limited: an address with too many links that don't exist is held off for a while,
+    // while one office working on many real links is not
+    if (!(await within(pool, LIMITS.link(req.ip)))) throw new HttpError(429, "too_many_attempts");
     const { rows } = await pool.query<{ id: string; data: { shipment: string; to: string } }>("select id, data from requests where token_hash = $1", [sha256hex(linkToken)]);
     const r = rows[0];
-    if (!r) throw new HttpError(404, "link_not_found");
+    if (!r) { await hit(pool, LIMITS.link(req.ip)); throw new HttpError(404, "link_not_found"); }
     const people = await pool.query<{ data: Person }>("select data from people where org = $1 and not \"left\" order by (data->>'admin')::boolean is not true, id", [r.data.to]);
     const person = people.rows[0]?.data;
     const actor = { org: r.data.to, person: person?.id ?? "" };

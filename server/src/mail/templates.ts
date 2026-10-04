@@ -43,7 +43,7 @@ export const TEMPLATES = {
     b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكن أنت فأعد تعيين كلمة المرور الآن وتواصل مع صلة.")),
   /** an e-mail the rules wrote: a request link, a client's invitation */
   file: (d: { subject: Bi; url: string; org: Bi }, lang: "en" | "ar") => render(lang, d.subject,
-    [b(`This link is for ${d.org.en}. Open it to see what is asked and to send the documents into the file.`, `هذا الرابط لـ${d.org.ar}. افتحه لترى المطلوب ولترسل المستندات إلى الملف.`)],
+    [b(`This link is for ${d.org.en}. Open it to see what the file asks of you.`, `هذا الرابط لـ${d.org.ar}. افتحه لترى ما يطلبه الملف منكم.`)],
     { url: d.url, label: b("Open in Sila", "افتح في صلة") },
     b("Sila carries documents inside the platform only: this e-mail holds the link, never a document.", "تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.")),
 };

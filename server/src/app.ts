@@ -62,7 +62,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   opsRoutes(app, pool, config, {
     anchoring: !!(config.ANCHOR_RPC_URL && config.ANCHOR_CONTRACT && config.ANCHOR_KEY),
     screening: screening === undefined ? config.SCREENING === "on" : !!screening,
-    benchmarks: config.BENCHMARKS === "on", screeningHours: config.SCREENING_EVERY_HOURS,
+    benchmarks: config.BENCHMARKS === "on", fx: config.FX_RATES === "on", screeningHours: config.SCREENING_EVERY_HOURS,
   });
   verifyRoutes(app, pool);
   testRoutes(app, pool, config);

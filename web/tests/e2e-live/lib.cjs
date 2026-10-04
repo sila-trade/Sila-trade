@@ -1,0 +1,99 @@
+// Helpers for the live runs: a browser per person, signing, polling the server's state, the test mailbox, and the
+// screens every run goes through (registering, accepting an invitation, uploading papers).
+const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
+const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
+const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
+
+async function start() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const out = [], errs = [];
+  const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); return c; };
+  const browser = await chromium.launch();
+  const page = async (who) => {
+    const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage();
+    p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
+    await c.addInitScript(() => { try { localStorage.setItem("lang", "en"); } catch {} });
+    return p;
+  };
+  const file = (name, tag = name) => { const f = path.join(OUT, name.replace(/[^\w.-]+/g, "-")); fs.writeFileSync(f, PDF(tag)); return f; };
+  const main = (p) => p.locator("main").innerText();
+  /** sign in the signing drawer: the proof, the statement confirmed, then its confirm button (the last one) */
+  const signHere = async (p, secret, button) => {
+    const sd = p.getByLabel("Review and sign");
+    const input = sd.locator("#sign-password, #sign-name, #sign-code").first();
+    await input.waitFor({ timeout: 10000 }); await input.fill(secret);
+    await sd.locator("input[type=checkbox]").check();
+    await (button ? sd.getByRole("button", { name: button }) : sd.getByRole("button").last()).click();
+    await p.waitForTimeout(1200);
+  };
+  const state = async (p) => (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state;
+  const until = async (p, f, ms = 15000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await state(p); if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
+  /** the link in the last e-mail to an address: an account's mail carries it as data, a request's in its text */
+  const mailTo = async (to) => { const m = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload; return m?.data?.url ?? m?.rendered?.text?.match(/https?:\/\/\S+/)?.[0]; };
+  const local = (url) => (url ?? "").replace(/^https?:\/\/[^/]+/, B);
+  const signIn = async (p, user, pw, home) => { await p.goto(`${B}/login/`); await p.fill("#email", user); await p.fill("#password", pw); await p.getByRole("button", { name: /^Sign in/ }).click(); await p.waitForURL(home, { timeout: 15000 }); await p.waitForTimeout(800); };
+  /** accept the invitation e-mailed to `email`, set a password, land in `home` */
+  const accept = async (email, pw, home) => {
+    const p = await page(email);
+    await p.goto(local(await mailTo(email))); await p.waitForTimeout(1200);
+    await p.fill("#password", pw); await p.fill("#again", pw);
+    await p.getByRole("button", { name: /^Accept$/ }).click(); await p.waitForURL(home, { timeout: 15000 }); await p.waitForTimeout(800);
+    return p;
+  };
+  /** register a company through /register, confirm the e-mail, land in its workspace */
+  const register = async (kind, f) => {
+    const p = await page(f.personEmail);
+    await p.goto(`${B}/register/`); await p.waitForTimeout(800);
+    await p.getByRole("button", { name: kind }).click();
+    await p.fill("#r-name", f.name); await p.fill("#r-cr", f.cr); await p.fill("#r-city", f.city); await p.fill("#r-email", f.email);
+    if (f.licence) await p.fill("#r-licence", f.licence);
+    await p.fill("#r-person", f.person); await p.fill("#r-role", f.role); await p.fill("#r-personEmail", f.personEmail);
+    await p.fill("#r-pw", f.pw); await p.fill("#r-pw2", f.pw);
+    await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
+    await p.goto(local(await mailTo(f.personEmail))); await p.waitForTimeout(2500);
+    return p;
+  };
+  /** upload every paper a company's papers page asks for, each signed */
+  const papers = async (p, pw, base) => {
+    await p.goto(`${B}${base}/papers/`); await p.waitForTimeout(1500);
+    let n = 0;
+    for (let i = 0; i < 5; i++) {
+      const up = p.getByRole("button", { name: /^Upload$/ });
+      if (!(await up.count())) break;
+      await up.first().click(); await p.waitForTimeout(400);
+      await p.locator("input[type=file]").first().setInputFiles(file(`paper-${base.slice(1)}-${i}.pdf`)); await p.waitForTimeout(1500);
+      if (await p.locator("#e-number").inputValue() === "") await p.fill("#e-number", `P-${base.slice(1)}-${i}`);
+      if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", "2027-06-30");
+      await p.getByRole("button", { name: /^Sign and add$/ }).click(); await p.waitForTimeout(400);
+      await signHere(p, pw); n++;
+    }
+    return n;
+  };
+  /** open an item on a request link and choose its file; false when the link doesn't offer it */
+  const openOnLink = async (p, token, name) => {
+    await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
+    const row = p.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    if (!(await row.count())) return false;
+    await row.first().click(); await p.waitForTimeout(500);
+    await p.locator("input[type=file]").first().setInputFiles(file(`${name}.pdf`)); await p.waitForTimeout(1500);
+    return true;
+  };
+  /** the form's sign button: signs and sends, or says why it can't */
+  const send = async (p, secret, what, button = /Sign and (send into the file|add)/) => {
+    const b = p.getByRole("button", { name: button });
+    if (await b.isDisabled()) return ok(false, `${what}: can't be signed: ${(await p.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
+    await b.click(); await p.waitForTimeout(400);
+    await signHere(p, secret);
+    return true;
+  };
+  /** a calendar day in Kuwait, n days from today (dates on Sila are Kuwait's) */
+  const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(Date.now() + n * 864e5));
+  const finish = async () => {
+    ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
+    console.log(out.join("\n"));
+    await browser.close();
+  };
+  return { B, OUT, out, ok, errs, page, file, main, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, day, finish };
+}
+
+module.exports = { start, B, OUT };

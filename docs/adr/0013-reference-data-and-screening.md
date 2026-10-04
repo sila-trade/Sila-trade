@@ -25,6 +25,16 @@ publishers' own data, current, and never present anything it did not fetch or a 
   them, from years whose quantities Kuwait reported rather than estimated, the lower of the two most recent. Fetched a
   few at a time within Comtrade's public rate limit and refreshed twice a year. Screens get the benchmarks for the
   goods lines in view; the valuation rule compares with them only. The demo keeps its own table.
+- **Kuwait's tariff.** The file the rules read (`web/public/data/kw-tariff.json`, from hscode-kw.com and PAI's
+  conformity list, each with its retrieval date) is also the active version in `ref_tariff_versions`, by its SHA-256:
+  the server imports it when it starts, so the look-ups, the version Sila's staff see and the rules always agree. A new
+  file is a new version; the old ones stay.
+- **Exchange rates.** The Central Bank of Kuwait's daily table (dinars per unit of 131 currencies), read once a day
+  from Frankfurter's mirror of it (provider CBKKW) and kept by day in `ref_fx_rates`. The latest day's is what duty
+  estimates and the valuation checks convert with, on the server and, through each viewer's state, in the browser;
+  until the first fetch they use round figures. MicroClear computes the duty that is paid; Sila's is an estimate.
+- **Countries.** Every country in ISO 3166-1 (249), with English and Arabic names from the Unicode CLDR, generated
+  from the published list by `server/scripts/countries.mjs`.
 - What the screens say comes from this data: when a company was screened and against which lists, when each list was
   published and checked. The real product makes no claim the demo makes for its scenario (a registry watched daily).
 

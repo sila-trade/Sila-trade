@@ -166,9 +166,19 @@ export function agencyName(id: number): Bi {
   return a ? { en: a[0] || a[1], ar: a[1] || a[0] } : { en: `Agency ${id}`, ar: `جهة ${id}` };
 }
 
-/** Approximate dinars per unit of each invoice currency, for estimates only. */
-const KWD: Record<string, number> = { KWD: 1, USD: 0.307, EUR: 0.335, GBP: 0.39, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
-export const toKwd = (amount: number, currency: string) => amount * (KWD[currency] ?? 0.307);
+/**
+ * Dinars per unit of each invoice currency, for estimates: the Central Bank of Kuwait's latest table once the server has
+ * it (`setRates`), these round figures until then (and in the demo).
+ */
+let KWD: Record<string, number> = { KWD: 1, USD: 0.307, EUR: 0.335, GBP: 0.39, SAR: 0.0818, AED: 0.0836, CNY: 0.0425 };
+let fxAsOf: { date: string; source: string } | undefined;
+export function setRates(kwd: Record<string, number>, asOf?: { date: string; source: string }) {
+  KWD = { ...KWD, ...Object.fromEntries(Object.entries(kwd).filter(([c, r]) => /^[A-Z]{3}$/.test(c) && Number.isFinite(r) && r > 0)), KWD: 1 };
+  fxAsOf = asOf;
+}
+/** The day and source of the rates in use; none while the round figures are. */
+export const ratesAsOf = () => fxAsOf;
+export const toKwd = (amount: number, currency: string) => amount * (KWD[currency?.toUpperCase()] ?? KWD.USD);
 
 /** One goods line against Kuwait's tariff: the line, its rate here, the agencies it needs, and the duty on its value. */
 export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {

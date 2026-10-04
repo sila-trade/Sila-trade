@@ -586,6 +586,8 @@ export type State = {
   screening?: { lists: { id: "un" | "eu" | "ofac"; published: string; checked?: string }[]; orgs: Record<string, string> };
   /** document sets made for banks, on request from a file */
   bankSets?: BankSet[];
+  /** the Central Bank of Kuwait's exchange rates in use: dinars per unit of each currency, and the day they are for */
+  fx?: { date: string; source: string; kwd: Record<string, number> };
 };
 
 /**

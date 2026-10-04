@@ -1,6 +1,6 @@
 import { type Bi, owns } from "../i18n";
 import { DOC, papersFor, POSTS, readField } from "./catalog";
-import { addDays, addEvent, blDraft, buildChecklist, dueAt, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
+import { addDays, addEvent, blComplete, blDraft, buildChecklist, dueAt, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
@@ -113,6 +113,8 @@ export type NewShipment = {
   codes?: string[]; value?: number;
   /** paid by letter of credit or against documents: the importer's bank (on Sila, or named with its trade-finance e-mail) */
   bank?: string | NewParty;
+  /** the credit's terms as the bank issued them, or the collection's reference at the bank */
+  credit?: { ref?: string; amount?: number; latestShipment?: string; expiry?: string };
   share: boolean; transportRef?: string; payment?: Payment;
   /** A broker opening a file for a client who appointed it. */
   importer?: string;
@@ -145,14 +147,18 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // a letter of credit or a collection: the case at the importer's bank, which gets its link once the documents are in
   const bankId = (d.payment === "lc" || d.payment === "cad") && d.bank ? partyFor(st, d.bank, "bank") : undefined;
   if (bankId && st.orgs[bankId]?.kind === "bank") {
-    s.bank = { org: bankId, ref: `${d.payment === "lc" ? "LC" : "DC"}-26-${id.slice(-4)}`, amount: d.value ?? 0, docs: bankDocsFor(s), state: "waiting",
-      ...(d.payment === "lc" ? { latestShipment: addDays(d.etd, 7), expiry: addDays(d.eta, 14) } : {}) };
+    // the credit's number and terms are the bank's, from the importer's copy; the demo makes its own. A collection's
+    // reference, until the bank gives one, is the file's
+    const c = d.credit, made = fabricating() && !c?.ref;
+    s.bank = { org: bankId, ref: c?.ref?.trim() || (made ? `${d.payment === "lc" ? "LC" : "DC"}-26-${id.slice(-4)}` : id), amount: c?.amount ?? d.value ?? 0, docs: bankDocsFor(s), state: "waiting",
+      ...(d.payment !== "lc" ? {} : made ? { latestShipment: addDays(d.etd, 7), expiry: addDays(d.eta, 14) } : { ...(c?.latestShipment ? { latestShipment: c.latestShipment } : {}), ...(c?.expiry ? { expiry: c.expiry } : {}) }) };
     addEvent(s, now(), b(`${d.payment === "lc" ? "Letter of credit" : "Documentary collection"} ${s.bank.ref} with ${orgName(st, bankId).en}`, `${d.payment === "lc" ? "اعتماد مستندي" : "تحصيل مستندي"} ${s.bank.ref} لدى ${orgName(st, bankId).ar}`), nameOf(st, a));
   }
   for (const it of s.checklist) {
     const paper = st.papers.find((p) => p.org === importer && p.type === it.type);
     const mandate = it.type === "MANDATE" ? st.mandates.find((m) => m.importer === importer && m.broker === d.broker && m.state === "active") : undefined;
-    const doc = paper?.doc ?? mandate?.doc;
+    // a company paper counts once its file is uploaded; a number given at registration is not the paper
+    const doc = (paper?.doc && (fabricating() || st.docs[paper.doc]?.file) ? paper.doc : undefined) ?? mandate?.doc;
     if (doc) { it.doc = doc; it.state = "checked"; s.docs.push(doc); }
   }
   if (d.share && d.broker) {
@@ -556,7 +562,7 @@ function attachTo(st: State, s: Shipment, doc: Doc) {
   if (doc.voyage) s.refs.voyage ??= doc.voyage;
   if (doc.container) s.refs.container ??= doc.container;
   addEvent(s, now(), b(`eBL ${doc.number} received from ${doc.ebl?.platform.en ?? "another platform"}`, `استُلمت البوليصة الإلكترونية ${doc.number} من ${doc.ebl?.platform.ar ?? "منصة أخرى"}`), b("Sila", "صلة"));
-  recheck(st, s);
+  recheck(st, s);  syncBank(st, s);
 }
 
 /** The holder attaches a received eBL to its shipment file. */
@@ -617,7 +623,7 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
 /** The draft goes to the shipper to check. */
 export function sendBlForCheck(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  if (!s.bl || s.bl.issuer !== a.org || (s.bl.state !== "draft" && s.bl.state !== "changes")) return;
+  if (!s.bl || s.bl.issuer !== a.org || (s.bl.state !== "draft" && s.bl.state !== "changes") || !blComplete(s.bl)) return;
   s.bl.state = "checking";
   notify(st, "trade", s.bl.shipper, b(`Check the draft bill of lading · ${s.id}`, `راجع مسودة بوليصة الشحن · ${s.id}`), b(`From ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), `/trade/shipment/?id=${s.id}`);
   addEvent(s, now(), b(`Draft bill of lading sent to ${orgName(st, s.bl.shipper).en} to check`, `أُرسلت مسودة البوليصة إلى ${orgName(st, s.bl.shipper).ar} للمراجعة`), nameOf(st, a));
@@ -653,16 +659,21 @@ function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank"): st
   const id = newOrgId();
   const n = { en: x.name.trim(), ar: x.name.trim() };
   st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {} };
-  st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, role: kind === "bank" ? b("Trade finance", "تمويل التجارة") : b("Documentation", "المستندات"), admin: true, email: x.email.trim() };
+  st.people[`p-${id}`] = contactFor(id, kind, x.email);
   return id;
 }
+/** The desk at a bank or a carrier that isn't on Sila: named by its mailbox until someone claims the account. */
+const contactFor = (org: string, kind: "carrier" | "bank", mail: string): Person => {
+  const at = mail.trim().toLowerCase().split("@")[0];
+  return { id: `p-${org}`, org, name: { en: at, ar: at }, role: kind === "bank" ? b("Trade finance", "تمويل التجارة") : b("Documentation", "المستندات"), admin: true, email: mail.trim() };
+};
 
 export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, acceptTerms = false, agent?: string | NewParty) {
   const s = ship(st, shipId);
   const bl = s.bl;
   const it = blItemOf(s);
   if (!bl || !it || bl.issuer !== a.org) return;
-  if (!fabricating() && !bl.number.trim()) return;
+  if (!fabricating() && !blComplete(bl)) return;
   const amending = !!bl.doc && bl.state !== "issued";
   if (!amending && bl.state !== "approved") return;
   if (kind === "ebl" && (!eblReady(st, a.org) || !eblReady(st, bl.toOrder ? bl.shipper : bl.consignee))) return;
@@ -703,6 +714,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت بوليصة الشحن البحري ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
     : b(`Paper bill of lading ${bl.number} issued; the originals travel ${s.originals?.how === "bank" ? "through the banks" : "by courier"}`, `صدرت بوليصة ورقية ${bl.number}، وتُرسل الأصول ${s.originals?.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}`), nameOf(st, a));
   recheck(st, s);
+  syncBank(st, s);
   closeRequest(st, s, a.org);
   tellParties(st, s, a.org, b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), kind === "ebl" ? b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`) : kind === "swb" ? b("Sea waybill: no originals needed", "بوليصة شحن بحري: لا حاجة إلى أصول") : b("Paper: the originals follow", "ورقية: تتبعها الأصول"));
   audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));
@@ -948,7 +960,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   p.doc = id; p.validUntil = st.docs[id].validUntil; if (entered?.number) p.number = st.docs[id].number;
   if (st.docs[id].issuingBody) p.issuedBy = st.docs[id].issuingBody!;
   if (file) attachToVerification(st, a.org, type, id);
-  for (const s of st.shipments) for (const it of s.checklist) if (it.type === type && it.doc === old?.id && stage(s) !== "released" && s.declaration.state === "not_ready") { it.doc = id; s.docs.push(id); }
+  intoOpenFiles(st, a.org, type, id, old?.id);
   audit(st, a, wsOf(st, a.org), b(`Renewed ${DOC[type].name.en}`, `جدّد ${DOC[type].name.ar}`));
 }
 
@@ -957,7 +969,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
  * or replaced: the file and what it states. Sila's reviewer opens it beside the company's verification.
  */
 export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered) {
-  if (!canKeepPapers(st, a) || !papersFor(st.orgs[a.org].kind).includes(type)) return;
+  if (!canKeepPapers(st, a) || !papersFor(st.orgs[a.org].kind, st.orgs[a.org].country).includes(type)) return;
   if (!fabricating() && (!file?.sha256 || !entered?.number?.trim())) return;
   const cur = st.papers.find((x) => x.org === a.org && x.type === type);
   if (cur) return renewPaper(st, a, type, file, entered);
@@ -967,14 +979,32 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
   st.docs[id] = doc;
   st.papers.push({ org: a.org, type, number: doc.number, issuedBy: doc.issuingBody ?? b("", ""), validUntil: doc.validUntil, doc: id });
   if (file) attachToVerification(st, a.org, type, id);
+  intoOpenFiles(st, a.org, type, id);
   audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} ${doc.number}`, `أضاف ${DOC[type].name.ar} ${doc.number}`));
+}
+
+/**
+ * A company paper uploaded or renewed: the files not yet declared that carry the old version, or still wait for the
+ * paper, take the new one.
+ */
+function intoOpenFiles(st: State, org: string, type: DocType, id: string, old?: string) {
+  for (const s of st.shipments) {
+    if (s.importer !== org || s.cancelled || stage(s) === "released" || s.declaration.state !== "not_ready") continue;
+    let changed = false;
+    for (const it of s.checklist) {
+      if (it.type !== type || !(it.doc === old && old || (!it.doc && isOpen(it)))) continue;
+      it.doc = id; it.state = "checked"; it.returnedBy = undefined; changed = true;
+      if (!s.docs.includes(id)) s.docs.push(id);
+    }
+    if (changed) recheck(st, s);
+  }
 }
 
 /** The paper behind a line of the company's open verification, or a new line for it. */
 function attachToVerification(st: State, org: string, type: DocType, doc: string) {
   const v = st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review");
   if (!v) return;
-  const label = { CR: "Commercial registration", IL: "Import licence", SIG: "Authorised signatory", KCCI: DOC.KCCI.name.en }[type as string] ?? DOC[type].name.en;
+  const label = { CR: "Commercial registration", IL: "Import licence", SIG: "Authorised signatory", KCCI: DOC.KCCI.name.en, EXTRACT: "Registry extract" }[type as string] ?? DOC[type].name.en;
   const d = st.docs[doc];
   const note = b(`${d.number}: uploaded, to be checked against the issuer`, `${d.number}: مرفوعة، للتحقق لدى الجهة المصدرة`);
   const e = v.evidence.find((x) => x.label.en === label);
@@ -1032,7 +1062,7 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
   if (p && contactName.trim()) p.name = { en: contactName.trim(), ar: contactName.trim() };
   if (!st.verifications.some((v) => v.org === orgId && v.state === "pending_review")) {
     st.verifications.unshift({ id: uid("KYB"), org: orgId, at: now(), state: "pending_review", evidence: [
-      { label: b("Registry extract", "مستخرج السجل التجاري"), ok: null, note: b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") },
+      { label: b("Registry extract", "مستخرج السجل التجاري"), ok: null, note: fabricating() ? b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") : b("Not uploaded yet", "لم يُرفع بعد") },
       { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("To be checked", "للتحقق") },
       { label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: b("Invited through a request link", "دُعي عبر رابط طلب") },
     ] });
@@ -1071,7 +1101,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     if (r.kind === "trading" && r.licence.trim()) papers.push({ type: "IL", number: r.licence.trim(), by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") });
     for (const p of papers) {
       const id = uid("DOC");
-      st.docs[id] = { id, type: p.type, number: p.number, issuer: org, submittedBy: org, person, at: t, version: 1, fingerprint: digest(id + p.number), source: "papers", date: t, holder: org, issuingBody: p.by, validUntil: p.type === "IL" ? new Date(clock() + 365 * 864e5).toISOString() : undefined };
+      st.docs[id] = { id, type: p.type, number: p.number, issuer: org, submittedBy: org, person, at: t, version: 1, fingerprint: digest(id + p.number), source: "papers", date: t, holder: org, issuingBody: p.by, validUntil: p.type === "IL" && fabricating() ? new Date(clock() + 365 * 864e5).toISOString() : undefined };
       st.papers.push({ org, type: p.type, number: p.number, issuedBy: p.by, validUntil: st.docs[id].validUntil, doc: id });
     }
     st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [
@@ -1146,7 +1176,7 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   const name = { en: m.name.trim(), ar: m.name.trim() };
   const title = m.title?.trim();
   st.people[id] = { id, org, name, email: m.email.trim(), invited: now(), admin: true,
-    role: title ? { en: title, ar: title } : o.kind === "customs" && m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head", "الرئيس"),
+    role: title ? { en: title, ar: title } : o.kind === "customs" ? (m.post ? b(`Head of post · ${POSTS[m.post].name.en}`, `رئيس المركز · ${POSTS[m.post].name.ar}`) : b("Head · Pre-arrival desk, all posts", "رئيس مكتب ما قبل الوصول، كل المنافذ")) : b("Head", "الرئيس"),
     post: o.kind === "customs" ? m.post : undefined };
   audit(st, a, "admin", b(`Added ${name.en} (${m.email.trim()}) at ${o.short.en}`, `أضاف ${name.ar} (${m.email.trim()}) في ${o.short.ar}`));
   return id;
@@ -1167,6 +1197,8 @@ export function addOrg(st: State, a: Actor, d: NewOrg): string | undefined {
   const name = { en: d.name.en.trim(), ar: d.name.ar.trim() || d.name.en.trim() };
   const city = d.city?.trim() ?? "";
   st.orgs[id] = { id, kind: d.kind, name, short: name, country: d.country, city: { en: city, ar: city }, verified: "verified", member: false, email: d.email.trim(), ids: {} };
+  // its desk, who opens the links Sila sends and signs on them by name
+  st.people[`p-${id}`] = contactFor(id, d.kind, d.email);
   audit(st, a, "admin", b(`Added ${name.en} (${d.email.trim()}) to the directory`, `أضاف ${name.ar} (${d.email.trim()}) إلى الدليل`));
   return id;
 }

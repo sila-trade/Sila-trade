@@ -3,7 +3,7 @@ import { createContext, useContext } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
-import { COUNTRY, DOC_GROUPS, originGroup, POSTS } from "@/lib/sila/catalog";
+import { countriesBy, DOC_GROUPS, originGroup, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { DocType, Line, Shipment, State } from "@/lib/sila/types";
@@ -65,6 +65,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     if (k === "packing" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
   }
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
+  if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
   return null;
 }
 export const entryOk = (type: DocType, e: Entered) => entryProblem(type, e, (x) => x) === null;
@@ -81,7 +82,7 @@ export function entryOut(e: Entered): Entered {
       ...(l.produced ? { produced: iso(l.produced) } : {}), ...(l.expires ? { expires: iso(l.expires) } : {}),
       ...(l.batch ? {} : { batch: undefined }), ...(l.model ? {} : { model: undefined }),
     }));
-    else if (k === "ter") { const t = v as { number: string; tested: string }; if (t.number?.trim()) out.ter = { number: t.number.trim(), tested: t.tested ? iso(t.tested) : iso(new Date().toISOString()) }; }
+    else if (k === "ter") { const t = v as { number: string; tested: string }; if (t.number?.trim() && t.tested) out.ter = { number: t.number.trim(), tested: iso(t.tested) }; }
     else if (k === "covers") {
       const c = v as NonNullable<Entered["covers"]>;
       const covers = Object.fromEntries(Object.entries(c).filter(([, x]) => x !== undefined && !(typeof x === "number" && Number.isNaN(x)) && !(Array.isArray(x) && !x.length)));
@@ -152,7 +153,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           <div><label htmlFor="e-issuedIn" className={label}>{tx("Issued in", "صدرت في")}</label>
             <select id="e-issuedIn" value={value.issuedIn ?? ""} onChange={(e) => set({ issuedIn: e.target.value })} className={field}>
               <option value="">—</option>
-              {Object.entries(COUNTRY).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
+              {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
             </select></div>
           {text("issuingBody", tx("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"))}
           <label className="flex items-center gap-2 self-end pb-2 text-[13px]"><input type="checkbox" checked={!!value.legalised} onChange={(e) => set({ legalised: e.target.checked })} />{tx("Stamped and legalised", "مختومة ومصدّقة")}</label>
@@ -164,7 +165,8 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           : text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
         {type === "HEALTH" && <>{text("verifyRef", tx("Reference to verify it with the issuer", "المرجع للتحقق لدى الجهة المصدرة"), { ltr: true })}{date("produced", tx("Latest production date it covers", "آخر تاريخ إنتاج تشمله"))}</>}
         {type === "KTIR" && <>{date("inspectedAt", tx("Inspected on", "تاريخ الفحص"))}
-          <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div></>}
+          <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
+          {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{tx("Tested on", "تاريخ الاختبار")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={field} /></div>}</>}
         {PAPER.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
       </div>
 
@@ -229,7 +231,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
                   <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", doubt.includes(`lines.${i}.hs`) && doubtful)} /><Check k={`lines.${i}.hs`} /></div>
                 <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
                   <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={field}>
-                    {Object.entries(COUNTRY).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
+                    {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
                   </select></div>
               </div>
               {l.hs.length >= 6 && <p className="mt-1.5 text-[12px] text-muted">{kw ? L(kw.desc) : l.hs.length === 12 && tariffReady() ? tx("Not a line of Kuwait's tariff", "ليس بنداً في التعرفة الكويتية") : tx("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً")}</p>}

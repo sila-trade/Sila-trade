@@ -528,6 +528,19 @@ export const refBenchmarks = pgTable("ref_benchmarks", {
   error: text("error"),
 });
 
+/**
+ * The Central Bank of Kuwait's exchange rates, by day: Kuwaiti dinars for one unit of each currency, as the bank
+ * published them (its daily table, through Frankfurter). Duty estimates and the valuation checks convert with the
+ * latest day's; the days before stay, for what a file was estimated at.
+ */
+export const refFxRates = pgTable("ref_fx_rates", {
+  day: text("day").notNull(),
+  currency: text("currency").notNull(),
+  kwd: doublePrecision("kwd").notNull(),
+  source: text("source").notNull(),
+  fetchedAt: ts("fetched_at").notNull(),
+}, (t) => [primaryKey({ columns: [t.day, t.currency] })]);
+
 /** Which aggregate table holds which part of the rules' state. */
 export const AGGREGATES = {
   orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, notices, messages, mails,

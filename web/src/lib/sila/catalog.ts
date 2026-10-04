@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { ISO_COUNTRIES } from "./countries";
 import { LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import type { CheckState, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Payment, Profile, Rule, Stage } from "./types";
@@ -12,7 +13,8 @@ export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG"];
 /** The papers a company keeps on Sila: a trading company's three that every file uses and its chamber membership; a
  * brokerage's registration, signatory and membership (its people's licences are checked one by one). */
 export const COMPANY_PAPERS: DocType[] = ["CR", "IL", "SIG", "KCCI"];
-export const papersFor = (kind: string): DocType[] => (kind === "broker" ? ["CR", "SIG", "KCCI"] : kind === "trading" ? COMPANY_PAPERS : []);
+/** The papers a company keeps on Sila: a Kuwaiti company its registration and licences, a foreign one its registry extract. */
+export const papersFor = (kind: string, country = "KW"): DocType[] => (kind === "broker" ? ["CR", "SIG", "KCCI"] : kind === "trading" ? (country === "KW" ? COMPANY_PAPERS : ["EXTRACT"]) : []);
 
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_shipping: { label: b("Before shipping", "قبل الشحن"), hint: b("from the exporter, before the goods leave", "من المصدّر قبل مغادرة البضائع") },
@@ -70,13 +72,18 @@ export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locod
   nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), mode: "land", pilot: false },
 };
 
+/** Every country in ISO 3166-1, with the short names Sila uses for the ones it sees most. */
 export const COUNTRY: Record<string, Bi> = {
+  ...Object.fromEntries(Object.entries(ISO_COUNTRIES).map(([k, v]) => [k, b(v[2], v[3])])),
   KW: b("Kuwait", "الكويت"), CN: b("China", "الصين"), IN: b("India", "الهند"), TR: b("Türkiye", "تركيا"), AE: b("United Arab Emirates", "الإمارات"),
   SA: b("Saudi Arabia", "السعودية"), DE: b("Germany", "ألمانيا"), TH: b("Thailand", "تايلاند"), ES: b("Spain", "إسبانيا"),
   OM: b("Oman", "عُمان"), QA: b("Qatar", "قطر"), BH: b("Bahrain", "البحرين"), EG: b("Egypt", "مصر"), JO: b("Jordan", "الأردن"),
   LB: b("Lebanon", "لبنان"), IT: b("Italy", "إيطاليا"), GB: b("United Kingdom", "المملكة المتحدة"), US: b("United States", "الولايات المتحدة"),
   JP: b("Japan", "اليابان"), KR: b("South Korea", "كوريا الجنوبية"), VN: b("Vietnam", "فيتنام"), PK: b("Pakistan", "باكستان"), AT: b("Austria", "النمسا"), PL: b("Poland", "بولندا"),
 };
+/** The countries for a picker, in the reader's alphabetical order. */
+export const countriesBy = (name: (x: Bi) => string, except: string[] = []) =>
+  Object.entries(COUNTRY).filter(([k]) => !except.includes(k)).sort((x, y) => name(x[1]).localeCompare(name(y[1])));
 export const GCC = ["KW", "SA", "AE", "QA", "BH", "OM"];
 /** Greater Arab Free Trade Area members outside the GCC: goods of Arab origin enter Kuwait duty-free with an Arab certificate of origin. */
 export const GAFTA = ["EG", "JO", "LB", "MA", "TN", "DZ", "IQ", "SY", "SD", "LY", "YE", "PS"];

@@ -92,6 +92,20 @@
       "when": 1791078590750,
       "tag": "0012_benchmarks",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1791118297669,
+      "tag": "0013_directory_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1791122142752,
+      "tag": "0014_fx_rates",
+      "breakpoints": true
     }
   ]
 }

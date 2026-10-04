@@ -8,10 +8,12 @@ import { OrgLine, useTx } from "./bits";
 import { TariffCodes, useTariff } from "./tariff-codes";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, lowerFirst } from "@/lib/i18n";
-import { COUNTRY, GOODS, GOODS_ORDER, MILESTONE, PAYMENTS, POSTS, goodsFor, originGroup } from "@/lib/sila/catalog";
+import { countriesBy, COUNTRY, GOODS, GOODS_ORDER, goodsFor, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import { addDays, buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
+import { LIVE } from "@/lib/mode";
+import { kwDay } from "@/lib/format";
 import { createShipment, inviteOrg } from "@/lib/sila/store";
 import type { Goods, Layer, Mode, Payment, Shipment } from "@/lib/sila/types";
 
@@ -57,14 +59,16 @@ export function NewShipment() {
   const { L } = useT();
   const tx = useTx();
   const router = useRouter();
-  const today = new Date().toISOString().slice(0, 10);
+  // the calendar day in Kuwait, as dates are shown, not in UTC
+  const today = kwDay(new Date().toISOString());
   const [step, setStep] = useState(0);
   const [needs, setNeeds] = useState(false);
   const [f, setF] = useState({
-    exporter: "", newName: "", newEmail: "", newCountry: "CN", origin: "", forwarder: "", payment: "" as Payment | "",
+    exporter: "", newName: "", newEmail: "", newCountry: "CN", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "" as Payment | "",
     goods: "", kind: "" as Goods | "", hs: "", value: "", currency: "USD",
-    mode: "sea" as Mode, place: "", post: "", etd: addDays(new Date().toISOString(), 7).slice(0, 10), eta: addDays(new Date().toISOString(), 28).slice(0, 10), incoterm: "",
+    mode: "sea" as Mode, place: "", post: "", etd: kwDay(addDays(new Date().toISOString(), 7)), eta: kwDay(addDays(new Date().toISOString(), 28)), incoterm: "",
     broker: "", share: true, client: params.get("client") ?? "", bank: "", bankName: "", bankEmail: "",
+    lcRef: "", lcAmount: "", lcLatest: "", lcExpiry: "",
   });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const tariffIn = useTariff();
@@ -93,6 +97,10 @@ export function NewShipment() {
   // a bank not on Sila yet is named by its trade-finance e-mail; Sila sends it the link when the documents are in
   const bank = f.bank === "__new" || banks.some((o) => o.id === f.bank) ? f.bank : banks[0]?.id ?? "__new";
   const bankOk = !throughBank || bank !== "__new" || (!!f.bankName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.bankEmail.trim()));
+  // a credit's number, amount and expiry are on the importer's copy of it (UCP 600 Art. 6 d)
+  const creditOk = f.payment !== "lc" || !LIVE || (!!f.lcRef.trim() && Number(f.lcAmount) > 0 && !!f.lcExpiry && (!f.lcLatest || f.lcLatest <= f.lcExpiry));
+  // a forwarder not on Sila yet is named by its e-mail: it gets its own request link, like the supplier
+  const fwdOk = f.forwarder !== "__new" || (!!f.fwdName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.fwdEmail.trim()));
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   const broker = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "";
   const mandate = brokers.find((m) => m.broker === broker);
@@ -135,7 +143,7 @@ export function NewShipment() {
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
-    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && f.newEmail.includes("@"))) && !!f.payment && bankOk,
+    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && f.newEmail.includes("@"))) && !!f.payment && bankOk && creditOk && fwdOk,
     goods: !!f.goods.trim() && (!!f.kind || hsList.length > 0) && codesOk,
     transport: !!f.etd && !!f.eta && f.eta >= f.etd,
     broker: true,
@@ -146,14 +154,17 @@ export function NewShipment() {
     // the named place: where the seller hands over (E and F terms) or where it pays the carriage to (C and D terms)
     const named = /^[EF]/.test(incoterm) ? (f.place.trim().split(",")[0] || (COUNTRY[country]?.en ?? country)) : POSTS[post].name.en.split(" ")[0];
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
+    const forwarder = f.forwarder === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry || supplierCountry, f.fwdEmail.trim(), "forwarder") : f.forwarder || undefined;
     // HS codes, when the importer knows them, stand in for the goods lines until the supplier's invoice supplies them
     const codes = hsList.map((hs) => (kw || !tariffIn ? hs.padEnd(12, "0").slice(0, 12) : hs));
     const id = await createShipment(me.actor, {
       goods: { en: f.goods.trim(), ar: f.goods.trim() }, category, mode: f.mode, country, from: supplierCountry,
       place: { en: f.place.trim() || (COUNTRY[country]?.en ?? country), ar: f.place.trim() || (COUNTRY[country]?.ar ?? country) }, post,
-      etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), exporter, forwarder: f.forwarder || undefined, broker: broker || undefined,
+      etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), exporter, forwarder, broker: broker || undefined,
       currency: f.currency, incoterm: `${incoterm} ${named}`, codes: codes.length ? codes : undefined, value: Number(f.value) || undefined,
       share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined, bank: throughBank ? (bank === "__new" ? { name: f.bankName.trim(), email: f.bankEmail.trim(), country: "KW" } : bank) : undefined,
+      credit: throughBank && (f.lcRef.trim() || f.lcAmount || f.lcExpiry) ? { ref: f.lcRef.trim() || undefined, amount: f.payment === "lc" ? Number(f.lcAmount) || undefined : undefined,
+        latestShipment: f.payment === "lc" && f.lcLatest ? new Date(f.lcLatest).toISOString() : undefined, expiry: f.payment === "lc" && f.lcExpiry ? new Date(f.lcExpiry).toISOString() : undefined } : undefined,
       importer: forBroker ? importer : undefined,
     });
     if (id) router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -214,14 +225,14 @@ export function NewShipment() {
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     <div><label className={label} htmlFor="new-name">{tx("Company name", "اسم الشركة")}</label><input id="new-name" value={f.newName} onChange={(e) => set({ newName: e.target.value })} className={field} /></div>
                     <div><label className={label} htmlFor="new-email">{tx("Their e-mail", "بريدهم")}</label><input id="new-email" value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={field} placeholder="export@supplier.com" /></div>
-                    <div><label className={label} htmlFor="new-country">{tx("Country", "الدولة")}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}>{Object.entries(COUNTRY).filter(([k]) => k !== "KW").map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                    <div><label className={label} htmlFor="new-country">{tx("Country", "الدولة")}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}>{countriesBy(L, ["KW"]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                   </div>
                 )}
                 {f.exporter && (
                   <div className="mt-4 grid gap-1.5 sm:max-w-sm">
                     <label className={cx(label, "mb-0")} htmlFor="origin">{tx("Goods made in", "بلد منشأ البضاعة")}</label>
                     <select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry ? "" : e.target.value })} className={field}>
-                      {Object.entries(COUNTRY).filter(([k]) => k !== "KW").sort((a, c) => L(a[1]).localeCompare(L(c[1]))).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
+                      {countriesBy(L, ["KW"]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
                     </select>
                     <p className="text-[12px] text-muted">{group === "gcc" ? tx("GCC origin: duty-free with a GCC certificate of origin.", "منشأ خليجي: معفاة من الرسوم بشهادة منشأ خليجية.") : group === "arab" ? tx("Arab origin: duty-free with an Arab certificate of origin (GAFTA).", "منشأ عربي: معفاة من الرسوم بشهادة منشأ عربية.") : tx("Certificate of origin legalised by the Kuwaiti embassy.", "شهادة منشأ مصدّقة من السفارة الكويتية.")}</p>
                   </div>
@@ -245,13 +256,24 @@ export function NewShipment() {
                       <div><label className={label} htmlFor="bank-name">{tx("Bank", "البنك")}</label><input id="bank-name" value={f.bankName} onChange={(e) => set({ bankName: e.target.value })} className={field} /></div>
                       <div><label className={label} htmlFor="bank-email">{tx("Trade finance e-mail", "بريد تمويل التجارة")}</label><input id="bank-email" type="email" value={f.bankEmail} onChange={(e) => set({ bankEmail: e.target.value })} className={cx(field, "ltr")} /></div>
                     </div>}
+                    {f.payment === "lc" ? <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <div><label className={label} htmlFor="lc-ref">{tx("Credit number", "رقم الاعتماد")}</label><input id="lc-ref" value={f.lcRef} onChange={(e) => set({ lcRef: e.target.value })} className={cx(field, "ltr")} /></div>
+                      <div><label className={label} htmlFor="lc-amount">{tx("Amount", "المبلغ")}</label><div className="flex gap-2"><select aria-label={tx("Currency", "العملة")} value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{["USD", "EUR", "KWD", "CNY", "AED", "SAR"].map((c) => <option key={c}>{c}</option>)}</select><input id="lc-amount" value={f.lcAmount} onChange={(e) => set({ lcAmount: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" className={field} /></div></div>
+                      <div><label className={label} htmlFor="lc-latest">{tx("Latest shipment date", "آخر موعد للشحن")}</label><input id="lc-latest" type="date" value={f.lcLatest} onChange={(e) => set({ lcLatest: e.target.value })} className={field} /></div>
+                      <div><label className={label} htmlFor="lc-expiry">{tx("Expiry", "انتهاء الصلاحية")}</label><input id="lc-expiry" type="date" value={f.lcExpiry} onChange={(e) => set({ lcExpiry: e.target.value })} className={field} /></div>
+                    </div> : <div className="mt-2"><label className={label} htmlFor="dc-ref">{tx("The bank's reference, if you have it", "مرجع البنك، إن وُجد")}</label><input id="dc-ref" value={f.lcRef} onChange={(e) => set({ lcRef: e.target.value })} className={cx(field, "ltr")} /></div>}
                     <p className="mt-1 text-[12px] text-muted">{f.payment === "lc" ? tx("Once every document the letter of credit calls for is in, Sila sends the bank a link to examine them.", "عند اكتمال المستندات التي يطلبها الاعتماد، ترسل صلة إلى البنك رابطاً لفحصها.") : tx("Once every document the collection lists is in, Sila sends the bank a link to present them for payment.", "عند اكتمال المستندات التي يذكرها التحصيل، ترسل صلة إلى البنك رابطاً لتقديمها للدفع.")}</p>
                   </div>
                 )}
               </div>
               <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{tx("Forwarder, if one is booked", "وكيل الشحن، إن حُجز مع أحد")}</label>
-                <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{tx("None, or not yet", "لا يوجد، أو ليس بعد")}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}</select>
+                <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{tx("None, or not yet", "لا يوجد، أو ليس بعد")}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{tx("Someone new", "وكيل شحن جديد")}</option></select>
+                {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
+                  <div><label className={label} htmlFor="fwd-name">{tx("Company name", "اسم الشركة")}</label><input id="fwd-name" value={f.fwdName} onChange={(e) => set({ fwdName: e.target.value })} className={field} /></div>
+                  <div><label className={label} htmlFor="fwd-email">{tx("Their e-mail", "بريدهم")}</label><input id="fwd-email" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
+                  <div><label className={label} htmlFor="fwd-country">{tx("Country", "الدولة")}</label><select id="fwd-country" value={f.fwdCountry || supplierCountry} onChange={(e) => set({ fwdCountry: e.target.value })} className={field}>{countriesBy(L, ["KW"]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                </div>}
               </div>
             </div>
           )}

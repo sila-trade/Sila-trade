@@ -19,7 +19,6 @@ const MAX_UPLOAD = 25 * 1024 * 1024;
 export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus, interop = false) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>, opts: { bodyLimit?: number } = {}) =>
     app.route({ method, url, ...opts, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
-  const linkLimit = async (req: FastifyRequest) => { if (req.headers["x-sila-link"] && !(await hit(pool, LIMITS.link(req.ip)))) throw new HttpError(429, "too_many_attempts"); };
   const uploader = (w: Who) => (w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`);
 
   route("GET", "/api/health", async () => {
@@ -28,7 +27,6 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   });
 
   route("GET", "/api/state", async (req, reply) => {
-    await linkLimit(req);
     const w = await who(pool, config, req);
     const st = await projection(pool, w.viewer);
     reply.header("cache-control", "no-store");
@@ -36,7 +34,6 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   });
 
   route("POST", "/api/commands/:name", async (req) => {
-    await linkLimit(req);
     const w = await who(pool, config, req, { write: true });
     if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const b = z.object({ args: z.array(z.unknown()).max(12), key: z.string().min(8).max(100), signature: z.string().uuid().optional() }).safeParse(req.body);
@@ -86,7 +83,6 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   app.addContentTypeParser(["application/pdf", "image/png", "image/jpeg", "image/tiff", "image/webp", "application/octet-stream"], { parseAs: "buffer", bodyLimit: MAX_UPLOAD }, (_req, body, done) => done(null, body));
 
   route("POST", "/api/blobs", async (req, reply) => {
-    await linkLimit(req);
     const w = await who(pool, config, req, { write: true });
     if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     const buf = req.body as Buffer;
@@ -143,7 +139,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   });
 
   route("GET", "/api/ref/tariff-version", async () => {
-    const { rows } = await pool.query("select id, checksum, source, lines, imported_at from ref_tariff_versions where active");
+    const { rows } = await pool.query("select id, checksum, source, lines, created_at as imported_at from ref_tariff_versions where active");
     return rows[0] ?? null;
   });
 }

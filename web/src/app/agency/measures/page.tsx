@@ -6,7 +6,7 @@ import { MeasureRow } from "@/components/sila/agency";
 import { useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
 import { agencyFiles, measuresFor } from "@/lib/sila/agency";
-import { COUNTRY } from "@/lib/sila/catalog";
+import { countriesBy } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { addMeasure, liftMeasure } from "@/lib/sila/store";
 
@@ -63,7 +63,7 @@ export default function Measures() {
             <div><label htmlFor="m-country" className={label}>{tx("From", "من")}</label>
               <select id="m-country" value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} className={field}>
                 <option value="">{tx("Any country", "أي بلد")}</option>
-                {Object.entries(COUNTRY).filter(([cc]) => cc !== "KW").sort((a, b) => a[1].en.localeCompare(b[1].en)).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
+                {countriesBy(L, ["KW"]).map(([cc, n]) => <option key={cc} value={cc}>{L(n)}</option>)}
               </select></div>
             <div><label htmlFor="m-ref" className={label}>{tx("Your reference", "مرجعكم")}</label><input id="m-ref" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} className={cx(field, "ltr")} /></div>
           </div>

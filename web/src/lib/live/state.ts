@@ -43,6 +43,9 @@ export function reportError(message: string) {
   window.dispatchEvent(new CustomEvent("sila-live-error", { detail: message }));
 }
 
+/** the commands on their way to the server, in order */
+let queue: Promise<unknown> = Promise.resolve();
+
 const newKey = () => `${Date.now().toString(36)}-${crypto.getRandomValues(new Uint32Array(2)).join("")}`;
 
 /** Fetch the slice, install it as the store's source, and start listening. Again after signing in as someone else. */
@@ -54,18 +57,24 @@ export function ensureState(force = false): Promise<void> {
     current = r.state;
     setTransport({
       initial: () => current!,
-      send: async (name: CommandName, args: unknown[]) => {
-        try {
-          // a signed act goes with the signature the signer just made for it (taken before the first await)
-          const signature = takeSignature(name);
-          const out = await api<{ result: unknown; changed: boolean }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
-          await refetch();
-          return out.result;
-        } catch (e) {
-          await refetch().catch(() => {});
-          reportError(e instanceof ApiError ? e.message : "The change didn't reach Sila. Check the connection and try again.");
-          return undefined;
-        }
+      send: (name: CommandName, args: unknown[]) => {
+        // a signed act goes with the signature the signer just made for it (taken before anything waits)
+        const signature = takeSignature(name);
+        // one at a time, in the order the screen made them: a save and then a send must reach Sila in that order
+        const run = async () => {
+          try {
+            const out = await api<{ result: unknown; changed: boolean }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
+            await refetch();
+            return out.result;
+          } catch (e) {
+            await refetch().catch(() => {});
+            reportError(e instanceof ApiError ? e.message : "The change didn't reach Sila. Check the connection and try again.");
+            return undefined;
+          }
+        };
+        const next = queue.then(run, run);
+        queue = next.catch(() => undefined);
+        return next;
       },
     });
     replaceState(r.state);

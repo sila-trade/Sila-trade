@@ -16,7 +16,8 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       // a Sila staff account, as `npm run admin:create` makes one (what production starts from with the base scenario)
       staff: z.object({ email: z.string().email(), name: z.string().min(1), username: z.string().optional(), password: z.string().min(12) }).optional(),
     }).parse(req.body ?? {});
-    const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename <> 'audit'")).rows.map((r) => r.tablename);
+    // the tariff stays: it is what production starts from too, not part of a scenario
+    const tables = (await pool.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename <> 'audit' and tablename not like 'ref\\_tariff\\_%'")).rows.map((r) => r.tablename);
     await pool.query(`truncate ${tables.map((t) => `"${t}"`).join(", ")} restart identity`);
     await pool.query("alter table audit disable trigger audit_append_only");
     await pool.query("delete from audit");

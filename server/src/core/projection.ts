@@ -5,6 +5,7 @@ import type { KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import type { Q } from "../db/q";
 import { benchmarksFor } from "../reference/comtrade";
 import { screeningState } from "../screening/screening";
+import { latestRates } from "../reference/fx";
 import { COLL, emptyState } from "./rows";
 
 // What one viewer sees, in the State shape the screens read (docs/architecture/ARCHITECTURE.md §5). Everything is
@@ -111,6 +112,8 @@ export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
   st.benchmarks = await benchmarksFor(q, [...keys]);
   // the sanctions lists as last checked, and when the companies in view were last screened against them
   st.screening = await screeningState(q, Object.keys(st.orgs));
+  // the Central Bank of Kuwait's rates the estimates convert with, so the browser's match the server's
+  st.fx = await latestRates(q);
   // a document set is its maker's and the importer's side's
   st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || (s && onImporterSide(s, v.org)); });
   return st;

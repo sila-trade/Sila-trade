@@ -41,7 +41,7 @@ export default function Papers() {
   const entryWrong = LIVE && renew && file ? (entered ? entryProblem(renew, entered, tx) : null) : null;
   // a paper registered by its number only, waiting for its file (live: a company that just registered)
   const fileless = (p: { doc: string }) => LIVE && !st.docs[p.doc]?.file;
-  const missing = LIVE ? papersFor(me.org.kind).filter((t) => !papers.some((p) => p.type === t)) : [];
+  const missing = LIVE ? papersFor(me.org.kind, me.org.country).filter((t) => !papers.some((p) => p.type === t)) : [];
   const isNew = !!renew && !papers.some((p) => p.type === renew && !fileless(p));
   const used = (doc: string) => st.shipments.filter((s) => s.checklist.some((i) => i.doc === doc)).length;
   return (
