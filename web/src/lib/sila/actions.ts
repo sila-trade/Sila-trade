@@ -1850,6 +1850,17 @@ export function publishRules(st: State, a: Actor) {
     if (!sameRule(was, next)) { st.rules[i] = { ...next, active: on }; changed.push(r.id); }
   }
   for (const r of st.rules) if (!shipped.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
+  // a new rule waits at a post whose head signed before it: the post hears it has rules to sign
+  const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
+  for (const [p, c] of Object.entries(st.posts)) {
+    if (!customs || !c.approved || !POSTS[p]) continue;
+    const waiting = added.map((id) => st.rules.find((r) => r.id === id)!).filter((r) => r.active && r.layer !== "baseline" && !c.off.includes(r.id) && (!r.when.modes || r.when.modes.includes(POSTS[p].mode)));
+    if (!waiting.length) continue;
+    const names = waiting.map((r) => r.label ?? DOC[r.type].name);
+    notify(st, "customs", customs.id, b(`${waiting.length} new document rule${waiting.length === 1 ? "" : "s"} to sign`, `${waiting.length === 1 ? "قاعدة مستندات جديدة" : `${waiting.length} قواعد مستندات جديدة`} للتوقيع`),
+      b(`Sila published ${names.map((n) => n.en).join(", ")}. ${waiting.length === 1 ? "It applies" : "They apply"} to new files at ${POSTS[p].name.en} once the post's rules are signed again.`,
+        `نشرت صلة ${names.map((n) => n.ar).join("، ")}. تنطبق على الملفات الجديدة في ${POSTS[p].name.ar} بعد توقيع قواعد المركز مجدداً.`), "/customs/post/", { post: p });
+  }
   const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [retired, "retired", "أُوقفت"]] as const;
   const said = parts.filter(([ids]) => ids.length);
   if (said.length) audit(st, a, "admin", b(`Sila's document rules published: ${said.map(([ids, en]) => `${en} ${ids.join(", ")}`).join("; ")} (applies to new files)`,
