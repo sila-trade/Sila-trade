@@ -30,7 +30,12 @@ const today = () => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "s
 const log = (...x: unknown[]) => console.error(...x);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const readJson = <T>(f: string, fallback: T): T => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) as T : fallback);
-const stamp = (key: string) => { const f = path.join(WORK, "retrieved.json"); fs.writeFileSync(f, JSON.stringify({ ...readJson(f, {}), [key]: today() })); };
+const isoToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date());
+/** When each source was read: the day as people write it, and as a date (the oldest tariff read is the copy's age) */
+const stamp = (key: string) => {
+  const f = path.join(WORK, "retrieved.json"), was = readJson<Record<string, string>>(f, {});
+  fs.writeFileSync(f, JSON.stringify({ ...was, [key]: today(), [`${key}Iso`]: was[`${key}Iso`] && key === "tariff" ? was[`${key}Iso`] : isoToday() }));
+};
 
 // ------------------------------------------------------------------ the network, through the proxy when there is one
 
@@ -167,7 +172,7 @@ const UNITS: Record<string, string> = {
 };
 
 type Line = [string, string, string, number | null, number, number[], number[], string, number];
-type Tariff = { source: { tariff: string; pai: string }; agencies: Record<string, [string, string]>; units: [string, string][]; headings: Record<string, [string, string]>; subheadings: Record<string, string>; groups: Record<string, string>; decrees: string[]; lines: Line[] };
+type Tariff = { source: { tariff: string; pai: string; asOf: string }; agencies: Record<string, [string, string]>; units: [string, string][]; headings: Record<string, [string, string]>; subheadings: Record<string, string>; groups: Record<string, string>; decrees: string[]; lines: Line[] };
 
 function compile() {
   const before = readJson<Tariff | null>(OUT, null);
@@ -231,6 +236,8 @@ function compile() {
     source: {
       tariff: `Kuwait's integrated customs tariff, 12-digit, as published on hscode-kw.com (retrieved ${flag("tariff-retrieved") ?? when.tariff ?? today()}): duty, unit, and the agencies whose release each line needs, by KGAC agency number`,
       pai: `Public Authority for Industry, Kuwait Standards and Metrology: HS codes under conformity, with the ministerial decree (ksm.pai.gov.kw, retrieved ${flag("pai-retrieved") ?? when.pai ?? today()})`,
+      // the day the oldest of it was read, for the check that says when it's time to refresh it
+      asOf: flag("as-of") ?? [when.tariffIso, when.paiIso].filter(Boolean).sort()[0] ?? isoToday(),
     },
     agencies: Object.fromEntries(Object.entries(AG).sort(([a], [b]) => Number(a) - Number(b)).map(([k, v]) => [k, [AGENCY_EN[k] ?? v.en ?? "", v.ar ?? ""]])),
     units, headings, subheadings, groups, decrees, lines,

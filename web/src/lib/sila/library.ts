@@ -233,7 +233,7 @@ export const LIBRARY: LibraryEntry[] = [
     b("Attached to the declaration.", "يُرفق بالبيان.")),
   E("PRE", "customs", "checked", b("Land pre-clearance reference", "مرجع التخليص المسبق البري"), b("Pre-clearance", "التخليص المسبق"),
     b("The pre-arrival filing for trucks, cancelled if the goods don't arrive within 30 days.", "التقديم المسبق للشاحنات، يُلغى إن لم تصل البضاعة خلال 30 يوماً."),
-    b("Land imports (Customs Instruction 24/2026).", "الاستيراد البري (التعميم الجمركي رقم 24 لسنة 2026).")),
+    b("Land imports (Customs Instruction 24/2026).", "الاستيراد البري (التعليمات الجمركية رقم 24 لسنة 2026).")),
   E("RELEASE", "customs", "signed", b("Customs release", "الإفراج الجمركي"), b("Release", "الإفراج"),
     b("Customs' release of the goods after the declaration is cleared.", "إفراج الجمارك عن البضاعة بعد إنهاء البيان.")),
   E("DUTY", "customs", "signed", b("Duty payment receipt", "إيصال سداد الرسوم"), b("Duty receipt", "إيصال الرسوم"),

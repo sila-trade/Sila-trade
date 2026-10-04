@@ -155,7 +155,7 @@ export function CustomsPreview({ post = "shuwaikh", size = "md" }: { post?: "shu
     <Frame size={size} label={tx("Example list of shipments due at a customs post", "مثال على الشحنات القادمة إلى منفذ جمركي")}
       title={sea ? tx("Due at the Shuwaikh Port customs post", "قادمة إلى منفذ ميناء الشويخ") : tx("Due at the Nuwaiseeb border post", "قادمة إلى منفذ النويصيب")}
       foot={sea ? tx("By law the sea manifest is due within 36 hours after the ship enters port. Shared files can reach the post days before arrival.", "يجب قانوناً تقديم بيان الحمولة البحري (المانيفست) خلال 36 ساعة من دخول السفينة الميناء، ويمكن أن تصل الملفات المشارَكة قبل الوصول بأيام.")
-        : tx("Land pre-clearance references under Customs Instruction 24/2026 sit in each file.", "مراجع التخليص المسبق البري وفق التعميم الجمركي رقم 24 لسنة 2026 موجودة في كل ملف.")}>
+        : tx("Land pre-clearance references under Customs Instruction 24/2026 sit in each file.", "مراجع التخليص المسبق البري وفق التعليمات الجمركية رقم 24 لسنة 2026 موجودة في كل ملف.")}>
       <ul className="divide-y divide-line">
         {rows.map(([id, g, r, b, t]) => (
           <li key={id} className="flex items-center gap-3 px-5 py-3">

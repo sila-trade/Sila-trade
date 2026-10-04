@@ -34,7 +34,7 @@ export default function Government() {
           <Card icon={Braces} title={tx("Declaration data in the WCO structure", "بيانات البيان بهيكل منظمة الجمارك العالمية")} className="lg:col-span-3">{tx("Each file downloads as a goods declaration laid out on the WCO Data Model, with each document's fingerprint and the checks: ready for a clearance system to take in when you choose to connect one.", "يُنزَّل كل ملف بياناً جمركياً وفق نموذج بيانات منظمة الجمارك العالمية، مع بصمة كل مستند والفحوصات، جاهزاً ليستقبله نظام التخليص حين تختارون الربط.")}</Card>
         </div>
         <div className="mt-4">
-          <Callout icon={Truck} title={tx("Land pre-clearance under Customs Instruction 24/2026", "التخليص المسبق البري وفق التعميم الجمركي رقم 24 لسنة 2026")}>
+          <Callout icon={Truck} title={tx("Land pre-clearance under Customs Instruction 24/2026", "التخليص المسبق البري وفق التعليمات الجمركية رقم 24 لسنة 2026")}>
             {tx("For trucks through Nuwaiseeb, Salmi and Abdali, the pre-clearance reference sits in the file and on the declaration sheet, with the road consignment note and the truck plate.", "للشاحنات عبر النويصيب والسالمي والعبدلي، يُحفظ مرجع التخليص المسبق في الملف وفي ورقة البيان، مع سند النقل البري ولوحة الشاحنة.")}
           </Callout>
         </div>

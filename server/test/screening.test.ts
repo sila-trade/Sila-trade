@@ -219,8 +219,15 @@ describe("screening on Sila", () => {
     const box = ops.checks.filter((c: { name: string }) => c.name.startsWith("outbox:"));
     expect(box.length).toBeGreaterThan(0);
     expect(box.every((c: { ok: boolean }) => c.ok)).toBe(true);
-    // and the tariff the rules read, by version
-    expect(ops.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: true, detail: expect.stringMatching(/^version \d+, 13412 lines, imported .*hscode-kw\.com/) });
+    // and the tariff the rules read, by version; read more than four months ago, it's due a refresh
+    const asOf = (days: number) => pool.query("update ref_tariff_versions set source = jsonb_set(source, '{asOf}', to_jsonb($1::text)) where active", [new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)]);
+    await asOf(10);
+    const fresh = (await admin.call("GET", "/api/ops")).json();
+    expect(fresh.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: true, detail: expect.stringMatching(/^version \d+, 13412 lines, imported .*hscode-kw\.com[^:]*: duty, unit[^.]*$/) });
+    await asOf(200);
+    const old = (await admin.call("GET", "/api/ops")).json();
+    expect(old.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: false, detail: expect.stringMatching(/Read 200 days ago: refresh it \(npm run ref:tariff\)$/) });
+    await asOf(10);
     expect((await admin.call("GET", "/api/ref/tariff-version")).json()).toMatchObject({ lines: 13412, imported_at: expect.any(String) });
     expect((await imp.call("GET", "/api/ops")).statusCode).toBe(403);
     // the list comes back: all well again

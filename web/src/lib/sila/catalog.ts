@@ -174,7 +174,7 @@ export const RULES: Rule[] = [
     note: b("Master or house air waybill", "بوليصة الشحن الجوي الرئيسية أو الفرعية") },
   { id: "M-CMR", layer: "mode", type: "CMR", owner: "forwarder", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Land manifest on arrival (Art. 36)", "بيان الحمولة البري عند الوصول (المادة 36)"),
     note: b("Truck plate and consignee", "لوحة الشاحنة والمرسل إليه") },
-  { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instruction 24/2026, land pre-clearance", "التعميم الجمركي رقم 24 لسنة 2026 للتخليص المسبق البري"),
+  { id: "M-PRE", layer: "mode", type: "PRE", owner: "broker", due: "before_arrival", when: { modes: ["land"] }, active: true, source: b("Customs Instructions No. 24 of 2026, pre-clearance of goods arriving by land", "التعليمات الجمركية رقم 24 لسنة 2026 بشأن التخليص المسبق للبضائع الواردة براً"),
     note: b("Filed in MicroClear before the truck reaches the border; lapses after 30 days", "يُقدَّم في مايكروكلير قبل وصول الشاحنة؛ يسقط بعد 30 يوماً") },
   { id: "M-ARR", layer: "mode", type: "ARRIVAL", owner: "agent", due: "before_declaration", when: { modes: ["sea"] }, active: true, source: b("Port practice before the delivery order (KPA delivery-order process)", "الممارسة في الميناء قبل إذن التسليم (إجراء إذن التسليم لدى مؤسسة الموانئ)"),
     note: b("The shipping agent's charges and the free days at the port", "رسوم الوكيل الملاحي والأيام المجانية في الميناء") },

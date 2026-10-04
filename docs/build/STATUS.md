@@ -97,6 +97,9 @@ other platform, the model and the sanctions lists.
 - Kuwait's tariff lacked HS 2022's six new headings (nicotine products, refrigerant mixtures, display modules, e-waste,
   drones, aircraft parts): the download had walked HS 2017's headings, so their codes were refused. Their 100 lines
   are in, with KGAC's agencies (a drone with a camera needs the Interior Ministry's security systems release).
+- The land pre-clearance rule named Customs Instructions No. 24 of 2026 as a circular in Arabic. The rules' other sources
+  were checked against their publishers on 4 Oct 2026: the instruction's 30 days, the GCC Common Customs Law's
+  manifest articles (36 by land, 38–39 by air), the US ITA guide (April 2026), PAI's conformity list (unchanged).
 
 ## Next
 
