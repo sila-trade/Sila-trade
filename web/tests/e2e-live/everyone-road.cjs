@@ -63,6 +63,8 @@ let t;
   };
   await docOnLink(sp, tok(sup), "Faisal Al-Qahtani", "Commercial invoice", async () => {
     await sp.fill("#e-number", "JSF-INV-26-0814"); await sp.fill("#e-date", day(0));
+    // a Saudi supplier invoices in riyals, whatever currency the importer opened the file in
+    await sp.locator("#e-currency").selectOption("SAR");
     await sp.fill("#l0-desc", "Steel office desks, 160 x 80 cm"); await sp.fill("#l0-hs", "940310100000"); await sp.fill("#l0-qty", "60"); await sp.fill("#l0-unitPrice", "640");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("SA");
   });
@@ -87,6 +89,8 @@ let t;
   const s1 = sent.shipments.find((x) => x.id === fileId);
   ok(["INV", "PL", "COO", "CMR"].every((ty) => s1.checklist.find((i) => i.type === ty)?.state === "checked"), `the supplier's documents and the CMR are in and checked (${s1.checklist.map((i) => `${i.type} ${i.state}`).join(", ")})`);
   console.error(JSON.stringify(s1.checks.filter((c) => c.state !== "pass").map((c) => `${c.key}:${c.state}:${c.detail.en}`)));
+  const invoice = sent.docs[s1.checklist.find((i) => i.type === "INV")?.doc];
+  ok(invoice?.currency === "SAR" && invoice?.total === 38400, `the invoice is in riyals (${invoice?.currency} ${invoice?.total}), the file in ${s1.currency}`);
 
   // the importer's signature authentication; the broker's pre-clearance in MicroClear before the truck reaches the border
   const submitOwn = async (who, pw, base, name, fill) => {
@@ -115,6 +119,8 @@ let t;
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
   const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,.]+)/)?.[1];
   ok(/KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, goods of GCC origin (${est})`);
+  const sheet = await main(brk);
+  ok(/SAR 38,400|Value \(SAR\)[\s\S]*38,400/.test(sheet), "the declaration sheet totals the invoice in its own currency, riyals");
   await brk.fill("#d-temp", "TD-26-0940881"); await brk.fill("#d-duty", "0");
   await brk.getByRole("button", { name: "Record the declaration" }).click(); await brk.waitForTimeout(1500);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "filed");
