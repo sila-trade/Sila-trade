@@ -15,6 +15,7 @@ import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
 import { dutyEstimate, lineName } from "@/lib/sila/tariff";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
 import { docOf, hash, hasArrived, isOpen, stage } from "@/lib/sila/engine";
+import { fabricating } from "@/lib/sila/env";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased } from "@/lib/sila/store";
@@ -72,14 +73,15 @@ function Inner() {
     { en: "Returned by customs for correction", ar: "أعادته الجمارك للتصحيح" },
   ];
   const fails = s.checks.filter((c) => c.state === "fail");
-  // the numbers MicroClear gives back, filled in so each step takes one press; the broker can overwrite them
+  // the numbers MicroClear gives back: the broker types them as MicroClear shows them (the demo fills in made-up ones so
+  // each step takes one press)
   const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(-7), 16) % 10_000_000).padStart(7, "0");
-  const tempNo = temp ?? `TD-26-${digits("temp")}`;
+  const tempNo = temp ?? (fabricating() ? `TD-26-${digits("temp")}` : "");
   // the duty for the payment request is MicroClear's figure, typed by the broker; Sila's estimate is shown beside it
   const est = dutyEstimate(lines, { currency: inv?.currency?.trim().toUpperCase() || s.currency });
   const dutyKwd = duty ?? "";
   const inspectOn = inspect ?? kwDay(Math.max(now, new Date(s.eta).getTime()) + 86_400_000);
-  const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
+  const finalNo = final ?? (fabricating() ? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}` : "");
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });

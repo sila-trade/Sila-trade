@@ -109,6 +109,11 @@ other platform, the model and the sanctions lists.
   a duty estimate and a valuation signal hundreds of times too high), and the estimate from the supplier's invoice
   used the file's currency rather than the invoice's own. Without a rate there is no estimate and no comparison now;
   the currency pickers offer every currency in the Central Bank of Kuwait's table, and the invoice's currency is one.
+- Two document sets for a bank on the same file could get the same reference (one time in sixteen): the demo's hash
+  kept four bits of state, so ids cut from its tail barely varied. The hash is a proper mix now, and a set's reference
+  is never one another set has. This was the intermittent failure in CI's bank-set suite.
+- The declaration sheet filled in a made-up MicroClear temporary number and declaration number in the real product, so
+  a broker could record an invented reference with one press. They start empty; the demo still fills them in.
 - The importer's waiver of a credit's discrepancies wasn't signed, though it commits them to the documents as they are
   and the bank's own decision is signed. It is signed now.
 - The bank's check compared the invoice's total with the credit's amount as if both were in the file's currency. An

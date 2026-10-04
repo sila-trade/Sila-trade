@@ -23,14 +23,18 @@ export type Env = {
   fabricate: boolean;
 };
 
-/** The demo's hash: deterministic and fast, not cryptographic. Kept so the demo's scenario renders the same. */
+/**
+ * The demo's hash: deterministic and fast, not cryptographic. 64 hex digits from eight rounds of FNV-1a over the whole
+ * input, each from its own starting value, each mixed with MurmurHash3's finaliser. (It used to keep four bits of state,
+ * so ids cut from its tail collided one time in sixteen.)
+ */
 export function demoHash(seed: string) {
-  let x = 2166136261;
   let out = "";
-  for (let i = 0; i < 64; i++) {
-    x ^= seed.charCodeAt(i % Math.max(1, seed.length)) + i;
-    x = Math.imul(x, 16777619) >>> 0;
-    out += (x & 15).toString(16);
+  for (let r = 0; r < 8; r++) {
+    let x = (2166136261 ^ Math.imul(r + 1, 0x9e3779b9)) >>> 0;
+    for (let i = 0; i < seed.length; i++) { x ^= seed.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; }
+    x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35) >>> 0; x ^= x >>> 16;
+    out += (x >>> 0).toString(16).padStart(8, "0");
   }
   return out;
 }

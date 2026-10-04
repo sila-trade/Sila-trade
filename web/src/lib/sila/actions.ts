@@ -1392,7 +1392,9 @@ export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[],
   const pick = [...new Set(docs)].filter((d) => allowed.has(d));
   if (!pick.length) return undefined;
   const at = now();
-  const id = `BDS-${s.id.slice(3)}-${digest(s.id + at + pick.join()).slice(-6).toUpperCase()}`;
+  // a reference the bank verifies the set by: never one another set already has
+  let id = `BDS-${s.id.slice(3)}-${digest(`${s.id}|${a.org}|${at}|${pick.join()}`).slice(-6).toUpperCase()}`;
+  for (let i = 1; (st.bankSets ?? []).some((x) => x.id === id); i++) id = `BDS-${s.id.slice(3)}-${digest(`${s.id}|${a.org}|${at}|${pick.join()}|${i}`).slice(-6).toUpperCase()}`;
   const bank = s.bank ? "" : other?.bank.trim(), ref = s.bank ? "" : other?.ref.trim();
   (st.bankSets ??= []).push({ id, shipment: s.id, org: a.org, by: a.person, at, docs: pick, terms: againstTerms(st, s, { docs: pick, at }), ...(bank ? { bank } : {}), ...(ref ? { ref } : {}) });
   const n = pick.length;
