@@ -219,3 +219,33 @@ export const HS_NAME: Record<string, Bi> = {
   "4011": b("Tyres", "إطارات"),
   "6907": b("Ceramic tiles", "بلاط خزفي"),
 };
+
+// ------------------------------------------------------------------ what a document states, by kind
+
+/**
+ * The document types that state the same fields: the entry form asks for them (live mode), and a reader reads them
+ * (server/src/reader). One list, so the two never drift.
+ */
+export const DOC_GROUPS = {
+  commercial: ["INV", "PROFORMA"],
+  packing: ["PL", "WEIGHT"],
+  sea: ["BL", "EBL", "HBL", "FBL", "SWB", "BIMCO"],
+  air: ["AWB", "HAWB"],
+  road: ["CMR", "TIR"],
+  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "INSCERT"],
+  paper: ["IL", "CR", "KCCI", "SIG", "EXTRACT"],
+  /** certificates that cover the consignment's packages, weight and batches */
+  coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],
+} satisfies Record<string, DocType[]>;
+export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "certificate" | "paper";
+/** How a document type is entered or read; none for a type that states nothing beyond its number and date. */
+export function entryKind(t: DocType): EntryKind | undefined {
+  const g = DOC_GROUPS as Record<string, DocType[]>;
+  if (g.commercial.includes(t) || t === "EXPORTDECL") return "invoice";
+  if (g.packing.includes(t)) return "packing";
+  if (t === "COO") return "origin";
+  if (g.sea.includes(t) || g.air.includes(t) || g.road.includes(t)) return "transport";
+  if (g.certificate.includes(t)) return "certificate";
+  if (g.paper.includes(t)) return "paper";
+  return undefined;
+}

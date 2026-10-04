@@ -23,6 +23,8 @@ export const LIMITS = {
   link: (ip: string): Limit => ({ key: `link:${ip}`, max: 300, windowSeconds: 300 }),
   upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),
   commands: (who: string): Limit => ({ key: `cmd:${who}`, max: 600, windowSeconds: 60 }),
+  /** files read onto a form, per uploader */
+  read: (who: string): Limit => ({ key: `read:${who}`, max: 60, windowSeconds: 3600 }),
   /** attempts to sign (a password, a code, a passkey), per signer */
   sign: (who: string): Limit => ({ key: `sign:${who}`, max: 20, windowSeconds: 900 }),
   /** other eBL platforms calling Sila (DCSA PINT), per address */

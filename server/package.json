@@ -19,7 +19,9 @@
     "check:core": "node scripts/check-core-boundary.mjs",
     "ledger": "tsx --env-file-if-exists=.env scripts/ledger.ts",
     "verify-proof": "tsx scripts/verify-proof.ts",
-    "dcsa": "tsx --env-file-if-exists=.env scripts/dcsa.ts"
+    "dcsa": "tsx --env-file-if-exists=.env scripts/dcsa.ts",
+    "reader-samples": "tsx scripts/reader-samples.ts",
+    "reader-eval": "tsx --env-file-if-exists=.env scripts/reader-eval.ts"
   },
   "engines": {
     "node": ">=22"
@@ -33,6 +35,7 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "drizzle-orm": "^0.45.3",
+    "fast-xml-parser": "^5.11.2",
     "fastify": "^5.12.5",
     "https-proxy-agent": "^7.0.6",
     "jose": "^6.2.12",
@@ -49,6 +52,7 @@
     "@types/ws": "^8.18.2",
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",
+    "pdf-lib": "^1.17.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^4.1.11"

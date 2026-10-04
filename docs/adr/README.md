@@ -16,3 +16,4 @@ edited away.
 | [0009](0009-evidence-ledger-and-anchoring.md) | An evidence ledger in PostgreSQL, batched into Merkle trees, with only roots anchored on a public chain | Accepted |
 | [0010](0010-ebl-interop-dcsa-pint.md) | eBLs move between platforms over DCSA PINT 3.0, checked against DCSA's own schemas | Accepted |
 | [0011](0011-signatures.md) | Consequential acts are signed by the person who takes them, and the signature goes with the act | Accepted |
+| [0012](0012-reader.md) | The reader is measured on every document before it fills a form, and the sender confirms every field | Accepted |

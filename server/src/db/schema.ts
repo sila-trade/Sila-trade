@@ -428,6 +428,38 @@ export const dcsaRequests = pgTable("dcsa_requests", {
   updatedAt: updated(),
 }, (t) => [uniqueIndex("dcsa_requests_ref").on(t.partner, t.kind, t.direction, t.reference), index("dcsa_requests_doc").on(t.doc)]);
 
+/**
+ * A reader's reading of an uploaded file as a document type (research/21): the fields with their confidence, which
+ * reader read it, and, once the sender stated and signed the document, how the reading compared.
+ */
+export const readings = pgTable("readings", {
+  id: uuid("id").primaryKey(),
+  sha256: text("sha256").notNull(),
+  type: text("type").notNull(),
+  /** the reader that read it: provider, model and the version of its fields and instructions */
+  reader: text("reader").notNull(),
+  reading: jsonb("reading"),
+  /** why it couldn't be read (a format the reader doesn't take), instead of a reading */
+  error: text("error"),
+  ms: integer("ms"),
+  tokens: jsonb("tokens"),
+  /** the document the sender stated from this file, and the comparison: field by field, agreed of all */
+  doc: text("doc"),
+  outcome: jsonb("outcome"),
+  agreed: integer("agreed"),
+  total: integer("total"),
+  comparedAt: ts("compared_at"),
+  createdAt: created(),
+}, (t) => [uniqueIndex("readings_file").on(t.sha256, t.type, t.reader), index("readings_type").on(t.type, t.comparedAt)]);
+
+/** How each document type is read: in the background and measured (shadow), or onto the sender's form (prefill). */
+export const readerTypes = pgTable("reader_types", {
+  type: text("type").primaryKey(),
+  mode: text("mode").notNull(),
+  changedBy: text("changed_by").notNull(),
+  changedAt: ts("changed_at").notNull().defaultNow(),
+});
+
 /** Which aggregate table holds which part of the rules' state. */
 export const AGGREGATES = {
   orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, notices, messages, mails,

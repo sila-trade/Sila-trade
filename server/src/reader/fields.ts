@@ -1,0 +1,170 @@
+import type { Entered } from "@core/actions";
+import { DOC, entryKind, type EntryKind } from "@core/catalog";
+import type { DocType, Line } from "@core/types";
+
+// What a reader reads from a document: the same fields a sender types (web/src/components/sila/entry.tsx), each with
+// how sure the reader is and the text it read it from. The model fills a tool whose schema is built here per kind;
+// nothing outside these fields is asked for, and nothing is decided (research/21).
+
+/** A field as read: its value, how sure the reader is (0 to 1), the page, and the words it read it from. */
+export type ReadValue<T = unknown> = { value: T; confidence: number; page?: number; quote?: string };
+export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "origin" | "batch", ReadValue>>;
+export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
+
+type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
+  | "pol" | "pod" | "consigneeName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced";
+type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
+
+const F: Record<Scalar, Spec> = {
+  number: { type: "string", about: "the document's own number or reference, exactly as printed" },
+  date: { type: "string", format: "date", about: "the date the document was issued (YYYY-MM-DD)" },
+  currency: { type: "string", about: "the ISO 4217 currency code of the amounts (USD, EUR, CNY…)" },
+  incoterm: { type: "string", about: "the Incoterm and its place, as printed (e.g. FOB Ningbo)" },
+  total: { type: "number", about: "the total amount of the invoice" },
+  packages: { type: "number", about: "the total number of packages" },
+  grossKg: { type: "number", about: "the total gross weight in kilograms" },
+  netKg: { type: "number", about: "the total net weight in kilograms" },
+  vessel: { type: "string", about: "the vessel's name" },
+  voyage: { type: "string", about: "the voyage number" },
+  flight: { type: "string", about: "the flight number" },
+  plate: { type: "string", about: "the truck's registration plate" },
+  container: { type: "string", about: "the container numbers, comma separated, as printed" },
+  pol: { type: "string", about: "the port or place of loading" },
+  pod: { type: "string", about: "the port or place of discharge" },
+  consigneeName: { type: "string", about: "the consignee's name as printed, or 'TO ORDER' when the document is to order" },
+  issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority or the body), as printed" },
+  validUntil: { type: "string", format: "date", about: "the date the document is valid until (YYYY-MM-DD)" },
+  issuedIn: { type: "string", about: "the ISO 3166 alpha-2 code of the country where the document was issued" },
+  legalised: { type: "boolean", about: "whether the document bears the chamber's and the embassy's legalisation stamps" },
+  verifyRef: { type: "string", about: "the reference to verify the certificate with its issuer" },
+  produced: { type: "string", format: "date", about: "the latest production date the certificate covers (YYYY-MM-DD)" },
+};
+const SCALARS: Record<EntryKind, Scalar[]> = {
+  invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody"],
+  packing: ["number", "date", "packages", "grossKg", "netKg"],
+  origin: ["number", "date", "issuingBody", "issuedIn", "legalised"],
+  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
+  certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
+  paper: ["number", "date", "issuingBody", "validUntil"],
+};
+const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
+  invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],
+  packing: ["desc", "hs", "packages", "netKg", "grossKg", "batch"],
+  origin: ["desc", "hs", "origin"],
+};
+const LINE_SPEC: Record<keyof ReadLine, Spec> = {
+  desc: { type: "string", about: "the goods' description" }, hs: { type: "string", about: "the HS code, digits only" }, qty: { type: "number", about: "the quantity" },
+  unit: { type: "string", about: "the unit of quantity" }, unitPrice: { type: "number", about: "the price per unit" }, value: { type: "number", about: "the line's amount" },
+  netKg: { type: "number", about: "net weight, kg" }, grossKg: { type: "number", about: "gross weight, kg" }, packages: { type: "number", about: "packages" },
+  origin: { type: "string", about: "the ISO 3166 alpha-2 country of origin" }, batch: { type: "string", about: "the batch or lot number" },
+};
+
+const read = (s: Spec) => ({
+  type: "object", additionalProperties: false, required: ["value", "confidence"],
+  properties: {
+    value: { type: s.type, description: s.about },
+    confidence: { type: "number", minimum: 0, maximum: 1, description: "how sure you are that this is exactly what the document states: 1 certain; below 0.9 the sender should check it" },
+    page: { type: "integer", minimum: 1 }, quote: { type: "string", maxLength: 160, description: "the words on the document you read it from" },
+  },
+});
+
+export const readerKind = (t: DocType) => entryKind(t);
+
+/** The tool the model fills for a document type: only that type's fields, each with its confidence. */
+export function toolFor(type: DocType) {
+  const kind = entryKind(type);
+  if (!kind) return null;
+  const props: Record<string, unknown> = Object.fromEntries(SCALARS[kind].map((k) => [k, read(F[k])]));
+  if (kind === "invoice" || kind === "packing" || kind === "origin") {
+    props.lines = { type: "array", maxItems: 200, description: "each goods line the document lists, in order", items: { type: "object", additionalProperties: false, properties: Object.fromEntries(LINE_FIELDS[kind].map((k) => [k, read(LINE_SPEC[k])])) } };
+  }
+  if (kind === "certificate") props.covers = { type: "object", additionalProperties: false, properties: { packages: read(F.packages), netKg: read(F.netKg), batches: read({ type: "string", about: "the batch or lot numbers it covers, comma separated" }) } };
+  return {
+    name: "record_fields",
+    description: `Record what this ${DOC[type].name.en} states. Leave out any field the document doesn't show.`,
+    input_schema: { type: "object", additionalProperties: false, properties: props },
+  };
+}
+
+export const instructions = (type: DocType) => [
+  `This is a ${DOC[type].name.en}. Read it and record what it states with the record_fields tool.`,
+  "Record only what is printed or written on the document; never infer, compute or complete a value. Leave a field out when the document doesn't show it.",
+  "Dates as YYYY-MM-DD. Numbers as plain numbers: no thousands separators, no units, a dot for decimals. HS codes as digits only. Countries as ISO 3166 alpha-2 codes.",
+  "For each field give your confidence that it is exactly what the document states, the page, and the words you read it from.",
+].join("\n");
+
+// ---------------------------------------------------------------- comparing a reading with what the sender stated
+
+const norm = (v: unknown) => String(v ?? "").toLowerCase().replace(/[\s,.;:/\\-]+/g, " ").trim();
+const day = (v: unknown) => (typeof v === "string" && v.length >= 10 ? v.slice(0, 10) : "");
+function same(k: string, a: unknown, b: unknown): boolean {
+  if (typeof a === "number" || typeof b === "number") {
+    const x = Number(a), y = Number(b);
+    // what the document prints, to the cent: a reading that rounds differently is a correction
+    return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 0.005;
+  }
+  if (typeof a === "boolean" || typeof b === "boolean") return !!a === !!b;
+  if (["date", "validUntil", "produced"].includes(k)) return day(a) === day(new Date(String(b)).toISOString().slice(0, 10)) || day(a) === day(b);
+  if (k === "hs") return String(a).replace(/\D/g, "") === String(b).replace(/\D/g, "");
+  return norm(a) === norm(b);
+}
+
+export type Outcome = { agreed: number; total: number; fields: Record<string, "agreed" | "corrected" | "missed" | "extra"> };
+
+/**
+ * A reading against what the sender stated and signed: each field the sender stated is agreed (the reader read the same),
+ * corrected (it read something else) or missed (it read nothing); a field the reader read that the sender left out is
+ * extra (not counted). Lines are compared by position.
+ */
+export function compare(type: DocType, r: Reading, stated: Entered & { consigneeName?: string }): Outcome {
+  const kind = entryKind(type);
+  const fields: Outcome["fields"] = {};
+  if (!kind) return { agreed: 0, total: 0, fields };
+  // only the fields the type's reader is asked for: anything else on the form isn't the reader's to get right
+  const lineAsked = new Set<string>(kind === "invoice" || kind === "packing" || kind === "origin" ? LINE_FIELDS[kind] : []);
+  const put = (k: string, read: ReadValue | undefined, s: unknown) => {
+    const has = s !== undefined && s !== null && s !== "" && !(Array.isArray(s) && !s.length);
+    if (!has) { if (read) fields[k] = "extra"; return; }
+    fields[k] = !read ? "missed" : same(k.split(".").pop()!, read.value, s) ? "agreed" : "corrected";
+  };
+  for (const k of SCALARS[kind]) {
+    if (k === "consigneeName") continue;
+    put(k, r[k], (stated as Record<string, unknown>)[k]);
+  }
+  const lines = lineAsked.size ? stated.lines ?? [] : [];
+  lines.forEach((l: Line, i) => {
+    const rl = r.lines?.[i] ?? {};
+    if (lineAsked.has("desc")) put(`lines.${i}.desc`, rl.desc, l.desc.en);
+    for (const k of ["hs", "qty", "unitPrice", "value", "netKg", "grossKg", "packages"] as const) if (lineAsked.has(k) && l[k]) put(`lines.${i}.${k}`, rl[k], l[k]);
+  });
+  if (kind === "certificate" && stated.covers) {
+    put("covers.packages", r.covers?.packages, stated.covers.packages);
+    put("covers.netKg", r.covers?.netKg, stated.covers.netKg);
+  }
+  const counted = Object.values(fields).filter((x) => x !== "extra");
+  return { agreed: counted.filter((x) => x === "agreed").length, total: counted.length, fields };
+}
+
+/** What a reading prefills on the form: the values only (the sender confirms each), and which ones to check. */
+export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string }; doubt: string[] } {
+  const entered: Record<string, unknown> = {}, doubt: string[] = [];
+  for (const [k, v] of Object.entries(r)) {
+    if (k === "lines" || k === "covers" || !v) continue;
+    const rv = v as ReadValue;
+    entered[k] = typeof rv.value === "string" && F[k as Scalar]?.format === "date" ? rv.value.slice(0, 10) : rv.value;
+    if (rv.confidence < threshold) doubt.push(k);
+  }
+  if (r.lines?.length) entered.lines = r.lines.map((l, i) => {
+    const line: Record<string, unknown> = { desc: { en: String(l.desc?.value ?? ""), ar: "" }, hs: String(l.hs?.value ?? "").replace(/\D/g, ""), qty: Number(l.qty?.value ?? 0), unit: String(l.unit?.value ?? "pcs"),
+      unitPrice: Number(l.unitPrice?.value ?? 0), value: Number(l.value?.value ?? 0), netKg: Number(l.netKg?.value ?? 0), grossKg: Number(l.grossKg?.value ?? 0), packages: Number(l.packages?.value ?? 0), origin: String(l.origin?.value ?? "") };
+    if (l.batch?.value) line.batch = String(l.batch.value);
+    for (const [k, v] of Object.entries(l)) if (v && v.confidence < threshold) doubt.push(`lines.${i}.${k}`);
+    return line;
+  });
+  if (r.covers) {
+    const c = r.covers;
+    entered.covers = { ...(c.packages ? { packages: Number(c.packages.value) } : {}), ...(c.netKg ? { netKg: Number(c.netKg.value) } : {}), ...(c.batches ? { batches: String(c.batches.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}) };
+    for (const [k, v] of Object.entries(c)) if (v && v.confidence < threshold) doubt.push(`covers.${k}`);
+  }
+  return { entered: entered as Entered, doubt };
+}

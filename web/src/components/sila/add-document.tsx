@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
-import { isOpen } from "@/lib/sila/engine";
+import { isOpen, partiesOf } from "@/lib/sila/engine";
 import { extrasFor, type FileRole, GENERAL, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
 import { addDocument } from "@/lib/sila/store";
@@ -17,6 +17,7 @@ import { uploadFile } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { EntryFields, entryOut, entryProblem, startEntry } from "./entry";
+import { readForForm, withReading } from "@/lib/live/reader";
 
 /** The role the signed-in company plays on this file, if it adds documents to it. */
 function roleOn(s: Shipment, me: Me): FileRole | undefined {
@@ -44,6 +45,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
   const [file, setFile] = useState<DocFile | null>(null);
   const [ready, setReady] = useState(false);
   const [entered, setEntered] = useState<Entered | null>(null);
+  const [doubt, setDoubt] = useState<string[] | null>(null);
   const [uploading, setUploading] = useState<"no" | "yes" | "failed">("no");
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -120,7 +122,8 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
             {ready && LIVE && entered ? (
               <div className="space-y-3">
                 <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] font-medium">{file?.name}</div>
-                <EntryFields type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} />
+                {doubt && <p className="mb-2 text-[12px] text-muted">{tx("Sila read it: check every field against the document.", "قرأته صلة: راجع كل حقل مقابل المستند.")}</p>}
+                <EntryFields type={entry.type} value={entered} onChange={setEntered} s={s} st={me.st} doubt={doubt ?? []} />
               </div>
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
@@ -139,8 +142,9 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
                   if (!LIVE) { setFile({ name: f.name, size: f.size }); setReady(true); return; }
                   setUploading("yes");
                   try {
-                    setFile(await uploadFile(f));
-                    setEntered(startEntry(entry.type, s, me.st, me.org.id));
+                    const up = await uploadFile(f), start = startEntry(entry.type, s, me.st, me.org.id);
+                    const read = up.sha256 ? withReading(start, await readForForm(up.sha256, entry.type), partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))) : null;
+                    setFile(up); setEntered(read?.entered ?? start); setDoubt(read ? read.doubt : null);
                     setReady(true); setUploading("no");
                   } catch { setUploading("failed"); }
                 }} />

@@ -222,3 +222,16 @@ Decision record: [ADR 0011](../adr/0011-signatures.md).
 | Passkeys | `GET/POST /api/auth/passkeys`, table `passkeys`, the account page | WebAuthn registration and the stored public keys and counters |
 | In the browser | `web/src/lib/live/sign.ts`, `components/sign-drawer.tsx` | The signing step: the statement, the method, and the signature held for the act it confirms |
 
+## 16. Reading documents
+
+Decision record: [ADR 0012](../adr/0012-reader.md). Scope: research/21.
+
+| Part | Where | What it does |
+|---|---|---|
+| Fields | `server/src/reader/fields.ts`, `DOC_GROUPS` in `web/src/lib/sila/catalog.ts` | Each type's fields as a tool for the model; the comparison with what the sender stated; what goes on a form |
+| Provider | `server/src/reader/claude.ts` | Anthropic's Messages API at `ANTHROPIC_BASE_URL` (the in-country gateway in production); the answer checked against the tool's schema |
+| Measuring | `server/src/reader/reader.ts`, outbox rows of kind `reader`, table `readings` | Every document stated from a file read once and compared field by field |
+| On the form | `POST /api/reader/read`, `web/src/lib/live/reader.ts`, `components/sila/entry.tsx` | For a type Sila turned on: the values laid on the form, low-confidence fields marked |
+| For Sila | `GET /api/reader/stats`, `POST /api/reader/mode`, table `reader_types`, Admin › Reading documents | Accuracy per type; turning a type onto forms once it clears the bar |
+| Harness | `npm run reader-samples -- <dir>`, `npm run reader-eval -- <dir>` | Synthetic labelled documents; a reader's accuracy over a labelled set |
+

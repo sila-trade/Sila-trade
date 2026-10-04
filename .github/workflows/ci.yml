@@ -155,9 +155,11 @@ jobs:
           # eBLs between platforms: a signing key made for this run only (owner-only file, never printed)
           npx tsx scripts/dcsa.ts new-key ../dcsa.pem > /dev/null
           export DCSA_PLATFORM=SILA DCSA_SIGNING_KEY="$(cat ../dcsa.pem)"
+          # the reader against the live run's stand-in model (tests/e2e-live/reader.cjs), measured over one document
+          export READER_PROVIDER=claude ANTHROPIC_API_KEY=ci-stand-in ANTHROPIC_BASE_URL=http://127.0.0.1:8098 READER_MIN=1 READER_BAR=0.9
           WEB_ROOT=../web/out-live npx tsx src/main.ts > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 1; done
-      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms)
+      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms, the reader)
         working-directory: web
         env:
           ANCHOR_TEST_RPC: http://127.0.0.1:8545
@@ -166,6 +168,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/e2e-live/live.cjs | tee live.log
           node tests/e2e-live/ebl.cjs | tee -a live.log
+          node tests/e2e-live/reader.cjs | tee -a live.log
           ! grep -q "^FAIL\|^ERROR" live.log
       - if: failure()
         run: tail -100 server/server.log

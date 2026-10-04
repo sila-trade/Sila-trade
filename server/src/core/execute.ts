@@ -8,6 +8,7 @@ import { withFileRef } from "./env";
 import { diff, write, type Written } from "./persist";
 import { useSignature } from "../auth/signing";
 import { appendEvents } from "../ledger/events";
+import { queueMeasure } from "../reader/queue";
 import { HOOKS } from "./hooks";
 import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
@@ -110,6 +111,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
         if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}) }, changes });
         await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
+        // a document a sender stated from an uploaded file: the reader reads the file and is measured against it
+        if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);
         for (const m of written.mails) await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [m, { mail: m }]);
         await q.query(
           "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",

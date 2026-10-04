@@ -13,6 +13,8 @@ import { useTx } from "./bits";
 import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
+import { readForForm, withReading } from "@/lib/live/reader";
+import { partiesOf } from "@/lib/sila/engine";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { EntryFields, entryProblem, entryOut, startEntry } from "./entry";
@@ -29,6 +31,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const it = s.checklist.find((i) => i.key === itemKey);
   const [file, setFile] = useState<DocFile | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
+  /** the fields Sila's reader read with low confidence (a type it reads onto the form) */
+  const [doubt, setDoubt] = useState<string[] | null>(null);
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
@@ -100,7 +104,11 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 if (!f) return;
                 if (!LIVE) { setFile({ name: f.name, size: f.size }); setPhase("reading"); return; }
                 setUploadProblem(null); setPhase("reading");
-                try { setFile(await uploadFile(f)); setEntered(startEntry(it.type, s, me.st, me.org.id)); setPhase("read"); }
+                try {
+                  const up = await uploadFile(f), start = startEntry(it.type, s, me.st, me.org.id);
+                  const read = up.sha256 ? withReading(start, await readForForm(up.sha256, it.type), partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))) : null;
+                  setFile(up); setEntered(read?.entered ?? start); setDoubt(read ? read.doubt : null); setPhase("read");
+                }
                 catch { setUploadProblem(tx("That file couldn't be uploaded. Use a PDF or a photo (PNG, JPEG, TIFF, WebP) under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة (PNG أو JPEG أو TIFF أو WebP) بحجم أقل من 25 ميغابايت.")); setPhase("choose"); }
               }} />
               {uploadProblem && <p role="alert" className="text-[12.5px] text-bad">{uploadProblem}</p>}
@@ -124,8 +132,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             <div>
               {LIVE && entered ? <>
                 <div className="mb-1 text-[13px] font-semibold">{tx("The document's details, as it states them", "بيانات المستند كما يذكرها")}</div>
-                <p className="mb-3 text-[12px] text-muted">{file?.name}</p>
-                <EntryFields type={it.type} value={entered} onChange={setEntered} s={s} st={me.st} />
+                <p className="mb-3 text-[12px] text-muted">{file?.name}{doubt && tx(" · Sila read it: check every field against the document", " · قرأته صلة: راجع كل حقل مقابل المستند")}</p>
+                <EntryFields type={it.type} value={entered} onChange={setEntered} s={s} st={me.st} doubt={doubt ?? []} />
               </> : <>
               <div className="mb-2 text-[13px] font-semibold">{tx("What Sila read: check it before you sign", "ما قرأته صلة: راجعه قبل التوقيع")}</div>
               <dl className="divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-[12.5px]">

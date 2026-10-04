@@ -13,6 +13,7 @@ import { Badge, btn, Card, CardHeader, cx, Empty, Modal, PageHeader } from "@/co
 import { fmtDate } from "@/lib/format";
 import { DOC, papersFor } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
+import { readForForm, withReading } from "@/lib/live/reader";
 import { useMe } from "@/lib/sila/me";
 import { addPaper, renewPaper } from "@/lib/sila/store";
 import type { DocType } from "@/lib/sila/types";
@@ -27,10 +28,11 @@ export default function Papers() {
   // the renewed paper itself, chosen before signing: a file, or the example
   const [file, setFile] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
+  const [doubt, setDoubt] = useState<string[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const done = () => { setRenew(null); setFile(null); setSign(false); setEntered(null); setFailed(false); };
+  const done = () => { setRenew(null); setFile(null); setSign(false); setEntered(null); setDoubt(null); setFailed(false); };
   const now = useNow();
   if (!me) return null;
   const st = me.st;
@@ -98,7 +100,7 @@ export default function Papers() {
         footer={<>{entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}<button onClick={done} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!file || (LIVE && (!entered || !!entryWrong))} onClick={() => setSign(true)} className={btn.primary}>{isNew ? tx("Sign and add", "وقّع وأضف") : tx("Sign and replace", "وقّع واستبدل")}</button></>}>
         <p className="text-[13px] text-muted">{isNew ? tx("Sila checks it with the issuer, then it is added to every file that needs it.", "تتحقق منها صلة لدى الجهة المصدرة، ثم تُضاف إلى كل ملف يحتاجها.") : tx("It replaces the current one on every open file and with your broker; the old one stays on the record.", "تحل محل الحالية في كل ملف مفتوح ولدى مخلّصك، وتبقى القديمة في السجل.")}</p>
         {file && LIVE && entered && renew ? (
-          <div className="mt-4 space-y-3"><div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] font-medium">{file.name}</div><EntryFields type={renew} value={entered} onChange={setEntered} st={st} /></div>
+          <div className="mt-4 space-y-3"><div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px] font-medium">{file.name}</div><EntryFields type={renew} value={entered} onChange={setEntered} st={st} doubt={doubt ?? []} /></div>
         ) : file ? (
           <div className="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]"><span className="font-medium">{file.name}</span><span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span></div>
         ) : (
@@ -114,7 +116,9 @@ export default function Papers() {
               try {
                 const up = await uploadFile(f);
                 const cur = renew ? st.docs[st.papers.find((p) => p.org === me.org.id && p.type === renew)?.doc ?? ""] : undefined;
-                setEntered({ number: cur && !cur.file ? cur.number : "", date: new Date().toISOString().slice(0, 10), holder: me.org.id, validUntil: "", issuingBody: cur?.issuingBody?.en ?? "" });
+                const start: Entered = { number: cur && !cur.file ? cur.number : "", date: new Date().toISOString().slice(0, 10), holder: me.org.id, validUntil: "", issuingBody: cur?.issuingBody?.en ?? "" };
+                const read = up.sha256 && renew ? withReading(start, await readForForm(up.sha256, renew), []) : null;
+                setEntered(read?.entered ?? start); setDoubt(read ? read.doubt : null);
                 setFile(up);
               } catch { setFailed(true); }
             }} />

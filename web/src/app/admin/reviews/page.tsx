@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, ScanText } from "lucide-react";
+import { api } from "@/lib/live/api";
+import { LIVE } from "@/lib/mode";
 import { Badge, btn, Card, CardHeader, cx, Empty, PageHeader } from "@/components/ui";
 import { OrgLine, rel, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
@@ -13,6 +15,55 @@ import { useT } from "@/components/i18n-provider";
  * document confirms or corrects the field in its own file; nobody at Sila changes what a document says.
  */
 export default function Reviews() {
+  return LIVE ? <Performance /> : <Queue />;
+}
+
+type TypeStats = { type: keyof typeof DOC; mode: "shadow" | "prefill"; documents: number; agreed: number; total: number; rate: number | null; cleared: boolean };
+type Stats = { on: boolean; reader: string | null; bar: number; min: number; types: TypeStats[] };
+
+/**
+ * The live product: how the reader performs per document type, measured on every document a sender states from an
+ * uploaded file. Sila reads a type onto senders' forms only once it clears the bar; the sender still confirms each field.
+ */
+function Performance() {
+  const { L } = useT();
+  const tx = useTx();
+  const [st, setSt] = useState<Stats | null>(null);
+  const [problem, setProblem] = useState("");
+  useEffect(() => { api<Stats>("GET", "/api/reader/stats").then(setSt).catch((e: Error) => setProblem(e.message)); }, []);
+  const set = (type: string, mode: "shadow" | "prefill") => api<Stats>("POST", "/api/reader/mode", { type, mode }).then(setSt).catch((e: Error) => setProblem(e.message));
+  const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+  return (
+    <>
+      <PageHeader title={tx("Reading documents", "قراءة المستندات")} sub={st?.on ? tx(`Reader ${st.reader}. A type is read onto senders' forms once ${pct(st.bar)} of fields agree over ${st.min} documents.`, `القارئ ${st.reader}. يُقرأ النوع في نماذج المرسلين بعد أن تتطابق ${pct(st.bar)} من الحقول على ${st.min} مستنداً.`) : undefined} />
+      {problem && <p role="alert" className="mb-3 text-[12.5px] text-bad">{problem}</p>}
+      <Card>
+        <CardHeader title={tx("By document type", "حسب نوع المستند")} count={st?.types.length} />
+        {!st ? null : !st.on ? <Empty icon="queue" title={tx("No reader is on: senders type every field", "لا يوجد قارئ مفعّل: يكتب المرسلون كل الحقول")} />
+          : !st.types.length ? <Empty icon="queue" title={tx("No documents measured yet", "لم يُقَس أي مستند بعد")} /> : (
+          <ul className="divide-y divide-line">
+            {st.types.map((t) => (
+              <li key={t.type} className="flex flex-wrap items-center gap-4 px-5 py-3.5">
+                <ScanText className="size-5 shrink-0 text-sea-500" strokeWidth={1.5} />
+                <div className="min-w-0 flex-1 basis-56">
+                  <div className="text-[13.5px] font-semibold">{L(DOC[t.type]?.name ?? { en: t.type, ar: t.type })}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{tx(`${t.documents} documents · ${t.agreed} of ${t.total} fields as senders stated them`, `${t.documents} مستند · ${t.agreed} من ${t.total} حقلاً كما ذكرها المرسلون`)}</div>
+                </div>
+                {t.rate !== null && <span className="ltr text-[13px] font-semibold tabular-nums">{pct(t.rate)}</span>}
+                {t.mode === "prefill" ? <Badge tone="ok">{tx("On senders' forms", "في نماذج المرسلين")}</Badge> : null}
+                {t.mode === "prefill"
+                  ? <button onClick={() => void set(t.type, "shadow")} className={btn.ghost}>{tx("Back to measuring only", "العودة إلى القياس فقط")}</button>
+                  : <button onClick={() => void set(t.type, "prefill")} disabled={!t.cleared} className={btn.secondary} title={t.cleared ? undefined : tx("Not cleared yet", "لم يجتز الحد بعد")}>{tx("Read onto forms", "اقرأ في النماذج")}</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </>
+  );
+}
+
+function Queue() {
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();

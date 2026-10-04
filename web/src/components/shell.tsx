@@ -93,7 +93,7 @@ const NAV: Record<Ws, Group[]> = {
     { title: b("Trust", "الثقة"), items: [
       { href: "/admin/verifications", label: b("Verifications", "التوثيق"), icon: ShieldCheck, count: (me) => me.st.verifications.filter((v) => v.state === "pending_review").length },
       { href: "/admin/monitoring", label: b("Monitoring", "المراقبة"), icon: Radar, count: (me) => Object.values(me.st.orgs).reduce((n, o) => n + (o.kyb?.alerts.filter((a) => a.state === "open").length ?? 0), 0) },
-      { href: "/admin/reviews", label: b("Uncertain reads", "قراءات غير مؤكدة"), icon: ListChecks, count: (me) => me.st.reviews.filter((r) => r.state === "open").length },
+      { href: "/admin/reviews", label: LIVE ? b("Reading documents", "قراءة المستندات") : b("Uncertain reads", "قراءات غير مؤكدة"), icon: ListChecks, count: (me) => me.st.reviews.filter((r) => r.state === "open").length },
       { href: "/admin/organisations", label: b("Organisations", "الجهات"), icon: Building2 },
     ] },
     { title: b("Platform", "المنصة"), items: [

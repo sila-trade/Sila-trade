@@ -1,0 +1,32 @@
+"use client";
+import type { Entered } from "../sila/actions";
+import type { DocType, Line } from "../sila/types";
+import { api } from "./api";
+
+// What Sila's reader read from an uploaded file, for the sender's form (server: reader/reader.ts). Only a type Sila
+// reads onto the form gets values; every other type the sender types, and the reader is measured in the background.
+// Either way the sender confirms every field before signing.
+
+export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string }; doubt?: string[]; unreadable?: boolean };
+
+export const readForForm = (sha256: string, type: DocType) =>
+  api<ReadForForm>("POST", "/api/reader/read", { sha256, type }).catch((): ReadForForm => ({ mode: "off" }));
+
+/**
+ * The form's starting point with what the reader read laid over it: the reader's value wherever it read one, its goods
+ * lines in place of the file's, and the consignee it named matched to a party on the file by name (or marked to check).
+ */
+export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[]): { entered: Entered; doubt: string[] } | null {
+  if (r.mode !== "prefill" || !r.entered) return null;
+  const { consigneeName, lines, ...read } = r.entered;
+  const doubt = [...(r.doubt ?? [])];
+  const entered: Entered = { ...start, ...Object.fromEntries(Object.entries(read).filter(([, v]) => v !== undefined && v !== "")) };
+  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...(start.lines?.[i] ?? {}), ...l, desc: { en: l.desc.en, ar: l.desc.ar || l.desc.en }, origin: l.origin || start.lines?.[i]?.origin || "" }));
+  if (consigneeName) {
+    const n = consigneeName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const hit = parties.find((p) => { const m = p.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); return m && (m === n || n.includes(m) || m.includes(n)); });
+    entered.consignee = hit?.id;
+    if (!hit) doubt.push("consignee");
+  }
+  return { entered, doubt };
+}

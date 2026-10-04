@@ -6,6 +6,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "./core/env";
 import { Bus } from "./http/bus";
 import { dcsaFrom } from "./dcsa/pint";
 import { drainTransfers } from "./dcsa/worker";
+import { drainReads, readerFrom } from "./reader/reader";
 import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
@@ -26,7 +27,9 @@ await ensureGenesis(pool);
 const bus = new Bus();
 // eBLs between platforms (DCSA PINT), when Sila has its platform code and signing key
 const dcsa = await dcsaFrom(config, (c) => bus.publish(c));
-const app = await buildApp(config, pool, bus, dcsa);
+// reading uploads into fields, when a reader is configured (research/21)
+const reader = readerFrom(config);
+const app = await buildApp(config, pool, bus, dcsa, reader);
 const log = app.log;
 let stopping = false;
 
@@ -51,8 +54,17 @@ if (config.ROLE !== "web") {
     catch (e) { log.error({ err: (e as Error).message }, "eBL transfers"); }
     finally { moving = false; }
   };
-  bus.onMail(() => { void work(); void transfers(); });
-  const tick = setInterval(() => { void work(); void transfers(); }, 5_000);
+  // documents stated from uploaded files, measured against what the reader reads (set aside when no reader is on)
+  let reading = false;
+  const reads = async () => {
+    if (reading) return;
+    reading = true;
+    try { while ((await drainReads(pool, reader, log)) > 0 && !stopping); }
+    catch (e) { log.error({ err: (e as Error).message }, "reader"); }
+    finally { reading = false; }
+  };
+  bus.onMail(() => { void work(); void transfers(); void reads(); });
+  const tick = setInterval(() => { void work(); void transfers(); void reads(); }, 5_000);
   const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
   // the evidence ledger: waiting events into a Merkle batch every few minutes
   const batch = config.LEDGER_BATCH_SECONDS > 0 ? setInterval(() => {
@@ -65,6 +77,7 @@ if (config.ROLE !== "web") {
   }, config.ANCHOR_INTERVAL_SECONDS * 1000) : undefined;
   if (anchoring) log.info({ chainId: anchoring.chainId, contract: anchoring.contract, from: anchoring.signer.address }, "ledger anchoring on");
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
+  if (reader) log.info({ reader: reader.id, endpoint: new URL(reader.cfg.baseUrl).host }, "reader on");
   process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); });
   void work();
   void transfers();

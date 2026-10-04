@@ -1,8 +1,9 @@
 "use client";
+import { createContext, useContext } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
-import { COUNTRY, originGroup, POSTS } from "@/lib/sila/catalog";
+import { COUNTRY, DOC_GROUPS, originGroup, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { DocType, Line, Shipment, State } from "@/lib/sila/types";
@@ -14,16 +15,8 @@ import { useTx } from "./bits";
 // states (the goods, the parties, the ports); the document's own number and date are always the sender's. A reader
 // that clears the bar for a type fills the same form later, and the sender still confirms it.
 
-const COMMERCIAL: DocType[] = ["INV", "PROFORMA"];
-const PACKING: DocType[] = ["PL", "WEIGHT"];
-const SEA: DocType[] = ["BL", "EBL", "HBL", "FBL", "SWB", "BIMCO"];
-const AIR: DocType[] = ["AWB", "HAWB"];
-const ROAD: DocType[] = ["CMR", "TIR"];
+const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, road: ROAD, certificate: CERTIFICATE, paper: PAPER, coversGoods: COVERS_GOODS } = DOC_GROUPS as Record<string, DocType[]>;
 const TRANSPORT = [...SEA, ...AIR, ...ROAD];
-const CERTIFICATE: DocType[] = ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "INSCERT"];
-const PAPER: DocType[] = ["IL", "CR", "KCCI", "SIG", "EXTRACT"];
-/** Certificates that cover the consignment's packages, weight and batches. */
-const COVERS_GOODS: DocType[] = ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"];
 
 type Kind = "invoice" | "packing" | "origin";
 const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
@@ -99,19 +92,32 @@ export function entryOut(e: Entered): Entered {
   return JSON.parse(JSON.stringify(out));
 }
 
-export function EntryFields({ type, value, onChange, s, st }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs"> }) {
+/** The fields Sila's reader read with low confidence: marked for the sender to check against the document. */
+const Doubt = createContext<string[]>([]);
+const doubtful = "border-warn ring-2 ring-warn/20";
+function Check({ k }: { k: string }) {
   const tx = useTx();
+  return useContext(Doubt).includes(k) ? <p className="mt-1 text-[12px] text-warn">{tx("Read with low confidence: check it against the document.", "قُرئ بثقة منخفضة: راجعه مقابل المستند.")}</p> : null;
+}
+
+export function EntryFields({ type, value, onChange, s, st, doubt = [] }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt?: string[] }) {
+  return <Doubt.Provider value={doubt}><Fields type={type} value={value} onChange={onChange} s={s} st={st} doubt={doubt} /></Doubt.Provider>;
+}
+
+function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value: Entered; onChange: (e: Entered) => void; s?: Shipment; st: Pick<State, "orgs">; doubt: string[] }) {
+  const tx = useTx();
+  const d = (k: string) => doubt.includes(k) && doubtful;
   const set = (p: Partial<Entered>) => onChange({ ...value, ...p });
   const text = (k: keyof Entered, lab: string, opts: { ltr?: boolean; required?: boolean; placeholder?: string } = {}) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}{opts.required && <span className="text-bad"> *</span>}</label>
-      <input id={`e-${k}`} value={String(value[k] ?? "")} onChange={(e) => set({ [k]: e.target.value } as Partial<Entered>)} placeholder={opts.placeholder} className={cx(field, opts.ltr && "ltr")} /></div>
+      <input id={`e-${k}`} value={String(value[k] ?? "")} onChange={(e) => set({ [k]: e.target.value } as Partial<Entered>)} placeholder={opts.placeholder} className={cx(field, opts.ltr && "ltr", d(k))} /><Check k={k} /></div>
   );
   const num = (k: keyof Entered, lab: string) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
-      <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr")} /></div>
+      <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
   const date = (k: "date" | "validUntil" | "produced" | "inspectedAt", lab: string) => (
-    <div><label htmlFor={`e-${k}`} className={label}>{lab}</label><input id={`e-${k}`} type="date" value={String(value[k] ?? "").slice(0, 10)} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, "ltr")} /></div>
+    <div><label htmlFor={`e-${k}`} className={label}>{lab}</label><input id={`e-${k}`} type="date" value={String(value[k] ?? "").slice(0, 10)} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
   const covers = value.covers ?? {};
   const setCovers = (p: Partial<NonNullable<Entered["covers"]>>) => set({ covers: { ...covers, ...p } });
@@ -131,10 +137,10 @@ export function EntryFields({ type, value, onChange, s, st }: { type: DocType; v
           {SEA.includes(type) && <div className="sm:col-span-2">{text("container", tx("Container numbers, as on the document", "أرقام الحاويات كما في المستند"), { ltr: true, placeholder: "MSKU1234565, MSKU7654321" })}</div>}
           {num("packages", tx("Packages", "الطرود"))}{num("grossKg", tx("Gross weight, kg", "الوزن القائم، كغ"))}
           <div className="sm:col-span-2"><label htmlFor="e-consignee" className={label}>{tx("Consignee named on it", "المرسل إليه المذكور فيه")}</label>
-            <select id="e-consignee" value={value.consignee ?? ""} onChange={(e) => set({ consignee: e.target.value || undefined })} className={field}>
+            <select id="e-consignee" value={value.consignee ?? ""} onChange={(e) => set({ consignee: e.target.value || undefined })} className={cx(field, d("consignee"))}>
               {parties.map((p) => <option key={p} value={p}>{tx(st.orgs[p]?.name.en ?? p, st.orgs[p]?.name.ar ?? p)}</option>)}
               <option value="">{tx("Someone else, or to order", "طرف آخر، أو لأمر")}</option>
-            </select></div>
+            </select><Check k="consignee" /></div>
         </>}
         {type === "COO" && <>
           <div><label htmlFor="e-form" className={label}>{tx("Form", "النموذج")}</label>
@@ -186,6 +192,7 @@ export function EntryFields({ type, value, onChange, s, st }: { type: DocType; v
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
 function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string }) {
   const tx = useTx();
+  const doubt = useContext(Doubt);
   const { L } = useT();
   const put = (i: number, p: Partial<Line>) => onChange(lines.map((l, j) => {
     if (j !== i) return l;
@@ -196,7 +203,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
   }));
   const numIn = (i: number, k: keyof Line, lab: string, step = "any") => (
     <div><label htmlFor={`l${i}-${k}`} className={label}>{lab}</label>
-      <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr")} /></div>
+      <input id={`l${i}-${k}`} type="number" min={0} step={step} value={(lines[i][k] as number) || ""} onChange={(e) => put(i, { [k]: e.target.value === "" ? 0 : Number(e.target.value) } as Partial<Line>)} className={cx(field, "ltr", doubt.includes(`lines.${i}.${k}`) && doubtful)} /><Check k={`lines.${i}.${k}`} /></div>
   );
   const food = (hs: string) => (lineOf(hs)?.agencies ?? []).includes(2);
   const total = lines.reduce((n, l) => n + (l.value || 0), 0);
@@ -217,9 +224,9 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
               </div>
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className="sm:col-span-2"><label htmlFor={`l${i}-desc`} className={label}>{tx("Description", "الوصف")}</label>
-                  <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={field} /></div>
+                  <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={cx(field, doubt.includes(`lines.${i}.desc`) && doubtful)} /><Check k={`lines.${i}.desc`} /></div>
                 <div><label htmlFor={`l${i}-hs`} className={label}>{tx("HS code", "رمز النظام المنسق")}</label>
-                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono")} /></div>
+                  <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", doubt.includes(`lines.${i}.hs`) && doubtful)} /><Check k={`lines.${i}.hs`} /></div>
                 <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
                   <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={field}>
                     {Object.entries(COUNTRY).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}

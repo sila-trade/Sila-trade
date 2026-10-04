@@ -1,0 +1,122 @@
+import { randomUUID } from "node:crypto";
+import type { Pool } from "pg";
+import type { Entered } from "@core/actions";
+import { entryKind } from "@core/catalog";
+import type { Doc, DocType } from "@core/types";
+import type { Config } from "../config";
+import { HttpError } from "../core/execute";
+import { readWithClaude, Unreadable, type ReaderConfig } from "./claude";
+import { compare, prefill, type Reading } from "./fields";
+
+// The reader in Sila (research/21, docs/adr/0012). Every document a sender states from an uploaded file is read in the
+// background and compared, field by field, with what the sender stated and signed: that is how the reader is measured.
+// A document type is read onto the sender's form only once Sila turns it on, and Sila can turn it on only after the
+// readings of that type agree with what senders state often enough, over enough documents. Either way the sender
+// confirms every field; one read with low confidence is marked for them to check. Readings are kept by the file's
+// fingerprint and the reader's version, so a file is read once.
+
+/** The version of the fields and the instructions: a change makes a new reader, measured from scratch. */
+export const FIELDS_VERSION = "v1";
+export type ReaderCtx = { cfg: ReaderConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
+
+export function readerFrom(c: Config): ReaderCtx | null {
+  if (c.READER_PROVIDER !== "claude" || !c.ANTHROPIC_API_KEY) return null;
+  return {
+    cfg: { apiKey: c.ANTHROPIC_API_KEY, model: c.READER_MODEL, baseUrl: c.ANTHROPIC_BASE_URL, version: FIELDS_VERSION },
+    id: `claude:${c.READER_MODEL}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW,
+  };
+}
+
+type Row = { id: string; reading: Reading | null; error: string | null };
+
+/** The file read as this type: from the readings already made, or read now (and kept). */
+export async function readFile(pool: Pool, r: ReaderCtx, sha256: string, type: DocType): Promise<Row> {
+  const kept = (await pool.query<Row>("select id, reading, error from readings where sha256 = $1 and type = $2 and reader = $3", [sha256, type, r.id])).rows[0];
+  if (kept) return kept;
+  const meta = (await pool.query<{ mime: string }>("select mime from blobs where sha256 = $1", [sha256])).rows[0];
+  if (!meta) throw new HttpError(404, "not_found");
+  const bytes = Buffer.concat((await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [sha256])).rows.map((x) => x.bytes));
+  const id = randomUUID();
+  try {
+    const read = await readWithClaude(r.cfg, type, bytes, meta.mime, r.fetcher);
+    await pool.query("insert into readings (id, sha256, type, reader, reading, ms, tokens) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [id, sha256, type, r.id, read.reading, read.ms, read.tokens ?? null]);
+  } catch (e) {
+    // a file the reader can't take is kept as such (and not tried again); anything else is tried again later
+    if (!(e instanceof Unreadable)) throw e;
+    await pool.query("insert into readings (id, sha256, type, reader, error) values ($1, $2, $3, $4, $5) on conflict do nothing", [id, sha256, type, r.id, e.message]);
+  }
+  return (await pool.query<Row>("select id, reading, error from readings where sha256 = $1 and type = $2 and reader = $3", [sha256, type, r.id])).rows[0];
+}
+
+/** What a stored document states, in the form's terms (what the sender confirmed and signed). */
+const stated = (d: Doc): Entered => ({ ...d, issuingBody: d.issuingBody?.en, pol: d.pol?.en, pod: d.pod?.en } as unknown as Entered);
+
+/** The background job for a document just stated from a file: read the file, compare, keep the outcome. */
+export async function measure(pool: Pool, r: ReaderCtx | null, docId: string): Promise<string> {
+  if (!r) return "OFF";
+  const d = (await pool.query<{ data: Doc }>("select data from docs where id = $1", [docId])).rows[0]?.data;
+  if (!d?.file?.sha256 || !entryKind(d.type)) return "SKIP";
+  const row = await readFile(pool, r, d.file.sha256, d.type);
+  if (!row.reading) return "UNREADABLE";
+  const o = compare(d.type, row.reading, stated(d));
+  await pool.query("update readings set doc = $2, outcome = $3, agreed = $4, total = $5, compared_at = now() where id = $1", [row.id, docId, o.fields, o.agreed, o.total]);
+  return `${o.agreed}/${o.total}`;
+}
+
+export type TypeStats = { type: string; mode: "shadow" | "prefill"; documents: number; agreed: number; total: number; rate: number | null; cleared: boolean };
+
+/** How the reader performs, per document type: documents compared, fields agreed of all, and whether it cleared the bar. */
+export async function stats(pool: Pool, r: ReaderCtx | null): Promise<{ on: boolean; reader: string | null; bar: number; min: number; types: TypeStats[] }> {
+  const rows = r ? (await pool.query<{ type: string; documents: number; agreed: number; total: number }>(
+    "select type, count(*)::int as documents, coalesce(sum(agreed), 0)::int as agreed, coalesce(sum(total), 0)::int as total from readings where reader = $1 and compared_at is not null group by type order by type", [r.id])).rows : [];
+  const modes = new Map((await pool.query<{ type: string; mode: "shadow" | "prefill" }>("select type, mode from reader_types")).rows.map((x) => [x.type, x.mode]));
+  const bar = r?.bar ?? 1, min = r?.min ?? 1;
+  const types = [...new Set([...rows.map((x) => x.type), ...modes.keys()])].sort().map((type) => {
+    const s = rows.find((x) => x.type === type) ?? { documents: 0, agreed: 0, total: 0 };
+    const rate = s.total ? s.agreed / s.total : null;
+    return { type, mode: modes.get(type) ?? "shadow", documents: s.documents, agreed: s.agreed, total: s.total, rate, cleared: rate !== null && rate >= bar && s.documents >= min };
+  });
+  return { on: !!r, reader: r?.id ?? null, bar, min, types };
+}
+
+/** Sila turns reading onto the form on (only for a type that cleared the bar) or back to the background. */
+export async function setMode(pool: Pool, r: ReaderCtx | null, type: DocType, mode: "shadow" | "prefill", by: string) {
+  if (!entryKind(type)) throw new HttpError(422, "nothing_to_read");
+  if (mode === "prefill") {
+    const t = (await stats(pool, r)).types.find((x) => x.type === type);
+    if (!r || !t?.cleared) throw new HttpError(409, "not_cleared", "this type hasn't cleared the bar yet");
+  }
+  await pool.query("insert into reader_types (type, mode, changed_by) values ($1, $2, $3) on conflict (type) do update set mode = $2, changed_by = $3, changed_at = now()", [type, mode, by]);
+}
+
+/** For the sender's form: the file read as this type when the type is read onto the form; nothing otherwise. */
+export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, type: DocType) {
+  if (!r || !entryKind(type)) return { mode: "off" as const };
+  const mode = (await pool.query<{ mode: string }>("select mode from reader_types where type = $1", [type])).rows[0]?.mode ?? "shadow";
+  if (mode !== "prefill") return { mode: "shadow" as const };
+  const row = await readFile(pool, r, sha256, type);
+  if (!row.reading) return { mode: "prefill" as const, unreadable: true };
+  return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow) };
+}
+
+export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
+
+/** Measure the documents that are due, one at a time, each leased while it runs. Off: they are set aside as skipped. */
+export async function drainReads(pool: Pool, r: ReaderCtx | null, log: Log, max = 5): Promise<number> {
+  let n = 0;
+  for (; n < max; n++) {
+    const row = (await pool.query<{ id: number; ref: string; attempts: number }>(
+      "update outbox set status = 'working', attempts = attempts + 1, next_at = now() + interval '10 minutes' where id = (select id from outbox where kind = 'reader' and status in ('pending', 'working') and next_at <= now() order by id limit 1 for update skip locked) returning id, ref, attempts")).rows[0];
+    if (!row) break;
+    try {
+      const code = await measure(pool, r, row.ref);
+      await pool.query("update outbox set status = $2, sent_at = now(), last_error = null, payload = payload || $3 where id = $1", [row.id, code === "OFF" ? "skipped" : "sent", { code }]);
+      if (code !== "OFF") log.info({ doc: row.ref, code }, "reader");
+    } catch (e) {
+      const msg = String((e as Error).message).slice(0, 500);
+      await pool.query("update outbox set status = $2, last_error = $3, next_at = now() + ($4 || ' seconds')::interval where id = $1", [row.id, row.attempts >= 6 ? "failed" : "pending", msg, String(Math.min(3600, 2 ** row.attempts * 30))]);
+      log.warn({ doc: row.ref, err: msg, attempts: row.attempts }, "reader");
+    }
+  }
+  return n;
+}
