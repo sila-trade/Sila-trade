@@ -178,7 +178,13 @@ export function setRates(kwd: Record<string, number>, asOf?: { date: string; sou
 }
 /** The day and source of the rates in use; none while the round figures are. */
 export const ratesAsOf = () => fxAsOf;
-export const toKwd = (amount: number, currency: string) => amount * (KWD[currency?.toUpperCase()] ?? KWD.USD);
+/** Whether there is a rate for a currency: nothing is estimated or compared at a guessed one. */
+export const hasRate = (currency?: string) => !!currency && KWD[currency.trim().toUpperCase()] !== undefined;
+/** An amount in dinars; NaN in a currency without a rate. */
+export const toKwd = (amount: number, currency: string) => amount * (KWD[currency?.trim().toUpperCase()] ?? NaN);
+const USUAL = ["USD", "EUR", "KWD", "CNY", "AED", "SAR", "GBP", "INR", "JPY", "TRY"];
+/** The currencies a file or an invoice can be in: those with a rate, the usual ones first. */
+export const currencies = () => { const all = Object.keys(KWD); return [...USUAL.filter((c) => all.includes(c)), ...all.filter((c) => !USUAL.includes(c)).sort()]; };
 
 /** One goods line against Kuwait's tariff: the line, its rate here, the agencies it needs, and the duty on its value. */
 export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {
@@ -194,10 +200,13 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {
   };
 }
 
-/** The duty on all the lines, as an estimate on the invoice value. */
+/**
+ * The duty on all the lines, as an estimate on the invoice value, in the invoice's currency (`s.currency`: pass the
+ * invoice's own when the lines are its). Without a rate for the currency there is no estimate (`rated` false).
+ */
 export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">) {
   const each = lines.map((l) => dutyLine(l, s));
-  return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each };
+  return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: hasRate(s.currency) };
 }
 
 /**

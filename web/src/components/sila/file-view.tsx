@@ -16,7 +16,7 @@ import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, TabBar } from "../ui";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
-import { addDays, DAY, docOf, isOpen, partiesOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, invoiceCurrency, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
 import { BankSetCard } from "./bank-set";
 import { bankStatus } from "@/lib/sila/bank";
@@ -249,7 +249,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const bankLink = bankReq ? `/request/?t=${bankReq.token}` : undefined;
   // the duty estimate from the supplier's invoice, until MicroClear's figure is in
   const invLines = docOf(me.st, s, "INV")?.lines ?? [];
-  const est = invLines.length ? dutyEstimate(invLines, s) : undefined;
+  const est = invLines.length ? dutyEstimate(invLines, { currency: invoiceCurrency(me.st, s) }) : undefined;
   const [dates, setDates] = useState(false);
   const [fix, setFix] = useState<"details" | "cancel" | null>(null);
   const canDate = mayDate(s, me.actor);
@@ -273,7 +273,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Shipping agent's charges", "رسوم الوكيل الملاحي"), port.charges !== undefined && `${fils(port.charges)}${port.paidAt ? tx(" · paid", " · مدفوعة") : ""}`],
     [tx("Free at the port until", "مجاني في الميناء حتى"), port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
     [tx("Delivery order", "إذن التسليم"), sent("DO") && mono(s.refs.do)],
-    [tx("Duty", "الرسوم الجمركية"), d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est && <a href="#goods" className="text-accent-text hover:underline">{tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`)}</a>],
+    [tx("Duty", "الرسوم الجمركية"), d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est?.rated && <a href="#goods" className="text-accent-text hover:underline">{tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`)}</a>],
     [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
     [tx("Collected", "الاستلام"), port.collectedAt && fmtDate(port.collectedAt, lang)],
     [tx("Container back by", "إعادة الحاوية قبل"), s.refs.container && port.returnBy && port.collectedAt && !port.returnedAt && fmtDate(port.returnBy, lang)],

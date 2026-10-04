@@ -10,7 +10,7 @@ import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import { type Bi, lowerFirst } from "@/lib/i18n";
 import { countriesBy, COUNTRY, GOODS, GOODS_ORDER, goodsFor, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import { addDays, buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
-import { tariffLines } from "@/lib/sila/tariff";
+import { currencies, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
 import { kwDay } from "@/lib/format";
@@ -258,7 +258,7 @@ export function NewShipment() {
                     </div>}
                     {f.payment === "lc" ? <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       <div><label className={label} htmlFor="lc-ref">{tx("Credit number", "رقم الاعتماد")}</label><input id="lc-ref" value={f.lcRef} onChange={(e) => set({ lcRef: e.target.value })} className={cx(field, "ltr")} /></div>
-                      <div><label className={label} htmlFor="lc-amount">{tx("Amount", "المبلغ")}</label><div className="flex gap-2"><select aria-label={tx("Currency", "العملة")} value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{["USD", "EUR", "KWD", "CNY", "AED", "SAR"].map((c) => <option key={c}>{c}</option>)}</select><input id="lc-amount" value={f.lcAmount} onChange={(e) => set({ lcAmount: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" className={field} /></div></div>
+                      <div><label className={label} htmlFor="lc-amount">{tx("Amount", "المبلغ")}</label><div className="flex gap-2"><select aria-label={tx("Currency", "العملة")} value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{currencies().map((c) => <option key={c}>{c}</option>)}</select><input id="lc-amount" value={f.lcAmount} onChange={(e) => set({ lcAmount: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" className={field} /></div></div>
                       <div><label className={label} htmlFor="lc-latest">{tx("Latest shipment date", "آخر موعد للشحن")}</label><input id="lc-latest" type="date" value={f.lcLatest} onChange={(e) => set({ lcLatest: e.target.value })} className={field} /></div>
                       <div><label className={label} htmlFor="lc-expiry">{tx("Expiry", "انتهاء الصلاحية")}</label><input id="lc-expiry" type="date" value={f.lcExpiry} onChange={(e) => set({ lcExpiry: e.target.value })} className={field} /></div>
                     </div> : <div className="mt-2"><label className={label} htmlFor="dc-ref">{tx("The bank's reference, if you have it", "مرجع البنك، إن وُجد")}</label><input id="dc-ref" value={f.lcRef} onChange={(e) => set({ lcRef: e.target.value })} className={cx(field, "ltr")} /></div>}
@@ -301,7 +301,7 @@ export function NewShipment() {
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <TariffCodes value={f.hs} onChange={(hs) => set({ hs })} hint={tx("Optional. Your broker confirms them from the supplier's invoice.", "اختياري، ويؤكدها مخلّصك من فاتورة المورد.")} />
-                <div className="min-w-0"><label className={label}>{tx("Approximate value, if you know it", "القيمة التقريبية، إن كنت تعرفها")}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{["USD", "EUR", "KWD", "CNY", "AED", "SAR"].map((c) => <option key={c}>{c}</option>)}</select><input value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
+                <div className="min-w-0"><label className={label}>{tx("Approximate value, if you know it", "القيمة التقريبية، إن كنت تعرفها")}</label><div className="flex gap-2"><select value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{currencies().map((c) => <option key={c}>{c}</option>)}</select><input value={f.value} onChange={(e) => set({ value: e.target.value })} inputMode="numeric" className={field} /></div></div>
               </div>
             </div>
           )}

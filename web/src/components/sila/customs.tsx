@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CircleAlert, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, land, landIn, originClaim, stage } from "@/lib/sila/engine";
+import { docOf, exportGaps, invoiceCurrency, land, landIn, originClaim, stage } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion } from "@/lib/sila/store";
 import { ATTENTION_RANK, attentionOf, signalsOf } from "@/lib/sila/signals";
@@ -108,7 +108,7 @@ function Benchmark({ l, s, priced }: { l: Line; s: Shipment; priced?: boolean })
   const { L, lang } = useT();
   const tx = useTx();
   const me = useMe();
-  const v = valuationOf(l, s, me?.st.benchmarks);
+  const v = valuationOf(l, { currency: me ? invoiceCurrency(me.st, s) : s.currency }, me?.st.benchmarks);
   if (!v) return null;
   const c = L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin });
   const n = (x: number) => x.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);

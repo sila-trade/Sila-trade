@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { approvedBody } from "@core/agency";
 import { RULES } from "@core/catalog";
 import { blComplete, ruleApplies, itemFor } from "@core/engine";
-import { lineOf, tariffLines } from "@core/tariff";
+import { currencies, dutyEstimate, hasRate, lineOf, setRates, tariffLines, toKwd } from "@core/tariff";
+import { valuationOf } from "@core/valuation";
 import { loadTariffFile, tariffPath } from "../src/core/env";
 
 // Fixed rules on what documents say, as the live runs found them wanting.
@@ -47,5 +48,24 @@ describe("Kuwait's tariff, HS 2022", () => {
     const kw = tariffLines([{ hs: "880621100000" }]);
     const items = RULES.filter((r) => ruleApplies(r, s, kw)).map((r) => itemFor(r, s, kw));
     expect(items.find((i) => i.type === "AGENCY")).toMatchObject({ agencies: [83], owner: "brk", label: { en: expect.stringMatching(/Interior/) } });
+  });
+});
+
+describe("amounts in dinars", () => {
+  it("only at a rate there is: a currency without one gives no estimate and no comparison", () => {
+    setRates({ USD: 0.3065, JPY: 0.00205 }, { date: "2026-10-04", source: "Central Bank of Kuwait" });
+    expect(hasRate("jpy")).toBe(true);
+    expect(toKwd(1000, "JPY")).toBeCloseTo(2.05, 5);
+    expect(hasRate("XYZ")).toBe(false);
+    expect(toKwd(1000, "XYZ")).toBeNaN();
+    const line = { hs: "940542000000", desc: { en: "LED panels", ar: "" }, qty: 100, unit: "pcs", value: 1000, netKg: 50, grossKg: 60, origin: "CN" } as never;
+    expect(dutyEstimate([line], { currency: "JPY" })).toMatchObject({ rated: true, kwd: 0.103 });
+    expect(dutyEstimate([line], { currency: "XYZ" })).toMatchObject({ rated: false });
+    const table = { "940542-CN": { usdKg: 6.25, years: "2023–2025" } };
+    expect(valuationOf(line, { currency: "USD" }, table)).toBeDefined();
+    expect(valuationOf(line, { currency: "XYZ" }, table)).toBeUndefined();
+    // the pickers offer them, the usual ones first
+    expect(currencies().slice(0, 3)).toEqual(["USD", "EUR", "KWD"]);
+    expect(currencies()).toContain("JPY");
   });
 });

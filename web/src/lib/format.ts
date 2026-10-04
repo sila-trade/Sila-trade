@@ -33,17 +33,18 @@ export function fmtTime(iso: string, lang: Lang) {
 /** The calendar day in Kuwait, "2026-10-01", for grouping by day. */
 export const kwDay = (t: string | number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(t));
 
+// a figure that can't be worked out (an amount in a currency without a rate) shows as a dash, never as NaN
 export function fmtNum(n: number, lang: Lang) {
-  return new Intl.NumberFormat(loc(lang)).format(n);
+  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang)).format(n) : "—";
 }
 
 export function fmtKwd(n: number, lang: Lang) {
-  return new Intl.NumberFormat(loc(lang), { style: "currency", currency: "KWD", maximumFractionDigits: 0 }).format(n);
+  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { style: "currency", currency: "KWD", maximumFractionDigits: 0 }).format(n) : "—";
 }
 
 /** Kuwaiti dinars to the fils, as agents and customs quote them. */
 export function fmtFils(n: number, lang: Lang) {
-  return new Intl.NumberFormat(loc(lang), { style: "currency", currency: "KWD", minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n);
+  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { style: "currency", currency: "KWD", minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n) : "—";
 }
 
 export function short(hash: string) {

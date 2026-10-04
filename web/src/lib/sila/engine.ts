@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
-import { agencyName, agencyRef, dutyLine, type KwLine, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
+import { agencyName, agencyRef, dutyLine, hasRate, type KwLine, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Request, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -197,6 +197,9 @@ export function docOf(st: Pick<State, "docs">, s: Shipment, type: DocType): Doc 
   return it?.doc ? st.docs[it.doc] : undefined;
 }
 
+/** The currency the invoice's values are in: its own, or the file's until it comes. */
+export const invoiceCurrency = (st: Pick<State, "docs">, s: Shipment) => docOf(st, s, "INV")?.currency?.trim().toUpperCase() || s.currency;
+
 /**
  * A weight or package mismatch in plain words: the document that disagrees with the others and by how much,
  * or, with only two documents, what each one says.
@@ -384,7 +387,8 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
   const lines = (inv?.lines ?? linesOf(s)).filter((l) => originGroup(l.origin) !== "other");
   if (!lines.length) return undefined;
   const country = lines[0].origin, group = originGroup(country) as "gcc" | "arab";
-  const stake = Math.round(lines.reduce((a, l) => a + dutyLine({ ...l, origin: "" }, s).kwd, 0));
+  const cur = { currency: inv?.lines ? invoiceCurrency(st, s) : s.currency };
+  const stake = Math.round(lines.reduce((a, l) => a + dutyLine({ ...l, origin: "" }, cur).kwd, 0));
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
   const problems: Bi[] = [];
   if (coo) {
@@ -458,7 +462,7 @@ export function exportDeclOf(st: Pick<State, "docs">, s: Shipment): Doc | undefi
  */
 export function exportGaps(st: Pick<State, "docs">, s: Shipment) {
   const ed = exportDeclOf(st, s), inv = docOf(st, s, "INV");
-  if (!ed?.lines?.length || !inv?.lines?.length) return undefined;
+  if (!ed?.lines?.length || !inv?.lines?.length || !hasRate(ed.currency ?? s.currency) || !hasRate(inv.currency ?? s.currency)) return undefined;
   const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
   const kwd = (v: number, cur?: string) => toKwd(v, cur ?? s.currency);
   const groups = [...new Set([...ed.lines, ...inv.lines].map((l) => six(l.hs)))].map((hs) => {

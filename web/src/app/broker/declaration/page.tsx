@@ -76,7 +76,7 @@ function Inner() {
   const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(-7), 16) % 10_000_000).padStart(7, "0");
   const tempNo = temp ?? `TD-26-${digits("temp")}`;
   // the duty for the payment request is MicroClear's figure, typed by the broker; Sila's estimate is shown beside it
-  const est = dutyEstimate(lines, s);
+  const est = dutyEstimate(lines, { currency: inv?.currency?.trim().toUpperCase() || s.currency });
   const dutyKwd = duty ?? "";
   const inspectOn = inspect ?? kwDay(Math.max(now, new Date(s.eta).getTime()) + 86_400_000);
   const finalNo = final ?? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}`;
@@ -130,7 +130,7 @@ function Inner() {
         <p className="pt-1 font-medium text-fg">{tx("Then record what MicroClear gives back", "ثم سجّل ما يعطيه مايكروكلير")}</p>
         <div><label className={label} htmlFor="d-temp">{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input id="d-temp" value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
         <div><label className={label} htmlFor="d-duty">{tx("Duty MicroClear calculated (KWD)", "الرسوم التي حسبها مايكروكلير (د.ك)")}</label><input id="d-duty" inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} aria-label={tx("Duty to pay", "الرسوم المستحقة")} className={cx(field, "ltr tabular-nums")} />
-          <p className="mt-1 text-faint">{tx(`Sila's estimate: ${fmtFils(est.kwd, "en")}. ${importer} pays it on the customs eServices.`, `تقدير صلة: ${fmtFils(est.kwd, "ar")}. وتدفعها ${importer} في الخدمات الإلكترونية للجمارك.`)}</p></div>
+          <p className="mt-1 text-faint">{tx(`${est.rated ? `Sila's estimate: ${fmtFils(est.kwd, "en")}. ` : ""}${importer} pays it on the customs eServices.`, `${est.rated ? `تقدير صلة: ${fmtFils(est.kwd, "ar")}. ` : ""}وتدفعها ${importer} في الخدمات الإلكترونية للجمارك.`)}</p></div>
         <button disabled={!tempNo.trim() || !(Number(dutyKwd) >= 0) || !dutyKwd.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd))} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
       </>,
     },

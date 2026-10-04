@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { clock } from "./env";
-import { DAY, docOf, exportGaps, isOpen, originClaim } from "./engine";
+import { DAY, docOf, exportGaps, invoiceCurrency, isOpen, originClaim } from "./engine";
 import { isApproval } from "./process";
 import { toKwd } from "./tariff";
 import type { Shipment, State } from "./types";
@@ -28,7 +28,7 @@ const count = (n: number) => b(`${n} day${n === 1 ? "" : "s"}`, n === 1 ? "يو�
 function perKg(st: Pick<State, "docs">, s: Shipment) {
   const inv = docOf(st, s, "INV");
   const lines = inv?.lines ?? s.lines;
-  return lines.filter((l) => l.grossKg > 0 && l.value > 0).map((l) => ({ hs: l.hs.replace(/\D/g, "").slice(0, 6), desc: l.desc, kwd: toKwd(l.value, inv?.currency ?? s.currency) / l.grossKg }));
+  return lines.filter((l) => l.grossKg > 0 && l.value > 0).map((l) => ({ hs: l.hs.replace(/\D/g, "").slice(0, 6), desc: l.desc, kwd: toKwd(l.value, inv?.currency ?? s.currency) / l.grossKg })).filter((x) => Number.isFinite(x.kwd));
 }
 
 export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
@@ -72,7 +72,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   for (const l of docOf(st, s, "INV")?.lines ?? []) {
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) { valued.add(l.hs); continue; }
-    const v = valuationOf(l, s, st.benchmarks);
+    const v = valuationOf(l, { currency: invoiceCurrency(st, s) }, st.benchmarks);
     if (!v || v.ratio >= WORTH_A_CHECK || v.stake <= 0) continue;
     valued.add(l.hs);
     out.push({ key: `valuation-${l.hs}`, level: v.ratio < LOOK_CLOSELY ? "high" : "medium", text: valuationText(l, v), stake: v.stake });

@@ -5,7 +5,7 @@ import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { countriesBy, DOC_GROUPS, originGroup, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
-import { lineOf, tariffReady } from "@/lib/sila/tariff";
+import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { DocType, Line, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
@@ -113,6 +113,18 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
     <div><label htmlFor={`e-${k}`} className={label}>{lab}{opts.required && <span className="text-bad"> *</span>}</label>
       <input id={`e-${k}`} value={String(value[k] ?? "")} onChange={(e) => set({ [k]: e.target.value } as Partial<Entered>)} placeholder={opts.placeholder} className={cx(field, opts.ltr && "ltr", d(k))} /><Check k={k} /></div>
   );
+  // the currencies with a rate, so the duty and the checks convert at a real one (and one read off the document as it is)
+  const currency = (lab: string) => {
+    const cur = String(value.currency ?? "").trim().toUpperCase(), list = currencies();
+    return (
+      <div><label htmlFor="e-currency" className={label}>{lab}</label>
+        <select id="e-currency" value={cur} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "ltr", d("currency"))}>
+          {!cur && <option value="" />}
+          {cur && !list.includes(cur) && <option value={cur}>{cur}</option>}
+          {list.map((c) => <option key={c}>{c}</option>)}
+        </select><Check k="currency" /></div>
+    );
+  };
   const num = (k: keyof Entered, lab: string) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
       <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
@@ -129,7 +141,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
       <div className="grid gap-3 sm:grid-cols-2">
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
-        {COMMERCIAL.includes(type) && <>{text("currency", tx("Currency", "العملة"), { ltr: true, placeholder: "USD" })}{text("incoterm", tx("Incoterm and place", "شرط التسليم والمكان"), { ltr: true, placeholder: "FOB Ningbo" })}</>}
+        {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{text("incoterm", tx("Incoterm and place", "شرط التسليم والمكان"), { ltr: true, placeholder: "FOB Ningbo" })}</>}
         {TRANSPORT.includes(type) && <>
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}

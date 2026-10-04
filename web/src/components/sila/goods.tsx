@@ -39,8 +39,9 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       })()}
     </Card>
   );
-  const est = dutyEstimate(lines, s);
-  const gap = s.declaration.duty ? dutyGap(s.declaration.duty.amount, est.kwd) : undefined;
+  const currency = me.st.docs[inv?.doc ?? ""]?.currency?.trim().toUpperCase() || s.currency;
+  const est = dutyEstimate(lines, { currency });
+  const gap = s.declaration.duty && est.rated ? dutyGap(s.declaration.duty.amount, est.kwd) : undefined;
   const broker = me.ws === "broker" && s.broker === me.org.id;
   const by = s.codes ? me.st.people[s.codes.by] : undefined;
   return (
@@ -67,7 +68,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
         <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
-        <p className="mt-1 leading-relaxed text-faint">{tx("On the invoice value at an approximate exchange rate.", "على قيمة الفاتورة بسعر صرف تقريبي.")} {L(valueNote(s.incoterm))} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
+        <p className="mt-1 leading-relaxed text-faint">{est.rated ? <>{tx("On the invoice value at an approximate exchange rate.", "على قيمة الفاتورة بسعر صرف تقريبي.")} {L(valueNote(s.incoterm))}</> : tx(`No exchange rate for ${currency}, so no estimate.`, `لا سعر صرف لـ${currency}، فلا تقدير.`)} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
         {s.declaration.duty && (
           <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("MicroClear's figure", "رقم مايكروكلير")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}

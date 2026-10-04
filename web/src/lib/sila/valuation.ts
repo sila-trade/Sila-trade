@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
-import { dutyLine, toKwd } from "./tariff";
+import { dutyLine, hasRate, toKwd } from "./tariff";
 import type { Line, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -47,7 +47,7 @@ const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²
 export function valuationOf(l: Line, s: Pick<Shipment, "currency">, table?: Benchmarks) {
   // the real product compares only with what the server fetched; the demo with its own table
   const bm = (table ?? (fabricating() ? BENCHMARK : {}))[`${l.hs.replace(/\D/g, "").slice(0, 6)}-${l.origin}`];
-  if (!bm || !l.netKg || !l.value) return undefined;
+  if (!bm || !l.netKg || !l.value || !hasRate(s.currency)) return undefined;
   const kwd = (usd: number) => toKwd(usd, "USD");
   const measures: { per: "kg" | "item" | "m2"; declared: number; benchmark: number; qty: number }[] = [
     { per: "kg", declared: toKwd(l.value, s.currency) / l.netKg, benchmark: kwd(bm.usdKg), qty: l.netKg },

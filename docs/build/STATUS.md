@@ -100,6 +100,10 @@ other platform, the model and the sanctions lists.
 - The land pre-clearance rule named Customs Instructions No. 24 of 2026 as a circular in Arabic. The rules' other sources
   were checked against their publishers on 4 Oct 2026: the instruction's 30 days, the GCC Common Customs Law's
   manifest articles (36 by land, 38–39 by air), the US ITA guide (April 2026), PAI's conformity list (unchanged).
+- An amount in a currency Sila had no rate for was converted at the dollar's rate (an invoice in yen would have shown
+  a duty estimate and a valuation signal hundreds of times too high), and the estimate from the supplier's invoice
+  used the file's currency rather than the invoice's own. Without a rate there is no estimate and no comparison now;
+  the currency pickers offer every currency in the Central Bank of Kuwait's table, and the invoice's currency is one.
 
 ## Next
 
