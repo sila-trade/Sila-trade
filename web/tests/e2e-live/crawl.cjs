@@ -1,5 +1,6 @@
 // Every page of every workspace, as each party an A–Z run leaves behind (run it after everyone*.cjs, on that database):
-// no page error, no console error, no failed call to the API, no error screen, and nobody sent elsewhere.
+// no page error, no console error, no failed call to the API, no error screen, and nobody sent elsewhere; in English on
+// a laptop, and in Arabic on a phone, where no page scrolls sideways.
 const { start } = require("./lib.cjs");
 const { PW } = require("./parties.cjs");
 
@@ -19,12 +20,14 @@ const { PW } = require("./parties.cjs");
     { who: "the importer", user: "reem@bayanfoods.example", pw: PW.imp, home: /\/trade\//, routes: ["/trade/", "/trade/documents/", "/trade/messages/", "/trade/new/", "/trade/papers/", "/trade/partners/", "/trade/settings/", "/trade/shipments/", "/trade/bank-set/", "/account/"], file: (id) => [`/trade/shipment/?id=${id}`] },
     { who: "the importer's colleague", user: "faisal@bayanfoods.example", pw: PW.colleague, home: /\/trade\//, routes: ["/trade/", "/trade/shipments/", "/trade/papers/"], file: (id) => [`/trade/shipment/?id=${id}`] },
   ];
-  for (const x of people) {
-    const p = await page(x.who);
+  for (const [lang, viewport] of [["en", { width: 1360, height: 900 }], ["ar", { width: 390, height: 844 }]]) for (const x of people) {
+    const p = await page(x.who, { lang, viewport });
     const seen = [];
     p.on("console", (m) => { if (m.type() === "error") seen.push(`console: ${m.text().slice(0, 160)}`); });
     p.on("response", (r) => { if (r.url().includes("/api/") && r.status() >= 400) seen.push(`${r.status()} ${r.request().method()} ${r.url().replace(B, "")}`); });
-    try { await signIn(p, x.user, x.pw, x.home); } catch (e) { ok(false, `${x.who} signs in (${e.message.slice(0, 80)})`); continue; }
+    // in any language: the form, then Enter
+    const enter = async () => { await p.goto(`${B}/login/`); await p.fill("#email", x.user); await p.fill("#password", x.pw); await p.press("#password", "Enter"); await p.waitForURL(x.home, { timeout: 15000 }); await p.waitForTimeout(800); };
+    try { await (lang === "en" ? signIn(p, x.user, x.pw, x.home) : enter()); } catch (e) { ok(false, `${x.who} signs in (${lang}: ${e.message.slice(0, 80)})`); continue; }
     const st = await state(p);
     const files = (st?.shipments ?? []).map((s) => s.id);
     const clients = Object.values(st?.orgs ?? {}).filter((o) => o.kind === "trading" && (st?.mandates ?? []).some((m) => m.importer === o.id)).map((o) => o.id);
@@ -37,9 +40,11 @@ const { PW } = require("./parties.cjs");
       const screen = text.match(/Something went wrong|Application error|could not be found|Unhandled Runtime Error/i)?.[0];
       if (screen) seen.push(`error screen: ${screen}`);
       if (!p.url().includes(r.split("?")[0])) seen.push(`sent to ${p.url().replace(B, "")}`);
+      const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (wide > 1) seen.push(`scrolls sideways by ${wide}px`);
       for (const e of new Set(seen)) bad.push(`${r}: ${e}`);
     }
-    ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages)${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+    ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages, ${lang === "ar" ? "Arabic on a phone" : "English on a laptop"})${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
     await p.context().close();
   }
   await t.finish();

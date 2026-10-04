@@ -9,10 +9,11 @@ async function start() {
   const out = [], errs = [];
   const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); return c; };
   const browser = await chromium.launch();
-  const page = async (who) => {
-    const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage();
+  /** a browser for one person: English on a laptop, or (opts) another language and screen */
+  const page = async (who, opts = {}) => {
+    const c = await browser.newContext({ viewport: opts.viewport ?? { width: 1360, height: 900 } }); const p = await c.newPage();
     p.on("pageerror", (e) => errs.push(`${who ?? "page"}: ${e.message}`));
-    await c.addInitScript(() => { try { localStorage.setItem("lang", "en"); } catch {} });
+    await c.addInitScript((lang) => { try { localStorage.setItem("lang", lang); } catch {} }, opts.lang ?? "en");
     return p;
   };
   const file = (name, tag = name) => { const f = path.join(OUT, name.replace(/[^\w.-]+/g, "-")); fs.writeFileSync(f, PDF(tag)); return f; };
