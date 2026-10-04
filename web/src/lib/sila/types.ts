@@ -206,16 +206,17 @@ export type OtherPlatformParty = { name: string; platform: string; code: string;
 export type Ebl = {
   carrier: string; // org id of the issuing carrier
   form: "to_order" | "straight";
-  /** on Sila (active), handed in (surrendered), switched to paper, on its way to another platform (transferring), or
-   * held there (elsewhere) */
-  state: "active" | "surrendered" | "paper" | "transferring" | "elsewhere";
+  /** on Sila (active), surrender asked of its carrier and not yet answered (surrendering), handed in (surrendered),
+   * switched to paper, on its way to another platform (transferring), or held there (elsewhere) */
+  state: "active" | "surrendering" | "surrendered" | "paper" | "transferring" | "elsewhere";
   holder: string; // org id holding title now (the last on Sila, while it is elsewhere)
   platform: Bi; // where it was issued: Sila, or another platform it came from over the DCSA standard
   steps: EblStep[];
-  /** moving between platforms over DCSA PINT: the transport document's checksum, and where it went */
-  /** between platforms: the DCSA transport document's checksum, the party it is going to, and the shipper as the
-   * document names it (an eBL that came from another platform) */
-  dcsa?: { td: string; to?: OtherPlatformParty; shipper?: string };
+  /** with other systems over DCSA's standards: the transport document's checksum; the party it is going to on another
+   * platform and why (a transfer, or a surrender to its carrier there); the shipper as the document names it; the
+   * carrier as its own platform names it (an eBL that came from another platform); whether its carrier issued it into
+   * Sila over DCSA's issuance API (and so answers surrenders over DCSA's surrender API); and what was asked of it */
+  dcsa?: { td: string; to?: OtherPlatformParty; purpose?: "transfer" | "surrender"; shipper?: string; carrier?: OtherPlatformParty; api?: boolean; asked?: "delivery" | "paper" };
 };
 
 /** How a bill of lading prepared in Sila is issued: an eBL to order (title), a sea waybill (no title) or paper. */

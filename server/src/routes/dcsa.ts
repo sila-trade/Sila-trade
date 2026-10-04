@@ -5,6 +5,7 @@ import { z } from "zod";
 import { hit, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
+import { issuanceRequest, surrenderResponse } from "../dcsa/carrier";
 import { askReceiver, finishTransfer, partnerByKey, platforms, putDocument, readiness, startTransfer, validateReceiver, type DcsaCtx, type Partner, type Reply } from "../dcsa/pint";
 import { sendError, who } from "../http/caller";
 
@@ -42,17 +43,18 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
       if (r.error) return reply.send(errorBody(req, r.status, r.error));
       return r.json === undefined ? reply.send() : reply.send(r.json);
     };
-    /** The calling platform, by the key Sila issued it. */
-    const caller = async (req: FastifyRequest): Promise<Partner | Reply> => {
+    /** The calling platform or carrier, by the key Sila issued it. */
+    const caller = async (req: FastifyRequest, kind: "platform" | "carrier"): Promise<Partner | Reply> => {
       if (!ctx) return { status: 404, error: "eBL interop isn't open on this platform" };
       if (!(await hit(pool, LIMITS.dcsa(req.ip)))) return { status: 429, error: "too many requests" };
       const auth = req.headers.authorization ?? "";
       const partner = /^Bearer\s+\S+$/i.test(auth) ? await partnerByKey(pool, auth.replace(/^Bearer\s+/i, "")) : null;
-      if (!partner || partner.kind !== "platform") return { status: 401, error: "unknown platform credential" };
+      if (!partner) return { status: 401, error: "unknown credential" };
+      if (partner.kind !== kind) return { status: 403, error: `this is for ${kind === "platform" ? "eBL platforms" : "carriers"}` };
       return partner;
     };
-    const as = (handler: (req: FastifyRequest, p: Partner, c: DcsaCtx) => Promise<Reply>) => async (req: FastifyRequest, reply: FastifyReply) => {
-      const p = await caller(req);
+    const as = (handler: (req: FastifyRequest, p: Partner, c: DcsaCtx) => Promise<Reply>, kind: "platform" | "carrier" = "platform") => async (req: FastifyRequest, reply: FastifyReply) => {
+      const p = await caller(req, kind);
       if ("status" in p) return send(req, reply, p);
       return send(req, reply, await handler(req, p, ctx!));
     };
@@ -66,6 +68,9 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
     }));
     pint.put("/api/dcsa/v3/envelopes/:ref/finish-transfer", as((req, p, c) => finishTransfer(pool, c, p, params(req).ref.slice(0, 100))));
     pint.post("/api/dcsa/v3/receiver-validation", as((req, _p, c) => validateReceiver(pool, c, req.body)));
+    // carriers connected to Sila directly: DCSA's Issuance and Surrender APIs
+    pint.put("/api/dcsa/v3/ebl-issuance-requests", as((req, p) => issuanceRequest(pool, p, req.body), "carrier"));
+    pint.post("/api/dcsa/v3/ebl-surrender-responses", as((req, p, c) => surrenderResponse(pool, c, p, req.body), "carrier"));
   });
 
   // ---------------------------------------------------------------- Sila's people
@@ -117,7 +122,7 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
     const w = await member(req);
     if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
     const partners = (await pool.query("select id, kind, name, platform, org, base_url as \"baseUrl\", jsonb_array_length(keys) as keys, outbound_sealed is not null as \"canCall\", inbound_key_hash is not null as \"canBeCalled\", created_at as \"at\" from dcsa_partners order by name")).rows;
-    const transfers = (await pool.query("select ref as doc, status, attempts, last_error as \"lastError\", next_at as \"nextAt\" from outbox where kind = 'pint' and status <> 'sent' order by id desc limit 100")).rows;
+    const transfers = (await pool.query("select ref, kind, payload->>'job' as job, status, attempts, last_error as \"lastError\", next_at as \"nextAt\" from outbox where kind in ('pint', 'dcsa') and status <> 'sent' order by id desc limit 100")).rows;
     return { on: !!ctx, platform: ctx?.platform ?? null, partners, transfers };
   });
 
@@ -127,7 +132,7 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
     const w = await member(req, true);
     if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
     const doc = String((req.body as { doc?: string } | undefined)?.doc ?? "");
-    const r = await pool.query("update outbox set status = 'pending', next_at = now(), attempts = 0 where kind = 'pint' and ref = $1 and status = 'failed'", [doc]);
+    const r = await pool.query("update outbox set status = 'pending', next_at = now(), attempts = 0 where kind in ('pint', 'dcsa') and ref = $1 and status = 'failed'", [doc]);
     if (!r.rowCount) throw new HttpError(404, "not_found");
     return { ok: true };
   });

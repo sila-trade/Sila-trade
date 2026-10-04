@@ -31,12 +31,13 @@ export type Finished = { lastEnvelopeTransferChainEntrySignedContentChecksum: st
 /** An answer to a partner: a signed response, a JSON body, or an error in DCSA's ErrorResponse form. */
 export type Reply = { status: number; signed?: string; json?: unknown; error?: string };
 
-const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
+export const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
 /** The status each signed response code goes with (the code decides; the status only follows it). */
 const STATUS: Record<Code, number> = { RECE: 200, DUPE: 200, BSIG: 422, BENV: 422, INCD: 409, MDOC: 409, DISE: 409 };
-/** Transactions Sila takes: possession moves by ISSUE or TRANSFER; endorsements and signatures travel with them. */
-const TAKEN = new Set(["ISSUE", "TRANSFER", "ENDORSE", "ENDORSE_TO_ORDER", "BLANK_ENDORSE", "SIGN"]);
-const POSSESSION = new Set(["ISSUE", "TRANSFER"]);
+/** Transactions Sila takes in a chain: possession comes to Sila by ISSUE, TRANSFER, or a carrier refusing a surrender
+ * (SREJ, the eBL handed back); endorsements, signatures and earlier surrenders travel with them. */
+const TAKEN = new Set(["ISSUE", "TRANSFER", "ENDORSE", "ENDORSE_TO_ORDER", "BLANK_ENDORSE", "SIGN", "SURRENDER_FOR_DELIVERY", "SURRENDER_FOR_AMENDMENT", "SACC", "SREJ"]);
+const POSSESSION = new Set(["ISSUE", "TRANSFER", "SREJ"]);
 const MAX_DOCUMENT = 25 * 1024 * 1024;
 
 /** Interop is on when Sila has its DCSA platform code and its signing key. */
@@ -80,21 +81,29 @@ function anyKey(pool: Pool, ctx: DcsaCtx, platform: string) {
     return (await publicKeyFrom(r.jwk as never, ((r.jwk as { alg?: Alg }).alg ?? "RS256"))).key;
   };
 }
-const payloadOf = <T>(jws: string): T => JSON.parse(Buffer.from(jws.split(".")[1] ?? "", "base64url").toString("utf8")) as T;
+export const payloadOf = <T>(jws: string): T => JSON.parse(Buffer.from(jws.split(".")[1] ?? "", "base64url").toString("utf8")) as T;
 const signedReply = async (ctx: DcsaCtx, f: Finished): Promise<Reply> => ({ status: STATUS[f.responseCode], signed: await ctx.signer.sign(f) });
 const docsOf = (m: Manifest) => [m.eBLVisualisationByCarrier, ...(m.supportingDocuments ?? [])].filter((d): d is DocMeta => !!d);
 
 /** The company on Sila a party names by Sila's codes; several codes for one party must not point at different ones. */
-function ours(ctx: DcsaCtx, codes: IdentifyingCode[] | undefined): string | null {
+export function ours(ctx: DcsaCtx, codes: IdentifyingCode[] | undefined): string | null {
   const ids = [...new Set((codes ?? []).filter((c) => c.codeListProvider === ctx.platform || (c.codeListProvider === "ZZZ" && c.codeListName === "SILA")).map((c) => c.partyCode))];
   return ids.length === 1 ? ids[0] : null;
 }
 
-/** The company on Sila the chain's last entry hands possession to, if it names one. */
+/** The company on Sila the chain's last transaction hands possession to, if it does. */
 function possessor(ctx: DcsaCtx, entry: Entry): string | null {
-  const last = [...entry.transactions].reverse().find((t) => POSSESSION.has(t.actionCode));
-  if (!last?.recipient || last.recipient.eblPlatform !== ctx.platform) return null;
+  const last = entry.transactions[entry.transactions.length - 1];
+  if (!last || !POSSESSION.has(last.actionCode) || !last.recipient || last.recipient.eblPlatform !== ctx.platform) return null;
   return ours(ctx, last.recipient.identifyingCodes);
+}
+
+/** The carrier as its own platform names it: the actor of the chain's ISSUE, when it gives a code to reach it by. */
+function carrierParty(entries: Entry[]) {
+  const issue = entries[0]?.transactions[0];
+  const code = issue?.actionCode === "ISSUE" ? issue.actor.identifyingCodes?.[0] : undefined;
+  if (!issue || !code) return undefined;
+  return { name: issue.actor.partyName.slice(0, 70), platform: issue.actor.eblPlatform.slice(0, 4), code: code.partyCode.slice(0, 150), codeList: code.codeListProvider.slice(0, 100), ...(code.codeListName ? { codeListName: code.codeListName.slice(0, 100) } : {}) };
 }
 
 /**
@@ -102,11 +111,32 @@ function possessor(ctx: DcsaCtx, entry: Entry): string | null {
  * last sent it away with, contradicts what Sila knows of it.
  */
 async function disputed(pool: Pool, tdSum: string, chainSums: string[]): Promise<string | null> {
-  const held = (await pool.query<{ id: string; state: string }>("select id, data->'ebl'->>'state' as state from docs where data->'ebl'->'dcsa'->>'td' = $1", [tdSum])).rows;
-  if (held.some((d) => d.state !== "elsewhere")) return "this eBL is held on this platform";
+  const held = (await pool.query<{ id: string; state: string; purpose: string | null }>("select id, data->'ebl'->>'state' as state, data->'ebl'->'dcsa'->>'purpose' as purpose from docs where data->'ebl'->'dcsa'->>'td' = $1", [tdSum])).rows;
+  // away: held on another platform, or surrendered to its carrier there (who may hand it back)
+  if (held.some((d) => !(d.state === "elsewhere" || (d.state === "surrendered" && d.purpose === "surrender")))) return "this eBL is held on this platform";
   const out = (await pool.query<{ last: string }>("select last_entry_checksum as last from dcsa_envelopes where direction = 'out' and td_checksum = $1 and state = 'accepted' order by updated_at desc limit 1", [tdSum])).rows[0];
   if (out && !chainSums.includes(out.last)) return "the transfer chain doesn't include this platform's last transfer of this eBL";
   return null;
+}
+
+/** What Sila keeps of a DCSA transport document on the eBL: its reference, form, parties as named, ship and cargo. */
+export function tdFields(ctx: DcsaCtx, doc: TD) {
+  const td = doc as Record<string, any>;
+  const items = (td.consignmentItems ?? []) as { cargoItems?: { cargoGrossWeight?: { value: number; unit: string }; outerPackaging?: { numberOfPackages?: number } }[] }[];
+  const cargo = items.flatMap((c) => c.cargoItems ?? []);
+  const vv = td.transports?.vesselVoyages?.[0];
+  const pol = td.transports?.portOfLoading;
+  const consignee = ours(ctx, td.documentParties?.consignee?.identifyingCodes);
+  return {
+    number: String(td.transportDocumentReference).slice(0, 20), toOrder: !!td.isToOrder,
+    issuedAt: new Date(td.issueDate && !Number.isNaN(Date.parse(td.issueDate)) ? td.issueDate : Date.now()).toISOString(),
+    shipper: String(td.documentParties?.shipper?.partyName ?? "").slice(0, 70), ...(consignee ? { consignee } : {}),
+    ...(vv?.vesselName ? { vessel: String(vv.vesselName).slice(0, 50) } : {}), ...(vv?.carrierExportVoyageNumber ? { voyage: String(vv.carrierExportVoyageNumber).slice(0, 50) } : {}),
+    containers: ((td.utilizedTransportEquipments ?? []) as { equipment?: { equipmentReference?: string } }[]).map((u) => String(u.equipment?.equipmentReference ?? "").slice(0, 11)).filter(Boolean).slice(0, 500),
+    packages: cargo.reduce((n, c) => n + (c.outerPackaging?.numberOfPackages ?? 0), 0),
+    grossKg: Math.round(cargo.reduce((n, c) => n + (c.cargoGrossWeight?.unit === "LBR" ? c.cargoGrossWeight.value * 0.45359237 : c.cargoGrossWeight?.value ?? 0), 0) * 1000) / 1000,
+    ...(pol?.locationName || pol?.UNLocationCode ? { pol: String(pol.locationName ?? pol.UNLocationCode).slice(0, 100) } : {}),
+  };
 }
 
 // ---------------------------------------------------------------- receiving
@@ -224,28 +254,18 @@ export async function finishTransfer(pool: Pool, ctx: DcsaCtx, partner: Partner,
   const dispute = await disputed(pool, row.td_checksum, env.envelopeTransferChain.map(sha256));
   if (dispute) return close("rejected", { lastEnvelopeTransferChainEntrySignedContentChecksum: lastSum, responseCode: "DISE", reason: dispute });
 
-  const td = env.transportDocument as Record<string, any>;
   const holder = possessor(ctx, entries[entries.length - 1])!;
   const history = entries.flatMap((e) => e.transactions.map((t) => ({
     action: t.actionCode.slice(0, 50), by: t.actor.partyName.slice(0, 70), ...(t.recipient ? { to: t.recipient.partyName.slice(0, 70) } : {}), on: e.eblPlatform.slice(0, 4),
     at: new Date(Number.isNaN(Date.parse(t.actionDateTime)) ? Date.now() : t.actionDateTime).toISOString(),
   }))).slice(-200);
-  const pol = td.transports?.portOfLoading;
-  const items = (td.consignmentItems ?? []) as { cargoItems?: { cargoGrossWeight?: { value: number; unit: string }; outerPackaging?: { numberOfPackages?: number } }[] }[];
-  const cargo = items.flatMap((c) => c.cargoItems ?? []);
   const visual = env.manifest.eBLVisualisationByCarrier;
   const blob = visual ? (await pool.query<{ mime: string }>("select mime from blobs where sha256 = $1", [visual.documentChecksum])).rows[0] : undefined;
-  const vv = td.transports?.vesselVoyages?.[0];
+  const td = env.transportDocument as Record<string, any>;
   const out = await execute(pool, SYSTEM, "receiveEbl", [{
-    number: String(td.transportDocumentReference).slice(0, 20), holder, platform: entries[0].eblPlatform, td: row.td_checksum, toOrder: !!td.isToOrder,
-    issuedAt: new Date(td.issueDate && !Number.isNaN(Date.parse(td.issueDate)) ? td.issueDate : Date.now()).toISOString(),
+    ...tdFields(ctx, env.transportDocument), holder, platform: entries[0].eblPlatform, td: row.td_checksum,
     carrier: { name: String(td.documentParties?.issuingParty?.partyName ?? td.carrierCode ?? "").slice(0, 70), code: td.carrierCode ? String(td.carrierCode).slice(0, 4) : undefined, provider: td.carrierCodeListProvider === "NMFTA" ? "NMFTA" : "SMDG" },
-    shipper: String(td.documentParties?.shipper?.partyName ?? "").slice(0, 70), consignee: ours(ctx, td.documentParties?.consignee?.identifyingCodes) ?? undefined,
-    vessel: vv?.vesselName ? String(vv.vesselName).slice(0, 50) : undefined, voyage: vv?.carrierExportVoyageNumber ? String(vv.carrierExportVoyageNumber).slice(0, 50) : undefined,
-    containers: ((td.utilizedTransportEquipments ?? []) as { equipment?: { equipmentReference?: string } }[]).map((u) => String(u.equipment?.equipmentReference ?? "").slice(0, 11)).filter(Boolean).slice(0, 500),
-    packages: cargo.reduce((n, c) => n + (c.outerPackaging?.numberOfPackages ?? 0), 0),
-    grossKg: Math.round(cargo.reduce((n, c) => n + (c.cargoGrossWeight?.unit === "LBR" ? c.cargoGrossWeight.value * 0.45359237 : c.cargoGrossWeight?.value ?? 0), 0) * 1000) / 1000,
-    history, ...(pol?.locationName || pol?.UNLocationCode ? { pol: String(pol.locationName ?? pol.UNLocationCode).slice(0, 100) } : {}),
+    history, ...(carrierParty(entries) ? { carrierParty: carrierParty(entries) } : {}),
     ...(visual && blob ? { file: { name: visual.name.slice(0, 255), size: visual.size, sha256: visual.documentChecksum, mime: blob.mime } } : {}),
   }], `pint-in:${reference}`);
   if (out.changed) ctx.publish?.({ orgs: out.orgs, shipments: out.shipments });
@@ -299,9 +319,15 @@ export async function buildOutgoing(pool: Pool, ctx: DcsaCtx, st: State, s: Ship
   // an eBL that came in carries its document and chain; one issued here gets its document the first time it leaves,
   // and keeps that document from then on
   const came = ebl.dcsa?.td ? (await pool.query<{ envelope: Envelope & { manifest?: Manifest } }>("select envelope from dcsa_envelopes where direction = 'in' and td_checksum = $1 and state = 'accepted' order by updated_at desc limit 1", [ebl.dcsa.td])).rows[0]?.envelope : undefined;
-  let td: TD, chain: string[] = [], issuance: string | undefined;
+  // an eBL a connected carrier issued into Sila: the carrier's document and its own signed issuance manifest
+  const issued = !came && ebl.dcsa?.api ? (await pool.query<{ body: { document: TD; issuanceManifestSignedContent: string; visual?: { name: string; size: number; sha256: string; mime: string } } }>(
+    "select body from dcsa_requests where kind = 'issuance' and direction = 'in' and doc = $1 and state = 'issued' limit 1", [doc.id])).rows[0]?.body : undefined;
+  let td: TD, chain: string[] = [], issuance: string | undefined, visual: DocMeta | undefined;
   if (came) { td = came.transportDocument; chain = [...came.envelopeTransferChain]; }
-  else {
+  else if (issued) {
+    td = issued.document; issuance = issued.issuanceManifestSignedContent;
+    if (issued.visual) visual = { name: issued.visual.name.slice(0, 100), size: issued.visual.size, mediaType: issued.visual.mime, documentChecksum: issued.visual.sha256 };
+  } else {
     if (!s?.bl || s.bl.doc !== doc.id) return { problems: ["this eBL wasn't issued in Sila and didn't come from another platform"] };
     const frozen = (await pool.query<{ td: TD }>("select envelope->'transportDocument' as td from dcsa_envelopes where direction = 'out' and doc = $1 order by created_at limit 1", [doc.id])).rows[0]?.td;
     if (frozen) td = frozen;
@@ -327,9 +353,15 @@ export async function buildOutgoing(pool: Pool, ctx: DcsaCtx, st: State, s: Ship
       { actionCode: "TRANSFER", actor: party(st.orgs[x.by], ctx.platform), recipient: party(st.orgs[x.to], ctx.platform), actionDateTime: at(x.at) });
   }
   const recipient: Party = { partyName: to.name.slice(0, 70), eblPlatform: to.platform, identifyingCodes: [{ codeListProvider: to.codeList, partyCode: to.code, ...(to.codeListName ? { codeListName: to.codeListName } : {}) }] };
-  const sent = ebl.steps.findLast((x) => x.kind === "transferred")?.at ?? new Date().toISOString();
-  if (ebl.form === "to_order") txs.push({ actionCode: "ENDORSE_TO_ORDER", actor: party(st.orgs[ebl.holder], ctx.platform), recipient, actionDateTime: at(sent) });
-  txs.push({ actionCode: "TRANSFER", actor: party(st.orgs[ebl.holder], ctx.platform), recipient, actionDateTime: at(sent) });
+  const surrender = ebl.dcsa?.purpose === "surrender";
+  // when it left: the step that sent it (a transfer, or a surrender to the carrier on its platform)
+  const sent = ebl.steps.findLast((x) => (x.kind === "transferred" || x.kind === "surrendered") && !x.code && x.platform)?.at ?? new Date().toISOString();
+  const holder = party(st.orgs[ebl.holder], ctx.platform);
+  if (surrender) txs.push({ actionCode: "SURRENDER_FOR_DELIVERY", actor: holder, recipient, actionDateTime: at(sent) });
+  else {
+    if (ebl.form === "to_order") txs.push({ actionCode: "ENDORSE_TO_ORDER", actor: holder, recipient, actionDateTime: at(sent) });
+    txs.push({ actionCode: "TRANSFER", actor: holder, recipient, actionDateTime: at(sent) });
+  }
   const entry: Entry = {
     eblPlatform: ctx.platform, transportDocumentChecksum: tdSum, transactions: txs,
     ...(chain.length ? { previousEnvelopeTransferChainEntrySignedContentChecksum: sha256(chain[chain.length - 1]) } : { issuanceManifestSignedContent: issuance! }),
@@ -338,7 +370,8 @@ export async function buildOutgoing(pool: Pool, ctx: DcsaCtx, st: State, s: Ship
   if (problems.length) return { problems: problems.map((p) => `${p.path} ${p.message}`) };
   chain.push(await ctx.signer.sign(entry));
   const lastSum = sha256(chain[chain.length - 1]);
-  const manifest: Manifest = { transportDocumentChecksum: tdSum, lastEnvelopeTransferChainEntrySignedContentChecksum: lastSum, ...(came?.manifest?.eBLVisualisationByCarrier ? { eBLVisualisationByCarrier: came.manifest.eBLVisualisationByCarrier } : {}), ...(came?.manifest?.supportingDocuments?.length ? { supportingDocuments: came.manifest.supportingDocuments } : {}) };
+  const carried = came?.manifest?.eBLVisualisationByCarrier ?? visual;
+  const manifest: Manifest = { transportDocumentChecksum: tdSum, lastEnvelopeTransferChainEntrySignedContentChecksum: lastSum, ...(carried ? { eBLVisualisationByCarrier: carried } : {}), ...(came?.manifest?.supportingDocuments?.length ? { supportingDocuments: came.manifest.supportingDocuments } : {}) };
   const envelope: Envelope = { transportDocument: td, envelopeManifestSignedContent: await ctx.signer.sign(manifest), envelopeTransferChain: chain };
   return { envelope, tdSum, lastSum };
 }
@@ -432,30 +465,6 @@ export async function deliver(pool: Pool, ctx: DcsaCtx, docId: string, fetcher: 
   // documents still missing or not matching: the transfer is still open there; send it again
   if (code === "MDOC" || code === "INCD") throw new Retry(`${code} from ${partner.platform}`);
   return end("rejected", false, code, { signed, response });
-}
-
-export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
-
-/** Work the transfers that are due, one at a time; each is leased while it runs, so another worker leaves it alone. */
-export async function drainTransfers(pool: Pool, ctx: DcsaCtx, log: Log, fetcher: typeof fetch = fetch, max = 5): Promise<number> {
-  let n = 0;
-  for (; n < max; n++) {
-    const r = (await pool.query<{ id: number; ref: string; attempts: number }>(
-      "update outbox set status = 'working', attempts = attempts + 1, next_at = now() + interval '10 minutes' where id = (select id from outbox where kind = 'pint' and status in ('pending', 'working') and next_at <= now() order by id limit 1 for update skip locked) returning id, ref, attempts")).rows[0];
-    if (!r) break;
-    try {
-      const code = await deliver(pool, ctx, r.ref, fetcher);
-      await pool.query("update outbox set status = 'sent', sent_at = now(), last_error = null, payload = payload || $2 where id = $1", [r.id, { code }]);
-      log.info({ doc: r.ref, code }, "eBL transfer");
-    } catch (e) {
-      const msg = String((e as Error).message).slice(0, 500);
-      // past the last attempt the eBL stays on its way, for Sila to resolve with the other platform (a retry re-queues it)
-      const failed = r.attempts >= 10;
-      await pool.query("update outbox set status = $2, last_error = $3, next_at = now() + ($4 || ' seconds')::interval where id = $1", [r.id, failed ? "failed" : "pending", msg, String(Math.min(3600, 2 ** r.attempts * 15))]);
-      log.warn({ doc: r.ref, err: msg, attempts: r.attempts, failed }, "eBL transfer");
-    }
-  }
-  return n;
 }
 
 /** Ask another platform for the name behind a party code before sending an eBL there. */

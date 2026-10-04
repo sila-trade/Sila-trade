@@ -36,6 +36,8 @@ const stated = z.object({ number: z.string().trim().min(1).max(80), ...enteredFi
 /** a party named by e-mail, not on Sila yet */
 const newParty = z.object({ name: text(200), email, country: z.string().length(2) }).strict();
 /** A party named by e-mail: the slice loads any company of that kind with the address, so it is found, not made twice. */
+/** a party on another eBL platform, by a DCSA identifying code */
+const otherParty = z.object({ name: text(70), platform: z.string().regex(/^[A-Za-z0-9]{1,4}$/), code: text(150), codeList: text(100), codeListName: text(100).optional() }).strict();
 const partyEmail = (x: unknown, kind: "carrier" | "bank") => (x && typeof x === "object" && "email" in x ? [{ email: String((x as { email: string }).email), kind }] : undefined);
 
 type Spec = {
@@ -174,18 +176,30 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   makeCheck: spec(t(id, z.enum(["registry", "signatory", "bank", "chamber"]), text(500)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   suspendOrg: spec(t(id, text(500).nullable()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // ---- eBLs between platforms (DCSA PINT): the holder sends one away; the server records the answer and what arrives
-  sendEblAway: spec(t(id, id, z.object({ name: text(70), platform: z.string().regex(/^[A-Za-z0-9]{1,4}$/), code: text(150), codeList: text(100), codeListName: text(100).optional() }).strict()), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
+  sendEblAway: spec(t(id, id, otherParty), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   attachEbl: spec(t(id, id), (a) => ({ docs: [a[0] as string], files: [a[1] as string] }), { ws: ["trade", "broker"] }),
+  surrenderElsewhere: spec(t(id, id), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
+  askSurrender: spec(t(id, id, z.enum(["delivery", "paper"])), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
+  surrenderAnswered: spec(t(id, z.boolean(), text(255).optional()), (a) => ({ docs: [a[0] as string] }), { system: true }),
   eblAnswered: spec(t(id, z.boolean(), text(10), z.string().regex(/^[0-9a-f]{64}$/).optional()), (a) => ({ docs: [a[0] as string] }), { system: true }),
   receiveEbl: spec(t(z.object({
     number: text(20), holder: id, platform: text(4), td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
     carrier: z.object({ name: text(70), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional() }).strict(),
+    carrierParty: otherParty.optional(),
     shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
     containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(),
     history: z.array(z.object({ action: text(50), by: text(70), to: text(70).optional(), on: text(4), at: iso }).strict()).max(200),
   }).strict()), (a) => {
     const r = a[0] as { holder: string; consignee?: string; td: string; carrier: { code?: string } };
     return { orgs: [r.holder, ...(r.consignee ? [r.consignee] : [])], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [r.holder] }], docsWhere: [{ where: "data->'ebl'->'dcsa'->>'td' = $1", params: [r.td] }], carrierCode: r.carrier.code };
+  }, { system: true }),
+  eblIssuedByCarrier: spec(t(id, z.object({
+    number: text(20), holder: id, td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
+    shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
+    containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(),
+  }).strict()), (a) => {
+    const r = a[1] as { holder: string; consignee?: string; td: string };
+    return { orgs: [a[0] as string, r.holder, ...(r.consignee ? [r.consignee] : [])], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [r.holder] }], docsWhere: [{ where: "data->'ebl'->'dcsa'->>'td' = $1", params: [r.td] }] };
   }, { system: true }),
   editOrg: spec(t(id, z.object({
     name: text(200), email: z.string().max(254), cr: text(60).optional(), importLicence: text(60).optional(), brokerLicence: text(60).optional(),

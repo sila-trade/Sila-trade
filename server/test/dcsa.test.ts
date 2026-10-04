@@ -13,7 +13,8 @@ import { loadConfig } from "../src/config";
 import { execute, type Caller } from "../src/core/execute";
 import { loadScenario } from "../src/core/fixtures";
 import { checksum, sha256, signerFrom, verify, publicKeyFrom, type Signer } from "../src/dcsa/jws";
-import { buildOutgoing, drainTransfers, type DcsaCtx, type Finished } from "../src/dcsa/pint";
+import { buildOutgoing, type DcsaCtx, type Finished } from "../src/dcsa/pint";
+import { drainTransfers } from "../src/dcsa/worker";
 import pintSpec from "../src/dcsa/spec/ebl-pint-3.0.0.json" with { type: "json" };
 import { freshDb } from "./db";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -282,6 +283,134 @@ describe("eBLs between platforms (DCSA PINT 3.0)", () => {
     const forged = wavePlatform(async (_env, last) => new Response(JSON.stringify(await forger.sign({ lastEnvelopeTransferChainEntrySignedContentChecksum: sha256(last), responseCode: "RECE" })), { status: 200 }));
     await drainTransfers(pool, ctx, quiet, forged.fetcher);
     expect((await eblOf(ebl)).ebl!.state).toBe("transferring");
+  });
+
+  it("surrenders an eBL from another platform to its carrier there, and takes it back when the carrier refuses (SREJ)", async () => {
+    const td2 = { ...structuredClone(example), transportDocumentReference: "WAVE26SURR0001" };
+    const sum2 = checksum(td2);
+    const msc = party("Mediterranean Shipping Company", WAVE, "msc");
+    const issuance = await wave.sign({ documentChecksum: sum2, issueToChecksum: checksum({ partyName: shipper.partyName, sendToPlatform: WAVE, identifyingCodes: shipper.identifyingCodes }) });
+    const f1 = await wave.sign({ eblPlatform: WAVE, transportDocumentChecksum: sum2, issuanceManifestSignedContent: issuance, transactions: [
+      { actionCode: "ISSUE", actor: msc, recipient: shipper, actionDateTime: at }, { actionCode: "TRANSFER", actor: shipper, recipient: gulf, actionDateTime: at }] });
+    const env2 = { transportDocument: td2, envelopeManifestSignedContent: await wave.sign({ transportDocumentChecksum: sum2, lastEnvelopeTransferChainEntrySignedContentChecksum: sha256(f1) }), envelopeTransferChain: [f1] };
+    const started = await call("POST", "/envelopes", env2);
+    await call("PUT", `/envelopes/${started.json().envelopeReference}/finish-transfer`);
+    const id = (await pool.query<{ id: string }>("select id from docs where data->'ebl'->'dcsa'->>'td' = $1", [sum2])).rows[0].id;
+    // the carrier as WAVE names it is kept: a surrender goes to it
+    expect((await eblOf(id)).ebl!.dcsa).toMatchObject({ carrier: { name: "Mediterranean Shipping Company", platform: WAVE, code: "msc", codeList: WAVE } });
+    const s = (await pool.query<{ id: string }>("select id from shipments where importer = 'gulf' and data->>'mode' = 'sea' and not cancelled order by id offset 1 limit 1")).rows[0];
+    await execute(pool, seat, "attachEbl", [id, s.id], "attach-2");
+    await execute(pool, seat, "surrenderElsewhere", [s.id, id], "surrender-1");
+    const sent = wavePlatform(async (_env, last) => signed("RECE", last));
+    await drainTransfers(pool, ctx, quiet, sent.fetcher);
+    const out = sent.seen[0] as { envelopeTransferChain: string[] };
+    const e2 = out.envelopeTransferChain[1];
+    const tx = JSON.parse(Buffer.from(e2.split(".")[1], "base64url").toString()).transactions;
+    expect(tx).toEqual([expect.objectContaining({ actionCode: "SURRENDER_FOR_DELIVERY", recipient: msc })]);
+    const done = await eblOf(id);
+    expect(done.ebl).toMatchObject({ state: "surrendered", holder: done.ebl!.carrier });
+    // MSC refuses the surrender on WAVE and hands the eBL back to Gulf Horizon
+    const back = await wave.sign({ eblPlatform: WAVE, transportDocumentChecksum: sum2, previousEnvelopeTransferChainEntrySignedContentChecksum: sha256(e2), transactions: [{ actionCode: "SREJ", actor: msc, recipient: gulf, actionDateTime: "2026-10-02T08:00:00.000Z", comments: "Freight unpaid" }] });
+    const env3 = { transportDocument: td2, envelopeManifestSignedContent: await wave.sign({ transportDocumentChecksum: sum2, lastEnvelopeTransferChainEntrySignedContentChecksum: sha256(back) }), envelopeTransferChain: [f1, e2, back] };
+    const r = await call("POST", "/envelopes", env3);
+    expect(r.statusCode).toBe(201);
+    expect((await answer((await call("PUT", `/envelopes/${r.json().envelopeReference}/finish-transfer`)).body)).responseCode).toBe("RECE");
+    expect((await eblOf(id)).ebl).toMatchObject({ state: "active", holder: "gulf" });
+  });
+
+  describe("a carrier connected to Sila (DCSA issuance and surrender)", () => {
+    let carrier: Signer, carrierOrg = "";
+    const CARRIER_KEY = "the-carrier-calls-sila-with-this", CARRIER_OUT = "sila-calls-the-carrier-with-this";
+    const td3 = () => ({ ...structuredClone(example), transportDocumentReference: "PGLU26KWI0001", documentParties: { ...example.documentParties, consignee: { partyName: gulf.partyName, identifyingCodes: [{ codeListProvider: PLATFORM, partyCode: "gulf" }] } } });
+    const issueTo = { partyName: gulf.partyName, sendToPlatform: PLATFORM, identifyingCodes: [{ codeListProvider: PLATFORM, partyCode: "gulf" }] };
+    const request = async (doc: Record<string, unknown>, by = carrier) => ({
+      document: doc, issueTo, eBLVisualisationByCarrier: { name: "PGLU26KWI0001.pdf", content: pdf.toString("base64"), contentType: "application/pdf" },
+      issuanceManifestSignedContent: await by.sign({ documentChecksum: checksum(doc), issueToChecksum: checksum(issueTo), eBLVisualisationByCarrierChecksum: sha256(pdf) }),
+    });
+    const carrierCall = (method: "POST" | "PUT", url: string, payload: unknown, token = CARRIER_KEY) =>
+      app.inject({ method, url: `/api/dcsa/v3${url}`, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, payload: JSON.stringify(payload) });
+    /** The carrier's own system: it takes Sila's answers and requests, and keeps them. */
+    const carrierSystem = () => {
+      const got: { url: string; body: any }[] = [];
+      const fetcher = (async (url: string, init: RequestInit) => {
+        expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${CARRIER_OUT}`);
+        got.push({ url, body: JSON.parse(String(init.body)) });
+        return new Response(null, { status: 204 });
+      }) as unknown as typeof fetch;
+      return { got, fetcher };
+    };
+    let issued = "";
+
+    beforeAll(async () => {
+      carrier = await rsaSigner();
+      carrierOrg = "pearl";
+      await pool.query("insert into dcsa_partners (id, kind, name, org, base_url, keys, inbound_key_hash, outbound_sealed) values ('c-pglu', 'carrier', 'Pearl Gulf Line', $1, 'https://carrier.example/dcsa', $2, $3, $4)",
+        [carrierOrg, JSON.stringify([{ kid: carrier.kid, jwk: carrier.publicJwk }]), sha256(CARRIER_KEY), seal(config.APP_SECRET, "dcsa-outbound", CARRIER_OUT)]);
+    });
+
+    it("checks an issuance request at once: DCSA's schema, the carrier's signature, a reference used once, carriers only", async () => {
+      const forger = await rsaSigner();
+      const bad = await carrierCall("PUT", "/ebl-issuance-requests", await request(td3(), forger));
+      expect(bad.statusCode).toBe(400);
+      expect(bad.json().errors[0].errorCodeMessage).toMatch(/signature/);
+      expect((await carrierCall("PUT", "/ebl-issuance-requests", { document: {} })).statusCode).toBe(400);
+      expect((await carrierCall("PUT", "/ebl-issuance-requests", await request(td3()), TOKEN)).statusCode).toBe(403);
+      expect((await carrierCall("PUT", "/ebl-issuance-requests", await request(td3()))).statusCode).toBe(204);
+      expect((await carrierCall("PUT", "/ebl-issuance-requests", await request(td3()))).statusCode).toBe(409);
+    });
+
+    it("issues the eBL to the company it names, and tells the carrier ISSU", async () => {
+      const sys = carrierSystem();
+      await drainTransfers(pool, ctx, quiet, sys.fetcher);
+      expect(sys.got).toEqual([{ url: "https://carrier.example/dcsa/v3/ebl-issuance-responses", body: { transportDocumentReference: "PGLU26KWI0001", issuanceResponseCode: "ISSU" } }]);
+      expect(check("issuance", "IssuanceResponse", sys.got[0].body)).toEqual([]);
+      issued = (await pool.query<{ id: string }>("select id from docs where data->'ebl'->'dcsa'->>'td' = $1", [checksum(td3())])).rows[0].id;
+      const d = await eblOf(issued);
+      expect(d).toMatchObject({ issuer: carrierOrg, consignee: "gulf", file: { sha256: sha256(pdf), mime: "application/pdf" }, ebl: { carrier: carrierOrg, holder: "gulf", state: "active", platform: { en: "Sila" }, dcsa: { api: true } } });
+      expect(d.ebl!.steps[0]).toMatchObject({ kind: "issued", by: carrierOrg, to: "gulf" });
+      // told once: nothing more goes to the carrier
+      const again = carrierSystem();
+      await drainTransfers(pool, ctx, quiet, again.fetcher);
+      expect(again.got).toEqual([]);
+    });
+
+    it("asks the carrier to take the eBL back for delivery, and records its decision; one answer per request", async () => {
+      const s = (await pool.query<{ id: string }>("select id from shipments where importer = 'gulf' and data->>'mode' = 'sea' and not cancelled order by id offset 2 limit 1")).rows[0];
+      await execute(pool, seat, "attachEbl", [issued, s.id], "attach-3");
+      await execute(pool, seat, "askSurrender", [s.id, issued, "delivery"], "ask-1");
+      expect((await eblOf(issued)).ebl!.state).toBe("surrendering");
+      const sys = carrierSystem();
+      await drainTransfers(pool, ctx, quiet, sys.fetcher);
+      expect(sys.got).toHaveLength(1);
+      expect(sys.got[0].url).toBe("https://carrier.example/dcsa/v3/ebl-surrender-requests");
+      expect(check("surrender", "SurrenderRequestDetails", sys.got[0].body)).toEqual([]);
+      expect(sys.got[0].body).toMatchObject({ transportDocumentReference: "PGLU26KWI0001", surrenderRequestCode: "SREQ", endorsementChain: [expect.objectContaining({ actionCode: "ISSUE" })] });
+      const ref = sys.got[0].body.surrenderRequestReference;
+      expect((await carrierCall("POST", "/ebl-surrender-responses", { surrenderRequestReference: "nope", action: "SURR" })).statusCode).toBe(404);
+      expect((await carrierCall("POST", "/ebl-surrender-responses", { surrenderRequestReference: ref, action: "SURR" })).statusCode).toBe(204);
+      expect((await eblOf(issued)).ebl).toMatchObject({ state: "surrendered", holder: carrierOrg });
+      expect((await carrierCall("POST", "/ebl-surrender-responses", { surrenderRequestReference: ref, action: "SREJ" })).statusCode).toBe(409);
+    });
+
+    it("sends an eBL the carrier issued into Sila on to another platform, with the carrier's own issuance manifest", async () => {
+      const doc = { ...td3(), transportDocumentReference: "PGLU26KWI0002" };
+      expect((await carrierCall("PUT", "/ebl-issuance-requests", await request(doc))).statusCode).toBe(204);
+      await drainTransfers(pool, ctx, quiet, carrierSystem().fetcher);
+      const id = (await pool.query<{ id: string }>("select id from docs where data->'ebl'->'dcsa'->>'td' = $1", [checksum(doc)])).rows[0].id;
+      const s = (await pool.query<{ id: string }>("select id from shipments where importer = 'gulf' and data->>'mode' = 'sea' and not cancelled order by id offset 3 limit 1")).rows[0];
+      await execute(pool, seat, "attachEbl", [id, s.id], "attach-4");
+      await execute(pool, seat, "sendEblAway", [s.id, id, { name: waveBank.partyName, platform: WAVE, code: "wtb", codeList: WAVE }], "send-api-1");
+      const w = wavePlatform(async (_env, last) => signed("RECE", last));
+      await drainTransfers(pool, ctx, quiet, w.fetcher);
+      expect((await eblOf(id)).ebl!.state).toBe("elsewhere");
+      const env = w.seen[0] as { envelopeTransferChain: string[]; envelopeManifestSignedContent: string };
+      const first = JSON.parse(Buffer.from(env.envelopeTransferChain[0].split(".")[1], "base64url").toString());
+      const im = (await verify(first.issuanceManifestSignedContent, async () => (await publicKeyFrom(carrier.publicJwk as never)).key)).payload as { documentChecksum: string };
+      expect(im.documentChecksum).toBe(checksum(doc));
+      expect(first.transactions.map((t: { actionCode: string }) => t.actionCode)).toEqual(["ISSUE", "ENDORSE_TO_ORDER", "TRANSFER"]);
+      const manifest = JSON.parse(Buffer.from(env.envelopeManifestSignedContent.split(".")[1], "base64url").toString());
+      expect(manifest.eBLVisualisationByCarrier).toMatchObject({ documentChecksum: sha256(pdf), size: pdf.length, mediaType: "application/pdf" });
+    });
   });
 });
 

@@ -201,6 +201,8 @@ export const renewPaper = (a: Actor, ...args: Args<"renewPaper">) => { command("
 export const addPaper = (a: Actor, ...args: Args<"addPaper">) => { command("addPaper", a, ...args); };
 export const sendEblAway = (a: Actor, ...args: Args<"sendEblAway">) => { command("sendEblAway", a, ...args); };
 export const attachEbl = (a: Actor, ...args: Args<"attachEbl">) => { command("attachEbl", a, ...args); };
+export const surrenderElsewhere = (a: Actor, ...args: Args<"surrenderElsewhere">) => { command("surrenderElsewhere", a, ...args); };
+export const askSurrender = (a: Actor, ...args: Args<"askSurrender">) => { command("askSurrender", a, ...args); };
 export const addOrg = (a: Actor, ...args: Args<"addOrg">) => { command("addOrg", a, ...args); };
 export const addPersonAt = (a: Actor, ...args: Args<"addPersonAt">) => { command("addPersonAt", a, ...args); };
 export const endMandate = (a: Actor, ...args: Args<"endMandate">) => { command("endMandate", a, ...args); };

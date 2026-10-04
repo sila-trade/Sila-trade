@@ -30,9 +30,15 @@ platforms have agreed on.
   code list (`ZZZ`, `SILA`).
 - Other platforms are onboarded by hand with `npm run dcsa` (their keys, the key they call Sila with, the credential
   Sila calls them with, sealed with the app secret); credentials pass through owner-only files, never the terminal.
-- Surrender and paper originals for an eBL issued on another platform belong to the carrier there: Sila doesn't offer
-  them in-house for such an eBL.
+- Surrender and paper originals belong to the carrier, never to Sila. An eBL from another platform is surrendered to
+  its carrier there over PINT (`SURRENDER_FOR_DELIVERY` to the carrier as its platform named it in the chain's
+  `ISSUE`); a refusal comes back as `SREJ` and the eBL is the holder's again.
+- A carrier connected to Sila directly issues into Sila over DCSA's Issuance API: the request is checked at once (the
+  schema, the carrier's signature on its issuance manifest, the checksums, a transport document reference used once),
+  the eBL is issued to the company the carrier names by Sila's code, and the carrier is told ISSU, BREQ or REFU.
+  Surrenders and switches to paper go back to that carrier over DCSA's Surrender API; Sila records its one answer
+  (SURR or SREJ). Sent on to another platform, such an eBL carries the carrier's own issuance manifest.
 
-**Costs.** Onboarding is a business process per platform (key exchange, credentials, DCSA's platform code). A Control
-Tracking Registry is not used yet; DUPE and DISE rest on what Sila itself has seen. The Surrender API (to carriers on
-other platforms) and the Issuance API (carriers issuing straight into Sila) are the next steps on the same code.
+**Costs.** Onboarding is a business process per platform and per carrier (key exchange, credentials, DCSA's platform
+code). A Control Tracking Registry is not used yet; DUPE and DISE rest on what Sila itself has seen. Issuing to a party
+on another platform (issue here, then transfer) is refused with REFU for now.

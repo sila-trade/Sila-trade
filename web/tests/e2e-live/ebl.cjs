@@ -136,6 +136,27 @@ const checksum = (v) => sha(canonical(v));
   ok(/DCSA CTK/.test(shown) && /Before Sila: 3 steps/.test(shown) && !/ENDORSE_TO_ORDER/.test(shown), "the eBL reads as its document says, its history before Sila in words");
   await imp.screenshot({ path: `${OUT}/ebl-3-sent.png`, fullPage: true });
 
+  // ---- the bank hands it back on the stand-in, and Gulf Horizon surrenders it for delivery to the carrier there
+  const chain = got[0].env.envelopeTransferChain, bank = party("Wave Trade Bank", CODE, "wtb");
+  const e3 = sign({ eblPlatform: CODE, transportDocumentChecksum: tdSum, previousEnvelopeTransferChainEntrySignedContentChecksum: sha(chain[chain.length - 1]), transactions: [
+    { actionCode: "ENDORSE_TO_ORDER", actor: bank, recipient: gulf, actionDateTime: new Date().toISOString() }, { actionCode: "TRANSFER", actor: bank, recipient: gulf, actionDateTime: new Date().toISOString() }] });
+  const back = await pint("POST", "/envelopes", { transportDocument: td, envelopeManifestSignedContent: sign({ transportDocumentChecksum: tdSum, lastEnvelopeTransferChainEntrySignedContentChecksum: sha(e3) }), envelopeTransferChain: [...chain, e3] });
+  const backRef = (await back.json()).envelopeReference;
+  const backFin = JSON.parse(await (await pint("PUT", `/envelopes/${backRef}/finish-transfer`)).text());
+  ok(payloadOf(backFin).responseCode === "RECE", "the eBL comes back to Gulf Horizon from the bank");
+  await openEbl();
+  const surrender = dialog.getByRole("button", { name: "Surrender for delivery to Mediterranean Shipping Company" });
+  ok(await surrender.count() === 1 && !(await dialog.getByRole("button", { name: /^Surrender for delivery$/ }).count()), "its surrender goes to the carrier on its own platform, not in Sila");
+  await surrender.click(); await imp.waitForTimeout(400);
+  const sd2 = imp.getByLabel("Review and sign"); await sd2.locator("input[type=checkbox]").check(); await sd2.getByRole("button", { name: /Surrender for delivery/ }).click();
+  st = await until((s) => s.docs[ebl.id]?.ebl?.state === "surrendered", 30000);
+  const sur = got[1] && payloadOf(got[1].env.envelopeTransferChain.at(-1));
+  ok(st.docs[ebl.id]?.ebl?.state === "surrendered" && got[1]?.sound && sur?.transactions.at(-1)?.actionCode === "SURRENDER_FOR_DELIVERY" && sur.transactions.at(-1).recipient.partyName === "Mediterranean Shipping Company",
+    `the surrender reaches the carrier on ${CODE}, signed, and the file records it (${st.docs[ebl.id]?.ebl?.state})`);
+  await openEbl();
+  ok(/Surrendered for delivery to Mediterranean Shipping Company/.test(await dialog.innerText()), "the file says the eBL is surrendered to the carrier");
+  await imp.screenshot({ path: `${OUT}/ebl-4-surrendered.png`, fullPage: true });
+
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
   console.log(out.join("\n"));
   await browser.close(); server.close();

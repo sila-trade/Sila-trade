@@ -2,7 +2,7 @@ import type { CommandName } from "@core/actions";
 import type { State } from "@core/types";
 import type { Q } from "../db/q";
 import { createAuthToken } from "../auth/tokens";
-import { queueTransfer } from "../dcsa/queue";
+import { queueJob, queueTransfer } from "../dcsa/queue";
 import { queueMail } from "../mail/outbox";
 import type { Caller } from "./execute";
 
@@ -22,11 +22,19 @@ async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
   await queueMail(q as never, p.email, "invite", { url: `${publicUrl}/accept/?token=${encodeURIComponent(token)}`, org: st.orgs[p.org]?.short ?? { en: "", ar: "" }, by });
 }
 
+async function transfer({ q, st, args }: HookCtx) {
+  const doc = st.docs[args[1] as string];
+  if (doc?.ebl?.state === "transferring") await queueTransfer(q, doc.id);
+}
+
 export const HOOKS: Partial<Record<CommandName, Hook>> = {
-  // an eBL on its way to another platform: the transfer worker sends it and records the answer
-  sendEblAway: async ({ q, st, args }) => {
+  // an eBL on its way to another platform (or surrendered to its carrier there): the worker sends it and records the
+  // answer; a surrender asked of a carrier connected to Sila goes to that carrier
+  sendEblAway: transfer,
+  surrenderElsewhere: transfer,
+  askSurrender: async ({ q, st, args }) => {
     const doc = st.docs[args[1] as string];
-    if (doc?.ebl?.state === "transferring") await queueTransfer(q, doc.id);
+    if (doc?.ebl?.state === "surrendering") await queueJob(q, "surrender", doc.id);
   },
   addMember: invitePerson,
   addPersonAt: invitePerson,

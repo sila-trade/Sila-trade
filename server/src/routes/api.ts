@@ -49,15 +49,20 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
         if (!r.rowCount) throw new HttpError(422, "unknown_file");
       }
     }
-    // an eBL goes only to a platform Sila is connected to
-    if (name === "sendEblAway") {
-      const to = args[2] as { platform: string };
-      const ok = interop && (await pool.query("select 1 from dcsa_partners where kind = 'platform' and platform = $1 and base_url is not null and outbound_sealed is not null", [to.platform.toUpperCase()])).rowCount;
+    // an eBL goes only to a platform (or a carrier) Sila is connected to
+    if (name === "sendEblAway" || name === "surrenderElsewhere") {
+      const platform = name === "sendEblAway" ? (args[2] as { platform: string }).platform.toUpperCase()
+        : (await pool.query<{ p: string }>("select data->'ebl'->'dcsa'->'carrier'->>'platform' as p from docs where id = $1", [args[1]])).rows[0]?.p;
+      const ok = interop && platform && (await pool.query("select 1 from dcsa_partners where kind = 'platform' and platform = $1 and base_url is not null and outbound_sealed is not null", [platform])).rowCount;
       if (!ok) throw new HttpError(422, "unknown_platform", "Sila isn't connected to that platform");
+    }
+    if (name === "askSurrender") {
+      const ok = interop && (await pool.query("select 1 from docs d join dcsa_partners p on p.kind = 'carrier' and p.org = d.data->'ebl'->>'carrier' and p.base_url is not null and p.outbound_sealed is not null where d.id = $1", [args[1]])).rowCount;
+      if (!ok) throw new HttpError(422, "unknown_carrier", "Sila can't reach this eBL's carrier");
     }
     const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL });
     if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
-    if (out.mails.length || (name === "sendEblAway" && out.changed)) bus.wakeMailer();
+    if (out.mails.length || (["sendEblAway", "surrenderElsewhere", "askSurrender"].includes(name) && out.changed)) bus.wakeMailer();
     return { result: out.result, changed: out.changed, replay: !!out.replay };
   });
 

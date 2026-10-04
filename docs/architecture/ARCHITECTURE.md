@@ -204,9 +204,10 @@ Decision record: [ADR 0010](../adr/0010-ebl-interop-dcsa-pint.md).
 | Transport document | `server/src/dcsa/td.ts` | A bill issued in Sila as DCSA's transport document, or the list of what it still needs |
 | Signatures | `server/src/dcsa/jws.ts` | JWS compact, keys by JWK thumbprint, checksums of RFC 8785 canonical JSON |
 | Receiving | `POST /api/dcsa/v3/envelopes`, `PUT …/additional-documents/{checksum}`, `PUT …/finish-transfer`, `POST /api/dcsa/v3/receiver-validation` | Each platform with its own key; signed answers (RECE, DUPE, BSIG, BENV, INCD, MDOC, DISE) |
-| Sending | `server/src/dcsa/pint.ts` (`deliver`, `drainTransfers`), outbox rows of kind `pint` | The envelope built once and kept; retried while the other platform is unreachable; recorded through the rules on its signed answer |
+| Sending | `server/src/dcsa/pint.ts` (`deliver`), `worker.ts`, outbox rows of kind `pint` | The envelope built once and kept; retried while the other platform is unreachable; recorded through the rules on its signed answer; a surrender to the carrier on its platform goes the same way |
+| Carriers | `server/src/dcsa/carrier.ts`, `PUT /api/dcsa/v3/ebl-issuance-requests`, `POST /api/dcsa/v3/ebl-surrender-responses`, outbox rows of kind `dcsa`, table `dcsa_requests` | A connected carrier issues into Sila and is told the outcome; surrenders and switches to paper go to it and its one answer is recorded |
 | For the holder | `/api/dcsa/platforms`, `/api/dcsa/ready`, `/api/dcsa/receiver` | Where an eBL can go, what it still needs, and who a code names on the other platform |
 | For Sila | `/api/dcsa/jwks` (public), `/api/dcsa/partners`, `/api/dcsa/retry` | Sila's public key for partners; platforms and stuck transfers |
 
-Operators onboard platforms with `npm run dcsa -- add-platform | add-key | outbound | new-inbound | partners | retry` in `server/`.
+Operators onboard platforms and carriers with `npm run dcsa -- add-platform | add-carrier | add-key | outbound | new-inbound | partners | retry` in `server/`.
 

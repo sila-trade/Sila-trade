@@ -9,7 +9,7 @@ import { COUNTRY, DOC, POSTS, readField } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { refusal } from "@/lib/sila/actions";
 import { LIVE } from "@/lib/mode";
-import { AGENT, askAmendment, eblToPaper, surrenderEbl } from "@/lib/sila/store";
+import { AGENT, askAmendment, askSurrender, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
 import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -17,7 +17,7 @@ import { btn, cx, field, useFocusTrap } from "../ui";
 import { useTx } from "./bits";
 import { Qr, verifyUrl } from "../qr";
 import { OpenFile } from "../live/file";
-import { SendElsewhere } from "./send-elsewhere";
+import { SendElsewhere, usePlatforms } from "./send-elsewhere";
 
 /** The printed verification code: a QR leading to the public verify page for this fingerprint or reference. */
 export function HashGlyph({ value, className }: { value: string; className?: string }) {
@@ -200,8 +200,18 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const STEP = {
     issued: (x: EblStep) => tx(`Issued by ${name(x.by)} to ${name(x.to)}`, `أصدرها ${name(x.by)} إلى ${name(x.to)}`),
     endorsed: (x: EblStep) => tx(`Endorsed by ${name(x.by)} to ${name(x.to)}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}`),
-    surrendered: (x: EblStep) => tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّم ${name(x.by)} البوليصة إلى ${name(x.to)} لاستلام البضاعة`),
-    paper: (x: EblStep) => tx(`Switched to paper at ${name(x.by)}'s request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
+    surrendered: (x: EblStep) => x.platform
+      ? !x.code ? tx(`Surrendered for delivery by ${name(x.by)} to ${x.party ?? ""} on ${x.platform}`, `سلّمها ${name(x.by)} لاستلام البضاعة إلى ${x.party ?? ""} على ${x.platform}`)
+        : x.code === "RECE" || x.code === "DUPE" ? tx(`Surrender received by ${x.party ?? ""} on ${x.platform}`, `استلم ${x.party ?? ""} التسليم على ${x.platform}`)
+        : tx(`Surrender not taken by ${x.platform}: ${refusal(x.code).en}; back with ${name(x.to)}`, `لم تقبل ${x.platform} التسليم: ${refusal(x.code).ar}؛ عادت إلى ${name(x.to)}`)
+      : x.code === "SREQ" ? tx(`Surrender for delivery asked of ${name(x.to)}`, `طُلب من ${name(x.to)} تسلّمها لاستلام البضاعة`)
+      : x.code === "SURR" ? tx(`${name(x.by)} accepted the surrender`, `قبل ${name(x.by)} التسليم`)
+      : x.code === "SREJ" ? tx(`${name(x.by)} refused the surrender${x.note ? `: ${x.note}` : ""}`, `رفض ${name(x.by)} التسليم${x.note ? `: ${x.note}` : ""}`)
+      : tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّم ${name(x.by)} البوليصة إلى ${name(x.to)} لاستلام البضاعة`),
+    paper: (x: EblStep) => x.code === "AREQ" ? tx(`Paper originals asked of ${name(x.to)}`, `طُلبت أصول ورقية من ${name(x.to)}`)
+      : x.code === "SURR" ? tx(`${name(x.by)} took it back; paper originals follow`, `استعادها ${name(x.by)} وتتبعها أصول ورقية`)
+      : x.code === "SREJ" ? tx(`${name(x.by)} kept it electronic${x.note ? `: ${x.note}` : ""}`, `أبقاها ${name(x.by)} إلكترونية${x.note ? `: ${x.note}` : ""}`)
+      : tx(`Switched to paper at ${name(x.by)}'s request`, `حُوّلت إلى ورقية بطلب من ${name(x.by)}`),
     amended: (x: EblStep) => tx(`Amended by ${name(x.by)}${x.note ? `: ${x.note}` : ""}`, `عدّلها ${name(x.by)}${x.note ? `: ${x.note}` : ""}`),
     received: (x: EblStep) => tx(`Received by ${name(x.to)} from ${x.platform ?? "another platform"}`, `استلمها ${name(x.to)} من ${x.platform ?? "منصة أخرى"}`),
     transferred: (x: EblStep) => !x.code ? tx(`Sent by ${name(x.by)} to ${x.party ?? ""} on ${x.platform ?? ""}`, `أرسلها ${name(x.by)} إلى ${x.party ?? ""} على ${x.platform ?? ""}`)
@@ -214,16 +224,22 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
     SIGN: ["Signed", "وقّعها"], SURRENDER_FOR_DELIVERY: ["Surrendered for delivery", "سلّمها لاستلام البضاعة"], SURRENDER_FOR_AMENDMENT: ["Surrendered for amendment", "سلّمها للتعديل"], SACC: ["Surrender accepted", "قُبل التسليم"], SREJ: ["Surrender refused", "رُفض التسليم"],
   };
   const there = (h: EblElsewhere) => { const [en, ar] = VERB[h.action] ?? [h.action, h.action]; return tx(`${en} by ${h.by}${h.to ? ` to ${h.to}` : ""} · ${h.on}`, `${ar} ${h.by}${h.to ? ` إلى ${h.to}` : ""} · ${h.on}`); };
-  /** issued elsewhere: the carrier decides surrender and paper on its own platform */
-  const elsewhere = !!e.dcsa?.td && st.shipments.find((s) => s.id === doc.shipment)?.bl?.doc !== doc.id;
+  /** issued on another platform: surrender goes to the carrier there (when Sila is connected to that platform); issued
+   * into Sila by a connected carrier: surrender and paper are asked of that carrier, who decides in its own system */
+  const elsewhere = !!e.dcsa?.td && !e.dcsa.api && st.shipments.find((s) => s.id === doc.shipment)?.bl?.doc !== doc.id;
+  const platforms = usePlatforms();
+  const reach = elsewhere && e.dcsa?.carrier && platforms.some((p) => p.platform === e.dcsa!.carrier!.platform) ? e.dcsa.carrier : undefined;
   const holder = me && e.holder === me.org.id && e.state === "active";
   const ship = st.shipments.find((s) => s.id === doc.shipment);
+  /** the carrier's agent in Kuwait who takes a surrender in Sila and issues the delivery order */
+  const agent = ship?.agent ?? (LIVE ? undefined : AGENT);
   return (
     <div className="mt-4 rounded-xl border border-line bg-surface-solid">
       <div className="border-b border-line px-4 py-3">
         <div className="text-[13.5px] font-semibold">{tx("Title", "الملكية")}</div>
         <div className="mt-0.5 text-[12.5px] text-muted">
           {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت البوليصة إلى ${name(e.holder)} لاستلام البضاعة`)
+            : e.state === "surrendering" ? (e.dcsa?.asked === "paper" ? tx(`Paper originals asked of ${name(e.carrier)}; waiting for its answer`, `طُلبت أصول ورقية من ${name(e.carrier)}؛ بانتظار ردّه`) : tx(`Surrender asked of ${name(e.carrier)}; waiting for its answer`, `طُلب من ${name(e.carrier)} تسلّم البوليصة؛ بانتظار ردّه`))
             : e.state === "transferring" ? tx(`On its way to ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? ""}`, `في طريقها إلى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? ""}`)
             : e.state === "elsewhere" ? tx(`Held by ${e.dcsa?.to?.name ?? ""} on ${e.dcsa?.to?.platform ?? "another platform"}`, `لدى ${e.dcsa?.to?.name ?? ""} على ${e.dcsa?.to?.platform ?? "منصة أخرى"}`)
             : tx("Switched to paper", "حُوّلت إلى ورقية")}
@@ -248,9 +264,14 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">{tx(`Issued on ${L(e.platform)}. The file shows who holds title and every endorsement.`, `صدرت على ${L(e.platform)}. ويُظهر الملف حامل البوليصة وكل تظهير.`)}</p>
       {holder && ship && (
         <div className="space-y-2 border-t border-line px-4 py-3">
-          {elsewhere ? <p className="text-[12px] text-muted">{tx(`Surrender and paper originals go through ${L(e.platform)}, where the carrier issued it.`, `يتم التسليم والأصول الورقية عبر ${L(e.platform)} حيث أصدرها الناقل.`)}</p> : <>
-          <button onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم مقابل الإفراج عن البضاعة")}</button>
-          <p className="text-[12px] text-muted">{tx(`${name(ship.agent ?? AGENT)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(ship.agent ?? AGENT)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)}</p>
+          {elsewhere ? (reach ? <>
+            <button onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx(`Surrender for delivery to ${reach.name}`, `تسليم لاستلام البضاعة إلى ${reach.name}`)}</button>
+            <p className="text-[12px] text-muted">{tx(`It goes to the carrier on ${reach.platform}, which decides and releases the goods through its agent.`, `تذهب إلى الناقل على ${reach.platform}، وهو يقرر ويُفرج عن البضاعة عبر وكيله.`)}</p>
+          </> : <p className="text-[12px] text-muted">{tx(`Surrender and paper originals go through ${L(e.platform)}, where the carrier issued it.`, `يتم التسليم والأصول الورقية عبر ${L(e.platform)} حيث أصدرها الناقل.`)}</p>) : <>
+          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم مقابل الإفراج عن البضاعة")}</button>
+          <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system; its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
+            : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(agent)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)
+            : tx("Name the carrier's agent in Kuwait on this file first.", "أضف وكيل الناقل في الكويت إلى هذا الملف أولاً.")}</p>
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button></>}
           <SendElsewhere doc={doc} ship={ship} me={me} />
           {ship.bl?.doc === doc.id && (ship.bl.amend
@@ -264,9 +285,15 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       {me && ship && (
         <SignDrawer open={!!act} onClose={() => setAct(null)} tone={me.ws === "broker" ? "broker" : "company"}
           title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} لاستلام البضاعة`) : tx(`Switch the eBL for ${ship.id} to paper`, `تحويل البوليصة الإلكترونية للملف ${ship.id} إلى ورقية`)}
-          fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Carrier", "الناقل"), value: name(e.carrier) }, { label: act === "surrender" ? tx("Surrender to", "التسليم إلى") : tx("Originals from", "الأصول من"), value: act === "surrender" ? name(AGENT) : name(e.carrier) }]}
-          confirmLabel={act === "surrender" ? tx("Surrender for delivery", "تسليم مقابل الإفراج") : tx("Switch to paper", "تحويل إلى ورقية")}
-          onSigned={() => { if (act === "surrender") surrenderEbl(me.actor, ship.id, doc.id); else eblToPaper(me.actor, ship.id, doc.id); }} />
+          fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Carrier", "الناقل"), value: reach ? `${reach.name} (${reach.platform})` : name(e.carrier) },
+            ...(act === "surrender" && !reach && !e.dcsa?.api ? [{ label: tx("Surrender to", "التسليم إلى"), value: name(agent ?? "") }] : [])]}
+          confirmLabel={act === "surrender" ? tx("Surrender for delivery", "تسليم مقابل الإفراج") : tx("Ask for paper originals", "اطلب أصولاً ورقية")}
+          onSigned={() => {
+            if (reach) surrenderElsewhere(me.actor, ship.id, doc.id);
+            else if (e.dcsa?.api) askSurrender(me.actor, ship.id, doc.id, act === "paper" ? "paper" : "delivery");
+            else if (act === "surrender") surrenderEbl(me.actor, ship.id, doc.id);
+            else eblToPaper(me.actor, ship.id, doc.id);
+          }} />
       )}
     </div>
   );

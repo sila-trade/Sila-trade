@@ -362,6 +362,27 @@ export const dcsaEnvelopes = pgTable("dcsa_envelopes", {
   updatedAt: updated(),
 }, (t) => [index("dcsa_envelopes_td").on(t.tdChecksum), index("dcsa_envelopes_last").on(t.lastEntryChecksum)]);
 
+/** A carrier's request or Sila's (DCSA Issuance and Surrender APIs), either way: what was asked, and the answer. */
+export const dcsaRequests = pgTable("dcsa_requests", {
+  id: text("id").primaryKey(),
+  /** issuance | surrender */
+  kind: text("kind").notNull(),
+  /** in: a carrier asked Sila; out: Sila asked a carrier */
+  direction: text("direction").notNull(),
+  partner: text("partner").notNull(),
+  /** the transport document reference (issuance) or the surrender request reference */
+  reference: text("reference").notNull(),
+  tdChecksum: text("td_checksum"),
+  body: jsonb("body").notNull(),
+  /** received → issued | refused (issuance in); sent → accepted | rejected (surrender out) */
+  state: text("state").notNull(),
+  answer: jsonb("answer"),
+  /** the eBL in Sila it is about */
+  doc: text("doc"),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [uniqueIndex("dcsa_requests_ref").on(t.partner, t.kind, t.direction, t.reference), index("dcsa_requests_doc").on(t.doc)]);
+
 /** Which aggregate table holds which part of the rules' state. */
 export const AGGREGATES = {
   orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, notices, messages, mails,

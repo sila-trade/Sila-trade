@@ -23,9 +23,21 @@ const listOf = (v: string, platform: string) => (v === "lei" ? { codeList: "GLEI
  * The holder sends the eBL to a party on another eBL platform (DCSA PINT). Sila first asks that platform who the code
  * names, the holder confirms the name and signs; the eBL is then on its way until the platform's signed answer.
  */
+/** The eBL platforms Sila is connected to (live only; none in the demo). */
+export function usePlatforms(): Platform[] {
+  const [platforms, setPlatforms] = useState<Platform[]>([]);
+  useEffect(() => {
+    if (!LIVE) return;
+    let live = true;
+    api<{ platforms: Platform[] }>("GET", "/api/dcsa/platforms").then((r) => { if (live) setPlatforms(r.platforms); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return platforms;
+}
+
 export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me: Me }) {
   const tx = useTx();
-  const [platforms, setPlatforms] = useState<Platform[]>([]);
+  const platforms = usePlatforms();
   const [open, setOpen] = useState(false);
   const [problems, setProblems] = useState<string[] | null>(null);
   const [platform, setPlatform] = useState("");
@@ -36,12 +48,6 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
   const [busy, setBusy] = useState(false);
   const [signing, setSigning] = useState(false);
 
-  useEffect(() => {
-    if (!LIVE) return;
-    let live = true;
-    api<{ platforms: Platform[] }>("GET", "/api/dcsa/platforms").then((r) => { if (live) setPlatforms(r.platforms); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
   if (!LIVE || !platforms.length) return null;
 
   const start = () => {
