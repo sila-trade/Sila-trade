@@ -9,6 +9,8 @@
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
+const kwd = (iso) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
+
 let t;
 (async () => {
   t = await start();
