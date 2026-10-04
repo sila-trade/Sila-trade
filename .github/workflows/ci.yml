@@ -161,7 +161,7 @@ jobs:
           export SCREENING=on SANCTIONS_MIRROR=http://127.0.0.1:8097
           WEB_ROOT=../web/out-live npx tsx src/main.ts > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 1; done
-      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms, the reader, sanctions screening, a whole import from an empty database, and one with every kind of party from start to end)
+      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms, the reader, sanctions screening, a whole import from an empty database, one with every kind of party from start to end, and every page as each of them)
         working-directory: web
         env:
           ANCHOR_TEST_RPC: http://127.0.0.1:8545
@@ -177,6 +177,9 @@ jobs:
           node tests/e2e-live/everyone-ebl.cjs | tee -a live.log
           node tests/e2e-live/everyone-air.cjs | tee -a live.log
           node tests/e2e-live/everyone-road.cjs | tee -a live.log
+          node tests/e2e-live/crawl.cjs | tee -a live.log
+          # each failing check as an annotation too (readable without the log)
+          grep "^FAIL\|^ERROR" live.log | head -20 | sed "s/^/::error title=live e2e::/" || true
           ! grep -q "^FAIL\|^ERROR" live.log
       - if: failure()
         run: tail -100 server/server.log

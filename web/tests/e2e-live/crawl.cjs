@@ -1,0 +1,46 @@
+// Every page of every workspace, as each party an A–Z run leaves behind (run it after everyone*.cjs, on that database):
+// no page error, no console error, no failed call to the API, no error screen, and nobody sent elsewhere.
+const { start } = require("./lib.cjs");
+const { PW } = require("./parties.cjs");
+
+(async () => {
+  const t = await start();
+  const { B, ok, page, signIn, state } = t;
+  const people = [
+    { who: "Sila's reviewer", user: "admin", pw: PW.staff, home: /\/admin\//, routes: ["/admin/", "/admin/audit/", "/admin/monitoring/", "/admin/organisations/", "/admin/reviews/", "/admin/rules/", "/admin/verifications/", "/account/"] },
+    { who: "the head of the post", user: "saad.azmi@customs.example", pw: PW.head, home: /\/customs\//, routes: ["/customs/", "/customs/arrivals/", "/customs/brief/", "/customs/lookup/", "/customs/officers/", "/customs/post/", "/customs/questions/"], file: (id) => [`/customs/pack/?id=${id}`] },
+    { who: "the officer", user: "a.enezi@customs.example", pw: PW.officer, home: /\/customs\//, routes: ["/customs/", "/customs/arrivals/", "/customs/lookup/", "/customs/questions/"], file: (id) => [`/customs/pack/?id=${id}`] },
+    { who: "the pre-arrival desk", user: "noura.desk@customs.example", pw: PW.desk, home: /\/customs\//, routes: ["/customs/", "/customs/arrivals/", "/customs/brief/", "/customs/lookup/"], file: (id) => [`/customs/pack/?id=${id}`] },
+    { who: "PAI", user: "h.rashidi@pai.example", pw: PW.pai, home: /\/agency\//, routes: ["/agency/", "/agency/lookup/", "/agency/measures/", "/agency/questions/"], file: (id) => [`/agency/file/?id=${id}`] },
+    { who: "PAFN", user: "y.hajri@pafn.example", pw: PW.pafn, home: /\/agency\//, routes: ["/agency/", "/agency/lookup/", "/agency/measures/", "/agency/questions/"], file: (id) => [`/agency/file/?id=${id}`] },
+    { who: "the licensed broker", user: "khalid@alwaha.example", pw: PW.broker, home: /\/broker\//, routes: ["/broker/", "/broker/bank-set/", "/broker/messages/", "/broker/new/", "/broker/papers/", "/broker/questions/", "/broker/team/", "/account/"],
+      file: (id) => [`/broker/file/?id=${id}`, `/broker/declaration/?id=${id}`, `/broker/package/?id=${id}`], client: (id) => [`/broker/clients/?id=${id}`] },
+    { who: "the clerk", user: "mona@alwaha.example", pw: PW.clerk, home: /\/broker\//, routes: ["/broker/", "/broker/papers/"], file: (id) => [`/broker/file/?id=${id}`, `/broker/declaration/?id=${id}`], client: (id) => [`/broker/clients/?id=${id}`] },
+    { who: "the importer", user: "reem@bayanfoods.example", pw: PW.imp, home: /\/trade\//, routes: ["/trade/", "/trade/documents/", "/trade/messages/", "/trade/new/", "/trade/papers/", "/trade/partners/", "/trade/settings/", "/trade/shipments/", "/trade/bank-set/", "/account/"], file: (id) => [`/trade/shipment/?id=${id}`] },
+    { who: "the importer's colleague", user: "faisal@bayanfoods.example", pw: PW.colleague, home: /\/trade\//, routes: ["/trade/", "/trade/shipments/", "/trade/papers/"], file: (id) => [`/trade/shipment/?id=${id}`] },
+  ];
+  for (const x of people) {
+    const p = await page(x.who);
+    const seen = [];
+    p.on("console", (m) => { if (m.type() === "error") seen.push(`console: ${m.text().slice(0, 160)}`); });
+    p.on("response", (r) => { if (r.url().includes("/api/") && r.status() >= 400) seen.push(`${r.status()} ${r.request().method()} ${r.url().replace(B, "")}`); });
+    try { await signIn(p, x.user, x.pw, x.home); } catch (e) { ok(false, `${x.who} signs in (${e.message.slice(0, 80)})`); continue; }
+    const st = await state(p);
+    const files = (st?.shipments ?? []).map((s) => s.id);
+    const clients = Object.values(st?.orgs ?? {}).filter((o) => o.kind === "trading" && (st?.mandates ?? []).some((m) => m.importer === o.id)).map((o) => o.id);
+    const routes = [...x.routes, ...(x.file ? files.flatMap(x.file) : []), ...(x.client ? clients.flatMap(x.client) : [])];
+    const bad = [];
+    for (const r of routes) {
+      seen.length = 0;
+      await p.goto(`${B}${r}`); await p.waitForTimeout(1500);
+      const text = await p.locator("body").innerText().catch(() => "");
+      const screen = text.match(/Something went wrong|Application error|could not be found|Unhandled Runtime Error/i)?.[0];
+      if (screen) seen.push(`error screen: ${screen}`);
+      if (!p.url().includes(r.split("?")[0])) seen.push(`sent to ${p.url().replace(B, "")}`);
+      for (const e of new Set(seen)) bad.push(`${r}: ${e}`);
+    }
+    ok(!bad.length, `${x.who} opens every page of the workspace and each file they see (${routes.length} pages)${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+    await p.context().close();
+  }
+  await t.finish();
+})().catch((e) => { console.log(`ERROR ${e.message}`); process.exit(1); });

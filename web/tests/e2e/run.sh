@@ -11,6 +11,8 @@ for t in $TESTS; do
   timeout 900 node ../$t.cjs > $t.log 2>&1
   p=$(grep -c '^PASS' $t.log); f=$(grep -c '^FAIL\|^ERROR' $t.log)
   echo "$t: $p pass, $f fail"; grep '^FAIL\|^ERROR' $t.log | head -5
+  # on GitHub, each failing check as an annotation too (readable without the log)
+  [ -n "$GITHUB_ACTIONS" ] && grep '^FAIL\|^ERROR' $t.log | head -10 | sed "s/^/::error title=demo e2e $t::/"
   fails=$((fails + f))
 done
 exit $((fails > 0))
