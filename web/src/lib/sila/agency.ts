@@ -50,11 +50,15 @@ export const PLACES: Bi[] = [b("Port inspection yard", "ساحة المعاين�
 
 /** The bodies PAI approves to inspect and test KUCAS goods in the exporting country. */
 export const APPROVED_BODIES = ["SGS", "Bureau Veritas", "Intertek", "TÜV SÜD", "TÜV Rheinland"];
-const fold = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
-/** The approved body a report's issuer belongs to: "Intertek Testing Services Shanghai" is Intertek; "SGSX Ltd" is not SGS. */
+/** A name's words: letters folded (TÜV is TUV), split at anything that isn't a letter or digit. */
+const words = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/**
+ * The approved body a report's issuer belongs to, by its name's words in order: "Intertek Testing Services Shanghai"
+ * and "SGS-CSTC Standards Technical Services" are Intertek and SGS; "SGSX Ltd" is not SGS.
+ */
 export const approvedBody = (issuer?: string) => {
-  const name = fold(issuer ?? "");
-  return name ? APPROVED_BODIES.find((n) => { const f = fold(n); return name === f || name.startsWith(`${f} `) || name.includes(` ${f} `) || name.endsWith(` ${f}`); }) : undefined;
+  const name = words(issuer ?? "");
+  return name.length ? APPROVED_BODIES.find((n) => { const w = words(n); return name.some((_, i) => w.every((x, j) => name[i + j] === x)); }) : undefined;
 };
 
 /** The goods lines as the invoice gives them, or the file's own until it arrives. */

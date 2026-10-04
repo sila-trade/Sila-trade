@@ -40,6 +40,7 @@ the goods collected.
 | A whole import from an empty database | — | `empty.cjs` |
 | Every kind of party, one import from start to end: sea by letter of credit (paper bill through the banks, PAI) | — | `everyone.cjs` |
 | The same with an eBL: food on open account, supplier and forwarder verified, eBL issued, endorsed and surrendered, PAFN and PAAF | — | `everyone-ebl.cjs` |
+| By air against documents: a collection the bank presents and releases, PAI conformity, CITRA, the Ministry of Information, the airport's post | — | `everyone-air.cjs` |
 | Kuwait's tariff as a versioned reference, the Central Bank of Kuwait's exchange rates, ISO 3166 countries | `server/src/reference` (ADR 0013) | `reference.test.ts`, `screening.test.ts` |
 
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL, the contracts' tests, the demo's browser
@@ -82,6 +83,7 @@ other platform, the model and the sanctions lists.
 - Surrendering an eBL from the next step or the checklist went unsigned and the server refused it; it is signed.
 - A foreign supplier finishing sign-up was told its registry extract had been uploaded; it uploads one on its papers.
 - A file's nil duty showed as "KWD 0.000 · paid"; it says none to pay.
+- PAI's approved-body check missed "SGS-CSTC Standards Technical Services" (names are now matched by their words).
 
 ## Next
 

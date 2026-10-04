@@ -175,6 +175,7 @@ jobs:
           node tests/e2e-live/empty.cjs | tee -a live.log
           node tests/e2e-live/everyone.cjs | tee -a live.log
           node tests/e2e-live/everyone-ebl.cjs | tee -a live.log
+          node tests/e2e-live/everyone-air.cjs | tee -a live.log
           ! grep -q "^FAIL\|^ERROR" live.log
       - if: failure()
         run: tail -100 server/server.log
