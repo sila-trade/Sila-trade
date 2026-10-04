@@ -132,7 +132,7 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
         {d.finalNo && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Declaration no.", "رقم البيان")}</dt><dd className="ltr font-mono">{d.finalNo}</dd></div>}
         {d.outcome && <div className="px-5 py-2.5 text-muted">{L(d.outcome)}</div>}
         {d.releasedAt && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Released", "الإفراج")}</dt><dd>{fmtDate(d.releasedAt, lang)}</dd></div>}
-        {d.duty && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Duty", "الرسوم")}</dt><dd>{fmtFils(d.duty.amount, lang)} · {d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}</dd></div>}
+        {d.duty && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Duty", "الرسوم")}</dt><dd>{d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : <>{fmtFils(d.duty.amount, lang)} · {d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}</>}</dd></div>}
         {d.inspection && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Inspection", "المعاينة")}</dt><dd>{fmtDate(d.inspection, lang)}</dd></div>}
         {d.state === "not_ready" && <div className="px-5 py-3 text-muted">{tx("Starts when every checklist item is checked.", "يبدأ عند التحقق من جميع بنود القائمة.")}</div>}
       </dl>
@@ -273,7 +273,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Shipping agent's charges", "رسوم الوكيل الملاحي"), port.charges !== undefined && `${fils(port.charges)}${port.paidAt ? tx(" · paid", " · مدفوعة") : ""}`],
     [tx("Free at the port until", "مجاني في الميناء حتى"), port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
     [tx("Delivery order", "إذن التسليم"), sent("DO") && mono(s.refs.do)],
-    [tx("Duty", "الرسوم الجمركية"), d.duty ? `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}` : est && <a href="#goods" className="text-accent-text hover:underline">{tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`)}</a>],
+    [tx("Duty", "الرسوم الجمركية"), d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est && <a href="#goods" className="text-accent-text hover:underline">{tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`)}</a>],
     [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
     [tx("Collected", "الاستلام"), port.collectedAt && fmtDate(port.collectedAt, lang)],
     [tx("Container back by", "إعادة الحاوية قبل"), s.refs.container && port.returnBy && port.collectedAt && !port.returnedAt && fmtDate(port.returnBy, lang)],

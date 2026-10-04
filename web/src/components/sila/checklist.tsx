@@ -5,7 +5,8 @@ import { fmtDate } from "@/lib/format";
 import { DOC, GOODS, LAYER, readField } from "@/lib/sila/catalog";
 import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { resolveReview, surrenderEbl } from "@/lib/sila/store";
+import { resolveReview } from "@/lib/sila/store";
+import { SurrenderSign } from "./surrender";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { lowerFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
@@ -150,6 +151,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
   const overdue = isOverdue(it, useNow());
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
   const layer = it.layer === "goods" ? L(GOODS[s.category].name) : it.layer ? L(LAYER[it.layer]) : "";
+  const [signing, setSigning] = useState<string | null>(null);
   return (
     <li className={cx("px-5 py-3", mine && isOpen(it) && "bg-sea-300/[0.07]")}>
       <div className="flex items-start gap-3">
@@ -200,7 +202,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
       </div>
       {!readOnly && isOpen(it) && ((surrender && !later) || (mine && onSubmit)) && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {surrender && !later && <button onClick={() => surrenderEbl(me.actor, s.id, surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
+          {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
           {mine && onSubmit && (
             <button onClick={() => onSubmit(it.key)} className={cx(later ? btn.secondary : btn.primary, "px-3 py-1.5")}>
               <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
@@ -208,6 +210,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           )}
         </div>
       )}
+      <SurrenderSign s={s} me={me} doc={signing} onClose={() => setSigning(null)} />
     </li>
   );
 }

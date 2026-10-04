@@ -104,6 +104,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(/Surrender the eBL for the delivery order/.test(c1), "after the arrival notice, the importer's next step is the surrender");
     await shot("importer-surrender");
     await p.locator("section[aria-label='Next step']").getByRole("button", { name: /Surrender to/ }).click(); await p.waitForTimeout(500);
+    await sign("Surrender for delivery");
     s = await st(); const bl = s.shipments.find((x) => x.id === "SF-26-0412").checklist.find((i) => i.type === "BL");
     ok(s.docs[bl.doc].ebl?.state === "surrendered", "eBL surrendered");
     const req = s.requests.find((r) => r.shipment === "SF-26-0412" && r.to === "gma" && r.state === "open");
