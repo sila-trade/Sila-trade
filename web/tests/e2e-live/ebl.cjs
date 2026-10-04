@@ -63,7 +63,7 @@ const checksum = (v) => sha(canonical(v));
   cli("outbound", CODE, "--token-file", path.join(OUT, "standin-out.txt"));
   const inbound = fs.readFileSync(path.join(OUT, "standin-in.txt"), "utf8").trim();
   fs.rmSync(path.join(OUT, "standin-in.txt")); fs.rmSync(path.join(OUT, "standin-out.txt"));
-  ok(/ZTST\s+Test eBL platform/.test(cli("partners")), "the stand-in platform is registered");
+  ok(/ZTST\s+platform\s+Test eBL platform/.test(cli("partners")), "the stand-in platform is registered");
 
   // ---- the stand-in sends an eBL to Gulf Horizon on Sila
   const spec = JSON.parse(fs.readFileSync(path.join(SERVER, "src/dcsa/spec/ebl-pint-3.0.0.json"), "utf8"));
