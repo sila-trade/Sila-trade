@@ -63,6 +63,8 @@ other platform, the model and the sanctions lists.
 | The reader in production | An in-country model gateway (`ANTHROPIC_BASE_URL`), or `READER_ALLOW_ABROAD` on staging | Owner |
 | TradeTrust title mirror (#86) | Who holds custody of title on the mirror | Owner |
 | Sila's PAdES seal on the PDFs it makes (#87) | Choice of signing infrastructure (HSM or a qualified provider) | Owner |
+| Kuwait's tariff straight from KGAC | KGAC's sites don't answer from outside Kuwait, so the tariff comes from hscode-kw.com's copy of it (`npm run ref:tariff`); from a Kuwaiti host, or under an agreement with KGAC, it can come from KGAC itself | Owner, KGAC |
+| A rule Sila changes after a post's head signed it | New rules wait for the head's signature; a changed one (its wording or conditions) applies at once, recorded in the audit. Whether a changed rule should wait for a signature too | Owner, KGAC |
 | A bill under a letter of credit consigned to the order of the issuing bank | Common practice; the bill editor offers the importer as consignee and the consignee check expects the importer. Allowing the bank changes the check and the endorsement chain | Owner |
 
 ## Fixed while running every party through
