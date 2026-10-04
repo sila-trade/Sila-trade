@@ -73,17 +73,18 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(theirs?.docs.length === 3 && called?.ok === false && /Certificate of origin/.test(called.detail.en), `${lang} broker's set: the missing certificate is flagged (${called?.detail.en})`);
     await p.getByText(t("Not in this set", "ليست في هذه المجموعة")).first().waitFor({ timeout: 15000 }).catch(() => {});
     const onSchedule = new RegExp(t("Not in this set", "ليست في هذه المجموعة")).test(await body());
-    ok(onSchedule, `${lang} broker's set: shown on the schedule`); await seen(onSchedule, "schedule");
+    const shown = async () => (await body()).replace(/\s+/g, " ").slice(0, 240);
+    ok(onSchedule, `${lang} broker's set: shown on the schedule${onSchedule ? "" : ` (the page: ${await shown()})`}`); await seen(onSchedule, "schedule");
 
     // the seller sees only its own set
     await as("trade", "siam", "p-somchai"); await go("/trade/shipment/?id=SF-26-0415#documents");
     await p.getByText(mine.id).first().waitFor({ timeout: 15000 }).catch(() => {});
     b = await body();
-    ok(b.includes(mine.id) && !b.includes(theirs.id), `${lang} the seller doesn't see the broker's set`); await seen(b.includes(mine.id) && !b.includes(theirs.id), "seller");
+    ok(b.includes(mine.id) && !b.includes(theirs.id), `${lang} the seller doesn't see the broker's set${b.includes(mine.id) && !b.includes(theirs.id) ? "" : ` (theirs ${theirs.id} shown: ${b.includes(theirs.id)}, mine ${mine.id} shown: ${b.includes(mine.id)}; ${await shown()})`}`); await seen(b.includes(mine.id) && !b.includes(theirs.id), "seller");
     await go(`/trade/bank-set/?id=SF-26-0415&set=${theirs.id}`);
     await p.getByText(t("Set not found", "المجموعة غير موجودة")).first().waitFor({ timeout: 15000 }).catch(() => {});
     const notFound = new RegExp(t("Set not found", "المجموعة غير موجودة")).test(await body());
-    ok(notFound, `${lang} nor by its address`); await seen(notFound, "address");
+    ok(notFound, `${lang} nor by its address${notFound ? "" : ` (the page: ${await shown()})`}`); await seen(notFound, "address");
 
     // a supplier on its link, under a collection, before its documents are in
     await p.evaluate(() => localStorage.removeItem("sila_session"));

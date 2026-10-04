@@ -109,7 +109,9 @@ const checksum = (v) => sha(canonical(v));
   const until = async (f, ms = 15000) => { const end = Date.now() + ms; let s; while (Date.now() < end) { s = await state(); if (f(s)) return s; await imp.waitForTimeout(400); } return s; };
   let st = await until((s) => Object.values(s.docs).some((d) => d.number === "ZTST26BL000417" && d.shipment === "SF-26-0412"));
   const ebl = Object.values(st.docs).find((d) => d.number === "ZTST26BL000417");
-  ok(ebl?.shipment === "SF-26-0412" && ebl.consignee === "gulf" && st.shipments.find((s) => s.id === "SF-26-0412").checklist.some((i) => i.doc === ebl.id && i.state === "checked"), "attached, it is the file's bill of lading, consigned to Gulf Horizon");
+  const blItem = st.shipments.find((s) => s.id === "SF-26-0412")?.checklist.find((i) => i.type === "BL" || i.type === "EBL");
+  ok(ebl?.shipment === "SF-26-0412" && ebl.consignee === "gulf" && blItem?.doc === ebl.id && blItem.state === "checked",
+    `attached, it is the file's bill of lading, consigned to Gulf Horizon (the eBL on ${ebl?.shipment}, consigned to ${ebl?.consignee}; the file's ${blItem?.type} ${blItem?.state}, holding ${blItem?.doc === ebl?.id ? "it" : blItem?.doc})`);
   await imp.screenshot({ path: `${OUT}/ebl-1-attach.png`, fullPage: true });
 
   const openEbl = async () => {
