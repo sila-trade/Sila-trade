@@ -1674,13 +1674,15 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
  * A reviewer makes a check that was still to make (the registry, the signatory, the bank account, the chamber), with
  * where it was made and, when the source gives one, its reference (the registry's number, the LEI).
  */
-export function makeCheck(st: State, a: Actor, org: string, key: KybKey, source: string, ref?: string) {
+export function makeCheck(st: State, a: Actor, org: string, key: KybKey, source: string, ref?: string, activity?: "maker" | "trader") {
   if (!isSila(st, a)) return;
   const o = st.orgs[org];
   if (!o?.kyb) return;
   const made: KybCheck = { ...o.kyb.checks[key], state: "ok", at: now(), source: { en: source, ar: source } };
   if (ref?.trim()) made.ref = ref.trim(); else delete made.ref;
   o.kyb.checks[key] = made;
+  // the registry says what the company is registered to do: make goods, or trade them (a duty-free origin needs a maker)
+  if (key === "registry" && activity) o.activity = activity;
   const all = Object.values(o.kyb.checks).every((c) => c.state === "ok");
   if (all && !o.kyb.since) o.kyb.since = now();
   audit(st, a, "admin", b(`${KYB_NAME[key].en} checked for ${o.short.en}`, `تحقق من ${KYB_NAME[key].ar} لـ${o.short.ar}`));

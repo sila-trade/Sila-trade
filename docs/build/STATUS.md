@@ -41,6 +41,7 @@ the goods collected.
 | Every kind of party, one import from start to end: sea by letter of credit (paper bill through the banks, PAI) | — | `everyone.cjs` |
 | The same with an eBL: food on open account, supplier and forwarder verified, eBL issued, endorsed and surrendered, PAFN and PAAF | — | `everyone-ebl.cjs` |
 | By air against documents: a collection the bank presents and releases, PAI conformity, CITRA, the Ministry of Information, the airport's post | — | `everyone-air.cjs` |
+| By road from a GCC country: Sila's registry and chamber checks, a GCC certificate naming the producer, duty-free, the land pre-clearance, the Nuwaiseeb border | — | `everyone-road.cjs` |
 | Kuwait's tariff as a versioned reference, the Central Bank of Kuwait's exchange rates, ISO 3166 countries | `server/src/reference` (ADR 0013) | `reference.test.ts`, `screening.test.ts` |
 
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL, the contracts' tests, the demo's browser
@@ -84,6 +85,9 @@ other platform, the model and the sanctions lists.
 - A foreign supplier finishing sign-up was told its registry extract had been uploaded; it uploads one on its papers.
 - A file's nil duty showed as "KWD 0.000 · paid"; it says none to pay.
 - PAI's approved-body check missed "SGS-CSTC Standards Technical Services" (names are now matched by their words).
+- A GCC or Arab duty-free origin could never pass in the live product: the certificate of origin had no way to name the
+  producer, and nothing recorded whether a company is registered to make goods. The supplier now says the certificate
+  names it as producer, and Sila's reviewer records the registry's answer with the registry check.
 
 ## Next
 

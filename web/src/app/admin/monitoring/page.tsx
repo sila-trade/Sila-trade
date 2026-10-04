@@ -29,6 +29,8 @@ export default function MonitoringPage() {
   const [check, setCheck] = useState<{ org: string; key: KybKey } | null>(null);
   const [note, setNote] = useState("");
   const [ref, setRef] = useState("");
+  // what the registry says the company is registered to do
+  const [activity, setActivity] = useState<"" | "maker" | "trader">("");
   const [sign, setSign] = useState(false);
   if (!me) return null;
   const st = me.st;
@@ -40,7 +42,7 @@ export default function MonitoringPage() {
   const open = alerts.filter((x) => x.a.state === "open").length;
   const target = decide ? alerts.find((x) => x.a.id === decide.alert) : undefined;
   const checkOrg = check ? st.orgs[check.org] : undefined;
-  const close = () => { setDecide(null); setCheck(null); setSign(false); setNote(""); setRef(""); };
+  const close = () => { setDecide(null); setCheck(null); setSign(false); setNote(""); setRef(""); setActivity(""); };
   return (
     <>
       <PageHeader title={tx("Monitoring", "المراقبة")} sub={tx("Foreign companies, screened every day and watched for changes.", "الشركات الأجنبية، تُفحص يومياً وتُراقب تغيّراتها.")} />
@@ -115,6 +117,12 @@ export default function MonitoringPage() {
         footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={() => setSign(true)} className={decide && !decide.clear ? btn.danger : btn.primary}>{tx("Continue to sign", "متابعة للتوقيع")}</button></>}>
         <p className="mb-3 text-[12.5px] text-muted">{check ? tx("Record where the check was made. It shows on every file the company is on.", "سجّل أين تم الفحص. يظهر في كل ملف للشركة.") : decide?.clear ? tx("The check it held stands again, and the files it is on show it.", "يعود الفحص المعلّق سارياً وتظهر ذلك ملفاتها.") : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
         {LIVE && check?.key === "registry" && checkOrg && <LeiLookup name={checkOrg.name.en} onUse={(n, r) => { setNote(n); setRef(r); }} />}
+        {check?.key === "registry" && <div className="mb-3"><label htmlFor="kyb-activity" className={label}>{tx("Registered to", "مسجّلة لـ")}</label>
+          <select id="kyb-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
+            <option value="">{tx("Not stated in the registry", "غير مذكور في السجل")}</option>
+            <option value="maker">{tx("Make goods (a producer)", "تصنيع البضائع (منتِج)")}</option>
+            <option value="trader">{tx("Trade goods", "تجارة البضائع")}</option>
+          </select></div>}
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={tx("Note", "ملاحظة")} className={field}
           placeholder={check ? tx("e.g. Bank letter: account in the company's name", "مثال: خطاب بنكي: حساب باسم الشركة") : decide?.clear ? tx("e.g. Bank letter for the new account checked", "مثال: تم التحقق من خطاب البنك للحساب الجديد") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
       </Modal>
@@ -126,7 +134,7 @@ export default function MonitoringPage() {
           { label: tx("Note", "ملاحظة"), value: note },
           ...(ref ? [{ label: tx("Reference", "المرجع"), value: ref }] : []),
         ]}
-        onSigned={() => { if (check) makeCheck(me.actor, check.org, check.key, note.trim(), ref || undefined); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); }} />
+        onSigned={() => { if (check) makeCheck(me.actor, check.org, check.key, note.trim(), ref || undefined, check.key === "registry" && activity ? activity : undefined); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); }} />
     </>
   );
 }

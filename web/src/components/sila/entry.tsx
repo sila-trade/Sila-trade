@@ -156,6 +156,8 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
               {countriesBy((n) => tx(n.en, n.ar)).map(([code, n]) => <option key={code} value={code}>{tx(n.en, n.ar)}</option>)}
             </select></div>
           {text("issuingBody", tx("Issued by (the chamber)", "الجهة المصدرة (الغرفة)"))}
+          {/* a duty-free origin: the producer the certificate names (the supplier, when it made the goods) */}
+          {s && (value.form === "gcc" || value.form === "arab") && <label className="flex items-center gap-2 self-end pb-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={value.producer === s.exporter} onChange={(e) => set({ producer: e.target.checked ? s.exporter : undefined })} />{tx(`It names ${st.orgs[s.exporter]?.name.en ?? "the supplier"} as the producer`, `تذكر ${st.orgs[s.exporter]?.name.ar ?? "المورد"} منتِجاً`)}</label>}
           <label className="flex items-center gap-2 self-end pb-2 text-[13px]"><input type="checkbox" checked={!!value.legalised} onChange={(e) => set({ legalised: e.target.checked })} />{tx("Stamped and legalised", "مختومة ومصدّقة")}</label>
         </>}
         {CERTIFICATE.includes(type) && <>{type === "KTIR"
