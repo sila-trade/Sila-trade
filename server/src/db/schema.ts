@@ -185,6 +185,51 @@ export const sessions = pgTable("sessions", {
   userAgent: text("user_agent"),
 }, (t) => [index("sessions_user").on(t.userId), index("sessions_expires").on(t.expiresAt)]);
 
+/** A person's passkeys (WebAuthn): the public key the authenticator made, and its signature counter. */
+export const passkeys = pgTable("passkeys", {
+  /** the credential id, base64url */
+  id: text("id").primaryKey(),
+  userId: uuid("user_id").notNull(),
+  /** the COSE public key, base64url */
+  publicKey: text("public_key").notNull(),
+  counter: bigint("counter", { mode: "number" }).notNull().default(0),
+  transports: text("transports").array().notNull().default(sql`'{}'::text[]`),
+  name: text("name").notNull(),
+  createdAt: created(),
+  lastUsedAt: ts("last_used_at"),
+}, (t) => [index("passkeys_user").on(t.userId)]);
+
+/**
+ * A signature on a consequential act: what the signer saw (title and fields, hashed), who, how (a passkey, the
+ * authenticator code, the password, or a typed name on a request link) with the evidence that method leaves, and the
+ * command it went with. Pending until signed; used once.
+ */
+export const signatures = pgTable("signatures", {
+  id: text("id").primaryKey(),
+  userId: uuid("user_id"),
+  sessionId: text("session_id"),
+  /** the request link it was signed on */
+  request: text("request"),
+  person: text("person"),
+  org: text("org").notNull(),
+  title: text("title").notNull(),
+  fields: jsonb("fields").notNull(),
+  /** SHA-256 of the canonical statement signed */
+  digest: text("digest").notNull(),
+  nonce: text("nonce").notNull(),
+  /** pending → signed → used */
+  state: text("state").notNull(),
+  method: text("method"),
+  evidence: jsonb("evidence"),
+  ip: text("ip"),
+  userAgent: text("user_agent"),
+  /** the command it went with: `<user or link>:<key>` */
+  command: text("command"),
+  createdAt: created(),
+  signedAt: ts("signed_at"),
+  usedAt: ts("used_at"),
+}, (t) => [index("signatures_user").on(t.userId, t.createdAt), index("signatures_command").on(t.command)]);
+
 /** E-mail confirmations, password resets, invitations and sign-up from a request link: one-time, hashed, expiring. */
 export const authTokens = pgTable("auth_tokens", {
   id: text("id").primaryKey(),

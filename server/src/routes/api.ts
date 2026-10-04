@@ -6,6 +6,7 @@ import { lineOf } from "@core/tariff";
 import { hit, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
+import { isSigned } from "../core/registry";
 import { projection, seesBlob, type Viewer } from "../core/projection";
 import { sendError, who, type Who } from "../http/caller";
 import { sniff } from "../lib/sniff";
@@ -38,8 +39,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     await linkLimit(req);
     const w = await who(pool, config, req, { write: true });
     if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
-    const b = z.object({ args: z.array(z.unknown()).max(12), key: z.string().min(8).max(100) }).safeParse(req.body);
-    if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key }");
+    const b = z.object({ args: z.array(z.unknown()).max(12), key: z.string().min(8).max(100), signature: z.string().uuid().optional() }).safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key, signature? }");
     const { name, args } = parseArgs((req.params as { name: string }).name, b.data.args, w.caller);
     // an uploaded file named in a command must be one this caller uploaded
     if (name === "submitDocument" || name === "addDocument" || name === "renewPaper") {
@@ -60,7 +61,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       const ok = interop && (await pool.query("select 1 from docs d join dcsa_partners p on p.kind = 'carrier' and p.org = d.data->'ebl'->>'carrier' and p.base_url is not null and p.outbound_sealed is not null where d.id = $1", [args[1]])).rowCount;
       if (!ok) throw new HttpError(422, "unknown_carrier", "Sila can't reach this eBL's carrier");
     }
-    const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL });
+    // a consequential act goes only with the signature made for it
+    if (isSigned(name) && !b.data.signature) throw new HttpError(428, "signature_required", "sign the act first");
+    const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined });
     if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
     if (out.mails.length || (["sendEblAway", "surrenderElsewhere", "askSurrender"].includes(name) && out.changed)) bus.wakeMailer();
     return { result: out.result, changed: out.changed, replay: !!out.replay };

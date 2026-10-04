@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Fingerprint, KeyRound, LoaderCircle, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
+import { Check, Fingerprint, KeyRound, LoaderCircle, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
+import { ApiError } from "@/lib/live/api";
+import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
+import { LIVE } from "@/lib/mode";
 import { hash as fakeHash } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
-import { btn, cx, useFocusTrap } from "./ui";
+import { btn, cx, field, useFocusTrap } from "./ui";
 
 export type SignField = { label: string; value: string; mono?: boolean };
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
@@ -24,7 +27,19 @@ type Props = {
 };
 
 
-/** Signing ceremony for every consequential action. Mounting a fresh panel on each open resets its state. */
+/** How a person signs in the live product (server: auth/signing.ts). */
+const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
+  passkey: [Fingerprint, { en: "Passkey", ar: "مفتاح المرور" }, { en: "Your fingerprint, face or device PIN", ar: "بصمتك أو وجهك أو رمز جهازك" }],
+  totp: [Smartphone, { en: "Authenticator code", ar: "رمز تطبيق المصادقة" }, { en: "The 6-digit code from your app", ar: "الرمز المكوّن من 6 أرقام في تطبيقك" }],
+  password: [KeyRound, { en: "Your password", ar: "كلمة المرور" }, { en: "The one you sign in with", ar: "التي تسجّل الدخول بها" }],
+  name: [PenLine, { en: "Your full name", ar: "اسمك الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
+};
+
+/**
+ * Signing ceremony for every consequential action. Mounting a fresh panel on each open resets its state. In the live
+ * product the statement is fixed and hashed on the server as the panel opens, the signer proves it is them, and the
+ * signature goes with the act; the demo walks through the same steps without a server.
+ */
 export function SignDrawer(props: Props) {
   return props.open ? <Panel {...props} /> : null;
 }
@@ -33,7 +48,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const { t, L, lang } = useT();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const me = useMe();
-  const [method, setMethod] = useState<"passkey" | "mobileid">("passkey");
+  const [method, setMethod] = useState<"passkey" | "mobileid" | Method>("passkey");
+  const [begun, setBegun] = useState<Begun | null>(null);
+  const [secret, setSecret] = useState("");
+  const [error, setError] = useState("");
   const [agree, setAgree] = useState(false);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
   const [signedAt, setSignedAt] = useState("");
@@ -42,9 +60,35 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
   // the signatory is the signed-in person, acting for their organisation
   const who = signer ?? { name: me?.person.name ?? { en: "—", ar: "—" }, role: me?.person.role ?? { en: "", ar: "" }, org: me?.org.name ?? { en: "", ar: "" } };
-  const digest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
-  const code = (parseInt(digest.slice(0, 2), 16) % 90) + 10;
-  const sigId = `SIG-${digest.slice(8, 12).toUpperCase()}-${digest.slice(20, 26).toUpperCase()}`;
+  const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
+  const digest = LIVE ? begun?.digest ?? "" : demoDigest;
+  const code = (parseInt(demoDigest.slice(0, 2), 16) % 90) + 10;
+  const sigId = LIVE ? begun?.id.slice(0, 8).toUpperCase() ?? "" : `SIG-${demoDigest.slice(8, 12).toUpperCase()}-${demoDigest.slice(20, 26).toUpperCase()}`;
+  const methods: ("passkey" | "mobileid" | Method)[] = LIVE ? begun?.methods ?? [] : ["passkey", "mobileid"];
+
+  const message = (e: unknown) => {
+    if (e instanceof ApiError) {
+      if (e.code === "wrong_password") return tx("That password isn't right.", "كلمة المرور غير صحيحة.");
+      if (e.code === "wrong_code") return tx("That code isn't right, or it was used already. Wait for the next one.", "الرمز غير صحيح أو استُخدم من قبل. انتظر الرمز التالي.");
+      if (e.code === "passkey_refused" || e.code === "unknown_passkey") return tx("The passkey didn't sign. Try again, or choose another way.", "لم يوقّع مفتاح المرور. حاول مرة أخرى أو اختر طريقة أخرى.");
+      if (e.code === "too_many_attempts") return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.");
+      if (e.code === "no_signature") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقه ووقّع من جديد.");
+      if (e.code === "type_your_full_name") return tx("Type your full name.", "اكتب اسمك الكامل.");
+    }
+    if (e instanceof Error && e.name === "NotAllowedError") return tx("The passkey was cancelled or timed out.", "أُلغي مفتاح المرور أو انتهت مهلته.");
+    return e instanceof Error ? e.message : String(e);
+  };
+
+  // live: the statement is fixed (and hashed on the server) when the panel opens
+  useEffect(() => {
+    if (!LIVE) return;
+    let on = true;
+    beginSigning({ title, fields: fields.map(({ label, value }) => ({ label, value })) })
+      .then((b) => { if (on) { setBegun(b); setMethod(b.methods[0]); } })
+      .catch((e) => { if (on) setError(message(e)); });
+    return () => { on = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape" && phase === "idle") onClose(); };
@@ -54,7 +98,19 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
     return () => { window.removeEventListener("keydown", k); document.documentElement.style.overflow = prev; };
   }, [phase, onClose]);
 
-  const sign = () => {
+  const sign = async () => {
+    if (LIVE) {
+      if (!begun) return;
+      setError(""); setPhase("signing");
+      try {
+        const r = await finishSigning(begun, method as Method, secret);
+        // the signature goes with the act the signer confirms, and with nothing else
+        holdSignature(r.signature);
+        setSignedAt(new Date().toISOString()); setPhase("done");
+        setTimeout(() => { onSigned(); onClose(); }, 900);
+      } catch (e) { setPhase("idle"); setError(message(e)); }
+      return;
+    }
     setPhase("signing");
     // Prototype: simulates the WebAuthn / Kuwait Mobile ID round-trip.
     setTimeout(() => {
@@ -102,7 +158,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 ))}
                 <div className="grid grid-cols-[7.5rem_1fr] gap-3 bg-surface-2 px-4 py-2.5 sm:grid-cols-[8.5rem_1fr]">
                   <dt className="text-[12px] text-muted">{tx("Signed digest", "البصمة الموقّعة")}</dt>
-                  <dd className="ltr break-all text-start font-mono text-[12px] text-muted">sha256 {short(digest)}</dd>
+                  <dd className="ltr break-all text-start font-mono text-[12px] text-muted">{digest ? `sha256 ${short(digest)}` : "…"}</dd>
                 </div>
               </dl>
 
@@ -128,16 +184,18 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
               <div>
                 <div className="mb-2 text-[13px] font-semibold">{t("signWith")}</div>
+                {LIVE && !begun && !error && <p className="text-[12.5px] text-muted">{tx("Preparing the statement…", "جارٍ تجهيز البيان…")}</p>}
                 <div className="grid gap-2">
-                  {([
-                    ["passkey", Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")],
-                    ["mobileid", Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · المعلومات المدنية")],
-                  ] as const).map(([k, Icon, label, sub]) => (
+                  {methods.map((k) => {
+                    const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · المعلومات المدنية")] as const
+                      : LIVE ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
+                      : [Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")] as const;
+                    return (
                     <label key={k} className={cx(
                       "flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition",
                       method === k ? "border-sea-400 bg-white shadow-[0_8px_24px_-16px_rgb(43_92_158/0.6)]" : "border-line bg-surface-solid/50 hover:border-line-strong",
                     )}>
-                      <input type="radio" name="sign-method" className="sr-only" checked={method === k} onChange={() => setMethod(k)} />
+                      <input type="radio" name="sign-method" className="sr-only" checked={method === k} onChange={() => { setMethod(k); setSecret(""); setError(""); }} />
                       <span className={cx("grid size-9 place-items-center rounded-lg", method === k ? "bg-accent text-white" : "bg-surface-2 text-muted")}><Icon className="size-[18px]" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[13px] font-semibold">{label}</span>
@@ -147,8 +205,15 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                         {method === k && <span className="size-2 rounded-full bg-sea-500" />}
                       </span>
                     </label>
-                  ))}
+                    );
+                  })}
                 </div>
+                {LIVE && begun && method !== "passkey" && (
+                  <input id={`sign-${method === "totp" ? "code" : method}`} aria-label={L(LIVE_METHODS[method as Method][1])} value={secret} onChange={(e) => setSecret(e.target.value)}
+                    type={method === "password" ? "password" : "text"} inputMode={method === "totp" ? "numeric" : undefined} maxLength={method === "totp" ? 8 : 200}
+                    autoComplete={method === "password" ? "current-password" : method === "totp" ? "one-time-code" : "name"} className={cx(field, "mt-2", method === "totp" && "ltr font-mono tracking-widest")} />
+                )}
+                {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}
               </div>
 
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-solid/50 p-3.5 text-[12.5px] leading-relaxed">
@@ -166,18 +231,22 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 <span className="absolute inset-6 rounded-full bg-white shadow-[0_12px_40px_-12px_rgb(43_92_158/0.6)]" />
                 {method === "passkey"
                   ? <Fingerprint className="relative size-12 text-sea-600" strokeWidth={1.3} />
+                  : LIVE ? <LoaderCircle className="relative size-10 animate-spin text-sea-600" strokeWidth={1.5} />
                   : <span className="ltr relative font-mono text-[34px] font-semibold tracking-wider text-navy-800">{code}</span>}
               </div>
               <div className="mt-6 text-[14px] font-semibold">{t("signing")}</div>
               <p className="mt-1.5 max-w-xs text-[12.5px] leading-relaxed text-muted">
                 {method === "passkey"
                   ? tx("Confirm with your fingerprint, face or device PIN.", "أكّد باستخدام البصمة أو الوجه أو رمز الجهاز.")
+                  : LIVE ? tx("Checking…", "جارٍ التحقق…")
                   : tx(`Open Kuwait Mobile ID on your phone and confirm the code ${code}.`, `افتح تطبيق هويتي على هاتفك وأكّد الرمز ${code}.`)}
               </p>
-              <div className="mt-6 h-1 w-48 overflow-hidden rounded-full bg-surface-2">
-                <div className="h-full origin-[0%_50%] rounded-full bg-sea-500 rtl:origin-[100%_50%]" style={{ animation: `sila-sign ${method === "mobileid" ? 2.6 : 1.5}s linear forwards` }} />
-              </div>
-              <style>{"@keyframes sila-sign{from{transform:scaleX(0)}to{transform:scaleX(1)}}"}</style>
+              {!LIVE && <>
+                <div className="mt-6 h-1 w-48 overflow-hidden rounded-full bg-surface-2">
+                  <div className="h-full origin-[0%_50%] rounded-full bg-sea-500 rtl:origin-[100%_50%]" style={{ animation: `sila-sign ${method === "mobileid" ? 2.6 : 1.5}s linear forwards` }} />
+                </div>
+                <style>{"@keyframes sila-sign{from{transform:scaleX(0)}to{transform:scaleX(1)}}"}</style>
+              </>}
             </div>
           )}
 
@@ -188,8 +257,8 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <dl className="mt-6 w-full divide-y divide-line rounded-xl border border-line bg-surface-solid/80 text-start text-[12px]">
                 <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signature", "التوقيع")}</dt><dd className="ltr font-mono">{sigId}</dd></div>
                 <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Time", "الوقت")}</dt><dd>{fmtDate(signedAt, lang, true)}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Method", "الطريقة")}</dt><dd>{method === "passkey" ? t("signingPasskey") : t("signingMobileId")}</dd></div>
-                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Evidence ledger", "سجل الأدلة")}</dt><dd className="text-warn">{t("pendingAnchor")}</dd></div>
+                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Method", "الطريقة")}</dt><dd>{LIVE ? L(LIVE_METHODS[method as Method][1]) : method === "passkey" ? t("signingPasskey") : t("signingMobileId")}</dd></div>
+                <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Evidence ledger", "سجل الأدلة")}</dt><dd className={LIVE ? "" : "text-warn"}>{LIVE ? tx("Recorded with the act", "يُسجَّل مع الإجراء") : t("pendingAnchor")}</dd></div>
               </dl>
             </div>
           )}
@@ -199,7 +268,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
           {phase === "idle" ? (
             <div className="flex flex-wrap items-center gap-2">
               <button onClick={onClose} className={cx(btn.ghost, "flex-1 sm:flex-none")}>{t("cancel")}</button>
-              <button onClick={sign} disabled={!agree} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
+              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || (method !== "passkey" && !secret.trim())))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
                 <KeyRound className="size-4" />{confirmLabel ?? t("sign")}
               </button>
             </div>

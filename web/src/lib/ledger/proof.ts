@@ -20,7 +20,8 @@ export type EventBody = {
   at: string;
   /** the command, or `import` for rows that were there before the ledger */
   cmd: string;
-  by: { org: string; person: string; via: "seat" | "link" | "system" };
+  /** who: the company, the person, how they came in, and the signature the act was signed with (auth/signing.ts) */
+  by: { org: string; person: string; via: "seat" | "link" | "system"; sig?: { id: string; digest: string; method: string } };
   rows: RowRef[];
   docs: DocRef[];
 };

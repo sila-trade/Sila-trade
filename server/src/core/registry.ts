@@ -216,3 +216,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
 /** Commands that change nothing anyone else needs to hear about at once. */
 export const QUIET: CommandName[] = ["viewPack", "viewAgencyFile", "readMessages", "markRead", "openedLink", "setDigest", "joined"];
+
+/** Consequential acts the command endpoint takes only with a signature made for them (the list lives with the rules). */
+export { isSigned, SIGNED } from "@core/actions";

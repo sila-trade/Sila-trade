@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Copy, KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Copy, Fingerprint, KeyRound, Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
+import { addPasskey, listPasskeys, removePasskey, type Passkey } from "@/lib/live/sign";
+import { fmtDate } from "@/lib/format";
 import { currentMe, ensureMe, refreshMe, seatOf, subscribeMe } from "@/lib/live/session";
 import { Done, PasswordField, Problem, problemText, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
@@ -14,7 +16,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Qr } from "@/components/qr";
 import { Badge, btn, Card, cx, field, label } from "@/components/ui";
 
-/** The signed-in person's own account: their password, and two-step sign-in. */
+/** The signed-in person's own account: their passkeys, two-step sign-in, and their password. */
 export default function Account() {
   const tx = useTx();
   const { L, lang } = useT();
@@ -39,6 +41,7 @@ export default function Account() {
           <h1 className="title text-[24px]">{tx("Account and security", "الحساب والأمان")}</h1>
           <p className="mt-1 text-[13.5px] text-muted"><span className="font-medium text-fg">{me.user.name}</span> · <span className="ltr">{me.user.email}</span></p>
         </div>
+        <Passkeys />
         <SecondFactor on={me.mfa.enabled} required={me.mfa.required} />
         <ChangePassword />
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
@@ -95,6 +98,50 @@ function SecondFactor({ on, required }: { on: boolean; required: boolean }) {
       ) : (
         <button onClick={() => void run(async () => setSetup(await api<{ secret: string; uri: string }>("POST", "/api/auth/mfa/setup")))} disabled={pending} className={cx(btn.primary, "mt-4")}><KeyRound className="size-4" />{tx("Set it up", "إعداده")}</button>
       )}
+    </Card>
+  );
+}
+
+/** Passkeys sign Sila's acts with the person's fingerprint, face or device PIN (and, later, sign in). */
+function Passkeys() {
+  const tx = useTx();
+  const { lang } = useT();
+  const [keys, setKeys] = useState<Passkey[] | null>(null);
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const load = () => listPasskeys().then(setKeys).catch((e) => setProblem(problemText(e, tx)));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void load(); }, []);
+  const add = async () => {
+    setPending(true); setProblem(null);
+    try { await addPasskey(name.trim() || tx("Passkey", "مفتاح مرور")); setName(""); await load(); }
+    catch (e) { setProblem(e instanceof Error && e.name === "NotAllowedError" ? tx("The passkey was cancelled or timed out.", "أُلغي مفتاح المرور أو انتهت مهلته.") : problemText(e, tx)); }
+    setPending(false);
+  };
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Fingerprint className="size-4 text-sea-600" />
+        <h2 className="text-[15px] font-semibold">{tx("Passkeys", "مفاتيح المرور")}</h2>
+        {!!keys?.length && <Badge tone="ok">{keys.length}</Badge>}
+      </div>
+      <p className="mt-1 text-[13px] text-muted">{tx("Sign documents and decisions with your fingerprint, face or device PIN. The key stays on your device.", "وقّع المستندات والقرارات ببصمتك أو وجهك أو رمز جهازك. يبقى المفتاح على جهازك.")}</p>
+      <div className="mt-4"><Problem text={problem} /></div>
+      {!!keys?.length && (
+        <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
+          {keys.map((k) => (
+            <li key={k.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
+              <span className="min-w-0 flex-1"><span className="font-medium">{k.name}</span><span className="block text-[12px] text-muted">{tx(`Added ${fmtDate(k.createdAt, lang)}`, `أُضيف ${fmtDate(k.createdAt, lang)}`)}{k.lastUsedAt ? tx(` · last used ${fmtDate(k.lastUsedAt, lang, true)}`, ` · آخر استخدام ${fmtDate(k.lastUsedAt, lang, true)}`) : ""}</span></span>
+              <button onClick={() => void removePasskey(k.id).then(load).catch((e) => setProblem(problemText(e, tx)))} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx(`Remove ${k.name}`, `إزالة ${k.name}`)}><Trash2 className="size-4" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <div className="min-w-[200px] flex-1 sm:max-w-xs"><label htmlFor="pk-name" className={label}>{tx("Name it (this laptop, my phone…)", "سمّه (هذا الحاسوب، هاتفي…)")}</label><input id="pk-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={field} /></div>
+        <button onClick={() => void add()} disabled={pending} className={btn.primary}>{pending ? <Loader2 className="size-4 animate-spin" /> : <Fingerprint className="size-4" />}{tx("Add a passkey", "أضف مفتاح مرور")}</button>
+      </div>
     </Card>
   );
 }

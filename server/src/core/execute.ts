@@ -6,6 +6,7 @@ import { Conflict, tx, type Q } from "../db/q";
 import { beginRun } from "@core/env";
 import { withFileRef } from "./env";
 import { diff, write, type Written } from "./persist";
+import { useSignature } from "../auth/signing";
 import { appendEvents } from "../ledger/events";
 import { HOOKS } from "./hooks";
 import { QUIET, REGISTRY } from "./registry";
@@ -71,7 +72,7 @@ function checkLinkScope(slice: Slice, caller: Caller) {
   }
 }
 
-export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string } = {}): Promise<Outcome> {
+export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string } = {}): Promise<Outcome> {
   const spec = REGISTRY[name]!;
   const cmdId = `${caller.kind === "seat" ? caller.userId : caller.kind === "link" ? `link:${caller.requestId}` : "system"}:${key}`;
   const seen = await pool.query<{ result: unknown; status: string; changed: { orgs: string[]; shipments: string[] } | null }>("select result, status, changed from commands where id = $1", [cmdId]);
@@ -103,9 +104,11 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         }
 
         const changes = diff(pristine, work!, slice);
+        // the signature the act was signed with, used once, here (docs/adr/0011)
+        const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null }, cmdId) : undefined;
         const written: Written = await write(q, changes, slice, work!);
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
-        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind }, changes });
+        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}) }, changes });
         await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         for (const m of written.mails) await q.query("insert into outbox (kind, ref, payload) values ('mail', $1, $2)", [m, { mail: m }]);
         await q.query(

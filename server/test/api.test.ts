@@ -7,6 +7,7 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
+import { isSigned } from "../src/core/registry";
 import { codeAt, stepNow } from "../src/auth/totp";
 import { drainOutbox } from "../src/mail/outbox";
 import { freshDb } from "./db";
@@ -46,8 +47,21 @@ class Browser {
     return res;
   }
   async me() { const r = await this.call("GET", "/api/auth/me"); if (r.statusCode === 200) this.csrf = r.json().csrf; return r; }
-  async login(email: string, password = PW) { const r = await this.call("POST", "/api/auth/login", { email, password }); await this.me(); return r; }
-  cmd(name: string, args: unknown[], key = `k-${Math.random().toString(36).slice(2)}`) { return this.call("POST", `/api/commands/${name}`, { args, key }); }
+  password = PW;
+  async login(email: string, password = PW) { this.password = password; const r = await this.call("POST", "/api/auth/login", { email, password }); await this.me(); return r; }
+  /** A command; a consequential one is signed first, as the screen's signing step does (the password, or a name on a link). */
+  async cmd(name: string, args: unknown[], key = `k-${Math.random().toString(36).slice(2)}`) {
+    let signature: string | undefined;
+    if (isSigned(name)) {
+      const begun = await this.call("POST", "/api/sign/begin", { title: name, fields: [{ label: "Details", value: JSON.stringify(args).slice(0, 2000) }] });
+      if (begun.statusCode === 200) {
+        const proof = this.link ? { method: "name", name: "Chen Wei" } : { method: "password", password: this.password };
+        const done = await this.call("POST", "/api/sign/finish", { id: begun.json().id, proof });
+        signature = done.json().signature;
+      }
+    }
+    return this.call("POST", `/api/commands/${name}`, { args, key, ...(signature ? { signature } : {}) });
+  }
 }
 
 /** The link in the last e-mail queued for an address. */

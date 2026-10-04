@@ -211,3 +211,14 @@ Decision record: [ADR 0010](../adr/0010-ebl-interop-dcsa-pint.md).
 
 Operators onboard platforms and carriers with `npm run dcsa -- add-platform | add-carrier | add-key | outbound | new-inbound | partners | retry` in `server/`.
 
+## 15. Signatures
+
+Decision record: [ADR 0011](../adr/0011-signatures.md).
+
+| Part | Where | What it does |
+|---|---|---|
+| Statement and proof | `server/src/auth/signing.ts`, `POST /api/sign/begin`, `POST /api/sign/finish`, table `signatures` | The screen's statement hashed with the signer and time; the signer's proof (passkey, authenticator code, password, or a typed name on a link) checked and its evidence kept |
+| With the act | `routes/api.ts`, `core/execute.ts`, `SIGNED` in `web/src/lib/sila/actions.ts` | A signed act needs its signature; used once in the act's transaction and named in the ledger event |
+| Passkeys | `GET/POST /api/auth/passkeys`, table `passkeys`, the account page | WebAuthn registration and the stored public keys and counters |
+| In the browser | `web/src/lib/live/sign.ts`, `components/sign-drawer.tsx` | The signing step: the statement, the method, and the signature held for the act it confirms |
+

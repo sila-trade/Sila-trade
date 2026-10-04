@@ -11,6 +11,7 @@ import { authRoutes } from "./routes/auth";
 import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
 import { dcsaRoutes } from "./routes/dcsa";
 import { ledgerRoutes } from "./routes/ledger";
+import { signRoutes } from "./routes/sign";
 import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
 
@@ -48,6 +49,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   apiRoutes(app, pool, config, bus, !!interop);
   dcsaRoutes(app, pool, config, interop);
   ledgerRoutes(app, pool, config);
+  signRoutes(app, pool, config);
   verifyRoutes(app, pool);
   testRoutes(app, pool, config);
   app.decorate("bus", bus);

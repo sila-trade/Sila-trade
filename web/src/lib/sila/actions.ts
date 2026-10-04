@@ -1797,6 +1797,17 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 // ------------------------------------------------------------------ the command list
 
 /** Every change, by the name the browser and the server both use for it. */
+/**
+ * Consequential acts, signed by the person (or the link's party) who takes them. The live product sends these only with
+ * a signature made for them (server: auth/signing.ts), used once inside the command's transaction.
+ */
+export const SIGNED = [
+  "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "surrenderEbl", "eblToPaper",
+  "sendEblAway", "surrenderElsewhere", "askSurrender", "bankDecide", "bankRelease", "markAgencyChecked", "markReviewed", "approvePostRules",
+  "decideVerification", "decideAlert", "makeCheck",
+] as const satisfies readonly (keyof typeof COMMANDS)[];
+export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
+
 export const COMMANDS = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,

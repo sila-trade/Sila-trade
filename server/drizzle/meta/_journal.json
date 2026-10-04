@@ -64,6 +64,13 @@
       "when": 1791073713064,
       "tag": "0008_dcsa_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791074474455,
+      "tag": "0009_signatures",
+      "breakpoints": true
     }
   ]
 }

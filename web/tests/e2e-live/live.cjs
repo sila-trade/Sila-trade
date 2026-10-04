@@ -15,6 +15,15 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const browser = await chromium.launch();
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
   const main = (p) => p.locator("main").innerText();
+  /** the signing step: the account's password (or a name typed on a request link), the statement confirmed */
+  const signHere = async (p, secret, button) => {
+    const sd = p.getByLabel("Review and sign");
+    const input = sd.locator("#sign-password, #sign-name, #sign-code").first();
+    await input.waitFor({ timeout: 10000 });
+    await input.fill(secret);
+    await sd.locator("input[type=checkbox]").check();
+    await sd.getByRole("button", { name: button }).click();
+  };
   /** poll the server's state as this page's user until a condition holds */
   const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state; if (f(last)) return last; await p.waitForTimeout(400); } return last; };
 
@@ -38,7 +47,9 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(await sign.isDisabled(), "it can't be signed without the document's number");
   await imp.fill("#e-number", "KUCAS-COC-2026-0091"); await imp.fill("#e-issuingBody", "Intertek Kuwait");
   await sign.click(); await imp.waitForTimeout(400);
-  const sd = imp.getByLabel("Review and sign"); await sd.locator("input[type=checkbox]").check(); await sd.getByRole("button", { name: /Sign and send/ }).click();
+  const proofAsked = await imp.getByLabel("Review and sign").locator("#sign-password").waitFor({ timeout: 10000 }).then(() => true, () => false);
+  ok(proofAsked, "signing asks for the signer's own proof (here, the account's password)");
+  await signHere(imp, PW, /Sign and send/);
   const st1 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "KUCAS-COC-2026-0091"));
   const coc = Object.values(st1.docs).find((d) => d.number === "KUCAS-COC-2026-0091");
   ok(!!coc && /^[0-9a-f]{64}$/.test(coc.fingerprint) && coc.file?.sha256 === coc.fingerprint, `the certificate is on the server, fingerprinted by its bytes (${coc?.fingerprint?.slice(0, 12)})`);
@@ -57,7 +68,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   await sup.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coo.pdf")); await sup.waitForTimeout(1500);
   await sup.fill("#e-number", "CCPIT-NB-2026-44120");
   await sup.getByRole("button", { name: /Sign and send into the file/ }).click(); await sup.waitForTimeout(400);
-  const sd2 = sup.getByLabel("Review and sign"); await sd2.locator("input[type=checkbox]").check(); await sd2.getByRole("button", { name: /Sign and send/ }).click();
+  await signHere(sup, "Chen Wei", /Sign and send/);
   await sup.waitForTimeout(3500);
   await sup.screenshot({ path: `${OUT}/2-supplier.png`, fullPage: true });
 
@@ -79,7 +90,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
   ok(await signInv.isEnabled(), "a complete invoice can be signed");
   await signInv.click(); await sup.waitForTimeout(400);
-  const sd3 = sup.getByLabel("Review and sign"); await sd3.locator("input[type=checkbox]").check(); await sd3.getByRole("button", { name: /Sign and send/ }).click();
+  await signHere(sup, "Chen Wei", /Sign and send/);
   const st3 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "NB-INV-26-0091"));
   const inv = Object.values(st3.docs).find((d) => d.number === "NB-INV-26-0091");
   const added = inv?.lines?.find((l) => l.hs === "850440900000");
@@ -126,7 +137,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(await reg.locator("#e-number").inputValue() === "CR 412233", "the form starts from the number it registered");
   await reg.fill("#e-validUntil", "2027-06-30");
   await reg.getByRole("button", { name: /^Sign and add$/ }).click(); await reg.waitForTimeout(400);
-  const sd4 = reg.getByLabel("Review and sign"); await sd4.locator("input[type=checkbox]").check(); await sd4.getByRole("button", { name: /^Sign/ }).click();
+  await signHere(reg, "harbour-lights-2026-x", /^Sign/);
   const st4 = await until(reg, (st) => st.papers.some((p) => p.type === "CR" && st.docs[p.doc]?.file?.sha256));
   const crPaper = st4.papers.find((p) => p.type === "CR"), crSha = st4.docs[crPaper?.doc]?.file?.sha256;
   ok(!!crSha && crPaper.validUntil?.startsWith("2027-06-30"), "the paper is on the server with its file and the expiry it states");

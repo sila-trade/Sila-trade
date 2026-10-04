@@ -15,3 +15,4 @@ edited away.
 | [0008](0008-repository-layout.md) | `web/` and `server/` as separate npm packages; the core stays in `web/src/lib/sila` behind an import boundary | Accepted |
 | [0009](0009-evidence-ledger-and-anchoring.md) | An evidence ledger in PostgreSQL, batched into Merkle trees, with only roots anchored on a public chain | Accepted |
 | [0010](0010-ebl-interop-dcsa-pint.md) | eBLs move between platforms over DCSA PINT 3.0, checked against DCSA's own schemas | Accepted |
+| [0011](0011-signatures.md) | Consequential acts are signed by the person who takes them, and the signature goes with the act | Accepted |

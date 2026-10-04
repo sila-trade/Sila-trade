@@ -3,6 +3,7 @@ import { replaceState, setTransport } from "../sila/store";
 import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
 import { api, ApiError, linkToken } from "./api";
+import { takeSignature } from "./sign";
 
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
@@ -55,7 +56,9 @@ export function ensureState(force = false): Promise<void> {
       initial: () => current!,
       send: async (name: CommandName, args: unknown[]) => {
         try {
-          const out = await api<{ result: unknown; changed: boolean }>("POST", `/api/commands/${name}`, { args, key: newKey() });
+          // a signed act goes with the signature the signer just made for it (taken before the first await)
+          const signature = takeSignature(name);
+          const out = await api<{ result: unknown; changed: boolean }>("POST", `/api/commands/${name}`, { args, key: newKey(), ...(signature ? { signature } : {}) });
           await refetch();
           return out.result;
         } catch (e) {
