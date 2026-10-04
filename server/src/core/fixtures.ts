@@ -25,7 +25,8 @@ export function scenarioState(scenario: Scenario, at?: string): State {
   const st = emptyState(full.seededAt);
   st.v = full.v;
   for (const id of keep) st.orgs[id] = full.orgs[id];
-  st.posts = full.posts;
+  // each post's settings, but no head's signature: a post's rules are signed by its own head once they're on Sila
+  st.posts = Object.fromEntries(Object.entries(full.posts).map(([id, c]) => [id, { notice: c.notice, off: c.off }]));
   st.rules = full.rules;
   return st;
 }

@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import type { Config } from "../config";
+import { rulesDrift } from "../reference/rules";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists and the valuation benchmarks. For Sila's admin (`GET /api/ops`) and for an
@@ -61,5 +62,10 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   const t = (await pool.query<{ id: number; checksum: string; lines: number; source: { tariff?: string }; imported_at: string }>("select id, checksum, lines, source, created_at as imported_at from ref_tariff_versions where active")).rows[0];
   checks.push(t ? { name: "reference:tariff", ok: true, detail: `version ${t.id}, ${t.lines} lines, imported ${mins(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}` }
     : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing" });
+  // the document rules: every rule this release carries, as it carries it (the server publishes them on start)
+  const r = await rulesDrift(pool);
+  const stale = [...r.off, ...r.retire];
+  checks.push({ name: "reference:rules", ok: !stale.length, detail: stale.length ? `${stale.length} rules differ from this release (${stale.join(", ")}): a restart publishes them`
+    : `${r.rules} rules as this release carries them (${r.release.slice(0, 12)})${r.own ? `, and ${r.own} added by Sila's staff` : ""}` });
   return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
 }

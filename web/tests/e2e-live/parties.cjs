@@ -1,5 +1,5 @@
 // Every kind of party on Sila, from an empty database: Sila's staff brings in customs (the head of Shuwaikh Port, who
-// adds an officer; the pre-arrival desk), PAI and PAFN, and a bank for the directory; a brokerage (a licensed broker
+// signs the post's document rules and adds an officer; the pre-arrival desk), PAI and PAFN, and a bank for the directory; a brokerage (a licensed broker
 // who adds a clerk) and an importer (a manager who adds a colleague) register, upload their papers and are verified;
 // the importer appoints the brokerage. Shared by the runs that take one import from start to end (everyone*.cjs).
 
@@ -7,7 +7,7 @@ const PW = { staff: "harbour-staff-2026-k", head: "harbour-watch-2026-q", office
   broker: "waha-clearing-2026-t", clerk: "waha-clerk-2026-c", imp: "bayan-imports-2026-r", colleague: "bayan-logistics-2026-l" };
 
 async function parties(t) {
-  const { B, ok, page, signHere, until, signIn, accept, register, papers } = t;
+  const { B, ok, page, main, signHere, until, signIn, accept, register, papers } = t;
   const reset = await fetch(`${B}/api/test/reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario: "base", staff: { email: "reviewer@sila.example", name: "Layla Al-Sabah", username: "admin", password: PW.staff } }) });
   ok(reset.ok, "an empty database: the base scenario and one Sila staff account");
 
@@ -28,6 +28,14 @@ async function parties(t) {
   await addPerson("Customs", "Noura Al-Mutairi", "noura.desk@customs.example", "Pre-arrival desk", "");
   const desk = await accept("noura.desk@customs.example", PW.desk, /\/customs\//);
   ok(/\/customs\//.test(desk.url()), "and an officer at the pre-arrival desk, for every post");
+  // the head signs the post's document rules: production starts with no post's rules signed
+  await head.goto(`${B}/customs/post/`); await head.waitForTimeout(1500);
+  ok(/Not signed\. All rules apply until you sign\./.test(await main(head)), "the post's document rules start unsigned");
+  await head.getByRole("button", { name: "Sign the rules for this post" }).click(); await head.waitForTimeout(400);
+  await signHere(head, PW.head, "Sign the rules");
+  const signed = await until(head, (st) => !!st.posts?.shuwaikh?.approved);
+  const rules = signed.posts?.shuwaikh?.approved;
+  ok(signed.people?.[rules?.by]?.name?.en === "Saad Al-Azmi" && rules.rules.length > 20 && /Signed by Saad Al-Azmi/.test(await main(head)), "the head signs the document rules for Shuwaikh Port");
   // the head adds an officer at the post
   await head.goto(`${B}/customs/officers/`); await head.waitForTimeout(1500);
   await head.getByRole("button", { name: /Add an officer/ }).click(); await head.waitForTimeout(300);

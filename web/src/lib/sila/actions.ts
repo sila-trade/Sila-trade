@@ -1,5 +1,5 @@
 import { type Bi, owns } from "../i18n";
-import { DOC, papersFor, POSTS, readField } from "./catalog";
+import { DOC, papersFor, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, blComplete, blDraft, buildChecklist, dueAt, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
@@ -82,7 +82,8 @@ export function openedLink(st: State, a: Actor, token: string) {
 }
 function audit(st: State, a: Actor, ws: Ws, what: Bi, post?: string) {
   const who = nameOf(st, a), org = orgName(st, a.org);
-  st.audit.unshift({ id: uid("AU"), at: now(), who: b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`), what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
+  // the server acting for Sila (publishing its rules, the daily screening) is Sila, not someone at it
+  st.audit.unshift({ id: uid("AU"), at: now(), who: st.people[a.person] ? b(`${who.en} (${org.en})`, `${who.ar} (${org.ar})`) : org, what, ws, org: a.org, post: ws === "customs" ? post ?? st.people[a.person]?.post : undefined });
 }
 const wsOf = (st: State, org: string): Ws => {
   const k = st.orgs[org]?.kind;
@@ -1826,6 +1827,36 @@ export function addRule(st: State, a: Actor, r: Omit<Rule, "id" | "active">) {
   audit(st, a, "admin", b(`Added rule ${id}: ${DOC[r.type].name.en} (applies to new files)`, `أضاف القاعدة ${id}: ${DOC[r.type].name.ar} (للملفات الجديدة)`));
 }
 
+/** A rule in a stable form, whatever order its keys came in (a rule read back from the database comes reordered). */
+export const canonRule = (r: Omit<Rule, "active">) =>
+  JSON.stringify(r, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0))) : v));
+const sameRule = (x: Omit<Rule, "active">, y: Omit<Rule, "active">) => canonRule(x) === canonRule(y);
+
+/**
+ * Sila's document rules as this release carries them (catalog `RULES`), into the rules every new file is built from: a
+ * rule new to the release is added, a rule whose conditions or wording changed takes the release's, and a rule the
+ * release no longer carries is turned off. Whether a rule is on stays Sila admin's to say, and the rules Sila admin
+ * added stay as they are. Like any change to the rules, it applies to new files, and a new rule waits at a post whose
+ * head signed before it for the next signature. The server runs it on start (server/src/reference/rules.ts).
+ */
+export function publishRules(st: State, a: Actor) {
+  const added: string[] = [], changed: string[] = [], retired: string[] = [];
+  const shipped = new Set(RULES.map((r) => r.id));
+  for (const r of RULES) {
+    const { active, ...next } = JSON.parse(JSON.stringify(r)) as Rule;
+    const i = st.rules.findIndex((x) => x.id === r.id);
+    if (i < 0) { st.rules.push({ ...next, active }); added.push(r.id); continue; }
+    const { active: on, ...was } = st.rules[i];
+    if (!sameRule(was, next)) { st.rules[i] = { ...next, active: on }; changed.push(r.id); }
+  }
+  for (const r of st.rules) if (!shipped.has(r.id) && !r.id.startsWith("R-") && r.active) { r.active = false; retired.push(r.id); }
+  const parts = [[added, "added", "أُضيفت"], [changed, "updated", "حُدّثت"], [retired, "retired", "أُوقفت"]] as const;
+  const said = parts.filter(([ids]) => ids.length);
+  if (said.length) audit(st, a, "admin", b(`Sila's document rules published: ${said.map(([ids, en]) => `${en} ${ids.join(", ")}`).join("; ")} (applies to new files)`,
+    `نُشرت قواعد المستندات: ${said.map(([ids, , ar]) => `${ar} ${ids.join("، ")}`).join("؛ ")} (للملفات الجديدة)`));
+  return { added, changed, retired };
+}
+
 export function toggleRule(st: State, a: Actor, id: string) {
   if (!isSila(st, a)) return;
   const r = st.rules.find((x) => x.id === id);
@@ -1894,6 +1925,6 @@ export const COMMANDS = {
   makeBankSet, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
-  decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, sendMessage, readMessages, markRead,
+  decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, sendMessage, readMessages, markRead,
 } as const;
 export type CommandName = keyof typeof COMMANDS;

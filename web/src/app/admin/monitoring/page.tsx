@@ -189,7 +189,7 @@ function System() {
     const known: Record<string, [string, string]> = {
       "outbox:mail": ["E-mail", "البريد الإلكتروني"], "outbox:read": ["Reading uploads", "قراءة الملفات المرفوعة"], "outbox:ebl": ["eBL transfers", "نقل البوالص الإلكترونية"],
       "ledger:batches": ["Ledger batches", "دفعات السجل"], "ledger:anchors": ["Anchoring on the chain", "التثبيت على السلسلة"],
-      benchmarks: ["Valuation benchmarks", "مراجع القيمة"], "reference:tariff": ["Kuwait's tariff", "التعريفة الجمركية الكويتية"], "reference:fx": ["Exchange rates", "أسعار الصرف"],
+      benchmarks: ["Valuation benchmarks", "مراجع القيمة"], "reference:tariff": ["Kuwait's tariff", "التعريفة الجمركية الكويتية"], "reference:fx": ["Exchange rates", "أسعار الصرف"], "reference:rules": ["Document rules", "قواعد المستندات"],
     };
     const k = known[n];
     return k ? tx(k[0], k[1]) : n;

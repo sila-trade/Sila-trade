@@ -220,6 +220,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     source: bi, note: bi,
   }).strict()), () => ({}), { ws: ["admin"] }),
   toggleRule: spec(t(id), () => ({}), { ws: ["admin"] }),
+  // ---- Sila's document rules as this release carries them, published by the server on start
+  publishRules: spec(t(), () => ({}), { system: true }),
 };
 
 /** Commands that change nothing anyone else needs to hear about at once. */

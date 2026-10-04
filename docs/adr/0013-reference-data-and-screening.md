@@ -29,6 +29,12 @@ publishers' own data, current, and never present anything it did not fetch or a 
   conformity list, each with its retrieval date) is also the active version in `ref_tariff_versions`, by its SHA-256:
   the server imports it when it starts, so the look-ups, the version Sila's staff see and the rules always agree. A new
   file is a new version; the old ones stay.
+- **Document rules.** Kuwait's import procedures as the checklists apply them (`RULES` in `web/src/lib/sila/catalog.ts`,
+  each with its source) are published into the database by the server when it starts, whenever the database doesn't
+  hold this release's: a new rule is added, a changed one takes the release's conditions and wording, a retired one is
+  turned off, through the rules' own action (`publishRules`), so the change is audited as Sila and in the ledger.
+  Whether a rule is on stays Sila admin's choice, and the rules Sila's staff added stay. A new rule waits at a post
+  whose head signed before it for the next signature; production starts with no post's rules signed.
 - **Exchange rates.** The Central Bank of Kuwait's daily table (dinars per unit of 131 currencies), read once a day
   from Frankfurter's mirror of it (provider CBKKW) and kept by day in `ref_fx_rates`. The latest day's is what duty
   estimates and the valuation checks convert with, on the server and, through each viewer's state, in the browser;

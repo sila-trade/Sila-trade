@@ -43,6 +43,7 @@ the goods collected.
 | By air against documents: a collection the bank presents and releases, PAI conformity, CITRA, the Ministry of Information, the airport's post | — | `everyone-air.cjs` |
 | By road from a GCC country: Sila's registry and chamber checks, a GCC certificate naming the producer, duty-free, the land pre-clearance, the Nuwaiseeb border | — | `everyone-road.cjs` |
 | Kuwait's tariff as a versioned reference, the Central Bank of Kuwait's exchange rates, ISO 3166 countries | `server/src/reference` (ADR 0013) | `reference.test.ts`, `screening.test.ts` |
+| Document rules published on start, release by release (added, updated, retired; staff's choices kept) | `server/src/reference/rules.ts`, `publishRules` (ADR 0013) | `rules-release.test.ts`; `parties.cjs` (the head signs) |
 
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL, the contracts' tests, the demo's browser
 suite, the Docker image build, and every live run above against a real server, a local chain and stand-ins for the
@@ -88,6 +89,10 @@ other platform, the model and the sanctions lists.
 - A GCC or Arab duty-free origin could never pass in the live product: the certificate of origin had no way to name the
   producer, and nothing recorded whether a company is registered to make goods. The supplier now says the certificate
   names it as producer, and Sila's reviewer records the registry's answer with the registry check.
+- Production's base data carried a signature of Shuwaikh's document rules by a demo person; it starts unsigned, and
+  the head of each post signs.
+- A database set up before a change to the document rules kept the old ones (only a reset brought them in); the server
+  now publishes each release's rules when it starts.
 
 ## Next
 

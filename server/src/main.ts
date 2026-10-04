@@ -11,6 +11,7 @@ import { refreshLists, releaseIndex, screenDue, screeningFrom } from "./screenin
 import { benchmarksFrom, refreshBenchmarks } from "./reference/comtrade";
 import { importTariff } from "./reference/tariff";
 import { fxFrom, installRates, refreshRates } from "./reference/fx";
+import { publishRules } from "./reference/rules";
 import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
@@ -34,6 +35,12 @@ await ensureGenesis(pool);
 }
 // and the exchange rates it converts with: the Central Bank of Kuwait's latest table, once fetched
 await installRates(pool);
+// the document rules every checklist is built from, as this release carries them
+{
+  const r = await publishRules(pool);
+  const n = r.added.length + r.changed.length + r.retired.length;
+  if (n) console.log(`document rules ${r.release.slice(0, 12)} published: ${r.added.length} added, ${r.changed.length} updated, ${r.retired.length} retired`);
+}
 
 const bus = new Bus();
 // eBLs between platforms (DCSA PINT), when Sila has its platform code and signing key
