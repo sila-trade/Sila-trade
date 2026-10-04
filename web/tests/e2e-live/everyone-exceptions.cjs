@@ -1,8 +1,9 @@
 // The turns a file takes when something is wrong, from an empty database, each party on its own screens: the broker
 // sends the supplier's invoice back for correction and the supplier sends a corrected one; the supplier asks the
 // forwarder to change the draft bill before approving it; the bank finds a discrepancy under the credit, the importer
-// waives it (signed) and the bank accepts the waiver; a second file is cancelled, and its supplier's link says so; the
-// importer ends the broker's mandate. BASE=http://localhost:8080 node tests/e2e-live/everyone-exceptions.cjs
+// waives it (signed) and the bank accepts the waiver; the importer shares the file with customs, whose officer asks the
+// broker a question the broker answers; a second file is cancelled, and its supplier's link says so; the importer ends
+// the broker's mandate. BASE=http://localhost:8080 node tests/e2e-live/everyone-exceptions.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
@@ -10,7 +11,7 @@ let t;
 (async () => {
   t = await start();
   const { B, ok, page, main, signHere, until, day, openOnLink, send } = t;
-  const { brk, imp, col } = await parties(t);
+  const { brk, imp, col, officer } = await parties(t);
 
   // ================================================================ a file under a letter of credit
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
@@ -145,6 +146,24 @@ let t;
   await signHere(bk, "Hamad Al-Ghanim");
   const released = await until(col, (st) => fileOf(st)?.bank?.state === "released");
   ok(fileOf(released)?.bank?.state === "released", "paid: the bank releases the documents");
+
+  // ================================================================ customs asks the broker a question before arrival
+  await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
+  // (shared already when the importer's appointment of the broker says so)
+  const share = imp.getByRole("button", { name: "Share with customs" });
+  if (await share.count()) { await share.click(); await imp.waitForTimeout(1000); }
+  ok(fileOf(await until(imp, (st) => !!fileOf(st)?.customs?.shared))?.customs?.shared && /Customs at the post can see this file before arrival/.test(await main(imp)), "the file is shared with customs before arrival");
+  await officer.goto("about:blank"); await officer.goto(`${B}/customs/pack/?id=${fileId}#questions`); await officer.waitForTimeout(2000);
+  await officer.locator("main textarea").first().fill("Please confirm the desks are flat-packed, and the number of cartons per desk.");
+  await officer.getByRole("button", { name: "Send question" }).click(); await officer.waitForTimeout(1000);
+  const askedQ = await until(brk, (st) => (fileOf(st)?.customs?.questions ?? []).some((q) => q.state === "open"));
+  ok((fileOf(askedQ)?.customs?.questions ?? []).some((q) => /flat-packed/.test(q.text.en)), "the officer at the post asks the broker a question on the file");
+  await brk.goto("about:blank"); await brk.goto(`${B}/broker/questions/`); await brk.waitForTimeout(1800);
+  ok(/flat-packed/.test(await main(brk)), "the broker finds it among its questions");
+  await brk.getByPlaceholder("Answer in words").first().fill("Yes: flat-packed, one carton per desk, 150 cartons in all.");
+  await brk.getByRole("button", { name: "Answer" }).first().click(); await brk.waitForTimeout(1000);
+  const answered = await until(officer, (st) => (fileOf(st)?.customs?.questions ?? []).some((q) => q.state === "answered"));
+  ok((fileOf(answered)?.customs?.questions ?? []).some((q) => q.state === "answered" && /150 cartons/.test(q.answer?.text?.en ?? "")), "the broker answers, and customs sees the answer");
 
   // ================================================================ a second file, cancelled
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);

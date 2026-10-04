@@ -44,7 +44,7 @@ the goods collected.
 | By road from a GCC country: Sila's registry and chamber checks, a GCC certificate naming the producer, duty-free, the land pre-clearance, the Nuwaiseeb border | — | `everyone-road.cjs` |
 | Kuwait's tariff as a versioned reference, the Central Bank of Kuwait's exchange rates, ISO 3166 countries | `server/src/reference` (ADR 0013) | `reference.test.ts`, `screening.test.ts` |
 | Kuwait's tariff and PAI's conformity list refreshed from their publishers, with what changed | `server/scripts/refresh-tariff.ts` (`npm run ref:tariff`) | reproduces the current file exactly |
-| When something is wrong: an invoice sent back and corrected, a draft bill changed, a discrepancy waived (signed) and accepted, a file cancelled, a mandate ended | `web/tests/e2e-live/everyone-exceptions.cjs` | CI's live job |
+| When something is wrong: an invoice sent back and corrected, a draft bill changed, a discrepancy waived (signed) and accepted, a customs question answered, a file cancelled, a mandate ended | `web/tests/e2e-live/everyone-exceptions.cjs` | CI's live job |
 | Every page of every workspace, as each party an A–Z run leaves behind | `web/tests/e2e-live/crawl.cjs` | CI's live job, after the A–Z runs |
 | Document rules published on start, release by release (added, updated, retired; staff's choices kept) | `server/src/reference/rules.ts`, `publishRules` (ADR 0013) | `rules-release.test.ts`; `parties.cjs` (the head signs) |
 
