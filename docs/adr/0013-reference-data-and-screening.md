@@ -28,7 +28,8 @@ publishers' own data, current, and never present anything it did not fetch or a 
 - **Kuwait's tariff.** The file the rules read (`web/public/data/kw-tariff.json`, from hscode-kw.com and PAI's
   conformity list, each with its retrieval date) is also the active version in `ref_tariff_versions`, by its SHA-256:
   the server imports it when it starts, so the look-ups, the version Sila's staff see and the rules always agree. A new
-  file is a new version; the old ones stay.
+  file is a new version; the old ones stay. `npm run ref:tariff` refreshes the file from its publishers and says what
+  changed (research/15).
 - **Document rules.** Kuwait's import procedures as the checklists apply them (`RULES` in `web/src/lib/sila/catalog.ts`,
   each with its source) are published into the database by the server when it starts, whenever the database doesn't
   hold this release's: a new rule is added, a changed one takes the release's conditions and wording, a retired one is

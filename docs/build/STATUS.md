@@ -43,6 +43,7 @@ the goods collected.
 | By air against documents: a collection the bank presents and releases, PAI conformity, CITRA, the Ministry of Information, the airport's post | — | `everyone-air.cjs` |
 | By road from a GCC country: Sila's registry and chamber checks, a GCC certificate naming the producer, duty-free, the land pre-clearance, the Nuwaiseeb border | — | `everyone-road.cjs` |
 | Kuwait's tariff as a versioned reference, the Central Bank of Kuwait's exchange rates, ISO 3166 countries | `server/src/reference` (ADR 0013) | `reference.test.ts`, `screening.test.ts` |
+| Kuwait's tariff and PAI's conformity list refreshed from their publishers, with what changed | `server/scripts/refresh-tariff.ts` (`npm run ref:tariff`) | reproduces the current file exactly |
 | Document rules published on start, release by release (added, updated, retired; staff's choices kept) | `server/src/reference/rules.ts`, `publishRules` (ADR 0013) | `rules-release.test.ts`; `parties.cjs` (the head signs) |
 
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL, the contracts' tests, the demo's browser
