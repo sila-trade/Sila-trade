@@ -204,4 +204,22 @@ describe("screening on Sila", () => {
     expect(s).toMatchObject({ on: true, hits: 4 });
     expect((await imp.call("GET", "/api/screening")).statusCode).toBe(403);
   });
+
+  it("an uptime monitor sees a job that isn't keeping up; Sila's admin sees each check", async () => {
+    // the US list's last fetch failed (above): the monitor hears it, without the details
+    const h = await new Browser().call("GET", "/api/health/jobs");
+    expect(h.statusCode).toBe(503);
+    expect(h.json()).toEqual({ ok: false, stuck: ["sanctions:ofac"] });
+    const ops = (await admin.call("GET", "/api/ops")).json();
+    expect(ops.checks.find((c: { name: string }) => c.name === "sanctions:ofac")).toMatchObject({ ok: false, detail: expect.stringMatching(/last fetch failed: only 1 listed/) });
+    // e-mail waiting in the outbox (the registrations' confirmations), due just now
+    const box = ops.checks.filter((c: { name: string }) => c.name.startsWith("outbox:"));
+    expect(box.length).toBeGreaterThan(0);
+    expect(box.every((c: { ok: boolean }) => c.ok)).toBe(true);
+    expect((await imp.call("GET", "/api/ops")).statusCode).toBe(403);
+    // the list comes back: all well again
+    delete served.ofac;
+    await refreshLists(pool, ctx, quiet, true);
+    expect((await new Browser().call("GET", "/api/health/jobs")).json()).toEqual({ ok: true, stuck: [] });
+  });
 });

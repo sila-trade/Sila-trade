@@ -14,6 +14,7 @@ import { ledgerRoutes } from "./routes/ledger";
 import { signRoutes } from "./routes/sign";
 import { readerRoutes } from "./routes/reader";
 import { readerFrom, type ReaderCtx } from "./reader/reader";
+import { opsRoutes } from "./routes/ops";
 import { registryRoutes } from "./routes/registries";
 import { screeningRoutes } from "./routes/screening";
 import { screeningFrom, type ScreeningCtx } from "./screening/screening";
@@ -58,6 +59,11 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   readerRoutes(app, pool, config, reader === undefined ? readerFrom(config) : reader);
   screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening);
   registryRoutes(app, pool, config, screening?.get);
+  opsRoutes(app, pool, config, {
+    anchoring: !!(config.ANCHOR_RPC_URL && config.ANCHOR_CONTRACT && config.ANCHOR_KEY),
+    screening: screening === undefined ? config.SCREENING === "on" : !!screening,
+    benchmarks: config.BENCHMARKS === "on", screeningHours: config.SCREENING_EVERY_HOURS,
+  });
   verifyRoutes(app, pool);
   testRoutes(app, pool, config);
   app.decorate("bus", bus);

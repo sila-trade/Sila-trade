@@ -1,0 +1,55 @@
+import type { Pool } from "pg";
+import type { Config } from "../config";
+
+// Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
+// batches and anchors, the sanctions lists and the valuation benchmarks. For Sila's admin (`GET /api/ops`) and for an
+// uptime monitor (`GET /api/health?deep=1` answers 503 when something is stuck).
+
+export type Check = { name: string; ok: boolean; detail: string };
+export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; screeningHours: number };
+
+const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - Date.parse(iso)) / 60_000) : null);
+const mins = (m: number | null) => (m === null ? "never" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
+
+export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
+  const checks: Check[] = [];
+
+  // the outbox: anything due for more than a quarter of an hour means a worker isn't draining it
+  const box = (await pool.query<{ kind: string; status: string; n: number; due: string | null }>(
+    "select kind, status, count(*)::int as n, min(next_at) filter (where status in ('pending', 'working')) as due from outbox where status in ('pending', 'working', 'failed') group by kind, status")).rows;
+  for (const kind of [...new Set(box.map((r) => r.kind))].sort()) {
+    const waiting = box.filter((r) => r.kind === kind && r.status !== "failed");
+    const failed = box.find((r) => r.kind === kind && r.status === "failed")?.n ?? 0;
+    const due = waiting.map((r) => r.due).filter(Boolean).sort()[0] ?? null;
+    const late = due ? ago(due)! : 0;
+    checks.push({ name: `outbox:${kind}`, ok: late < 15, detail: `${waiting.reduce((n, r) => n + r.n, 0)} waiting${due ? `, oldest due ${mins(late)}` : ""}${failed ? `, ${failed} failed for good` : ""}` });
+  }
+
+  // the ledger: events wait for a batch at most a few batch intervals; a batch waits for its anchor a few intervals
+  if (config.LEDGER_BATCH_SECONDS > 0) {
+    const e = (await pool.query<{ n: number; oldest: string | null }>("select count(*)::int as n, min(at) as oldest from ledger_events where batch is null")).rows[0];
+    const late = ago(e.oldest) ?? 0;
+    checks.push({ name: "ledger:batches", ok: late * 60 < 3 * config.LEDGER_BATCH_SECONDS + 300, detail: `${e.n} events waiting${e.oldest ? `, oldest from ${mins(late)}` : ""}` });
+  }
+  if (jobs.anchoring) {
+    const b = (await pool.query<{ n: number; oldest: string | null; last: string | null }>(
+      "select count(*) filter (where state <> 'anchored')::int as n, min(built_at) filter (where state <> 'anchored') as oldest, max(anchored_at) as last from ledger_batches")).rows[0];
+    const late = ago(b.oldest) ?? 0;
+    checks.push({ name: "ledger:anchors", ok: late * 60 < 3 * config.ANCHOR_INTERVAL_SECONDS + 600, detail: `${b.n} batches waiting for their anchor${b.oldest ? `, oldest built ${mins(late)}` : ""}; last anchored ${mins(ago(b.last))}` });
+  }
+
+  // the sanctions lists: each checked within twice its interval, without an error
+  if (jobs.screening) {
+    const lists = (await pool.query<{ id: string; checked_at: string | null; error: string | null }>("select id, checked_at, error from sanction_lists order by id")).rows;
+    for (const id of ["un", "eu", "ofac"]) {
+      const l = lists.find((x) => x.id === id);
+      const m = ago(l?.checked_at);
+      checks.push({ name: `sanctions:${id}`, ok: m !== null && m < 2 * 60 * jobs.screeningHours && !l?.error, detail: `checked ${mins(m)}${l?.error ? `; last fetch failed: ${l.error}` : ""}` });
+    }
+  }
+  if (jobs.benchmarks) {
+    const b = (await pool.query<{ n: number; failed: number; none: number }>("select count(*)::int as n, count(*) filter (where error is not null)::int as failed, count(*) filter (where usd_kg is null and error is null)::int as none from ref_benchmarks")).rows[0];
+    checks.push({ name: "benchmarks", ok: true, detail: `${b.n - b.failed - b.none} products and origins with a benchmark, ${b.none} with none on Comtrade, ${b.failed} to try again` });
+  }
+  return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
+}

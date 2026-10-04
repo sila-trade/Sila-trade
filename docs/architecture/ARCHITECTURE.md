@@ -250,3 +250,4 @@ Decision record: [ADR 0013](../adr/0013-reference-data-and-screening.md).
 | Registry check | `server/src/registries/gleif.ts`, `GET /api/registries/lei` | The Global LEI register's record for a company, with its registration authority named |
 | Benchmarks | `server/src/reference/comtrade.ts`, table `ref_benchmarks`, `State.benchmarks` | Kuwait's imports per product and origin from UN Comtrade, for the goods lines on files; read by `valuationOf` |
 | Schedule | `server/src/main.ts` | Lists checked every 2 minutes for being due (daily), screening right after; benchmarks every 10 minutes, a few at a time |
+| Keeping up | `server/src/ops/status.ts`, `GET /api/health/jobs`, `GET /api/ops` | Outbox items overdue, ledger events waiting for a batch and batches for their anchor, lists not checked; 503 for an uptime monitor (Render's own health check stays `/api/health`) |
