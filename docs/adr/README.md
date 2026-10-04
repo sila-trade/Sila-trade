@@ -17,3 +17,4 @@ edited away.
 | [0010](0010-ebl-interop-dcsa-pint.md) | eBLs move between platforms over DCSA PINT 3.0, checked against DCSA's own schemas | Accepted |
 | [0011](0011-signatures.md) | Consequential acts are signed by the person who takes them, and the signature goes with the act | Accepted |
 | [0012](0012-reader.md) | The reader is measured on every document before it fills a form, and the sender confirms every field | Accepted |
+| [0013](0013-reference-data-and-screening.md) | Public reference data is fetched from its publisher, kept, and used only by fixed rules | Accepted |

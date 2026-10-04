@@ -10,6 +10,7 @@ import { askQuestion } from "@/lib/sila/store";
 import { ATTENTION_RANK, attentionOf, signalsOf } from "@/lib/sila/signals";
 import type { Line, Shipment, State } from "@/lib/sila/types";
 import { valuationOf, WORTH_A_CHECK } from "@/lib/sila/valuation";
+import { useMe } from "@/lib/sila/me";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag } from "../ui";
 import { FromTo, OrgLine, PartiesLine, Progress, rel, useNow, useTx } from "./bits";
@@ -106,7 +107,8 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
 function Benchmark({ l, s, priced }: { l: Line; s: Shipment; priced?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const v = valuationOf(l, s);
+  const me = useMe();
+  const v = valuationOf(l, s, me?.st.benchmarks);
   if (!v) return null;
   const c = L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin });
   const n = (x: number) => x.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);

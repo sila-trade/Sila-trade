@@ -460,6 +460,74 @@ export const readerTypes = pgTable("reader_types", {
   changedAt: ts("changed_at").notNull().defaultNow(),
 });
 
+/**
+ * The sanctions lists Sila screens against (UN, EU, US SDN), as last fetched: when it was published, the hash of the
+ * file, how many it lists, and when it was last checked for a new version (or why the check failed).
+ */
+export const sanctionLists = pgTable("sanction_lists", {
+  id: text("id").primaryKey(),
+  url: text("url").notNull(),
+  published: text("published").notNull().default(""),
+  sha256: text("sha256").notNull().default(""),
+  entries: integer("entries").notNull().default(0),
+  /** when this version was fetched (null: never fetched yet) and when Sila last checked for a newer one */
+  fetchedAt: ts("fetched_at"),
+  checkedAt: ts("checked_at"),
+  error: text("error"),
+  errorAt: ts("error_at"),
+});
+
+/** Who a list names: every name it lists them under, their countries and the programmes they are listed under. */
+export const sanctionEntries = pgTable("sanction_entries", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  list: text("list").notNull(),
+  ref: text("ref").notNull(),
+  kind: text("kind").notNull(),
+  names: text("names").array().notNull(),
+  countries: text("countries").array().notNull(),
+  programs: text("programs").array().notNull(),
+  listedOn: text("listed_on"),
+}, (t) => [index("sanction_entries_list").on(t.list)]);
+
+/** Each company and signatory screened: the name screened, against which versions of the lists, and when. */
+export const screened = pgTable("screened", {
+  subject: text("subject").primaryKey(),
+  org: text("org").notNull(),
+  name: text("name").notNull(),
+  lists: text("lists").notNull(),
+  matches: integer("matches").notNull(),
+  at: ts("at").notNull().defaultNow(),
+}, (t) => [index("screened_org").on(t.org)]);
+
+/** A possible match found by screening, raised once for Sila's reviewer to decide (it is never raised again). */
+export const sanctionHits = pgTable("sanction_hits", {
+  subject: text("subject").notNull(),
+  list: text("list").notNull(),
+  ref: text("ref").notNull(),
+  org: text("org").notNull(),
+  name: text("name").notNull(),
+  listed: text("listed").notNull(),
+  score: doublePrecision("score").notNull(),
+  at: ts("at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.subject, t.list, t.ref] }), index("sanction_hits_org").on(t.org)]);
+
+/**
+ * Valuation benchmarks from UN Comtrade (Kuwait's imports, CIF), by product and origin (`hs6-CC`): per kilo, and per
+ * item or square metre where Kuwait counts them, over the years they come from. A row without values: Comtrade had
+ * nothing usable (or, with `error`, couldn't be reached and is tried again later).
+ */
+export const refBenchmarks = pgTable("ref_benchmarks", {
+  key: text("key").primaryKey(),
+  hs6: text("hs6").notNull(),
+  origin: text("origin").notNull(),
+  usdKg: doublePrecision("usd_kg"),
+  usdUnit: doublePrecision("usd_unit"),
+  unit: text("unit"),
+  years: text("years"),
+  fetchedAt: ts("fetched_at").notNull(),
+  error: text("error"),
+});
+
 /** Which aggregate table holds which part of the rules' state. */
 export const AGGREGATES = {
   orgs, people, shipments, docs, papers, mandates, requests, verifications, reviews, rules, posts, measures, bankSets, notices, messages, mails,

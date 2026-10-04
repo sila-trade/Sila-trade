@@ -27,3 +27,9 @@ services:
         value: log
       - key: MAIL_FROM
         value: Sila <no-reply@sila.example>
+      # sanctions screening against the UN, EU and US lists, fetched daily from each body
+      - key: SCREENING
+        value: "on"
+      # valuation benchmarks from UN Comtrade's public data, for the products and origins on files
+      - key: BENCHMARKS
+        value: "on"

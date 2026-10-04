@@ -72,7 +72,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const priced = new Set(exported?.under.map((g) => g.hs) ?? []);
   for (const l of docOf(st, s, "INV")?.lines ?? []) {
     if (priced.has(l.hs.replace(/\D/g, "").slice(0, 6))) { valued.add(l.hs); continue; }
-    const v = valuationOf(l, s);
+    const v = valuationOf(l, s, st.benchmarks);
     if (!v || v.ratio >= WORTH_A_CHECK || v.stake <= 0) continue;
     valued.add(l.hs);
     out.push({ key: `valuation-${l.hs}`, level: v.ratio < LOOK_CLOSELY ? "high" : "medium", text: valuationText(l, v), stake: v.stake });

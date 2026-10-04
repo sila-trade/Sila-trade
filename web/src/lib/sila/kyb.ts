@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import type { KybAlert, KybKey, Org } from "./types";
+import type { KybAlert, KybKey, Org, SanctionMatch, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -27,6 +27,26 @@ export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {
 /** The lists every company is screened against each morning. */
 export const LISTS = b("UN, Kuwait, US and EU sanctions lists", "قوائم العقوبات للأمم المتحدة والكويت والولايات المتحدة والاتحاد الأوروبي");
 
+/** Each sanctions list Sila screens against, by name. */
+export const SANCTION_LIST: Record<SanctionMatch["list"], Bi> = {
+  un: b("UN Security Council list", "قائمة مجلس الأمن"),
+  eu: b("EU sanctions list", "قائمة عقوبات الاتحاد الأوروبي"),
+  ofac: b("US SDN list", "قائمة SDN الأمريكية"),
+};
+
+/**
+ * The lists a company was screened against and when: what the server last checked (the real product), or the
+ * morning's run (the demo). Undefined when it hasn't been screened yet.
+ */
+export function screenedOn(st: Pick<State, "screening">, o: Org, now: number): { at: string; lists: Bi } | undefined {
+  if (!st.screening) return { at: lastScreening(now), lists: LISTS };
+  const at = st.screening.orgs[o.id];
+  const ls = st.screening.lists.filter((l) => l.published);
+  if (!at || !ls.length) return undefined;
+  const join = (xs: string[], and: string, sep: string) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(sep)}${and}${xs[xs.length - 1]}`);
+  return { at, lists: { en: join(ls.map((l) => SANCTION_LIST[l.id].en), " and the ", ", the "), ar: join(ls.map((l) => SANCTION_LIST[l.id].ar), " و", "، ") } };
+}
+
 /**
  * Where a company stands. `verified`: every check made and nothing open. `hold`: a check is suspended or monitoring
  * found something not yet looked at. `partial`: some checks still to make. `none`: not verified.
@@ -39,7 +59,7 @@ const holds = (a: KybAlert) => a.state === "open" && a.kind !== "pattern";
 export function kybStatus(o?: Org): KybStatus {
   if (!o) return "none";
   if (o.suspended) return "hold";
-  if (!o.kyb) return o.verified === "verified" ? "verified" : "none";
+  if (!o.kyb) return o.alerts?.some(holds) ? "hold" : o.verified === "verified" ? "verified" : "none";
   const states = KYB_KEYS.map((k) => o.kyb!.checks[k].state);
   if (states.includes("suspended") || o.kyb.alerts.some(holds)) return "hold";
   if (states.every((x) => x === "ok")) return "verified";
@@ -55,7 +75,9 @@ export const KYB_STATUS: Record<KybStatus, Bi> = {
 export const kybTone = (s: KybStatus) => (s === "verified" ? "ok" : s === "hold" ? "bad" : s === "partial" ? "warn" : "neutral") as "ok" | "bad" | "warn" | "neutral";
 
 /** The open alerts that hold a company's verification, most recent first. */
-export const openAlerts = (o?: Org) => (o?.kyb?.alerts ?? []).filter((a) => a.state === "open").sort((x, y) => y.at.localeCompare(x.at));
+export const openAlerts = (o?: Org) => alertsOf(o).filter((a) => a.state === "open").sort((x, y) => y.at.localeCompare(x.at));
+/** Everything monitoring found on a company: on its foreign company checks, or on the company itself. */
+export const alertsOf = (o?: Org): KybAlert[] => [...(o?.kyb?.alerts ?? []), ...(o?.alerts ?? [])];
 
 /** The checks still to make, by name: "signatory, bank account and chamber of commerce". */
 export function missingChecks(o: Org): Bi | undefined {
@@ -75,3 +97,11 @@ export function lastScreening(now: number) {
 
 /** Monitoring covers foreign companies on Sila: exporters, whether they signed up or answer by link. */
 export const monitored = (o: Org) => !!o.kyb;
+
+/** The four checks of a foreign company Sila hasn't checked yet (a supplier the importer just added). */
+export const UNCHECKED = (): Record<KybKey, { state: "missing"; source: Bi }> => ({
+  registry: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
+  signatory: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
+  bank: { state: "missing", source: b("Not given yet", "لم يُقدَّم بعد") },
+  chamber: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
+});

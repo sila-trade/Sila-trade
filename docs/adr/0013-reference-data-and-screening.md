@@ -1,0 +1,34 @@
+# 0013 · Public reference data is fetched from its publisher, kept, and used only by fixed rules
+
+**Context.** Three checks need data Sila doesn't make: sanctions screening of the companies and signatories that trade
+on Sila (research/18 §6), the registry check on a foreign company, and the valuation benchmark that points customs at
+a value worth a look (research/22). The demo carries small tables for its own scenario; the real product must use the
+publishers' own data, current, and never present anything it did not fetch or a person did not record.
+
+**Decision.**
+- **Sanctions lists.** The UN Security Council consolidated list, the EU consolidated financial sanctions list and the
+  US Treasury SDN list are fetched from each body every `SCREENING_EVERY_HOURS` (or from `SANCTIONS_MIRROR`, an
+  in-country copy), parsed element by element, and kept with their publication date and hash. A list that fails to
+  fetch, or suddenly lists less than half of what it did, keeps its last good version and shows Sila's admin why.
+  Weak and low-quality aliases are left out, as the lists advise.
+- **Screening.** Every trading company, brokerage, carrier and bank on Sila, and the people with admin rights who act
+  for them, are screened: when they arrive or change their name, and everyone again whenever a list changes. Matching
+  is a fixed rule (folded letters, legal forms and particles set aside, word-by-word comparison with transliteration
+  skeletons and near spellings; a company needs its distinctive words matched, a person every word of the shorter
+  name), never a model. A possible match is raised once per company or person and listed entry, through a system
+  command (`screened`): on the evidence of a company waiting for verification, or as a "sanctions" alert that holds the
+  company until Sila's reviewer clears or confirms it with a signature. Nothing is decided by screening itself.
+- **Registry check.** Sila's reviewer looks a company up in the Global LEI register (GLEIF) and records the record they
+  matched (the registration authority, the company's number there, the LEI) as where the registry check was made.
+- **Valuation benchmarks.** For each product (HS 6) and origin on Sila's goods lines, Kuwait's imports from UN
+  Comtrade's public data (reporter Kuwait, imports, CIF): per kilo, and per item or square metre where Kuwait counts
+  them, from years whose quantities Kuwait reported rather than estimated, the lower of the two most recent. Fetched a
+  few at a time within Comtrade's public rate limit and refreshed twice a year. Screens get the benchmarks for the
+  goods lines in view; the valuation rule compares with them only. The demo keeps its own table.
+- What the screens say comes from this data: when a company was screened and against which lists, when each list was
+  published and checked. The real product makes no claim the demo makes for its scenario (a registry watched daily).
+
+**Costs.** Name screening without dates of birth or identifiers raises false matches on common names; that is the
+reviewer's work, and each match is raised only once. The lists and benchmarks come from public endpoints that can be
+slow, change format or rate-limit; each failure is visible, and the last good data stays in use. Holding the lists for
+screening costs about 35 MB of memory while a screening runs; the index is let go after a quarter of an hour idle.

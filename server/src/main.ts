@@ -7,6 +7,8 @@ import { Bus } from "./http/bus";
 import { dcsaFrom } from "./dcsa/pint";
 import { drainTransfers } from "./dcsa/worker";
 import { drainReads, readerFrom } from "./reader/reader";
+import { refreshLists, releaseIndex, screenDue, screeningFrom } from "./screening/screening";
+import { benchmarksFrom, refreshBenchmarks } from "./reference/comtrade";
 import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
@@ -29,7 +31,9 @@ const bus = new Bus();
 const dcsa = await dcsaFrom(config, (c) => bus.publish(c));
 // reading uploads into fields, when a reader is configured (research/21)
 const reader = readerFrom(config);
-const app = await buildApp(config, pool, bus, dcsa, reader);
+// sanctions screening, when it is on: the lists fetched daily, everyone screened against them
+const screening = screeningFrom(config);
+const app = await buildApp(config, pool, bus, dcsa, reader, screening);
 const log = app.log;
 let stopping = false;
 
@@ -63,6 +67,31 @@ if (config.ROLE !== "web") {
     catch (e) { log.error({ err: (e as Error).message }, "reader"); }
     finally { reading = false; }
   };
+  // the sanctions lists when they are due, then whoever is due to be screened (new, renamed, or the lists changed)
+  let screeningNow = false;
+  const screen = async () => {
+    if (!screening || screeningNow) return;
+    screeningNow = true;
+    try {
+      await refreshLists(pool, screening, log, false, (c) => bus.publish(c));
+      const r = await screenDue(pool, log, (c) => bus.publish(c));
+      if (r.screened) log.info(r, "screening");
+      releaseIndex();
+    } catch (e) { log.error({ err: (e as Error).message }, "screening"); }
+    finally { screeningNow = false; }
+  };
+  const screens = screening ? setInterval(() => { void screen(); }, 120_000) : undefined;
+  // valuation benchmarks for the products and origins on files, a few at a time (Comtrade's public rate limit)
+  const comtrade = config.BENCHMARKS === "on" ? benchmarksFrom(config.COMTRADE_BASE) : null;
+  let valuing = false;
+  const value = async () => {
+    if (!comtrade || valuing) return;
+    valuing = true;
+    try { await refreshBenchmarks(pool, comtrade, log); }
+    catch (e) { log.error({ err: (e as Error).message }, "valuation benchmarks"); }
+    finally { valuing = false; }
+  };
+  const values = comtrade ? setInterval(() => { void value(); }, 600_000) : undefined;
   bus.onMail(() => { void work(); void transfers(); void reads(); });
   const tick = setInterval(() => { void work(); void transfers(); void reads(); }, 5_000);
   const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
@@ -78,9 +107,13 @@ if (config.ROLE !== "web") {
   if (anchoring) log.info({ chainId: anchoring.chainId, contract: anchoring.contract, from: anchoring.signer.address }, "ledger anchoring on");
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
   if (reader) log.info({ reader: reader.id, endpoint: new URL(reader.cfg.baseUrl).host }, "reader on");
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); });
+  if (comtrade) log.info({ from: new URL(comtrade.base).host }, "valuation benchmarks on");
+  if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(screens); clearInterval(values); });
   void work();
   void transfers();
+  void screen();
+  void value();
 }
 
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => {

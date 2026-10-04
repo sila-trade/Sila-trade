@@ -4,11 +4,11 @@ import { addDays, addEvent, blDraft, buildChecklist, dueAt, hasArrived, isOpen, 
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
-import { KYB_NAME } from "./kyb";
+import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
 import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs } from "./bank";
 import { isAdmin } from "./roles";
 import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canSendEblAway, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
-import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, Rule, Shipment, State, Ws } from "./types";
+import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks policy.ts first and
 // changes nothing when it may not act. The browser runs them on its copy (store.ts); the server runs the same functions
@@ -995,7 +995,9 @@ export function inviteOrg(st: State, a: Actor, name: string, country: string, em
   if (known) return known.id;
   const id = newOrgId();
   {
-    st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {} };
+    st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {},
+      // a foreign supplier is verified and monitored from the start: its four checks wait for Sila to make them
+      ...(profile === "exporter" && country !== "KW" ? { kyb: { checks: UNCHECKED(), alerts: [] } } : {}) };
     st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, role: { en: "Supplier contact", ar: "جهة اتصال المورد" }, admin: true, email };
     audit(st, a, "trade", b(`Invited ${name} (${email})`, `دعا ${name} (${email})`));
   }
@@ -1622,11 +1624,11 @@ export function liftMeasure(st: State, a: Actor, id: string) {
 export function decideAlert(st: State, a: Actor, org: string, alert: string, clear: boolean, note: string) {
   if (!isSila(st, a)) return;
   const o = st.orgs[org];
-  const al = o?.kyb?.alerts.find((x) => x.id === alert);
-  if (!o?.kyb || !al || al.state !== "open") return;
+  const al = [...(o?.kyb?.alerts ?? []), ...(o?.alerts ?? [])].find((x) => x.id === alert);
+  if (!o || !al || al.state !== "open") return;
   al.state = clear ? "cleared" : "confirmed";
   al.decided = { by: a.person, at: now(), note };
-  if (clear && al.check && o.kyb.checks[al.check].state === "suspended") o.kyb.checks[al.check] = { ...o.kyb.checks[al.check], state: "ok", at: now(), source: note ? { en: note, ar: note } : o.kyb.checks[al.check].source };
+  if (clear && al.check && o.kyb && o.kyb.checks[al.check].state === "suspended") o.kyb.checks[al.check] = { ...o.kyb.checks[al.check], state: "ok", at: now(), source: note ? { en: note, ar: note } : o.kyb.checks[al.check].source };
   if (!clear) o.suspended = { at: now(), reason: note };
   for (const s of st.shipments) if (partiesOf(s).includes(org)) {
     recheck(st, s);
@@ -1635,12 +1637,17 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
   audit(st, a, "admin", clear ? b(`Cleared an alert on ${o.short.en}: ${al.text.en}`, `أغلق تنبيهاً على ${o.short.ar}: ${al.text.ar}`) : b(`Suspended ${o.short.en}: ${note}`, `علّق ${o.short.ar}: ${note}`));
 }
 
-/** A reviewer makes a check that was still to make (the signatory, the bank account, the chamber). */
-export function makeCheck(st: State, a: Actor, org: string, key: KybKey, source: string) {
+/**
+ * A reviewer makes a check that was still to make (the registry, the signatory, the bank account, the chamber), with
+ * where it was made and, when the source gives one, its reference (the registry's number, the LEI).
+ */
+export function makeCheck(st: State, a: Actor, org: string, key: KybKey, source: string, ref?: string) {
   if (!isSila(st, a)) return;
   const o = st.orgs[org];
   if (!o?.kyb) return;
-  o.kyb.checks[key] = { ...o.kyb.checks[key], state: "ok", at: now(), source: { en: source, ar: source } };
+  const made: KybCheck = { ...o.kyb.checks[key], state: "ok", at: now(), source: { en: source, ar: source } };
+  if (ref?.trim()) made.ref = ref.trim(); else delete made.ref;
+  o.kyb.checks[key] = made;
   const all = Object.values(o.kyb.checks).every((c) => c.state === "ok");
   if (all && !o.kyb.since) o.kyb.since = now();
   audit(st, a, "admin", b(`${KYB_NAME[key].en} checked for ${o.short.en}`, `تحقق من ${KYB_NAME[key].ar} لـ${o.short.ar}`));
@@ -1660,6 +1667,41 @@ export function changeDetails(st: State, a: Actor, kind: "bank" | "signer", deta
   notify(st, "admin", "sila", b(`${o.short.en} changed its ${kind === "bank" ? "bank account" : "signer"}`, `غيّرت ${o.short.ar} ${kind === "bank" ? "حسابها المصرفي" : "المفوض بالتوقيع"}`), b(`Its ${KYB_NAME[key].en.toLowerCase()} check is on hold until it is made again`, `فحص ${KYB_NAME[key].ar} معلّق حتى يُعاد`), "/admin/monitoring/");
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
   audit(st, a, wsOf(st, a.org), b(`Changed its ${kind === "bank" ? "bank account" : "signer"}`, `غيّر ${kind === "bank" ? "الحساب المصرفي" : "المفوض بالتوقيع"}`));
+}
+
+/** What one screening of a company or its signatory against the sanctions lists found (sent by the server). */
+export type Screened = { person?: string; name: string; matches: SanctionMatch[] };
+const SCREENING = b("Sanctions lists", "قوائم العقوبات");
+
+/**
+ * Sanctions screening found possible matches for a company or the person who signs for it, or nothing. A match is only
+ * possible: Sila's reviewer compares and decides. A company waiting for its verification gets it on the evidence the
+ * reviewer decides on (nothing found shows there too); any other company gets an alert, on its foreign company checks
+ * when it has them, which holds its verification until a reviewer clears or confirms it.
+ */
+export function screened(st: State, _a: Actor | null, org: string, r: Screened) {
+  const o = st.orgs[org];
+  if (!o) return;
+  const ms = [...r.matches].sort((x, y) => y.score - x.score).slice(0, 20);
+  const pending = st.verifications.find((v) => v.org === org && !v.person && v.state === "pending_review");
+  const top = ms[0];
+  const more = ms.length > 1 ? b(`, and ${ms.length - 1} more`, `، و${ms.length - 1} غيرها`) : b("", "");
+  const who = r.person ? st.people[r.person]?.name ?? b(r.name, r.name) : undefined;
+  const text = !top ? b("No match on the lists", "لا تطابق في القوائم")
+    : who ? b(`${who.en}, who signs for the company, may be ${top.listed} on the ${SANCTION_LIST[top.list].en} (${top.ref})${more.en}`, `${who.ar}، المفوض بالتوقيع عن الشركة، قد يكون ${top.listed} في ${SANCTION_LIST[top.list].ar} (${top.ref})${more.ar}`)
+      : b(`Possible match with ${top.listed} on the ${SANCTION_LIST[top.list].en} (${top.ref})${more.en}`, `تطابق محتمل مع ${top.listed} في ${SANCTION_LIST[top.list].ar} (${top.ref})${more.ar}`);
+  if (pending) {
+    const line = pending.evidence.find((e) => e.label.en === SCREENING.en);
+    if (!line) pending.evidence.push({ label: SCREENING, ok: !top, note: text });
+    else if (top) { line.note = line.ok === false ? b(`${line.note.en}. ${text.en}`, `${line.note.ar}. ${text.ar}`) : text; line.ok = false; }
+    if (top) notify(st, "admin", "sila", b(`Possible sanctions match: ${o.short.en}`, `تطابق محتمل في قوائم العقوبات: ${o.short.ar}`), text, "/admin/verifications/");
+    return;
+  }
+  if (!top) return;
+  const alert = { id: uid("KA"), at: now(), kind: "sanctions" as const, state: "open" as const, text, matches: ms };
+  if (o.kyb) o.kyb.alerts.unshift(alert); else (o.alerts ??= []).unshift(alert);
+  notify(st, "admin", "sila", b(`Possible sanctions match: ${o.short.en}`, `تطابق محتمل في قوائم العقوبات: ${o.short.ar}`), text, "/admin/monitoring/");
+  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
 // ------------------------------------------------------------------ Sila admin
@@ -1816,7 +1858,7 @@ export const COMMANDS = {
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort, bankDecide, waiveDiscrepancies,
   makeBankSet, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
-  recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, changeDetails,
+  recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, sendMessage, readMessages, markRead,
 } as const;
 export type CommandName = keyof typeof COMMANDS;

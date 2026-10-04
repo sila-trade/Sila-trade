@@ -235,3 +235,18 @@ Decision record: [ADR 0012](../adr/0012-reader.md). Scope: research/21.
 | For Sila | `GET /api/reader/stats`, `POST /api/reader/mode`, table `reader_types`, Admin › Reading documents | Accuracy per type; turning a type onto forms once it clears the bar |
 | Harness | `npm run reader-samples -- <dir>`, `npm run reader-eval -- <dir>` | Synthetic labelled documents; a reader's accuracy over a labelled set |
 
+
+## 17. Reference data and screening
+
+Decision record: [ADR 0013](../adr/0013-reference-data-and-screening.md).
+
+| Part | Where | What it does |
+|---|---|---|
+| Fetching | `server/src/lib/get.ts` | GET with a time limit and size cap, following redirects, through the environment's proxy when it has one |
+| Sanctions lists | `server/src/screening/lists.ts`, tables `sanction_lists`, `sanction_entries` | UN, EU and US SDN lists parsed element by element; each list's version kept with its publication date and hash |
+| Matching | `server/src/screening/match.ts` | Folding, legal forms and particles, transliteration skeletons, near spellings; an index by word, skeleton and prefix |
+| Screening | `server/src/screening/screening.ts`, tables `screened`, `sanction_hits`, command `screened` | Who is due (new, renamed, or lists changed); a possible match raised once, to the verification's evidence or as an alert |
+| For Sila | `GET /api/screening`, `POST /api/screening/run`, Admin › Monitoring › Sanctions lists | Each list's state and errors; screening now |
+| Registry check | `server/src/registries/gleif.ts`, `GET /api/registries/lei` | The Global LEI register's record for a company, with its registration authority named |
+| Benchmarks | `server/src/reference/comtrade.ts`, table `ref_benchmarks`, `State.benchmarks` | Kuwait's imports per product and origin from UN Comtrade, for the goods lines on files; read by `valuationOf` |
+| Schedule | `server/src/main.ts` | Lists checked every 2 minutes for being due (daily), screening right after; benchmarks every 10 minutes, a few at a time |

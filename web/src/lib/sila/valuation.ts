@@ -1,5 +1,6 @@
 import type { Bi } from "../i18n";
 import { COUNTRY } from "./catalog";
+import { fabricating } from "./env";
 import { dutyLine, toKwd } from "./tariff";
 import type { Line, Shipment } from "./types";
 
@@ -11,7 +12,10 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
  * metre. A benchmark points at a value worth a look; it is never the customs value, which stays the transaction
  * value (WTO Valuation Agreement).
  */
-const BENCHMARK: Record<string, { usdKg: number; usdUnit?: number; unit?: "item" | "m2"; years: string }> = {
+export type Benchmark = { usdKg: number; usdUnit?: number; unit?: "item" | "m2"; years: string };
+/** Benchmarks by `hs6-CC`: the server's, kept fresh from UN Comtrade (State.benchmarks), or the demo's table below. */
+export type Benchmarks = Record<string, Benchmark>;
+const BENCHMARK: Benchmarks = {
   "080410-SA": { usdKg: 1.63, years: "2023–2024" },
   "090421-IN": { usdKg: 2.64, years: "2023–2024" },
   "091030-IN": { usdKg: 1.39, years: "2023–2024" },
@@ -40,8 +44,9 @@ const UNIT_OF: Record<string, "item" | "m2"> = { pcs: "item", sets: "item", "m²
  * both sides count it, per item or square metre; the measure kinder to the trader is the one used. The duty at stake is
  * what the gap to the benchmark would carry at the line's rate (nothing for duty-free goods).
  */
-export function valuationOf(l: Line, s: Pick<Shipment, "currency">) {
-  const bm = BENCHMARK[`${l.hs.replace(/\D/g, "").slice(0, 6)}-${l.origin}`];
+export function valuationOf(l: Line, s: Pick<Shipment, "currency">, table?: Benchmarks) {
+  // the real product compares only with what the server fetched; the demo with its own table
+  const bm = (table ?? (fabricating() ? BENCHMARK : {}))[`${l.hs.replace(/\D/g, "").slice(0, 6)}-${l.origin}`];
   if (!bm || !l.netKg || !l.value) return undefined;
   const kwd = (usd: number) => toKwd(usd, "USD");
   const measures: { per: "kg" | "item" | "m2"; declared: number; benchmark: number; qty: number }[] = [

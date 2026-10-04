@@ -30,6 +30,8 @@ export type Org = {
   agencies?: number[];
   /** A foreign company's verification, kept up to date all the time (research/18 §6). */
   kyb?: Kyb;
+  /** What sanctions screening found on a company that isn't verified as a foreign company (its own checks hold its alerts). */
+  alerts?: KybAlert[];
   /** An importer: the products (6-digit HS codes) it has brought in before, from its earlier declarations. */
   imported?: string[];
   /** A foreign supplier: whether its registration is for making goods or for trading them. */
@@ -58,7 +60,11 @@ export type KybCheck = { state: "ok" | "pending" | "suspended" | "missing"; at?:
 export type KybAlert = {
   id: string; at: string; kind: "registry" | "bank" | "signer" | "sanctions" | "pattern"; text: Bi; check?: KybKey;
   state: "open" | "cleared" | "confirmed"; decided?: { by: string; at: string; note: string };
+  /** a sanctions screening's possible matches, closest first, for the reviewer to compare */
+  matches?: SanctionMatch[];
 };
+/** A name on a sanctions list that screening found close to a company's name or its signatory's. */
+export type SanctionMatch = { list: "un" | "eu" | "ofac"; ref: string; listed: string; score: number; countries?: string[]; programs?: string[] };
 /** `since`: verified and monitored since. */
 export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[] };
 
@@ -574,6 +580,10 @@ export type State = {
   audit: AuditEntry[];
   /** the agencies' precautionary measures on products, by country or company */
   measures?: Measure[];
+  /** UN Comtrade's benchmarks for the products and origins on the files in view, by `hs6-CC` (the real product) */
+  benchmarks?: Record<string, { usdKg: number; usdUnit?: number; unit?: "item" | "m2"; years: string }>;
+  /** the sanctions lists as last checked, and when each company the viewer sees was last screened against them */
+  screening?: { lists: { id: "un" | "eu" | "ofac"; published: string; checked?: string }[]; orgs: Record<string, string> };
   /** document sets made for banks, on request from a file */
   bankSets?: BankSet[];
 };

@@ -1,14 +1,16 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
-import { CheckMark, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
+import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
 import { SignDrawer } from "@/components/sign-drawer";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Stat, Tabs } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Stat, Tabs } from "@/components/ui";
 import { fmtDate, fmtTime } from "@/lib/format";
+import { api } from "@/lib/live/api";
+import { LIVE } from "@/lib/mode";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, monitored } from "@/lib/sila/kyb";
+import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, monitored, SANCTION_LIST } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { decideAlert, makeCheck } from "@/lib/sila/store";
 import type { KybKey } from "@/lib/sila/types";
@@ -22,28 +24,34 @@ export default function MonitoringPage() {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const [tab, setTab] = useState<"alerts" | "companies">("alerts");
+  const [tab, setTab] = useState<"alerts" | "companies" | "lists">("alerts");
   const [decide, setDecide] = useState<{ org: string; alert: string; clear: boolean } | null>(null);
   const [check, setCheck] = useState<{ org: string; key: KybKey } | null>(null);
   const [note, setNote] = useState("");
+  const [ref, setRef] = useState("");
   const [sign, setSign] = useState(false);
   if (!me) return null;
   const st = me.st;
   const orgs = Object.values(st.orgs).filter(monitored).sort((a, b) => L(a.short).localeCompare(L(b.short)));
-  const alerts = orgs.flatMap((o) => o.kyb!.alerts.map((a) => ({ o, a }))).sort((x, y) => Number(y.a.state === "open") - Number(x.a.state === "open") || y.a.at.localeCompare(x.a.at));
+  // what monitoring found on any company: on a foreign company's checks, or (sanctions screening) on the company itself
+  const alerts = Object.values(st.orgs).flatMap((o) => alertsOf(o).map((a) => ({ o, a }))).sort((x, y) => Number(y.a.state === "open") - Number(x.a.state === "open") || y.a.at.localeCompare(x.a.at));
+  // the last screening: when the server last checked the lists (the real product), or this morning's run (the demo)
+  const checked = st.screening ? st.screening.lists.map((l) => l.checked ?? "").sort().pop() || undefined : lastScreening(now);
   const open = alerts.filter((x) => x.a.state === "open").length;
   const target = decide ? alerts.find((x) => x.a.id === decide.alert) : undefined;
   const checkOrg = check ? st.orgs[check.org] : undefined;
-  const close = () => { setDecide(null); setCheck(null); setSign(false); setNote(""); };
+  const close = () => { setDecide(null); setCheck(null); setSign(false); setNote(""); setRef(""); };
   return (
     <>
       <PageHeader title={tx("Monitoring", "المراقبة")} sub={tx("Foreign companies, screened every day and watched for changes.", "الشركات الأجنبية، تُفحص يومياً وتُراقب تغيّراتها.")} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <Stat label={tx("Companies monitored", "الشركات المراقبة")} value={orgs.length} hint={tx(`${orgs.filter((o) => kybStatus(o) === "verified").length} verified`, `${orgs.filter((o) => kybStatus(o) === "verified").length} موثّقة`)} />
         <Stat label={tx("Open alerts", "تنبيهات مفتوحة")} value={open} hint={tx("to clear or confirm", "للإغلاق أو التأكيد")} tone={open ? "warn" : "ok"} />
-        <Stat label={tx("Last screening", "آخر فحص")} value={fmtTime(lastScreening(now), lang)} hint={fmtDate(lastScreening(now), lang)} />
+        <Stat label={tx("Last screening", "آخر فحص")} value={checked ? fmtTime(checked, lang) : "–"} hint={checked ? fmtDate(checked, lang) : tx("Not yet", "لم يتم بعد")} />
       </div>
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Monitoring", "المراقبة")} items={[{ value: "alerts", label: tx("Alerts", "التنبيهات"), count: open }, { value: "companies", label: tx("Companies", "الشركات"), count: orgs.length }]} /></div>
+      <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Monitoring", "المراقبة")} items={[{ value: "alerts", label: tx("Alerts", "التنبيهات"), count: open }, { value: "companies", label: tx("Companies", "الشركات"), count: orgs.length }, ...(LIVE ? [{ value: "lists" as const, label: tx("Sanctions lists", "قوائم العقوبات") }] : [])]} /></div>
+
+      {tab === "lists" && <Lists />}
 
       {tab === "alerts" && (
         <Card>
@@ -55,6 +63,7 @@ export default function MonitoringPage() {
                   <div className="min-w-0 flex-1 basis-72">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {L(ALERT_KIND[a.kind])} · {fmtDate(a.at, lang, true)}</span></div>
                     <p className="mt-1 text-[13px]">{L(a.text)}</p>
+                    <Matches a={a} />
                     {a.decided && <p className="mt-1 text-[12px] text-muted">{a.state === "cleared" ? tx("Cleared", "أُغلق") : tx("Confirmed; company suspended", "تأكّد؛ عُلّقت الشركة")} · {L(st.people[a.decided.by]?.name ?? { en: "", ar: "" })} · {fmtDate(a.decided.at, lang)}{a.decided.note ? ` · ${a.decided.note}` : ""}</p>}
                   </div>
                   {a.state === "open" && (
@@ -104,6 +113,7 @@ export default function MonitoringPage() {
         title={check ? tx(`${KYB_NAME[check.key].en}: ${checkOrg ? checkOrg.short.en : ""}`, `${KYB_NAME[check.key].ar}: ${checkOrg ? checkOrg.short.ar : ""}`) : decide?.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx("Suspend the company", "تعليق الشركة")}
         footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={() => setSign(true)} className={decide && !decide.clear ? btn.danger : btn.primary}>{tx("Continue to sign", "متابعة للتوقيع")}</button></>}>
         <p className="mb-3 text-[12.5px] text-muted">{check ? tx("Record where the check was made. It shows on every file the company is on.", "سجّل أين تم الفحص. يظهر في كل ملف للشركة.") : decide?.clear ? tx("The check it held stands again, and the files it is on show it.", "يعود الفحص المعلّق سارياً وتظهر ذلك ملفاتها.") : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
+        {LIVE && check?.key === "registry" && checkOrg && <LeiLookup name={checkOrg.name.en} onUse={(n, r) => { setNote(n); setRef(r); }} />}
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={tx("Note", "ملاحظة")} className={field}
           placeholder={check ? tx("e.g. Bank letter: account in the company's name", "مثال: خطاب بنكي: حساب باسم الشركة") : decide?.clear ? tx("e.g. Bank letter for the new account checked", "مثال: تم التحقق من خطاب البنك للحساب الجديد") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
       </Modal>
@@ -113,8 +123,82 @@ export default function MonitoringPage() {
           { label: tx("Company", "الشركة"), value: L((checkOrg ?? target?.o)?.name ?? { en: "", ar: "" }) },
           ...(target ? [{ label: tx("Alert", "التنبيه"), value: L(target.a.text) }] : []),
           { label: tx("Note", "ملاحظة"), value: note },
+          ...(ref ? [{ label: tx("Reference", "المرجع"), value: ref }] : []),
         ]}
-        onSigned={() => { if (check) makeCheck(me.actor, check.org, check.key, note.trim()); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); }} />
+        onSigned={() => { if (check) makeCheck(me.actor, check.org, check.key, note.trim(), ref || undefined); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); }} />
     </>
+  );
+}
+
+type ListsStatus = { on: boolean; screened: number; matched: number; hits: number;
+  lists: { id: "un" | "eu" | "ofac"; published: string; entries: number; fetched_at: string | null; checked_at: string | null; error: string | null }[] };
+
+/** The sanctions lists as Sila last fetched them, when each was published and checked, and screening again now. */
+function Lists() {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [s, setS] = useState<ListsStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  useEffect(() => { api<ListsStatus>("GET", "/api/screening").then(setS).catch((e: Error) => setProblem(e.message)); }, []);
+  const run = () => { setBusy(true); setProblem(""); api<ListsStatus>("POST", "/api/screening/run", {}).then(setS).catch((e: Error) => setProblem(e.message)).finally(() => setBusy(false)); };
+  return (
+    <Card>
+      <CardHeader title={tx("Sanctions lists", "قوائم العقوبات")} sub={s?.on ? tx(`${s.screened} companies and signatories screened · ${s.hits} possible matches raised`, `${s.screened} شركة ومفوضاً بالتوقيع فُحصوا · ${s.hits} تطابقاً محتملاً`) : s ? tx("Screening is off", "الفحص متوقف") : undefined}
+        action={s?.on ? <button onClick={run} disabled={busy} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{busy ? tx("Screening…", "جارٍ الفحص…") : tx("Screen now", "افحص الآن")}</button> : undefined} />
+      {problem && <p role="alert" className="px-5 pt-3 text-[12.5px] text-bad">{problem}</p>}
+      {s && !s.lists.length ? <Empty icon="verify" title={tx("Not fetched yet", "لم تُجلب بعد")} /> : (
+        <ul className="divide-y divide-line">
+          {(s?.lists ?? []).map((l) => (
+            <li key={l.id} className="px-5 py-3.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px] font-semibold">{L(SANCTION_LIST[l.id])}{l.entries ? <span className="text-[12px] font-normal text-muted">{tx(`${l.entries.toLocaleString("en")} listed`, `${l.entries.toLocaleString("ar")} مدرجاً`)}</span> : null}</div>
+              <div className="mt-0.5 text-[12px] text-muted">
+                {l.published ? <>{tx("Published", "نُشرت")} {fmtDate(l.published, lang)}</> : tx("Never fetched", "لم تُجلب قط")}
+                {l.checked_at ? <> · {tx("checked", "فُحصت")} {fmtDate(l.checked_at, lang, true)}</> : null}
+              </div>
+              {l.error && <p className="mt-1 text-[12px] text-bad">{tx("Last fetch failed", "فشل آخر جلب")}: <span className="ltr">{l.error}</span></p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+type Lei = { lei: string; legalName: string; country: string; city: string; registeredAt?: { code: string; name?: string }; registeredAs?: string; status: string; registration: { status: string; updated?: string } };
+
+/** The registry check, from the Global LEI register: look the company up and use the record that is it. */
+function LeiLookup({ name, onUse }: { name: string; onUse: (note: string, ref: string) => void }) {
+  const tx = useTx();
+  const [q, setQ] = useState(name);
+  const [found, setFound] = useState<Lei[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const look = () => { setBusy(true); setProblem(""); api<{ records: Lei[] }>("GET", `/api/registries/lei?q=${encodeURIComponent(q.trim())}`).then((r) => setFound(r.records)).catch((e: Error) => setProblem(e.message)).finally(() => setBusy(false)); };
+  const use = (r: Lei) => onUse(`${r.registeredAt?.name ?? "GLEIF"}: ${r.legalName}${r.registeredAs ? `, registered as ${r.registeredAs}` : ""}, ${r.city ? `${r.city}, ` : ""}${r.country}. LEI ${r.registration.status.toLowerCase()}${r.registration.updated ? `, updated ${r.registration.updated.slice(0, 10)}` : ""} (GLEIF)`, `LEI ${r.lei}`);
+  return (
+    <div className="mb-3 rounded-lg border border-line p-3">
+      <label htmlFor="lei-q" className={label}>{tx("Look it up in the Global LEI register", "ابحث عنها في السجل العالمي لمعرّفات الكيانات القانونية")}</label>
+      <div className="flex gap-2">
+        <input id="lei-q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") look(); }} className={field} placeholder={tx("Company name or LEI", "اسم الشركة أو المعرّف")} />
+        <button type="button" onClick={look} disabled={busy || q.trim().length < 3} className={cx(btn.secondary, "shrink-0")}>{busy ? tx("Looking…", "جارٍ البحث…") : tx("Look up", "ابحث")}</button>
+      </div>
+      {problem && <p role="alert" className="mt-2 text-[12px] text-bad">{problem}</p>}
+      {found && !found.length && <p className="mt-2 text-[12px] text-muted">{tx("No record in the register under that name.", "لا يوجد سجل بهذا الاسم.")}</p>}
+      {!!found?.length && (
+        <ul className="mt-2 divide-y divide-line">
+          {found.map((r) => (
+            <li key={r.lei} className="flex items-start gap-3 py-2">
+              <div className="min-w-0 flex-1 text-[12.5px]">
+                <div className="font-medium">{r.legalName}</div>
+                <div className="text-muted">{[r.registeredAt?.name, r.registeredAs, [r.city, r.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</div>
+                <div className="ltr font-mono text-[12px] text-faint">LEI {r.lei} · {r.status} · {r.registration.status}</div>
+              </div>
+              <button type="button" onClick={() => use(r)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1 text-[12px]")}>{tx("Use", "استخدم")}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

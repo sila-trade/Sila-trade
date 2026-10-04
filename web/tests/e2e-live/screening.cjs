@@ -1,0 +1,94 @@
+// Sanctions screening, live: a stand-in mirror serves the UN, EU and US lists (entries cut from the real files). Sila's
+// admin fetches them and screens everyone; a company registering and a supplier an importer adds are screened; the
+// possible matches reach the reviewer (the supplier's as an alert with its matches, the new company's on the evidence
+// of its verification), and the reviewer clears the alert with a signature. Needs the app server with SCREENING=on and
+// SANCTIONS_MIRROR=http://127.0.0.1:8097.
+// BASE=http://localhost:8080 node tests/e2e-live/screening.cjs
+const fs = require("fs"); const path = require("path"); const http = require("http"); const { chromium } = require("playwright");
+const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
+const PORT = Number(process.env.MIRROR_PORT || 8097);
+const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const out = []; const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); }; const errs = [];
+  const reset = await fetch(`${B}/api/test/reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario: "demo", password: PW }) });
+  ok(reset.ok, "the server is back to the demo scenario");
+
+  // ---- the mirror: each list's file, as its body publishes it
+  const fetched = [];
+  const mirror = http.createServer((req, res) => {
+    const id = path.basename(req.url, ".xml"); fetched.push(id);
+    const f = path.join(FX, `${id}.xml`);
+    if (!/^(un|eu|ofac)$/.test(id) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": "application/xml" }); res.end(fs.readFileSync(f));
+  });
+  await new Promise((r) => mirror.listen(PORT, "127.0.0.1", r));
+
+  const browser = await chromium.launch();
+  const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
+  const login = async (p, email, home) => { await p.goto(`${B}/login/`); await p.fill("#email", email); await p.fill("#password", PW); await p.getByRole("button", { name: /^Sign in/ }).click(); await p.waitForURL(home, { timeout: 15000 }); };
+  const signHere = async (p, button) => {
+    const sd = p.getByLabel("Review and sign");
+    const input = sd.locator("#sign-password").first();
+    await input.waitFor({ timeout: 10000 }); await input.fill(PW);
+    await sd.locator("input[type=checkbox]").check(); await sd.getByRole("button", { name: button }).click();
+  };
+  const tab = async (p, name) => { await p.getByRole("tab", { name: new RegExp(`^${name}`) }).click(); await p.waitForTimeout(400); };
+
+  // ---- Sila's admin fetches the lists and screens everyone
+  const adm = await page();
+  await login(adm, "mariam@sila.kw", /\/admin\/$/);
+  await adm.goto(`${B}/admin/monitoring/`); await adm.waitForTimeout(1200);
+  await tab(adm, "Sanctions lists");
+  await adm.getByRole("button", { name: "Screen now" }).click();
+  await adm.getByText("Published", { exact: false }).first().waitFor({ timeout: 30000 });
+  const lists = await adm.locator("main").innerText();
+  ok(fetched.sort().join() === "eu,ofac,un" && /UN Security Council list[\s\S]*Published[\s\S]*EU sanctions list[\s\S]*US SDN list/.test(lists) && /7 listed/.test(lists), "Admin › Monitoring › Sanctions lists: the three lists fetched, with when each was published");
+  ok(/possible matches raised/.test(lists) && !/[1-9]\d* possible matches raised/.test(lists), "everyone on Sila screened, nothing raised");
+  await adm.screenshot({ path: `${OUT}/screening-1-lists.png`, fullPage: true });
+
+  // ---- a company registers; an importer adds a supplier
+  const reg = await fetch(`${B}/api/auth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "trading", company: { name: "Al Rasheed Trust Co.", cr: "CR-901177", city: "Kuwait City", email: "info@rasheed.example", licence: "IL-2026-09" }, person: { name: "Huda Al-Sabah", role: "Owner", email: "owner@rasheed.example" }, password: "a-long-new-password-1" }) });
+  ok(reg.status === 201, "a company registers");
+  const imp = await page();
+  await login(imp, "fatima@gulfhorizon.com.kw", /\/trade\//);
+  const csrf = (await (await imp.request.get(`${B}/api/auth/me`)).json()).csrf;
+  const invited = await imp.request.post(`${B}/api/commands/inviteOrg`, { headers: { "x-sila-csrf": csrf }, data: { args: ["Mahan Air", "IR", "cargo@mahan.example", "exporter"], key: `k-${Date.now()}` } });
+  const org = (await invited.json()).result;
+  ok(invited.ok() && /^org-/.test(org), "the importer adds a supplier");
+
+  // ---- screened: the supplier's possible match is an alert; the new company's is on its verification
+  await adm.getByRole("button", { name: "Screen now" }).click();
+  await adm.getByText(/[1-9] possible match/).first().waitFor({ timeout: 30000 });
+  await tab(adm, "Alerts");
+  const row = adm.locator("li").filter({ hasText: "Mahan Air" }).filter({ hasText: "Sanctions screening" }).first();
+  await row.waitFor({ timeout: 15000 });
+  ok(/Possible match with (Mahan Air|MAHAN AIR) on the (EU sanctions list|US SDN list)/.test(await row.innerText()), "Monitoring shows the supplier's possible match");
+  await row.getByRole("button", { name: /Show the 2 matches/ }).click();
+  ok(/EU sanctions list\s*EU\.12240\.1/.test(await row.innerText()) && /US SDN list\s*SDN-12927/.test(await row.innerText()), "the reviewer compares the matches: list, reference, name");
+  await adm.screenshot({ path: `${OUT}/screening-2-alert.png`, fullPage: true });
+  await tab(adm, "Companies");
+  const card = adm.locator("div").filter({ has: adm.getByText("Mahan Air", { exact: true }) }).filter({ hasText: "Screened" }).last();
+  const cardText = await card.innerText();
+  ok(/On hold/.test(cardText) && /Screened .* against the UN Security Council list, the EU sanctions list and the US SDN list\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: on hold, screened against the three lists (and nothing it doesn't do)");
+
+  await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1200);
+  const v = await adm.locator("main").innerText();
+  ok(/Al Rasheed Trust Co\./.test(v) && /Sanctions lists[\s\S]{0,40}Possible match with .*Trust on the UN Security Council list \(QDe\.005\)/.test(v), "the new company's verification shows the possible match on its evidence");
+
+  // ---- the reviewer clears the alert, signed
+  await adm.goto(`${B}/admin/monitoring/`); await adm.waitForTimeout(1200);
+  await adm.locator("li").filter({ hasText: "Mahan Air" }).filter({ hasText: "Sanctions screening" }).first().getByRole("button", { name: "Clear" }).click();
+  await adm.getByRole("dialog").locator("textarea").fill("A different company: registration and address don't match.");
+  await adm.getByRole("button", { name: "Continue to sign" }).click();
+  await signHere(adm, /^Sign/);
+  await adm.waitForTimeout(1500);
+  const cleared = adm.locator("li").filter({ hasText: "Mahan Air" }).filter({ hasText: "Sanctions screening" }).first();
+  ok(/Cleared · Mariam Al-Ali/.test(await cleared.innerText()), "the reviewer cleared it, by name");
+  await adm.screenshot({ path: `${OUT}/screening-3-cleared.png`, fullPage: true });
+
+  ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
+  console.log(out.join("\n"));
+  await browser.close(); mirror.close();
+})().catch((e) => { console.log("ERROR " + e.message); process.exit(1); });

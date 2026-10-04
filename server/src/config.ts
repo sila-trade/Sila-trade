@@ -53,6 +53,15 @@ const Schema = z.object({
   READER_MIN: z.coerce.number().int().min(1).default(50),
   /** below this confidence, a field read onto the form is marked for the sender to check */
   READER_CHECK_BELOW: z.coerce.number().min(0).max(1).default(0.9),
+  // sanctions screening: the UN, EU and US lists fetched every SCREENING_EVERY_HOURS, from each body or a mirror
+  SCREENING: z.enum(["off", "on"]).default("off"),
+  SCREENING_EVERY_HOURS: z.coerce.number().min(1).max(168).default(24),
+  /** a mirror serving un.xml, eu.xml and ofac.xml (an in-country copy, or a stand-in in tests) */
+  SANCTIONS_MIRROR: z.string().url().optional(),
+  // valuation benchmarks from UN Comtrade's public data, for the products and origins on files
+  BENCHMARKS: z.enum(["off", "on"]).default("off"),
+  /** Comtrade's address, or a stand-in in tests */
+  COMTRADE_BASE: z.string().url().default("https://comtradeapi.un.org"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 

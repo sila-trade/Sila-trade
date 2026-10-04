@@ -173,7 +173,15 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- Sila
   decideVerification: spec(t(id, z.boolean(), text(1000).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true }), { ws: ["admin"] }),
   decideAlert: spec(t(id, id, z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { ws: ["admin"] }),
-  makeCheck: spec(t(id, z.enum(["registry", "signatory", "bank", "chamber"]), text(500)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+  makeCheck: spec(t(id, z.enum(["registry", "signatory", "bank", "chamber"]), text(500), text(60).optional()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+  // ---- sanctions screening: what the daily screening found on a company or its signatory
+  screened: spec(t(id, z.object({
+    person: id.optional(), name: text(300),
+    matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac"]), ref: text(60), listed: text(300), score: z.number().min(0).max(1), countries: z.array(text(80)).max(20).optional(), programs: z.array(text(80)).max(20).optional() }).strict()).max(50),
+  }).strict()), (a) => {
+    const r = a[1] as { person?: string };
+    return { orgs: [a[0] as string], verificationsOf: [a[0] as string], people: r.person ? [r.person] : [], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] };
+  }, { system: true }),
   suspendOrg: spec(t(id, text(500).nullable()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // ---- eBLs between platforms (DCSA PINT): the holder sends one away; the server records the answer and what arrives
   sendEblAway: spec(t(id, id, otherParty), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),

@@ -1,8 +1,10 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
 import { VERSION } from "@core/seed";
-import type { Org, Person, Shipment, State, Ws } from "@core/types";
+import type { KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import type { Q } from "../db/q";
+import { benchmarksFor } from "../reference/comtrade";
+import { screeningState } from "../screening/screening";
 import { COLL, emptyState } from "./rows";
 
 // What one viewer sees, in the State shape the screens read (docs/architecture/ARCHITECTURE.md §5). Everything is
@@ -52,7 +54,9 @@ export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
 
   if (v.kind === "seat") {
     st.mandates = admin ? await rows(q, "mandates", "true", []) : await rows(q, "mandates", "importer = $1 or broker = $1", [v.org]);
-    st.verifications = admin ? await rows(q, "verifications", "true", []) : await rows(q, "verifications", "org = $1", [v.org]);
+    st.verifications = admin ? await rows(q, "verifications", "true", []) : (await rows<State["verifications"][number]>(q, "verifications", "org = $1", [v.org])).map((x) => ({
+      ...x, evidence: x.evidence.map((e) => (e.label.en === "Sanctions lists" && e.ok === false ? { ...e, note: POSSIBLE } : e)),
+    }));
     st.notices = await rows(q, "notices", "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)", [v.org, v.ws, v.person, v.post ?? null], `order by at desc limit ${RECENT.notices}`);
     st.messages = await rows(q, "messages", "from_org = $1 or to_org = $1", [v.org], `order by at desc limit ${RECENT.messages}`);
     st.mails = admin ? await rows(q, "mails", "true", [], `order by at desc limit ${RECENT.mails}`) : await rows(q, "mails", "shipment = any($1) or to_org = $2", [ids, v.org], `order by at desc limit ${RECENT.mails}`);
@@ -79,7 +83,7 @@ export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
     ...st.verifications.map((x) => x.org), v.org,
   ]);
   const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "kind <> 'trading' or id = any($1)", [[...traders]]);
-  for (const o of orgs) st.orgs[o.id] = o;
+  for (const o of orgs) st.orgs[o.id] = admin ? o : withoutMatches(o);
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {
     const imps = [...new Set(files.map((s) => s.importer))];
@@ -98,9 +102,29 @@ export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
     return sees ? r : { ...r, token: "" };
   });
   st.mails = st.mails.map((m) => (admin || (m.shipment && byId.get(m.shipment) && onImporterSide(byId.get(m.shipment)!, v.org)) ? m : { ...m, token: undefined, href: undefined, email: "" }));
+  // UN Comtrade's benchmarks for the products and origins on the goods lines in view
+  const keys = new Set<string>();
+  for (const l of [...st.shipments.flatMap((s) => s.lines ?? []), ...Object.values(st.docs).flatMap((d) => d.lines ?? [])]) {
+    const hs = String(l.hs ?? "").replace(/\D/g, "");
+    if (hs.length >= 6 && /^[A-Za-z]{2}$/.test(l.origin ?? "")) keys.add(`${hs.slice(0, 6)}-${l.origin.toUpperCase()}`);
+  }
+  st.benchmarks = await benchmarksFor(q, [...keys]);
+  // the sanctions lists as last checked, and when the companies in view were last screened against them
+  st.screening = await screeningState(q, Object.keys(st.orgs));
   // a document set is its maker's and the importer's side's
   st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || (s && onImporterSide(s, v.org)); });
   return st;
+}
+
+/**
+ * A possible sanctions match is not a finding: who it might be, on which list, is for Sila's reviewers. Everyone else
+ * (the company itself included) sees that screening found a possible match, and its status.
+ */
+const POSSIBLE = { en: "Possible match with a name on a sanctions list", ar: "تطابق محتمل مع اسم في قائمة عقوبات" };
+function withoutMatches(o: Org): Org {
+  const trim = (a: KybAlert): KybAlert => (a.kind === "sanctions" ? { ...a, text: POSSIBLE, matches: undefined, ...(a.decided ? { decided: { ...a.decided, note: "" } } : {}) } : a);
+  if (!o.kyb?.alerts.some((a) => a.kind === "sanctions") && !o.alerts?.length) return o;
+  return { ...o, ...(o.kyb ? { kyb: { ...o.kyb, alerts: o.kyb.alerts.map(trim) } } : {}), ...(o.alerts ? { alerts: o.alerts.map(trim) } : {}) };
 }
 
 /** Can this viewer see the document that carries an uploaded file? */
