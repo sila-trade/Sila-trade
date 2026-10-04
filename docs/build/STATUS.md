@@ -1,6 +1,6 @@
 # Build status
 
-The single resume point for the build (research/23). Updated 4 Oct 2026, evening.
+The single resume point for the build (research/23). Updated 4 Oct 2026, night.
 
 ## Where it stands
 
@@ -41,11 +41,11 @@ the goods collected.
 | Every kind of party, one import from start to end: sea by letter of credit (paper bill through the banks, PAI) | — | `everyone.cjs` |
 | The same with an eBL: food on open account, supplier and forwarder verified, eBL issued, endorsed and surrendered, PAFN and PAAF | — | `everyone-ebl.cjs` |
 | By air against documents: a collection the bank presents and releases, PAI conformity, CITRA, the Ministry of Information, the airport's post | — | `everyone-air.cjs` |
-| By road from a GCC country: Sila's registry and chamber checks, a GCC certificate naming the producer, duty-free, the land pre-clearance, the Nuwaiseeb border | — | `everyone-road.cjs` |
+| By road from a GCC country: Sila's registry and chamber checks, a GCC certificate naming the producer, duty-free, an invoice in riyals, the land pre-clearance, the Nuwaiseeb border | — | `everyone-road.cjs` |
 | Kuwait's tariff as a versioned reference, the Central Bank of Kuwait's exchange rates, ISO 3166 countries | `server/src/reference` (ADR 0013) | `reference.test.ts`, `screening.test.ts` |
 | Kuwait's tariff and PAI's conformity list refreshed from their publishers, with what changed | `server/scripts/refresh-tariff.ts` (`npm run ref:tariff`) | reproduces the current file exactly |
 | When something is wrong: an invoice sent back and corrected, a draft bill changed, a discrepancy waived (signed) and accepted, a customs question answered, a file cancelled, a mandate ended | `web/tests/e2e-live/everyone-exceptions.cjs` | CI's live job |
-| Every page of every workspace, as each party an A–Z run leaves behind | `web/tests/e2e-live/crawl.cjs` | CI's live job, after the A–Z runs |
+| Every page of every workspace, as each party an A–Z run leaves behind, in English on a laptop and Arabic on a phone (no sideways scroll) | `web/tests/e2e-live/crawl.cjs` | CI's live job, after the A–Z runs |
 | Document rules published on start, release by release (added, updated, retired; staff's choices kept) | `server/src/reference/rules.ts`, `publishRules` (ADR 0013) | `rules-release.test.ts`; `parties.cjs` (the head signs) |
 
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL, the contracts' tests, the demo's browser
