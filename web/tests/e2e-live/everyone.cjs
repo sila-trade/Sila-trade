@@ -15,7 +15,7 @@ let t;
 (async () => {
   t = await start();
   const { B, ok, page, main, signHere, until, signIn, accept, register, papers, day } = t;
-  const { adm, head, desk, officer, pai, brk, clerk, imp, col, brokerOrg } = await parties(t);
+  const { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, brokerOrg } = await parties(t);
   await adm.screenshot({ path: `${t.OUT}/everyone-1-people.png`, fullPage: true });
 
   // ================================================================ Part 2: the file, and the supplier's documents
