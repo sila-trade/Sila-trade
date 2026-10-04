@@ -8,7 +8,7 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, day, openOnLink, send } = t;
+  const { B, ok, page, main, signHere, until, day, openOnLink, send, release } = t;
   const { adm, pai, brk, clerk, imp, col, officer, desk, brokerOrg } = await parties(t);
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
   await col.getByRole("button", { name: /Someone new/ }).click();
@@ -95,6 +95,10 @@ let t;
   const s3 = (await t.state(col)).shipments.find((x) => x.id === fileId);
 
   // ================================================================ PAI checks the conformity documents and plans; the approvals come in
+  // what the supplier and the forwarder sent reaches the importer first: released to the broker, customs and PAI
+  await release(col, PW.colleague, fileId, [/^Customs/, /^PAI$/]);
+  const rel1 = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.held).length === 0 && Object.values(st.docs).some((d) => d.type === "INV" && d.shipment === fileId));
+  ok(!!rel1 && Object.values(rel1.docs).some((d) => d.type === "AWB" && d.shipment === fileId), "the importer's colleague releases what came in to the broker, customs and PAI, signed");
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(2000);
   const checkDocs = pai.getByRole("button", { name: /Mark documents checked/ });
   if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(400); await signHere(pai, PW.pai); }
@@ -122,6 +126,8 @@ let t;
   await submitOwn(brk, PW.broker, "/broker/file/", "Release from the Ministry of Information", papersFill("MOI-ENG-26-3310", "Ministry of Information (engineering)", day(90)));
   await submitOwn(brk, PW.broker, "/broker/file/", "Delivery order", papersFill("KWI-DO-26-88214", "Kuwait airport cargo terminal", day(5)));
 
+  // the importer's own documents, released to the broker and customs (the broker's are its own)
+  await release(imp, PW.imp, fileId, [/^Customs/]);
   // ================================================================ declared, checked, released, collected
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);

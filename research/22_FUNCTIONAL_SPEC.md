@@ -89,11 +89,12 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Action | Who | When | What it changes, and who hears |
 |---|---|---|---|
 | Open a file | Importer; or a broker for a client who appointed it | | File, checklist from the post's rules, company papers attached, requests to supplier and forwarder, bank case; customs and agencies told if shared |
-| Submit a document | The company that owes the item | Item open; file not cancelled | New document or version; checks run; customs question answered; bank told when its documents are complete |
+| Submit a document | The company that owes the item | Item open; file not cancelled | New document or version, seen by the importer only until released (ADR 0014); checks run; importer told; a customs question answered when the asker sees it; bank told when its documents are complete |
+| Release documents (Update parties) | Importer, signed; its broker to customs and the agencies, with the appointment's consent | Documents on the file it sees; parties the file names | Each tagged party sees those documents at their version, and is told; releasing to customs shares the file; questions they answer are answered |
 | Confirm or correct an uncertain read | The company that uploaded the document | Read open | Value applied; checks run |
 | Add a document from the library | Anyone on the file | | Document added; checks run |
 | Remind a party | Importer's side | Items open | One open request per party, added to; e-mail or notice |
-| Send back a document | The file's broker | Document submitted | Needs correction with the reason; owner told |
+| Send back a document | The importer, or the broker once it is released to it | Document submitted | Needs correction with the reason; owner told |
 | Move dates | Anyone on the file | Until released | Due dates move; everyone told |
 | Correct details, cancel | Importer, or the broker who opened it | Until the declaration is approved | Goods, payment, supplier or forwarder (while they've sent nothing), broker, type of goods (checklist rebuilt); cancel closes links |
 | Share with customs, stop sharing | Importer; or its broker with consent | | Customs post and agencies told |
@@ -181,7 +182,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 
 Built per file from the post's approved rules, in layers: baseline (invoice, packing list, import licence, commercial registration, signatories, broker appointment), transport (bill of lading, air waybill, road note, land pre-clearance, arrival notice, delivery order), origin (general, GCC or Arab certificate of origin), terms (insurance), and goods. Goods rules read Kuwait's 12-digit tariff once every line is a tariff line: the agencies whose release each line needs, prohibitions, PAI's conformity list; until then the type of goods the importer chose stands in (15).
 
-### 6.2 File checks (everyone on the file sees them)
+### 6.2 File checks (each party sees those on the documents released to it; the importer sees all)
 
 | Check | Compares | A failure goes back to |
 |---|---|---|

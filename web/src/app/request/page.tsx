@@ -1,7 +1,7 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { refreshMe } from "@/lib/live/session";
@@ -27,6 +27,9 @@ import { BlPaper } from "@/components/sila/bill";
 import { BankView } from "@/components/sila/bank";
 import { BankSetCard } from "@/components/sila/bank-set";
 import { SignDrawer } from "@/components/sign-drawer";
+import { DocModal } from "@/components/sila/paper";
+import { DOC } from "@/lib/sila/catalog";
+import { viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 
@@ -36,7 +39,7 @@ import { useT } from "@/components/i18n-provider";
  */
 function Inner() {
   const token = useSearchParams().get("t") ?? "";
-  const st = useSila();
+  const all = useSila();
   const session = useSession();
   const { L, lang } = useT();
   const tx = useTx();
@@ -48,6 +51,9 @@ function Inner() {
   const link = useLinkState(token);
   const [password, setPassword] = useState("");
   const [claimProblem, setClaimProblem] = useState<string | null>(null);
+  const req0 = all.requests.find((r) => r.token === token);
+  // what the party the link is for may see (docs/adr/0014): the same the server sends it
+  const st = useMemo(() => (req0 ? viewFor(all, req0.to) : all), [all, req0]);
   const req = st.requests.find((r) => r.token === token);
   const s = req ? st.shipments.find((x) => x.id === req.shipment) : undefined;
   const org = req ? st.orgs[req.to] : undefined;
@@ -174,6 +180,7 @@ function Inner() {
       </Card>
 
 
+      <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />
       {org.member && <OwnChecks me={me} />}
@@ -204,6 +211,34 @@ function Inner() {
       <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </>,
+  );
+}
+
+/** The documents on the file someone else sent that the importer released to this party (docs/adr/0014). */
+function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [view, setView] = useState<string | null>(null);
+  const docs = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id).sort((a, b) => b.at.localeCompare(a.at));
+  if (!docs.length) return null;
+  return (
+    <Card className="mt-6">
+      <CardHeader title={tx(`From ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `من ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`)} count={docs.length} />
+      <ul className="divide-y divide-line">
+        {docs.map((d) => (
+          <li key={d.id}>
+            <button onClick={() => setView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(me.st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.at, lang)}</span>
+              </span>
+              <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <DocModal docId={view} st={me.st} me={me} onClose={() => setView(null)} />
+    </Card>
   );
 }
 

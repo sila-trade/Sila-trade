@@ -312,6 +312,23 @@ describe("uploads", () => {
     const stranger = new Browser();
     await stranger.login("talal@kap.com.kw");
     expect((await stranger.call("GET", `/api/blobs/${sha256}`)).statusCode).toBe(404);
+    // it reaches the importer first (docs/adr/0014): the broker gets it once the importer releases it
+    const broker = new Browser();
+    await broker.login("khalid@almirqab.com.kw");
+    expect((await broker.call("GET", `/api/blobs/${sha256}`)).statusCode).toBe(404);
+    const before = (await broker.call("GET", "/api/state")).json().state;
+    expect(before.docs[doc.id]).toBeUndefined();
+    expect(before.shipments.find((x: { id: string }) => x.id === "SF-26-0412").checklist.find((i: { type: string }) => i.type === "BL")).toMatchObject({ held: true });
+    const r = await importer.cmd("releaseDocuments", ["SF-26-0412", ["mirqab"], [doc.id]]);
+    expect(r.json().changed, r.body).toBe(true);
+    expect((await broker.call("GET", `/api/blobs/${sha256}`)).statusCode).toBe(200);
+    expect((await broker.call("GET", "/api/state")).json().state.docs[doc.id]?.number).toBe("COSU6123456780");
+    // the broker may not release on to the supplier: only to customs and the agencies, with the appointment's consent
+    expect((await broker.cmd("releaseDocuments", ["SF-26-0412", ["ningbo"], [doc.id]])).json().changed).toBe(false);
+    // customs still doesn't have it
+    const officer = new Browser();
+    await officer.login("f.alrashidi@customs.gov.kw");
+    expect((await officer.call("GET", `/api/blobs/${sha256}`)).statusCode).toBe(404);
   });
   it("refuses what isn't a document, and a file someone else uploaded", async () => {
     const s = new Browser();

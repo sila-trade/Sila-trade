@@ -183,6 +183,8 @@ export function stage(s: Shipment): Stage {
   if (d === "released") return "released";
   if (d === "filed" || d === "audited") return "declared";
   if (s.checklist.some((i) => i.state === "needs_correction") || s.checks.some((c) => c.state === "fail")) return "problems";
+  // in a party's view, a document the importer hasn't released to it yet (docs/adr/0014)
+  if (s.checklist.some((i) => i.held)) return "collecting";
   if (s.checklist.every((i) => i.state === "checked")) return "ready";
   return "collecting";
 }
@@ -518,6 +520,8 @@ function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
 
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {
+  // a party's view without every document keeps the checks the server ran on all of them (docs/adr/0014)
+  if (s.checklist.some((i) => i.held)) return;
   s.checks = runChecks(st, s);
   if (["filed", "audited", "released"].includes(s.declaration.state)) return; // the file's history stays as it was
   const reasons = new Map<DocType, Bi>();
@@ -575,9 +579,10 @@ export const suggestKind = (s: Pick<Shipment, "payment">): BlKind => (s.payment 
 export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: string, source: BlForm["source"] = "form"): BlForm {
   const house = st.orgs[issuer]?.kind !== "carrier";
   const initials = (st.orgs[issuer]?.short.en.match(/\b[A-Za-z]/g) ?? ["S"]).slice(0, 3).join("").toUpperCase();
-  const pl = s.checklist.find((i) => i.type === "PL" && i.doc);
-  const plDoc = pl?.doc ? st.docs[pl.doc] : undefined;
-  const lines = s.lines.length ? s.lines : plDoc?.lines ?? [];
+  // the shipper's own papers, as its shipping instructions: never a document someone else sent (docs/adr/0014)
+  const own = (t: DocType) => { const d = docOf(st, s, t); return d && d.submittedBy === s.exporter ? d : undefined; };
+  const plDoc = fabricating() ? docOf(st, s, "PL") : own("PL");
+  const lines = fabricating() ? (s.lines.length ? s.lines : plDoc?.lines ?? []) : own("INV")?.lines ?? plDoc?.lines ?? [];
   const goods = lines.length
     // the real product leaves the kind of package and the volume to the issuer: nothing guessed onto a bill
     ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: fabricating() ? "cartons" : "", grossKg: l.grossKg, cbm: fabricating() ? Math.round(l.grossKg / 18) / 10 : 0, hs: l.hs.slice(0, 6) }))

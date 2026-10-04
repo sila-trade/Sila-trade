@@ -146,6 +146,8 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
     : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
   if (quiet && it.state === "to_submit") return null;
+  // with the importer, not released to this party: its heading says so
+  if (it.held) return null;
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
 

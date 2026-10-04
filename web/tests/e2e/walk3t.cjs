@@ -21,6 +21,17 @@ let n = 0;
   const card = async () => (await p.locator("section[aria-label='Next step']").innerText({ timeout: 2000 }).catch(() => "(no next-step card)")).replace(/\n+/g, " | ");
   const next = (name) => p.locator("section[aria-label='Next step']").getByRole("button", { name });
   const sign = async (confirm) => { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: confirm }).click(); await p.waitForTimeout(3300); };
+  /** the importer releases what came in (docs/adr/0014): to its broker, and the parties named */
+  const release = async (parties = []) => {
+    let b = next("Update parties");
+    if (!(await b.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(500); b = p.getByRole("button", { name: "Update parties" }); }
+    await b.first().click(); await p.waitForTimeout(400);
+    const dlg = p.getByRole("dialog");
+    for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
+    for (const name of parties) await dlg.locator("section").nth(1).getByRole("checkbox", { name }).first().check();
+    await dlg.getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
+    await sign("Sign and release");
+  };
   const upload = async (label, btn = /^(Upload|Fix|Submit|Add)$/) => {
     await p.locator("li", { hasText: label }).getByRole("button", { name: btn }).first().click();
     await p.getByRole("button", { name: /Use an example document/ }).click();
@@ -64,6 +75,7 @@ let n = 0;
     for (const l of ["Commercial invoice", "Packing list", "Certificate of origin", "Health certificate", "Road consignment note"]) { try { await upload(l); log("  sup sent", l); } catch (e) { log("  SUP cannot send", l, "-", e.message.split("\n")[0].slice(0, 100)); } }
     s = await file(A); log("AFTER SUPPLIER:", items(s), "| checks fail:", s.checks.filter((c) => c.state === "fail").map((c) => c.key).join(",") || "none");
     await as("trade", "gulf", "p-fatima"); await go(`/trade/shipment/?id=${A}`); log("IMP 2:", await card()); await shot("A-imp-2");
+    await release();
     await as("broker", "mirqab", "p-khalid"); await go(`/broker/file/?id=${A}`); log("BRK 1:", await card()); await shot("A-brk-1");
     { const t = await p.locator("main").innerText(); ok(/Pre-clearance before the border/.test(t) && /before the truck reaches the border/.test(t) && !/empty container goes back/.test(t) && !/shipping agent issues the delivery order/.test(t), "road journey: pre-clearance and collection in road terms"); }
     // the broker's own items: pre-clearance, food release
@@ -120,6 +132,7 @@ let n = 0;
     try { await upload("Air waybill"); log("  sup sent Air waybill"); } catch (e) { log("  SUP still cannot send Air waybill", e.message.split("\n")[0].slice(0, 100)); await shot("B-sup-awb"); }
     s = await file(Bid); log("AFTER SUPPLIER:", items(s));
     await as("trade", "gulf", "p-fatima"); await go(`/trade/shipment/?id=${Bid}`); log("IMP 2:", await card()); await shot("B-imp-2");
+    await release();
     await as("broker", "mirqab", "p-khalid"); await go(`/broker/file/?id=${Bid}`); { const c = await card(); ok(/airline's cargo agent/.test(c) && !/bill of lading|Civil ID/.test(c), "air delivery order: from the airline's cargo agent"); } await shot("B-brk-1");
     { for (const b of await p.getByRole("button", { name: /^What happens/ }).all()) await b.click(); const t = await p.locator("main").innerText(); ok(/The flight and the air waybill/.test(t) && /airport cargo terminal/.test(t) && !/empty container/.test(t), "air journey in air terms"); }
 
@@ -139,6 +152,11 @@ let n = 0;
     await as("trade", "gulf", "p-fatima"); await go("/trade/shipment/?id=SF-26-0412"); log("IMP:", await card());
     const it = s.checklist.find((i) => i.question === q.id);
     if (it && it.owner === "ningbo") { const t = (await st()).requests.find((r) => r.shipment === "SF-26-0412" && r.to === "ningbo"); await anon(); await go(`/request/?t=${t.token}`); try { await upload(it.label.en); log("  supplier answered with", it.label.en); } catch (e) { log("  SUP cannot answer", e.message.split("\n")[0].slice(0, 100)); } }
+    // the supplier's answer reaches the importer first; customs has it once the importer releases it
+    if (it && it.owner === "ningbo") {
+      s = await file("SF-26-0412"); ok(s.customs.questions.find((x) => x.id === q.id).state === "open", "the supplier's answer is with the importer, not yet customs'");
+      await as("trade", "gulf", "p-fatima"); await go("/trade/shipment/?id=SF-26-0412"); await release([/^Customs/]);
+    }
     s = await file("SF-26-0412"); ok(s.customs.questions.find((x) => x.id === q.id).state === "answered", "customs question answered by the document owner");
     { const n = (await st()).notices.filter((x) => x.ws === "customs"); ok(n.some((x) => /answered/.test(x.title.en) && x.post === "shuwaikh"), "the answer is a notice for Shuwaikh"); }
     await as("customs", "kgac", "p-enezi"); await go("/customs/pack/?id=SF-26-0412"); await shot("C-customs-after");

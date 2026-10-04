@@ -2,6 +2,7 @@ import { forAgency } from "./agency";
 import { isOpen, partiesOf, stage } from "./engine";
 import { isLicensed } from "./roles";
 import type { ChecklistItem, Shipment, State } from "./types";
+import { CUSTOMS, seesChecklist, seesDoc } from "./view";
 
 /**
  * Who may do what (research/22 §4). Every action in the store checks these before it changes anything, the screens
@@ -48,8 +49,27 @@ export const canAmend = (s: Shipment, a: Actor) =>
 export const canShare = (st: St, a: Actor, s: Shipment) =>
   !s.cancelled && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));
 
-/** The declaration, step by step: prepared once the file is ready, approved by a licensed broker, then recorded from MicroClear. */
-export const canPrepare = (s: Shipment, a: Actor) => a.org === s.broker && !s.cancelled && s.declaration.state === "not_ready" && stage(s) === "ready";
+/**
+ * Releasing documents on the file (docs/adr/0014): the importer, to any party the file names; its broker, to customs
+ * and the agencies, where the importer consented in the appointment to the broker sharing with customs.
+ */
+export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
+  if (s.cancelled || !person(st, a)) return [];
+  const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
+  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank?.org, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o]);
+  if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
+  return [];
+}
+/** Sending a document back for correction: the importer, or the broker once the document is released to it. */
+export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
+  !s.cancelled && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc);
+
+/**
+ * The declaration, step by step: prepared once the file is ready and every document on it released to the broker,
+ * approved by a licensed broker, then recorded from MicroClear.
+ */
+export const canPrepare = (st: St, s: Shipment, a: Actor) =>
+  a.org === s.broker && !s.cancelled && s.declaration.state === "not_ready" && stage(s) === "ready" && seesChecklist(st, s, a.org);
 export const canApprove = (st: St, a: Actor, s: Shipment) => isLicensedOn(st, a, s) && s.declaration.state === "draft";
 /** A document set for a bank: the seller, the buyer or the buyer's broker, on a file paid through the banks. */
 export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>

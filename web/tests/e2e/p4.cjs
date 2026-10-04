@@ -60,6 +60,15 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await sign("Sign and send");
     let s = await ship();
     ok(s.port?.charges === 412.75 && !!s.port.freeUntil, `arrival notice sets charges ${s.port?.charges} and free days to ${s.port?.freeUntil?.slice(0, 10)}`);
+    await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
+    { // what came in reaches the importer first: it releases it to its broker (docs/adr/0014)
+      let up = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Update parties" });
+      if (!(await up.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600); up = p.getByRole("button", { name: "Update parties" }); }
+      await up.first().click(); await p.waitForTimeout(400);
+      for (const box of await p.getByRole("dialog").locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
+      await p.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
+      const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and release" }).click(); await p.waitForTimeout(3300);
+    }
 
     // the broker pays the charges and hands in the original
     await open("broker", "mirqab", "p-khalid", "/broker/file/?id=SF-26-0412");
@@ -87,6 +96,16 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok((await item("DO")).state === "checked", "delivery order in");
     ok((await st()).requests.find((r) => r.token === "t-0412-a").state === "done", "agent's request closed");
 
+    // the delivery order reaches the importer first too: it releases it, and the broker can declare
+    await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
+    { // what came in reaches the importer first: it releases it to its broker (docs/adr/0014)
+      let up = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Update parties" });
+      if (!(await up.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600); up = p.getByRole("button", { name: "Update parties" }); }
+      await up.first().click(); await p.waitForTimeout(400);
+      for (const box of await p.getByRole("dialog").locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
+      await p.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
+      const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and release" }).click(); await p.waitForTimeout(3300);
+    }
     // declare: prepare, approve, file with the duty
     await open("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0412");
     await p.getByRole("button", { name: "Prepare the declaration" }).click(); await p.waitForTimeout(500);

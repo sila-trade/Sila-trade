@@ -8,7 +8,10 @@ fails=0
 # the two sign-in tests need the demo password; without it (CI with no secret) they are skipped and said so
 if [ -z "$SILA_DEMO_PW" ]; then TESTS=$(echo " $TESTS " | sed 's/ custlogin / /; s/ caselogin / /'); echo "custlogin, caselogin: skipped (no SILA_DEMO_PW)"; fi
 for t in $TESTS; do
-  timeout 900 node ../$t.cjs > $t.log 2>&1
+  timeout 900 node ../$t.cjs > $t.log 2>&1; code=$?
+  # a run that crashed or never got to its checks is a failure, not a quiet zero
+  if [ $code -ne 0 ] && ! grep -q '^FAIL\|^ERROR' $t.log; then echo "ERROR exited with code $code: $(grep -m1 -i 'error' $t.log)" >> $t.log; fi
+  if ! grep -q '^PASS\|^FAIL\|^ERROR' $t.log; then echo "ERROR no checks ran" >> $t.log; fi
   p=$(grep -c '^PASS' $t.log); f=$(grep -c '^FAIL\|^ERROR' $t.log)
   echo "$t: $p pass, $f fail"; grep '^FAIL\|^ERROR' $t.log | head -5
   # on GitHub, each failing check as an annotation too (readable without the log)

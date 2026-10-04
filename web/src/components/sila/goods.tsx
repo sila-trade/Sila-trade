@@ -33,6 +33,12 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={tx("Goods and duty", "البضاعة والرسوم")} />
       {(() => {
         const it = s.checklist.find((i) => i.type === "INV");
+        // in, but with the importer until it releases it (docs/adr/0014)
+        if (it?.held) {
+          const imp = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
+          return <Empty icon="documents" title={tx(`The invoice is with ${imp}`, `الفاتورة لدى ${imp}`)}
+            sub={tx(`Each line's code, duty and approvals show here once ${imp} releases it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن تفرج عنها ${imp} إليك.`)} />;
+        }
         const who = L(me.st.orgs[it?.owner ?? s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
         return <Empty icon="documents" title={tx("Waiting for the supplier's invoice", "بانتظار فاتورة المورد")}
           sub={tx(`Each line's code, duty and approvals show here once ${who} sends it${it ? `, due ${fmtDate(it.dueAt, "en")}` : ""}.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن ترسلها ${who}${it ? `، والموعد ${fmtDate(it.dueAt, "ar")}` : ""}.`)} />;

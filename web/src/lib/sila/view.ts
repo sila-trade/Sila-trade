@@ -1,0 +1,113 @@
+import type { ChecklistItem, Shipment, State } from "./types";
+
+// Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
+// the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
+// holders, the bank a credit or collection presents it to, the broker for the importer's papers). The server applies
+// `viewFor` to every slice it sends and asks `seesDoc` before it hands over a file; the screens show the same.
+
+/** Customs, as a party on a file: the post the file arrives at. */
+export const CUSTOMS = "kgac";
+
+type St = Pick<State, "docs" | "orgs" | "mandates">;
+
+/** The file's broker, appointed by its importer and still appointed. */
+export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: string) =>
+  !!s.broker && org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === org && m.state === "active");
+
+/** Released to `org` by the importer (or by the broker, to customs and the agencies). */
+export const released = (s: Shipment, org: string, id: string) => (s.releases ?? []).some((r) => r.docs.includes(id) && r.to.includes(org));
+
+/** Does `org` see this document on this file? */
+export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
+  const d = st.docs[id];
+  if (!d) return false;
+  if (st.orgs[org]?.kind === "operator") return true;
+  if (org === s.importer || org === d.submittedBy || org === d.issuer) return true;
+  // an eBL: its carrier, and everyone who has held its title on Sila
+  if (d.ebl && (d.ebl.carrier === org || d.ebl.holder === org || d.ebl.steps.some((x) => x.by === org || x.to === org))) return true;
+  // a bill of lading prepared in Sila: its shipper checked the draft
+  if (s.bl?.doc === id && s.bl.shipper === org) return true;
+  // the seller presents a credit's or a collection's documents through the banks (UCP 600 Art. 14, URC 522 Art. 12)
+  if (s.bank && s.bank.org === org && s.bank.docs.includes(d.type)) return true;
+  // the appointment shares the importer's company papers with its broker
+  if (appointedOn(st, s, org) && (d.type === "MANDATE" || (d.source === "papers" && d.submittedBy === s.importer))) return true;
+  return released(s, org, id);
+}
+
+/** Every document on a file: the ones sent into it and the ones its checklist points at (company papers). */
+export const docsOn = (s: Shipment) => [...new Set([...s.docs, ...s.checklist.map((i) => i.doc).filter((x): x is string => !!x)])];
+
+/** The latest version of each document on the file (an earlier one is superseded by a document on the same file). */
+export const currentDocs = (st: Pick<State, "docs">, s: Shipment) => {
+  const on = docsOn(s);
+  return on.filter((id) => st.docs[id] && !on.some((o) => st.docs[o]?.supersedes === id));
+};
+
+/** Every document the checklist holds is one `org` sees (a broker declares only from documents released to it). */
+export const seesChecklist = (st: St, s: Shipment, org: string) => s.checklist.every((i) => !i.held && (!i.doc || seesDoc(st, s, org, i.doc)));
+
+/**
+ * The importer's documents not released yet, and to whom each would go by default: the broker, and every party that
+ * had the document's earlier version. Its own company papers are already its broker's.
+ */
+export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
+  const out: { doc: string; to: string[] }[] = [];
+  for (const id of currentDocs(st, s)) {
+    const d = st.docs[id];
+    const before = d.supersedes ? (s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to) : [];
+    const to = [...new Set([...(s.broker ? [s.broker] : []), ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
+    if (to.length) out.push({ doc: id, to });
+  }
+  return out;
+}
+
+/** An item whose document `org` can't see: it is in, with the importer. */
+const heldItem = (i: ChecklistItem): ChecklistItem => ({
+  ...i, doc: undefined, held: true, state: "checked", returnedBy: undefined, progress: undefined,
+  reason: i.addedBy === "customs" ? i.reason : undefined,
+});
+
+/**
+ * The state as `org` may see it: on each file, the documents it doesn't see are left out, and with them the checks
+ * that read them, Sila's reads on them, the goods lines an unseen invoice set, the bill of lading's draft and the
+ * document sets made from them. Sila's staff and the importer of a file see all of it.
+ */
+export function viewFor(st: State, org: string): State {
+  if (!org || st.orgs[org]?.kind === "operator") return st;
+  const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>();
+  let changed = false;
+  const shipments = st.shipments.map((s) => {
+    if (org === s.importer) { for (const id of docsOn(s)) seen.add(id); return s; }
+    const hide = new Set(docsOn(s).filter((id) => !seesDoc(st, s, org, id)));
+    hiddenOn.set(s.id, hide);
+    for (const id of docsOn(s)) (hide.has(id) ? hidden : seen).add(id);
+    const mine = (s.releases ?? []).filter((r) => r.org === org || r.to.includes(org));
+    const draft = s.bl && ![s.bl.issuer, s.bl.shipper].includes(org) ? undefined : s.bl;
+    if (!hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    changed = true;
+    const ok = (id: string) => !hide.has(id);
+    const invoice = s.checklist.find((i) => i.type === "INV" && i.doc)?.doc;
+    return {
+      ...s,
+      docs: s.docs.filter(ok),
+      checklist: s.checklist.map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i)),
+      checks: s.checks.filter((c) => c.docs.every(ok)),
+      lines: s.opened && invoice && hide.has(invoice) ? s.opened : s.lines,
+      bl: draft,
+      releases: mine,
+    };
+  });
+  // company papers: the viewer's own, a broker's clients', and any other only where the viewer sees it on a file
+  const papers = st.papers.filter((p) => p.org === org || seen.has(p.doc) || st.mandates.some((m) => m.importer === p.org && m.broker === org && m.state === "active"));
+  const unpapered = st.papers.filter((p) => !papers.includes(p)).map((p) => p.doc);
+  if (!changed && !unpapered.length) return st;
+  // a document stays where the viewer sees it on some file, or holds it itself (its papers, an eBL not on a file yet)
+  const kept = new Set(papers.map((p) => p.doc));
+  const docs = { ...st.docs };
+  for (const id of [...hidden, ...unpapered]) if (!seen.has(id) && !kept.has(id)) delete docs[id];
+  return {
+    ...st, shipments, docs, papers,
+    reviews: st.reviews.filter((r) => !hiddenOn.get(r.shipment)?.has(r.doc)),
+    bankSets: (st.bankSets ?? []).filter((x) => x.org === org || !x.docs.some((d) => hiddenOn.get(x.shipment)?.has(d))),
+  };
+}

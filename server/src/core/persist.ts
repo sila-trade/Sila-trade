@@ -74,6 +74,8 @@ function touched(ch: Change, orgs: Set<string>, shipments: Set<string>) {
       add((r.bank as { org?: string } | undefined)?.org);
       if ((r.customs as { shared?: boolean } | undefined)?.shared) orgs.add("kgac");
       for (const k of Object.keys((r.agencies as object) ?? {})) add(k);
+      // whoever a release names (customs is the file's post, added above once shared)
+      for (const x of (r.releases as { to?: string[] }[] | undefined) ?? []) for (const o of x.to ?? []) add(o);
       break;
     }
     case "docs": case "requests": case "reviews": case "bank_sets": if (typeof r.shipment === "string") shipments.add(r.shipment); add(r.from); add(r.to); add(r.org); break;

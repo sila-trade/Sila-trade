@@ -34,6 +34,12 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(x.mails.some((m) => m.to === "izmir" && /Also needed: Phytosanitary certificate/.test(m.subject.en)), "the supplier is e-mailed about them");
   await p.screenshot({ path: `${OUT}/link-after.png`, fullPage: true });
   ok(/Phytosanitary certificate/.test(await p.locator("main").innerText()), "the supplier's link lists the new document");
+  // the invoice reaches the importer first; it releases it to its broker (docs/adr/0014)
+  await as("trade", "sahara", "p-hamad"); await go("/trade/shipment/?id=SF-26-0405#documents");
+  await p.getByRole("button", { name: "Update parties" }).first().click(); await p.waitForTimeout(400);
+  { const dlg = p.getByRole("dialog"); for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
+    await dlg.getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300); await sign("Sign and release"); }
+  await as("broker", "mirqab", "p-khalid");
   // the broker's view of the PAAF release names the plant sector
   await go("/broker/file/?id=SF-26-0405#goods");
   const body = await p.locator("main").innerText();

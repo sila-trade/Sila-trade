@@ -7,14 +7,15 @@ import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureTex
 import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
 import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs } from "./bank";
 import { isAdmin } from "./roles";
-import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canSendEblAway, canApprove, canDate, canMakeBankSet, canPrepare, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide } from "./policy";
+import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canSendEblAway, canApprove, canDate, canMakeBankSet, canPrepare, canReturn, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
+import { CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
 import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks policy.ts first and
 // changes nothing when it may not act. The browser runs them on its copy (store.ts); the server runs the same functions
 // on the slice of the database a command needs, with its own clock and identifiers (docs/adr/0003). A document the
-// exporter submits shows up on the broker's desk and in the customs pack; a customs question lands in the exporter's
-// checklist.
+// exporter submits reaches the importer, who releases it to the broker, customs and whoever else it tags (docs/adr/0014);
+// a customs question lands in the checklist of whoever owes the document.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const now = nowIso;
@@ -97,6 +98,17 @@ function tellAgencies(st: State, s: Shipment) {
     if (o.kind !== "agency" || !forAgency(st, s, o)) continue;
     notify(st, "agency", o.id, b(`New file for you: ${s.goods.en}`, `ملف جديد لكم: ${s.goods.ar}`), b(`${s.id} · arriving at ${POSTS[s.post].name.en}`, `${s.id} · يصل إلى ${POSTS[s.post].name.ar}`), `/agency/file/?id=${s.id}`);
   }
+}
+
+/** A document came in: it goes to the importer first, who releases it to the parties (docs/adr/0014). */
+function tellImporterOf(st: State, s: Shipment, a: Actor, title: Bi, body: Bi) {
+  if (a.org !== s.importer) notify(st, "trade", s.importer, title, body, `/trade/shipment/?id=${s.id}`);
+}
+
+/** The broker hears a file is ready once every document on it is in, checked and released to it. */
+function tellBrokerIfReady(st: State, s: Shipment) {
+  if (s.broker && s.declaration.state === "not_ready" && stage(s) === "ready" && seesChecklist(st, s, s.broker))
+    notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
 }
 
 /** Tell every party on the file (except the one acting). */
@@ -285,7 +297,11 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "INV") {
     s.refs.invoice ??= doc.number;
     // the supplier's invoice states the goods: its lines replace the importer's estimates (the demo keeps its own)
-    if (doc.lines?.length && (!s.lines.length || (!fabricating() && s.lines.every((l) => l.estimate)))) s.lines = doc.lines.map(({ estimate: _e, ...l }) => l);
+    // (and a corrected invoice's lines replace the earlier one's); the importer's own stay kept, for whoever doesn't see the invoice
+    if (doc.lines?.length && (!s.lines.length || (!fabricating() && (!!s.opened || s.lines.every((l) => l.estimate))))) {
+      s.opened ??= s.lines;
+      s.lines = doc.lines.map(({ estimate: _e, ...l }) => l);
+    }
     applyTariff(st, s);
   }
   if (type === "DO") s.refs.do ??= doc.number;
@@ -297,23 +313,23 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? "أُعيد تقديم" : "قُدّمت"} ${DOC[type].name.ar} ووُقّعت`), nameOf(st, a));
   recheck(st, s);
   syncBank(st, s);
-  // a customs question is answered when its document arrives
+  // a customs or agency question: the importer's answer goes to the one who asked as it is sent, and so does the
+  // broker's where the appointment consents to its sharing with customs; anyone else's waits for the importer's release
   if (it.question) {
     const q = s.customs.questions.find((x) => x.id === it.question);
-    if (q && q.state === "open") {
-      q.state = "answered";
-      q.answer = { text: b(`${DOC[type].name.en} submitted`, `قُدّمت ${DOC[type].name.ar}`), by: a.person, at: now(), doc: doc.id };
-      if (it.state === "checked") it.reason = undefined;
-      tellAsker(st, s, q.org, b(`${s.id} · ${DOC[type].name.en}`, `${s.id} · ${DOC[type].name.ar}`));
+    const asker = q?.org ?? CUSTOMS;
+    if (q && q.state === "open" && (a.org === s.importer || (a.org === s.broker && canShare(st, a, s))) && st.orgs[asker]) {
+      s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: [asker], docs: [doc.id] }];
     }
+    answerWith(st, s, doc.id);
   }
   const req = st.requests.find((r) => r.shipment === s.id && r.to === a.org && r.state === "open");
   if (req && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
   const failed = s.checklist.find((i) => i.key === key)?.state === "needs_correction";
-  tellParties(st, s, a.org,
+  tellImporterOf(st, s, a,
     failed ? b(`${DOC[type].name.en} needs correction · ${s.id}`, `تصحيح مطلوب: ${DOC[type].name.ar} · ${s.id}`) : b(`${DOC[type].name.en} submitted · ${s.id}`, `مستند جديد: ${DOC[type].name.ar} · ${s.id}`),
     failed && it.reason ? it.reason : b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
-  if (stage(s) === "ready" && s.broker) notify(st, "broker", s.broker, b(`Ready to declare · ${s.id}`, `جاهز للبيان · ${s.id}`), b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها"), `/broker/declaration/?id=${s.id}`);
+  tellBrokerIfReady(st, s);
   audit(st, a, wsOf(st, a.org), b(`Submitted ${DOC[type].name.en} to ${s.id}`, `قدّم ${DOC[type].name.ar} إلى ${s.id}`));
 }
 
@@ -717,7 +733,10 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   recheck(st, s);
   syncBank(st, s);
   closeRequest(st, s, a.org);
-  tellParties(st, s, a.org, b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), kind === "ebl" ? b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`) : kind === "swb" ? b("Sea waybill: no originals needed", "بوليصة شحن بحري: لا حاجة إلى أصول") : b("Paper: the originals follow", "ورقية: تتبعها الأصول"));
+  // the bill goes to the importer first, and to its shipper, who checked the draft
+  const issued = b(`Bill of lading issued · ${s.id}`, `صدرت بوليصة الشحن · ${s.id}`), how = kind === "ebl" ? b(`eBL, held by ${orgName(st, holder).en}`, `إلكترونية، لدى ${orgName(st, holder).ar}`) : kind === "swb" ? b("Sea waybill: no originals needed", "بوليصة شحن بحري: لا حاجة إلى أصول") : b("Paper: the originals follow", "ورقية: تتبعها الأصول");
+  tellImporterOf(st, s, a, issued, how);
+  if (bl.shipper !== a.org && bl.shipper !== s.importer) notify(st, wsOf(st, bl.shipper), bl.shipper, issued, how, fileHref(wsOf(st, bl.shipper), s.id));
   audit(st, a, wsOf(st, a.org), b(`Issued ${type} ${bl.number} for ${s.id}`, `أصدر ${type} ${bl.number} للملف ${s.id}`));
 }
 
@@ -765,7 +784,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   s.docs.push(doc.id);
   addEvent(s, t, b(`${DOC[type].name.en} added and signed`, `أُضيف ${DOC[type].name.ar} ووُقّع`), nameOf(st, a));
   recheck(st, s); // an export declaration is checked against the invoice
-  tellParties(st, s, a.org, b(`${DOC[type].short.en} added · ${s.id}`, `أُضيف ${DOC[type].short.ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
+  tellImporterOf(st, s, a, b(`${DOC[type].short.en} added · ${s.id}`, `أُضيف ${DOC[type].short.ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
   audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} to ${s.id}`, `أضاف ${DOC[type].name.ar} إلى ${s.id}`));
 }
 
@@ -925,6 +944,48 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
   else notify(st, "customs", "kgac", b(`Sharing stopped · ${s.id}`, `أُوقفت المشاركة · ${s.id}`), b(`${orgName(st, a.org).en} stopped sharing the file; it no longer shows at the post.`, `أوقفت ${orgName(st, a.org).ar} مشاركة الملف، ولم يعد يظهر في المركز.`), "/customs/", { post: s.post });
   if (shared) tellAgencies(st, s);
   audit(st, a, wsOf(st, a.org), shared ? b(`Shared ${s.id} with customs`, `شارك ${s.id} مع الجمارك`) : b(`Stopped sharing ${s.id}`, `أوقف مشاركة ${s.id}`));
+}
+
+/** The name a party has on a file, for a release: its role there, or (customs) the post. */
+export function partyName(st: State, s: Shipment, org: string): Bi {
+  if (org === CUSTOMS) return b(`Customs (${POSTS[s.post]?.name.en ?? s.post})`, `الجمارك (${POSTS[s.post]?.name.ar ?? s.post})`);
+  return orgName(st, org);
+}
+
+/**
+ * Release documents on a file to the parties tagged (docs/adr/0014): signed by the importer, or by its broker to
+ * customs and the agencies where the appointment consents. Each document at its version; each party hears what is
+ * new to it. Releasing to customs shares the file with its post.
+ */
+export function releaseDocuments(st: State, a: Actor, shipId: string, to: string[], docs: string[]) {
+  const s = ship(st, shipId);
+  const targets = releaseTargets(st, a, s);
+  const tags = [...new Set(to)], ids = [...new Set(docs)];
+  const on = docsOn(s);
+  if (!tags.length || !ids.length || tags.some((o) => !targets.includes(o)) || ids.some((d) => !on.includes(d) || !seesDoc(st, s, a.org, d))) return;
+  const fresh = new Map(tags.map((o) => [o, ids.filter((d) => !seesDoc(st, s, o, d))]));
+  if (![...fresh.values()].some((x) => x.length)) return;
+  s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: tags, docs: ids }];
+  const names = (xs: string[]) => ({ en: xs.map((d) => DOC[st.docs[d].type].name.en).join(", "), ar: xs.map((d) => DOC[st.docs[d].type].name.ar).join("، ") });
+  const parties = { en: tags.map((o) => partyName(st, s, o).en).join(", "), ar: tags.map((o) => partyName(st, s, o).ar).join("، ") };
+  const n = ids.length, count = b(`${n} document${n > 1 ? "s" : ""}`, n === 1 ? "مستنداً واحداً" : n === 2 ? "مستندين" : n < 11 ? `${n} مستندات` : `${n} مستنداً`);
+  addEvent(s, now(), b(`Released ${count.en} to ${parties.en}: ${names(ids).en}`, `أفرج عن ${count.ar} إلى ${parties.ar}: ${names(ids).ar}`), nameOf(st, a));
+  // released to customs: the file shows at the post, and the agencies whose goods it is hear of it
+  if (tags.includes(CUSTOMS) && !s.customs.shared) {
+    s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
+    tellAgencies(st, s);
+  }
+  for (const [o, xs] of fresh) {
+    if (!xs.length) continue;
+    const title = b(`${orgName(st, a.org).en} released ${xs.length === 1 ? `the ${DOC[st.docs[xs[0]].type].name.en.toLowerCase()}` : `${xs.length} documents`} · ${s.id}`, `أفرجت ${orgName(st, a.org).ar} عن ${xs.length === 1 ? DOC[st.docs[xs[0]].type].name.ar : `${xs.length} مستندات`} · ${s.id}`);
+    if (o === CUSTOMS) { notify(st, "customs", CUSTOMS, title, names(xs), `/customs/pack/?id=${s.id}`, { post: s.post }); continue; }
+    // a party that works from links gets one for the file if it has none (the bank, a line asked only to look)
+    if (byLink(st, o) && !st.requests.some((r) => r.shipment === s.id && r.to === o)) st.requests.push({ id: uid("REQ"), shipment: s.id, from: s.importer, to: o, keys: [], at: now(), token: newToken(), via: "link", state: "open" });
+    notify(st, wsOf(st, o), o, title, names(xs), fileHref(wsOf(st, o), s.id));
+  }
+  for (const d of ids) answerWith(st, s, d);
+  tellBrokerIfReady(st, s);
+  audit(st, a, wsOf(st, a.org), b(`Released ${count.en} on ${s.id} to ${parties.en}`, `أفرج عن ${count.ar} في ${s.id} إلى ${parties.ar}`));
 }
 
 export function appointBroker(st: State, a: Actor, broker: string, shareWithCustoms: boolean) {
@@ -1242,8 +1303,8 @@ export function joined(st: State, a: Actor) {
 export function returnItem(st: State, a: Actor, shipId: string, key: string, reason: Bi) {
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
-  // the broker sends back a document that came in
-  if (!it || !it.doc || a.org !== s.broker || s.cancelled) return;
+  // the importer, or the broker it released the document to, sends it back
+  if (!it || !canReturn(st, a, s, it)) return;
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيدت ${it.label.ar} للتصحيح`), nameOf(st, a));
   notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `${DOC[it.type].short.ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id));
@@ -1251,7 +1312,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
 
 export function prepareDeclaration(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  if (!canPrepare(s, a)) return;
+  if (!canPrepare(st, s, a)) return;
   s.declaration = { ...s.declaration, state: "draft", preparedBy: a.person, preparedAt: now() };
   addEvent(s, now(), b("Declaration sheet prepared", "أُعدّ البيان"), nameOf(st, a));
   audit(st, a, "broker", b(`Prepared the declaration for ${s.id}`, `أعدّ البيان للملف ${s.id}`));
@@ -1388,7 +1449,7 @@ export function waiveDiscrepancies(st: State, a: Actor, shipId: string) {
 export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[], other?: { bank: string; ref: string }): string | undefined {
   const s = ship(st, shipId);
   if (!canMakeBankSet(st, s, a)) return undefined;
-  const allowed = new Set(bankSetDocs(st, s).map((d) => d.id));
+  const allowed = new Set(bankSetDocs(st, s).map((d) => d.id).filter((d) => seesDoc(st, s, a.org, d)));
   const pick = [...new Set(docs)].filter((d) => allowed.has(d));
   if (!pick.length) return undefined;
   const at = now();
@@ -1438,6 +1499,21 @@ export function answerQuestion(st: State, a: Actor, shipId: string, qid: string,
   const by = q.org ? st.orgs[q.org]?.short : undefined;
   addEvent(s, now(), by ? b(`${by.en} question answered`, `أُجيب على سؤال ${by.ar}`) : b("Customs question answered", "أُجيب على سؤال الجمارك"), nameOf(st, a));
   tellAsker(st, s, q.org, b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`));
+}
+
+/** A question asked for a document is answered once the one who asked sees the document that answers it. */
+function answerWith(st: State, s: Shipment, docId: string) {
+  const d = st.docs[docId];
+  if (!d) return;
+  for (const it of s.checklist) {
+    if (!it.question || it.doc !== docId) continue;
+    const q = s.customs.questions.find((x) => x.id === it.question);
+    if (!q || q.state !== "open" || !seesDoc(st, s, q.org ?? CUSTOMS, docId)) continue;
+    q.state = "answered";
+    q.answer = { text: b(`${DOC[d.type].name.en} submitted`, `قُدّمت ${DOC[d.type].name.ar}`), by: d.person, at: now(), doc: docId };
+    if (it.state === "checked") it.reason = undefined;
+    tellAsker(st, s, q.org, b(`${s.id} · ${DOC[d.type].name.en}`, `${s.id} · ${DOC[d.type].name.ar}`));
+  }
 }
 
 /** The officer who asked hears it was answered: customs at the file's post, or the agency. */
@@ -1925,14 +2001,14 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "surrenderEbl", "eblToPaper",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "bankDecide", "bankRelease", "waiveDiscrepancies", "markAgencyChecked", "markReviewed", "approvePostRules",
-  "decideVerification", "decideAlert", "makeCheck",
+  "decideVerification", "decideAlert", "makeCheck", "releaseDocuments",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
 export const COMMANDS = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
-  cancelShipment, correctDetails, setShared, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
+  cancelShipment, correctDetails, setShared, releaseDocuments, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   inviteClient, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort, bankDecide, waiveDiscrepancies,
   makeBankSet, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,

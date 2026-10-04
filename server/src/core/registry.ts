@@ -79,6 +79,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     (a) => ({ files: [a[0] as string], orgs: [(a[1] as { exporter?: string }).exporter, (a[1] as { forwarder?: string }).forwarder, (a[1] as { broker?: string }).broker].filter((x): x is string => !!x) }), { ws: ["trade", "broker"] }),
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
   setShared: spec(t(id, z.boolean()), onFile, { ws: ["trade", "broker"] }),
+  releaseDocuments: spec(t(id, z.array(id).min(1).max(30), z.array(id).min(1).max(300)), onFile, { ws: ["trade", "broker"] }),
   requestItems: spec(t(id, id, z.array(id).max(100)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   updateDates: spec(t(id, iso, iso), onFile, { link: true }),
   trackApproval: spec(t(id, id, z.union([z.object({ ref: text(80).optional() }).strict(), z.object({ inspectionOn: iso }).strict()])), onFile, { ws: ["trade", "broker"] }),
@@ -117,7 +118,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   askAmendment: spec(t(id, text(1000)), onFile, { ws: ["trade", "broker"] }),
 
   // ---- the broker's declaration
-  returnItem: spec(t(id, id, bi), onFile, { ws: ["broker"] }),
+  returnItem: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
   prepareDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   approveDeclaration: spec(t(id), onFile, { ws: ["broker"] }),
   recordFiled: spec(t(id, text(60), money.optional()), onFile, { ws: ["broker"] }),

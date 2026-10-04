@@ -31,6 +31,7 @@ import { RequirementSheet } from "./sheet";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
+import { ReleaseCard } from "./release";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -101,7 +102,7 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : s.customs.shared ? (
-          <p className="text-muted">{tx("Customs at the post can see this file before arrival.", "يمكن لجمارك المنفذ الاطلاع على هذا الملف قبل الوصول.")}</p>
+          <p className="text-muted">{tx("Customs at the post sees this file before arrival, with the documents released to it.", "تطّلع جمارك المنفذ على هذا الملف قبل الوصول، مع المستندات المُفرج عنها إليها.")}</p>
         ) : (
           <p className="text-muted">{tx("Share it so the post can review it before arrival (with the importer's consent).", "شاركه ليراجعه المركز قبل الوصول (بموافقة المستورد).")}</p>
         )}
@@ -467,9 +468,9 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         {tab === "documents" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="min-w-0">
-              <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" ? setReturnKey : undefined} onRemind={remind} />
+              <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
             </div>
-            <div className="space-y-6"><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSetCard s={s} me={me} /></div>
+            <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSetCard s={s} me={me} /></div>
           </div>
         )}
         {tab === "goods" && <div className="max-w-[760px]"><GoodsCard s={s} me={me} /></div>}

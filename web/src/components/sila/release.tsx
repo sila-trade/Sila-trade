@@ -1,0 +1,148 @@
+"use client";
+import { useState } from "react";
+import { Share2 } from "lucide-react";
+import { fmtDate } from "@/lib/format";
+import { DOC, POSTS } from "@/lib/sila/catalog";
+import type { Me } from "@/lib/sila/me";
+import { releaseTargets } from "@/lib/sila/policy";
+import { releaseDocuments } from "@/lib/sila/store";
+import type { Bi } from "@/lib/i18n";
+import type { Shipment, State } from "@/lib/sila/types";
+import { CUSTOMS, currentDocs, seesDoc, toRelease } from "@/lib/sila/view";
+import { SignDrawer } from "../sign-drawer";
+import { useT } from "../i18n-provider";
+import { btn, Card, CardHeader, cx, Modal } from "../ui";
+import { useTx } from "./bits";
+
+/** A party's role on the file, as a release names it. */
+export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
+  if (org === CUSTOMS) return { en: "", ar: "" };
+  if (org === s.importer) return { en: "Importer", ar: "المستورد" };
+  if (org === s.broker) return { en: "Customs broker", ar: "المخلّص الجمركي" };
+  if (org === s.exporter) return { en: "Supplier", ar: "المورد" };
+  if (org === s.forwarder && org === s.agent) return { en: "Forwarder and agent at the port", ar: "وكيل الشحن والوكيل في الميناء" };
+  if (org === s.forwarder) return { en: "Forwarder", ar: "وكيل الشحن" };
+  if (org === s.agent) return { en: "Shipping agent", ar: "الوكيل الملاحي" };
+  if (org === s.line) return { en: "Shipping line", ar: "الخط الملاحي" };
+  if (org === s.bank?.org) return { en: "Bank", ar: "البنك" };
+  if (st.orgs[org]?.kind === "agency") return { en: "Approves the goods", ar: "تُفرج عن البضاعة" };
+  return { en: "", ar: "" };
+}
+
+/** A party by name: customs by its post. */
+export const partyLabel = (st: Pick<State, "orgs">, s: Shipment, org: string): Bi =>
+  org === CUSTOMS ? { en: `Customs (${POSTS[s.post]?.name.en ?? ""})`, ar: `الجمارك (${POSTS[s.post]?.name.ar ?? ""})` } : st.orgs[org]?.short ?? { en: org, ar: org };
+
+/** Who, besides the importer, sees a document on the file. */
+export function seenBy(st: State, s: Shipment, docId: string, me: Me): string[] {
+  return releaseTargets(st, me.actor, s).filter((o) => seesDoc(st, s, o, docId));
+}
+
+/**
+ * Update parties (docs/adr/0014): the documents to release, the parties to release them to, then the signature. It
+ * opens on the documents waiting for release and the parties each would go to.
+ */
+export function ReleaseModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
+  return open ? <Picker s={s} me={me} onClose={onClose} /> : null;
+}
+
+function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const st = me.st;
+  const targets = releaseTargets(st, me.actor, s);
+  const pending = toRelease(st, s);
+  const docs = currentDocs(st, s).map((id) => st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
+  const [picked, setPicked] = useState<string[]>(() => pending.map((p) => p.doc).filter((id) => docs.some((d) => d.id === id)));
+  const [to, setTo] = useState<string[]>(() => [...new Set(pending.flatMap((p) => p.to))].filter((o) => targets.includes(o)));
+  const [signing, setSigning] = useState(false);
+  const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
+  const name = (org: string) => L(partyLabel(st, s, org));
+  const join = (xs: string[]) => (lang === "ar" ? xs.join("، ") : xs.join(", "));
+  // only what reaches someone new
+  const reaches = picked.some((d) => to.some((o) => !seesDoc(st, s, o, d)));
+  if (signing) return (
+    <SignDrawer open onClose={() => setSigning(false)} tone={me.ws === "broker" ? "broker" : "company"}
+      title={tx(`Release documents on ${s.id}`, `الإفراج عن مستندات في ${s.id}`)}
+      fields={[
+        { label: tx("File", "الملف"), value: s.id, mono: true },
+        { label: tx("Documents", "المستندات"), value: join(picked.map((d) => `${L(DOC[st.docs[d].type].name)} ${st.docs[d].number}${st.docs[d].version > 1 ? ` v${st.docs[d].version}` : ""}`)) },
+        { label: tx("Released to", "إلى"), value: join(to.map(name)) },
+        { label: tx("Meaning", "المعنى"), value: tx("These parties see these documents on the file from now on", "تطّلع هذه الأطراف على هذه المستندات في الملف من الآن") },
+      ]}
+      confirmLabel={tx("Sign and release", "وقّع وأفرج")}
+      onSigned={() => { releaseDocuments(me.actor, s.id, to, picked); onClose(); }} />
+  );
+  return (
+    <Modal open wide onClose={onClose} title={tx("Update parties", "تحديث الأطراف")}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
+        <button disabled={!picked.length || !to.length || !reaches} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
+      </>}>
+      <div className="space-y-5">
+        <section>
+          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Documents", "المستندات")}</h3>
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {docs.map((d) => {
+              const has = seenBy(st, s, d.id, me);
+              return (
+                <li key={d.id}>
+                  <label className="flex cursor-pointer items-start gap-3 px-3.5 py-2.5 hover:bg-surface-2">
+                    <input type="checkbox" checked={picked.includes(d.id)} onChange={() => toggle(picked, setPicked, d.id)} aria-label={L(DOC[d.type].name)} className="mt-0.5 size-4 shrink-0 accent-sea-500" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                      <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.at, lang)}</span>
+                      <span className="block text-[12px] text-faint">{has.length ? tx(`Seen by ${join(has.map(name))}`, `يطّلع عليه ${join(has.map(name))}`) : tx("Not released yet", "لم يُفرج عنه بعد")}</span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+        <section>
+          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Release to", "الإفراج إلى")}</h3>
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {targets.map((o) => (
+              <li key={o}>
+                <label className="flex cursor-pointer items-center gap-3 px-3.5 py-2.5 hover:bg-surface-2">
+                  <input type="checkbox" checked={to.includes(o)} onChange={() => toggle(to, setTo, o)} aria-label={name(o)} className="size-4 shrink-0 accent-sea-500" />
+                  <span className="min-w-0 flex-1 text-[13px] font-medium">{name(o)}</span>
+                  <span className="shrink-0 text-[12px] text-muted">{L(roleOn(st, s, o))}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </Modal>
+  );
+}
+
+/** The importer's view of who sees what on the file, and the way to update them. */
+export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const st = me.st;
+  const targets = releaseTargets(st, me.actor, s);
+  if (!targets.length) return null;
+  const docs = currentDocs(st, s);
+  const waiting = toRelease(st, s).length;
+  const parties = targets.filter((o) => o !== CUSTOMS || s.customs.shared).map((o) => ({ o, n: docs.filter((d) => seesDoc(st, s, o, d)).length }));
+  return (
+    <Card>
+      <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={waiting ? tx(`${waiting} document${waiting > 1 ? "s" : ""} not released yet`, `${waiting} لم يُفرج عنها بعد`) : undefined}
+        action={<button onClick={() => setOpen(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{tx("Update parties", "تحديث الأطراف")}</button>} />
+      <ul className="divide-y divide-line text-[12.5px]">
+        {parties.map(({ o, n }) => (
+          <li key={o} className="flex items-center justify-between gap-3 px-5 py-2.5">
+            <span className="min-w-0 truncate font-medium">{L(partyLabel(st, s, o))}</span>
+            <span className="shrink-0 text-muted">{tx(`${n} of ${docs.length}`, `${n} من ${docs.length}`)}</span>
+          </li>
+        ))}
+      </ul>
+      <ReleaseModal s={s} me={me} open={open} onClose={() => setOpen(false)} />
+    </Card>
+  );
+}

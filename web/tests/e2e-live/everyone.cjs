@@ -14,7 +14,7 @@ const kwd = (iso) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/K
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, signIn, accept, register, papers, day } = t;
+  const { B, ok, page, main, signHere, until, signIn, accept, register, papers, day, release, state } = t;
   const { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, brokerOrg } = await parties(t);
   await adm.screenshot({ path: `${t.OUT}/everyone-1-people.png`, fullPage: true });
 
@@ -75,6 +75,13 @@ let t;
   const sent = await until(col, (st) => ["BW-INV-26-0117", "BW-PL-26-0117", "CCPIT-NB-26-77310", "KTIR-26-118204"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
   const s1 = sent.shipments.find((x) => x.id === fileId);
   ok(["INV", "PL", "COO", "KTIR"].every((ty) => s1.checklist.find((i) => i.type === ty)?.state === "checked"), `the supplier's four documents are in and checked (${s1.checklist.filter((i) => ["INV", "PL", "COO", "KTIR"].includes(i.type)).map((i) => `${i.type} ${i.state}`).join(", ")})`);
+  // they reach the importer first (docs/adr/0014): the broker, customs and PAI see them once the importer releases them
+  const supplierDocs = ["BW-INV-26-0117", "BW-PL-26-0117", "CCPIT-NB-26-77310", "KTIR-26-118204"];
+  const brk0 = await state(brk);
+  ok(!supplierDocs.some((n) => Object.values(brk0?.docs ?? {}).some((d) => d.number === n)) && brk0?.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "INV")?.held, "the broker doesn't see them yet: they are with the importer");
+  await release(col, PW.colleague, fileId, [/^Customs/, /^PAI$/]);
+  const rel1 = await until(brk, (st) => supplierDocs.every((n) => Object.values(st.docs).some((d) => d.number === n)));
+  ok(supplierDocs.every((n) => Object.values(rel1.docs).some((d) => d.number === n)), "the importer's colleague releases them to the broker, customs at Shuwaikh and PAI, signed; the broker sees them");
 
   // ================================================================ Part 3: the forwarder issues the bill of lading in Sila
   const fw = await page("forwarder"); fw.link = tok(fwd);
@@ -122,8 +129,8 @@ let t;
   ok(examined.shipments.find((x) => x.id === fileId)?.bank?.state === "payable", "the bank examines them and finds they comply, signed");
   // the importer pays under the credit; the bank releases the documents (and the paper originals) to it
   await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(1800);
-  const release = bk.getByRole("button", { name: /Paid: release the documents/ });
-  if (await release.count()) { await release.click(); await bk.waitForTimeout(400); await signHere(bk, "Hamad Al-Ghanim"); }
+  const bankRelease = bk.getByRole("button", { name: /Paid: release the documents/ });
+  if (await bankRelease.count()) { await bankRelease.click(); await bk.waitForTimeout(400); await signHere(bk, "Hamad Al-Ghanim"); }
   else ok(false, `the bank can't release: ${(await main(bk)).split("\n").slice(-8).join(" / ")}`);
   const released = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.bank?.state === "released");
   const s3 = released.shipments.find((x) => x.id === fileId);
@@ -161,6 +168,10 @@ let t;
   ok(!!planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan, `PAI plans the goods' check on arrival (${planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan?.path})`);
   // PAI issues the certificate of conformity in its own system; the importer puts it on the file
   await submitOwn(imp, PW.imp, "Certificate of conformity", async (w) => { await w.fill("#e-number", "KUCAS-COC-26-0091"); for (const [id, v] of [["#e-issuingBody", "PAI, KUCAS"], ["#e-validUntil", day(180)]]) if (await w.locator(id).count()) await w.fill(id, v); });
+  // the bill of lading, the signature authentication and the certificate, released to the broker and customs
+  await release(imp, PW.imp, fileId, [/^Customs/]);
+  const rel2 = await until(brk, (st) => ["OLKNB2604417", "KUCAS-COC-26-0091"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
+  ok(["OLKNB2604417", "KUCAS-COC-26-0091"].every((n) => Object.values(rel2.docs).some((d) => d.number === n)), "the importer releases the bill of lading and its own documents to the broker and customs");
 
   // ================================================================ Part 6: arrival, the agent's charges, the original, the delivery order
   // the forwarder is the agent at Shuwaikh for its house bill: its arrival notice, from the same link
@@ -198,6 +209,10 @@ let t;
   await fwdDoc("Delivery order", "OLK-DO-26-0417");
   const dod = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
   ok(dod.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in");
+  // the importer's next step names what came in; it releases the arrival notice and the delivery order
+  await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+  ok(/Release 2 documents/.test(await main(col)), `the importer's next step: release what came in (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
+  await release(col, PW.colleague, fileId, [/^Customs/]);
 
   // ================================================================ Part 7: the clerk prepares, the licensed broker approves and files
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);

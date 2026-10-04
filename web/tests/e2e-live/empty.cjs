@@ -2,7 +2,8 @@
 // document rules) and one Sila staff account. Nothing else exists; everything below is done through the screens.
 // Sila's reviewer brings in the head of a customs post; a brokerage and an importer register, confirm their e-mail,
 // upload their papers and are verified; the importer appoints the brokerage; opens a file with a supplier abroad, who
-// sends its documents from its link; the broker prepares and approves the declaration sheet; customs sees the file.
+// sends its documents from its link, which reach the importer first and go to the broker once it releases them; the
+// broker prepares and approves the declaration sheet; customs sees the file and the documents released to it.
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
@@ -253,6 +254,21 @@ const out = [];
     await pay.first().click(); await brk.waitForTimeout(1200);
   }
 
+  // ---- what came in reaches the importer first: it releases every document to its broker (docs/adr/0014), signed
+  const release = async (parties = []) => {
+    await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
+    await imp.getByRole("button", { name: /^Update parties$/ }).first().click(); await imp.waitForTimeout(500);
+    const dlg = imp.getByRole("dialog");
+    for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
+    for (const name of parties) await dlg.locator("section").nth(1).getByRole("checkbox", { name }).first().check();
+    await dlg.getByRole("button", { name: /^Review and sign$/ }).click(); await imp.waitForTimeout(400);
+    await signHere(imp, IMP, /Sign and release/); await imp.waitForTimeout(1500);
+  };
+  const held = (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.held).length ?? 0;
+  ok(held(await until(brk, (st) => held(st) > 0)) > 0, "the supplier's documents are with the importer: the broker doesn't see them yet");
+  await release();
+  ok(held(await until(brk, (st) => held(st) === 0)) === 0, "the importer releases them to the broker, signed");
+
   // ---- every document in and checked: the broker prepares the declaration sheet and approves it, signed
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
@@ -271,11 +287,12 @@ const out = [];
   const share = imp.getByRole("button", { name: /^Share with customs$/ });
   if (await share.count()) { await share.click(); await imp.waitForTimeout(1200); }
   ok(/Shared with customs/.test(await main(imp)), "the file is shared with customs, with the importer's consent");
+  await release([/^Customs/]);
   await head.goto(`${B}/customs/pack/?id=${fileId}`); await head.waitForTimeout(2200);
   const pack = await main(head);
   ok(/LED panel lights/.test(pack) && /Bayan Foods Trading/.test(pack) && /Ningbo Brightway/.test(pack), "customs at the post sees the shared file, its parties and its goods");
   await head.goto(`${B}/customs/pack/?id=${fileId}#documents`); await head.waitForTimeout(1500);
-  ok(/BW-INV-26-0117|Commercial invoice/.test(await main(head)), "and its documents");
+  ok(/BW-INV-26-0117/.test(await main(head)), "and the documents the importer released to it");
   await head.screenshot({ path: `${OUT}/empty-8-customs.png`, fullPage: true });
 
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);

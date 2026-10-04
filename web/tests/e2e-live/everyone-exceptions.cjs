@@ -1,5 +1,6 @@
-// The turns a file takes when something is wrong, from an empty database, each party on its own screens: the broker
-// sends the supplier's invoice back for correction and the supplier sends a corrected one; the supplier asks the
+// The turns a file takes when something is wrong, from an empty database, each party on its own screens: the importer
+// releases the supplier's documents to its broker, who sends the invoice back for correction, and the supplier sends a
+// corrected one, which goes to the importer first; the supplier asks the
 // forwarder to change the draft bill before approving it; the bank finds a discrepancy under the credit, the importer
 // waives it (signed) and the bank accepts the waiver; the importer shares the file with customs, whose officer asks the
 // broker a question the broker answers; a second file is cancelled, and its supplier's link says so; the importer ends
@@ -10,7 +11,7 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, day, openOnLink, send } = t;
+  const { B, ok, page, main, signHere, until, day, openOnLink, send, release, state } = t;
   const { brk, imp, col, officer } = await parties(t);
 
   // ================================================================ a file under a letter of credit
@@ -55,6 +56,11 @@ let t;
     else ok(false, `the supplier's link has no ${name.toLowerCase()} to upload`);
   }
   await until(col, (st) => ["INV", "PL", "COO"].every((ty) => fileOf(st)?.checklist.find((i) => i.type === ty)?.state === "checked"));
+  // they reach the importer first; the broker can't send back what it hasn't been given
+  const before = fileOf(await state(brk))?.checklist.find((i) => i.type === "INV");
+  ok(!!before?.held && !before.doc, "the invoice is with the importer: the broker doesn't see it yet");
+  await release(col, PW.colleague, fileId);
+  await until(brk, (st) => !fileOf(st)?.checklist.find((i) => i.type === "INV")?.held);
   // the licensed broker reads the invoice against the credit and sends it back
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}#documents`); await brk.waitForTimeout(2000);
   // documents already checked are under "Done", folded away while others are still open
@@ -80,6 +86,13 @@ let t;
   const inv2 = fileOf(fixed)?.checklist.find((i) => i.type === "INV");
   ok(inv2?.state === "checked" && fixed.docs[inv2.doc]?.total === 18000, `the corrected invoice replaces it and is checked (${fixed.docs[inv2?.doc]?.number}, ${fixed.docs[inv2?.doc]?.total})`);
   ok(fileOf(fixed).events.some((e) => /returned for correction/.test(e.action.en)), "the file's history keeps the return");
+  // the correction goes to the importer first too; it releases it to the broker, who had the first one
+  ok(!!fileOf(await state(brk))?.checklist.find((i) => i.type === "INV")?.held, "the corrected invoice is with the importer, not yet the broker's");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+  ok(/Release the commercial invoice/.test(await main(col)), `the importer's next step: release the corrected invoice (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
+  await release(col, PW.colleague, fileId);
+  const seen2 = await until(brk, (st) => { const it = fileOf(st)?.checklist.find((i) => i.type === "INV"); return !it?.held && st.docs[it?.doc]?.number === "HD-INV-26-0311-A"; });
+  ok(seen2.docs[fileOf(seen2)?.checklist.find((i) => i.type === "INV")?.doc]?.number === "HD-INV-26-0311-A", "released, the broker has the corrected invoice");
 
   // ================================================================ the draft bill, changed once before it is approved
   const fw = await page("forwarder"); fw.link = tok(opened, fwd);
@@ -152,7 +165,7 @@ let t;
   // (shared already when the importer's appointment of the broker says so)
   const share = imp.getByRole("button", { name: "Share with customs" });
   if (await share.count()) { await share.click(); await imp.waitForTimeout(1000); }
-  ok(fileOf(await until(imp, (st) => !!fileOf(st)?.customs?.shared))?.customs?.shared && /Customs at the post can see this file before arrival/.test(await main(imp)), "the file is shared with customs before arrival");
+  ok(fileOf(await until(imp, (st) => !!fileOf(st)?.customs?.shared))?.customs?.shared && /Customs at the post sees this file before arrival/.test(await main(imp)), "the file is shared with customs before arrival");
   await officer.goto("about:blank"); await officer.goto(`${B}/customs/pack/?id=${fileId}#questions`); await officer.waitForTimeout(2000);
   await officer.locator("main textarea").first().fill("Please confirm the desks are flat-packed, and the number of cartons per desk.");
   await officer.getByRole("button", { name: "Send question" }).click(); await officer.waitForTimeout(1000);

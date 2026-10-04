@@ -8,7 +8,7 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, day, openOnLink, send } = t;
+  const { B, ok, page, main, signHere, until, day, openOnLink, send, release } = t;
   const { adm, brk, clerk, imp, col, desk, brokerOrg } = await parties(t);
 
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
@@ -106,6 +106,10 @@ let t;
   await submitOwn(col, PW.colleague, "/trade/shipment/", "Signature authentication", fillIn("KCCI-SA-26-55109", "Kuwait Chamber of Commerce and Industry", day(365)));
   await submitOwn(brk, PW.broker, "/broker/file/", "Land pre-clearance", fillIn("PRE-NWS-26-20881", "KGAC, MicroClear", day(30)));
 
+  // everything reaches the importer first: released to the broker and customs at Nuwaiseeb, signed
+  await release(col, PW.colleague, fileId, [/^Customs/]);
+  const rel = await until(brk, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
+  ok(!rel.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held), "the importer's colleague releases the documents to the broker and customs, signed");
   // declared with no duty (GCC origin), checked, released at the border, delivered
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);

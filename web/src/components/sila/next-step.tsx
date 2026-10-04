@@ -11,11 +11,13 @@ import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
 import { byLink, type PortStep, recordPort, resolveReview } from "@/lib/sila/store";
 import { SurrenderSign, WaiveSign } from "./surrender";
+import { partyLabel, ReleaseModal } from "./release";
+import { toRelease } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet } from "@/lib/sila/policy";
 import { bankSetDocs, notIn } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
-import { type Bi, owns } from "@/lib/i18n";
+import { type Bi, lowerFirst, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
@@ -30,6 +32,7 @@ type Action =
   | { kind: "surrender"; doc: string; label: string }
   | { kind: "port"; step: PortStep; label: string }
   | { kind: "waive"; label: string }
+  | { kind: "release"; label: string }
   | { kind: "confirm"; review: string; label: string };
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action };
 
@@ -51,6 +54,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
   // surrendering title is signed, as everywhere else
   const [surrender, setSurrender] = useState<string | null>(null);
   const [waive, setWaive] = useState(false);
+  const [releasing, setReleasing] = useState(false);
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -60,6 +64,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
     else if (a.kind === "surrender") setSurrender(a.doc);
     else if (a.kind === "port") recordPort(me.actor, s.id, a.step);
     else if (a.kind === "waive") setWaive(true);
+    else if (a.kind === "release") setReleasing(true);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
   };
   const button = (a: Action, primary: boolean) => {
@@ -92,6 +97,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
       )}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
       <WaiveSign s={s} me={me} open={waive} onClose={() => setWaive(false)} />
+      <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
     </section>
   );
 }
@@ -103,10 +109,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const st = me.st, d = s.declaration, k = stage(s);
   const name = (id?: string) => (id ? L(st.orgs[id]?.short ?? { en: id, ar: id }) : "");
   /** a document name inside a sentence: "the certificate of origin" */
-  const doc = (i: ChecklistItem) => { const n = L(i.label); return lang === "en" ? `the ${n.charAt(0).toLowerCase()}${n.slice(1)}` : n; };
+  const doc = (i: ChecklistItem) => { const n = L(i.label); return lang === "en" ? `the ${lowerFirst(n)}` : n; };
   /** documents in a sentence; three or more by their short names, so the sentence stays readable */
   const list = (items: ChecklistItem[]) => {
-    const names = items.map((i, n) => { const x = L(items.length > 2 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x; });
+    const names = items.map((i, n) => { const x = L(items.length > 2 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? lowerFirst(x) : x; });
     if (lang === "ar") return names.join("، ");
     return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   };
@@ -142,6 +148,25 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return { tone: "do", title: tx(`Confirm the ${f} on your ${on.charAt(0).toLowerCase()}${on.slice(1)}`, `أكّد ${f} في ${on}`),
       body: tx(`Sila read it as "${read.read}" (${read.confidence}% sure). If your document says something else, correct it in Documents.`, `قرأته صلة "${read.read}" (بثقة ${read.confidence}%). إن كان مستندك يقول غير ذلك فصحّحه في المستندات.`),
       primary: { kind: "confirm", review: read.id, label: tx(`It says ${read.read}`, `نعم، ${read.read}`) }, secondary: { kind: "link", href: "#documents", label: tx("Correct it", "صحّحه") } };
+  }
+
+  // ---- documents that came in: with the importer until it releases them to the parties (docs/adr/0014); one waiting
+  // for a correction waits for it. A bank's discrepancies come first: the credit's time for the waiver runs
+  if (isImporter && s.bank?.state !== "discrepant") {
+    const pending = toRelease(st, s).filter((p) => s.checklist.find((i) => i.doc === p.doc)?.state !== "needs_correction");
+    if (pending.length) {
+      const docs = pending.map((p) => st.docs[p.doc]);
+      const from = [...new Set(docs.map((x) => x.submittedBy))].filter((o) => o !== me.org.id);
+      const to = [...new Set(pending.flatMap((p) => p.to))];
+      const names = (xs: string[]) => (lang === "ar" ? xs.join(" و") : xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+      const what = names(docs.map((x, n) => { const v = L(docs.length > 2 ? DOC[x.type].short : DOC[x.type].name); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
+      const them = docs.length > 1 ? "them" : "it";
+      return {
+        tone: "do", title: docs.length === 1 ? tx(`Release the ${lowerFirst(L(DOC[docs[0].type].name))}`, `أفرج عن ${L(DOC[docs[0].type].name)}`) : tx(`Release ${docs.length} documents`, `أفرج عن ${docs.length} مستندات`),
+        body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${tx(`${names(to.map((o) => L(partyLabel(st, s, o))))} ${to.length > 1 ? "see" : "sees"} ${them} once you release ${them}.`, `يطّلع عليها ${names(to.map((o) => L(partyLabel(st, s, o))))} بعد أن تفرج عنها.`)}`,
+        primary: { kind: "release", label: tx("Update parties", "تحديث الأطراف") }, secondary: { kind: "link", href: "#documents", label: tx("Check the documents", "راجع المستندات") },
+      };
+    }
   }
 
   // ---- after release: collecting the goods, and returning the empty container
@@ -346,6 +371,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
     };
   }
+  // the broker: documents in, which the importer hasn't released to it yet
+  const held = s.checklist.filter((i) => i.held);
+  if (isBroker && held.length && d.state === "not_ready") return {
+    tone: "wait", title: tx(`Waiting for ${name(s.importer)} to release ${held.length === 1 ? doc(held[0]) : `${held.length} documents`}`, `بانتظار إفراج ${name(s.importer)} عن ${held.length === 1 ? doc(held[0]) : `${held.length} مستندات`}`),
+    body: tx(`${list(held)} ${held.length > 1 ? "are" : "is"} in, with ${name(s.importer)}. You see ${held.length > 1 ? "them" : "it"} once they release ${held.length > 1 ? "them" : "it"} to you.`, `${list(held)} مقدّمة ولدى ${name(s.importer)}، وتطّلع عليها بعد أن يفرج عنها إليك.`),
+    primary: message(s.importer),
+  };
   if (later.length) {
     const i = later[0];
     const pre = waitsFor(i, s);

@@ -197,6 +197,7 @@ export const updateDates = (a: Actor, ...args: Args<"updateDates">) => { command
 export const cancelShipment = (a: Actor, ...args: Args<"cancelShipment">) => { command("cancelShipment", a, ...args); };
 export const correctDetails = (a: Actor, ...args: Args<"correctDetails">) => { command("correctDetails", a, ...args); };
 export const setShared = (a: Actor, ...args: Args<"setShared">) => { command("setShared", a, ...args); };
+export const releaseDocuments = (a: Actor, ...args: Args<"releaseDocuments">) => { command("releaseDocuments", a, ...args); };
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => { command("appointBroker", a, ...args); };
 export const setMandateSharing = (a: Actor, ...args: Args<"setMandateSharing">) => { command("setMandateSharing", a, ...args); };
 export const renewPaper = (a: Actor, ...args: Args<"renewPaper">) => { command("renewPaper", a, ...args); };

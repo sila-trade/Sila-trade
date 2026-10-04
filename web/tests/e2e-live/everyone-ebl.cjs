@@ -9,7 +9,7 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, day, openOnLink, send } = t;
+  const { B, ok, page, main, signHere, until, day, openOnLink, send, release } = t;
   const { adm, pafn, brk, clerk, imp, col, brokerOrg } = await parties(t);
 
   // ================================================================ the file: rice from India, open account, a forwarder booked
@@ -156,6 +156,10 @@ let t;
   console.error(JSON.stringify(s1.checks.filter((c) => c.state !== "pass").map((c) => `${c.key}:${c.state}:${c.detail.en}`)));
 
   // ================================================================ PAFN's desk before arrival; the importer's own; the releases from the agencies' systems
+  // what came in, with the importer first: released to the broker, customs and PAFN, signed
+  await release(col, PW.colleague, fileId, [/^Customs/, /^PAFN$/]);
+  const rel1 = await until(brk, (st) => !st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held));
+  ok(!rel1.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.held), "the importer's colleague releases the supplier's documents and the eBL to the broker, customs and PAFN");
   await pafn.goto(`${B}/agency/`); await pafn.waitForTimeout(1800);
   ok((await main(pafn)).includes(fileId), "PAFN's desk lists the food file before arrival");
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(2000);
@@ -227,6 +231,8 @@ let t;
   if (!(await pay.count())) { console.error("BRK AT", brk.url(), JSON.stringify(await brk.locator("main button").allInnerTexts())); await brk.screenshot({ path: `${t.OUT}/ebl-debug-pay.png`, fullPage: true }); }
   ok(await pay.count() > 0, "the broker's next step: pay the forwarder's charges from its arrival notice");
   if (await pay.count()) { await pay.first().click(); await brk.waitForTimeout(1500); }
+  // the arrival notice reached the importer first: it releases it to the broker and customs
+  await release(col, PW.colleague, fileId, [/^Customs/]);
   // the importer holds the eBL: it surrenders it to the forwarder, the agent at Shuwaikh, for the delivery order
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   const surrender = col.getByRole("button", { name: /^Surrender to Nhava Sheva/ });
@@ -249,6 +255,8 @@ let t;
   ok(out.shipments.find((x) => x.id === fileId)?.agencies?.pafn?.outcome?.kind === "released", "PAFN records the lab result from its system: released");
   await submitOwn(brk, PW.broker, "/broker/file/", "Food release (PAFN)", async (w) => { await w.fill("#e-number", "PAFN-REL-26-60412"); for (const [id, v] of [["#e-issuingBody", "PAFN"], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); });
 
+  // the arrival notice, the delivery order and the importer's own, released to the broker and customs
+  await release(col, PW.colleague, fileId, [/^Customs/]);
   // ================================================================ the declaration, no duty on rice, the release, collection and the container
   const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);

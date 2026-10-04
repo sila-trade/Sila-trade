@@ -1,8 +1,9 @@
 "use client";
+import { viewFor } from "@/lib/sila/view";
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, FilePen, FileUp, LoaderCircle, ScanText, Send, Sparkles } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -28,10 +29,13 @@ import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
  */
 function Inner() {
   const token = useSearchParams().get("t") ?? "";
-  const st = useSila();
+  const all = useSila();
   const link = useLinkState(token);
   const { lang } = useT();
   const tx = useTx();
+  const req0 = all.requests.find((r) => r.token === token);
+  // what the party the link is for may see (docs/adr/0014)
+  const st = useMemo(() => (req0 ? viewFor(all, req0.to) : all), [all, req0]);
   const req = st.requests.find((r) => r.token === token);
   const s = req ? st.shipments.find((x) => x.id === req.shipment) : undefined;
   const org = req ? st.orgs[req.to] : undefined;

@@ -88,6 +88,14 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
 
     // the importer: its certificate, then the surrender, from the next step
     await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" });
+    { // what came in reaches the importer first: it releases it to its broker (docs/adr/0014)
+      let up = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Update parties" });
+      if (!(await up.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600); up = p.getByRole("button", { name: "Update parties" }); }
+      await up.first().click(); await p.waitForTimeout(400);
+      for (const box of await p.getByRole("dialog").locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
+      await p.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
+      const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and release" }).click(); await p.waitForTimeout(3300);
+    }
     await p.locator("section[aria-label='Next step']").getByRole("button", { name: "Submit" }).click();
     await p.getByRole("button", { name: /Use an example document/ }).click();
     await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 });
@@ -100,6 +108,15 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.locator("section[aria-label='Next step']").getByRole("button", { name: "Mark as paid" }).click(); await p.waitForTimeout(400);
     await as("trade", "gulf", "p-fatima");
     await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" }); await p.reload({ waitUntil: "networkidle" });
+    { // the arrival notice reaches the importer first: it releases it to its broker
+      let up = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Update parties" });
+      if (!(await up.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600); up = p.getByRole("button", { name: "Update parties" }); }
+      await up.first().click(); await p.waitForTimeout(400);
+      for (const box of await p.getByRole("dialog").locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
+      await p.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
+      const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and release" }).click(); await p.waitForTimeout(3300);
+      await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" });
+    }
     const c1 = await p.locator("section[aria-label='Next step']").innerText();
     ok(/Surrender the eBL for the delivery order/.test(c1), "after the arrival notice, the importer's next step is the surrender");
     await shot("importer-surrender");

@@ -1,6 +1,6 @@
 # Build status
 
-The single resume point for the build (research/23). Updated 4 Oct 2026, night.
+The single resume point for the build (research/23). Updated 4 Oct 2026, late evening.
 
 ## Where it stands
 
@@ -8,8 +8,8 @@ The live product runs end to end from an empty database, the way production star
 the agencies, the posts, the document rules) and one Sila staff account. `web/tests/e2e-live/empty.cjs` walks a whole
 import through the screens: a brokerage and an importer register, confirm their e-mail, upload their papers and are
 verified by Sila; the importer appoints the broker and opens a file with a supplier abroad; the supplier sends its
-invoice, packing list, certificate of origin, inspection report and bill of lading from its link; the agent the bill
-names sends its arrival notice and, once the broker marks its charges paid, the delivery order; every document is in
+invoice, packing list, certificate of origin, inspection report and bill of lading from its link, which reach the
+importer first and the broker once the importer releases them (ADR 0014); the agent the bill names sends its arrival notice and, once the broker marks its charges paid, the delivery order; every document is in
 and checked; the licensed broker prepares and approves the declaration sheet; customs at the post sees the file. Every
 consequential act is signed, every document carries its uploaded file, and nothing is made up.
 
@@ -47,6 +47,7 @@ the goods collected.
 | When something is wrong: an invoice sent back and corrected, a draft bill changed, a discrepancy waived (signed) and accepted, a customs question answered, a file cancelled, a mandate ended | `web/tests/e2e-live/everyone-exceptions.cjs` | CI's live job |
 | Every page of every workspace, as each party an A–Z run leaves behind, in English on a laptop and Arabic on a phone (no sideways scroll) | `web/tests/e2e-live/crawl.cjs` | CI's live job, after the A–Z runs |
 | Document rules published on start, release by release (added, updated, retired; staff's choices kept) | `server/src/reference/rules.ts`, `publishRules` (ADR 0013) | `rules-release.test.ts`; `parties.cjs` (the head signs) |
+| Documents reach the importer first; it releases them (signed) to the parties it tags; each party's slice, its downloads and its screens hold only what reached it | `web/src/lib/sila/view.ts`, `releaseDocuments` (ADR 0014) | `release.test.ts`, `api.test.ts`, `commands.test.ts`; every A–Z run |
 
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL, the contracts' tests, the demo's browser
 suite, the Docker image build, and every live run above against a real server, a local chain and stand-ins for the
@@ -68,6 +69,8 @@ other platform, the model and the sanctions lists.
 | Kuwait's tariff straight from KGAC | KGAC's sites don't answer from outside Kuwait, so the tariff comes from hscode-kw.com's copy of it (`npm run ref:tariff`); from a Kuwaiti host, or under an agreement with KGAC, it can come from KGAC itself | Owner, KGAC |
 | A rule Sila changes after a post's head signed it | New rules wait for the head's signature; a changed one (its wording or conditions) applies at once, recorded in the audit. Whether a changed rule should wait for a signature too | Owner, KGAC |
 | Amending a paper bill issued in Sila | The holder of an eBL asks the issuer for an amendment from the file; a paper bill has no such step on the screens (the rule allows it to the importer or the broker). Amending paper means the originals going back to the issuer, which the flow would have to carry | Owner |
+| An importer letting its broker release for it | Today the importer releases each document; its broker may pass on to customs and the agencies what it was given, where the appointment consents. Whether an appointment can also let the broker release to the supplier, the forwarder or the bank | Owner |
+| Withdrawing a release | A release is not withdrawn: the party may already have opened or downloaded the document. Stopping a party seeing a document from then on is possible, if wanted | Owner |
 | A bill under a letter of credit consigned to the order of the issuing bank | Common practice; the bill editor offers the importer as consignee and the consignee check expects the importer. Allowing the bank changes the check and the endorsement chain | Owner |
 
 ## Fixed while running every party through

@@ -111,8 +111,14 @@ treatment (reporting, cross-file analytics) it gets a column or a read table wri
 | Sila operator | Everything | Verifications, monitoring, the mail outbox, the audit log |
 | Request link | The one file, as its one party | Nothing else |
 
+Within those files, a document reaches the importer first; everyone else sees it once the importer releases it to them
+(docs/adr/0014), unless the rules of the step give it to them: its sender and issuer, an eBL's holders, the bank a
+credit or collection presents it to, the broker for the importer's company papers. The rest is left out of the slice
+with the document: the checks that read it, Sila's reads on it, the goods lines an unseen invoice set, the bill of
+lading's draft. `viewFor` in the rules core does it, so the demo's screens show the same.
+
 Request tokens are shown only to the company that sent the request. Bank sets only to their maker and the importer's
-side. Document files are served only to viewers who can see a document that carries them.
+side. Document files are served only to viewers who see a document that carries them (`seesDoc`).
 
 ## 6. Accounts and access
 

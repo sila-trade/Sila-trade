@@ -13,6 +13,7 @@ import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { ItemBadge, laterText, OrgLine, Progress, questionTag, rel, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
+import { partyLabel, seenBy } from "./release";
 
 type Props = {
   s: Shipment;
@@ -42,7 +43,9 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   const [showDone, setShowDone] = useState(initial === "all");
   const rules = me.st.rules;
   const open = s.checklist.filter(isOpen);
-  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review");
+  const done = s.checklist.filter((i) => !isOpen(i) && i.state !== "in_review" && !i.held);
+  // in, and with the importer until it releases them to this party (docs/adr/0014)
+  const held = s.checklist.filter((i) => i.held);
   const party = !readOnly;
   // a field Sila read with low confidence: the company that uploaded the document confirms it
   const uploader = (i: ChecklistItem) => (i.doc ? me.st.docs[i.doc]?.submittedBy : undefined);
@@ -127,6 +130,13 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
         </section>
       )}
 
+      {held.length > 0 && (
+        <section>
+          {head(tx(`With ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `لدى ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`), tx("in, not released to you yet", "مقدّمة ولم يُفرج عنها إليك بعد"))}
+          <ul className="divide-y divide-line">{held.map((i) => row(i, false, true))}</ul>
+        </section>
+      )}
+
       {done.length > 0 && (
         <section>
           {open.length > 0
@@ -166,11 +176,17 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
             {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
+              : it.held ? null
               : later ? <span>{laterText(it, s, me.st, lang)}</span>
                 : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
             {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
             {doc?.ebl && <span className="font-medium text-sea-600">{doc.ebl.state === "active" ? tx(`eBL · title held by ${doc.ebl.holder === me.org.id ? "you" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`, `بوليصة إلكترونية · الملكية لدى ${doc.ebl.holder === me.org.id ? "كم" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`) : doc.ebl.state === "surrendered" ? tx("eBL · surrendered for delivery", "بوليصة إلكترونية · سُلّمت لاستلام البضاعة") : doc.ebl.state === "transferring" ? tx(`eBL · on its way to ${doc.ebl.dcsa?.to?.platform ?? "another platform"}`, `بوليصة إلكترونية · في طريقها إلى ${doc.ebl.dcsa?.to?.platform ?? "منصة أخرى"}`) : doc.ebl.state === "elsewhere" ? tx(`eBL · held on ${doc.ebl.dcsa?.to?.platform ?? "another platform"}`, `بوليصة إلكترونية · على ${doc.ebl.dcsa?.to?.platform ?? "منصة أخرى"}`) : tx("eBL · switched to paper", "بوليصة إلكترونية · حُوّلت إلى ورقية")}</span>}
             {it.fromPapers && <span className="text-faint">{tx("from company papers", "من أوراق الشركة")}</span>}
+            {doc && me.org.id === s.importer && !isOpen(it) && (() => {
+              // who else sees it: the importer releases each document to the parties (docs/adr/0014)
+              const has = seenBy(me.st, s, doc.id, me).map((o) => L(partyLabel(me.st, s, o)));
+              return <span className="text-faint">{has.length ? tx(`Seen by ${has.join(", ")}`, `يطّلع عليه ${has.join("، ")}`) : tx("Not released", "لم يُفرج عنه")}</span>;
+            })()}
           </div>
           {(it.type === "BL" || it.type === "EBL") && s.bl && s.bl.state !== "issued" && (() => {
             const who = (id: string) => (id === me.org.id ? tx("you", "أنت") : L(me.st.orgs[id]?.short ?? { en: "", ar: "" }));
@@ -195,7 +211,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
         <div className="flex shrink-0 items-center gap-1">
           <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
-          {!readOnly && me.ws === "broker" && onReturn && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
+          {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
             <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Return for correction", "إعادة للتصحيح")} aria-label={tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
           )}
         </div>

@@ -18,3 +18,4 @@ edited away.
 | [0011](0011-signatures.md) | Consequential acts are signed by the person who takes them, and the signature goes with the act | Accepted |
 | [0012](0012-reader.md) | The reader is measured on every document before it fills a form, and the sender confirms every field | Accepted |
 | [0013](0013-reference-data-and-screening.md) | Public reference data is fetched from its publisher, kept, and used only by fixed rules | Accepted |
+| [0014](0014-release-on-consent.md) | Documents reach the importer first; the importer releases them to the parties it tags | Accepted |

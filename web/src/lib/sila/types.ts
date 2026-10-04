@@ -283,6 +283,8 @@ export type ChecklistItem = {
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
   returnedBy?: string; // person who sent it back for correction by hand
+  /** in a party's view only: the document is in, with the importer, and not released to them (docs/adr/0014) */
+  held?: true;
   fromPapers?: boolean;
   progress?: { appliedAt: string; ref?: string; inspectionOn?: string }; // an approval from another agency, while it is processed
   agencies?: number[]; // the agencies Kuwait's tariff names for the goods, by KGAC's numbers, when they decided the item
@@ -473,7 +475,17 @@ export type Shipment = {
   line?: string;
   /** The bill of lading being prepared and issued in Sila. */
   bl?: BlForm;
+  /** What the importer released, to whom (docs/adr/0014). */
+  releases?: Release[];
+  /** The goods lines the importer gave when it opened the file, kept once the supplier's invoice replaced them. */
+  opened?: Line[];
 };
+
+/**
+ * Documents released on a file: the importer's signed act (or its broker's, to customs and the agencies, where the
+ * appointment consents), each document at its version, to the parties tagged. `customs` is the file's post.
+ */
+export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[] };
 
 export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "cancelled";
 

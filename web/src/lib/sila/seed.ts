@@ -1,5 +1,6 @@
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
+import { forAgency } from "./agency";
 import { bankDocsFor, bankDocsReady } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, readDocument, recheck } from "./engine";
 import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
@@ -7,7 +8,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 30;
+export const VERSION = 31;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -533,6 +534,16 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
       addEvent(s, at(e.asked.at, 10), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Customs", "الجمارك"));
     }
     addEvent(s, doc.at, b("Export declaration submitted and signed", "قُدّم بيان التصدير ووُقّع"), st.orgs[org].short);
+  }
+  // the importer released what came in to its broker, and on a shared file to customs and the agencies that approve
+  // its goods (docs/adr/0014)
+  const on = s.docs.filter((id) => st.docs[id]);
+  if (on.length) {
+    const last = [s.createdAt, ...on.map((id) => st.docs[id].at)].sort().at(-1)!;
+    const to = [d.broker, ...(s.customs.shared ? ["kgac", ...Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id)] : [])];
+    s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
+    addEvent(s, last, b(`Released ${on.length} documents to ${to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)).join(", ")}`,
+      `أفرج عن ${on.length} مستندات إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
   }
   // every document the collection calls for is in: the bank has its link
   if (s.bank && d.bank?.ready !== undefined && bankDocsReady(s)) {

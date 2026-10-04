@@ -1,7 +1,8 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
+import { seesDoc, viewFor } from "@core/view";
 import { VERSION } from "@core/seed";
-import type { KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
+import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import type { Q } from "../db/q";
 import { benchmarksFor } from "../reference/comtrade";
 import { screeningState } from "../screening/screening";
@@ -10,7 +11,8 @@ import { COLL, emptyState } from "./rows";
 
 // What one viewer sees, in the State shape the screens read (docs/architecture/ARCHITECTURE.md §5). Everything is
 // scoped in SQL by the viewer's company, workspace and post; what is left is trimmed of what other companies keep to
-// themselves (their people's e-mail addresses, request links they didn't send).
+// themselves (their people's e-mail addresses, request links they didn't send), and of the documents the importer
+// hasn't released to the viewer (docs/adr/0014).
 
 export type Viewer =
   | { kind: "seat"; ws: Ws; org: string; person: string; post?: string }
@@ -116,7 +118,7 @@ export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
   st.fx = await latestRates(q);
   // a document set is its maker's and the importer's side's
   st.bankSets = st.bankSets!.filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || (s && onImporterSide(s, v.org)); });
-  return st;
+  return viewFor(st, v.org);
 }
 
 /**
@@ -130,24 +132,30 @@ function withoutMatches(o: Org): Org {
   return { ...o, ...(o.kyb ? { kyb: { ...o.kyb, alerts: o.kyb.alerts.map(trim) } } : {}), ...(o.alerts ? { alerts: o.alerts.map(trim) } : {}) };
 }
 
-/** Can this viewer see the document that carries an uploaded file? */
+/**
+ * Can this viewer see the document that carries an uploaded file? Its uploader can; anyone else where they see a file
+ * that carries the document and the document is released to them (docs/adr/0014), or, for a company paper, where it
+ * is their own or their client's under an appointment.
+ */
 export async function seesBlob(pool: Pool, v: Viewer, sha256: string, uploader: string): Promise<boolean> {
-  const { rows } = await pool.query<{ id: string; shipment: string | null; by: string | null }>("select id, shipment, submitted_by as by from docs where blob = $1", [sha256]);
+  const { rows } = await pool.query<{ id: string; shipment: string | null; by: string | null; data: Doc }>("select id, shipment, submitted_by as by, data from docs where blob = $1", [sha256]);
   const created = await pool.query<{ created_by: string }>("select created_by from blobs where sha256 = $1", [sha256]);
   if (created.rows[0]?.created_by === uploader) return true;
   if (v.kind === "seat" && v.ws === "admin") return rows.length > 0;
+  const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [v.org])).rows[0]?.data;
   for (const r of rows) {
-    // a company's own paper is its own; the files that carry it show it to whoever sees those files
     if (!r.shipment && r.by === v.org) return true;
+    if (!r.shipment && v.kind === "seat" && v.ws === "broker" && (await pool.query("select 1 from mandates where importer = $1 and broker = $2 and state = 'active'", [r.by, v.org])).rowCount) return true;
+    // the files that carry it, as far as this viewer sees them
     const on = r.shipment ? "id = $1" : "data->'docs' @> jsonb_build_array($1::text)";
     const key = r.shipment ?? r.id;
-    if (v.kind === "link") {
-      if (r.shipment === v.shipment || (!r.shipment && (await pool.query(`select 1 from shipments where id = $2 and ${on}`, [key, v.shipment])).rowCount)) return true;
-      continue;
+    const files = v.kind === "link"
+      ? await pool.query<{ data: Shipment }>(`select data from shipments where id = $2 and ${on}`, [key, v.shipment])
+      : await pool.query<{ data: Shipment }>(`select data from shipments where ${on} and ${v.ws === "customs" ? "shared and ($2::text is null or post = $2)" : v.ws === "agency" ? "$2 = any(agency_orgs) and shared" : "$2 = any(parties)"}`, [key, v.ws === "customs" ? v.post ?? null : v.org]);
+    for (const { data: s } of files.rows) {
+      const mandates = (await pool.query<{ data: State["mandates"][number] }>("select data from mandates where importer = $1 and broker = $2", [s.importer, v.org])).rows.map((x) => x.data);
+      if (seesDoc({ docs: { [r.id]: r.data }, orgs: org ? { [org.id]: org } : {}, mandates }, s, v.org, r.id)) return true;
     }
-    const where = v.ws === "customs" ? "shared and ($2::text is null or post = $2)" : v.ws === "agency" ? "$2 = any(agency_orgs) and shared" : "$2 = any(parties)";
-    const ok = await pool.query(`select 1 from shipments where ${on} and ${where} limit 1`, [key, v.ws === "customs" ? v.post ?? null : v.org]);
-    if (ok.rowCount) return true;
   }
   return false;
 }

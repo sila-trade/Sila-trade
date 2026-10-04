@@ -87,6 +87,29 @@ async function start() {
     await signHere(p, secret);
     return true;
   };
+  /**
+   * The importer releases every document on the file to its broker and the parties named (docs/adr/0014), signed:
+   * Update parties, every document ticked, the parties ticked, then the signature. Nothing new to release: nothing to sign.
+   */
+  const release = async (p, pw, fileId, parties = []) => {
+    await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
+    const open = p.getByRole("button", { name: /^Update parties$/ }).first();
+    if (!(await open.count())) return ok(false, `release on ${fileId}: no way to update the parties`);
+    await open.click(); await p.waitForTimeout(500);
+    const dlg = p.getByRole("dialog");
+    for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
+    const to = dlg.locator("section").nth(1);
+    for (const name of parties) {
+      const box = to.getByRole("checkbox", { name });
+      if (!(await box.count())) return ok(false, `release on ${fileId}: ${name} isn't a party to tag (${(await to.innerText()).split("\n").join(" / ")})`);
+      if (!(await box.first().isChecked())) await box.first().check();
+    }
+    const next = dlg.getByRole("button", { name: /^Review and sign$/ });
+    if (await next.isDisabled()) { await dlg.getByRole("button", { name: /^Cancel$/ }).click(); return true; }
+    await next.click(); await p.waitForTimeout(400);
+    await signHere(p, pw, /Sign and release/);
+    return true;
+  };
   /** a calendar day in Kuwait, n days from today (dates on Sila are Kuwait's) */
   const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(Date.now() + n * 864e5));
   const finish = async () => {
@@ -94,7 +117,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, page, file, main, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, day, finish };
+  return { B, OUT, out, ok, errs, page, file, main, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, day, finish };
 }
 
 module.exports = { start, B, OUT };

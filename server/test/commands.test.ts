@@ -118,6 +118,18 @@ const CASES: [string, Caller, string, unknown[]][] = [
 
 describe("commands on a slice match the whole state", () => {
   for (const [what, caller, name, args] of CASES) it(what, async () => { await both(caller, name, args); });
+  it("importer releases what the supplier sent to its broker and customs", async () => {
+    const s = world.shipments.find((x) => x.id === "SF-26-0412")!;
+    const docs = s.checklist.filter((i) => i.doc && world.docs[i.doc].submittedBy === "ningbo").map((i) => i.doc!);
+    expect(docs.length).toBeGreaterThan(0);
+    await both(seat("trade", "gulf", "p-fatima"), "releaseDocuments", ["SF-26-0412", ["mirqab", "kgac"], docs]);
+    expect(world.shipments.find((x) => x.id === "SF-26-0412")!.releases?.at(-1)).toMatchObject({ to: ["mirqab", "kgac"], docs });
+  });
+  it("importer sends a document back to the supplier", async () => {
+    const it = world.shipments.find((x) => x.id === "SF-26-0412")!.checklist.find((i) => i.type === "PL" && i.doc)!;
+    await both(seat("trade", "gulf", "p-fatima"), "returnItem", ["SF-26-0412", it.key, { en: "Weights don't match the invoice", ar: "الأوزان لا تطابق الفاتورة" }]);
+    expect(world.shipments.find((x) => x.id === "SF-26-0412")!.checklist.find((i) => i.key === it.key)!.state).toBe("needs_correction");
+  });
   it("parties named by e-mail are found, not made twice", async () => {
     const { rows } = await pool.query<{ n: number }>("select count(*)::int as n from orgs where lower(email) = 'tf@burgan.example'");
     expect(rows[0].n).toBe(1);

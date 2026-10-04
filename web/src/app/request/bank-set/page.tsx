@@ -1,7 +1,8 @@
 "use client";
+import { viewFor } from "@/lib/sila/view";
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
-import { Suspense } from "react";
+import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
@@ -16,10 +17,13 @@ import { useSila } from "@/lib/sila/store";
 function Inner() {
   const q = useSearchParams();
   const token = q.get("t") ?? "";
-  const st = useSila();
+  const all = useSila();
   const link = useLinkState(token);
   const { lang } = useT();
   const tx = useTx();
+  const req0 = all.requests.find((r) => r.token === token);
+  // what the party the link is for may see (docs/adr/0014)
+  const st = useMemo(() => (req0 ? viewFor(all, req0.to) : all), [all, req0]);
   const req = st.requests.find((r) => r.token === token);
   const s = req ? st.shipments.find((x) => x.id === req.shipment) : undefined;
   const org = req ? st.orgs[req.to] : undefined;
