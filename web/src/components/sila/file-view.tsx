@@ -188,12 +188,16 @@ const TAB_IDS: TabId[] = ["overview", "documents", "goods", "checks", "messages"
 const OLD_TAB: Record<string, TabId> = { checklist: "documents", details: "history" };
 const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
 
-/** Messages about this file with one of its other parties at a time: the broker's client first, otherwise the broker. */
+/**
+ * Messages about this file with one of its other parties at a time: whoever wrote last and is still unread, otherwise
+ * the broker's client, otherwise the broker.
+ */
 function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string }) {
   const { L } = useT();
   const tx = useTx();
   const parties = fileContacts(me.st, s, me.org.id);
-  const first = (me.ws === "broker" ? parties.find((o) => o.id === s.importer) : parties.find((o) => o.id === s.broker)) ?? parties[0];
+  const waiting = me.st.messages.filter((m) => m.shipment === s.id && m.to === me.org.id && !m.read && parties.some((o) => o.id === m.from)).sort((a, b) => b.at.localeCompare(a.at))[0];
+  const first = (waiting ? parties.find((o) => o.id === waiting.from) : undefined) ?? (me.ws === "broker" ? parties.find((o) => o.id === s.importer) : parties.find((o) => o.id === s.broker)) ?? parties[0];
   const [with_, setWith] = useState(initial ?? first?.id ?? "");
   const types = [...new Set(s.checklist.map((i) => i.type))];
   if (!parties.length) return <Card><Empty icon="inbox" title={tx("No one to message on this file yet", "لا أحد لمراسلته في هذا الملف بعد")} /></Card>;

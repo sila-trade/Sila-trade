@@ -202,8 +202,13 @@ export function docOf(st: Pick<State, "docs">, s: Shipment, type: DocType): Doc 
  * or, with only two documents, what each one says.
  */
 function weightMismatch(ds: Doc[]): Bi {
-  const same = (x: Doc, y: Doc) => Math.abs((x.grossKg ?? 0) - (y.grossKg ?? 0)) <= Math.max(x.grossKg ?? 0, y.grossKg ?? 0) * 0.005 && x.packages === y.packages;
-  const says = (d: Doc) => ({ en: `${fmt(d.grossKg ?? 0)} kg and ${fmt(d.packages ?? 0)} packages`, ar: `${fmt(d.grossKg ?? 0)} كغ و${fmt(d.packages ?? 0)} طرداً` });
+  // what a document doesn't state (0) is neither a match nor a difference
+  const kgOf = (d: Doc) => d.grossKg ?? 0, pkOf = (d: Doc) => d.packages ?? 0;
+  const same = (x: Doc, y: Doc) => (!kgOf(x) || !kgOf(y) || Math.abs(kgOf(x) - kgOf(y)) <= Math.max(kgOf(x), kgOf(y)) * 0.005) && (!pkOf(x) || !pkOf(y) || pkOf(x) === pkOf(y));
+  const says = (d: Doc) => ({
+    en: [kgOf(d) ? `${fmt(kgOf(d))} kg` : "", pkOf(d) ? `${fmt(pkOf(d))} packages` : ""].filter(Boolean).join(" and "),
+    ar: [kgOf(d) ? `${fmt(kgOf(d))} كغ` : "", pkOf(d) ? `${fmt(pkOf(d))} طرداً` : ""].filter(Boolean).join(" و"),
+  });
   const name = (d: Doc) => ({ en: DOC[d.type].name.en.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()), ar: DOC[d.type].name.ar });
   // the odd one out: matches none of the others, while the others all match each other
   const odd = ds.length > 2 ? ds.find((d) => {
@@ -217,7 +222,7 @@ function weightMismatch(ds: Doc[]): Bi {
     };
   }
   const rest = ds.filter((d) => d !== odd), ref = rest[0];
-  const dkg = (odd.grossKg ?? 0) - (ref.grossKg ?? 0), dpk = (odd.packages ?? 0) - (ref.packages ?? 0);
+  const dkg = kgOf(odd) && kgOf(ref) ? kgOf(odd) - kgOf(ref) : 0, dpk = pkOf(odd) && pkOf(ref) ? pkOf(odd) - pkOf(ref) : 0;
   const diffEn = [dkg ? `${fmt(Math.abs(dkg))} kg ${dkg > 0 ? "more" : "less"}` : "", dpk ? `${fmt(Math.abs(dpk))} package${Math.abs(dpk) === 1 ? "" : "s"} ${dpk > 0 ? "more" : "fewer"}` : ""].filter(Boolean).join(" and ");
   const diffAr = [dkg ? `${dkg > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dkg))} كغ` : "", dpk ? `${dpk > 0 ? "بزيادة" : "بنقص"} ${fmt(Math.abs(dpk))} طرد` : ""].filter(Boolean).join(" و");
   return {
@@ -233,15 +238,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   const il = docOf(st, s, "IL");
   const checks: Check[] = [];
 
-  // 1. weights and packages agree across invoice, packing list and transport document
+  // 1. weights and packages agree across invoice, packing list and transport document: each compared only between the
+  // documents that state it (an invoice often states neither, and an empty field is not a zero)
   {
-    const ds = [inv, pl, tr].filter(Boolean) as Doc[];
+    const ds = ([inv, pl, tr].filter(Boolean) as Doc[]).filter((d) => (d.grossKg ?? 0) > 0 || (d.packages ?? 0) > 0);
     if (ds.length < 2) checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: "pending", detail: b("Needs at least two of invoice, packing list and transport document", "يلزم مستندان على الأقل من الفاتورة وقائمة التعبئة ومستند النقل"), docs: [] });
     else {
-      const kg = ds.map((d) => d.grossKg ?? 0), pk = ds.map((d) => d.packages ?? 0);
-      const kgOk = Math.max(...kg) - Math.min(...kg) <= Math.max(...kg) * 0.005, pkOk = new Set(pk).size === 1;
-      const parts = ds.map((d) => `${DOC[d.type].short.en} ${fmt(d.grossKg ?? 0)} kg / ${d.packages ?? 0} pkgs`).join(" · ");
-      const partsAr = ds.map((d) => `${DOC[d.type].short.ar} ${fmt(d.grossKg ?? 0)} كغ / ${d.packages ?? 0} طرد`).join(" · ");
+      const kg = ds.map((d) => d.grossKg ?? 0).filter((x) => x > 0), pk = ds.map((d) => d.packages ?? 0).filter((x) => x > 0);
+      const kgOk = kg.length < 2 || Math.max(...kg) - Math.min(...kg) <= Math.max(...kg) * 0.005, pkOk = new Set(pk).size <= 1;
+      const parts = ds.map((d) => `${DOC[d.type].short.en} ${[d.grossKg ? `${fmt(d.grossKg)} kg` : "", d.packages ? `${d.packages} pkgs` : ""].filter(Boolean).join(" / ")}`).join(" · ");
+      const partsAr = ds.map((d) => `${DOC[d.type].short.ar} ${[d.grossKg ? `${fmt(d.grossKg)} كغ` : "", d.packages ? `${d.packages} طرد` : ""].filter(Boolean).join(" / ")}`).join(" · ");
       let detail = b(parts, partsAr);
       if (!(kgOk && pkOk)) detail = weightMismatch(ds);
       checks.push({ key: "weights", label: b("Weights and packages agree", "تطابق الأوزان والطرود"), state: kgOk && pkOk ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });

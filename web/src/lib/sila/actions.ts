@@ -916,10 +916,11 @@ export function setShared(st: State, a: Actor, shipId: string, shared: boolean) 
 
 export function appointBroker(st: State, a: Actor, broker: string, shareWithCustoms: boolean) {
   if (st.orgs[a.org]?.kind !== "trading" || st.orgs[broker]?.kind !== "broker") return;
-  const id = `MDT-${a.org.toUpperCase()}-${broker.toUpperCase()}`;
+  const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
+  // one appointment per importer and broker; its reference made from the two companies in the demo, a new identifier in the real product
+  const id = m?.id ?? (fabricating() ? `MDT-${a.org.toUpperCase()}-${broker.toUpperCase()}` : uid("MDT"));
   const docId = `DOC-${id}`;
   st.docs[docId] = { id: docId, type: "MANDATE", number: id, issuer: a.org, submittedBy: a.org, person: a.person, at: now(), version: 1, fingerprint: digest(docId + now()), source: "papers", date: now(), holder: broker, validUntil: new Date(clock() + 365 * 864e5).toISOString() };
-  const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
   if (m) Object.assign(m, { state: "active", from: now(), until: st.docs[docId].validUntil, shareWithCustoms, doc: docId });
   else st.mandates.push({ id, importer: a.org, broker, state: "active", from: now(), until: st.docs[docId].validUntil!, shareWithCustoms, doc: docId });
   notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers shared", "تفويض موقّع؛ أوراق الشركة مشاركة"), `/broker/clients/?id=${a.org}`);

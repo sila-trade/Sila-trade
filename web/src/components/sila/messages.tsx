@@ -31,7 +31,7 @@ export function contactsOf(me: Me): Contact[] {
   for (const m of st.messages) if (m.from === mine || m.to === mine) ids.add(m.from === mine ? m.to : m.from);
   ids.delete(mine);
   const clients = new Set(st.mandates.filter((m) => m.broker === mine).map((m) => m.importer));
-  return [...ids].map((id) => st.orgs[id]).filter((o): o is Org => !!o && o.member && (o.kind === "trading" || o.kind === "broker")).map((org) => {
+  return [...ids].map((id) => st.orgs[id]).filter((o): o is Org => !!o && reachable(st, o) && (o.kind === "trading" || o.kind === "broker" || o.kind === "carrier")).map((org) => {
     const thread = messagesBetween(st, mine, org.id);
     return {
       org, files: files.filter((s) => partyTo(s, org.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -41,10 +41,16 @@ export function contactsOf(me: Me): Contact[] {
   }).sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || Number(b.client) - Number(a.client));
 }
 
-/** The other members on a file this organisation can message about it. */
+/**
+ * Who can be messaged: a company on Sila, or one working from a request link (a supplier, a forwarder, a shipping
+ * agent), which reads and answers on its link and hears of a new message by e-mail. On a file: its link to that file.
+ */
+export const reachable = (st: State, o: Org, s?: Shipment) => o.member || st.requests.some((r) => r.to === o.id && (!s || r.shipment === s.id));
+
+/** The other parties on a file this organisation can message about it. */
 export function fileContacts(st: State, s: Shipment, mine: string): Org[] {
   return [s.importer, s.broker, s.exporter, s.forwarder, s.agent].filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
-    .filter((o): o is Org => !!o && o.member).filter((o, i, a) => a.indexOf(o) === i);
+    .filter((o): o is Org => !!o && reachable(st, o, s)).filter((o, i, a) => a.indexOf(o) === i);
 }
 
 export const fileHref = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);

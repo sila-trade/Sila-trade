@@ -7,6 +7,7 @@ import { sheetFor } from "@/lib/sila/guide";
 import { hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, remindedToday as askedToday, stage, waitsFor } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
+import { reachable } from "./messages";
 import { byLink, type PortStep, recordPort, resolveReview, surrenderEbl, waiveDiscrepancies } from "@/lib/sila/store";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet } from "@/lib/sila/policy";
@@ -113,7 +114,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const remindedToday = (org: string) => askedToday(st.requests, s, org, now);
   const isBroker = me.ws === "broker";
   const isImporter = me.org.id === s.importer;
-  const message = (org?: string): Action | undefined => (org && st.orgs[org]?.member && org !== me.org.id ? { kind: "message", org, label: tx(`Message ${name(org)}`, `راسل ${name(org)}`) } : undefined);
+  const message = (org?: string): Action | undefined => (org && st.orgs[org] && reachable(st, st.orgs[org], s) && org !== me.org.id ? { kind: "message", org, label: tx(`Message ${name(org)}`, `راسل ${name(org)}`) } : undefined);
 
   const open = s.checklist.filter(isOpen);
   const fix = open.find((i) => i.state === "needs_correction");
@@ -194,7 +195,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   };
   // once the agent's arrival notice is in: pay its charges, hand in the bill of lading, then it issues the delivery order
   const notice = s.checklist.find((i) => i.type === "ARRIVAL");
-  const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && !!st.orgs[s.agent ?? ""]?.member && (isBroker || isImporter) && d.state === "not_ready" && (!notice || !isOpen(notice)) && (!!notice || isActionable(dlv, s, now));
+  // the agent issues the delivery order in Sila: as a member, or from its request link
+  const agentDo = !!dlv && isOpen(dlv) && dlv.owner === s.agent && (!!st.orgs[s.agent ?? ""]?.member || byLink(st, s.agent ?? "")) && (isBroker || isImporter) && d.state === "not_ready" && (!notice || !isOpen(notice)) && (!!notice || isActionable(dlv, s, now));
   if (agentDo && !fix && !mineNow.length) {
     const charges = port.charges ? fmtFils(port.charges, lang) : "";
     const free = port.freeUntil ? tx(` The goods are free at the port until ${day(port.freeUntil, "en")}.`, ` البضاعة مجانية في الميناء حتى ${day(port.freeUntil, "ar")}.`) : "";

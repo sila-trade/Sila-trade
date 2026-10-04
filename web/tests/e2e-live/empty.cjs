@@ -1,0 +1,284 @@
+// From an empty database, as production starts: the base scenario (Sila, customs, the agencies, the posts, the
+// document rules) and one Sila staff account. Nothing else exists; everything below is done through the screens.
+// Sila's reviewer brings in the head of a customs post; a brokerage and an importer register, confirm their e-mail,
+// upload their papers and are verified; the importer appoints the brokerage; opens a file with a supplier abroad, who
+// sends its documents from its link; the broker prepares and approves the declaration sheet; customs sees the file.
+// BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
+const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
+const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
+const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
+const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
+
+const out = [];
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); }; const errs = [];
+  const reset = await fetch(`${B}/api/test/reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario: "base", staff: { email: "reviewer@sila.example", name: "Layla Al-Sabah", username: "admin", password: STAFF } }) });
+  ok(reset.ok, "an empty database: the base scenario and one Sila staff account");
+  const file = (name, tag) => { const f = path.join(OUT, name); fs.writeFileSync(f, PDF(tag)); return f; };
+
+  const browser = await chromium.launch();
+  const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => { try { localStorage.setItem("lang", "en"); } catch {} }); return p; };
+  const main = (p) => p.locator("main").innerText();
+  const signHere = async (p, secret, button = /^Sign/) => {
+    const sd = p.getByLabel("Review and sign");
+    const input = sd.locator("#sign-password, #sign-name, #sign-code").first();
+    await input.waitFor({ timeout: 10000 }); await input.fill(secret);
+    await sd.locator("input[type=checkbox]").check(); await sd.getByRole("button", { name: button }).click();
+  };
+  const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state; if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
+  const mailTo = async (to) => (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload?.data?.url;
+  const local = (url) => url.replace(/^https?:\/\/[^/]+/, B);
+  const signIn = async (p, user, pw, home) => { await p.goto(`${B}/login/`); await p.fill("#email", user); await p.fill("#password", pw); await p.getByRole("button", { name: /^Sign in/ }).click(); await p.waitForURL(home, { timeout: 15000 }); await p.waitForTimeout(800); };
+
+  // ---- Sila's reviewer signs in with the staff account, by username
+  const adm = await page();
+  await signIn(adm, "admin", STAFF, /\/admin\/$/);
+  ok(/Operations overview/.test(await main(adm)), "Sila's reviewer is in the Sila workspace");
+
+  // ---- and brings in the head of a customs post, who accepts and works in customs
+  await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
+  await adm.locator("tr").filter({ hasText: "Customs" }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
+  await adm.fill("#m-name", "Saad Al-Azmi"); await adm.fill("#m-email", "saad.azmi@customs.example"); await adm.fill("#m-title", "Head of post");
+  await adm.selectOption("#m-post", { index: 1 });
+  const post = await adm.locator("#m-post option").nth(1).getAttribute("value");
+  await adm.getByRole("button", { name: "Add and invite" }).click(); await adm.waitForTimeout(1500);
+  const head = await page();
+  await head.goto(local(await mailTo("saad.azmi@customs.example"))); await head.waitForTimeout(1200);
+  await head.fill("#password", HEAD); await head.fill("#again", HEAD);
+  await head.getByRole("button", { name: /^Accept$/ }).click(); await head.waitForURL(/\/customs\//, { timeout: 15000 });
+  ok(/\/customs\//.test(head.url()), `the head of the post (${post}) is in customs`);
+
+  // ---- a brokerage registers, confirms its e-mail, uploads its papers
+  const register = async (p, kind, f) => {
+    await p.goto(`${B}/register/`); await p.waitForTimeout(800);
+    await p.getByRole("button", { name: kind }).click();
+    await p.fill("#r-name", f.name); await p.fill("#r-cr", f.cr); await p.fill("#r-city", f.city); await p.fill("#r-email", f.email);
+    if (f.licence) await p.fill("#r-licence", f.licence);
+    await p.fill("#r-person", f.person); await p.fill("#r-role", f.role); await p.fill("#r-personEmail", f.personEmail);
+    await p.fill("#r-pw", f.pw); await p.fill("#r-pw2", f.pw);
+    await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
+    const ask = /Check your e-mail/.test(await main(p));
+    await p.goto(local(await mailTo(f.personEmail))); await p.waitForTimeout(2500);
+    return ask;
+  };
+  const brk = await page();
+  ok(await register(brk, /Customs brokerage/, { name: "Al-Waha Customs Clearance", cr: "CR 518804", city: "Shuwaikh", email: "office@alwaha.example", licence: "CB-2026-0417", person: "Khalid Al-Mutairi", role: "Licensed broker", personEmail: "khalid@alwaha.example", pw: BRK }), "a brokerage registers and is asked to confirm its e-mail");
+  ok(/\/broker\//.test(brk.url()) && /Al-Waha/.test(await brk.locator("body").innerText()), "it confirms and lands in the broker workspace");
+
+  const imp = await page();
+  ok(await register(imp, /Trading company/, { name: "Bayan Foods Trading", cr: "CR 412233", city: "Al-Rai", email: "info@bayanfoods.example", licence: "IL-2026-120044", person: "Reem Al-Kandari", role: "General manager", personEmail: "reem@bayanfoods.example", pw: IMP }), "an importer registers");
+  ok(/\/trade\//.test(imp.url()) && /Bayan Foods/.test(await imp.locator("body").innerText()), "it confirms and lands in its workspace");
+
+  // each uploads the papers registering named by number
+  const papers = async (p, pw, base) => {
+    await p.goto(`${B}${base}/papers/`); await p.waitForTimeout(1500);
+    let n = 0;
+    for (let i = 0; i < 4; i++) {
+      const up = p.getByRole("button", { name: /^Upload$/ });
+      if (!(await up.count())) break;
+      await up.first().click(); await p.waitForTimeout(400);
+      await p.locator("input[type=file]").first().setInputFiles(file(`paper-${base.slice(1)}-${i}.pdf`, `${base} paper ${i}`)); await p.waitForTimeout(1500);
+      if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", "2027-06-30");
+      await p.getByRole("button", { name: /^Sign and add$/ }).click(); await p.waitForTimeout(400);
+      await signHere(p, pw); await p.waitForTimeout(1500); n++;
+    }
+    return n;
+  };
+  ok(await papers(imp, IMP, "/trade") >= 1, "the importer uploads its commercial registration and import licence");
+  ok(await papers(brk, BRK, "/broker") >= 1, "the brokerage uploads its papers");
+  await imp.screenshot({ path: `${OUT}/empty-1-papers.png`, fullPage: true });
+
+  // ---- Sila's reviewer verifies both, signed
+  await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+  ok(/Bayan Foods/.test(await main(adm)) && /Al-Waha/.test(await main(adm)), "both wait in Sila's verification queue");
+  await adm.screenshot({ path: `${OUT}/empty-2-verifications.png`, fullPage: true });
+
+  for (const name of ["Bayan Foods Trading", "Al-Waha Customs Clearance"]) {
+    await adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last().getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
+    await adm.getByRole("button", { name: "Continue to sign" }).click();
+    await signHere(adm, STAFF); await adm.waitForTimeout(1500);
+  }
+  const verified = await until(imp, (st) => Object.values(st.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"));
+  ok(Object.values(verified.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"), "Sila verifies the importer, signed");
+  const brkOrg = Object.values(verified.orgs).find((o) => o.name.en === "Al-Waha Customs Clearance");
+  ok(brkOrg?.verified === "verified", "and the brokerage");
+
+  // ---- the importer appoints the brokerage, signed
+  await imp.goto(`${B}/trade/partners/`); await imp.waitForTimeout(1500);
+  await imp.getByLabel("Licensed brokerage").selectOption(brkOrg.id);
+  await imp.getByRole("button", { name: /^Sign appointment$/ }).click();
+  await signHere(imp, IMP); await imp.waitForTimeout(1500);
+  const appointed = await until(imp, (st) => st.mandates.some((m) => m.broker === brkOrg.id && m.state === "active"));
+  ok(appointed.mandates.some((m) => m.broker === brkOrg.id && m.state === "active"), "the importer appoints the brokerage");
+
+  // ---- the importer opens a file: a supplier in China who isn't on Sila, LED panels by sea to its post
+  await imp.goto(`${B}/trade/new/`); await imp.waitForTimeout(1500);
+  await imp.getByRole("button", { name: /Someone new/ }).click();
+  await imp.fill("#new-name", "Ningbo Brightway Lighting Co., Ltd."); await imp.fill("#new-email", "export@brightway.example"); await imp.selectOption("#new-country", "CN");
+  await imp.getByRole("button", { name: /Pay later/ }).click();
+  await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
+  await imp.fill("#goods", "LED panel lights"); await imp.getByRole("button", { name: /Electrical goods, tyres/ }).click();
+  await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
+  await imp.getByRole("button", { name: /^Sea$/ }).click();
+  await imp.fill("#place", "Ningbo");
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  // it ships and arrives today, so the whole file can be walked through in one run
+  await imp.fill("#etd", day(0)); await imp.fill("#eta", day(0));
+  await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
+  await imp.screenshot({ path: `${OUT}/empty-3-new.png`, fullPage: true });
+  await imp.getByRole("button", { name: /^Open the file/ }).click(); await imp.waitForURL(/trade\/shipment/, { timeout: 15000 }); await imp.waitForTimeout(1500);
+  const fileId = new URL(imp.url()).searchParams.get("id");
+  ok(/^SF-\d{2}-\d{5}$/.test(fileId ?? ""), `the file is opened under the server's number (${fileId})`);
+  const opened = await until(imp, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.some((r) => r.shipment === fileId));
+  const sup = Object.values(opened.orgs).find((o) => o.name.en.startsWith("Ningbo Brightway"));
+  const req = opened.requests.find((r) => r.shipment === fileId && r.to === sup?.id);
+  ok(!!sup?.kyb && Object.values(sup.kyb.checks).every((c) => c.state === "missing"), "the supplier is in Sila, its verification still to make");
+  ok(!!req?.token, "the supplier gets its request link");
+  await imp.screenshot({ path: `${OUT}/empty-4-file.png`, fullPage: true });
+
+  // ---- the supplier sends its documents from its link, signed with its name: nothing it hasn't stated
+  const sp = await page();
+  const open = async (name) => {
+    await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800);
+    const row = sp.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    if (!(await row.count())) return false;
+    await row.first().click(); await sp.waitForTimeout(500);
+    await sp.locator("input[type=file]").first().setInputFiles(file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await sp.waitForTimeout(1500);
+    return true;
+  };
+  const send = async (what) => {
+    const b = sp.getByRole("button", { name: /Sign and send into the file/ });
+    if (await b.isDisabled()) { ok(false, `${what}: can't be signed: ${(await sp.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`); return; }
+    await b.click(); await sp.waitForTimeout(400);
+    await signHere(sp, "Wang Lei", /Sign and send/); await sp.waitForTimeout(1500);
+  };
+  ok(await open("Commercial invoice"), "the supplier's link asks for the commercial invoice");
+  await sp.fill("#e-number", "BW-INV-26-0117"); await sp.fill("#e-date", day(0));
+  if (await sp.locator("#e-incoterm").count()) await sp.fill("#e-incoterm", "CFR Shuwaikh");
+  await sp.fill("#l0-desc", "LED panel lights 600x600 mm, 40 W"); await sp.fill("#l0-hs", "940542000000");
+  await sp.fill("#l0-qty", "2400"); await sp.fill("#l0-unitPrice", "9.80");
+  if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN").catch(() => sp.fill("#l0-origin", "CN"));
+  await send("the invoice");
+  ok(await open("Packing list"), "then the packing list");
+  await sp.fill("#e-number", "BW-PL-26-0117"); await sp.fill("#e-date", day(0));
+  await sp.fill("#l0-packages", "240"); await sp.fill("#l0-netKg", "6240"); await sp.fill("#l0-grossKg", "6860");
+  await send("the packing list");
+  ok(await open("Certificate of origin"), "then the certificate of origin");
+  await sp.fill("#e-number", "CCPIT-NB-26-77310");
+  if (await sp.locator("#e-issuingBody").count()) await sp.fill("#e-issuingBody", "CCPIT Ningbo");
+  await send("the certificate of origin");
+  await sp.screenshot({ path: `${OUT}/empty-5-supplier.png`, fullPage: true });
+  const sent = await until(imp, (st) => ["BW-INV-26-0117", "BW-PL-26-0117", "CCPIT-NB-26-77310"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
+  const inv = Object.values(sent.docs).find((d) => d.number === "BW-INV-26-0117");
+  ok(inv?.lines?.length === 1 && inv.lines[0].value === 23520 && inv.total === 23520 && /^[0-9a-f]{64}$/.test(inv.file?.sha256 ?? ""), `the importer has the invoice as stated (${inv?.lines?.length} line, USD ${inv?.total}), with its file`);
+  ok(["BW-PL-26-0117", "CCPIT-NB-26-77310"].every((n) => Object.values(sent.docs).some((d) => d.number === n)), "and the packing list and certificate");
+
+  // ---- the supplier writes to the importer from its link; the importer reads it on the file and answers
+  sp.link = req.token;
+  await sp.goto("about:blank"); await sp.goto(`${B}/request/?t=${req.token}`); await sp.waitForTimeout(1800);
+  await sp.locator("textarea").first().fill("Booked on MSC AURORA, loading today. Telex release as agreed.");
+  await sp.getByRole("button", { name: "Send" }).first().click(); await sp.waitForTimeout(1200);
+  const heard = await until(imp, (st) => st.messages.some((m) => /MSC AURORA/.test(m.text.en)));
+  ok(heard.messages.some((m) => /MSC AURORA/.test(m.text.en) && m.from === sup.id && m.to === heard.shipments.find((x) => x.id === fileId)?.importer), "the supplier's message from its link reaches the importer");
+  await imp.goto(`${B}/trade/shipment/?id=${fileId}#messages`); await imp.waitForTimeout(1800);
+  ok(/Booked on MSC AURORA/.test(await main(imp)), "it shows on the file's messages");
+  const box = imp.locator("main textarea").first();
+  if (await box.count()) {
+    await box.fill("Thank you. Please send the KUCAS inspection report as soon as it is issued.");
+    await imp.getByRole("button", { name: "Send" }).first().click(); await imp.waitForTimeout(1200);
+  }
+  const answered = await until(sp, (st) => st.messages.some((m) => /KUCAS inspection report as soon/.test(m.text.en)));
+  ok(answered.messages.some((m) => /KUCAS inspection report as soon/.test(m.text.en) && m.to === sup.id), "the importer answers on the file, and the supplier reads it on its link");
+
+  // ---- the bill of lading: the paper bill the line gave the supplier, naming the agent at the arrival port
+  ok(await open("Bill of lading"), "the supplier uploads the bill of lading");
+  await sp.fill("#e-number", "MEDUNB264417"); await sp.fill("#e-date", day(0));
+  await sp.fill("#e-vessel", "MSC AURORA"); await sp.fill("#e-voyage", "FA642W"); await sp.fill("#e-pol", "Ningbo"); await sp.fill("#e-pod", "Shuwaikh");
+  await sp.fill("#e-container", "MSKU1234565"); await sp.fill("#e-packages", "240"); await sp.fill("#e-grossKg", "6860");
+  await sp.locator("#e-consignee").selectOption({ label: "Bayan Foods Trading" });
+  if (!(await sp.locator("#sail-containers").inputValue())) await sp.fill("#sail-containers", "MSKU1234565");
+  await sp.selectOption("#sail-agent", "__new");
+  await sp.fill("#sail-agent-name", "Shuwaikh Maritime Agency"); await sp.fill("#sail-agent-email", "do@shuwaikhmaritime.example");
+  await sp.getByText("Telex release", { exact: true }).click();
+  await send("the bill of lading");
+  ok(await open("Technical inspection report"), "and the KUCAS technical inspection report");
+  await sp.fill("#e-number", "KTIR-26-118204");
+  await sp.fill("#e-body", "Intertek Testing Services Shanghai"); await sp.fill("#e-date", day(0)); await sp.fill("#e-validUntil", day(365));
+  await send("the inspection report");
+  await sp.screenshot({ path: `${OUT}/empty-6-supplier-done.png`, fullPage: true });
+
+  // ---- the importer's own: its signature authentication and the KUCAS certificate of conformity
+  const submitOwn = async (name, fill) => {
+    await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
+    const row = imp.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Submit|Send a correction|Upload)$/ });
+    if (!(await row.count())) return ok(false, `${name}: no way to submit it on the file`);
+    await row.first().click(); await imp.waitForTimeout(500);
+    await imp.locator("input[type=file]").first().setInputFiles(file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await imp.waitForTimeout(1500);
+    await fill();
+    const b = imp.getByRole("button", { name: /Sign and (send into the file|add)/ });
+    if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await imp.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
+    await b.click(); await imp.waitForTimeout(400);
+    await signHere(imp, IMP, /^Sign/); await imp.waitForTimeout(1500);
+    ok(true, `the importer submits its ${name.toLowerCase()}`);
+  };
+  await submitOwn("Signature authentication", async () => { await imp.fill("#e-number", "KCCI-SA-26-55102"); for (const [id, v] of [["#e-issuingBody", "Kuwait Chamber of Commerce and Industry"], ["#e-validUntil", day(365)]]) if (await imp.locator(id).count()) await imp.fill(id, v); });
+  await submitOwn("Certificate of conformity", async () => { await imp.fill("#e-number", "KUCAS-COC-26-0091"); for (const [id, v] of [["#e-issuingBody", "PAI, KUCAS"], ["#e-validUntil", day(180)]]) if (await imp.locator(id).count()) await imp.fill(id, v); });
+
+  // ---- the agent at the arrival port, from its link: the arrival notice and the delivery order
+  const withAgent = await until(imp, (st) => st.requests.some((r) => r.shipment === fileId && st.orgs[r.to]?.name.en === "Shuwaikh Maritime Agency"));
+  const agentReq = withAgent.requests.find((r) => r.shipment === fileId && withAgent.orgs[r.to]?.name.en === "Shuwaikh Maritime Agency");
+  ok(!!agentReq?.token, "the agent the bill of lading named gets its own request link");
+  const ag = await page();
+  for (const [name, number] of [["Arrival notice", "SMA-AN-26-3391"], ["Delivery order", "SMA-DO-26-3391"]]) {
+    await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
+    const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    if (!(await row.count())) { ok(false, `the agent's link has no ${name.toLowerCase()} to upload`); continue; }
+    await row.first().click(); await ag.waitForTimeout(500);
+    await ag.locator("input[type=file]").first().setInputFiles(file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await ag.waitForTimeout(1500);
+    await ag.fill("#e-number", number);
+    // the arrival notice: the agent's charges and the free days at the port and for the container
+    if (name === "Arrival notice") { await ag.fill("#n-charges", "185.5"); await ag.fill("#n-free", day(7)); if (await ag.locator("#n-return").count()) await ag.fill("#n-return", day(14)); }
+    const b = ag.getByRole("button", { name: /Sign and send into the file/ });
+    if (await b.isDisabled()) { ok(false, `${name}: can't be signed: ${(await ag.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`); continue; }
+    await b.click(); await ag.waitForTimeout(400);
+    await signHere(ag, "Fahad Al-Shammari", /Sign and send/); await ag.waitForTimeout(1500);
+    ok(true, `the agent sends the ${name.toLowerCase()}`);
+    if (name !== "Arrival notice") continue;
+    // the broker pays the agent's charges from the arrival notice, as it usually does, and marks it on the file
+    await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "ARRIVAL")?.state === "checked");
+    await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
+    const pay = brk.getByRole("button", { name: /Mark as paid/ });
+    ok(/Pay Shuwaikh Maritime Agency.s charges: KWD.185\.500/.test(await main(brk)) && await pay.count() > 0, "the broker's next step: pay the agent's charges from its arrival notice");
+    await pay.first().click(); await brk.waitForTimeout(1200);
+  }
+
+  // ---- every document in and checked: the broker prepares the declaration sheet and approves it, signed
+  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
+  const rs = ready.shipments.find((x) => x.id === fileId);
+  ok(rs?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${rs?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
+  await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
+  await brk.getByRole("button", { name: /Prepare the declaration/ }).click(); await brk.waitForTimeout(1500);
+  await brk.getByRole("button", { name: /Approve and sign/ }).click();
+  await signHere(brk, BRK, /Approve declaration/); await brk.waitForTimeout(1500);
+  const approved = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
+  ok(approved.shipments.find((x) => x.id === fileId)?.declaration.state === "approved", "the licensed broker approves the declaration sheet, signed, ready to file in MicroClear");
+  await brk.screenshot({ path: `${OUT}/empty-7-declaration.png`, fullPage: true });
+
+  // ---- the importer shares the file with customs; the head of the post sees it before the goods are cleared
+  await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
+  // the appointment shares the importer's files with customs; otherwise it shares this one here
+  const share = imp.getByRole("button", { name: /^Share with customs$/ });
+  if (await share.count()) { await share.click(); await imp.waitForTimeout(1200); }
+  ok(/Shared with customs/.test(await main(imp)), "the file is shared with customs, with the importer's consent");
+  await head.goto(`${B}/customs/pack/?id=${fileId}`); await head.waitForTimeout(2200);
+  const pack = await main(head);
+  ok(/LED panel lights/.test(pack) && /Bayan Foods Trading/.test(pack) && /Ningbo Brightway/.test(pack), "customs at the post sees the shared file, its parties and its goods");
+  await head.goto(`${B}/customs/pack/?id=${fileId}#documents`); await head.waitForTimeout(1500);
+  ok(/BW-INV-26-0117|Commercial invoice/.test(await main(head)), "and its documents");
+  await head.screenshot({ path: `${OUT}/empty-8-customs.png`, fullPage: true });
+
+  ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
+  console.log(out.join("\n"));
+  await browser.close();
+})().catch((e) => { console.log(out.join("\n")); console.log("ERROR " + e.message); process.exit(1); });

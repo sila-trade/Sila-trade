@@ -63,10 +63,14 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const noticeOk = !arrival || (Number(noticeValue.charges) >= 0 && !!noticeValue.freeUntil);
   const paperBl = it.type === "BL";
   const confirmed = transport ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) }, agent: sail.agent, ...(s.mode === "sea" ? { containers: sail.containers ?? "" } : {}), ...(paperBl ? { originals: { how: originals.how, ref: originals.how === "courier" ? originals.ref.trim() || undefined : undefined } } : {}) }
-    : arrival && preview.freeUntil ? { port: { charges: Number(noticeValue.charges) || 0, freeUntil: onDay(preview.freeUntil, noticeValue.freeUntil), returnBy: onDay(preview.returnBy ?? preview.freeUntil, noticeValue.returnBy || noticeValue.freeUntil) } }
+    // the free days as the agent confirms them (what Sila read, or what the agent typed where nothing was read)
+    : arrival && noticeValue.freeUntil ? { port: { charges: Number(noticeValue.charges) || 0, freeUntil: onDay(preview.freeUntil ?? s.eta, noticeValue.freeUntil), returnBy: onDay(preview.returnBy ?? preview.freeUntil ?? s.eta, noticeValue.returnBy || noticeValue.freeUntil) } }
       : undefined;
   const n = (x: number) => fmtNum(x, lang);
-  const entryWrong = LIVE ? (entered ? entryProblem(it.type, entered, tx) : tx("Choose the file first.", "اختر الملف أولاً.")) : null;
+  // why it can't be signed yet, in a word: the document's fields, then the sailing, then the arrival notice's terms
+  const entryWrong = (LIVE ? (entered ? entryProblem(it.type, entered, tx) : tx("Choose the file first.", "اختر الملف أولاً.")) : null)
+    ?? (sailOk ? null : !sail.etd || !sail.eta ? tx("Give the sailing and arrival dates.", "أدخل تاريخي الإبحار والوصول.") : sail.eta < sail.etd ? tx("The arrival can't be before the sailing.", "لا يمكن أن يسبق الوصولُ الإبحار.") : tx("Name the agent at the arrival port, with an e-mail.", "سمِّ الوكيل في ميناء الوصول مع بريده الإلكتروني."))
+    ?? (noticeOk ? null : !noticeValue.freeUntil ? tx("Give the date the goods are free at the port until.", "أدخل تاريخ انتهاء المدة المجانية في الميناء.") : tx("Give the charges (0 if there are none).", "أدخل الرسوم (0 إن لم توجد)."));
   const rows: [string, string][] = [
     [tx("Number", "الرقم"), preview.number],
     ...(preview.total !== undefined ? [[tx("Total", "الإجمالي"), `${preview.currency} ${n(preview.total)}`] as [string, string]] : []),

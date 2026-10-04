@@ -212,9 +212,9 @@ export function NewShipment() {
                 </div>
                 {f.exporter === "__new" && (
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                    <div><label className={label}>{tx("Company name", "اسم الشركة")}</label><input value={f.newName} onChange={(e) => set({ newName: e.target.value })} className={field} /></div>
-                    <div><label className={label}>{tx("Their e-mail", "بريدهم")}</label><input value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={field} placeholder="export@supplier.com" /></div>
-                    <div><label className={label}>{tx("Country", "الدولة")}</label><select value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}>{Object.entries(COUNTRY).filter(([k]) => k !== "KW").map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                    <div><label className={label} htmlFor="new-name">{tx("Company name", "اسم الشركة")}</label><input id="new-name" value={f.newName} onChange={(e) => set({ newName: e.target.value })} className={field} /></div>
+                    <div><label className={label} htmlFor="new-email">{tx("Their e-mail", "بريدهم")}</label><input id="new-email" value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={field} placeholder="export@supplier.com" /></div>
+                    <div><label className={label} htmlFor="new-country">{tx("Country", "الدولة")}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}>{Object.entries(COUNTRY).filter(([k]) => k !== "KW").map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                   </div>
                 )}
                 {f.exporter && (
@@ -260,7 +260,7 @@ export function NewShipment() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-[17px] font-semibold">{forBroker ? tx("What are they importing?", "ماذا يستورد العميل؟") : tx("What are you importing?", "ماذا تستورد؟")}</h2>
-                <div className="mt-3"><label className={label}>{tx("In a few words", "بكلمات قليلة")}</label><input value={f.goods} onChange={(e) => set({ goods: e.target.value })} className={field} placeholder={tx("e.g. Office chairs and desks", "مثال: كراسي ومكاتب")} /></div>
+                <div className="mt-3"><label className={label} htmlFor="goods">{tx("In a few words", "بكلمات قليلة")}</label><input id="goods" value={f.goods} onChange={(e) => set({ goods: e.target.value })} className={field} placeholder={tx("e.g. Office chairs and desks", "مثال: كراسي ومكاتب")} /></div>
               </div>
               <div>
                 <h3 className="text-[14px] font-semibold">{tx("What kind of goods?", "ما نوع البضاعة؟")}</h3>
@@ -295,10 +295,10 @@ export function NewShipment() {
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div><label className={label}>{tx("From (city or port)", "من (مدينة أو ميناء)")}</label><input value={f.place} onChange={(e) => set({ place: e.target.value })} className={field} placeholder={tx("e.g. Jebel Ali", "مثال: جبل علي")} /></div>
-                <div><label className={label}>{tx("Arriving at", "الوصول إلى")}</label><select value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
-                <div><label className={label}>{tx("Leaves around", "يغادر نحو")}</label><input type="date" min={today} value={f.etd} onChange={(e) => set({ etd: e.target.value })} className={field} /></div>
-                <div><label className={label}>{tx("Arrives around", "يصل نحو")}</label><input type="date" min={f.etd} value={f.eta} onChange={(e) => set({ eta: e.target.value })} className={field} /></div>
+                <div><label className={label} htmlFor="place">{tx("From (city or port)", "من (مدينة أو ميناء)")}</label><input id="place" value={f.place} onChange={(e) => set({ place: e.target.value })} className={field} placeholder={tx("e.g. Jebel Ali", "مثال: جبل علي")} /></div>
+                <div><label className={label} htmlFor="post">{tx("Arriving at", "الوصول إلى")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
+                <div><label className={label} htmlFor="etd">{tx("Leaves around", "يغادر نحو")}</label><input id="etd" type="date" min={today} value={f.etd} onChange={(e) => set({ etd: e.target.value })} className={field} /></div>
+                <div><label className={label} htmlFor="eta">{tx("Arrives around", "يصل نحو")}</label><input id="eta" type="date" min={f.etd} value={f.eta} onChange={(e) => set({ eta: e.target.value })} className={field} /></div>
               </div>
               {f.eta < f.etd
                 ? <p className="-mt-3 text-[12.5px] text-bad">{tx("The arrival date is before the departure date.", "تاريخ الوصول قبل تاريخ المغادرة.")}</p>
