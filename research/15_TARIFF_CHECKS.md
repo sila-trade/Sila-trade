@@ -16,13 +16,15 @@ The checks stay advisory: the broker confirms the codes, MicroClear calculates t
 
 | Data | Source | Retrieved |
 | --- | --- | --- |
-| Tariff lines, duty, unit, import restrictions and prohibitions by KGAC agency number | hscode-kw.com, which publishes KGAC's integrated tariff with its restriction fields (search endpoint, one query per group of headings) | 2 Oct 2026 |
+| Tariff lines, duty, unit, import restrictions and prohibitions by KGAC agency number | hscode-kw.com, which publishes KGAC's integrated tariff with its restriction fields (search endpoint, one query per group of headings) | 2 Oct 2026; HS 2022's six new headings 4 Oct 2026 |
 | Goods under conformity, with the decree | PAI Kuwait Standards and Metrology, `ksm.pai.gov.kw` HS code list | 2 Oct 2026 |
 | Subheading and group names (English context for lines named "Other") | HS 2017 nomenclature (UNCTAD TRAINS) | 2 Oct 2026 |
 
 KGAC's own sites (customs.gov.kw, kgac.gov.kw) don't answer from outside Kuwait, so the tariff comes from the published copy. Before production the data should come from KGAC directly (the same agency numbers), and be refreshed when KGAC changes it.
 
-**What was downloaded:** all 1,222 HS headings, 13,312 twelve-digit lines, 35 agencies. Duty: 11,568 lines at 5%, 1,711 free, 33 at 100% (tobacco and others). 115 lines are prohibited. 1,207 lines fall under PAI's conformity list.
+**What was downloaded:** every HS 2022 heading, 13,412 twelve-digit lines under 1,226 of them, 35 agencies. Duty: 11,665 lines at 5%, 1,712 free, 35 at 100% (tobacco and others). 115 lines are prohibited. 1,217 lines fall under PAI's conformity list.
+
+The first download walked HS 2017's 1,222 headings, so it missed the six HS 2022 added (2404 nicotine products, 3827 refrigerant and halon mixtures, 8524 flat panel display modules, 8549 electrical and electronic waste, 8806 unmanned aircraft, 8807 aircraft parts) and Sila refused their codes as not in the tariff. Their 100 lines were fetched on 4 Oct 2026. They carry the agencies as KGAC configures them: a drone fitted with a camera needs the Interior Ministry's security systems release (83), any other drone Civil Aviation's (13); refrigerant mixtures the Environment Public Authority's ozone and waste departments (31, 32).
 
 **How:** hscode-kw.com's database allows 500 connections an hour across all its visitors, and its search returns at most 150 rows. The download queried a group of ten headings at a time, paced at one request every 12 seconds, and split any answer that hit 150 rows into narrower queries until each was complete (about 400 requests in all). A first, faster run hit the hourly limit and was stopped.
 

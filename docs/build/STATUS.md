@@ -93,6 +93,9 @@ other platform, the model and the sanctions lists.
   the head of each post signs.
 - A database set up before a change to the document rules kept the old ones (only a reset brought them in); the server
   now publishes each release's rules when it starts.
+- Kuwait's tariff lacked HS 2022's six new headings (nicotine products, refrigerant mixtures, display modules, e-waste,
+  drones, aircraft parts): the download had walked HS 2017's headings, so their codes were refused. Their 100 lines
+  are in, with KGAC's agencies (a drone with a camera needs the Interior Ministry's security systems release).
 
 ## Next
 

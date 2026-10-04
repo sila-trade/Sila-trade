@@ -220,8 +220,8 @@ describe("screening on Sila", () => {
     expect(box.length).toBeGreaterThan(0);
     expect(box.every((c: { ok: boolean }) => c.ok)).toBe(true);
     // and the tariff the rules read, by version
-    expect(ops.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: true, detail: expect.stringMatching(/^version \d+, 13312 lines, imported .*hscode-kw\.com/) });
-    expect((await admin.call("GET", "/api/ref/tariff-version")).json()).toMatchObject({ lines: 13312, imported_at: expect.any(String) });
+    expect(ops.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: true, detail: expect.stringMatching(/^version \d+, 13412 lines, imported .*hscode-kw\.com/) });
+    expect((await admin.call("GET", "/api/ref/tariff-version")).json()).toMatchObject({ lines: 13412, imported_at: expect.any(String) });
     expect((await imp.call("GET", "/api/ops")).statusCode).toBe(403);
     // the list comes back: all well again
     delete served.ofac;

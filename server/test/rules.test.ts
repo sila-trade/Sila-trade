@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { approvedBody } from "@core/agency";
-import { blComplete } from "@core/engine";
+import { RULES } from "@core/catalog";
+import { blComplete, ruleApplies, itemFor } from "@core/engine";
+import { lineOf, tariffLines } from "@core/tariff";
+import { loadTariffFile, tariffPath } from "../src/core/env";
 
 // Fixed rules on what documents say, as the live runs found them wanting.
 
@@ -29,5 +32,20 @@ describe("a bill of lading ready to send or issue", () => {
     expect(blComplete({ ...bl, goods: [{ desc: "LED panel lights", packages: 0 }] } as never)).toBe(false);
     expect(blComplete({ ...bl, containers: [{ no: "MSKU1234565", seal: "" }] } as never)).toBe(false);
     expect(blComplete({ ...bl, containers: [{ no: "MSKU1234565", seal: "SL4417201" }] } as never)).toBe(true);
+  });
+});
+
+describe("Kuwait's tariff, HS 2022", () => {
+  beforeAll(() => { loadTariffFile(tariffPath()); });
+  it("has the headings HS 2022 added, with the agencies KGAC configures for them", () => {
+    for (const code of ["240411100000", "382759000005", "852411000000", "854911000000", "880621100000", "880730000002"]) expect(lineOf(code), code).toBeDefined();
+    expect(lineOf("880621100000")?.agencies).toEqual([83]);
+    expect(lineOf("880621900000")?.agencies).toEqual([13]);
+  });
+  it("so a drone with a camera calls for the Interior Ministry's security systems release", () => {
+    const s = { mode: "air", origin: { country: "CN" }, category: "general", etd: "2026-10-10T00:00:00.000Z", eta: "2026-10-11T00:00:00.000Z", lines: [{ hs: "880621100000" }], importer: "imp", exporter: "exp", broker: "brk" } as never;
+    const kw = tariffLines([{ hs: "880621100000" }]);
+    const items = RULES.filter((r) => ruleApplies(r, s, kw)).map((r) => itemFor(r, s, kw));
+    expect(items.find((i) => i.type === "AGENCY")).toMatchObject({ agencies: [83], owner: "brk", label: { en: expect.stringMatching(/Interior/) } });
   });
 });
