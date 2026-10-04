@@ -85,12 +85,17 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
     rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
       detail: gone.length ? b(`Not in this set: ${gone.map((t) => DOC[t].name.en).join(", ")}`, `ليست في هذه المجموعة: ${gone.map((t) => DOC[t].name.ar).join("، ")}`) : b(`All ${k.docs.length} that ${k.ref} calls for`, `كل المستندات الـ${k.docs.length} التي يطلبها ${k.ref}`), docs: [] });
   }
-  // the amount: an invoice may not exceed a credit; a collection is for the invoice's amount
+  // the amount: an invoice may not exceed a credit, and is made out in its currency (UCP 600 Art. 18 a); a collection is
+  // for the invoice's amount. The credit or collection is in the file's currency, the invoice in its own.
+  const ic = inv?.currency?.trim().toUpperCase() || s.currency;
   // a collection opened before the invoice was in is for the invoice's amount
-  if (k && inv && !lc && !k.amount) rows.push({ label: b("Amount", "المبلغ"), ok: true, detail: b(`For the invoice's amount, ${s.currency} ${fmt(inv.total ?? 0)}`, `بمبلغ الفاتورة، ${s.currency} ${fmt(inv.total ?? 0)}`), docs: [inv.id] });
+  if (k && inv && !lc && !k.amount) rows.push({ label: b("Amount", "المبلغ"), ok: true, detail: b(`For the invoice's amount, ${ic} ${fmt(inv.total ?? 0)}`, `بمبلغ الفاتورة، ${ic} ${fmt(inv.total ?? 0)}`), docs: [inv.id] });
+  else if (k && inv && ic !== s.currency) rows.push({ label: b("Amount", "المبلغ"), ok: false,
+    detail: lc ? b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${s.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${s.currency}، وبها تُحرَّر الفاتورة بموجبه`)
+      : b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; collection ${s.currency} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ التحصيل ${s.currency} ${fmt(k.amount)}`), docs: [inv.id] });
   else if (k) rows.push(inv
     ? { label: b("Amount", "المبلغ"), ok: lc ? (inv.total ?? 0) <= k.amount + 0.005 : Math.abs((inv.total ?? 0) - k.amount) < 0.5,
-      detail: b(`Invoice ${s.currency} ${fmt(inv.total ?? 0)}; ${lc ? "credit" : "collection"} ${s.currency} ${fmt(k.amount)}`, `الفاتورة ${s.currency} ${fmt(inv.total ?? 0)}؛ ${lc ? "الاعتماد" : "التحصيل"} ${s.currency} ${fmt(k.amount)}`), docs: [inv.id] }
+      detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; ${lc ? "credit" : "collection"} ${s.currency} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ ${lc ? "الاعتماد" : "التحصيل"} ${s.currency} ${fmt(k.amount)}`), docs: [inv.id] }
     : { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
   if (lc && k?.latestShipment) rows.push(tr
     ? { label: b("Shipped in time", "الشحن في موعده"), ok: tr.date <= k.latestShipment, detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }

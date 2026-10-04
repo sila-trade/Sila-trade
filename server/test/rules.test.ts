@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { approvedBody } from "@core/agency";
+import { againstTerms } from "@core/bank";
 import { RULES } from "@core/catalog";
 import { blComplete, ruleApplies, itemFor } from "@core/engine";
 import { currencies, dutyEstimate, hasRate, lineOf, setRates, tariffLines, toKwd } from "@core/tariff";
@@ -67,5 +68,16 @@ describe("amounts in dinars", () => {
     // the pickers offer them, the usual ones first
     expect(currencies().slice(0, 3)).toEqual(["USD", "EUR", "KWD"]);
     expect(currencies()).toContain("JPY");
+  });
+});
+
+describe("a credit's amount", () => {
+  const inv = { id: "D-INV", type: "INV", total: 23520, currency: "USD" };
+  const file = (currency: string) => ({ id: "SF-1", currency, payment: "lc", bank: { org: "burgan", ref: "BB-ILC-1", amount: 23520, docs: ["INV"] },
+    checklist: [{ type: "INV", doc: "D-INV" }], checks: [] }) as never;
+  it("the invoice is made out in the credit's currency, and within its amount (UCP 600 Art. 18 a)", () => {
+    expect(againstTerms({ docs: { "D-INV": inv } } as never, file("USD")).find((r) => r.label.en === "Amount")).toMatchObject({ ok: true, detail: { en: "Invoice USD 23,520; credit USD 23,520" } });
+    expect(againstTerms({ docs: { "D-INV": { ...inv, currency: "EUR" } } } as never, file("USD")).find((r) => r.label.en === "Amount"))
+      .toMatchObject({ ok: false, detail: { en: "Invoice EUR 23,520; the credit is in USD, the currency an invoice under it is made out in" } });
   });
 });

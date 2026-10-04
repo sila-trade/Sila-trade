@@ -107,6 +107,8 @@ other platform, the model and the sanctions lists.
   a duty estimate and a valuation signal hundreds of times too high), and the estimate from the supplier's invoice
   used the file's currency rather than the invoice's own. Without a rate there is no estimate and no comparison now;
   the currency pickers offer every currency in the Central Bank of Kuwait's table, and the invoice's currency is one.
+- The bank's check compared the invoice's total with the credit's amount as if both were in the file's currency. An
+  invoice in another currency than the credit's now fails the check (UCP 600 Art. 18 a), each figure in its own.
 
 ## Next
 
