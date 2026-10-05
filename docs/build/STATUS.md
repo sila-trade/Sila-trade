@@ -1,6 +1,6 @@
 # Build status
 
-The single resume point for the build (research/23). Updated 4 Oct 2026, night.
+The single resume point for the build (research/23). Updated 5 Oct 2026, morning.
 
 ## Where it stands
 
@@ -55,6 +55,27 @@ CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL and Key
 browser suite, the app's and Keycloak's Docker image builds, and every live run above against a real server, Keycloak,
 a local chain and stand-ins for the other platform, the model and the sanctions lists.
 
+## The A–Z scenario (5 Oct 2026)
+
+`web/tests/e2e-live/scenario/` runs a working week through the live product from an empty database, every step by the
+person who would take it, on their own screens, with documents printed as their issuers print them and nothing
+filled in by the test: Sila's admin brings in customs (four heads of post, the pre-arrival desk, officers), PAFN, PAI,
+two banks and a shipping agent; two importers and a brokerage register and are verified; the broker invites a client.
+Then: rice by sea on open account (an eBL issued in Sila, PAFN's lab, the importer's warehouse), desks by sea under a
+letter of credit (paper bill, the bank's examination and a waived discrepancy, customs' valuation question), dairy by
+road from the GCC (PAFN's precautionary measure, the border post, duty-free origin), electrical goods by air under a
+collection (PAI's conformity, the exporter's bank account changed and cleared, customs asking for the export
+declaration), eBLs on other platforms (DCSA PINT: received, pledged to a lender there, returned, surrendered there;
+issued into Sila by a line's own system, switched to paper), a repeat order with parties already on Sila, and the
+exceptions (a cancelled order, a line named by the supplier, a library document, a clerk's licence, a renewed import
+licence, consent withdrawn and given, an appointment ended and renewed, a registration rejected, a supplier suspended
+and reinstated, rules added and turned off, the regulation sources read, notifications, look-ups, public
+verification). Stage 7 opens every party's seat from the sandbox (ADR 0017) and checks the rules core's command list
+against the server's command log. Run: `SCENARIO_PW=… node tests/e2e-live/scenario/<stage>.cjs`, stages in order.
+
+A sandbox (ADR 0017, `SANDBOX=on`, test data only) lets Sila's admin open any party's seat from `/sandbox/` and read the
+mail Sila sent; every act is still checked as that seat, the audit names the admin, the signature is the admin's own.
+
 ## Waiting on decisions or accounts outside the code
 
 | What | Why it waits | Who |
@@ -74,6 +95,7 @@ a local chain and stand-ins for the other platform, the model and the sanctions 
 | A rule Sila changes after a post's head signed it | New rules wait for the head's signature; a changed one (its wording or conditions) applies at once, recorded in the audit. Whether a changed rule should wait for a signature too | Owner, KGAC |
 | Amending a paper bill issued in Sila | The holder of an eBL asks the issuer for an amendment from the file; a paper bill has no such step on the screens (the rule allows it to the importer or the broker). Amending paper means the originals going back to the issuer, which the flow would have to carry | Owner |
 | An importer letting its broker release for it | Today the importer releases each document; its broker may pass on to customs and the agencies what it was given, where the appointment consents. Whether an appointment can also let the broker release to the supplier, the forwarder or the bank | Owner |
+| Opening a file for goods that already left | The new-file form's departure date starts at today, so an importer can't record a shipment the supplier reports after it sailed | Owner |
 | Withdrawing a release | A release is not withdrawn: the party may already have opened or downloaded the document. Stopping a party seeing a document from then on is possible, if wanted | Owner |
 | A bill under a letter of credit consigned to the order of the issuing bank | Common practice; the bill editor offers the importer as consignee and the consignee check expects the importer. Allowing the bank changes the check and the endorsement chain | Owner |
 
@@ -132,6 +154,20 @@ a local chain and stand-ins for the other platform, the model and the sanctions 
 - Dates without a time showed the viewer's own day, and the server's (UTC) in e-mails, so a day stored as the start of
   Kuwait's showed as the day before outside Kuwait. Every date shows Kuwait's day now, as times already did.
 - The sanctions run read the lists page when the first of the three lists had come in; it waits for all three now.
+
+Fixed in the A–Z scenario (5 Oct 2026):
+
+- A verification showed no sanctions line until the daily screening ran; it says "not screened yet" until then.
+- The Arabic notice for a document sent back used a masculine verb for every document; it reads "تصحيح مطلوب: <document>".
+- An agency could only ask about documents already on the file; it can ask for any certificate issued abroad, and the
+  question goes to the exporter.
+- The importer's list dated the arrival notice from the loading date; it gives the day the agent can send it.
+- Under a letter of credit, the broker was told "nothing for you to do" while the agent waited on it to hand in the
+  original bill (the importer hadn't released the bill itself to the broker yet); the step follows the originals now.
+- A company couldn't see the code other eBL platforms send its eBLs to; Company and team shows it.
+- Colleagues who accepted their invitation stayed "Invited" for good; accepting clears it.
+- Documents a link's contact signed read "Signed by docs · Supplier contact"; the contact is named by the name it signs
+  with, and a forwarder's contact is labelled as one.
 
 ## Next
 
