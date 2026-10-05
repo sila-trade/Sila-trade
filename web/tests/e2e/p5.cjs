@@ -50,7 +50,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(!(await next("Submit the certificate").count()) && !/Waiting for the Public Authority for Industry/.test(c), "nothing to submit: the certificate follows the declaration");
     await p.goto(B + "/trade/shipment/?id=SF-26-0412#documents", { waitUntil: "networkidle" }); await p.waitForTimeout(400);
     { const row = p.locator("li", { hasText: "Certificate of conformity" }).first(), t = await row.innerText();
-      ok(!(await row.getByRole("button", { name: /^(Upload|Submit)$/ }).count()) && (await coc()).state === "to_submit", `the certificate row offers no upload: "${t.replace(/\n+/g, " | ").slice(0, 120)}"`); }
+      ok(/after the declaration/i.test(t) && /PAI gives its release on the declaration/.test(t) && (await coc()).state === "to_submit", `the certificate row says it follows the declaration (sending one early is the importer's call): "${t.replace(/\n+/g, " | ").slice(0, 160)}"`); }
     await p.screenshot({ path: `${OUT}/file-waiting.png`, fullPage: true });
   } catch (e) { console.log("ERROR", e.message.split("\n")[0]); await p.screenshot({ path: `${OUT}/error.png`, fullPage: true }); }
   ok(errs.length === 0, `no page errors ${errs.slice(0, 2).join(" | ")}`);
