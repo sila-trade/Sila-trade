@@ -65,6 +65,9 @@ stage("desks", async (k) => {
     await go(fw, `/request/bl/?t=${o.fwdTok}`);
     const fill = fw.getByRole("button", { name: /Fill in the form/ });
     if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
+    // a full container: the forwarder enters it (the supplier's packing list didn't say which)
+    const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");
+    if (await sharedBox.count() && await sharedBox.isChecked()) { await sharedBox.uncheck(); await fw.waitForTimeout(300); }
     const ids = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
     for (const [sel, v] of [["#bl-number", f.bl], ["#bl-booking", f.booking], ["#bl-vessel", f.vessel], ["#bl-voyage", f.voyage], ["#bl-p0", "360"], ["#bl-w0", "7656"], ["#bl-m0", "58.2"], ["#bl-c0", f.container], ["#bl-s0", f.seal], ["#bl-marks", marks]]) if (ids.includes(sel.slice(1))) await fw.fill(sel, v);
     const go2 = fw.getByRole("button", { name: /Send to Foshan Jiaxin/ });
