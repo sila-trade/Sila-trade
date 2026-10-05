@@ -39,7 +39,7 @@ export async function makeBriefs(pool: Pool, o: { publicUrl: string; seal: Seal 
     if (!files.length) continue;
     const figures = briefOf(st, files, now);
     const at = new Date(now);
-    const pdf = await briefPdf(st, { id, post, month, figures, files, at }, o.publicUrl, o.seal);
+    const pdf = await briefPdf(st, { id, post, month, figures, at }, o.publicUrl, o.seal);
     const buf = Buffer.from(pdf.bytes);
     const sha256 = createHash("sha256").update(buf).digest("hex");
     await storeBlob(pool, sha256, buf, "application/pdf", "sila");

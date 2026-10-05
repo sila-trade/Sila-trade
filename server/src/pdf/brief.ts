@@ -1,19 +1,18 @@
 import { PDFDocument } from "pdf-lib";
 import { type BriefFigures, monthName, PROBLEMS, type Problem, SIGNALS, type SignalKind } from "@core/brief";
 import { COUNTRY, POSTS } from "@core/catalog";
-import { stage } from "@core/engine";
-import type { Shipment, State } from "@core/types";
+import type { State } from "@core/types";
 import { A4, day, fontsOf, M, MUTED, stamp, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // A post's integrity brief for a month as one PDF, made by Sila on the server at the start of the next month and kept
-// with its fingerprint (`recordBrief`): the month's figures for the head of the post, then the files they count, so
-// each figure can be traced to a file.
+// with its fingerprint (`recordBrief`): the month's figures for the head of the post. Counts and classes only: no
+// file, company or value from the files leaves them in the brief (research/07: the head's brief is aggregates).
 
 const STAGE: Record<string, string> = { collecting: "Collecting", problems: "Problems", ready: "Ready", declared: "Declared", released: "Released", cancelled: "Cancelled" };
 
-export async function briefPdf(st: State, o: { id: string; post: string; month: string; figures: BriefFigures; files: Shipment[]; at: Date }, publicUrl: string, seal: Seal | null = null) {
-  const { id, post, month, figures: g, files, at } = o;
+export async function briefPdf(st: State, o: { id: string; post: string; month: string; figures: BriefFigures; at: Date }, publicUrl: string, seal: Seal | null = null) {
+  const { id, post, month, figures: g, at } = o;
   const out = await PDFDocument.create({ updateMetadata: false });
   const f = await fontsOf(out);
   const w = writer(out, f);
@@ -54,27 +53,6 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
   w.space(8);
   w.text("Where the files stand now", { size: 12, font: f.b, gap: 2 });
   table(Object.entries(g.stages).filter(([, n]) => n > 0).map(([k, n]) => [STAGE[k] ?? k, `${n} file${n === 1 ? "" : "s"}`]));
-
-  if (files.length) {
-    w.space(8);
-    w.text("The files", { size: 12, font: f.b, gap: 2 });
-    const widths = [66, 108, 80, 58, 58, 52], heads = ["File", "Importer", "From", "Shared", "Arrival", "Stage", "Problems"];
-    const cols = heads.map((h, i) => { const x = M + widths.slice(0, i).reduce((a, n) => a + n + 4, 0); return { h, x, w: widths[i] ?? A4.w - M - x }; });
-    w.row(cols.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
-    const keys = new Set(Object.keys(PROBLEMS));
-    for (const s of [...files].sort((a, c) => (a.customs.sharedAt ?? a.createdAt).localeCompare(c.customs.sharedAt ?? c.createdAt))) {
-      const n = s.checks.filter((c) => keys.has(c.key) && (c.state === "fail" || c.state === "warn")).length;
-      w.row([
-        { t: s.id, x: cols[0].x, w: cols[0].w, font: f.m },
-        { t: st.orgs[s.importer]?.short.en ?? "-", x: cols[1].x, w: cols[1].w },
-        { t: (COUNTRY[s.origin.country] ?? { en: s.origin.country }).en, x: cols[2].x, w: cols[2].w },
-        { t: day(s.customs.sharedAt ?? s.createdAt), x: cols[3].x, w: cols[3].w },
-        { t: day(s.eta), x: cols[4].x, w: cols[4].w },
-        { t: STAGE[stage(s)] ?? stage(s), x: cols[5].x, w: cols[5].w },
-        { t: n ? String(n) : "-", x: cols[6].x, w: cols[6].w },
-      ], 8);
-    }
-  }
 
   w.rule(8);
   w.text(`Counted from the files shared with ${where} during ${monthName(month)}, as they stood on ${day(at.toISOString())}. Check this PDF at ${publicUrl}/verify/ by its SHA-256.`, { size: 7.5, color: MUTED });

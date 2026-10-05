@@ -1,5 +1,5 @@
 "use client";
-import { Clock, FolderOpen, KeyRound } from "lucide-react";
+import { ArrowLeftRight, Clock, FolderOpen, KeyRound, Ship } from "lucide-react";
 import { EblPreview } from "@/components/site/previews";
 import { Card, CtaBand, Faq, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 
@@ -31,7 +31,14 @@ export default function Ebl() {
         </div>
       </Section>
 
-      <Section tone="white" title={tx("Good to know", "معلومات مفيدة")}>
+      <Section tone="white" title={tx("Works with other eBL platforms", "تعمل مع منصات البوالص الإلكترونية الأخرى")}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Card icon={ArrowLeftRight} title={tx("Sent and received over DCSA's standard", "تُرسل وتُستلم وفق معيار DCSA")}>{tx("The holder can send an eBL to a party on another platform, and receive one from it, over DCSA's PINT standard. Title moves with it, and the file records where it went.", "يستطيع الحامل إرسال البوليصة الإلكترونية إلى طرف على منصة أخرى، واستلامها منه، وفق معيار PINT من DCSA. وتنتقل الملكية معها، ويسجّل الملف أين ذهبت.")}</Card>
+          <Card icon={Ship} title={tx("Issued from the carrier's own system", "تصدر من نظام الناقل نفسه")}>{tx("A carrier can issue an eBL into Sila from its own system and receive the surrender there, over DCSA's Issuance and Surrender APIs, with nothing retyped.", "يستطيع الناقل إصدار البوليصة الإلكترونية في صلة من نظامه واستلامها عند تسليمها فيه، عبر واجهتي الإصدار والتسليم من DCSA، دون إعادة كتابة شيء.")}</Card>
+        </div>
+      </Section>
+
+      <Section title={tx("Good to know", "معلومات مفيدة")}>
         <div className="max-w-3xl">
           <Faq items={[
             { q: tx("Who issues the bill of lading?", "من يصدر بوليصة الشحن؟"), a: tx("The shipping line, or the forwarder for a house bill, as always. They issue it in Sila instead of printing originals.", "الخط الملاحي، أو وكيل الشحن للبوليصة الفرعية، كالمعتاد، لكنهم يصدرونها في صلة بدل طباعة الأصول.") },

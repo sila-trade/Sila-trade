@@ -3,7 +3,7 @@ import { PRICING } from "./site";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type Audience = "general" | "importers" | "exporters" | "brokers" | "logistics" | "customs";
+export type Audience = "general" | "importers" | "exporters" | "brokers" | "logistics" | "banks" | "customs";
 export type FaqItem = { id: string; for: Audience[]; q: Bi; a: Bi; link?: { href: string; label: Bi } };
 
 /** Straight answers, written only from what the site and the platform state. Read by /faq/ and the Solutions pages. */
@@ -16,7 +16,7 @@ export const FAQ: FaqItem[] = [
     a: b("No. The licensed broker still files the declaration in the customs system, using Sila's declaration sheet. Customs decides in its own system, as today.", "لا. يقدّم المخلّص المرخّص البيان في نظام الجمارك كما اليوم، مستعيناً بورقة البيان من صلة، وتقرر الجمارك في نظامها.") },
   { id: "who-sees", for: ["general", "importers", "exporters"],
     q: b("Who can see my documents?", "من يستطيع رؤية مستنداتي؟"),
-    a: b("The parties on the shipment file: the importer, the supplier, the forwarder, the shipping agent and the broker appointed to it, and, under a letter of credit or a collection, the importer's bank. Customs sees a file only when the importer shares it, for one customs post, and an approving agency only the shared files whose goods it approves. Every view is logged in the file.", "أطراف ملف الشحنة فقط: المستورد والمورد ووكيل الشحن والوكيل الملاحي والمخلّص المعيّن عليه، وبنك المستورد عند الاعتماد المستندي أو التحصيل المستندي. ولا ترى الجمارك الملف إلا إذا شاركه المستورد مع منفذ جمركي واحد، ولا ترى الجهة المعتمِدة إلا الملفات المشارَكة التي تعتمد بضائعها. وكل اطلاع مسجّل في الملف."),
+    a: b("A document reaches the importer first. The importer releases each one to the parties it chooses on the file: the broker, the bank, the shipping agent, customs or an approving agency; until then only the importer and the party that sent it see it. Customs sees a file only when it is shared with one customs post, and an approving agency only the shared files whose goods it approves. Every view is logged in the file.", "يصل المستند إلى المستورد أولاً، فيُفرج عن كل مستند للأطراف التي يختارها على الملف: المخلّص أو البنك أو الوكيل الملاحي أو الجمارك أو جهة معتمِدة، ولا يراه قبل ذلك غير المستورد ومرسله. ولا ترى الجمارك الملف إلا إذا شورك مع منفذ جمركي واحد، ولا ترى الجهة المعتمِدة إلا الملفات المشارَكة التي تعتمد بضائعها. وكل اطلاع مسجّل في الملف."),
     link: { href: "/platform/security/", label: b("Security and trust", "الأمان والثقة") } },
   { id: "supplier", for: ["importers"],
     q: b("What if my supplier isn't on Sila?", "ماذا لو لم يكن المورد مسجلاً في صلة؟"),
@@ -42,7 +42,7 @@ export const FAQ: FaqItem[] = [
     a: b("Yes. Everyone works the client files and prepares declaration sheets; only a licensed broker approves and signs them, with their licence number on every approval.", "نعم. يعمل الجميع على ملفات العملاء ويُعدّون أوراق البيان، ولا يعتمدها ويوقّعها إلا مخلّص مرخّص، ويُثبت رقم رخصته على كل اعتماد.") },
   { id: "customs-integrate", for: ["customs"],
     q: b("Does customs need to integrate anything?", "هل تحتاج الجمارك إلى أي ربط تقني؟"),
-    a: b("No. Officers use accounts in the browser. Brokers attach Sila's check report to the declaration as a supporting document.", "لا. يستخدم موظفو الجمارك حسابات من المتصفح، ويرفق المخلّصون تقرير الفحص من صلة بالبيان مستنداً مؤيداً.") },
+    a: b("No. Officers use accounts in the browser. Brokers attach Sila's filing package to the declaration as a supporting document: the check report, the declaration values and the documents, which an officer can verify by its fingerprint.", "لا. يستخدم موظفو الجمارك حسابات من المتصفح، ويرفق المخلّصون ملف التقديم من صلة بالبيان مستنداً مؤيداً: تقرير الفحص وقيم البيان والمستندات، ويستطيع الموظف التحقق منه ببصمته.") },
   { id: "customs-decides", for: ["customs", "general"],
     q: b("Who decides on a shipment?", "من يقرر بشأن الشحنة؟"),
     a: b("Customs, in its own system. Sila's checks are advisory, and Sila never files or decides on customs' behalf.", "الجمارك، في نظامها. فحوصات صلة استرشادية، ولا تقدّم صلة بياناً ولا تقرر نيابة عن الجمارك.") },
@@ -55,9 +55,9 @@ export const FAQ: FaqItem[] = [
   { id: "exporter-needs", for: ["exporters"],
     q: b("What does Kuwait require from me?", "ما الذي تطلبه الكويت مني؟"),
     a: b("It depends on the goods and the route. Usually: a detailed invoice with 12-digit HS codes, a packing list, a certificate of origin legalised by the chamber and the Kuwaiti embassy, and the transport document.", "يعتمد ذلك على البضاعة والمسار. وغالباً: فاتورة مفصّلة برموز النظام المنسق من 12 رقماً، وقائمة تعبئة، وشهادة منشأ مصدّقة من الغرفة والسفارة الكويتية، ومستند النقل.") },
-  { id: "verify", for: ["general", "customs"],
+  { id: "verify", for: ["general", "customs", "banks"],
     q: b("Can someone outside Sila verify a document?", "هل يستطيع شخص من خارج صلة التحقق من مستند؟"),
-    a: b("Yes. Anyone can verify a Sila document by its number on Sila Verify, without an account.", "نعم. يستطيع أي شخص التحقق من مستند صلة برقمه عبر صفحة التحقق، دون حساب."),
+    a: b("Yes. Anyone can verify a Sila document by its number, its QR code or the file itself on Sila Verify, without an account. The PDFs Sila makes, such as a bank's document set or a broker's filing package, are checked by their file in the same way.", "نعم. يستطيع أي شخص التحقق من مستند صلة برقمه أو رمز QR أو ملفه نفسه عبر صفحة التحقق، دون حساب. ويُتحقق بالطريقة نفسها من ملفات PDF التي تُعدّها صلة، مثل مجموعة المستندات لبنك أو ملف التقديم لمخلّص."),
     link: { href: "/verify/", label: b("Verify a document", "تحقق من مستند") } },
   { id: "forwarder-clients", for: ["logistics"],
     q: b("Can a forwarder submit for many clients?", "هل يستطيع وكيل الشحن التقديم لعدة عملاء؟"),
@@ -69,13 +69,34 @@ export const FAQ: FaqItem[] = [
     q: b("Does Sila use AI to decide anything?", "هل تستخدم صلة الذكاء الاصطناعي في اتخاذ أي قرار؟"),
     a: b("No. AI only reads uploaded documents into fields, and the sender confirms anything it wasn't sure of. Every check is a fixed rule that gives the same answer every time, and no decision is made by Sila.", "لا. يقتصر الذكاء الاصطناعي على قراءة المستندات المرفوعة إلى حقولها، ويؤكد المرسل ما لم يكن متأكداً منه. وكل فحص قاعدة ثابتة تعطي النتيجة نفسها في كل مرة، ولا تتخذ صلة أي قرار."),
     link: { href: "/platform/checks/", label: b("Checks", "الفحوصات") } },
-  { id: "supplier-checks", for: ["importers", "exporters", "customs"],
+  { id: "supplier-checks", for: ["importers", "exporters", "customs", "banks"],
     q: b("How does Sila know a supplier is genuine?", "كيف تعرف صلة أن المورد حقيقي؟"),
-    a: b("Each foreign supplier is checked against its country's company registry, its signatory, its bank account and its chamber of commerce, then screened against sanctions lists every morning and watched for changes. A new bank account is held until Sila confirms it, and its buyers see the change at once.", "يُتحقق من كل مورد أجنبي في السجل التجاري لبلده ومن المفوض بالتوقيع وحسابه المصرفي وغرفته التجارية، ثم يُفحص كل صباح مقابل قوائم العقوبات وتُراقب تغيّراته. ويُعلَّق أي حساب مصرفي جديد حتى تتحقق منه صلة، ويرى مشتروه التغيير فوراً."),
+    a: b("Each foreign supplier is checked against its country's company registry, its signatory, its bank account and its chamber of commerce, then screened against the UN, EU and US sanctions lists every morning and watched for changes. A new bank account is held until Sila confirms it, and its buyers see the change at once.", "يُتحقق من كل مورد أجنبي في السجل التجاري لبلده ومن المفوض بالتوقيع وحسابه المصرفي وغرفته التجارية، ثم يُفحص كل صباح مقابل قوائم العقوبات للأمم المتحدة والاتحاد الأوروبي والولايات المتحدة وتُراقب تغيّراته. ويُعلَّق أي حساب مصرفي جديد حتى تتحقق منه صلة، ويرى مشتروه التغيير فوراً."),
     link: { href: "/platform/security/", label: b("Security and trust", "الأمان والثقة") } },
-  { id: "bank", for: ["importers", "exporters"],
+  { id: "requirements", for: ["general", "importers"],
+    q: b("How does Sila know which documents my goods need?", "كيف تعرف صلة المستندات التي تحتاجها بضاعتي؟"),
+    a: b("You pick the goods line by line from the customs tariff, the place they leave from from the UN/LOCODE list, and the terms of sale from Incoterms 2020. The documents, the approving agencies, any prohibition and the duty estimate follow from those by fixed rules. The rules rest on published government sources, which Sila checks for changes; a change is reviewed before the rules change.", "تختار البضاعة بنداً بنداً من التعرفة الجمركية، ومكان الشحن من قائمة UN/LOCODE، وشروط البيع من قواعد إنكوترمز 2020. وتتبع ذلك بقواعد ثابتة المستنداتُ والجهاتُ المعتمِدة وأي حظر وتقديرُ الرسوم. وتستند القواعد إلى مصادر حكومية منشورة تراقب صلة تغيّراتها، ويُراجَع أي تغيير قبل أن تتغير القواعد."),
+    link: { href: "/platform/shipment-files/", label: b("Shipment files", "ملفات الشحنات") } },
+  { id: "reminders", for: ["importers", "brokers"],
+    q: b("Do I have to chase my suppliers for documents?", "هل عليّ ملاحقة مورديّ لأجل المستندات؟"),
+    a: b("No. Every morning Sila reminds whoever owes a document that is due within two days or overdue, and everyone working in Sila gets the day's e-mail of what is new for them, which each person can turn off. E-mails carry links, never documents.", "لا. كل صباح تذكّر صلة كل من عليه مستند يحل موعده خلال يومين أو تأخر، ويتلقى كل من يعمل في صلة بريد اليوم بما استجد له، ويستطيع كل شخص إيقافه. ويحمل البريد روابط، لا مستندات.") },
+  { id: "filing-package", for: ["brokers"],
+    q: b("What do I attach to the declaration?", "ماذا أرفق بالبيان؟"),
+    a: b("Sila's filing package: the check report, the declaration values in the order you key them, and every document your client released to you, as one PDF made by Sila. It is kept for each check report, and customs can verify it by its fingerprint.", "ملف التقديم من صلة: تقرير الفحص، وقيم البيان بترتيب إدخالها، وكل مستند أفرج عنه عميلك لك، في ملف PDF واحد تُعدّه صلة. ويُحفظ لكل تقرير فحص، ويمكن للجمارك التحقق منه ببصمته."),
+    link: { href: "/use-cases/filing-package/", label: b("Filing package", "ملف التقديم") } },
+  { id: "ebl-platforms", for: ["general", "logistics"],
+    q: b("Can an eBL come from, or go to, another platform?", "هل يمكن أن تأتي البوليصة الإلكترونية من منصة أخرى أو تذهب إليها؟"),
+    a: b("Yes. eBLs move between Sila and other eBL platforms over DCSA's PINT standard, and a carrier's own system can issue an eBL into Sila and receive its surrender over DCSA's Issuance and Surrender APIs.", "نعم. تنتقل البوالص الإلكترونية بين صلة ومنصات البوالص الإلكترونية الأخرى وفق معيار PINT من DCSA، ويستطيع نظام الناقل نفسه إصدار بوليصة في صلة واستلامها عند تسليمها عبر واجهتي الإصدار والتسليم من DCSA."),
+    link: { href: "/platform/ebl/", label: b("Electronic bills of lading", "بوالص الشحن الإلكترونية") } },
+  { id: "bank-examines", for: ["banks"],
+    q: b("Does Sila examine documents for the bank?", "هل تفحص صلة المستندات نيابة عن البنك؟"),
+    a: b("No. Sila's check against the credit's terms is for reference. The bank examines a credit's documents and records its decision in the file; under a collection, the documents are presented as listed and not examined. Issuing the credit and moving the money stay in the bank's own systems.", "لا. فحص صلة مقابل شروط الاعتماد للاسترشاد. ويفحص البنك مستندات الاعتماد ويسجّل قراره في الملف، أما في التحصيل فتُقدَّم المستندات كما هي مسرودة دون فحص. ويبقى إصدار الاعتماد وتحويل الأموال في أنظمة البنك نفسه.") },
+  { id: "bank-account", for: ["banks"],
+    q: b("Does the bank need an account?", "هل يحتاج البنك إلى حساب؟"),
+    a: b("No. A bank receives each presentation through a secure link to that one case. Files name the bank from Sila's directory of banks, so the presentation reaches the right one.", "لا. يتسلّم البنك كل تقديم عبر رابط آمن لتلك الحالة وحدها. وتسمّي الملفات البنكَ من دليل البنوك في صلة، فيصل التقديم إلى البنك الصحيح.") },
+  { id: "bank", for: ["importers", "exporters", "banks"],
     q: b("Does Sila work with letters of credit?", "هل تعمل صلة مع الاعتمادات المستندية؟"),
-    a: b("Yes. When the importer pays by letter of credit or against documents, the bank gets a link to the file once every document the credit or collection calls for is in and checked. The bank examines a credit's documents and releases them once paid. For any other bank, the seller, the importer or the broker makes a document set from the file: the documents the credit calls for in one PDF, with a check against its terms and a reference the bank verifies. Issuing the credit and moving the money stay in the bank's own systems.", "نعم. عند الدفع باعتماد مستندي أو مقابل المستندات، يتلقى البنك رابطاً إلى الملف بعد اكتمال كل المستندات التي يطلبها الاعتماد أو التحصيل وفحصها. ويفحص البنك مستندات الاعتماد ويفرج عنها بعد الدفع. ولأي بنك آخر، يُعدّ البائع أو المستورد أو المخلّص مجموعة مستندات من الملف: المستندات التي يطلبها الاعتماد في ملف PDF واحد، مع فحص مقابل شروطه ومرجع يتحقق منه البنك. ويبقى إصدار الاعتماد وتحويل الأموال في أنظمة البنك.") },
+    a: b("Yes. When the importer pays by letter of credit or against documents, the bank gets a link to the file once every document the credit or collection calls for is in and checked. The bank examines a credit's documents and releases them once paid. For any other bank, the seller, the importer or the broker makes a document set from the file: one PDF made by Sila, with the documents the credit calls for as their senders uploaded them, a check against its terms, and a reference and fingerprint the bank verifies. Issuing the credit and moving the money stay in the bank's own systems.", "نعم. عند الدفع باعتماد مستندي أو مقابل المستندات، يتلقى البنك رابطاً إلى الملف بعد اكتمال كل المستندات التي يطلبها الاعتماد أو التحصيل وفحصها. ويفحص البنك مستندات الاعتماد ويفرج عنها بعد الدفع. ولأي بنك آخر، يُعدّ البائع أو المستورد أو المخلّص مجموعة مستندات من الملف: ملف PDF واحد تُعدّه صلة، فيه المستندات التي يطلبها الاعتماد كما رفعها مرسلوها، مع فحص مقابل شروطه ومرجع وبصمة يتحقق منهما البنك. ويبقى إصدار الاعتماد وتحويل الأموال في أنظمة البنك.") },
 ];
 
 export const faqFor = (a: Audience, n = 5) => FAQ.filter((f) => f.for.includes(a)).slice(0, n);

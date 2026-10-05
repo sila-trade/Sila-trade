@@ -12,6 +12,7 @@ export default function FaqPage() {
     ["exporters", tx("Exporters", "المصدّرون")],
     ["brokers", tx("Brokers", "المخلّصون")],
     ["logistics", tx("Forwarders and agents", "وكلاء الشحن والوكلاء")],
+    ["banks", tx("Banks", "البنوك")],
     ["customs", tx("Customs", "الجمارك")],
   ];
   return (

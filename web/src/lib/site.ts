@@ -1,5 +1,5 @@
 import {
-  Anchor, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, ScanSearch, ShieldCheck, Ship, Truck,
+  Anchor, Banknote, BriefcaseBusiness, Building2, CircleHelp, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, ScanSearch, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import type { Bi } from "./i18n";
 import { caseHref, ROLE, ROLES, USE_CASES } from "./use-cases";
@@ -34,6 +34,7 @@ export const SITE_NAV: NavMenu[] = [
       { href: "/solutions/importers/", icon: Building2, title: b("Importers", "المستوردون"), desc: b("All your shipment documents in one file", "كل مستندات شحنتك في ملف واحد") },
       { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("Get your documents right the first time", "مستنداتك صحيحة من المرة الأولى") },
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents for every client, by sea, air and land", "مستندات النقل لكل عميل، بحراً وجواً وبراً") },
+      { href: "/solutions/banks/", icon: Banknote, title: b("Banks", "البنوك"), desc: b("Presentations that arrive complete, signed and checked", "تقديمات تصلك مكتملة وموقّعة ومفحوصة") },
       { href: "/solutions/government/", icon: Landmark, title: b("Customs authorities", "الجهات الجمركية"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة") },
     ],
   },
@@ -63,8 +64,9 @@ export const RELATED: Record<string, string[]> = {
   "/verify/": ["/solutions/government/", "/platform/security/", "/platform/ebl/"],
   "/platform/security/": ["/verify/", "/solutions/government/", "/about/"],
   "/solutions/brokers/": ["/platform/checks/", "/platform/shipment-files/", "/solutions/government/"],
-  "/solutions/importers/": ["/platform/shipment-files/", "/solutions/brokers/", "/platform/checks/"],
-  "/solutions/exporters/": ["/platform/shipment-files/", "/platform/ebl/", "/verify/"],
+  "/solutions/importers/": ["/platform/shipment-files/", "/solutions/brokers/", "/solutions/banks/"],
+  "/solutions/exporters/": ["/platform/shipment-files/", "/solutions/banks/", "/platform/ebl/"],
+  "/solutions/banks/": ["/verify/", "/solutions/importers/", "/platform/security/"],
   "/solutions/logistics/": ["/platform/ebl/", "/solutions/brokers/", "/solutions/importers/"],
   "/solutions/government/": ["/verify/", "/platform/checks/", "/platform/security/"],
   "/faq/": ["/platform/security/", "/verify/", "/contact/"],

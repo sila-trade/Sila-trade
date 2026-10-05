@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
 import { CONTACT_EMAIL, navItem, RELATED, SITE_NAV, type NavMenu } from "@/lib/site";
+import { ROLE, ROLES } from "@/lib/use-cases";
 import { useT } from "../i18n-provider";
 import { LangToggle } from "../lang-toggle";
 import { Logo } from "../logo";
@@ -189,7 +190,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
-          <p className="mt-4 text-small text-muted">{tx("The shared file for every shipment: required documents, mismatch flags, declaration data and review by customs before arrival.", "الملف المشترك لكل شحنة: المستندات المطلوبة، والتنبيه إلى التعارضات، وبيانات البيان، والمراجعة الجمركية قبل الوصول.")}</p>
+          <p className="mt-4 text-small text-muted">{tx("The shared file for every shipment: required documents, mismatch flags, declaration data, bank presentations and review by customs before arrival.", "الملف المشترك لكل شحنة: المستندات المطلوبة، والتنبيه إلى التعارضات، وبيانات البيان، والتقديم إلى البنوك، والمراجعة الجمركية قبل الوصول.")}</p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
           <div className="mt-4"><LangToggle className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
         </div>
@@ -197,7 +198,8 @@ export function SiteFooter() {
           <div key={m.key}>
             <div className="text-small font-semibold text-fg">{L(m.title)}</div>
             <ul className="mt-3 space-y-0.5">
-              {m.items.map((it) => <li key={it.href}><Link href={it.href} className="block py-1.5 text-small text-muted hover:text-fg">{L(it.title)}</Link></li>)}
+              {/* use cases by user here; each user's own use cases are on the menu and the use cases page */}
+              {(m.key === "use-cases" ? ROLES.map((r) => ({ href: `/use-cases/#${r}`, title: ROLE[r].name })) : m.items).map((it) => <li key={it.href}><Link href={it.href} className="block py-1.5 text-small text-muted hover:text-fg">{L(it.title)}</Link></li>)}
               {m.more && <li><Link href={m.more.href} className="block py-1.5 text-small font-medium text-fg hover:text-accent-text">{L(m.more.title)}</Link></li>}
             </ul>
           </div>

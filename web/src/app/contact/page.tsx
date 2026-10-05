@@ -5,10 +5,10 @@ import { PageHero, Section, SignInLink, SitePage, useTx } from "@/components/sit
 import { btnLg, cx, field, label } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-type Role = "broker" | "importer" | "exporter" | "forwarder" | "customs" | "other";
+type Role = "broker" | "importer" | "exporter" | "forwarder" | "bank" | "customs" | "other";
 
 /** links from the Solutions pages arrive with an anchor: it chooses who is writing */
-const FROM_LINK: Record<string, Role> = { brokers: "broker", importers: "importer", exporters: "exporter", logistics: "forwarder", government: "customs", security: "other" };
+const FROM_LINK: Record<string, Role> = { brokers: "broker", importers: "importer", exporters: "exporter", logistics: "forwarder", banks: "bank", government: "customs", security: "other" };
 
 /**
  * Company: contact. A plain form and the address. The site has no server, so sending opens the visitor's e-mail app with
@@ -21,6 +21,7 @@ export default function Contact() {
     ["importer", tx("Importer", "مستورد")],
     ["exporter", tx("Exporter or supplier", "مصدّر أو مورد")],
     ["forwarder", tx("Forwarder or shipping agent", "وكيل شحن أو وكيل ملاحي")],
+    ["bank", tx("Bank", "بنك")],
     ["customs", tx("Customs or government", "جمارك أو جهة حكومية")],
     ["other", tx("Other", "غير ذلك")],
   ];

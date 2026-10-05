@@ -24,7 +24,7 @@ export default function Brokers() {
       <Section tone="white" title={tx("The broker desk", "مكتب المخلّص")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Inbox} title={tx("Client files by stage", "ملفات العملاء حسب المرحلة")}>{tx("Collecting, problems, ready to declare, declared. See which files need you today and which wait on someone else.", "جمع المستندات، مشكلات، جاهز للبيان، تم البيان. ترى الملفات التي تحتاجك اليوم وتلك التي تنتظر غيرك.")}</Card>
-          <Card icon={ClipboardList} title={tx("Requests from the checklist", "الطلبات من القائمة")}>{tx("Each document has an owner and a due point. Requests go out from the file and documents come back into it; reminders go by e-mail, documents never do.", "لكل مستند مسؤول وموعد. تخرج الطلبات من الملف وتعود المستندات إليه، والتذكيرات بالبريد أما المستندات فلا.")}</Card>
+          <Card icon={ClipboardList} title={tx("Requests from the checklist", "الطلبات من القائمة")}>{tx("Each document has an owner and a due point. Requests go out from the file and documents come back into it; every morning Sila reminds whoever is due or late by e-mail. Documents never travel by e-mail.", "لكل مستند مسؤول وموعد. تخرج الطلبات من الملف وتعود المستندات إليه، وكل صباح تذكّر صلة بالبريد من حان موعده أو تأخر، أما المستندات فلا تنتقل بالبريد.")}</Card>
           <Card icon={FileOutput} title={tx("A ready declaration sheet", "ورقة بيان جاهزة")}>{tx("Every value from a checked document, in the order you key it, each with a copy button and its source one click away.", "كل قيمة من مستند مفحوص بترتيب إدخالك، مع زر نسخ ومصدرها على بعد نقرة.")}</Card>
           <Card icon={PenLine} title={tx("The licensed broker signs", "يوقّع المخلّص المرخّص")}>{tx("Anyone on the team prepares the sheet; a licensed broker approves and signs it, with their licence number on every approval.", "يُعدّ أي عضو في الفريق الورقة، ويعتمدها مخلّص مرخّص ويوقّعها، ويُثبت رقم رخصته على كل اعتماد.")}</Card>
           <Card icon={History} title={tx("Each client's history", "سجل كل عميل")}>{tx("A client's HS codes, usual suppliers and company papers in one place, so the same goods are declared the same way.", "رموز النظام المنسق التي يستخدمها العميل، وموردوه المعتادون، وأوراق شركته في مكان واحد، فتُصرَّح البضائع نفسها بالطريقة نفسها.")}</Card>
@@ -42,7 +42,7 @@ export default function Brokers() {
             tx("Weights and packages agree across the invoice, packing list and transport document", "الأوزان والطرود متطابقة بين الفاتورة وقائمة التعبئة ومستند النقل"),
             tx("HS codes that are lines of the tariff, with their duty and the agencies that release the goods", "رموز نظام منسق هي بنود في التعرفة، مع رسومها والجهات التي تفرج عن البضاعة"),
             tx("Origin on the invoice and the certificate agree, and a duty-free origin is backed by its certificate", "المنشأ متطابق في الفاتورة والشهادة، والمنشأ المعفى من الرسوم تُثبته شهادته"),
-            tx("A one-page check report to attach to the declaration", "تقرير فحص من صفحة واحدة يُرفق بالبيان"),
+            tx("A filing package to attach: the check report, the values and every document in one PDF customs can verify", "ملف تقديم للإرفاق: تقرير الفحص والقيم وكل المستندات في ملف PDF واحد يمكن للجمارك التحقق منه"),
             tx("Sila never files for you: you remain the declarant", "لا تقدّم صلة البيان نيابة عنك: تبقى أنت مقدّم البيان"),
           ]} />
         </Split>

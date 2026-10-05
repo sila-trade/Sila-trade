@@ -4,7 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
 import {
-  BriefPreview, ChecksPreview, CustomsPreview, DeclarationPreview, DeskPreview, FilePreview, RequestPreview, ShipmentsPreview, VerifyPreview,
+  AgencyPreview, BankPreview, BriefPreview, ChecksPreview, CustomsPreview, DeclarationPreview, DeskPreview, EblPreview, FilePreview, PackagePreview,
+  ReleasePreview, RequestPreview, ShipmentsPreview, VerifyPreview,
 } from "@/components/site/previews";
 import { Card, Crumb, CtaBand, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
@@ -23,6 +24,13 @@ const PREVIEW: Record<PreviewKey, () => React.ReactNode> = {
   customs: () => <CustomsPreview size="lg" />,
   brief: () => <BriefPreview size="lg" />,
   verify: () => <VerifyPreview size="lg" />,
+  release: () => <ReleasePreview size="lg" />,
+  package: () => <PackagePreview size="lg" />,
+  credit: () => <BankPreview view="credit" size="lg" />,
+  collection: () => <BankPreview view="collection" size="lg" />,
+  bankset: () => <BankPreview view="set" size="lg" />,
+  ebl: () => <EblPreview state="surrendered" size="lg" />,
+  agency: () => <AgencyPreview size="lg" />,
 };
 
 /** The contact topic for a user: the last part of its solutions page. */

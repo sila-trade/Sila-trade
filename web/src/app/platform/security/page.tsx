@@ -17,13 +17,13 @@ export default function Security() {
       title: tx("Who sent it", "من أرسله"), items: [
         [KeyRound, tx("Signed by the sender", "موقّع من المرسل"), tx("The person authorised to sign for a company signs each document it sends, on their own device.", "يوقّع الشخص المفوض بالتوقيع عن الشركة كل مستند ترسله، من جهازه.")],
         [BadgeCheck, tx("Companies checked", "شركات تم التحقق منها"), tx("We check each company's registration and licences before its documents show as verified. Others are clearly marked.", "نتحقق من سجل كل شركة وتراخيصها قبل أن تظهر مستنداتها موثّقة، وتُعلَّم الشركات الأخرى بوضوح.")],
-        [Radar, tx("Suppliers watched", "موردون تحت المراقبة"), tx("Each foreign supplier is screened against sanctions lists every morning and its registry watched. A new bank account or signer is held until we check it again, and its buyers see the change at once.", "يُفحص كل مورد أجنبي مقابل قوائم العقوبات كل صباح ويُراقب سجله. ويُعلَّق أي حساب مصرفي أو مفوض بالتوقيع جديد حتى نتحقق منه مجدداً، ويرى مشتروه التغيير فوراً.")],
+        [Radar, tx("Suppliers watched", "موردون تحت المراقبة"), tx("Each foreign supplier is screened against the UN, EU and US sanctions lists every morning and its registry record watched. A new bank account or signer is held until we check it again, and its buyers see the change at once.", "يُفحص كل مورد أجنبي كل صباح مقابل قوائم العقوبات للأمم المتحدة والاتحاد الأوروبي والولايات المتحدة ويُراقب قيده في السجل. ويُعلَّق أي حساب مصرفي أو مفوض بالتوقيع جديد حتى نتحقق منه مجدداً، ويرى مشتروه التغيير فوراً.")],
         [UserCog, tx("Clear roles", "أدوار واضحة"), tx("Staff prepare, authorised signatories sign, and licensed brokers approve.", "يُعدّ الموظفون، ويوقّع المفوضون، ويعتمد المخلّصون المرخّصون.")],
       ],
     },
     {
       title: tx("Who sees what", "من يرى ماذا"), items: [
-        [Users, tx("Only your own shipments", "شحناتك فقط"), tx("Each company sees only the shipments it is part of.", "لا ترى كل شركة إلا الشحنات التي هي طرف فيها.")],
+        [Users, tx("Only your own shipments", "شحناتك فقط"), tx("Each company sees only the shipments it is part of, and on each only the documents the importer has released to it.", "لا ترى كل شركة إلا الشحنات التي هي طرف فيها، ولا ترى في كل منها إلا المستندات التي أفرج عنها المستورد لها.")],
         [Eye, tx("Customs and agencies see what you share", "ترى الجمارك والجهات ما تشاركه"), tx("Customs sees a file only if the importer shares it with that customs post, and an approving agency only the shared files whose goods it approves. Every time they open it shows in the file.", "لا ترى الجمارك الملف إلا إذا شاركه المستورد مع منفذها، ولا ترى الجهة المعتمِدة إلا الملفات المشارَكة التي تعتمد بضائعها. ويظهر في الملف كل اطلاع عليه.")],
         [Archive, tx("Earlier versions kept", "النسخ السابقة محفوظة"), tx("A correction adds a new version; the earlier one stays on the record.", "يضيف التصحيح نسخة جديدة، وتبقى السابقة في السجل.")],
         [ShieldCheck, tx("Your data isn't sold", "بياناتك لا تُباع"), tx("Sila does not sell or share trade data.", "لا تبيع صلة بيانات التجارة ولا تشاركها.")],
