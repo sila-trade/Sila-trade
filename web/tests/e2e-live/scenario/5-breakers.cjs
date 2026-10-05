@@ -162,12 +162,16 @@ stage("breakers", async (k) => {
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
   const payDuty = fan.getByRole("button", { name: /^Mark as paid/ });
   if (await payDuty.count()) { await payDuty.first().click(); await fan.waitForTimeout(1500); }
-  await until(fan, (st) => !!F.fileOf(st, id)?.declaration.duty?.paidAt);
+  else ok(false, `Al-Fanar has no way to mark the duty paid: ${await seen(fan, 30)}`);
+  const dutyPaid = await until(fan, (st) => !!F.fileOf(st, id)?.declaration.duty?.paidAt);
+  ok(!!F.fileOf(dutyPaid, id)?.declaration.duty?.paidAt, "Al-Fanar pays the duty on KGAC's eServices and marks it");
   await F.result(brk, id, "KW-26-1044417");
   await go(pai, `/agency/file/?id=${id}`, 1800);
   const conform = pai.locator("label").filter({ has: pai.locator("input[name=outcome]") }).first();
   if (await conform.count()) { await conform.click(); await pai.fill("#out-ref", "KUCAS-REL-26-0417"); await pai.getByRole("button", { name: "Record the outcome" }).click(); await pai.waitForTimeout(1500); }
-  await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.outcome);
+  else ok(false, `PAI can't record its outcome: ${await seen(pai, 40)}`);
+  const paiOut = await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.outcome);
+  ok(!!F.fileOf(paiOut, id)?.agencies?.pai?.outcome, `PAI records its decision from its own system, with its reference (${F.fileOf(paiOut, id)?.agencies?.pai?.outcome?.kind ?? "none"})`);
   await F.releaseGoods(brk, id);
   if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) {
     const fin = await until(fan, (st) => !!F.fileOf(st, id)?.port?.collectedAt);

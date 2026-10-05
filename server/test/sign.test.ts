@@ -8,6 +8,7 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
+import { sha256hex } from "../src/auth/crypto";
 import { allKcUsers, deleteKcUser, setKcPassword } from "../src/auth/kc-admin";
 import { signingNonce } from "../src/routes/oidc";
 import { browsers } from "./browser";
@@ -105,7 +106,10 @@ describe("signing a consequential act", () => {
     await expect(pool.query("delete from signatures where id = $1", [begun.id])).rejects.toThrow(/kept/);
   });
 
-  it("on a request link, the party signs by typing its name", async () => {
+  it("on a request link, the party signs by typing its name, which names a contact Sila knew only by e-mail", async () => {
+    // the supplier's contact as Sila first knows it: an e-mail address and nothing more
+    const contact = (await pool.query<{ id: string }>("select p.id from people p join requests r on r.to_org = p.org where r.token_hash = $1 order by p.id limit 1", [sha256hex("t-0412")])).rows[0].id;
+    await pool.query(`update people set data = data || '{"unnamed": true, "name": {"en": "exports", "ar": "exports"}}'::jsonb where id = $1`, [contact]);
     const sup = new Browser(); sup.link = "t-0412";
     const begun = await sup.begin();
     expect(begun.methods).toEqual(["name"]);
@@ -113,5 +117,8 @@ describe("signing a consequential act", () => {
     expect((await sup.finish(begun.id, { method: "name", name: "Chen Wei" })).json()).toEqual({ signature: begun.id, method: "name" });
     expect((await sup.send("submitDocument", ["SF-26-0412", "COO", null, null, null, { number: "CCPIT-NB-26-SIGN", issuedIn: "CN", form: "general" }], begun.id)).json().changed).toBe(true);
     expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Chen Wei" });
+    const named = (await pool.query<{ data: { name: { en: string }; unnamed?: boolean } }>("select data from people where id = $1", [contact])).rows[0].data;
+    expect(named.name.en).toBe("Chen Wei");
+    expect(named.unnamed).toBeUndefined();
   });
 });

@@ -131,7 +131,7 @@ stage("platforms", async (k) => {
     const col = await k.as(C.RAWABI.colleague.email, /\/trade\//);
     const raw = await k.as(C.RAWABI.personEmail, /\/trade\//);
     const fP = { goods: P.goods, supplier: { ...P.supplier }, place: P.place };
-    const o = await F.openFile(col, fP, { payment: /open account/i, category: /General goods/, mode: /^Sea$/, etd: day(-2), eta: day(16), incoterm: "CFR", tag: "paper" });
+    const o = await F.openFile(col, fP, { payment: /open account/i, category: /General goods/, mode: /^Sea$/, etd: day(0), eta: day(16), incoterm: "CFR", tag: "paper" });
     const id = o.id; ctx.paper = { id, supTok: o.supTok };
     ok(!!id && !!o.supTok, `${C.RAWABI.colleague.name} opens ${id} for copy paper from Jakarta, the supplier on a link`);
 
@@ -162,7 +162,7 @@ stage("platforms", async (k) => {
       consignmentItems: [{ carrierBookingReference: x.booking, descriptionOfGoods: [x.desc], HSCodes: [x.hs], cargoItems: [{ equipmentReference: x.container, cargoGrossWeight: { value: x.gross, unit: "KGM" }, outerPackaging: { numberOfPackages: x.packages, packageCode: x.pkg, description: x.pkgDesc } }] }],
       utilizedTransportEquipments: [{ isShipperOwned: false, seals: [{ number: x.seal }], equipment: { ISOEquipmentCode: "45G1", equipmentReference: x.container } }],
     });
-    const tdP = td({ bl: P.bl, si: "KNA-SI-26-0441", onBoard: day(-2), arrival: day(16), terms: `Carried under ${P.carrier.name}'s standard bill of lading terms.`, scac: P.carrier.scac,
+    const tdP = td({ bl: P.bl, si: "KNA-SI-26-0441", onBoard: day(0), arrival: day(16), terms: `Carried under ${P.carrier.name}'s standard bill of lading terms.`, scac: P.carrier.scac,
       pol: "IDTPP", vessel: P.vessel, voyage: P.voyage, freight: 1450, contact: "Documentation desk", email: "docs@straitsfeeder.example", shipper: P.supplier.name, shipperAddr: P.supplier.addr,
       consignee: rawabi, carrier: P.carrier.name, carrierAddr: { street: "Keppel Road", streetNumber: "21", city: "Singapore", countryCode: "SG" }, carrierCodes: [{ codeListProvider: M.code, partyCode: P.carrier.code }],
       booking: P.booking, desc: P.desc, hs: P.hs, container: P.container, gross: P.gross, packages: P.packages, pkg: "4G", pkgDesc: "Fibreboard boxes", seal: P.seal });
@@ -243,7 +243,7 @@ stage("platforms", async (k) => {
     const brk = await k.as(C.BROKER.personEmail, /\/broker\//);
     const fan = await k.as(C.FANAR.personEmail, /\/trade\//);
     const fC = { goods: CB.goods, supplier: { ...CB.supplier }, place: CB.place };
-    const o2 = await F.openFile(brk, fC, { forClient: ctx.orgs?.fanar, payment: /Paid in advance/, category: /Electrical goods/, mode: /^Sea$/, etd: day(-1), eta: day(6), incoterm: "CFR", tag: "cable" });
+    const o2 = await F.openFile(brk, fC, { forClient: ctx.orgs?.fanar, payment: /Paid in advance/, category: /Electrical goods/, mode: /^Sea$/, etd: day(0), eta: day(6), incoterm: "CFR", tag: "cable" });
     const id2 = o2.id; ctx.cable = { id: id2, supTok: o2.supTok };
     ok(!!id2 && o2.s?.importer === ctx.orgs?.fanar, `the broker opens ${id2} for Al-Fanar: power cable from Sohar, paid in advance`);
     await go(fan, "/trade/settings/", 1800);
@@ -252,11 +252,11 @@ stage("platforms", async (k) => {
 
     // the line's system issues the eBL to Al-Fanar, with its own printed copy
     const issueTo = { partyName: C.FANAR.name, sendToPlatform: SILA, identifyingCodes: [{ codeListProvider: SILA, partyCode: fanCode ?? "" }] };
-    const tdC = td({ bl: CB.bl, si: "SCI-SI-26-0217", onBoard: day(-1), arrival: day(6), terms: `Carried under ${L.name}'s standard bill of lading terms.`, scac: "ASLX",
+    const tdC = td({ bl: CB.bl, si: "SCI-SI-26-0217", onBoard: day(0), arrival: day(6), terms: `Carried under ${L.name}'s standard bill of lading terms.`, scac: "ASLX",
       pol: "OMSOH", vessel: CB.vessel, voyage: CB.voyage, freight: 980, contact: "eDocs desk", email: L.email, shipper: CB.shipper.name, shipperAddr: CB.shipper.addr,
       consignee: { partyName: C.FANAR.name, identifyingCodes: issueTo.identifyingCodes }, carrier: L.name, carrierAddr: { street: "Gulf Road", streetNumber: "7", city: "Kuwait City", countryCode: "KW" }, carrierCodes: undefined,
       booking: CB.booking, desc: CB.desc, hs: CB.hs, container: CB.container, gross: CB.gross, packages: CB.packages, pkg: "WD", pkgDesc: "Steel cable drums", seal: CB.seal });
-    const visual = fs.readFileSync(await k.pdf("cable-ebl.pdf", C.certificate(null, { title: "Bill of lading (electronic)", number: CB.bl, date: day(-1), issuer: L.name, issuerColor: "#0b4f6c", lines: ["Gulf Road 7, Kuwait City"],
+    const visual = fs.readFileSync(await k.pdf("cable-ebl.pdf", C.certificate(null, { title: "Bill of lading (electronic)", number: CB.bl, date: day(0), issuer: L.name, issuerColor: "#0b4f6c", lines: ["Gulf Road 7, Kuwait City"],
       text: `Shipped on board ${CB.vessel} voyage ${CB.voyage} at Sohar for Shuwaikh Port. Shipper: ${CB.shipper.name}. Consignee: ${C.FANAR.name}. Container ${CB.container}, seal ${CB.seal}.`,
       table: { cols: [["Description", "l"], ["Packages", "r"], ["Gross kg", "r"]], rows: [[CB.desc, String(CB.packages), String(CB.gross)]] } })));
     const issuance = { document: tdC, issueTo, eBLVisualisationByCarrier: { name: `${CB.bl}.pdf`, content: visual.toString("base64"), contentType: "application/pdf" },

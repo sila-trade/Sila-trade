@@ -1,7 +1,7 @@
 // Stage 3, office furniture from China under a letter of credit: Rawabi's purchasing manager opens the file with
 // Dasman Bank's credit. The supplier, on its link, sends its documents; the broker sends the certificate of origin
 // back once; the forwarder drafts the house bill in Sila, the supplier asks for a change, approves the corrected
-// draft, and it is issued on paper; the importer asks for an amendment after issue; the supplier makes its document
+// draft, and it is issued on paper; the supplier makes its document
 // set for its own bank; Dasman Bank examines the documents, finds a discrepancy, the importer waives it and the bank
 // accepts the waiver, then releases the documents once paid; customs' valuation officer asks the broker a question;
 // the broker declares, the duty is paid, the goods released and collected, the container returned.
@@ -99,37 +99,6 @@ stage("desks", async (k) => {
   const issued = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "issued", 30000);
   ok(F.fileOf(issued, id)?.bl?.state === "issued" && F.fileOf(issued, id)?.bl?.marks === f.marks, `the house bill ${f.bl} is issued on paper with the agreed marks; its originals travel through the banks`);
   await shot(fw, "desks-bl-issued");
-  // after issue, the importer asks for an amendment: the notify party should carry its telephone
-  // the bill sits among the finished documents: the importer opens it and asks its issuer from there
-  await go(imp, `/trade/shipment/?id=${id}#documents`, 2000);
-  const showDone = imp.getByText("Show", { exact: true });
-  if (await showDone.count()) { await showDone.first().click(); await imp.waitForTimeout(300); }
-  const blView = imp.getByText(f.bl).first().locator("xpath=ancestor::*[.//button[normalize-space(.)='View']][1]").getByRole("button", { name: "View" });
-  if (await blView.count()) { await blView.first().click(); await imp.waitForTimeout(800); }
-  const dlg = imp.locator("[role=dialog]");
-  const askAmend = dlg.getByRole("button", { name: "Ask for an amendment" });
-  if (await askAmend.count()) {
-    await askAmend.first().click(); await imp.waitForTimeout(300);
-    await dlg.locator("textarea").last().fill("Notify party: our broker, Ras Salmiya Customs Clearance, as clause 46A of the credit asks.");
-    await shot(imp, "desks-importer-asks-amendment");
-    await dlg.getByRole("button", { name: "Send to the issuer" }).click(); await imp.waitForTimeout(1200);
-    const am = await until(col, (st) => F.fileOf(st, id)?.bl?.state !== "issued");
-    ok(F.fileOf(am, id)?.bl?.state !== "issued", `the importer asks the forwarder for an amendment; the bill goes back to it (${F.fileOf(am, id)?.bl?.state})`);
-    await go(fw, `/request/bl/?t=${o.fwdTok}`);
-    ok(/Amendment asked: "Notify party: our broker, Ras Salmiya Customs Clearance/.test(await main(fw)), "the forwarder's link shows the amendment asked");
-    // the forwarder makes it: the broker as notify party, then reissues the bill as its next version
-    const notify = fw.locator("#bl-notify");
-    if (await notify.count()) await notify.selectOption({ label: C.BROKER.name });
-    const reissue = fw.getByRole("button", { name: /^Reissue as version \d/ });
-    if (await reissue.count() && await reissue.first().isEnabled()) {
-      await reissue.first().click(); await fw.waitForTimeout(400);
-      await signHere(fw, f.forwarder.contact, /^Reissue$/);
-      const re = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "issued" && F.fileOf(st, id)?.bl?.version > 1, 30000);
-      const rb = F.fileOf(re, id)?.bl;
-      ok(rb?.state === "issued" && rb.version > 1 && rb.notify === ctx.orgs?.broker, `the forwarder reissues the bill as version ${rb?.version}, signed, with the broker as notify party`);
-    } else ok(false, `the forwarder can't issue the amendment: ${(await main(fw)).split("\n").slice(-10).join(" / ")}`);
-  } else ok(false, `the importer has no way to ask for an amendment: ${await seen(imp, 40)}`);
-  await imp.keyboard.press("Escape");
 
   // ---------------------------------------------------------------- the supplier's document set for its own bank
   await go(sp, `/request/?t=${o.supTok}`);

@@ -16,7 +16,7 @@ stage("dairy", async (k) => {
   const f = { ...C.DAIRY };
   for (const l of f.lines) { l.produced = day(l.producedDays); l.expires = day(l.expiresDays); }
   f.invoiceNo = "RDI/EX/2026/1187"; f.marks = "AL-SANABEL KUWAIT";
-  const D = { inv: day(-1), etd: day(1), eta: day(3) };
+  const D = { inv: day(-1), etd: day(0), eta: day(2) };
 
   const pafn = await k.as(C.AGENCIES.pafn.email, /\/agency\//);
   const col = await k.as(C.SANABEL.colleague.email, /\/trade\//);
@@ -122,7 +122,7 @@ stage("dairy", async (k) => {
   const planned = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.plan);
   ok(F.fileOf(planned, id)?.agencies?.pafn?.plan?.path === "sample", "PAFN checks the documents, signed, and plans samples at the border as its measure asks");
 
-  // ---------------------------------------------------------------- the border post, the declaration, the lab, the release
+  // ---------------------------------------------------------------- the border post, the lab, the declaration, the release
   await go(border, "/customs/", 1800);
   await shot(border, "dairy-border-overview");
   await go(border, `/customs/pack/?id=${id}`, 2200);
@@ -137,15 +137,23 @@ stage("dairy", async (k) => {
   await shot(border, "dairy-border-arrivals");
   const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.filter((i) => i.type !== "FOOD").every((i) => i.state === "checked"), 20000);
   ok(F.fileOf(ready, id)?.checklist.filter((i) => i.type !== "FOOD").every((i) => i.state === "checked"), `every document but PAFN's release is in (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ")})`);
-  const { est } = await F.declare(clerk, brk, id, { temp: "TD-26-1031877", duty: 0 });
-  ok(/KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, GCC origin backed by the producer's certificate (${est})`);
+  // the truck reaches Nuwaiseeb: the carrier updates the arrival from its link, and PAFN samples it there
+  await go(fw, `/request/?t=${o.fwdTok}`);
+  await fw.getByLabel("New arrival date").fill(day(0));
+  await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
+  const arrived = await until(col, (st) => F.fileOf(st, id)?.eta?.slice(0, 10) <= new Date().toISOString().slice(0, 10));
+  ok(!!F.fileOf(arrived, id) && new Date(F.fileOf(arrived, id).eta).getTime() <= Date.now(), `the truck reaches the Nuwaiseeb border: the carrier updates the arrival from its link (${F.fileOf(arrived, id)?.eta})`);
   await go(pafn, `/agency/file/?id=${id}`, 1800);
   const rel = pafn.locator("label").filter({ has: pafn.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
   if (await rel.count()) { await rel.click(); await pafn.fill("#out-ref", "PAFN-LAB-26-71877"); await pafn.getByRole("button", { name: "Record the outcome" }).click(); await pafn.waitForTimeout(1500); }
   else ok(false, `PAFN can't record its outcome: ${await seen(pafn, 40)}`);
-  await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.outcome);
+  const lab = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.outcome);
+  ok(!!F.fileOf(lab, id)?.agencies?.pafn?.outcome, `PAFN records its lab result from its own system, with its reference: released (${JSON.stringify(F.fileOf(lab, id)?.agencies?.pafn?.outcome ?? null).slice(0, 80)})`);
   await F.onFile(brk, "/broker/file/", id, "Food release (PAFN)", await k.pdf("dairy-food-release.pdf", C.kuwaitPaper(C.SANABEL, { title: "Food release", titleAr: "إفراج غذائي", number: "PAFN-REL-26-71877", date: day(0), validUntil: day(30), issuer: "Public Authority for Food and Nutrition", issuerAr: "الهيئة العامة للغذاء والتغذية", text: "Listeria monocytogenes: not detected in 25 g (5 samples). Released for consumption.", textAr: "لم يكتشف. يفرج عن الإرسالية." })),
     F.certFields("PAFN-REL-26-71877", "PAFN", day(30), day(0)), "the broker");
+  // with every document in, PAFN's release among them, the clerk prepares the declaration
+  const { est } = await F.declare(clerk, brk, id, { temp: "TD-26-1031877", duty: 0 });
+  ok(/KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, GCC origin backed by the producer's certificate (${est})`);
   await F.result(brk, id, "KW-26-1031877");
   await F.releaseGoods(brk, id);
   if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) {

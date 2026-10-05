@@ -1092,7 +1092,8 @@ export function inviteOrg(st: State, a: Actor, name: string, country: string, em
     st.orgs[id] = { id, kind: "trading", profile, name: { en: name, ar: name }, short: { en: name, ar: name }, country, city: { en: "", ar: "" }, verified: "unverified", member: false, email, ids: {},
       // a foreign supplier is verified and monitored from the start: its four checks wait for Sila to make them
       ...(profile === "exporter" && country !== "KW" ? { kyb: { checks: UNCHECKED(), alerts: [] } } : {}) };
-    st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, role: { en: "Supplier contact", ar: "جهة اتصال المورد" }, admin: true, email };
+    st.people[`p-${id}`] = { id: `p-${id}`, org: id, name: { en: email.split("@")[0], ar: email.split("@")[0] }, admin: true, email, unnamed: true,
+      role: profile === "forwarder" ? b("Forwarder contact", "جهة اتصال وكيل الشحن") : b("Supplier contact", "جهة اتصال المورد") };
     audit(st, a, "trade", b(`Invited ${name} (${email})`, `دعا ${name} (${email})`));
   }
   return id;
@@ -1122,7 +1123,7 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
   o.member = true;
   if (o.verified === "unverified") o.verified = "pending";
   const p = Object.values(st.people).find((x) => x.org === orgId);
-  if (p && contactName.trim()) p.name = { en: contactName.trim(), ar: contactName.trim() };
+  if (p && contactName.trim()) { p.name = { en: contactName.trim(), ar: contactName.trim() }; delete p.unnamed; }
   if (!st.verifications.some((v) => v.org === orgId && v.state === "pending_review")) {
     st.verifications.unshift({ id: uid("KYB"), org: orgId, at: now(), state: "pending_review", evidence: [
       { label: b("Registry extract", "مستخرج السجل التجاري"), ok: null, note: fabricating() ? b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") : b("Not uploaded yet", "لم يُرفع بعد") },

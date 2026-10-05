@@ -134,7 +134,7 @@ function Party({ o, me, busy, onOpen }: { o: SandboxOrg; me: string | null; busy
           <li key={p.id} className="flex items-center gap-3 px-5 py-3">
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13.5px] font-medium">{L(p.name)}</div>
-              <div className="truncate text-[12px] text-muted">{[L(p.role), p.post ? L(POSTS[p.post]?.name ?? { en: p.post, ar: p.post }) : "", p.admin ? tx("Admin", "مسؤول") : "", p.licence ? tx("Licensed broker", "مخلّص مرخّص") : ""].filter(Boolean).join(" · ")}</div>
+              <div className="truncate text-[12px] text-muted">{[L(p.role), p.post ? L(POSTS[p.post]?.name ?? { en: p.post, ar: p.post }) : "", p.admin ? tx("Admin", "مسؤول") : "", p.licence ? tx(`Licence ${p.licence}`, `ترخيص ${p.licence}`) : ""].filter(Boolean).join(" · ")}</div>
             </div>
             {p.account ? (
               <button disabled={!!busy || p.id === me} onClick={() => onOpen(p.id)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>

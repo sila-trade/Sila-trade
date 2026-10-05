@@ -76,7 +76,9 @@ export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: Ky
  */
 export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; post?: string; invited?: string; checking?: string; left?: string;
   /** customs: the shift-start e-mail with the post's arrivals (counts and a link only) */
-  digest?: boolean };
+  digest?: boolean;
+  /** a request link's contact Sila knows only by e-mail: named by the name they sign with, or give at sign-up */
+  unnamed?: true };
 
 /**
  * A customs post's own settings, approved by its head (research/10 A5): how many days' notice it asks for, and which

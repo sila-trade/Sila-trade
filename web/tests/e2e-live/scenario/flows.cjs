@@ -13,15 +13,20 @@ function flows(k) {
     // a broker opens it for a client who appointed it: the client first
     if (opts.forClient) { await go(p, `/broker/new/?client=${opts.forClient}`, 1500); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400); }
     else await go(p, "/trade/new/", 1500);
-    await p.getByRole("button", { name: /Someone new/ }).click();
-    await p.fill("#new-name", f.supplier.name); await p.fill("#new-email", f.supplier.email); await p.selectOption("#new-country", f.supplier.country);
+    // a supplier already on Sila is chosen by name; anyone else is new, with a link
+    if (opts.knownSupplier) await p.getByRole("button", { name: new RegExp(f.supplier.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
+    else {
+      await p.getByRole("button", { name: /Someone new/ }).click();
+      await p.fill("#new-name", f.supplier.name); await p.fill("#new-email", f.supplier.email); await p.selectOption("#new-country", f.supplier.country);
+    }
     await p.getByRole("button", { name: opts.payment }).click();
     if (opts.bank) {
       await p.selectOption("#bank", { label: opts.bank });
       if (opts.lc) { await p.fill("#lc-ref", opts.lc.ref); await p.fill("#lc-amount", String(opts.lc.amount)); await p.fill("#lc-latest", opts.lc.latest); await p.fill("#lc-expiry", opts.lc.expiry); }
       if (opts.dcRef && (await p.locator("#dc-ref").count())) await p.fill("#dc-ref", opts.dcRef);
     }
-    if (f.forwarder) {
+    if (f.forwarder && opts.knownForwarder) await p.selectOption("#forwarder", { label: f.forwarder.name });
+    else if (f.forwarder) {
       await p.selectOption("#forwarder", "__new");
       await p.fill("#fwd-name", f.forwarder.name); await p.fill("#fwd-email", f.forwarder.email); await p.selectOption("#fwd-country", f.forwarder.country);
     }

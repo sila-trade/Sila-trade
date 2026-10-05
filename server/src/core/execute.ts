@@ -112,6 +112,12 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           const had = new Set(pristine.audit.map((x) => x.id));
           for (const a of work!.audit) if (!had.has(a.id)) a.who = openedBy(a.who, caller.sandbox);
         }
+        // a link's contact Sila knows only by e-mail is named by the name it signs with (docs/adr/0011)
+        if (caller.kind === "link" && opts.signature) {
+          const typed = (await q.query<{ evidence: { name?: string } | null }>("select evidence from signatures where id = $1 and request = $2 and method = 'name'", [opts.signature, caller.requestId])).rows[0]?.evidence?.name?.trim();
+          const p = work!.people[caller.actor.person];
+          if (typed && p?.unnamed) { p.name = { en: typed, ar: typed }; delete p.unnamed; }
+        }
         const changes = diff(pristine, work!, slice);
         // the signature the act was signed with, used once, here (docs/adr/0011)
         const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null }, cmdId) : undefined;
