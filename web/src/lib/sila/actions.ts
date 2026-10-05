@@ -6,7 +6,7 @@ import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
-import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs } from "./bank";
+import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs, caseCurrency } from "./bank";
 import { isAdmin } from "./roles";
 import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canReviewRegulation, canSendEblAway, canApprove, canDate, canMakeBankSet, canPrepare, canReturn, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
@@ -1396,7 +1396,10 @@ function syncBank(st: State, s: Shipment) {
   const k = s.bank;
   if (!k) return;
   // a collection is for the invoice's amount: known once the invoice is in
-  if (!k.amount && s.payment === "cad") { const inv = s.checklist.find((i) => i.type === "INV" && i.doc); if (inv) k.amount = st.docs[inv.doc!]?.total ?? 0; }
+  if (!k.amount && s.payment === "cad") {
+    const inv = s.checklist.find((i) => i.type === "INV" && i.doc), d = inv && st.docs[inv.doc!];
+    if (d) { k.amount = d.total ?? 0; const c = d.currency?.trim().toUpperCase(); if (c && c !== s.currency) k.currency = c; }
+  }
   if (k.state !== "waiting" || !bankDocsReady(s)) return;
   // a credit's documents are examined; a collection's are presented for payment as listed (URC 522 Art. 12)
   const lc = s.payment === "lc";
@@ -1426,7 +1429,7 @@ export function bankDecide(st: State, a: Actor, shipId: string, comply: boolean,
   const what = accepted ? b(`${bank.en} accepted ${orgName(st, s.importer).en}'s waiver of the discrepancies under ${k.ref}`, `قبل ${bank.ar} تنازل ${orgName(st, s.importer).ar} عن الاختلافات بموجب ${k.ref}`)
     : comply ? b(`${bank.en}: the documents comply with ${k.ref}`, `${bank.ar}: المستندات مطابقة لـ${k.ref}`) : b(`${bank.en} found discrepancies under ${k.ref}`, `وجد ${bank.ar} اختلافات بموجب ${k.ref}`);
   addEvent(s, now(), what, nameOf(st, a));
-  const body = comply ? b(`Pay the bank ${s.currency} ${k.amount.toLocaleString("en-GB")} to release the documents.`, `ادفع للبنك ${s.currency} ${k.amount.toLocaleString("en-GB")} ليفرج عن المستندات.`) : { en: k.discrepancies ?? "", ar: k.discrepancies ?? "" };
+  const body = comply ? b(`Pay the bank ${caseCurrency(s)} ${k.amount.toLocaleString("en-GB")} to release the documents.`, `ادفع للبنك ${caseCurrency(s)} ${k.amount.toLocaleString("en-GB")} ليفرج عن المستندات.`) : { en: k.discrepancies ?? "", ar: k.discrepancies ?? "" };
   for (const o of [s.importer, s.broker].filter((x): x is string => !!x)) notify(st, wsOf(st, o), o, b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`), body, fileHref(wsOf(st, o), s.id));
   if (!comply) notify(st, "trade", s.exporter, b(`Discrepancies under ${k.ref} · ${s.id}`, `اختلافات بموجب ${k.ref} · ${s.id}`), body, `/trade/shipment/?id=${s.id}`);
 }

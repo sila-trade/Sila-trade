@@ -77,7 +77,10 @@ function Loose({ d, files, onView }: { d: Doc; files: Shipment[]; onView: () => 
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
       <button onClick={onView} className="min-w-0 flex-1 text-start">
         <div className="ltr text-start font-mono text-[13px]">{d.number}</div>
-        <div className="text-[12px] text-muted">{tx(`From ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`, `من ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`)}</div>
+        {/* its carrier issued it into Sila from its own system, or it came from another platform */}
+        <div className="text-[12px] text-muted">{d.ebl!.dcsa?.api
+          ? tx(`Issued by ${L(me.st.orgs[d.ebl!.carrier]?.name ?? d.ebl!.platform)} · ${d.vessel ?? ""}`, `أصدرها ${L(me.st.orgs[d.ebl!.carrier]?.name ?? d.ebl!.platform)} · ${d.vessel ?? ""}`)
+          : tx(`From ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`, `من ${L(d.ebl!.platform)} · ${d.vessel ?? ""}`)}</div>
       </button>
       <select aria-label={tx("Shipment file", "ملف الشحنة")} value={file} onChange={(e) => setFile(e.target.value)} className={cx(field, "w-auto min-w-[220px]")}>
         <option value="">{tx("Choose its shipment file", "اختر ملف شحنتها")}</option>

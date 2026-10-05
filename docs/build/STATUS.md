@@ -168,6 +168,13 @@ Fixed in the A–Z scenario (5 Oct 2026):
 - Colleagues who accepted their invitation stayed "Invited" for good; accepting clears it.
 - Documents a link's contact signed read "Signed by docs · Supplier contact"; the contact is named by the name it signs
   with, and a forwarder's contact is labelled as one.
+- A supplier could never change the bank account on its invoices (offered only on its link, which the server refuses);
+  it changes it signed in, under Company and team, and the link says so.
+- An eBL with a goods description or marks longer than 35 characters couldn't go to another platform; they go as
+  DCSA's 35-character lines.
+- A documentary collection took the invoice's amount but kept the file's currency, so the bank saw a euro invoice
+  against a dollar collection; the collection takes the invoice's currency with its amount.
+- An eBL a line issued into Sila from its own system read "From Sila" among the eBLs to attach; it names the line.
 
 ## Next
 

@@ -149,6 +149,9 @@ stage("breakers", async (k) => {
     const bk = await k.page("sharq"); bk.link = new URL(bm.link).searchParams.get("t");
     await go(bk, bm.link, 2000);
     await shot(bk, "breakers-bank-collection");
+    const terms = await main(bk);
+    ok(/Presented for payment/.test(terms) && /once EUR 35,800 is paid/.test(terms) && !/Invoice EUR [\d,.]+; collection/.test(terms),
+      `the bank's link: the collection is for the invoice's amount in its currency, presented for payment (${(terms.match(/once [A-Z]{3} [\d,.]+ is paid/) ?? ["no amount"])[0]})`);
     const relB = bk.getByRole("button", { name: /Paid: release the documents/ });
     if (await relB.count()) { await relB.click(); await bk.waitForTimeout(400); await signHere(bk, "Yousef Al-Mutawa"); }
     const r = await until(fan, (st) => F.fileOf(st, id)?.bank?.state === "released");

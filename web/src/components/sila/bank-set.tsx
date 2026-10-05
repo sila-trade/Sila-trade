@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn } from "@/lib/i18n";
-import { bankCalls, bankKind, bankSetDefault, bankSetDocs, notIn } from "@/lib/sila/bank";
+import { bankCalls, bankKind, bankSetDefault, bankSetDocs, caseCurrency, notIn } from "@/lib/sila/bank";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -28,7 +28,7 @@ export function bankSetHref(me: Me, s: Shipment, set?: string, token?: string) {
 export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || onImporterSide(s, org);
 export const setsOn = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, me.org.id)).sort((a, b) => b.at.localeCompare(a.at));
 
-const money = (s: Shipment, n: number, lang: string) => `${s.currency} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
+const money = (s: Shipment, n: number, lang: string) => `${caseCurrency(s)} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
 
 /** On the file, for a shipment paid through the banks: make a document set for the bank, and the sets made so far. */
 export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {

@@ -17,6 +17,9 @@ export function bankItems(s: Shipment): { type: DocType; item?: ChecklistItem }[
   return (s.bank?.docs ?? []).map((type) => ({ type, item: s.checklist.find((i) => i.type === type || (type === "BL" && i.type === "EBL")) }));
 }
 
+/** The currency of the case's amount: the file's, unless the case says otherwise. */
+export const caseCurrency = (s: Pick<Shipment, "bank" | "currency">) => s.bank?.currency ?? s.currency;
+
 /** Every document the case calls for has been presented: it is in the file (the bank examines it, whatever Sila found). */
 export const bankDocsReady = (s: Shipment) => !!s.bank && bankItems(s).every((x) => !!x.item?.doc);
 
@@ -86,16 +89,16 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
       detail: gone.length ? b(`Not in this set: ${gone.map((t) => DOC[t].name.en).join(", ")}`, `ليست في هذه المجموعة: ${gone.map((t) => DOC[t].name.ar).join("، ")}`) : b(`All ${k.docs.length} that ${k.ref} calls for`, `كل المستندات الـ${k.docs.length} التي يطلبها ${k.ref}`), docs: [] });
   }
   // the amount: an invoice may not exceed a credit, and is made out in its currency (UCP 600 Art. 18 a); a collection is
-  // for the invoice's amount. The credit or collection is in the file's currency, the invoice in its own.
-  const ic = inv?.currency?.trim().toUpperCase() || s.currency;
+  // for the invoice's amount, in its currency. The credit is in the file's currency, the invoice in its own.
+  const ic = inv?.currency?.trim().toUpperCase() || s.currency, kc = caseCurrency(s);
   // a collection opened before the invoice was in is for the invoice's amount
   if (k && inv && !lc && !k.amount) rows.push({ label: b("Amount", "المبلغ"), ok: true, detail: b(`For the invoice's amount, ${ic} ${fmt(inv.total ?? 0)}`, `بمبلغ الفاتورة، ${ic} ${fmt(inv.total ?? 0)}`), docs: [inv.id] });
-  else if (k && inv && ic !== s.currency) rows.push({ label: b("Amount", "المبلغ"), ok: false,
+  else if (k && inv && ic !== kc) rows.push({ label: b("Amount", "المبلغ"), ok: false,
     detail: lc ? b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${s.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${s.currency}، وبها تُحرَّر الفاتورة بموجبه`)
-      : b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; collection ${s.currency} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ التحصيل ${s.currency} ${fmt(k.amount)}`), docs: [inv.id] });
+      : b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; collection ${kc} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ التحصيل ${kc} ${fmt(k.amount)}`), docs: [inv.id] });
   else if (k) rows.push(inv
     ? { label: b("Amount", "المبلغ"), ok: lc ? (inv.total ?? 0) <= k.amount + 0.005 : Math.abs((inv.total ?? 0) - k.amount) < 0.5,
-      detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; ${lc ? "credit" : "collection"} ${s.currency} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ ${lc ? "الاعتماد" : "التحصيل"} ${s.currency} ${fmt(k.amount)}`), docs: [inv.id] }
+      detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; ${lc ? "credit" : "collection"} ${kc} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ ${lc ? "الاعتماد" : "التحصيل"} ${kc} ${fmt(k.amount)}`), docs: [inv.id] }
     : { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
   if (lc && k?.latestShipment) rows.push(tr
     ? { label: b("Shipped in time", "الشحن في موعده"), ok: tr.date <= k.latestShipment, detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }

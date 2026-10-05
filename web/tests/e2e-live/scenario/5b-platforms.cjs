@@ -275,6 +275,7 @@ stage("platforms", async (k) => {
     const loose = fan.locator("li").filter({ hasText: CB.bl });
     await shot(fan, "cable-ebl-to-attach");
     if (await loose.count()) {
+      ok(new RegExp(`Issued by ${L.name}`).test(await loose.innerText()), `it waits under "eBLs to attach", issued by ${L.name} (${(await loose.innerText()).split("\n").slice(0, 2).join(" · ")})`);
       await loose.locator("select").selectOption(id2);
       await loose.getByRole("button", { name: "Attach" }).click(); await fan.waitForTimeout(1200);
       st = await until(fan, (s) => s.docs[ebl2.id]?.shipment === id2);

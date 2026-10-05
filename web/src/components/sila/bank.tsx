@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, CircleCheck, FileText, Landmark, Lock, Minus, X } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { againstTerms, bankItems, bankKind, bankStatus } from "@/lib/sila/bank";
+import { againstTerms, bankItems, bankKind, bankStatus, caseCurrency } from "@/lib/sila/bank";
 import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { bankDecide, bankRelease } from "@/lib/sila/store";
@@ -38,7 +38,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
   const presented = items.filter((x) => x.item?.doc).length;
   const rows = againstTerms(st, s);
   const presentedIds = items.map((x) => x.item?.doc).filter((x): x is string => !!x);
-  const money = (n: number) => `${s.currency} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
+  const money = (n: number) => `${caseCurrency(s)} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
   const importer = L(st.orgs[s.importer]?.short ?? { en: "", ar: "" }), exporter = L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" });
   const facts: [string, React.ReactNode][] = [
     [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],

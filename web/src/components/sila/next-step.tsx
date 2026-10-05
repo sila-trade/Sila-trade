@@ -15,7 +15,7 @@ import { partyLabel, ReleaseModal } from "./release";
 import { toRelease } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet } from "@/lib/sila/policy";
-import { bankSetDocs, notIn } from "@/lib/sila/bank";
+import { bankSetDocs, caseCurrency, notIn } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
 import { type Bi, lowerFirst, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -200,7 +200,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const bank = name(k.org);
     const req = st.requests.find((r) => r.shipment === s.id && r.to === k.org);
     const see: Action | undefined = req ? { kind: "link", href: `/request/?t=${req.token}`, label: tx(`See what ${bank} sees`, `ما يراه ${bank}`) } : undefined;
-    const amount = `${s.currency} ${k.amount.toLocaleString("en-GB")}`;
+    const amount = `${caseCurrency(s)} ${k.amount.toLocaleString("en-GB")}`;
     // the bank may work outside Sila: the importer records the originals it collected, which closes the case
     const collected: Action | undefined = isImporter && s.originals && !s.originals.receivedAt ? { kind: "port", step: "received", label: tx("Originals collected from the bank", "استُلمت الأصول من البنك") } : undefined;
     if (k.state === "examining") return { tone: "wait", title: tx(`${bank} is examining the documents`, `يفحص ${bank} المستندات`), body: tx(`Every document ${k.ref} calls for is in. The bank records here whether they comply; then ${isImporter ? "you pay" : `${name(s.importer)} pays`} to release them.`, `اكتملت كل المستندات التي يطلبها ${k.ref}. يسجّل البنك هنا مطابقتها، ثم ${isImporter ? "تدفع أنت" : `تدفع ${name(s.importer)}`} ليُفرج عنها.`), primary: see, secondary: collected };

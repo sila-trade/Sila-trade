@@ -328,8 +328,10 @@ export type BankCase = {
   org: string;
   /** the credit's or the collection's number at the bank */
   ref: string;
-  /** the credit's amount, or the collection's, in the file's currency */
+  /** the credit's amount, or the collection's */
   amount: number;
+  /** the currency of that amount, when it isn't the file's: a collection taken for the invoice's amount is in the invoice's */
+  currency?: string;
   /** a letter of credit: the latest date the goods may ship, and the expiry for presenting the documents */
   latestShipment?: string;
   expiry?: string;
