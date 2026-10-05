@@ -4,11 +4,11 @@ import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
-// batches and anchors, the sanctions lists and the valuation benchmarks. For Sila's admin (`GET /api/ops`) and for an
+// batches and anchors, the sanctions lists, the valuation benchmarks, the government sources and the registry watch. For Sila's admin (`GET /api/ops`) and for an
 // uptime monitor (`GET /api/health?deep=1` answers 503 when something is stuck).
 
 export type Check = { name: string; ok: boolean; detail: string };
-export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number };
+export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; registryHours?: number };
 
 const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - Date.parse(iso)) / 60_000) : null);
 const mins = (m: number | null) => (m === null ? "never" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
@@ -69,6 +69,19 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
       checks.push({ name: `regulation:${s.id}`, ok: m !== null && m < 2 * 60 * jobs.regulationHours && !r?.error, detail: `${s.title.en} (${s.publisher.en}): read ${mins(m)}${r?.error ? `; last read failed: ${r.error}` : ""}` });
     }
     checks.push({ name: "regulation:review", ok: true, detail: `${open.n} change${open.n === 1 ? "" : "s"} waiting for a reviewer${open.oldest ? `, the oldest found ${mins(ago(open.oldest))}` : ""}` });
+  }
+  // the registry watch: each company it reads, read again within twice its interval, the last read without an error
+  const registryHours = jobs.registryHours;
+  if (registryHours) {
+    const rows = (await pool.query<{ org: string; checked_at: string | null; error: string | null; error_at: string | null }>(
+      "select org, checked_at, error, error_at from registry_watch order by org")).rows;
+    const failing = rows.filter((r) => r.error_at && (!r.checked_at || Date.parse(r.error_at) > Date.parse(r.checked_at)));
+    const late = rows.filter((r) => !failing.includes(r) && (ago(r.checked_at) ?? Infinity) >= 2 * 60 * registryHours);
+    const oldest = rows.map((r) => r.checked_at).filter((x): x is string => !!x).sort()[0];
+    checks.push({ name: "registry:lei", ok: !failing.length && !late.length,
+      detail: `${rows.length} compan${rows.length === 1 ? "y" : "ies"} read again at the Global LEI register${oldest ? `, the longest ago ${mins(ago(oldest))}` : ""}`
+        + (failing.length ? `; last read failed for ${failing.map((r) => `${r.org} (${r.error})`).join(", ")}` : "")
+        + (late.length ? `; overdue: ${late.map((r) => r.org).join(", ")}` : "") });
   }
   // the tariff the rules check against: the active version, from which file and when it was retrieved
   // (KGAC and PAI change it a few times a year: a copy read more than four months ago is due a refresh)

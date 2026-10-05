@@ -1,6 +1,6 @@
 "use client";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { checkOnChain, httpRpc, installSha256, verifyBundle, type ChainCheck, type Check, type ProofBundle } from "@/lib/ledger";
+import { checkOnChain, httpRpc, installSha256, verifyBundle, verifyChain, type ChainCheck, type Check, type EventBody, type ProofBundle } from "@/lib/ledger";
 import { api } from "./api";
 
 // The verifier in the browser: the same ledger code the server runs, with an audited SHA-256, and the chain asked
@@ -29,4 +29,56 @@ export function downloadBundle(b: ProofBundle, name: string) {
   const a = document.createElement("a");
   a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/**
+ * A file's history checked in this browser, without taking Sila's word for it: the steps on screen recomputed one from
+ * the other; the evidence the server keeps for the file verified link by link with the ledger's own code; each batch it
+ * went into proven by its Merkle path; and the newest anchor asked of the public chain directly.
+ */
+export type HistoryCheck = {
+  ok: boolean;
+  /** the steps on screen, and the events the evidence ledger holds for the file */
+  shown: number; recorded: number;
+  /** recorded events in batches anchored on the chain, and the rest (not yet batched, or batched and not yet anchored) */
+  anchored: number; waiting: number;
+  /** where it broke */
+  why?: string;
+  /** the newest anchor, as the chain itself answered */
+  chain?: ChainCheck; tx?: string; explorer?: string | null;
+};
+
+const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+
+export async function checkHistory(history: string, shown: { seq: number; at: string; action: { en: string }; hash: string }[]): Promise<HistoryCheck> {
+  const base = { shown: shown.length, recorded: 0, anchored: 0, waiting: 0 };
+  // the steps on screen: each one's fingerprint is SHA-256 of the one before, its time and what happened
+  for (let i = 0; i < shown.length; i++) {
+    const e = shown[i];
+    if (i === 0 && e.seq !== 1) continue; // a history that starts on another platform: checked from its next step
+    const prev = i === 0 ? "0".repeat(64) : shown[i - 1].hash;
+    if (hexOf(sha256(new TextEncoder().encode(prev + e.at + e.action.en))) !== e.hash) return { ok: false, ...base, why: `step ${e.seq} doesn't give its fingerprint` };
+  }
+  // the evidence ledger's events for the file, link by link
+  const [{ events }, chain] = await Promise.all([
+    api<{ events: { hash: string; body: EventBody; batch: number | null }[] }>("GET", `/api/ledger/history/${encodeURIComponent(history)}`),
+    api<{ rpc: string | null; explorer: string | null }>("GET", "/api/ledger/chain"),
+  ]);
+  const linked = verifyChain(events);
+  if (!linked.ok) return { ok: false, ...base, recorded: events.length, why: `recorded event ${linked.at} ${linked.why}` };
+  // each batch: one event's Merkle path to the batch's root, and whether the root is anchored
+  const last = new Map<number, string>();
+  for (const e of events) if (e.batch !== null) last.set(e.batch, e.hash);
+  const anchoredBatches = new Set<number>();
+  let newest: ProofBundle | undefined;
+  for (const [n, hash] of last) {
+    const p = await api<ProofBundle>("GET", `/api/ledger/event/${hash}`);
+    const bad = verifyBundle(p).find((c) => c.ok === false);
+    if (bad) return { ok: false, ...base, recorded: events.length, why: bad.detail };
+    if (p.batch.anchor) { anchoredBatches.add(n); if (!newest || p.batch.n > newest.batch.n) newest = p; }
+  }
+  const anchored = events.filter((e) => e.batch !== null && anchoredBatches.has(e.batch)).length;
+  const onChain = newest && chain.rpc ? await checkOnChain(newest, httpRpc(chain.rpc)) : undefined;
+  if (onChain?.ok === false) return { ok: false, ...base, recorded: events.length, anchored, waiting: events.length - anchored, why: onChain.detail, chain: onChain };
+  return { ok: true, ...base, recorded: events.length, anchored, waiting: events.length - anchored, chain: onChain, tx: newest?.batch.anchor?.tx, explorer: chain.explorer };
 }

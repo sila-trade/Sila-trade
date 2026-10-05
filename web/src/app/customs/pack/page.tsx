@@ -95,7 +95,7 @@ function Inner() {
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card>
               <CardHeader title={tx("Timeline", "السجل الزمني")} />
-              <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
+              <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
             </Card>
             <AccessLog s={s} me={me} />
           </div>

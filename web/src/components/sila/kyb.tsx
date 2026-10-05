@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { LIVE } from "@/lib/mode";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CirclePause } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -64,12 +65,14 @@ export function Monitoring({ o, className }: { o: Org; className?: string }) {
   const me = useMe();
   if (!me) return null;
   const on = screenedOn(me.st, o, now);
-  // the registry watch is the demo's; the real product says only what it does
+  // the demo's registry watch; the product's reads the company's record at the Global LEI register again, and says when
   const watched = !me.st.screening && o.kyb?.since;
+  const reread = me.st.registryWatch?.orgs[o.id];
   return (
     <p className={cx("text-[12px] text-muted", className)}>
       {on ? <>{tx("Screened", "فُحص")} {fmtDate(on.at, lang, true)} {tx("against the", "مقابل")} {L(on.lists)}.</> : tx("Not screened against the sanctions lists yet.", "لم تُفحص مقابل قوائم العقوبات بعد.")}
       {watched ? tx(" Registry watched daily.", " ويُراقب السجل يومياً.") : ""}
+      {reread ? <> {tx("Its record at the Global LEI register read again", "قُرئ سجلها في السجل العالمي لرموز LEI مجدداً")} {fmtDate(reread, lang, true)}.</> : ""}
     </p>
   );
 }
@@ -169,7 +172,7 @@ export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
                 <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
               </div>
             </div>
-          ) : onLink ? <p className="text-[12.5px] text-muted">{tx("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيرك، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{tx("sign in to your workspace", "سجّل الدخول إلى مساحة عملك")}</Link>.</p>
+          ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{tx("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيرك، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{tx("sign in to your workspace", "سجّل الدخول إلى مساحة عملك")}</Link>.</p>
           : <button onClick={() => setOpen(true)} className={btn.secondary}>{tx("Change the bank account on your invoices", "غيّر الحساب المصرفي في فواتيرك")}</button>}
       </div>
     </Card>

@@ -26,6 +26,7 @@ stage("sandbox", async (k) => {
     requestItems: "a reminder waits a day after the request; the whole run happens in one day",
     publishRules: "runs when the server starts on a new release of the rules; this database started with the current ones",
     renewPaper: "the live product renews a paper through addPaper, which replaces the one on record (Al-Sanabel's renewed import licence went in that way)",
+    registryChanged: "the run's suppliers are imaginary, with no LEI at the Global LEI register for the registry watch to read again (the server's tests raise one against a stand-in register)",
   };
   fs.writeFileSync(path.join(DIR, "coverage.json"), JSON.stringify({ commands: all.length, covered, missing, outside: OUTSIDE, counts: Object.fromEntries([...ran].map(([kk, v]) => [kk, v])) }, null, 2));
   const gaps = missing.filter((c) => !OUTSIDE[c]);
@@ -67,6 +68,22 @@ stage("sandbox", async (k) => {
   await go(adm, "/admin/audit/", 1800);
   ok(/opened by Layla Al-Sabah \(Sila\) in the sandbox|Opened .* seat .* in the sandbox/.test(await main(adm)), "the audit log shows each seat the admin opened");
   await shot(adm, "sila-audit");
+
+  // ---------------------------------------------------------------- a file's history, checked in the importer's browser
+  // the steps recomputed, the ledger's events for the file linked, each batch's Merkle proof, the newest anchor asked
+  // of the chain itself
+  if (ctx.rice?.id) {
+    const imp = await k.as(C.SANABEL.colleague.email, /\/trade\//);
+    await go(imp, `/trade/shipment/?id=${ctx.rice.id}#history`, 2200);
+    await imp.getByRole("button", { name: "Check the history" }).click();
+    await imp.getByText(/Nothing changed or removed|could not be checked/).first().waitFor({ timeout: 60_000 }).catch(() => {});
+    const said = await main(imp);
+    const answer = said.match(/Nothing changed or removed[^\n]*\n[^\n]*/)?.[0] ?? said.match(/could not be checked[^\n]*/)?.[0] ?? "no answer";
+    ok(/Nothing changed or removed: \d+ steps recomputed in this browser/.test(answer) && /\d+ recorded events link up; [1-9]\d* of them anchored on the public chain/.test(answer)
+      && /The chain itself confirms the newest anchor/.test(answer) && !/Awaiting next anchor/.test(said),
+      `the importer checks the rice file's history in the browser (what is anchored said once, not step by step): ${answer.replace(/\n/g, " ")}`);
+    await shot(imp, "importer-rice-history-checked");
+  }
 
   // ---------------------------------------------------------------- in Arabic, on a phone
   const phone = { viewport: { width: 390, height: 844 }, lang: "ar" };

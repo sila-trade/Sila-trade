@@ -19,6 +19,7 @@ import { anchoringFrom, anchorPending } from "./ledger/anchor";
 import { buildBatch } from "./ledger/batch";
 import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, watchingEvery } from "./regulation/watch";
+import { registryFrom, watchRegistry } from "./registries/watch";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
 // then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
@@ -138,6 +139,19 @@ if (config.ROLE !== "web") {
     finally { watching = false; }
   };
   const watches = regulation ? setInterval(() => { void watch(); }, 600_000) : undefined;
+  // the registry watch: verified companies' records at the Global LEI register, each read again when due (a day apart)
+  const registry = registryFrom(config);
+  let rereading = false;
+  const reread = async () => {
+    if (!registry || rereading) return;
+    rereading = true;
+    try {
+      const r = await watchRegistry(pool, registry, log, false, (c) => bus.publish(c));
+      if (r.changed.length || r.failed.length || r.first.length) log.info(r, "registry watch");
+    } catch (e) { log.error({ err: (e as Error).message }, "registry watch"); }
+    finally { rereading = false; }
+  };
+  const rereads = registry ? setInterval(() => { void reread(); }, 600_000) : undefined;
   bus.onMail(() => { void work(); void transfers(); void reads(); });
   const tick = setInterval(() => { void work(); void transfers(); void reads(); }, 5_000);
   const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
@@ -158,13 +172,15 @@ if (config.ROLE !== "web") {
   if (fx) log.info({ from: new URL(fx.base).host }, "exchange rates on");
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(screens); clearInterval(values); clearInterval(rates); clearInterval(watches); });
+  if (registry) log.info({ every: `${registry.everyHours} h`, from: new URL(registry.base).host }, "registry watch on");
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(screens); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); });
   void work();
   void transfers();
   void screen();
   void value();
   void rate();
   void watch();
+  void reread();
 }
 
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => {

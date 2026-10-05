@@ -523,6 +523,20 @@ export const regSources = pgTable("reg_sources", {
   errorAt: ts("error_at"),
 });
 
+/**
+ * A verified company's record at the Global LEI register, as the registry watch last read it: what the next read is
+ * compared with, and how the last read went. A read that fails keeps the last good record, with the error noted.
+ */
+export const registryWatch = pgTable("registry_watch", {
+  org: text("org").primaryKey(),
+  lei: text("lei").notNull(),
+  record: jsonb("record").notNull(),
+  checkedAt: ts("checked_at"),
+  changedAt: ts("changed_at"),
+  error: text("error"),
+  errorAt: ts("error_at"),
+});
+
 /** Who a list names: every name it lists them under, their countries and the programmes they are listed under. */
 export const sanctionEntries = pgTable("sanction_entries", {
   id: bigserial("id", { mode: "number" }).primaryKey(),

@@ -1828,6 +1828,32 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
+/** What the registry watch found changed in a verified company's record at the Global LEI register (sent by the server). */
+export type RegistryChange = { lei: string; changes: { field: RegistryField; was: string; now: string }[] };
+export type RegistryField = "legalName" | "address" | "registeredAt" | "registeredAs" | "status" | "lei";
+const REGISTRY_FIELD: Record<RegistryField, Bi> = {
+  legalName: b("legal name", "الاسم القانوني"), address: b("legal address", "العنوان القانوني"), registeredAt: b("registration authority", "جهة التسجيل"),
+  registeredAs: b("registration number", "رقم التسجيل"), status: b("entity status", "حالة الكيان"), lei: b("LEI status", "حالة رمز LEI"),
+};
+
+/**
+ * The registry watch read a verified company's record at the Global LEI register again and found what Sila's reviewer
+ * relied on changed (its legal name or address, where or under what number it is registered, whether it is active, its
+ * LEI kept up). The registry check holds until a reviewer clears the alert (the check made again) or suspends the
+ * company; Sila's reviewers get the alert, saying what changed, and the company's files are checked again.
+ */
+export function registryChanged(st: State, _a: Actor | null, org: string, r: RegistryChange) {
+  const o = st.orgs[org];
+  if (!o?.kyb || o.kyb.checks.registry.ref !== `LEI ${r.lei}` || !r.changes.length) return;
+  const said = (lang: "en" | "ar") => r.changes.map((c) => `${REGISTRY_FIELD[c.field][lang]} ${c.was || "—"} → ${c.now || "—"}`).join(lang === "ar" ? "؛ " : "; ");
+  const text = b(`Its record at the Global LEI register changed: ${said("en")} (LEI ${r.lei})`, `تغيّر سجلها في السجل العالمي لرموز LEI: ${said("ar")} (LEI ${r.lei})`);
+  if (o.kyb.alerts.some((x) => x.kind === "registry" && x.state === "open" && x.text.en === text.en)) return;
+  o.kyb.checks.registry = { ...o.kyb.checks.registry, state: "suspended", at: now() };
+  o.kyb.alerts.unshift({ id: uid("KA"), at: now(), kind: "registry", check: "registry", state: "open", text });
+  notify(st, "admin", "sila", b(`Registry record changed: ${o.short.en}`, `تغيّر سجل ${o.short.ar} في السجل`), text, "/admin/monitoring/");
+  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
+}
+
 // ------------------------------------------------------------------ Sila admin
 
 export function decideVerification(st: State, a: Actor, id: string, approve: boolean, note = "") {
@@ -2061,6 +2087,6 @@ export const COMMANDS = {
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, sendMessage, readMessages, markRead,
-  regulationChanged, decideRegChange,
+  regulationChanged, decideRegChange, registryChanged,
 } as const;
 export type CommandName = keyof typeof COMMANDS;

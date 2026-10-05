@@ -600,6 +600,8 @@ export type State = {
   benchmarks?: Record<string, { usdKg: number; usdUnit?: number; unit?: "item" | "m2"; years: string }>;
   /** the sanctions lists as last checked, and when each company the viewer sees was last screened against them */
   screening?: { lists: { id: "un" | "eu" | "ofac"; published: string; checked?: string }[]; orgs: Record<string, string> };
+  /** the registry watch: when each company in view was last read again at the Global LEI register (only those it watches) */
+  registryWatch?: { orgs: Record<string, string> };
   /** document sets made for banks, on request from a file */
   bankSets?: BankSet[];
   /** the Central Bank of Kuwait's exchange rates in use: dinars per unit of each currency, and the day they are for */

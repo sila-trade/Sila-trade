@@ -1,6 +1,7 @@
 # Build status
 
-The single resume point for the build (research/23). Updated 5 Oct 2026, morning.
+The single resume point for the build (research/23). Updated 5 Oct 2026, evening. How to run, deploy, watch and test
+Sila: `README.md`.
 
 ## Where it stands
 
@@ -37,6 +38,8 @@ the goods collected.
 | eBLs between platforms: DCSA PINT 3.0, Issuance and Surrender | `server/src/dcsa` (ADR 0010) | `dcsa.test.ts`; `ebl.cjs` |
 | Reader: uploads read into fields, measured first | `server/src/reader` (ADR 0012) | `reader.test.ts`; `reader.cjs` |
 | Sanctions screening (UN, EU, US SDN), GLEIF registry check, Comtrade benchmarks | `server/src/screening`, `registries`, `reference` (ADR 0013) | `screening.test.ts`, `reference.test.ts`; `screening.cjs` |
+| The registry watch: a verified company's LEI record read again daily at GLEIF, a change raised to Sila's reviewers and holding the registry check | `server/src/registries/watch.ts`, `registryChanged` (ADR 0013) | `registry-watch.test.ts` |
+| A file's history checked in the browser: the steps recomputed, the ledger's events linked, each batch's proof, the newest anchor asked of the chain | `web/src/lib/live/ledger.ts`, `components/ledger.tsx` (ADR 0009) | A–Z stage 7 |
 | Job monitoring | `server/src/ops`, `/api/health/jobs`, `/api/ops` | `screening.test.ts` |
 | A whole import from an empty database | — | `empty.cjs` |
 | Every kind of party, one import from start to end: sea by letter of credit (paper bill through the banks, PAI) | — | `everyone.cjs` |
@@ -53,7 +56,9 @@ the goods collected.
 
 CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL and Keycloak, the contracts' tests, the demo's
 browser suite, the app's and Keycloak's Docker image builds, and every live run above against a real server, Keycloak,
-a local chain and stand-ins for the other platform, the model and the sanctions lists.
+a local chain and stand-ins for the other platform, the model and the sanctions lists. `.github/workflows/scenario.yml`
+runs the A–Z scenario below every Sunday, on demand and when the scenario changes, on the real outside feeds, and keeps
+its screenshots, documents and logs (the schedule and the button work from the default branch, `main`).
 
 ## The A–Z scenario (5 Oct 2026)
 
@@ -72,8 +77,10 @@ clerk's licence, a renewed import licence, consent withdrawn and given, an appoi
 rejected, a supplier suspended and reinstated, rules added and turned off, the government sources read and a new PAFN
 guide reviewed by Sila, notifications, a look-up, an inspector scanning a document's QR with a phone camera, public
 verification). Stage 7 opens every party's seat from the sandbox (ADR 0017) and checks the rules core's command list
-against the server's command log. Run: `SCENARIO_PW=… node tests/e2e-live/scenario/<stage>.cjs`, stages in order, with
-the server's `REGULATION_MIRROR` on `scenario/sources-mirror.cjs` on port 8097 (the live pages, or the edition a stage stages next).
+against the server's command log, and checks a file's history in the importer's browser down to the chain. Run:
+`SCENARIO_PW=… SCENARIO_DB=… tests/e2e-live/scenario/run.sh --fresh` in `web/`, against a server set up as
+`.github/workflows/scenario.yml` sets it up (the server's `REGULATION_MIRROR` on `scenario/sources-mirror.cjs` on port
+8097: the live pages, or the edition a stage stages next).
 
 A sandbox (ADR 0017, `SANDBOX=on`, test data only) lets Sila's admin open any party's seat from `/sandbox/` and read the
 mail Sila sent; every act is still checked as that seat, the audit names the admin, the signature is the admin's own.
@@ -82,6 +89,7 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 
 | What | Why it waits | Who |
 |---|---|---|
+| The A–Z scenario's weekly run | GitHub runs schedules from the default branch (`main`, which holds only the first commit); merging `sila-redesign` into `main`, or making it the default, starts the weekly run and the "Run workflow" button. Every night instead of weekly costs about 3,000 Actions minutes a month on a private repository | Owner |
 | Creating the Render service from `render.yaml` | Needs the Render account; the blueprint is ready (one value: `DATABASE_URL`) | Owner |
 | KGAC's circulars for the watcher | KGAC's sites answer only from Kuwait: the watcher shows the source unreachable until Sila runs there (gate G1) | Owner |
 | Keycloak on staging | The app server needs Keycloak in production mode (it refuses to start without it), so staging keeps its last deploy until Keycloak runs beside it: `infra/keycloak/Dockerfile` with its own database (or a `keycloak` schema in Sila's), its address, and the two client secrets shared with the app server; then `npm run kc:import` once. Where it runs and on which plan is the owner's choice (it wants about 1 GB of memory) | Owner |
@@ -186,6 +194,14 @@ Fixed in the A–Z scenario (5 Oct 2026):
 - "Scan a QR" never used a camera in the live product (a picked document stood in for a scan); it reads the camera,
   decoded on the device, and opens the document or Sila's public verification. The server's Permissions-Policy had
   forbidden the camera outright; it allows it for Sila's own pages (camera=(self)).
+- A file's history in the live product showed every step "time-stamped" half an hour after it happened, the demo's
+  rule, whatever the ledger held, and its check recomputed only the steps on screen. The check now verifies the
+  ledger's own events for the file, each batch's Merkle proof and the newest anchor on the chain, and says how many
+  are anchored and how many wait.
+- The demo's supplier was told to sign in to change its bank account (a fix for the live product reached the demo,
+  where the link is where it is changed); the demo keeps its own wording.
+- `server/.env.example` said it listed every setting and missed fifteen (the exchange rates, the regulation watcher,
+  the explorer and public node for anchors, the process's role); it lists all of them now.
 
 ## Next
 

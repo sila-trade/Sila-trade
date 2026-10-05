@@ -229,6 +229,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     added: z.array(text(1000)).max(200), removed: z.array(text(1000)).max(200), more: z.number().int().min(0).optional(), file: z.literal(true).optional(),
   }).strict()), () => ({ orgs: ["sila"] }), { system: true }),
   decideRegChange: spec(t(id, z.enum(["no_change", "rules_changed"]), z.string().trim().min(1).max(2000), z.array(id).max(200).optional()), (a) => ({ regChanges: [a[0] as string] }), { ws: ["admin"] }),
+  // ---- the registry watch: what changed in a verified company's record at the Global LEI register
+  registryChanged: spec(t(id, z.object({
+    lei: z.string().regex(/^[A-Z0-9]{18}[0-9]{2}$/),
+    changes: z.array(z.object({ field: z.enum(["legalName", "address", "registeredAt", "registeredAs", "status", "lei"]), was: text(500), now: text(500) }).strict()).min(1).max(6),
+  }).strict()), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
 };
 
 /** Commands that change nothing anyone else needs to hear about at once. */

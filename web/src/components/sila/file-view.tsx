@@ -388,7 +388,7 @@ function HistoryTab({ s }: { s: Shipment; me: Me }) {
   return (
     <Card className="min-w-0 max-w-4xl">
         <CardHeader title={tx("History", "السجل")} sub={tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")} />
-        <div className="px-5 py-4"><LedgerTimeline events={s.events} /></div>
+        <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
     </Card>
   );
 }

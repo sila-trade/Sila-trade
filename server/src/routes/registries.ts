@@ -16,7 +16,7 @@ export function registryRoutes(app: FastifyInstance, pool: Pool, config: Config,
     const w = await who(pool, config, req, { link: false });
     if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
     const q = String((req.query as { q?: string }).q ?? "").slice(0, 200);
-    try { return { records: await lookUpLei(q, get) }; }
+    try { return { records: await lookUpLei(q, get, config.GLEIF_BASE) }; }
     catch (e) { throw new HttpError(502, "registry_unreachable", (e as Error).message); }
   });
 }

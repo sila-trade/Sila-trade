@@ -25,10 +25,10 @@ export type LeiRecord = {
 const LEI = /^[A-Z0-9]{18}[0-9]{2}$/;
 const names = new Map<string, string | undefined>();
 
-async function authority(get: Getter, code: string): Promise<string | undefined> {
+async function authority(get: Getter, code: string, base = GLEIF): Promise<string | undefined> {
   if (names.has(code)) return names.get(code);
   try {
-    const r = await get(`${GLEIF}/registration-authorities/${encodeURIComponent(code)}`, { maxBytes: 256 * 1024, timeoutMs: 15_000, accept: "application/vnd.api+json" });
+    const r = await get(`${base}/registration-authorities/${encodeURIComponent(code)}`, { maxBytes: 256 * 1024, timeoutMs: 15_000, accept: "application/vnd.api+json" });
     const a = r.status === 200 ? JSON.parse(r.body.toString("utf8")).data?.attributes : undefined;
     const name = a ? [a.internationalOrganizationName ?? a.localOrganizationName, a.internationalName ?? a.localName].filter(Boolean).join(": ") || undefined : undefined;
     names.set(code, name);
@@ -49,15 +49,15 @@ function record(x: any): LeiRecord {
 }
 
 /** Records for a company's name (best first) or its LEI, at most ten, each with its registration authority named. */
-export async function lookUpLei(q: string, get: Getter = httpGet): Promise<LeiRecord[]> {
+export async function lookUpLei(q: string, get: Getter = httpGet, base = GLEIF): Promise<LeiRecord[]> {
   const term = q.trim();
   if (term.length < 3) return [];
-  const url = LEI.test(term.toUpperCase()) ? `${GLEIF}/lei-records/${term.toUpperCase()}` : `${GLEIF}/lei-records?filter%5Bfulltext%5D=${encodeURIComponent(term)}&page%5Bsize%5D=10`;
+  const url = LEI.test(term.toUpperCase()) ? `${base}/lei-records/${term.toUpperCase()}` : `${base}/lei-records?filter%5Bfulltext%5D=${encodeURIComponent(term)}&page%5Bsize%5D=10`;
   const r = await get(url, { maxBytes: 4 * 1024 * 1024, timeoutMs: 20_000, accept: "application/vnd.api+json" });
   if (r.status === 404) return [];
   if (r.status !== 200) throw new Error(`GLEIF answered ${r.status}`);
   const data = JSON.parse(r.body.toString("utf8")).data;
   const out = (Array.isArray(data) ? data : data ? [data] : []).map(record);
-  for (const x of out) if (x.registeredAt) x.registeredAt.name = await authority(get, x.registeredAt.code);
+  for (const x of out) if (x.registeredAt) x.registeredAt.name = await authority(get, x.registeredAt.code, base);
   return out;
 }

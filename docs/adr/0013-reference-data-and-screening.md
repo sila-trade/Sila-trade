@@ -20,6 +20,13 @@ publishers' own data, current, and never present anything it did not fetch or a 
   company until Sila's reviewer clears or confirms it with a signature. Nothing is decided by screening itself.
 - **Registry check.** Sila's reviewer looks a company up in the Global LEI register (GLEIF) and records the record they
   matched (the registration authority, the company's number there, the LEI) as where the registry check was made.
+- **Registry watch** (5 Oct 2026). A company whose registry check rests on its LEI is read again at GLEIF daily
+  (`REGISTRY_WATCH`, `REGISTRY_WATCH_EVERY_HOURS`); the first read is the baseline. What the reviewer relied on (legal
+  name, legal address, registration authority and number, entity status, LEI status) is compared field by field; a
+  change goes through a system command (`registryChanged`) as a "registry" alert that holds the registry check until
+  a reviewer clears it or suspends the company. A read that fails keeps the last good record, is noted, shows on the
+  job monitor and is tried again after six hours. A registry check made on another source (a national registry's
+  extract the reviewer read) isn't watched: no public register answers for it.
 - **Valuation benchmarks.** For each product (HS 6) and origin on Sila's goods lines, Kuwait's imports from UN
   Comtrade's public data (reporter Kuwait, imports, CIF): per kilo, and per item or square metre where Kuwait counts
   them, from years whose quantities Kuwait reported rather than estimated, the lower of the two most recent. Fetched a
@@ -43,7 +50,8 @@ publishers' own data, current, and never present anything it did not fetch or a 
 - **Countries.** Every country in ISO 3166-1 (249), with English and Arabic names from the Unicode CLDR, generated
   from the published list by `server/scripts/countries.mjs`.
 - What the screens say comes from this data: when a company was screened and against which lists, when each list was
-  published and checked. The real product makes no claim the demo makes for its scenario (a registry watched daily).
+  published and checked, when a company's LEI record was last read again. The real product makes no claim the demo
+  makes for its scenario.
 
 **Costs.** Name screening without dates of birth or identifiers raises false matches on common names; that is the
 reviewer's work, and each match is raised only once. The lists and benchmarks come from public endpoints that can be

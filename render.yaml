@@ -40,6 +40,9 @@ services:
       # 24 reads them daily); KGAC's own sites answer only from Kuwait
       - key: REGULATION_WATCH
         value: "on"
+      # the registry watch: verified companies' records at the Global LEI register, read again daily
+      - key: REGISTRY_WATCH
+        value: "on"
       # a sandbox (ADR 0017): this deployment holds test data only; Sila's admins can open any party's seat and read the
       # mail Sila sent. Off wherever real companies work.
       - key: SANDBOX

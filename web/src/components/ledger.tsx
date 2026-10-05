@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Clock3, Copy, LoaderCircle, ShieldCheck, ShieldAlert } from "lucide-react";
 import { hash as fakeHash } from "@/lib/sila/engine";
+import { LIVE } from "@/lib/mode";
+import { checkHistory, type HistoryCheck } from "@/lib/live/ledger";
 import type { LedgerEvent } from "@/lib/sila/types";
 import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
@@ -32,11 +34,19 @@ function CopyHash({ value, label }: { value: string; label: string }) {
   );
 }
 
-export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
+/**
+ * A file's history. In the product (`history`: the ledger's name for it, `file:<id>`), checking it recomputes every step
+ * in this browser and verifies the evidence ledger's record of the file, its batches and its newest anchor; the demo
+ * plays the same check over its own data.
+ */
+export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; history?: string }) {
   const { t, L, lang } = useT();
-  // Batches close every half hour; an event is sealed once its batch has closed.
+  const real = LIVE && !!history;
+  // the demo's batches close every half hour, and each step shows whether it is sealed; the product's steps don't map one
+  // to one onto the ledger's events, so it says what is anchored once, when the history is checked
   const now = useNow();
-  const sealed = (e: LedgerEvent) => e.anchored || now - new Date(e.at).getTime() > 30 * 60 * 1000;
+  const sealed = (e: LedgerEvent) => real || e.anchored || now - new Date(e.at).getTime() > 30 * 60 * 1000;
+  const [found, setFound] = useState<HistoryCheck | null>(null);
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const [phase, setPhase] = useState<"idle" | "checking" | "ok" | "broken">("idle");
   const [cursor, setCursor] = useState(-1);
@@ -49,6 +59,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
     setSeen(events.length);
     setPhase("idle");
     setCursor(-1);
+    setFound(null);
   }
 
   if (!events.length) {
@@ -66,6 +77,13 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
   const root = fakeHash(events.map((e) => e.hash).join(""));
 
   const verify = () => {
+    if (real) {
+      setPhase("checking"); setFound(null);
+      checkHistory(history!, events)
+        .then((r) => { setFound(r); setPhase(r.ok ? "ok" : "broken"); })
+        .catch((e: Error) => { setFound({ ok: false, shown: events.length, recorded: 0, anchored: 0, waiting: 0, why: e.message }); setPhase("broken"); });
+      return;
+    }
     if (timer.current) clearInterval(timer.current);
     setPhase("checking");
     let i = 0;
@@ -84,7 +102,8 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-2.5 text-[12.5px] text-muted">
-        <span>{tx(`${events.length} steps · ${anchored} time-stamped`, `${events.length} خطوات · ${anchored} مختومة بالوقت`)}{pending > 0 && tx(` · ${pending} waiting`, ` · ${pending} بالانتظار`)}</span>
+        {real ? <span>{tx(`${events.length} steps`, `${events.length} خطوات`)}</span>
+          : <span>{tx(`${events.length} steps · ${anchored} time-stamped`, `${events.length} خطوات · ${anchored} مختومة بالوقت`)}{pending > 0 && tx(` · ${pending} waiting`, ` · ${pending} بالانتظار`)}</span>}
         <button
           type="button"
           onClick={verify}
@@ -96,7 +115,20 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
         </button>
       </div>
 
-      {phase === "ok" && (
+      {phase === "ok" && real && found && (
+        <div className="rise flex items-start gap-2.5 border-b border-line bg-ok-soft px-5 py-3 text-[12.5px] text-ok">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+          <div className="min-w-0">
+            <div className="font-semibold">{tx(`Nothing changed or removed: ${found.shown} steps recomputed in this browser`, `لم يُغيَّر أو يُحذف شيء: أُعيد حساب ${found.shown} خطوات في هذا المتصفح`)}</div>
+            <div className="mt-0.5 opacity-90">
+              {tx(`${found.recorded} recorded events link up; ${found.anchored} of them anchored on the public chain${found.waiting ? `, ${found.waiting} waiting for the next anchor` : ""}.`,
+                `${found.recorded} حدثاً مسجّلاً مترابطة؛ ${found.anchored} منها مثبتة على السلسلة العامة${found.waiting ? `، و${found.waiting} بانتظار التثبيت التالي` : ""}.`)}
+              {found.chain?.ok && found.tx && <> {tx("The chain itself confirms the newest anchor", "تؤكد السلسلة نفسها أحدث تثبيت")}{found.explorer ? <> · <a href={`${found.explorer.replace(/\/$/, "")}/tx/${found.tx}`} target="_blank" rel="noreferrer" className="underline">{tx("transaction", "المعاملة")}</a></> : null}.</>}
+            </div>
+          </div>
+        </div>
+      )}
+      {phase === "ok" && !real && (
         <div className="rise flex items-start gap-2.5 border-b border-line bg-ok-soft px-5 py-3 text-[12.5px] text-ok">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
           <div className="min-w-0">
@@ -107,7 +139,7 @@ export function LedgerTimeline({ events }: { events: LedgerEvent[] }) {
       )}
       {phase === "broken" && (
         <div className="rise flex items-center gap-2.5 border-b border-line bg-bad-soft px-5 py-3 text-[12.5px] font-semibold text-bad">
-          <ShieldAlert className="size-4" />{tx("The history could not be checked", "تعذّر التحقق من السجل")}
+          <ShieldAlert className="size-4" />{tx("The history could not be checked", "تعذّر التحقق من السجل")}{found?.why && <span className="font-normal">: {found.why}</span>}
         </div>
       )}
 

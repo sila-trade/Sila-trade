@@ -127,6 +127,13 @@
       "when": 1791161601776,
       "tag": "0017_sandbox",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1791173627755,
+      "tag": "0018_registry_watch",
+      "breakpoints": true
     }
   ]
 }
