@@ -48,8 +48,8 @@ export function QrCamera({ onRead }: { onRead: (text: string) => void }) {
   return (
     <>
       <video ref={video} muted playsInline aria-label={tx("Camera", "الكاميرا")} className="absolute inset-0 size-full object-cover" />
-      {state === "denied" && <span role="alert" className="absolute inset-x-6 bottom-5 text-center text-[12.5px] text-bad">{tx("Sila may not use the camera. Allow it for this site in the browser's settings.", "لا يُسمح لصلة باستخدام الكاميرا. اسمح بها لهذا الموقع في إعدادات المتصفح.")}</span>}
-      {state === "none" && <span role="alert" className="absolute inset-x-6 bottom-5 text-center text-[12.5px] text-bad">{tx("No camera found on this device.", "لم يُعثر على كاميرا في هذا الجهاز.")}</span>}
+      {state === "denied" && <span role="alert" className="absolute inset-x-8 top-1/2 -translate-y-1/2 rounded-xl bg-surface-solid/95 px-3 py-2 text-center text-[12.5px] text-bad">{tx("Sila may not use the camera. Allow it for this site in the browser's settings.", "لا يُسمح لصلة باستخدام الكاميرا. اسمح بها لهذا الموقع في إعدادات المتصفح.")}</span>}
+      {state === "none" && <span role="alert" className="absolute inset-x-8 top-1/2 -translate-y-1/2 rounded-xl bg-surface-solid/95 px-3 py-2 text-center text-[12.5px] text-bad">{tx("No camera found on this device.", "لم يُعثر على كاميرا في هذا الجهاز.")}</span>}
     </>
   );
 }

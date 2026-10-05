@@ -138,6 +138,7 @@ function flows(k) {
       if (i > 0 && !(await p.locator(`#l${i}-desc`).count())) await p.getByRole("button", { name: /Add a line/ }).click();
       const l = f.lines[i];
       await p.fill(`#l${i}-desc`, l.desc); await p.fill(`#l${i}-hs`, l.hs); await p.fill(`#l${i}-qty`, String(l.qty)); await p.fill(`#l${i}-unitPrice`, String(l.price));
+      if (l.unit && (await p.locator(`#l${i}-unit`).count())) await p.fill(`#l${i}-unit`, l.unit);
       if (l.model && (await p.locator(`#l${i}-model`).count())) await p.fill(`#l${i}-model`, l.model);
       if (await p.locator(`#l${i}-origin`).count()) await p.locator(`#l${i}-origin`).selectOption(l.origin).catch(() => {});
     }
