@@ -1,8 +1,8 @@
-import { fmtDate, fmtNum } from "@/lib/format";
-import type { Bi, Lang } from "@/lib/i18n";
-import { COUNTRY, MODE, POSTS } from "@/lib/sila/catalog";
-import { docOf, hash } from "@/lib/sila/engine";
-import type { Doc, Org, Shipment, State } from "@/lib/sila/types";
+import { fmtDate, fmtNum } from "../format";
+import type { Bi, Lang } from "../i18n";
+import { COUNTRY, MODE, POSTS } from "./catalog";
+import { docOf, hash } from "./engine";
+import type { Doc, Org, Shipment, State } from "./types";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
 export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean };

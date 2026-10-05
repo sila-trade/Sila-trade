@@ -12,6 +12,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { execute, type Caller } from "../src/core/execute";
 import { loadScenario } from "../src/core/fixtures";
 import { loadConfig } from "../src/config";
+import { projection } from "../src/core/projection";
+import { filingDocs, reportIdOf } from "@core/filing";
 import { freshDb } from "./db";
 import { dbState } from "./state";
 
@@ -95,5 +97,30 @@ describe("a bank set's PDF, made by Sila", () => {
   it("is verifiable by its fingerprint: the set it is", async () => {
     const v = (await get(`/api/verify?q=${sha}`)).json();
     expect(v).toMatchObject({ by: "set", set: { id: setId, pdf: { sha256: sha } } });
+  });
+});
+
+describe("the filing package's PDF, made by Sila", () => {
+  it("goes to the file's broker, made from the documents as the broker holds them, the same bytes after", async () => {
+    const broker = await sessionOf("p-khalid");
+    const r = await get("/api/files/SF-26-0412/package", broker);
+    expect(r.statusCode).toBe(200);
+    const sha = createHash("sha256").update(r.rawPayload).digest("hex");
+    expect(r.headers["x-sila-sha256"]).toBe(sha);
+    const pdf = await PDFDocument.load(r.rawPayload);
+    if (process.env.PDF_OUT) (await import("node:fs")).writeFileSync(`${process.env.PDF_OUT}.package.pdf`, r.rawPayload);
+    const held = await projection(pool, { kind: "seat", ws: "broker", org: "mirqab", person: "p-khalid" }, { files: ["SF-26-0412"] });
+    const s = held.shipments.find((x) => x.id === "SF-26-0412")!;
+    // the check report and the declaration values, then a page or more for each document the broker holds
+    expect(pdf.getPageCount()).toBeGreaterThanOrEqual(2 + filingDocs(held, s).length);
+    expect(s.declaration.package).toMatchObject({ report: reportIdOf(s), sha256: sha, pages: pdf.getPageCount() });
+    const again = await get("/api/files/SF-26-0412/package", broker);
+    expect(createHash("sha256").update(again.rawPayload).digest("hex")).toBe(sha);
+    expect((await get(`/api/verify?q=${sha}`)).json()).toMatchObject({ by: "package", package: { report: reportIdOf(s) } });
+  });
+
+  it("is the broker's alone", async () => {
+    expect((await get("/api/files/SF-26-0412/package", await sessionOf("p-fatima"))).statusCode).toBe(404);
+    expect((await get("/api/files/SF-26-0412/package", await sessionOf("p-noura"))).statusCode).toBe(404);
   });
 });

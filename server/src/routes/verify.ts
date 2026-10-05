@@ -58,7 +58,10 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
       const docs = (await pool.query<{ data: Doc }>("select data from docs where blob = $1 or fingerprint = $1 order by created_at limit 10", [k])).rows.map((r) => r.data);
       if (docs.length) return { by: "file", docs: await describe(docs, true) };
       const made = (await pool.query<{ data: BankSet }>("select data from bank_sets where data->'pdf'->>'sha256' = $1", [k])).rows[0]?.data;
-      return made ? await bySet(made) : { by: "file", docs: [] };
+      if (made) return await bySet(made);
+      // a filing package Sila made: which check report it is, and when (the file itself stays with its parties)
+      const pkg = (await pool.query<{ p: { report: string; pages: number; at: string } }>("select data->'declaration'->'package' as p from shipments where data->'declaration'->'package'->>'sha256' = $1", [k])).rows[0]?.p;
+      return pkg ? { by: "package", package: { report: pkg.report, pages: pkg.pages, at: pkg.at } } : { by: "file", docs: [] };
     }
     const set = (await pool.query<{ data: BankSet }>("select data from bank_sets where lower(id) = lower($1)", [q])).rows[0]?.data;
     if (set) return await bySet(set);

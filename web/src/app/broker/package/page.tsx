@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, ShieldAlert } from "lucide-react";
 import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useTx } from "@/components/sila/bits";
-import { filingDocs, reportIdOf, sheetRows } from "@/components/sila/filing";
+import { filingDocs, reportIdOf, sheetRows } from "@/lib/sila/filing";
 import { HashGlyph, Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { fmtDate, fmtNum, short } from "@/lib/format";
@@ -15,6 +15,8 @@ import { COUNTRY, DOC, MODE, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
+import { download } from "@/lib/live/api";
+import { LIVE } from "@/lib/mode";
 
 /** One printed page of the package: a white A4 sheet on screen, a page of its own on paper. */
 function Page({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -30,6 +32,8 @@ function Inner() {
   const id = useSearchParams().get("id") ?? "";
   // a file finished long ago isn't in the state until asked for by its address
   const waiting = useFileById(id);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
@@ -69,10 +73,17 @@ function Inner() {
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Filing package", "ملف التقديم")}</h1>
           <p className="mt-1.5 text-[13.5px] text-muted">{tx(`The check report, the declaration values and the ${docs.length} signed documents, as one PDF to attach to the declaration in MicroClear.`, `تقرير الفحص وقيم البيان و${docs.length} مستندات موقّعة، في ملف PDF واحد يُرفق بالبيان في مايكروكلير.`)}</p>
+          {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاول مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={`/broker/declaration/?id=${s.id}`} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the sheet", "العودة إلى الورقة")}</Link>
-          <button onClick={() => window.print()} className={btn.primary}><FileDown className="size-4" />{tx("Save as PDF", "احفظ بصيغة PDF")}</button>
+          {/* the product: Sila's own PDF of the package, made on the server from the documents' files and kept with its
+              fingerprint; the demo prints the page */}
+          <button disabled={saving} onClick={() => {
+            if (!LIVE) { window.print(); return; }
+            setSaving(true); setFailed(false);
+            void download(`/api/files/${encodeURIComponent(s.id)}/package`, `${reportId}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false));
+          }} className={btn.primary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظ بصيغة PDF")}</button>
         </div>
       </div>
 

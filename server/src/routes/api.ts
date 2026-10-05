@@ -10,6 +10,8 @@ import { isSigned } from "../core/registry";
 import { olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
 import { readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
+import { filingPdf } from "../pdf/filing";
+import { reportIdOf } from "@core/filing";
 import { sendError, who, type Who } from "../http/caller";
 import { sniff } from "../lib/sniff";
 import type { Bus } from "../http/bus";
@@ -155,6 +157,36 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const file = await readBlob(pool, sha);
     if (!file) throw new HttpError(404, "not_found");
     reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${id}.pdf"`)
+      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", sha);
+    return file.bytes;
+  });
+
+  // the filing package the broker attaches in MicroClear, as one PDF made by Sila (server/src/pdf/filing.ts): for the
+  // file's broker, built from the documents as the broker holds them, kept for the file's current check report
+  route("GET", "/api/files/:id/package", async (req, reply) => {
+    const w = await who(pool, config, req);
+    const id = (req.params as { id: string }).id;
+    if (!/^[A-Za-z0-9-]{1,40}$/.test(id)) throw new HttpError(404, "not_found");
+    const v = w.viewer as Viewer;
+    const seen = (await projection(pool, v, { files: [id] })).shipments.find((x) => x.id === id);
+    const admin = v.kind === "seat" && v.ws === "admin";
+    if (!seen?.broker || !(admin || (v.kind === "seat" && v.ws === "broker" && v.org === seen.broker))) throw new HttpError(404, "not_found");
+    const held = await projection(pool, { kind: "seat", ws: "broker", org: seen.broker, person: v.kind === "seat" && !admin ? v.person : "system" }, { files: [id] });
+    const s = held.shipments.find((x) => x.id === id)!;
+    const report = reportIdOf(s);
+    let sha = s.declaration.package?.report === report ? s.declaration.package.sha256 : undefined;
+    if (!sha) {
+      const made = await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL);
+      const buf = Buffer.from(made.bytes);
+      const h = createHash("sha256").update(buf).digest("hex");
+      await storeBlob(pool, h, buf, "application/pdf", "sila");
+      const out = await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "recordPackagePdf", [id, report, { sha256: h, size: buf.length, pages: made.pages }], `package-pdf:${id}:${report}`, { publicUrl: config.PUBLIC_URL });
+      sha = out.result as string;
+      if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+    }
+    const file = await readBlob(pool, sha);
+    if (!file) throw new HttpError(404, "not_found");
+    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${report}.pdf"`)
       .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", sha);
     return file.bytes;
   });

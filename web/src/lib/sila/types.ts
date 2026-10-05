@@ -323,6 +323,8 @@ export type Declaration = {
   releasedAt?: string;
   duty?: { amount: number; paidAt?: string }; // the payment request MicroClear raised, in KWD; the importer pays on the customs eServices
   inspection?: string; // when customs inspects the goods, if the declaration was referred for inspection
+  /** the filing package Sila made on the server for this check report (a later report makes a new one) */
+  package?: { report: string; sha256: string; size: number; pages: number; at: string };
 };
 
 /**

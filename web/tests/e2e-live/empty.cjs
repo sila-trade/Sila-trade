@@ -288,6 +288,13 @@ const out = [];
   const approved = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "approved");
   ok(approved.shipments.find((x) => x.id === fileId)?.declaration.state === "approved", "the licensed broker approves the declaration sheet, signed, ready to file in MicroClear");
   await brk.screenshot({ path: `${OUT}/empty-7-declaration.png`, fullPage: true });
+  // the filing package to attach in MicroClear: Sila's own PDF, made from the documents' files, kept and verifiable
+  await brk.goto(`${B}/broker/package/?id=${fileId}`); await brk.waitForTimeout(1800);
+  const [dl] = await Promise.all([brk.waitForEvent("download", { timeout: 60000 }).catch(() => null), brk.getByRole("button", { name: /Save as PDF/ }).click()]);
+  const pkg = dl ? fs.readFileSync(await dl.path()) : Buffer.alloc(0);
+  const pkgSha = require("crypto").createHash("sha256").update(pkg).digest("hex");
+  const pkgSeen = await (await brk.request.get(`${B}/api/verify?q=${pkgSha}`)).json().catch(() => ({}));
+  ok(pkg.subarray(0, 5).toString() === "%PDF-" && pkgSeen.by === "package" && /^SCR-/.test(pkgSeen.package?.report ?? ""), `the broker saves the filing package as Sila's PDF, verifiable by its SHA-256 (${pkgSeen.package?.report}, ${pkgSeen.package?.pages} pages)`);
 
   // ---- the importer shares the file with customs; the head of the post sees it before the goods are cleared
   await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);

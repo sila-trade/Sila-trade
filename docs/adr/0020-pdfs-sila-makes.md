@@ -17,7 +17,13 @@ them.
   dates are the set's, not the clock's.
 - **Who gets it.** Whoever sees the set in their own state (`/api/bank-sets/:id/pdf`); anyone else is told it isn't
   there.
-- **Verifiable.** `/api/verify` takes the PDF's SHA-256 and answers with the set it is.
+- **The filing package** (`/api/files/:id/package`, `server/src/pdf/filing.ts`) follows the same path: the check
+  report, the declaration's values in the order they are keyed into MicroClear, then each document as its sender
+  uploaded it. It is the broker's alone and is made from the documents as the broker holds them (so nothing the
+  importer hasn't released reaches it). It is kept for the file's current check report (`recordPackagePdf`); a change
+  on the file gives a new report and a new package, and the ledger keeps each.
+- **Verifiable.** `/api/verify` takes the PDF's SHA-256 and answers with the set it is, or, for a package, the check
+  report it is and when it was made.
 - **Sila's seal.** The kept PDF is where Sila's PAdES seal goes once there is a certificate to seal with (an HSM or a
   qualified provider): the owner's choice, still open.
 - The demo keeps printing the page.

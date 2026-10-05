@@ -1619,6 +1619,18 @@ export function recordSetPdf(st: State, _a: Actor | null, shipId: string, setId:
   return set.pdf.sha256;
 }
 
+/**
+ * Sila made the filing package for the file's current check report, on the server, from the documents as the broker
+ * holds them: its fingerprint is kept on the declaration (a later report, after a change on the file, makes a new
+ * one; the ledger keeps each). Sila's own act, never a person's.
+ */
+export function recordPackagePdf(st: State, _a: Actor | null, shipId: string, report: string, pdf: { sha256: string; size: number; pages: number }): string {
+  const s = ship(st, shipId);
+  if (s.declaration.package?.report === report) return s.declaration.package.sha256;
+  s.declaration.package = { report, ...pdf, at: now() };
+  return pdf.sha256;
+}
+
 export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[], other?: { bank: string; ref: string }): string | undefined {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
@@ -2367,7 +2379,7 @@ export const COMMANDS = {
   cancelShipment, correctDetails, setShared, releaseDocuments, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   inviteClient, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort, bankDecide, waiveDiscrepancies,
-  makeBankSet, recordSetPdf, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
+  makeBankSet, recordSetPdf, recordPackagePdf, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

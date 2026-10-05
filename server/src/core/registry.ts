@@ -101,6 +101,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   addDocument: spec(t(id, docType, file.optional(), stated), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
+  recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), size: z.number().int().min(1), pages: z.number().int().min(1) }).strict()), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), size: z.number().int().min(1), pages: z.number().int().min(1) }).strict()), onFile, { system: true }),
 
   // ---- bills of lading and eBLs
