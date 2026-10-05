@@ -55,7 +55,12 @@ export class Bus {
   }
 
   publish(e: Change) {
-    if (this.notify) { this.notify(e).catch(() => this.deliver(e)); return; }
+    if (this.notify) {
+      this.notify(e).catch(() => this.deliver(e));
+      // while the listening connection is being reopened, this instance's own viewers still hear it
+      if (!this.listening) this.deliver(e);
+      return;
+    }
     this.deliver(e);
   }
 
@@ -65,7 +70,11 @@ export class Bus {
 
   onMail(f: () => void) { this.mailer = f; }
   wakeMailer() {
-    if (this.notify) { this.notify({ mail: true }).catch(() => this.mailer?.()); return; }
+    if (this.notify) {
+      this.notify({ mail: true }).catch(() => this.mailer?.());
+      if (!this.listening) this.mailer?.();
+      return;
+    }
     this.mailer?.();
   }
   get size() { return this.subs.size; }

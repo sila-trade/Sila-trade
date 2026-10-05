@@ -159,6 +159,6 @@ describe("an agency's measure names a heading of Kuwait's tariff", () => {
     const m = { ref: "PAFN-M-2026-090", product: { en: "Processed cheese", ar: "جبن مطبوخ" }, action: "test", hazard: { en: "Listeria", ar: "ليستيريا" } };
     await expect(run(PAFN, "addMeasure", [{ ...m, hs: "9999" }])).rejects.toMatchObject({ refused: "hs_not_in_tariff" });
     await run(PAFN, "addMeasure", [{ ...m, hs: "040630" }]);
-    expect((await dbState(pool)).measures.some((x) => x.ref === "PAFN-M-2026-090" && x.hs === "040630")).toBe(true);
+    expect((await dbState(pool)).measures?.some((x) => x.ref === "PAFN-M-2026-090" && x.hs === "040630")).toBe(true);
   });
 });
