@@ -105,7 +105,7 @@ tariff file when it changed, and publishes the document rules this release carri
 | Registry watch | Every 10 minutes (each company when due) |
 | Ledger: waiting events into a Merkle batch | Every `LEDGER_BATCH_SECONDS` |
 | Ledger: each batch's root onto the chain | Every `ANCHOR_INTERVAL_SECONDS` |
-| The daily round: whoever owes a document due within two days or overdue is reminded, then everyone working in Sila gets the day's e-mail (unless they turned it off) | Once a day from 07:00 Kuwait time, checked every 10 minutes |
+| The daily round: each post's integrity brief for the month just ended (the first round of the month, kept as a PDF, the head told), then whoever owes a document due within two days or overdue is reminded, then everyone working in Sila gets the day's e-mail (unless they turned it off) | Once a day from 07:00 Kuwait time, checked every 10 minutes |
 | Expired sessions and rate-limit counters swept | Hourly |
 
 A host that sleeps when idle (Render's free plan) pauses all of these until the next request; each catches up then,

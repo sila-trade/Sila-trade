@@ -16,17 +16,14 @@ import { Badge, btn, Card, CardHeader, cx, field, Flag } from "../ui";
 import { FromTo, OrgLine, PartiesLine, Progress, rel, useNow, useTx } from "./bits";
 import { TariffNote } from "./tariff-codes";
 import { DocInline } from "./doc-inline";
+import { sharedAt } from "@/lib/sila/brief";
 
 /** The posts an officer covers: their own post, or every post for the pre-arrival desk (no post). */
 export const postsOf = (me: Me) => (me.person.post ? [me.person.post] : Object.keys(POSTS));
 /** The first post an officer covers (the head's post for the monthly brief). */
 export const postOf = (me: Me) => postsOf(me)[0];
 
-/** Shipments the trader shared with customs, for the posts given (need to know, 07 §4). */
-export const sharedAt = (st: State, posts: string | string[]) => {
-  const set = new Set(Array.isArray(posts) ? posts : [posts]);
-  return st.shipments.filter((s) => s.customs.shared && set.has(s.post));
-};
+export { sharedAt };
 
 export const isOpenForCustoms = (s: Shipment) => ["collecting", "problems", "ready"].includes(stage(s));
 

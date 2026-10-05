@@ -134,6 +134,13 @@
       "when": 1791173627755,
       "tag": "0018_registry_watch",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1791220450760,
+      "tag": "0019_briefs",
+      "breakpoints": true
     }
   ]
 }

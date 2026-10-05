@@ -22,6 +22,13 @@ const line = z.object({
 
 /** a UN/LOCODE: two letters for the country, three for the place */
 const locode = z.string().regex(/^[A-Z]{2}[A-Z2-9]{3}$/);
+const pdfMade = z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), size: z.number().int().min(1), pages: z.number().int().min(1) }).strict();
+const count = z.number().int().min(0);
+const counts = z.record(z.string().max(20), count);
+const briefFigures = z.object({
+  files: count, reviewed: count, noticeDays: z.number().int(), problems: counts, caught: count, signals: counts, stake: money, staked: count,
+  origins: z.array(z.tuple([z.string().max(3), count])).max(300), invoices: count, signedByVerified: count, onHold: z.array(id).max(1000), stages: counts,
+}).strict();
 /** what the sender states about a document, typed from it (docs/adr/0007); the real product takes none without its number */
 const enteredFields = {
   date: iso.optional(), currency: z.string().length(3).optional(), incoterm: text(80).optional(), total: money.optional(),
@@ -101,8 +108,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   addDocument: spec(t(id, docType, file.optional(), stated), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
-  recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), size: z.number().int().min(1), pages: z.number().int().min(1) }).strict()), onFile, { system: true }),
-  recordSetPdf: spec(t(id, id, z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), size: z.number().int().min(1), pages: z.number().int().min(1) }).strict()), onFile, { system: true }),
+  recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
+  recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),
+  recordBrief: spec(t(z.string().regex(/^[a-z]{2,20}$/), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), briefFigures, pdfMade), (a) => ({ briefsOf: a[0] as string }), { system: true }),
 
   // ---- bills of lading and eBLs
   askLine: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], partyEmails: partyEmail(a[1], "carrier") }), { link: true }),

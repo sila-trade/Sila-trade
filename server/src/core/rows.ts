@@ -47,6 +47,7 @@ export const COLLS: Coll[] = [
   c<State["posts"][string]>("posts", "posts", "record", () => { throw new Error("posts are keyed by their post"); }, () => ({})),
   c<NonNullable<State["measures"]>[number]>("measures", "measures", "array", (m) => m.id, (m) => ({ org: m.org, hs: m.hs })),
   c<NonNullable<State["bankSets"]>[number]>("bankSets", "bank_sets", "array", (x) => x.id, (x) => ({ shipment: x.shipment, org: x.org })),
+  c<NonNullable<State["briefs"]>[number]>("briefs", "briefs", "array", (x) => x.id, (x) => ({ post: x.post })),
   c<NonNullable<State["regChanges"]>[number]>("regChanges", "reg_changes", "array", (x) => x.id, (x) => ({ source: x.source, state: x.state, at: x.at })),
   c<State["notices"][number]>("notices", "notices", "array", (n) => n.id, (n) => ({ org: n.org, ws: n.ws, post: n.post ?? null, person: n.person ?? null, at: n.at, read: !!n.read })),
   c<State["messages"][number]>("messages", "messages", "array", (m) => m.id, (m) => ({ from_org: m.from, to_org: m.to, shipment: m.shipment ?? null, at: m.at })),
@@ -66,5 +67,5 @@ export function rowsOf(st: State, coll: Coll): Map<string, unknown> {
 /** A State with nothing in it: the shape a slice is loaded into. */
 export const emptyState = (seededAt = new Date().toISOString()): State => ({
   v: 0, seededAt, orgs: {}, people: {}, docs: {}, shipments: [], papers: [], mandates: [], requests: [], verifications: [], reviews: [], rules: [],
-  notices: [], messages: [], mails: [], posts: {}, audit: [], measures: [], bankSets: [], regChanges: [],
+  notices: [], messages: [], mails: [], posts: {}, audit: [], measures: [], bankSets: [], briefs: [], regChanges: [],
 });

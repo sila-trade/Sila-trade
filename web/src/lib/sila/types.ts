@@ -88,6 +88,12 @@ export type Person = { id: string; org: string; name: Bi; role: Bi; email: strin
  * A customs post's own settings, approved by its head (research/10 A5): how many days' notice it asks for, and which
  * document rules apply to files arriving there. Rules Sila adds after the head's last approval wait for the next one.
  */
+/**
+ * A month's integrity brief for a post, made by Sila at the start of the next month from the files shared with the
+ * post during it: the figures, and the PDF kept with its fingerprint.
+ */
+export type Brief = { id: string; post: string; month: string; at: string; figures: import("./brief").BriefFigures; pdf: { sha256: string; size: number; pages: number } };
+
 export type PostConfig = { notice: number; off: string[]; approved?: { at: string; by: string; rules: string[] } };
 
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */
@@ -631,6 +637,8 @@ export type State = {
   registryWatch?: { orgs: Record<string, string> };
   /** document sets made for banks, on request from a file */
   bankSets?: BankSet[];
+  /** each post's integrity brief for each month, kept by Sila (the post's head and Sila's admins see them) */
+  briefs?: Brief[];
   /** the Central Bank of Kuwait's exchange rates in use: dinars per unit of each currency, and the day they are for */
   fx?: { date: string; source: string; kwd: Record<string, number> };
   /** what the regulation watcher found at the government sources Sila's rules rest on, for Sila's reviewer (ADR 0016) */

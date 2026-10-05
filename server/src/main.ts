@@ -21,6 +21,8 @@ import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, watchingEvery } from "./regulation/watch";
 import { registryFrom, watchRegistry } from "./registries/watch";
 import { execute, type Caller } from "./core/execute";
+import { makeBriefs } from "./ops/briefs";
+import { sealFrom } from "./pdf/seal";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
 // then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
@@ -155,10 +157,12 @@ if (config.ROLE !== "web") {
     finally { rereading = false; }
   };
   const rereads = registry ? setInterval(() => { void reread(); }, 600_000) : undefined;
-  // Sila's daily round, from 07:00 in Kuwait: the day's reminders on open files, then the day's e-mail to the people
-  // working in Sila. Each runs once a day (its command's key carries the date), and a server that was asleep through
-  // the morning runs it when it wakes.
+  // Sila's daily round, from 07:00 in Kuwait: each post's integrity brief for the month just ended (once, the first
+  // round of the month), the day's reminders on open files, then the day's e-mail to the people working in Sila (which
+  // tells a head their brief is in). Each runs once a day (its command's key carries the date, a brief's its month), and
+  // a server that was asleep through the morning runs it when it wakes.
   const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
+  const seal = sealFrom(config);
   let rounding = false;
   const round = async () => {
     const kw = new Date(Date.now() + 3 * 3_600_000); // Kuwait is UTC+3 all year
@@ -166,6 +170,9 @@ if (config.ROLE !== "web") {
     rounding = true;
     const day = kw.toISOString().slice(0, 10);
     try {
+      // a brief that fails to make is tried again at the next round, without holding up the reminders
+      await makeBriefs(pool, { publicUrl: config.PUBLIC_URL, seal }, (c) => bus.publish(c))
+        .then((briefs) => { if (briefs.length) log.info({ briefs }, "integrity briefs"); }, (e) => log.error({ err: (e as Error).message }, "integrity briefs"));
       for (const name of ["remindDue", "sendDigests"] as const) {
         const out = await execute(pool, SYSTEM, name, [], `round:${name}:${day}`, { publicUrl: config.PUBLIC_URL });
         if (!out.replay) log.info({ day, step: name, changed: out.changed }, "daily round");

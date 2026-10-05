@@ -7,7 +7,8 @@ import { hit, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned } from "../core/registry";
-import { olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
+import { briefsSeen, olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
+import type { Brief } from "@core/types";
 import { readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
@@ -191,6 +192,20 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!file) throw new HttpError(404, "not_found");
     reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${report}.pdf"`)
       .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", sha);
+    return file.bytes;
+  });
+
+  // a post's integrity brief for a month, kept by Sila (server/src/ops/briefs.ts): for those whose state carries it
+  route("GET", "/api/briefs/:id/pdf", async (req, reply) => {
+    const w = await who(pool, config, req);
+    const id = (req.params as { id: string }).id;
+    if (!/^BRF-[A-Z]{2,20}-\d{4}-\d{2}$/.test(id)) throw new HttpError(404, "not_found");
+    const seen = await briefsSeen(pool, w.viewer as Viewer);
+    const brief = seen ? (await pool.query<{ data: Brief }>(`select data from briefs where id = $${seen[1].length + 1} and (${seen[0]})`, [...seen[1], id])).rows[0]?.data : undefined;
+    const file = brief && await readBlob(pool, brief.pdf.sha256);
+    if (!brief || !file) throw new HttpError(404, "not_found");
+    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${id}.pdf"`)
+      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", brief.pdf.sha256);
     return file.bytes;
   });
 

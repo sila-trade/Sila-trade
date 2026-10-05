@@ -49,6 +49,15 @@ export async function olderFiles(pool: Pool, v: Viewer): Promise<number> {
   return Number((await pool.query<{ n: string }>(`select count(*) as n from shipments where (${where}) and not ${CURRENT}`, params)).rows[0].n);
 }
 
+/** Which integrity briefs a viewer may read, as a where clause and its parameters (none: null). */
+export async function briefsSeen(q: Q, v: Viewer): Promise<[string, unknown[]] | null> {
+  if (v.kind !== "seat") return null;
+  if (v.ws === "admin") return ["true", []];
+  if (v.ws !== "customs") return null;
+  const head = (await q.query("select 1 from people where id = $1 and (data->>'admin')::boolean and data->>'left' is null", [v.person])).rowCount;
+  return head ? ["$1::text is null or post = $1", [v.post ?? null]] : null;
+}
+
 /** Which files a viewer may read at all, as a where clause and its parameters. */
 function scopeOf(v: Viewer): [string, unknown[]] {
   if (v.kind === "link") return ["id = $1", [v.shipment]];
@@ -82,6 +91,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   st.reviews = await rows(q, "reviews", "shipment = any($1)", [ids]);
   st.bankSets = await rows(q, "bank_sets", "shipment = any($1)", [ids]);
   // what the regulation watcher found, and the sources it reads: Sila's to review (ADR 0016)
+  // each month's integrity brief: the post's head's (the head of the pre-arrival desk: every post's), and Sila's
+  const briefs = await briefsSeen(q, v);
+  if (briefs) st.briefs = await rows(q, "briefs", briefs[0], briefs[1], "order by id desc");
   if (admin) {
     st.regChanges = await rows(q, "reg_changes", "true", [], "order by at desc limit 500");
     st.regulation = await regulationState(q);

@@ -1,60 +1,48 @@
 "use client";
-import { kybStatus } from "@/lib/sila/kyb";
-import { Printer } from "lucide-react";
+import { useState } from "react";
+import { FileDown, Printer } from "lucide-react";
 import { useNow, useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
-import { postOf, sharedAt } from "@/components/sila/customs";
-import { btn, Card, CardHeader, cx, Flag, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
+import { postOf } from "@/components/sila/customs";
+import { btn, Card, CardHeader, cx, Empty, Flag, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
+import { fmtDate } from "@/lib/format";
+import { download } from "@/lib/live/api";
+import { briefOf, monthName, PROBLEMS, type Problem, sharedAt, SIGNALS, type SignalKind } from "@/lib/sila/brief";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { DAY, docOf, stage } from "@/lib/sila/engine";
+import { DAY } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
+import type { Brief as Kept } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 
 /**
- * The monthly integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). Every figure is
- * counted from the files actually shared with the post; nothing is sample history (research/10 §7).
+ * The integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). Every figure is counted
+ * from the files actually shared with the post; nothing is sample history (research/10 §7). Each month's brief, made by
+ * Sila at the start of the next, is kept as a PDF under "Monthly briefs".
  */
 export default function Brief() {
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const { tab, go, bar } = useHashTab(["overview", "files", "problems"] as const);
+  const { tab, go, bar } = useHashTab(["overview", "files", "problems", "months"] as const);
   if (!me) return null;
   if (!me.admin) return <Card className="p-8 text-center text-muted">{tx("The brief is for the head of the post.", "التقرير مخصص لرئيس المركز.")}</Card>;
   const st = me.st;
   const post = postOf(me);
   const files = sharedAt(st, post);
-  const live = files.length;
-  const reviewed = files.filter((s) => s.customs.reviewed).length;
-  const notice = files.map((s) => (new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY);
-  const avg = Math.round(notice.reduce((a, b) => a + b, 0) / Math.max(1, notice.length));
-  const kinds = ["weights", "hs", "math", "consignee", "duplicate", "declared", "origin", "export", "issuer"] as const;
-  const label: Record<(typeof kinds)[number], string> = {
-    weights: tx("Weights or packages disagree", "عدم تطابق الأوزان أو الطرود"), hs: tx("HS code not in Kuwait's tariff, or goods prohibited", "رمز غير موجود في التعرفة الكويتية أو بضاعة ممنوعة"), math: tx("Invoice doesn't add up", "خطأ في حساب الفاتورة"),
-    consignee: tx("Consignee isn't the licence holder", "المرسل إليه ليس صاحب الرخصة"), duplicate: tx("Invoice reused on another file", "فاتورة مكررة في ملف آخر"),
-    declared: tx("Documents differ from what the file declares", "مستندات تخالف ما يصرّح به الملف"), origin: tx("Origin disagrees, or a duty-free origin isn't backed", "منشأ غير متطابق أو منشأ معفى غير مُثبت"),
-    export: tx("Invoice under the export declaration", "فاتورة دون بيان التصدير"), issuer: tx("Sender not yet verified", "مرسل غير موثّق بعد"),
-  };
-  const counts = kinds.map((k) => ({ k, n: files.filter((s) => s.checks.some((c) => c.key === k && (c.state === "fail" || c.state === "warn"))).length }));
-  const totalCaught = counts.reduce((a, c) => a + c.n, 0);
-  const origins = Object.entries(files.reduce<Record<string, number>>((a, s) => ({ ...a, [s.origin.country]: (a[s.origin.country] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
+  const g = briefOf(st, files, now);
+  const live = g.files, reviewed = g.reviewed, avg = g.noticeDays, totalCaught = g.caught, stake = g.stake, staked = g.staked;
+  const counts = (Object.keys(PROBLEMS) as Problem[]).map((k) => ({ k, n: g.problems[k] }));
   // files shared with the post in each of the last eight weeks, oldest first, this week last
   const weekly = Array.from({ length: 8 }, (_, i) => files.filter((s) => {
     const ago = Math.floor((now - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / (7 * DAY));
     return ago === 7 - i;
   }).length);
   const labels = weekly.map((_, i) => (i === 7 ? tx("This week", "هذا الأسبوع") : lang === "ar" ? `قبل ${7 - i}` : `−${7 - i}w`));
-  const invoices = files.map((s) => docOf(st, s, "INV")).filter((d) => !!d);
-  const all = files.map((s) => signalsOf(st, s, now));
-  const sigs = all.map((x) => x.map((y) => y.key.replace(/-.*/, "")));
-  const stake = all.reduce((a, x) => a + dutyAtStake(x), 0), staked = all.filter((x) => dutyAtStake(x) > 0).length;
-  const SIG: [string, string][] = [["valuation", tx("Value well under Kuwait's imports of the same goods", "قيمة دون واردات الكويت من السلع نفسها")], ["value", tx("Value per kilo far below other shipments", "قيمة الكيلو أقل بكثير من شحنات أخرى")], ["unverified", tx("Sender not verified", "مرسل غير موثّق")], ["approval", tx("Approval missing near arrival", "موافقة ناقصة قرب الوصول")], ["notice", tx("Shared later than the post asks", "شورك متأخراً عمّا يطلبه المركز")], ["check", tx("A check failed", "فشل تحقق")]];
-  const sigKinds = SIG.map(([key, label]) => ({ key, label, n: sigs.filter((x) => x.includes(key)).length }));
-  // verified now: every check made and nothing found since (an exporter on hold doesn't count)
-  const signedByVerified = invoices.filter((d) => kybStatus(st.orgs[d.issuer]) === "verified").length;
-  const onHold = [...new Set(invoices.map((d) => d.issuer))].filter((id) => kybStatus(st.orgs[id]) === "hold").map((id) => st.orgs[id]);
+  const sigKinds = (Object.keys(SIGNALS) as SignalKind[]).map((key) => ({ key, label: L(SIGNALS[key]), n: g.signals[key] }));
+  const onHold = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
+  // the briefs Sila kept for each month just ended, newest first
+  const months = (st.briefs ?? []).filter((x) => !me.person.post || x.post === me.person.post);
 
   return (
     <>
@@ -65,6 +53,7 @@ export default function Brief() {
         { value: "overview", label: tx("Overview", "نظرة عامة") },
         { value: "files", label: tx("Shared files", "الملفات المشاركة"), count: live },
         { value: "problems", label: tx("Problems and signals", "المشكلات والمؤشرات"), count: totalCaught, tone: totalCaught ? "warn" : undefined },
+        { value: "months", label: tx("Monthly briefs", "التقارير الشهرية"), count: months.length },
       ]} />
       {/* one tab on screen; the whole brief on paper */}
       <section className={cx("space-y-6", tab !== "overview" && "hidden print:block")}>
@@ -81,18 +70,18 @@ export default function Brief() {
               <li>· {tx(`Files were shared ${avg} days before arrival on average.`, `شوركت الملفات قبل الوصول بـ${avg} يوماً في المتوسط.`)}</li>
               <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيدت ${totalCaught} مشكلة في المستندات للتصحيح قبل البيان.`)}</li>
               {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم تتعلق بـ${staked} ملف: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
-              {invoices.length > 0 && <li>· {tx(`${signedByVerified} of ${invoices.length} invoices were signed by a verified exporter.`, `${signedByVerified} من ${invoices.length} فواتير وقّعها مصدّر موثّق.`)}</li>}
+              {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${g.invoices} فواتير وقّعها مصدّر موثّق.`)}</li>}
               {onHold.length > 0 && <li>· {tx(`Verification on hold: ${onHold.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${onHold.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`)}</li>}
             </ul>
           </Card>
           <Card>
             <CardHeader title={tx("Current shared files by stage", "الملفات المشاركة حسب المرحلة")} />
             <div className="px-5 py-5"><StackBar parts={[
-              { key: "c", label: tx("Collecting", "جمع المستندات"), value: files.filter((s) => stage(s) === "collecting").length, tone: "info" },
-              { key: "p", label: tx("Problems", "مشكلات"), value: files.filter((s) => stage(s) === "problems").length, tone: "bad" },
-              { key: "r", label: tx("Ready", "جاهز"), value: files.filter((s) => stage(s) === "ready").length, tone: "ok" },
-              { key: "d", label: tx("Declared", "مقدّم"), value: files.filter((s) => stage(s) === "declared").length, tone: "mark" },
-              { key: "x", label: tx("Released", "مُفرج"), value: files.filter((s) => stage(s) === "released").length, tone: "neutral" },
+              { key: "c", label: tx("Collecting", "جمع المستندات"), value: g.stages.collecting, tone: "info" },
+              { key: "p", label: tx("Problems", "مشكلات"), value: g.stages.problems, tone: "bad" },
+              { key: "r", label: tx("Ready", "جاهز"), value: g.stages.ready, tone: "ok" },
+              { key: "d", label: tx("Declared", "مقدّم"), value: g.stages.declared, tone: "mark" },
+              { key: "x", label: tx("Released", "مُفرج"), value: g.stages.released, tone: "neutral" },
             ]} /></div>
           </Card>
         </div>
@@ -104,19 +93,49 @@ export default function Brief() {
         </Card>
         <Card>
           <CardHeader title={tx("Where shared files come from", "مصادر الملفات المشاركة")} />
-          <div className="px-5 py-5"><ShareRows rows={origins.map(([cc, n]) => ({ key: cc, lead: <Flag cc={cc} />, label: L(COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
+          <div className="px-5 py-5"><ShareRows rows={g.origins.map(([cc, n]) => ({ key: cc, lead: <Flag cc={cc} />, label: L(COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
         </Card>
       </section>
       <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "problems" && "hidden print:mt-6 print:grid")}>
         <Card>
           <CardHeader title={tx("Problems by type", "المشكلات حسب النوع")} />
-          <div className="px-5 py-5"><ShareRows rows={counts.map((c) => ({ key: c.k, label: label[c.k], share: c.n, value: String(c.n) }))} /></div>
+          <div className="px-5 py-5"><ShareRows rows={counts.map((c) => ({ key: c.k, label: L(PROBLEMS[c.k]), share: c.n, value: String(c.n) }))} /></div>
         </Card>
         <Card>
           <CardHeader title={tx("Signals on shared files", "المؤشرات على الملفات المشاركة")} sub={tx("Files carrying each signal", "الملفات التي تحمل كل مؤشر")} />
           <div className="px-5 py-5"><ShareRows rows={sigKinds.map((k) => ({ key: k.key, label: k.label, share: k.n, value: String(k.n) }))} /></div>
         </Card>
       </section>
+      <section className={cx(tab !== "months" && "hidden", "print:hidden")}>
+        <Card>
+          <CardHeader title={tx("Monthly briefs", "التقارير الشهرية")} count={months.length} />
+          {months.length ? <ul className="divide-y divide-line">{months.map((m) => <MonthRow key={m.id} m={m} />)}</ul>
+            : <Empty icon="verify" title={tx("No monthly brief yet", "لا تقرير شهري بعد")} sub={tx("Sila makes each month's brief at the start of the next, from the files shared with the post during it.", "تُعدّ صلة تقرير كل شهر في بداية الشهر التالي من الملفات المشاركة مع المركز خلاله.")} />}
+        </Card>
+      </section>
     </>
+  );
+}
+
+/** A month's brief as Sila kept it: the month, its figures in one line, and its PDF. */
+function MonthRow({ m }: { m: Kept }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [saving, setSaving] = useState(false), [failed, setFailed] = useState(false);
+  const f = m.figures;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+      <div className="min-w-0">
+        <div className="text-[13.5px] font-semibold">{monthName(m.month, lang)}</div>
+        <div className="mt-0.5 text-[12.5px] text-muted">
+          {tx(`${f.files} file${f.files === 1 ? "" : "s"} shared · ${f.caught} problem${f.caught === 1 ? "" : "s"} caught`, `${f.files} ملف مشارك · ${f.caught} مشكلة`)}
+          {f.stake > 0 && tx(` · KWD ${f.stake.toLocaleString("en-GB")} at stake`, ` · ${f.stake.toLocaleString("en-GB")} د.ك معرّضة`)}
+          {" · "}{L(POSTS[m.post]?.name ?? { en: m.post, ar: m.post })} · {tx(`made ${fmtDate(m.at, "en")}`, `أُعدّ ${fmtDate(m.at, "ar")}`)}
+        </div>
+        {failed && <p role="alert" className="mt-1 text-[12px] text-bad">{tx("The PDF couldn't be fetched. Try again.", "تعذّر جلب الملف. حاول مجدداً.")}</p>}
+      </div>
+      <button disabled={saving} onClick={() => { setSaving(true); setFailed(false); void download(`/api/briefs/${encodeURIComponent(m.id)}/pdf`, `${m.id}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false)); }}
+        className={btn.secondary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظ بصيغة PDF")}</button>
+    </li>
   );
 }

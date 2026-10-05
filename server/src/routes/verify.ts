@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
-import type { BankSet, Doc, Org, Person } from "@core/types";
+import type { BankSet, Brief, Doc, Org, Person } from "@core/types";
 
 type Bi = Org["name"];
 import { hit, LIMITS } from "../auth/ratelimit";
@@ -61,7 +61,11 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
       if (made) return await bySet(made);
       // a filing package Sila made: which check report it is, and when (the file itself stays with its parties)
       const pkg = (await pool.query<{ p: { report: string; pages: number; at: string } }>("select data->'declaration'->'package' as p from shipments where data->'declaration'->'package'->>'sha256' = $1", [k])).rows[0]?.p;
-      return pkg ? { by: "package", package: { report: pkg.report, pages: pkg.pages, at: pkg.at } } : { by: "file", docs: [] };
+      if (pkg) return { by: "package", package: { report: pkg.report, pages: pkg.pages, at: pkg.at } };
+      // a post's integrity brief: which post and month it is (its figures stay with customs)
+      const brief = (await pool.query<{ data: Brief }>("select data from briefs where data->'pdf'->>'sha256' = $1", [k])).rows[0]?.data;
+      if (brief) return { by: "brief", brief: { id: brief.id, post: brief.post, month: brief.month, pages: brief.pdf.pages, at: brief.at } };
+      return { by: "file", docs: [] };
     }
     const set = (await pool.query<{ data: BankSet }>("select data from bank_sets where lower(id) = lower($1)", [q])).rows[0]?.data;
     if (set) return await bySet(set);

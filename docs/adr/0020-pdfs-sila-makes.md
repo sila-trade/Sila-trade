@@ -22,8 +22,14 @@ them.
   uploaded it. It is the broker's alone and is made from the documents as the broker holds them (so nothing the
   importer hasn't released reaches it). It is kept for the file's current check report (`recordPackagePdf`); a change
   on the file gives a new report and a new package, and the ledger keeps each.
+- **Each post's monthly integrity brief** (`server/src/ops/briefs.ts`, `server/src/pdf/brief.ts`) is made by the
+  clock, not on request: the first daily round of a month makes the brief for the month just ended at each post that
+  has a head and had files shared with it, counted from those files as the head sees them, with the same code as the
+  brief page (`web/src/lib/sila/brief.ts`). It is kept with its figures and fingerprint through `recordBrief` (Sila's
+  alone, in the ledger), the head is told in Sila and in the day's e-mail, and only the head (the pre-arrival desk's
+  head: every post's) and Sila's admins can open it (`/api/briefs/:id/pdf`).
 - **Verifiable.** `/api/verify` takes the PDF's SHA-256 and answers with the set it is, or, for a package, the check
-  report it is and when it was made.
+  report it is and when it was made, or, for a brief, its post and month (never its figures).
 - **Sila's seal.** With a certificate set (`SEAL_P12`, a PKCS#12 file in base64, and `SEAL_PASSPHRASE`), each PDF is
   sealed as it is made (`server/src/pdf/seal.ts`): a standard PDF signature (PKCS#7, detached, SHA-256) over every
   byte but the signature itself, so any PDF reader can check a copy on its own. The seal carries the PDF's own date,

@@ -19,6 +19,7 @@ wakes.
 | Job | When | What it does |
 |---|---|---|
 | Daily round | Once a day from 07:00 Kuwait time | Reminds whoever owes a document due within two days or overdue; sends each person the day's e-mail (they can turn it off); customs staff who ask for it get the day's arrivals |
+| Integrity briefs | The first daily round of each month | Each post's brief for the month just ended, from the files shared with it during the month: kept as a PDF with its fingerprint (in the ledger), the head told in Sila and in the day's e-mail |
 | Outbox | As written, and every 5 seconds | Sends e-mail, eBL transfers to other platforms, readings of uploads |
 | Sanctions screening | Lists daily | Screens new and renamed companies and signatories, and everyone when a list changes |
 | Registry watch | Daily per company | Re-reads each verified company's LEI record; a change holds its registry check and alerts Sila's reviewers |
@@ -86,22 +87,25 @@ Built for growth since the last report:
 |---|---|---|
 | Declaration sheet | The broker, to key into MicroClear | From the file's documents; the licensed broker's approval is signed and in the ledger |
 | Filing package | The broker, to attach in MicroClear | Made on the server: the check report, the declaration values, then each document as uploaded; the broker's alone, from what the broker holds; kept per check report and verifiable by its SHA-256 (ADR 0020) |
+| Monthly integrity brief | The head of each post | Made by the server at the start of each month from the files shared with the post during the last; kept with its fingerprint, the head's and Sila's alone, verifiable by its SHA-256; the brief page's live figures and the monthly PDF are counted by the same code (`web/src/lib/sila/brief.ts`) |
 | Bank document set | Seller, buyer or broker, for the bank | Made on the server: a schedule, then each document as its sender uploaded it; kept once with its fingerprint (in the ledger) and verifiable by the set's reference or the PDF's SHA-256 (ADR 0020) |
 | WCO customs dataset | Customs | Generated from the file as JSON |
 | eBL | Carrier, holder, other platforms | A DCSA transport document, signed, exchanged over PINT |
-| Monthly integrity brief | Customs heads | From the month's shared files |
 | Proof bundle | Anyone verifying a document | From the ledger, checkable against the chain |
 | E-mail | Everyone | Templates, sent from the outbox; never carries a document, only a link |
 
 The records behind each of these live on the server. The bank set's and the filing package's PDFs are now made and
-kept by the server; the declaration sheet and the monthly brief are still pages printed from the browser. The server
+kept by the server, and so is each post's monthly brief; the declaration sheet is still a page printed from the browser. The server
 seals each PDF it makes once a certificate is set (`SEAL_P12`): a standard PDF signature any reader checks, tested
 against OpenSSL. Until there is a certificate they go out unsealed (#87).
 
 ## Checked today
 
-- Server: 204 tests, including the load-bearing parts above (the bus across instances, older files, ports, tariff).
-- The browser walk from an empty database: 40 checks, every step through the screens.
+- Server: 222 tests, including the load-bearing parts above (the bus across instances, older files, ports, tariff),
+  the PDFs Sila makes (the bank set, the filing package, the monthly brief: kept once, who may open each, verified by
+  fingerprint) and the seal (checked against OpenSSL as well).
+- The browser walk from an empty database: 41 checks, every step through the screens, the filing package downloaded
+  and verified.
 - The workflow simulation on the hosted sandbox: 28 checks, twice in a row; the admin opens the importer's seat,
   picks rice from the tariff and Mundra from UN/LOCODE, Sila adds the food authority's release and health certificate,
   and one button restores the start.

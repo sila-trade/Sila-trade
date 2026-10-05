@@ -8,7 +8,8 @@ import { fmtDate, short } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
 import { downloadBundle, proveFile, type Proven } from "@/lib/live/ledger";
-import { DOC } from "@/lib/sila/catalog";
+import { monthName } from "@/lib/sila/brief";
+import { DOC, POSTS } from "@/lib/sila/catalog";
 import type { DocType } from "@/lib/sila/types";
 
 // Sila Verify in the real product: the server's public look-up, and the ledger proof checked here in the browser, with
@@ -19,7 +20,13 @@ type Found = {
   sender: { name: Bi; verified: boolean }; signer?: Bi; fingerprint?: string;
   newer?: { version: number; at: string }; ebl?: { state: string; holder: Bi | null };
 };
-type Resp = { by: "file" | "number" | "set"; docs?: Found[]; set?: { id: string; at: string; maker: { name: Bi; verified: boolean }; docs: Found[] } };
+type Resp = {
+  by: "file" | "number" | "set" | "package" | "brief"; docs?: Found[];
+  set?: { id: string; at: string; maker: { name: Bi; verified: boolean }; pdf?: { sha256: string; pages: number }; docs: Found[] };
+  /** a PDF Sila made: a broker's filing package, or a post's integrity brief */
+  package?: { report: string; pages: number; at: string };
+  brief?: { id: string; post: string; month: string; pages: number; at: string };
+};
 
 async function sha256(file: File) {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -94,8 +101,9 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
             <p className="max-w-xs text-[12.5px] text-muted">{tx("Sila can't be reached right now. Try again in a moment.", "تعذّر الوصول إلى صلة الآن. حاول بعد قليل.")}</p>
           </div>
         )}
-        {phase === "done" && res?.set && <LiveSet set={res.set} />}
-        {phase === "done" && res && !res.set && !hit && (
+        {phase === "done" && res?.set && <LiveSet set={res.set} asked={asked} />}
+        {phase === "done" && (res?.package || res?.brief) && <LiveMade res={res} />}
+        {phase === "done" && res && !res.set && !res.package && !res.brief && !hit && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center">
             <CircleAlert className="size-10 text-warn" strokeWidth={1.4} />
             <div className="text-[15px] font-semibold">{tx("Not found on Sila", "غير موجود في صلة")}</div>
@@ -178,7 +186,33 @@ function LedgerProof({ proof, name }: { proof: Proven; name: string }) {
   );
 }
 
-function LiveSet({ set }: { set: NonNullable<Resp["set"]> }) {
+/** A PDF Sila made itself (a filing package, a post's brief): which it is, and when Sila made it. */
+function LiveMade({ res }: { res: Resp }) {
+  const { L, lang } = useT();
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const p = res.package, br = res.brief;
+  const made = p ?? br!;
+  return (
+    <div className="rise">
+      <div className="flex items-center gap-2 text-[13px] font-semibold text-ok"><ShieldCheck className="size-5" />{tx("Genuine and unchanged", "أصلي ولم يتغير")}</div>
+      <div className="title mt-3 text-[20px] text-fg">{p ? tx("Filing package", "حزمة البيان") : tx("Integrity brief", "التقرير الرقابي")}</div>
+      <div className="mt-1 text-[12px] text-muted">
+        <span className="ltr font-mono">{p ? p.report : br!.id}</span>
+        {br && <> · {L(POSTS[br.post]?.name ?? { en: br.post, ar: br.post })} · {monthName(br.month, lang)}</>}
+      </div>
+      <dl className="mt-5 divide-y divide-line rounded-xl border border-line bg-white text-[12.5px]">
+        <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Made by", "أعدّتها")}</dt><dd className="font-medium">{tx("Sila", "صلة")}</dd></div>
+        <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "التاريخ")}</dt><dd>{fmtDate(made.at, lang, true)}</dd></div>
+        <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Pages", "الصفحات")}</dt><dd>{made.pages}</dd></div>
+      </dl>
+      <p className="mt-4 text-[12px] text-faint">{p
+        ? tx("Your file is exactly the PDF Sila made for this check report, from the documents on the file.", "ملفك هو نفسه ملف PDF الذي أعدّته صلة لتقرير الفحص هذا من مستندات الملف.")
+        : tx("Your file is exactly the brief Sila made for this post and month.", "ملفك هو نفسه التقرير الذي أعدّته صلة لهذا المركز وهذا الشهر.")}</p>
+    </div>
+  );
+}
+
+function LiveSet({ set, asked }: { set: NonNullable<Resp["set"]>; asked: string }) {
   const { L, lang } = useT();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const replaced = set.docs.filter((d) => d.newer).length;
@@ -186,7 +220,8 @@ function LiveSet({ set }: { set: NonNullable<Resp["set"]> }) {
     <div className="rise">
       <div className={cx("flex items-center gap-2 text-[13px] font-semibold", replaced ? "text-warn" : "text-ok")}>
         {replaced ? <History className="size-5" /> : <ShieldCheck className="size-5" />}
-        {replaced ? tx(`Found; ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة؛ ولـ${replaced} من مستنداتها إصدار أحدث`) : tx("Found on Sila", "موجودة في صلة")}
+        {replaced ? tx(`Found; ${replaced} document${replaced > 1 ? "s have" : " has"} a newer version`, `موجودة؛ ولـ${replaced} من مستنداتها إصدار أحدث`)
+          : set.pdf?.sha256 === asked.toLowerCase() ? tx("Genuine and unchanged: the PDF Sila made of this set", "أصلي ولم يتغير: ملف PDF الذي أعدّته صلة لهذه المجموعة") : tx("Found on Sila", "موجودة في صلة")}
       </div>
       <div className="title mt-3 text-[20px] text-fg">{tx("Document set for a bank", "مجموعة مستندات لبنك")}</div>
       <div className="mt-1 text-[12px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`made by ${L(set.maker.name)}`, `أعدّتها ${L(set.maker.name)}`)} · {fmtDate(set.at, lang, true)}</div>

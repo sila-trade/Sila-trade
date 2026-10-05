@@ -9,6 +9,7 @@ import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
 import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs, caseCurrency } from "./bank";
+import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
@@ -1631,6 +1632,31 @@ export function recordPackagePdf(st: State, _a: Actor | null, shipId: string, re
   return pdf.sha256;
 }
 
+/** A post's brief for a month, by its post and month: BRF-SHUWAIKH-2026-09. */
+export const briefId = (post: string, month: string) => `BRF-${post.toUpperCase()}-${month}`;
+
+/**
+ * Sila kept a post's integrity brief for a month, made on the server at the start of the next from the files shared
+ * with the post during it. The post's head (and the head of the pre-arrival desk, who covers every post) is told.
+ * Sila's own act, never a person's.
+ */
+export function recordBrief(st: State, _a: Actor | null, post: string, month: string, figures: BriefFigures, pdf: { sha256: string; size: number; pages: number }): string {
+  need(POSTS[post], "not_found", "No such post", "لا يوجد هذا المركز");
+  const id = briefId(post, month);
+  st.briefs ??= [];
+  if (st.briefs.some((x) => x.id === id)) return id;
+  st.briefs.unshift({ id, post, month, at: now(), figures, pdf });
+  const customs = Object.values(st.orgs).find((o) => o.kind === "customs");
+  const where = POSTS[post].name;
+  for (const p of Object.values(st.people)) {
+    if (!customs || p.org !== customs.id || !isAdmin(p) || (p.post && p.post !== post)) continue;
+    notify(st, "customs", customs.id, b(`Integrity brief for ${monthName(month)}`, `التقرير الرقابي لشهر ${monthName(month, "ar")}`),
+      b(`${where.en}: ${figures.files} file${figures.files === 1 ? "" : "s"} shared during the month, ${figures.caught} problem${figures.caught === 1 ? "" : "s"} caught.`,
+        `${where.ar}: ${figures.files} ملف شورك خلال الشهر، ${figures.caught} مشكلة اكتُشفت.`), "/customs/brief/#months", { post: p.post, person: p.id });
+  }
+  return id;
+}
+
 export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[], other?: { bank: string; ref: string }): string | undefined {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
@@ -2379,7 +2405,7 @@ export const COMMANDS = {
   cancelShipment, correctDetails, setShared, releaseDocuments, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   inviteClient, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort, bankDecide, waiveDiscrepancies,
-  makeBankSet, recordSetPdf, recordPackagePdf, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
+  makeBankSet, recordSetPdf, recordPackagePdf, recordBrief, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
