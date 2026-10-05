@@ -11,6 +11,8 @@ import { docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { canMakeBankSet, onImporterSide } from "@/lib/sila/policy";
 import { makeBankSet } from "@/lib/sila/store";
+import { LIVE } from "@/lib/mode";
+import { download } from "@/lib/live/api";
 import type { BankSet, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Logo } from "../logo";
@@ -170,6 +172,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
   const short = (org?: string) => L(st.orgs[org ?? ""]?.short ?? { en: "—", ar: "—" });
   const transport = docs.find((d) => ["BL", "EBL", "HBL", "SWB"].includes(d.type));
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const facts: [string, React.ReactNode][] = [
     ...(k ? [
       [L(bankKind(s)), <span key="r" className="ltr font-mono">{k.ref}</span>],
@@ -194,11 +198,18 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
           <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${docs.length} مستندات، أعدّتها ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
+          {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاول مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={back.href} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{back.label}</Link>
           {canMakeBankSet(st, s, me.actor) && <Link href={bankSetHref(me, s, undefined, token)} className={btn.secondary}><Plus className="size-4" />{tx("Make another", "أعدّ مجموعة أخرى")}</Link>}
-          <button onClick={() => window.print()} className={btn.primary}><FileDown className="size-4" />{tx("Save as PDF", "احفظ بصيغة PDF")}</button>
+          {/* the product: Sila's own PDF of the set, made on the server from the documents' files and kept with its
+              fingerprint; the demo prints the page */}
+          <button disabled={saving} onClick={() => {
+            if (!LIVE) { window.print(); return; }
+            setSaving(true); setFailed(false);
+            void download(`/api/bank-sets/${encodeURIComponent(set.id)}/pdf`, `${set.id}.pdf`).catch(() => setFailed(true)).finally(() => setSaving(false));
+          }} className={btn.primary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظ بصيغة PDF")}</button>
         </div>
       </div>
 

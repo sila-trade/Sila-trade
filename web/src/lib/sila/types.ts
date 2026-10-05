@@ -692,6 +692,8 @@ export type BankSet = {
   terms: { label: Bi; ok: boolean | null; detail: Bi; docs: string[] }[];
   bank?: string;
   ref?: string;
+  /** the set as one PDF, made by Sila on the server from the documents' own files: kept once, verifiable by its fingerprint */
+  pdf?: { sha256: string; size: number; pages: number; at: string };
 };
 
 /**

@@ -8,6 +8,8 @@ import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned } from "../core/registry";
 import { olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
+import { readBlob, storeBlob } from "../core/blobs";
+import { bankSetPdf } from "../pdf/bank-set";
 import { sendError, who, type Who } from "../http/caller";
 import { sniff } from "../lib/sniff";
 import type { Bus } from "../http/bus";
@@ -124,6 +126,37 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const chunks = await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [sha]);
     reply.header("content-type", meta.rows[0].mime).header("cache-control", "private, max-age=86400, immutable").header("x-content-type-options", "nosniff").header("content-disposition", "inline");
     return Buffer.concat(chunks.rows.map((r) => r.bytes));
+  });
+
+  // a bank document set as one PDF, made by Sila from the documents' own files (server/src/pdf/bank-set.ts). Whoever
+  // sees the set gets it; it is built from the whole set, so it is the same for everyone, kept once with its
+  // fingerprint, and served as kept after
+  route("GET", "/api/bank-sets/:id/pdf", async (req, reply) => {
+    const w = await who(pool, config, req);
+    const id = (req.params as { id: string }).id;
+    if (!/^[A-Za-z0-9-]{1,60}$/.test(id)) throw new HttpError(404, "not_found");
+    const at = (await pool.query<{ shipment: string }>("select shipment from bank_sets where id = $1", [id])).rows[0];
+    if (!at) throw new HttpError(404, "not_found");
+    const mine = (await projection(pool, w.viewer as Viewer, { files: [at.shipment] })).bankSets?.find((x) => x.id === id);
+    if (!mine) throw new HttpError(404, "not_found");
+    let sha = mine.pdf?.sha256;
+    if (!sha) {
+      const all = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "system" }, { files: [at.shipment] });
+      const set = all.bankSets!.find((x) => x.id === id)!;
+      const made = await bankSetPdf(all, set, (h) => readBlob(pool, h), config.PUBLIC_URL);
+      const buf = Buffer.from(made.bytes);
+      const h = createHash("sha256").update(buf).digest("hex");
+      await storeBlob(pool, h, buf, "application/pdf", "sila");
+      // a first request at the same moment may have kept its own: the set keeps one, and that one is served
+      const out = await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "recordSetPdf", [at.shipment, id, { sha256: h, size: buf.length, pages: made.pages }], `set-pdf:${id}`, { publicUrl: config.PUBLIC_URL });
+      sha = out.result as string;
+      if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+    }
+    const file = await readBlob(pool, sha);
+    if (!file) throw new HttpError(404, "not_found");
+    reply.header("content-type", "application/pdf").header("content-disposition", `attachment; filename="${id}.pdf"`)
+      .header("cache-control", "private, no-store").header("x-content-type-options", "nosniff").header("x-sila-sha256", sha);
+    return file.bytes;
   });
 
   // ---------------------------------------------------------------- reference data

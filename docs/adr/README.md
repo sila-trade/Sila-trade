@@ -24,3 +24,4 @@ edited away.
 | [0017](0017-sandbox.md) | A sandbox: Sila's admins open any party's seat, and read the mail Sila sent | Accepted |
 | [0018](0018-procedure-and-refusals.md) | The procedure is one model in the rules core: it refuses what isn't the user's to do, and flags the rest | Accepted |
 | [0019](0019-reference-data-and-the-daily-round.md) | A file is built from Sila's reference data (the tariff's lines, UN/LOCODE's places), and Sila's daily round keeps it moving | Accepted |
+| [0020](0020-pdfs-sila-makes.md) | The PDFs Sila makes are made on the server from the documents' own files, kept once with their fingerprint, and verifiable | Accepted |

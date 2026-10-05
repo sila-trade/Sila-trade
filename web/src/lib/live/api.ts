@@ -27,3 +27,13 @@ export async function api<T = unknown>(method: "GET" | "POST", path: string, bod
   if (!res.ok) throw new ApiError(res.status, data?.error ?? "error", data?.message ?? data?.error ?? res.statusText, data?.reason?.en && data?.reason?.ar ? data.reason : undefined);
   return data as T;
 }
+
+/** A file Sila serves, saved by the browser under `name` (with a request link's token where the page works from one). */
+export async function download(path: string, name: string) {
+  const res = await fetch(path, { headers: link ? { "x-sila-link": link } : {}, credentials: "same-origin", cache: "no-store" });
+  if (!res.ok) throw new ApiError(res.status, "download_failed", res.statusText);
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

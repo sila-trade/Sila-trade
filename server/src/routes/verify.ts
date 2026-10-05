@@ -47,17 +47,21 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
     reply.header("cache-control", "no-store");
     const q = String((req.query as { q?: string }).q ?? "").trim();
     if (!q || q.length > 120) throw new HttpError(422, "invalid", "q is a document number, a file's SHA-256 or a bank set's reference");
+    // a bank set, by its reference or by the fingerprint of the PDF Sila made of it
+    const bySet = async (set: BankSet) => {
+      const docs = (await pool.query<{ data: Doc }>("select data from docs where id = any($1)", [set.docs])).rows.map((r) => r.data);
+      const maker = (await orgs([set.org])).get(set.org);
+      return { by: "set", set: { id: set.id, at: set.at, maker: { name: maker?.short ?? { en: "", ar: "" }, verified: maker?.verified === "verified" }, ...(set.pdf ? { pdf: { sha256: set.pdf.sha256, pages: set.pdf.pages } } : {}), docs: await describe(docs, true) } };
+    };
     if (/^[0-9a-f]{64}$/i.test(q)) {
       const k = q.toLowerCase();
       const docs = (await pool.query<{ data: Doc }>("select data from docs where blob = $1 or fingerprint = $1 order by created_at limit 10", [k])).rows.map((r) => r.data);
-      return { by: "file", docs: await describe(docs, true) };
+      if (docs.length) return { by: "file", docs: await describe(docs, true) };
+      const made = (await pool.query<{ data: BankSet }>("select data from bank_sets where data->'pdf'->>'sha256' = $1", [k])).rows[0]?.data;
+      return made ? await bySet(made) : { by: "file", docs: [] };
     }
     const set = (await pool.query<{ data: BankSet }>("select data from bank_sets where lower(id) = lower($1)", [q])).rows[0]?.data;
-    if (set) {
-      const docs = (await pool.query<{ data: Doc }>("select data from docs where id = any($1)", [set.docs])).rows.map((r) => r.data);
-      const maker = (await orgs([set.org])).get(set.org);
-      return { by: "set", set: { id: set.id, at: set.at, maker: { name: maker?.short ?? { en: "", ar: "" }, verified: maker?.verified === "verified" }, docs: await describe(docs, true) } };
-    }
+    if (set) return await bySet(set);
     const docs = (await pool.query<{ data: Doc }>("select data from docs where lower(number) = lower($1) order by created_at limit 5", [q])).rows.map((r) => r.data);
     return { by: "number", docs: await describe(docs, false) };
   });

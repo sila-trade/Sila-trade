@@ -86,16 +86,16 @@ Built for growth since the last report:
 |---|---|---|
 | Declaration sheet | The broker, to key into MicroClear | From the file's documents; the licensed broker's approval is signed and in the ledger |
 | Filing package | The broker, to attach in MicroClear | The file's checked documents in one PDF |
-| Bank document set | Seller, buyer or broker, for the bank | Recorded with its reference, documents, fingerprints and the check against the credit's terms; verifiable by reference |
+| Bank document set | Seller, buyer or broker, for the bank | Made on the server: a schedule, then each document as its sender uploaded it; kept once with its fingerprint (in the ledger) and verifiable by the set's reference or the PDF's SHA-256 (ADR 0020) |
 | WCO customs dataset | Customs | Generated from the file as JSON |
 | eBL | Carrier, holder, other platforms | A DCSA transport document, signed, exchanged over PINT |
 | Monthly integrity brief | Customs heads | From the month's shared files |
 | Proof bundle | Anyone verifying a document | From the ledger, checkable against the chain |
 | E-mail | Everyone | Templates, sent from the outbox; never carries a document, only a link |
 
-The records behind each of these live on the server. The PDFs themselves come from the browser's print, so they carry
-no Sila seal and Sila keeps no copy of the PDF. The fix is server-side PDF rendering with Sila's seal (#87), which needs a
-signing certificate.
+The records behind each of these live on the server. The bank set's PDF is now made and kept by the server; the other
+PDFs still come from the browser's print, with no copy kept, until they follow the same path. None carries Sila's seal
+yet: that needs a signing certificate (#87).
 
 ## Checked today
 

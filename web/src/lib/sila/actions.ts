@@ -1608,6 +1608,17 @@ export function waiveDiscrepancies(st: State, a: Actor, shipId: string) {
  * against the credit's or the collection's terms, and a reference the bank verifies the set by. A bank outside the
  * file's case is named with its reference there.
  */
+/**
+ * Sila made the set's PDF on the server, from the documents' own files: its fingerprint is kept with the set, once, so
+ * the same PDF is served after and anyone can check a copy against it. Sila's own act, never a person's.
+ */
+export function recordSetPdf(st: State, _a: Actor | null, shipId: string, setId: string, pdf: { sha256: string; size: number; pages: number }): string {
+  const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === shipId);
+  need(set, "not_found", "No such document set", "لا توجد مجموعة المستندات هذه");
+  set.pdf ??= { ...pdf, at: now() };
+  return set.pdf.sha256;
+}
+
 export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[], other?: { bank: string; ref: string }): string | undefined {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
@@ -2356,7 +2367,7 @@ export const COMMANDS = {
   cancelShipment, correctDetails, setShared, releaseDocuments, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   inviteClient, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort, bankDecide, waiveDiscrepancies,
-  makeBankSet, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
+  makeBankSet, recordSetPdf, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

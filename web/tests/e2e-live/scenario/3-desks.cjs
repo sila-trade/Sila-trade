@@ -124,6 +124,15 @@ stage("desks", async (k) => {
       const set = (sets.bankSets ?? []).find((x) => x.shipment === id);
       ok(!!set, `the supplier makes the document set for its bank (${set?.ref ?? set?.id}): each document at its version, with Sila's pre-check against the credit`);
       if (set) { const v = await k.page("verify"); await go(v, `/verify/?ref=${encodeURIComponent(set.ref ?? set.id)}`, 2000); await shot(v, "desks-bank-set-verified"); ok(/set|verified|Dasman|documents/i.test(await main(v)), "anyone can verify the set by its reference"); }
+      // the set as one PDF, made by Sila from the documents' own files and kept: verifiable by its fingerprint
+      const save = sp.getByRole("button", { name: /Save as PDF/ });
+      if (set && await save.count()) {
+        const [dl] = await Promise.all([sp.waitForEvent("download", { timeout: 60000 }).catch(() => null), save.first().click()]);
+        const bytes = dl ? require("fs").readFileSync(await dl.path()) : Buffer.alloc(0);
+        const sha = require("crypto").createHash("sha256").update(bytes).digest("hex");
+        const v = await (await sp.request.get(`${k.B}/api/verify?q=${sha}`)).json().catch(() => ({}));
+        ok(bytes.subarray(0, 5).toString() === "%PDF-" && v.by === "set" && v.set?.id === set.id, `the supplier saves the set as Sila's PDF, verifiable as ${set.id} by its SHA-256`);
+      } else if (set) ok(false, `the set has no way to save it as a PDF: ${await seen(sp, 30)}`);
     } else ok(false, `no way to make the set: ${await seen(sp, 40)}`);
   } else ok(false, `the supplier's link has no document set for its bank: ${await seen(sp, 40)}`);
 
