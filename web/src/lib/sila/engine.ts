@@ -614,7 +614,7 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   return {
     issuer, house, source, state: "draft", number: fabricating() ? `${initials}${house ? "H" : ""}${s.id.slice(-4)}26` : "",
     shipper: s.exporter, consignee: s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
-    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place.en, pod: s.post, onBoard: s.etd,
+    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place.en, ...(s.origin.locode ? { polCode: s.origin.locode } : {}), pod: s.post, onBoard: s.etd,
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)
     shared: boxes.length ? false : fabricating() ? true : undefined,

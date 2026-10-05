@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import type { Doc, Org, Shipment, State } from "@core/types";
+import { isLocode } from "@core/places";
 import { open as unseal } from "../auth/crypto";
 import type { Config } from "../config";
 import { execute, type Caller } from "../core/execute";
@@ -136,6 +137,7 @@ export function tdFields(ctx: DcsaCtx, doc: TD) {
     packages: cargo.reduce((n, c) => n + (c.outerPackaging?.numberOfPackages ?? 0), 0),
     grossKg: Math.round(cargo.reduce((n, c) => n + (c.cargoGrossWeight?.unit === "LBR" ? c.cargoGrossWeight.value * 0.45359237 : c.cargoGrossWeight?.value ?? 0), 0) * 1000) / 1000,
     ...(pol?.locationName || pol?.UNLocationCode ? { pol: String(pol.locationName ?? pol.UNLocationCode).slice(0, 100) } : {}),
+    ...(isLocode(pol?.UNLocationCode) ? { polCode: pol.UNLocationCode as string } : {}),
   };
 }
 

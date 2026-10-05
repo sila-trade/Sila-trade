@@ -57,6 +57,11 @@ describe("a bill issued in Sila as a DCSA transport document", () => {
     expect((td as any).consignmentItems[0].descriptionOfGoods).toEqual(["XLPE insulated copper power cable,", "4 x 95 mm2, 0.6/1 kV, on steel", "drums"]);
     expect((td as any).consignmentItems[0].shippingMarks).toEqual(["AL-FANAR TRADING / SHUWAIKH / KWI", "DRUM 1-12 / MADE IN OMAN"]);
     expect(td).toMatchObject({ transportDocumentTypeCode: "BOL", isElectronic: true, carrierCode: "PGLU", transports: { portOfDischarge: { UNLocationCode: expect.stringMatching(/^KW/) } } });
+    // the port of loading picked from UN/LOCODE's list travels as its code
+    ws.bl.polCode = "OMSOH"; ws.bl.pol = "Sohar";
+    const coded = transportDocument(w, ws, w.docs[ws.bl.doc!]);
+    expect(coded.problems).toEqual([]);
+    expect((coded.td as any).transports.portOfLoading).toEqual({ UNLocationCode: "OMSOH" });
   });
 });
 

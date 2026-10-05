@@ -11,6 +11,7 @@ import type { DocType, Line, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
+import { PortPicker } from "./place-picker";
 
 // Live mode: the sender states what the document says (docs/adr/0007). The form starts from what the file already
 // states (the goods, the parties, the ports); the document's own number and date are always the sender's. A reader
@@ -42,6 +43,7 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   }
   if (TRANSPORT.includes(type)) Object.assign(e, {
     consignee: s.importer, container: s.refs.container ?? "", pol: s.origin.place.en, pod: POSTS[s.post]?.name.en ?? "",
+    ...(s.origin.locode ? { polCode: s.origin.locode } : {}), ...(POSTS[s.post]?.locode ? { podCode: POSTS[s.post].locode } : {}),
     packages: pl?.packages, grossKg: pl?.grossKg,
     ...(SEA.includes(type) ? { vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "" } : {}), ...(AIR.includes(type) ? { flight: s.refs.flight ?? "" } : {}), ...(ROAD.includes(type) ? { plate: s.refs.plate ?? "" } : {}),
   });
@@ -65,6 +67,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
     if (k === "packing" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
   }
+  if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
   return null;
@@ -147,7 +150,14 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
           {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
-          {text("pol", tx("Loaded at", "مكان الشحن"))}{text("pod", tx("Discharged at", "مكان التفريغ"))}
+          <div><PortPicker id="e-pol" label={tx("Loaded at", "مكان الشحن")} mode={s?.mode ?? (SEA.includes(type) ? "sea" : AIR.includes(type) ? "air" : "land")} from={s?.origin.from ?? s?.origin.country ?? ""}
+            code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} /><Check k="pol" /></div>
+          <div><label htmlFor="e-pod" className={label}>{tx("Discharged at", "مكان التفريغ")}</label>
+            <select id="e-pod" value={Object.keys(POSTS).find((k) => (value.podCode && POSTS[k].locode === value.podCode) || POSTS[k].name.en === value.pod) ?? ""}
+              onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>
+              <option value="">—</option>
+              {Object.entries(POSTS).map(([k, p]) => <option key={k} value={k}>{tx(p.name.en, p.name.ar)}</option>)}
+            </select><Check k="pod" /></div>
           {SEA.includes(type) && <div className="sm:col-span-2">{text("container", tx("Container numbers, as on the document", "أرقام الحاويات كما في المستند"), { ltr: true, placeholder: "MSKU1234565, MSKU7654321" })}</div>}
           {num("packages", tx("Packages", "الطرود"))}{num("grossKg", tx("Gross weight, kg", "الوزن القائم، كغ"))}
           <div className="sm:col-span-2"><label htmlFor="e-consignee" className={label}>{tx("Consignee named on it", "المرسل إليه المذكور فيه")}</label>

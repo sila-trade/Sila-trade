@@ -3,7 +3,7 @@ import { type Bi, owns } from "../i18n";
 import { DOC, FROM_ABROAD, papersFor, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, RELEASED_BY, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { agencyName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
-import { placeOf } from "./places";
+import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
@@ -268,17 +268,25 @@ export type Entered = Partial<Pick<Doc,
   | "inspectedAt" | "ter" | "gcc">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
-  /** the ports or places of loading and discharge */
-  pol?: string; pod?: string;
+  /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
+  pol?: string; pod?: string; polCode?: string; podCode?: string;
 };
 function applyEntered(doc: Doc, e?: Entered) {
   if (!e) return;
-  const { issuingBody, pol, pod, ...rest } = e;
+  const { issuingBody, pol, pod, polCode, podCode, ...rest } = e;
   for (const [k, v] of Object.entries(rest)) if (v !== undefined && v !== "") (doc as Record<string, unknown>)[k] = typeof v === "string" ? v.trim() : v;
   const bi = (x?: string) => (x?.trim() ? { en: x.trim(), ar: x.trim() } : undefined);
   if (bi(issuingBody)) doc.issuingBody = bi(issuingBody);
   if (bi(pol)) doc.pol = bi(pol);
   if (bi(pod)) doc.pod = bi(pod);
+  // a port picked from UN/LOCODE's list is named as the list names it, whatever name came with it
+  for (const [code, k] of [[polCode, "pol"], [podCode, "pod"]] as const) {
+    if (!code) continue;
+    const at = placeCheck(code);
+    need(at !== null, "place_from_list", "Pick the ports from UN/LOCODE's list of places", "اختر الموانئ من قائمة الأماكن الدولية (UN/LOCODE)");
+    if (at) doc[k] = { en: at.name, ar: at.name };
+    doc[k === "pol" ? "polCode" : "podCode"] = code;
+  }
   if (doc.lines?.length) {
     // what a document's lines add up to, where the sender didn't give the totals
     const sum = (k: "value" | "packages" | "grossKg" | "netKg") => Math.round(doc.lines!.reduce((n, l) => n + (Number(l[k]) || 0), 0) * 1000) / 1000;
@@ -553,8 +561,8 @@ export type ReceivedEbl = {
   consignee?: string;
   vessel?: string; voyage?: string; containers: string[]; packages: number; grossKg: number;
   history: EblElsewhere[];
-  /** the port of loading as the document names it */
-  pol?: string;
+  /** the port of loading as the document names it, and its UN/LOCODE when it gives one */
+  pol?: string; polCode?: string;
   /** the carrier's visualisation of the eBL, when the envelope carried one */
   file?: DocFile;
 };
@@ -579,7 +587,7 @@ function placeEbl(st: State, r: ReceivedEbl, carrier: Org, step: EblStep, platfo
   st.docs[id] = {
     id, type: "EBL", number: r.number, issuer: carrier.id, submittedBy: r.holder, person: "", at: t, version: 1, fingerprint: r.td, source: "link", date: r.issuedAt,
     vessel: r.vessel, voyage: r.voyage, container: r.containers.join(", ") || undefined, packages: r.packages || undefined, grossKg: r.grossKg || undefined,
-    ...(r.consignee && st.orgs[r.consignee] ? { consignee: r.consignee } : {}), ...(r.pol ? { pol: b(r.pol, r.pol) } : {}),
+    ...(r.consignee && st.orgs[r.consignee] ? { consignee: r.consignee } : {}), ...(placeOf(r.polCode) ? { pol: b(placeOf(r.polCode)!.name, placeOf(r.polCode)!.name), polCode: r.polCode } : r.pol ? { pol: b(r.pol, r.pol) } : {}),
     issuingBody: carrier.name, ...(r.file ? { file: r.file } : {}),
     ebl: { carrier: carrier.id, form: r.toOrder ? "to_order" : "straight", state: "active", holder: r.holder, platform, steps: [step], dcsa },
   };
@@ -696,10 +704,19 @@ export function saveBl(st: State, a: Actor, shipId: string, patch: Partial<BlFor
   need(s.bl, "no_bill", "The bill of lading isn't started yet", "لم يبدأ إعداد بوليصة الشحن بعد");
   need(s.bl.issuer === a.org, "not_issuer", "Only the bill's issuer works on it", "لا يعمل على البوليصة إلا مُصدِرها");
   need(s.bl.state === "draft" || s.bl.state === "changes", "bill_locked", "The bill changes only as a draft, or when a change was asked", "لا تُعدّل البوليصة إلا مسودةً أو عند طلب تعديل");
-  const { number, vessel, voyage, pol, pod, onBoard, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
+  const { number, vessel, voyage, onBoard, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking, terms, receipt, delivery } = patch;
+  let { pol, polCode } = patch;
+  // the port of loading picked from UN/LOCODE's list is named as the list names it; the port of discharge is a post
+  if (polCode) {
+    const at = placeCheck(polCode);
+    need(at !== null, "place_from_list", "Pick the port of loading from UN/LOCODE's list of places", "اختر ميناء الشحن من قائمة الأماكن الدولية (UN/LOCODE)");
+    if (at) pol = at.name;
+  } else if (pol !== undefined) polCode = undefined;
+  const pod = patch.pod !== undefined && POSTS[patch.pod] ? patch.pod : undefined;
   // the bill's number is the issuer's own, until it is issued
   const num = !s.bl.doc && number !== undefined ? number.trim() : undefined;
-  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, pod, onBoard, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking: booking?.trim(), terms, receipt, delivery }).filter(([, v]) => v !== undefined)) };
+  if (pol !== undefined && !polCode) delete s.bl.polCode;
+  s.bl = { ...s.bl, ...Object.fromEntries(Object.entries({ number: num, vessel, voyage, pol, polCode, pod, onBoard, containers, shared, goods, marks, freight, consignee, toOrder, notify: to, booking: booking?.trim(), terms, receipt, delivery }).filter(([, v]) => v !== undefined)) };
 }
 
 /** The draft goes to the shipper to check. */

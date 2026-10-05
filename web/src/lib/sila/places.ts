@@ -45,7 +45,11 @@ export function searchPlaces(list: Place[], q: string, mode: Mode, limit = 8): P
 export const isLocode = (x?: string) => !!x && /^[A-Z]{2}[A-Z2-9]{3}$/.test(x);
 
 // The place a code names: in the browser from the country's list the picker loaded; the server reads the country's
-// file itself (installServerEnv), so a file's place is always UN/LOCODE's, whatever a caller sends.
-let lookup: (code: string) => Place | undefined = (code) => placesOf(code.slice(0, 2))?.find((p) => p.code === code);
-export const setPlaceLookup = (f: (code: string) => Place | undefined) => { lookup = f; };
-export const placeOf = (code?: string) => (isLocode(code) ? lookup(code!) : undefined);
+// file itself (installServerEnv), so a file's place is always UN/LOCODE's, whatever a caller sends. The lookup says
+// null for a code its list lacks, and undefined when it can't tell (a browser that hasn't loaded that country's list:
+// the server, which always can, decides).
+let lookup: (code: string) => Place | null | undefined = (code) => { const list = placesOf(code.slice(0, 2)); return list ? list.find((p) => p.code === code) ?? null : undefined; };
+export const setPlaceLookup = (f: (code: string) => Place | null | undefined) => { lookup = f; };
+export const placeOf = (code?: string) => (isLocode(code) ? lookup(code!) ?? undefined : undefined);
+/** A code checked against UN/LOCODE: its place, null when the list lacks it, undefined when this side can't tell. */
+export const placeCheck = (code: string): Place | null | undefined => (isLocode(code) ? lookup(code) : null);

@@ -192,7 +192,7 @@ stage("rice", async (k) => {
   } else ok(false, `the head can't assign the file: ${await seen(head)}`);
   await go(officer, `/customs/pack/?id=${id}`, 2200);
   await shot(officer, "rice-customs-pack");
-  ok(/Basmati rice/.test(await main(officer)), "the officer opens the shared file before arrival (the importer sees the visit)");
+  ok(/milled rice/i.test(await main(officer)), "the officer opens the shared file before arrival (the importer sees the visit)");
   const review = officer.getByRole("button", { name: /Mark reviewed|Review before arrival|Reviewed/ });
   if (await review.count()) {
     await review.first().click(); await officer.waitForTimeout(400);

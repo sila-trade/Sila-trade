@@ -4,7 +4,7 @@ import { MapPin, Search } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { cx, field, label as labelCls } from "../ui";
 import { useTx } from "./bits";
-import { COUNTRY } from "@/lib/sila/catalog";
+import { COUNTRY, countriesBy } from "@/lib/sila/catalog";
 import { loadPlaces, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
 import type { Mode } from "@/lib/sila/types";
 
@@ -20,11 +20,12 @@ function useServes() {
  * A place goods leave from, picked from UN/LOCODE for the country they leave: found by name or code, the places that
  * serve the mode of transport first. What is kept is its UN/LOCODE and its name.
  */
-export function PlacePicker({ id, country, mode, value, onChange, label }: { id: string; country: string; mode: Mode; value: PickedPlace | null; onChange: (p: PickedPlace | null) => void; label: string }) {
+export function PlacePicker({ id, country, mode, value, onChange, label, seed }: { id: string; country: string; mode: Mode; value: PickedPlace | null; onChange: (p: PickedPlace | null) => void; label: string; seed?: string }) {
   const { L } = useT();
   const tx = useTx();
   const serves = useServes();
-  const [q, setQ] = useState("");
+  // a name already read off the document starts the search, for the sender to pick its place
+  const [q, setQ] = useState(seed ?? "");
   useEffect(() => { loadPlaces(country); }, [country]);
   useSyncExternalStore(subscribePlaces, placesVersion, () => 0);
   const list = placesOf(country);
@@ -61,6 +62,25 @@ export function PlacePicker({ id, country, mode, value, onChange, label }: { id:
         </ul>
       )}
       {list && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx(`No place in ${where} by that name or code.`, `لا يوجد مكان في ${where} بهذا الاسم أو الرمز.`)}</p>}
+    </div>
+  );
+}
+
+/**
+ * A port or place a transport document names: a place of UN/LOCODE's, in the country picked (the one given, to start).
+ * A name already read off the document starts the search.
+ */
+export function PortPicker({ id, label, mode, from, code, name, onChange }: { id: string; label: string; mode: Mode; from: string; code?: string; name?: string; onChange: (p: PickedPlace | null) => void }) {
+  const tx = useTx();
+  const [country, setCountry] = useState(code?.slice(0, 2) ?? from);
+  return (
+    <div className="min-w-0">
+      <PlacePicker id={id} country={country} mode={mode} label={label} seed={code ? undefined : name} value={code ? { code, name: name || code } : null} onChange={onChange} />
+      {!code && (
+        <select aria-label={tx(`Country: ${label}`, `البلد: ${label}`)} value={country} onChange={(e) => setCountry(e.target.value)} className={cx(field, "mt-1.5")}>
+          {countriesBy((n) => tx(n.en, n.ar)).map(([c, n]) => <option key={c} value={c}>{tx(n.en, n.ar)}</option>)}
+        </select>
+      )}
     </div>
   );
 }

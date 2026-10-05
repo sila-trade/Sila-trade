@@ -176,6 +176,9 @@ export type Doc = {
   container?: string;
   pol?: Bi;
   pod?: Bi;
+  /** the ports or places of loading and discharge as UN/LOCODE codes, when the sender picked them from its list */
+  polCode?: string;
+  podCode?: string;
   legalised?: boolean;
   issuingBody?: Bi; // chamber, ministry, carrier, agent
   note?: Bi;
@@ -252,6 +255,8 @@ export type BlForm = {
   vessel: string;
   voyage: string;
   pol: string;
+  /** the port of loading's UN/LOCODE, picked from its list */
+  polCode?: string;
   pod: string;
   onBoard: string;
   containers: { no: string; seal: string }[];

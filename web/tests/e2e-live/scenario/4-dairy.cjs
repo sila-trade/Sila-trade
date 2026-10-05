@@ -98,7 +98,7 @@ stage("dairy", async (k) => {
   await F.onLink(fw, o.fwdTok, "CMR", await k.pdf("dairy-cmr.pdf", cmr), async (p) => {
     await p.fill("#e-number", f.cmr); if (await p.locator("#e-plate").count()) await p.fill("#e-plate", f.truck);
     if (await p.locator("#e-date").count()) await p.fill("#e-date", D.etd);
-    for (const [sel, v] of [["#e-packages", "2200"], ["#e-grossKg", "26120"], ["#e-pol", "Al Ain"], ["#e-pod", "Nuwaiseeb"]]) if (await p.locator(sel).count()) await p.fill(sel, v);
+    for (const [sel, v] of [["#e-packages", "2200"], ["#e-grossKg", "26120"]]) if (await p.locator(sel).count()) await p.fill(sel, v);
     if (await p.locator("#e-consignee").count()) await p.locator("#e-consignee").selectOption({ label: C.SANABEL.name }).catch(() => {});
   }, f.forwarder.contact);
   const sent = await until(col, (st) => ["INV", "PL", "COO", "HEALTH", "CMR"].every((t) => F.item(st, id, t)?.doc));
@@ -130,7 +130,7 @@ stage("dairy", async (k) => {
   await go(border, "/customs/", 1800);
   await shot(border, "dairy-border-overview");
   await go(border, `/customs/pack/?id=${id}`, 2200);
-  ok(/UHT milk/.test(await main(border)), "the head of the Nuwaiseeb border post sees the file before the truck arrives");
+  ok(/Long life milk/i.test(await main(border)), "the head of the Nuwaiseeb border post sees the file before the truck arrives");
   await go(border, "/customs/arrivals/", 1800);
   const digest = border.getByRole("checkbox").first();
   if (await digest.count()) {

@@ -194,7 +194,7 @@ const out = [];
   // ---- the bill of lading: the paper bill the line gave the supplier, naming the agent at the arrival port
   ok(await open("Bill of lading"), "the supplier uploads the bill of lading");
   await sp.fill("#e-number", "MEDUNB264417"); await sp.fill("#e-date", day(0));
-  await sp.fill("#e-vessel", "MSC AURORA"); await sp.fill("#e-voyage", "FA642W"); await sp.fill("#e-pol", "Ningbo"); await sp.fill("#e-pod", "Shuwaikh");
+  await sp.fill("#e-vessel", "MSC AURORA"); await sp.fill("#e-voyage", "FA642W"); // the ports come from the file: Ningbo from UN/LOCODE's list, Shuwaikh Port the post
   await sp.fill("#e-container", "MSKU1234565"); await sp.fill("#e-packages", "240"); await sp.fill("#e-grossKg", "6860");
   await sp.locator("#e-consignee").selectOption({ label: "Bayan Foods Trading" });
   if (!(await sp.locator("#sail-containers").inputValue())) await sp.fill("#sail-containers", "MSKU1234565");

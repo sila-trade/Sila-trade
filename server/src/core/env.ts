@@ -58,7 +58,7 @@ export function installServerEnv() {
       const rows = fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf8")) as [string, string, string, string[]?][]) : [];
       lists.set(c, rows.map(([loc, name, fn, aliases]) => ({ code: `${c}${loc}`, name, fn, ...(aliases ? { aliases } : {}) })));
     }
-    return lists.get(c)!.find((p) => p.code === code);
+    return lists.get(c)!.find((p) => p.code === code) ?? null;
   });
 }
 

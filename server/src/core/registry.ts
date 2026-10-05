@@ -20,6 +20,8 @@ const line = z.object({
   origin: z.string().length(2), batch: text(60).optional(), produced: iso.optional(), expires: iso.optional(), model: text(120).optional(), estimate: z.literal(true).optional(),
 }).strict();
 
+/** a UN/LOCODE: two letters for the country, three for the place */
+const locode = z.string().regex(/^[A-Z]{2}[A-Z2-9]{3}$/);
 /** what the sender states about a document, typed from it (docs/adr/0007); the real product takes none without its number */
 const enteredFields = {
   date: iso.optional(), currency: z.string().length(3).optional(), incoterm: text(80).optional(), total: money.optional(),
@@ -29,7 +31,7 @@ const enteredFields = {
   covers: z.object({ packages: z.number().int().min(0).max(1e9).optional(), netKg: money.optional(), batches: z.array(text(60)).max(500).optional(), models: z.array(text(120)).max(500).optional(), qty: money.optional() }).strict().optional(),
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
-  pol: text(120).optional(), pod: text(120).optional(),
+  pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
 };
 const entered = z.object({ number: text(80).optional(), ...enteredFields }).strict();
 const stated = z.object({ number: z.string().trim().min(1).max(80), ...enteredFields }).strict();
@@ -68,7 +70,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   createShipment: spec(t(z.object({
     // the goods are their lines in Kuwait's tariff (codes): the rules name them and decide their kind
     goods: bi.optional(), category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]).optional(), mode: z.enum(["sea", "air", "land"]),
-    country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: z.string().regex(/^[A-Z]{2}[A-Z2-9]{3}$/), post: id, etd: iso, eta: iso, exporter: id, forwarder: id.optional(), broker: id.optional(),
+    country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode, post: id, etd: iso, eta: iso, exporter: id, forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), bank: z.union([id, newParty]).optional(), credit: z.object({ ref: text(40).optional(), amount: money.optional(), latestShipment: iso.optional(), expiry: iso.optional() }).strict().optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
   }).strict()), (a, actor) => {
@@ -104,7 +106,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   askLine: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], partyEmails: partyEmail(a[1], "carrier") }), { link: true }),
   startBl: spec(t(id, z.enum(["form", "pdf"])), onFile, { link: true }),
   saveBl: spec(t(id, z.object({
-    number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), pod: text(120).optional(), onBoard: text(40).optional(),
+    number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), polCode: locode.optional(), pod: text(120).optional(), onBoard: text(40).optional(),
     containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(), shared: z.boolean().optional(),
     goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(1e9), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
     marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
@@ -197,7 +199,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     carrier: z.object({ name: text(70), code: text(4).optional(), provider: z.enum(["SMDG", "NMFTA"]).optional() }).strict(),
     carrierParty: otherParty.optional(),
     shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
-    containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(),
+    containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
     history: z.array(z.object({ action: text(50), by: text(70), to: text(70).optional(), on: text(4), at: iso }).strict()).max(200),
   }).strict()), (a) => {
     const r = a[0] as { holder: string; consignee?: string; td: string; carrier: { code?: string } };
@@ -206,7 +208,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   eblIssuedByCarrier: spec(t(id, z.object({
     number: text(20), holder: id, td: z.string().regex(/^[0-9a-f]{64}$/), toOrder: z.boolean(), issuedAt: iso,
     shipper: text(70), consignee: id.optional(), vessel: text(50).optional(), voyage: text(50).optional(),
-    containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(),
+    containers: z.array(text(11)).max(500), packages: z.number().int().min(0), grossKg: z.number().min(0), file: file.optional(), pol: text(100).optional(), polCode: locode.optional(),
   }).strict()), (a) => {
     const r = a[1] as { holder: string; consignee?: string; td: string };
     return { orgs: [a[0] as string, r.holder, ...(r.consignee ? [r.consignee] : [])], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [r.holder] }], docsWhere: [{ where: "data->'ebl'->'dcsa'->>'td' = $1", params: [r.td] }] };

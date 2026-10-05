@@ -6,6 +6,7 @@ import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
+import { PortPicker } from "./place-picker";
 import { onDay } from "./sailing";
 
 /** What each way of issuing means, in a line. */
@@ -134,7 +135,9 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
           <div className="sm:col-span-2 sm:max-w-[50%] sm:pe-1.5">{inp("bl-number", tx("Bill of lading number", "رقم البوليصة"), f.number, (v) => set({ number: v.toUpperCase().replace(/\s+/g, "") }), { ltr: true, disabled: !!f.doc })}</div>
           {inp("bl-vessel", tx("Vessel", "السفينة"), f.vessel, (v) => set({ vessel: v }))}
           {inp("bl-voyage", tx("Voyage", "الرحلة"), f.voyage, (v) => set({ voyage: v.toUpperCase() }), { ltr: true })}
-          {inp("bl-pol", tx("Port of loading", "ميناء الشحن"), f.pol, (v) => set({ pol: v }))}
+          {readOnly ? inp("bl-pol", tx("Port of loading", "ميناء الشحن"), f.pol, () => {})
+            : <PortPicker id="bl-pol" label={tx("Port of loading", "ميناء الشحن")} mode="sea" from={s.origin.from ?? s.origin.country} code={f.polCode} name={f.pol}
+              onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} />}
           <div><label className={label} htmlFor="bl-pod">{tx("Port of discharge", "ميناء التفريغ")}</label>
             <select id="bl-pod" value={f.pod} onChange={(e) => set({ pod: e.target.value })} className={field}>{Object.entries(POSTS).filter(([, p]) => p.mode === "sea").map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
           {inp("bl-onboard", tx("Shipped on board", "تاريخ الشحن على متن السفينة"), f.onBoard ? kwDay(f.onBoard) : "", (v) => set({ onBoard: v ? onDay(f.onBoard || s.etd, v) : "" }), { type: "date" })}

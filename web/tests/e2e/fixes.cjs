@@ -33,7 +33,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/broker\/file/); await p.waitForTimeout(800);
   let s = await st();
   const nf = s.shipments[0];
-  ok(nf.importer === "gulf" && nf.broker === "mirqab" && nf.createdBy === "mirqab" && nf.goods.en === "Desk lamps", `file opened for the client (${nf.id})`);
+  ok(nf.importer === "gulf" && nf.broker === "mirqab" && nf.createdBy === "mirqab" && nf.goods.en === "Desks", `file opened for the client (${nf.id})`);
   ok(s.notices.some((n) => n.org === "gulf" && /opened a file for you/.test(n.title.en)), "the client is told");
   ok(s.mails.some((m) => m.to === "ningbo" && m.shipment === nf.id) && s.mails.some((m) => m.to === "wafra" && m.shipment === nf.id), "Sila e-mailed the supplier and the forwarder");
   const fwReq = s.requests.find((r) => r.shipment === nf.id && r.to === "wafra");

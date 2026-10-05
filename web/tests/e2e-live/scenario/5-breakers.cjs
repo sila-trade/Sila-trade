@@ -104,7 +104,7 @@ stage("breakers", async (k) => {
   await F.onLink(fw, o.fwdTok, "Air waybill", await k.pdf("breakers-awb.pdf", awb), async (p) => {
     await p.fill("#e-number", "HAF-FRA-26-118204"); if (await p.locator("#e-flight").count()) await p.fill("#e-flight", f.flight);
     if (await p.locator("#e-date").count()) await p.fill("#e-date", D.etd);
-    for (const [sel, v] of [["#e-packages", "70"], ["#e-grossKg", "2070"], ["#e-pol", "Frankfurt"], ["#e-pod", "Kuwait"]]) if (await p.locator(sel).count()) await p.fill(sel, v);
+    for (const [sel, v] of [["#e-packages", "70"], ["#e-grossKg", "2070"]]) if (await p.locator(sel).count()) await p.fill(sel, v);
     if (await p.locator("#e-consignee").count()) await p.locator("#e-consignee").selectOption({ label: C.FANAR.name }).catch(() => {});
   }, f.forwarder.contact);
   const sent = await until(fan, (st) => ["INV", "PL", "COO", "KTIR", "AWB"].every((t) => F.item(st, id, t)?.doc));
