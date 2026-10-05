@@ -6,7 +6,8 @@ import type { Config } from "../config";
 import { TEMPLATES, type Rendered, type Template } from "./templates";
 
 // The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here
-// with retries. `log` writes the e-mail to the outbox row and the log only (no provider yet); `smtp` sends it.
+// with retries. `log` writes the e-mail to the outbox row and the log only (no provider yet); `smtp` sends it through
+// an SMTP account; `brevo` through Brevo's HTTPS API, for hosts that block outbound SMTP.
 
 export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void; error: (o: object, m?: string) => void };
 
@@ -17,8 +18,32 @@ export async function queueMail(q: { query: PoolClient["query"] } | Pool, to: st
 
 type Row = { id: number; kind: string; ref: string | null; payload: Record<string, unknown>; attempts: number };
 
-function transport(c: Config) {
-  if (c.MAIL_TRANSPORT === "smtp" && c.SMTP_URL) return nodemailer.createTransport(c.SMTP_URL);
+type Out = { to: string; subject: string; text: string; html: string };
+type Send = (m: Out) => Promise<void>;
+
+/** "Sila <team@example.org>" as a name and an address. */
+export function addressOf(x: string): { name?: string; email: string } {
+  const m = x.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  return m ? { ...(m[1].trim() ? { name: m[1].trim() } : {}), email: m[2].trim() } : { email: x.trim() };
+}
+
+function transport(c: Config): Send | null {
+  if (c.MAIL_TRANSPORT === "smtp" && c.SMTP_URL) {
+    const smtp = nodemailer.createTransport(c.SMTP_URL);
+    return async (m) => { await smtp.sendMail({ from: c.MAIL_FROM, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), ...m }); };
+  }
+  if (c.MAIL_TRANSPORT === "brevo" && c.BREVO_API_KEY) {
+    const sender = addressOf(c.MAIL_FROM), replyTo = c.MAIL_REPLY_TO ? addressOf(c.MAIL_REPLY_TO) : undefined;
+    return async (m) => {
+      const r = await fetch(`${c.BREVO_BASE.replace(/\/$/, "")}/v3/smtp/email`, {
+        method: "POST", signal: AbortSignal.timeout(30_000),
+        headers: { "api-key": c.BREVO_API_KEY!, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ sender, to: [{ email: m.to }], subject: m.subject, textContent: m.text, htmlContent: m.html, ...(replyTo ? { replyTo } : {}) }),
+      });
+      // a refusal (a bad key, a sender Brevo doesn't know) is kept on the row and tried again later, like any failure
+      if (!r.ok) throw new Error(`Brevo answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    };
+  }
   return null;
 }
 
@@ -45,12 +70,12 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Pr
   try {
     await client.query("BEGIN");
     const { rows } = await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind in ('account', 'mail') and next_at <= now() order by id limit $1 for update skip locked", [max]);
-    const smtp = transport(c);
+    const send = transport(c);
     for (const r of rows) {
       try {
         const out = await renderRow(client, c, r);
         if (!out) { await client.query("update outbox set status = 'skipped', sent_at = now() where id = $1", [r.id]); continue; }
-        if (smtp) await smtp.sendMail({ from: c.MAIL_FROM, to: out.to, subject: out.mail.subject, text: out.mail.text, html: out.mail.html });
+        if (send) await send({ to: out.to, subject: out.mail.subject, text: out.mail.text, html: out.mail.html });
         else log.info({ to: out.to, subject: out.mail.subject }, "e-mail (log transport: not sent)");
         await client.query("update outbox set status = 'sent', sent_at = now(), attempts = attempts + 1, payload = payload || $2 where id = $1", [r.id, { rendered: { to: out.to, subject: out.mail.subject, text: out.mail.text } }]);
         sent++;

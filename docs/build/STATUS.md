@@ -91,7 +91,7 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 |---|---|---|
 | The A–Z scenario's weekly run | GitHub runs schedules from the default branch (`main`, which holds only the first commit); merging `sila-redesign` into `main`, or making it the default, starts the weekly run and the "Run workflow" button. Every night instead of weekly costs about 3,000 Actions minutes a month on a private repository | Owner |
 | KGAC's circulars for the watcher | KGAC's sites answer only from Kuwait: the watcher shows the source unreachable until Sila runs there (gate G1) | Owner |
-| Sending e-mail | `MAIL_TRANSPORT=log` until an SMTP account exists (`MAIL_TRANSPORT=smtp`, `SMTP_URL`); until then nobody outside can confirm a registration | Owner |
+| Sending e-mail | `MAIL_TRANSPORT=log` until a Brevo key exists (`MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`; Render's free plan blocks outbound SMTP); until then nobody outside can confirm a registration | Owner |
 | Always-on worker | Render's free plan sleeps after 15 minutes idle; mail, screening, batching and anchoring pause while it sleeps (Starter plan or a separate worker) | Owner |
 | Hosting real data in Kuwait | ADR 0006: Neon and Render (Frankfurt) are staging; production data belongs on a Kuwaiti host | Owner |
 | Anchoring on a public chain | Chain, contract deployment and funded key (`ANCHOR_*`); off until set | Owner |

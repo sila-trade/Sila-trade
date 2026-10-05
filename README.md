@@ -82,6 +82,7 @@ What reaches outside Sila, and what happens when it can't be reached:
 | `DCSA_PLATFORM` + `DCSA_SIGNING_KEY` | Other eBL platforms and carriers registered with `npm run dcsa` | Per transfer, retried | The transfer waits and is retried (`npm run dcsa -- retry <doc>`) |
 | `ANCHOR_*` | The public chain SilaAnchor is deployed on | Every `ANCHOR_INTERVAL_SECONDS` | Batches wait for their anchor; documents still verify against the ledger |
 | `MAIL_TRANSPORT=smtp` | The SMTP account in `SMTP_URL` | As messages are written, retried | Messages wait in the outbox |
+| `MAIL_TRANSPORT=brevo` | Brevo's HTTPS API with `BREVO_API_KEY` (for hosts that block outbound SMTP, such as Render's free plan) | As messages are written, retried | Messages wait in the outbox, with Brevo's answer on the row |
 
 Everything else (the rules, the checks, the ledger, the tariff, the document rules) runs inside Sila with no outside
 call.

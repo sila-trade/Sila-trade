@@ -111,7 +111,7 @@ signing certificate.
 | What | Why it matters | What it takes |
 |---|---|---|
 | Always-on hosting | On the free plan the app sleeps after 15 idle minutes and sign-in (Keycloak) takes about 3 minutes to wake; jobs pause while asleep | A paid plan for the app and sign-in (Render Starter or equivalent) |
-| Sending e-mail | Mail is written to the log; nobody outside can confirm a registration or get a reminder | The Gmail app password for vasiliy.vozyakov@gmail.com, or a sending service |
+| Sending e-mail | Mail is written to the log; nobody outside can confirm a registration or get a reminder. Render's free plan blocks outbound SMTP, so a Gmail password can't be used there; the server now sends through Brevo's HTTPS API instead | A free Brevo account on SilaTeam@proton.me and its API key |
 | Kuwait hosting | Real customer data belongs in Kuwait (gate G1); KGAC's sites only answer from there | A Kuwaiti host for the database, app and sign-in |
 | Penetration test | Gate G1 before real data | An outside tester |
 | Sila's seal on its PDFs | A PDF Sila produces can be verified on its own | A signing certificate (HSM or a qualified provider) |

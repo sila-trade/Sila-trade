@@ -35,10 +35,16 @@ services:
         sync: false
       - key: APP_SECRET
         generateValue: true
+      # e-mail: Render's free plan blocks outbound SMTP, so Brevo's HTTPS API (MAIL_TRANSPORT=brevo and BREVO_API_KEY,
+      # set in the dashboard); log until the key exists
       - key: MAIL_TRANSPORT
         value: log
       - key: MAIL_FROM
-        value: Sila <no-reply@sila.example>
+        value: Sila <SilaTeam@proton.me>
+      - key: MAIL_REPLY_TO
+        value: Sila <SilaTeam@proton.me>
+      - key: BREVO_API_KEY
+        sync: false
       # sanctions screening against the UN, EU and US lists, fetched daily from each body
       - key: SCREENING
         value: "on"

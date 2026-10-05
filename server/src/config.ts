@@ -14,9 +14,14 @@ const Schema = z.object({
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
   PUBLIC_URL: z.string().url().default("http://localhost:8080"),
   WEB_ROOT: z.string().optional(),
-  MAIL_TRANSPORT: z.enum(["log", "smtp"]).default("log"),
+  MAIL_TRANSPORT: z.enum(["log", "smtp", "brevo"]).default("log"),
   MAIL_FROM: z.string().default("Sila <no-reply@sila.example>"),
+  /** where replies to Sila's e-mail go, when not to MAIL_FROM */
+  MAIL_REPLY_TO: z.string().optional(),
   SMTP_URL: z.string().optional(),
+  /** Brevo's transactional e-mail API (HTTPS, for hosts that block outbound SMTP, such as Render's free plan) */
+  BREVO_API_KEY: z.string().optional(),
+  BREVO_BASE: z.string().url().default("https://api.brevo.com"),
   TEST_ROUTES: bool.default(false),
   ROLE: z.enum(["all", "web", "worker"]).default("all"),
   // how a change reaches the viewers: within this instance, or through Postgres for more than one (or a worker apart)
@@ -121,6 +126,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const c = parsed.data;
   if (c.NODE_ENV === "production" && c.TEST_ROUTES) throw new Error("TEST_ROUTES is refused in production");
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");
+  if (c.MAIL_TRANSPORT === "brevo" && !c.BREVO_API_KEY) throw new Error("MAIL_TRANSPORT=brevo needs BREVO_API_KEY");
   const anchoring = [c.ANCHOR_RPC_URL, c.ANCHOR_CHAIN_ID, c.ANCHOR_CONTRACT, c.ANCHOR_KEY].filter((x) => x !== undefined).length;
   if (anchoring !== 0 && anchoring !== 4) throw new Error("Anchoring needs ANCHOR_RPC_URL, ANCHOR_CHAIN_ID, ANCHOR_CONTRACT and ANCHOR_KEY together");
   if (c.READER_PROVIDER === "claude" && !c.ANTHROPIC_API_KEY) throw new Error("READER_PROVIDER=claude needs ANTHROPIC_API_KEY");
