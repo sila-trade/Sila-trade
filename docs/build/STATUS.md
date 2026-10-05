@@ -1,7 +1,7 @@
 # Build status
 
 The single resume point for the build (research/23). Updated 5 Oct 2026, evening. How to run, deploy, watch and test
-Sila: `README.md`.
+Sila: `README.md`. What runs on its own, how much it holds and what waits on a decision: `READINESS.md`.
 
 ## Where it stands
 
@@ -90,9 +90,7 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 | What | Why it waits | Who |
 |---|---|---|
 | The A–Z scenario's weekly run | GitHub runs schedules from the default branch (`main`, which holds only the first commit); merging `sila-redesign` into `main`, or making it the default, starts the weekly run and the "Run workflow" button. Every night instead of weekly costs about 3,000 Actions minutes a month on a private repository | Owner |
-| Creating the Render service from `render.yaml` | Needs the Render account; the blueprint is ready (one value: `DATABASE_URL`) | Owner |
 | KGAC's circulars for the watcher | KGAC's sites answer only from Kuwait: the watcher shows the source unreachable until Sila runs there (gate G1) | Owner |
-| Keycloak on staging | The app server needs Keycloak in production mode (it refuses to start without it), so staging keeps its last deploy until Keycloak runs beside it: `infra/keycloak/Dockerfile` with its own database (or a `keycloak` schema in Sila's), its address, and the two client secrets shared with the app server; then `npm run kc:import` once. Where it runs and on which plan is the owner's choice (it wants about 1 GB of memory) | Owner |
 | Sending e-mail | `MAIL_TRANSPORT=log` until an SMTP account exists (`MAIL_TRANSPORT=smtp`, `SMTP_URL`); until then nobody outside can confirm a registration | Owner |
 | Always-on worker | Render's free plan sleeps after 15 minutes idle; mail, screening, batching and anchoring pause while it sleeps (Starter plan or a separate worker) | Owner |
 | Hosting real data in Kuwait | ADR 0006: Neon and Render (Frankfurt) are staging; production data belongs on a Kuwaiti host | Owner |
@@ -280,8 +278,8 @@ warehouse); the port's steps out of turn. A step past a flag is fine when the fi
 
 ## Next
 
-1. Deploy once the Render service and Keycloak exist: `npm run db:seed -- base`, then `npm run admin:create` for Sila's
-   staff (or `npm run kc:import` where the database already has accounts).
+1. The hosted sandbox runs (Render `sila` and `sila-signin`, free plan) with the workflow simulation's parties; the
+   decisions it waits on for real users are in `READINESS.md`.
 2. Vessel screening against the SDN list's vessels (the B/L names the vessel), as a signal on the file, if wanted.
 3. #26 plain-language sweep; #23 the platform as a guide through the process.
 4. Once `npm run kc:import` has run on every database: a migration dropping what sign-in kept before Keycloak
