@@ -36,7 +36,9 @@ function flows(k) {
     await p.getByRole("button", { name: opts.mode }).click();
     await p.fill("#place", f.place); await p.fill("#etd", opts.etd); await p.fill("#eta", opts.eta);
     await p.getByRole("button", { name: new RegExp(`^${opts.incoterm}`) }).first().click().catch(() => {});
-    await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
+    // an importer has one more step (its broker); a broker opening for its client opens the file from here
+    const more = p.getByRole("button", { name: /^Continue/ });
+    if (await more.count()) { await more.click(); await p.waitForTimeout(400); }
     await shot(p, `${opts.tag}-new-file-review`);
     await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
     const id = new URL(p.url()).searchParams.get("id");
