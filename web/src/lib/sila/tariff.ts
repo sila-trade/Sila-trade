@@ -104,6 +104,21 @@ export function linesUnder(prefix: string, limit = 200): KwLine[] {
   return out;
 }
 
+/**
+ * What a heading (4 digits) or subheading (6 digits) of Kuwait's tariff is called; null when no line of the tariff
+ * falls under it, undefined when the tariff isn't loaded yet.
+ */
+export function codeName(prefix: string): Bi | null | undefined {
+  if (!full) return undefined;
+  const p = digits(prefix);
+  if (p.length !== 4 && p.length !== 6) return null;
+  const first = full.d.lines.find((l) => l[0].startsWith(p));
+  if (!first) return null;
+  const h = full.d.headings[p.slice(0, 4)] ?? ["", ""];
+  const sub = p.length === 6 ? full.d.subheadings[p] : undefined;
+  return sub ? { en: sub, ar: h[1] } : { en: h[0], ar: h[1] };
+}
+
 /** Search by code (any number of digits) or by words in English or Arabic. */
 export function searchTariff(q: string, limit = 8): KwLine[] {
   if (!full) return [];

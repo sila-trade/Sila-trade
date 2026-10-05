@@ -2,7 +2,7 @@ import { kwDay } from "../format";
 import { type Bi, owns } from "../i18n";
 import { DOC, FROM_ABROAD, papersFor, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, RELEASED_BY, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
-import { agencyName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
+import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
@@ -1971,6 +1971,8 @@ export function addMeasure(st: State, a: Actor, m: Omit<Measure, "id" | "org" | 
   need(o?.kind === "agency", "not_agency", "Only an agency adds its measures", "لا يضيف الإجراءات إلا الجهة");
   need(m.ref.trim(), "no_reference", "Give the measure's reference in the agency's own system", "أدخل مرجع الإجراء في نظام الجهة");
   need(m.hs, "no_product", "Give the product's HS code", "أدخل رمز المنتج");
+  // the code is a heading or subheading of Kuwait's tariff, so the measure reaches the files whose goods fall under it
+  need(codeName(m.hs) !== null, "hs_not_in_tariff", "No line of Kuwait's tariff falls under that code", "لا يندرج تحت هذا الرمز أي بند في التعرفة الكويتية");
   const measure: Measure = { ...m, ref: m.ref.trim(), id: uid("PM"), org: a.org, by: a.person, since: now() };
   st.measures = [...(st.measures ?? []), measure];
   const what = measureText(st, measure);

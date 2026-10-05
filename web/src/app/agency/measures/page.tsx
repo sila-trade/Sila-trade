@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Plus } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { MeasureRow } from "@/components/sila/agency";
@@ -8,6 +8,7 @@ import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader } fro
 import { agencyFiles, measuresFor } from "@/lib/sila/agency";
 import { countriesBy } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
+import { codeName, loadTariff, subscribeTariff, tariffVersion } from "@/lib/sila/tariff";
 import { addMeasure, liftMeasure } from "@/lib/sila/store";
 
 /**
@@ -20,6 +21,9 @@ export default function Measures() {
   const tx = useTx();
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ product: "", hs: "", country: "", action: "test" as "test" | "ban", hazard: "", ref: "" });
+  useEffect(() => { void loadTariff().catch(() => {}); }, []);
+  useSyncExternalStore(subscribeTariff, tariffVersion, () => 0);
+  const named = codeName(f.hs.trim());
   if (!me) return null;
   const all = (me.st.measures ?? []).filter((m) => m.org === me.org.id);
   const active = all.filter((m) => !m.lifted).sort((a, b) => b.since.localeCompare(a.since));
@@ -27,7 +31,7 @@ export default function Measures() {
   const files = agencyFiles(me.st, me.org);
   const covered = (id: string) => files.filter((s) => measuresFor(me.st, s, me.org.id).some((m) => m.id === id));
   const hs = f.hs.replace(/\D/g, "");
-  const ready = !!f.product.trim() && (hs.length === 4 || hs.length === 6) && !!f.hazard.trim() && !!f.ref.trim();
+  const ready = !!f.product.trim() && (hs.length === 4 || hs.length === 6) && named !== null && !!f.hazard.trim() && !!f.ref.trim();
   const save = () => {
     addMeasure(me.actor, { ref: f.ref, hs, product: { en: f.product.trim(), ar: f.product.trim() }, country: f.country || undefined, action: f.action, hazard: { en: f.hazard.trim(), ar: f.hazard.trim() } });
     setAdding(false); setF({ product: "", hs: "", country: "", action: "test", hazard: "", ref: "" });
@@ -59,6 +63,9 @@ export default function Measures() {
             <div><label htmlFor="m-product" className={label}>{tx("Product", "المنتج")}</label><input id="m-product" value={f.product} onChange={(e) => setF({ ...f, product: e.target.value })} className={field} placeholder={tx("e.g. Dried chillies and peppers", "مثال: الفلفل المجفف")} /></div>
             <div><label htmlFor="m-hs" className={label}>{tx("HS code (4 or 6 digits)", "الرمز (4 أو 6 أرقام)")}</label><input id="m-hs" value={f.hs} onChange={(e) => setF({ ...f, hs: e.target.value })} inputMode="numeric" className={cx(field, "ltr")} /></div>
           </div>
+          {/* what the code is in Kuwait's tariff, so the measure covers what the agency means */}
+          {/^\d{4}(\d{2})?$/.test(f.hs.trim()) && (named ? <p className="text-muted">{tx(`In Kuwait's tariff: ${named.en}`, `في التعرفة الكويتية: ${named.ar || named.en}`)}</p>
+            : named === null ? <p role="alert" className="text-bad">{tx("No line of Kuwait's tariff falls under that code.", "لا يندرج تحت هذا الرمز أي بند في التعرفة الكويتية.")}</p> : null)}
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label htmlFor="m-country" className={label}>{tx("From", "من")}</label>
               <select id="m-country" value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} className={field}>
