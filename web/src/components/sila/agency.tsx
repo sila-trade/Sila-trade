@@ -5,7 +5,8 @@ import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, Eye, Fil
 import { fmtDate, kwDay } from "@/lib/format";
 import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
-import { hasArrived, isOpen, stage } from "@/lib/sila/engine";
+import { isOpen } from "@/lib/sila/engine";
+import { agencyDecides, outcomeBlockers } from "@/lib/sila/procedure";
 import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion, askRelease, markAgencyChecked, planAgency, recordOutcome, recordReleaseDecision } from "@/lib/sila/store";
@@ -19,8 +20,8 @@ import { Badge, btn, Card, CardHeader, cx, field, Flag, label, Modal, More } fro
 import { ItemBadge, OrgLine, useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 
-/** Before the declaration: what an agency can still act on ahead of arrival. */
-export const isOpenForAgency = (s: Shipment) => ["collecting", "problems", "ready"].includes(stage(s));
+/** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
+export const isOpenForAgency = agencyDecides;
 
 /** The agency's own approval on the file (food release, conformity certificate) already issued: nothing left to plan. */
 export function releaseOf(s: Shipment, o: Org) {
@@ -49,7 +50,7 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const side = s.agencies?.[me.org.id];
   const exp = st.orgs[s.exporter];
   const status = kybStatus(exp);
-  const open = isOpenForAgency(s);
+  const open = isOpenForAgency(s, me.org.id);
   const released = releaseOf(s, me.org);
   const c = checkSummary(agencyChecks(st, s, me.org));
   const marks: React.ReactNode[] = [
@@ -178,8 +179,9 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const checks = agencyChecks(st, s, me.org);
   const sum = checkSummary(checks);
   const released = releaseOf(s, me.org);
-  const before = isOpenForAgency(s) && !released;
-  const arrived = hasArrived(s);
+  const before = isOpenForAgency(s, me.org.id) && !released;
+  // what the agency's outcome still waits for (procedure.ts): the declaration filed, the goods here
+  const toDecide = outcomeBlockers(st, s, me.org.id, "-");
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
   const day = (iso: string) => fmtDate(iso, lang);
   const problems = checks.filter((c) => c.state === "fail" || c.state === "warn"), fine = checks.filter((c) => c.state === "pass");
@@ -187,11 +189,13 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const waits = [...checks.filter((c) => c.state === "pending").reduce((m, c) => m.set(c.detail.en, [c.detail, (m.get(c.detail.en)?.[1] ?? 0) + 1] as [Bi, number]), new Map<string, [Bi, number]>()).values()];
   const r = side?.release;
   const o = side?.outcome;
+  // a re-test isn't the outcome yet: the agency records another once the result is in
+  const final = o && o.kind !== "retest" ? o : undefined;
   const relDoc = released?.doc ? st.docs[released.doc] : undefined;
 
   // where the file stands for the agency, in one line
-  const status = o ? tx(`${L(outcomeName(me.org.id, o.kind)).split(":")[0]} on ${fmtDate(o.at, "en")} · ${o.ref}`, `${L(outcomeName(me.org.id, o.kind)).split(":")[0]} في ${fmtDate(o.at, "ar")} · ${o.ref}`)
-    : arrived ? tx("Arrived. Record the outcome your system decides", "وصلت البضاعة. سجّل النتيجة التي يقررها نظامكم")
+  const status = final ? tx(`${L(outcomeName(me.org.id, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org.id, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
+    : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Declared and arrived. Record the outcome your system decides", "قُدّم البيان ووصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
     : r && !r.answer ? tx("The importer asks to keep the goods in its warehouse", "يطلب المستورد إبقاء البضاعة في مستودعه")
     : before && sum.fail ? tx(`${sum.fail} document problem${sum.fail === 1 ? "" : "s"}: ask for corrections before arrival`, `${sum.fail} مشكلة في المستندات: اطلب التصحيح قبل الوصول`)
     : before && !side?.plan ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`)
@@ -234,11 +238,14 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       name: tx("Warehouse request", "طلب الانتظار في المستودع"), done: r.answer.agreed ? tx("Warehouse request agreed", "وافقتم على الانتظار في المستودع") : tx("Warehouse request declined", "رفضتم الانتظار في المستودع"), state: "done",
       meta: <>{r.asked.warehouse} · {tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{r.answer.ref}</span> · {day(r.answer.at)}{r.answer.note ? ` · ${r.answer.note}` : ""}</>,
     } as Step : { name: tx("Warehouse request", "طلب الانتظار في المستودع"), state: "current", body: <ReleaseDecision s={s} me={me} /> } as Step] : []),
-    o ? {
-      name: tx("Outcome", "النتيجة"), done: L(outcomeName(me.org.id, o.kind)), state: "done",
-      meta: <>{tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{o.ref}</span> · {who(o.by)} · {day(o.at)}{o.note ? ` · ${o.note}` : ""}{relDoc && relDoc.number !== o.ref && <span className="block">{L(released!.label)} {tx("issued", "صدر")} · <span className="ltr font-mono">{relDoc.number}</span></span>}</>,
-    } : arrived ? { name: tx("Outcome", "النتيجة"), state: "current", body: <OutcomeForm s={s} me={me} /> }
-    : { name: tx("Outcome", "النتيجة"), state: "later", hint: tx("Once the goods arrive and your check is done: record what your system decided.", "بعد وصول البضاعة وانتهاء فحصكم: سجّل ما قرره نظامكم.") },
+    final ? {
+      name: tx("Outcome", "النتيجة"), done: L(outcomeName(me.org.id, final.kind)), state: "done",
+      meta: <>{tx("decided in your system", "صدر في نظامكم")} · <span className="ltr font-mono">{final.ref}</span> · {who(final.by)} · {day(final.at)}{final.note ? ` · ${final.note}` : ""}{relDoc && relDoc.number !== final.ref && <span className="block">{L(released!.label)} {tx("issued", "صدر")} · <span className="ltr font-mono">{relDoc.number}</span></span>}</>,
+    } : !toDecide.length ? { name: tx("Outcome", "النتيجة"), state: "current", body: <>
+      {o && <p className="text-muted">{L(outcomeName(me.org.id, o.kind))} · <span className="ltr font-mono">{o.ref}</span> · {day(o.at)}</p>}
+      <OutcomeForm s={s} me={me} />
+    </> }
+    : { name: tx("Outcome", "النتيجة"), state: "later", hint: L(toDecide[0].reason) },
   ];
   return (
     <>
@@ -428,7 +435,7 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
                 {side.release.answer ? (side.release.answer.agreed ? tx(`${o.short.en} agreed (ref ${side.release.answer.ref}): the goods wait in ${side.release.asked.warehouse}`, `وافقت ${o.short.ar} (المرجع ${side.release.answer.ref}): تنتظر البضاعة في ${side.release.asked.warehouse}`) : tx(`${o.short.en} declined the warehouse request (ref ${side.release.answer.ref})${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`, `رفضت ${o.short.ar} طلب المستودع (المرجع ${side.release.answer.ref})${side.release.answer.note ? `: ${side.release.answer.note}` : ""}`))
                   : tx(`Request sent for ${side.release.asked.warehouse}; waiting for ${o.short.en}'s decision`, `أُرسل طلب الانتظار في ${side.release.asked.warehouse}؛ بانتظار قرار ${o.short.ar}`)}
               </p>
-            ) : importer && side.plan?.path === "sample" && isOpenForAgency(s) && (
+            ) : importer && side.plan?.path === "sample" && isOpenForAgency(s, o.id) && (
               <button onClick={() => setAsking(o.id)} className={cx(btn.secondary, "mt-1 px-2.5 py-1.5 text-[12.5px]")}><Warehouse className="size-4" />{tx("Request to wait in your warehouse", "اطلب الانتظار في مستودعك")}</button>
             )}
           </li>

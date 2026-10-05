@@ -382,7 +382,9 @@ describe("uploads", () => {
     expect((await broker.call("GET", `/api/blobs/${sha256}`)).statusCode).toBe(200);
     expect((await broker.call("GET", "/api/state")).json().state.docs[doc.id]?.number).toBe("COSU6123456780");
     // the broker may not release on to the supplier: only to customs and the agencies, with the appointment's consent
-    expect((await broker.cmd("releaseDocuments", ["SF-26-0412", ["ningbo"], [doc.id]])).json().changed).toBe(false);
+    const onward = await broker.cmd("releaseDocuments", ["SF-26-0412", ["ningbo"], [doc.id]]);
+    expect([onward.statusCode, onward.json().refused]).toEqual([409, "not_a_party"]);
+    expect(onward.json().reason.ar).toMatch(/[\u0600-\u06FF]/);
     // customs still doesn't have it
     const officer = new Browser();
     await officer.login("f.alrashidi@customs.gov.kw");

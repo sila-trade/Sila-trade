@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
@@ -58,7 +57,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
       </div>
       <div className="border-b border-line-strong px-3 py-2">
         <div className="text-[10.5px] font-medium text-muted">{tx("Containers and seals", "الحاويات والأختام")}</div>
-        <div className="ltr mt-0.5 text-start font-mono text-[12px]">{f.containers.length ? f.containers.map((c) => `${c.no} / ${c.seal}`).join(" · ") : <span className="font-sans text-[12px] text-muted">{tx("Part of a shared container", "ضمن حاوية مشتركة")}</span>}</div>
+        <div className="ltr mt-0.5 text-start font-mono text-[12px]">{f.containers.length ? f.containers.map((c) => `${c.no} / ${c.seal}`).join(" · ") : <span className="font-sans text-[12px] text-muted">{f.shared ? tx("Part of a shared container", "ضمن حاوية مشتركة") : tx("Not stated yet", "لم تُذكر بعد")}</span>}</div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[420px] text-[12px]">
@@ -93,7 +92,8 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
 export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Partial<BlForm>) => void; s: Shipment; st: State; readOnly?: boolean }) {
   const { L } = useT();
   const tx = useTx();
-  const [shared, setShared] = useState(f.containers.length === 0);
+  // the issuer says whether the goods have containers of their own or share one: never assumed from a gap
+  const shared = f.shared === true;
   const parties = [s.importer, ...(s.broker ? [s.broker] : [])];
   const sec = (title: string, children: React.ReactNode) => (
     <section className="border-t border-line pt-4 first:border-t-0 first:pt-0"><h3 className="mb-3 text-[14px] font-semibold">{title}</h3>{children}</section>
@@ -142,7 +142,7 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
       ))}
       {sec(tx("Containers and seals", "الحاويات والأختام"), (
         <div className="space-y-2">
-          <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={shared} onChange={(e) => { setShared(e.target.checked); set({ containers: e.target.checked ? [] : [{ no: "", seal: "" }] }); }} className="size-4 accent-sea-500" />{tx("Part of a shared container (consolidated cargo)", "ضمن حاوية مشتركة (شحنة مجمّعة)")}</label>
+          <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={shared} onChange={(e) => set({ shared: e.target.checked, containers: e.target.checked ? [] : [{ no: "", seal: "" }] })} className="size-4 accent-sea-500" />{tx("Part of a shared container (consolidated cargo)", "ضمن حاوية مشتركة (شحنة مجمّعة)")}</label>
           {!shared && f.containers.map((c, i) => (
             <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
               {inp(`bl-c${i}`, i === 0 ? tx("Container number", "رقم الحاوية") : "", c.no, (v) => set({ containers: f.containers.map((x, j) => (j === i ? { ...x, no: v.toUpperCase() } : x)) }), { ltr: true })}

@@ -223,7 +223,13 @@ const out = [];
     ok(true, `the importer submits its ${name.toLowerCase()}`);
   };
   await submitOwn("Signature authentication", async () => { await imp.fill("#e-number", "KCCI-SA-26-55102"); for (const [id, v] of [["#e-issuingBody", "Kuwait Chamber of Commerce and Industry"], ["#e-validUntil", day(365)]]) if (await imp.locator(id).count()) await imp.fill(id, v); });
-  await submitOwn("Certificate of conformity", async () => { await imp.fill("#e-number", "KUCAS-COC-26-0091"); for (const [id, v] of [["#e-issuingBody", "PAI, KUCAS"], ["#e-validUntil", day(180)]]) if (await imp.locator(id).count()) await imp.fill(id, v); });
+  // PAI's conformity clearance is given on the declaration (core procedure.ts): its row says so, and offers no upload yet
+  {
+    await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
+    const coc = imp.locator("li").filter({ hasText: "Certificate of conformity" }).first();
+    const text = await coc.innerText().catch(() => "");
+    ok(/once the declaration is filed|after the declaration/i.test(text) && !(await coc.getByRole("button", { name: /^(Submit|Upload)$/ }).count()), `the certificate of conformity follows the declaration: no upload before it (${text.replace(/\n/g, " ").slice(0, 160)})`);
+  }
 
   // ---- the agent at the arrival port, from its link: the arrival notice and the delivery order
   const withAgent = await until(imp, (st) => st.requests.some((r) => r.shipment === fileId && st.orgs[r.to]?.name.en === "Shuwaikh Maritime Agency"));
@@ -269,9 +275,11 @@ const out = [];
   ok(held(await until(brk, (st) => held(st) === 0)) === 0, "the importer releases them to the broker, signed");
 
   // ---- every document in and checked: the broker prepares the declaration sheet and approves it, signed
-  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
+  // everything the declaration is made from; PAI's clearance follows it
+  const before = (i) => i.type !== "COC";
+  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
-  ok(rs?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${rs?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
+  ok(rs?.checklist.filter(before).every((i) => i.state === "checked"), `every document the declaration is made from is in and checked (${rs?.checklist.filter((i) => before(i) && i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
   await brk.getByRole("button", { name: /Prepare the declaration/ }).click(); await brk.waitForTimeout(1500);
   await brk.getByRole("button", { name: /Approve and sign/ }).click();

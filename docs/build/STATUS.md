@@ -203,6 +203,40 @@ Fixed in the A–Z scenario (5 Oct 2026):
 - `server/.env.example` said it listed every setting and missed fifteen (the exchange rates, the regulation watcher,
   the explorer and public node for anchors, the process's role); it lists all of them now.
 
+## The procedure in one model (ADR 0018)
+
+The order of an import's steps lives in `web/src/lib/sila/procedure.ts`; a step taken out of turn is refused with its
+reason on the screen and a 409 from the server, logged as refused (`server/test/procedure.test.ts`). What it corrected:
+
+- PAFN's food release and PAI's certificate of conformity were required before the declaration, and the dairy script
+  had been arranged around that. MicroClear sends a declaration to the agencies once it is filed, so the agency now
+  decides after filing and arrival; its recorded release fills the item with its reference, seen by the broker and
+  customs at once; a re-test is not final; re-export or destruction blocks customs' release; an agreed warehouse
+  request is the temporary release: customs releases the goods into that warehouse and the agency still decides there
+  (its screen used to close once customs had released). The importer applies before the declaration, once what it
+  applies with is in.
+- Customs' signal "certificate not in yet; the goods arrive in N days" and the officer's "Not in yet" badge fired on
+  those agency releases; they now say "After the declaration".
+- The document guide told a broker it "declares with" the food release; it now shows the real steps (apply, the
+  declaration reaches the agency, the agency's decision, customs' release). The next step told the broker to record
+  customs' release while an agency still hadn't released; it now says what it waits for.
+- The importer was told to apply for PAI's certificate before the supplier's inspection report it applies with was in.
+- The demo's turmeric file had PAFN's release on a declaration still waiting for approval; PAFN's release now follows
+  the declaration there too.
+- Out-of-order commands were dropped silently; they are refused with the reason, in English and Arabic.
+- Port steps took any order: the charges before the arrival notice, the delivery order before the charges and the
+  bill, collection before release, the container's return before collection, the originals before the bank released
+  them. Each now waits for what comes before it.
+- A bill of lading with no container was taken to be part of a shared one; it now says so only when the issuer ticks it.
+- A viewer's state was read query by query, so a command committing in between could show half done (CI saw an eBL
+  attached to its file while the file still showed its bill of lading missing). It is now read in one snapshot
+  (`server/test/projection.test.ts`).
+- A carrier's or agent's link stopped offering the arrival date once the declaration existed, its own rule rather than
+  the policy's; on a road import the declaration is filed before the truck arrives, so nobody could report the
+  arrival that customs' release and the agency wait for. The link now asks the policy (dates move until release).
+- Changing the supplier or forwarder on a file after they had sent documents, or naming a broker that isn't appointed,
+  went through; both are refused. Dates with the ship leaving after it arrives are refused.
+
 ## Next
 
 1. Deploy once the Render service and Keycloak exist: `npm run db:seed -- base`, then `npm run admin:create` for Sila's

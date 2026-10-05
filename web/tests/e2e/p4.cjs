@@ -38,8 +38,16 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.reload({ waitUntil: "networkidle" });
     await up("Technical inspection report");
     ok((await item("KTIR")).state === "checked", "inspection report in");
+    // the certificate of conformity is PAI's decision after the declaration: nothing for the importer to upload now
     await p.goto(B + "/trade/shipment/?id=SF-26-0412#documents", { waitUntil: "networkidle" }); await p.reload({ waitUntil: "networkidle" });
-    await up("Certificate of conformity");
+    { const row = p.locator("li", { hasText: "Certificate of conformity" }).first(), t = await row.innerText();
+      ok(!(await row.getByRole("button", { name: /^(Upload|Submit)$/ }).count()) && /after the declaration/i.test(t), `the certificate row offers no upload before the declaration: "${t.replace(/\n+/g, " | ").slice(0, 120)}"`); }
+    // the importer applies to PAI with the supplier's report, and notes it on the certificate's sheet
+    await p.locator("main button", { hasText: "Certificate of conformity" }).first().click(); await p.waitForTimeout(300);
+    await p.getByRole("dialog").getByLabel("Application reference").fill("KUCAS-APP-26-0412");
+    await p.getByRole("dialog").getByRole("button", { name: "Mark applied" }).click(); await p.waitForTimeout(300);
+    ok((await item("COC")).progress?.ref === "KUCAS-APP-26-0412", "the importer applied to PAI, with its reference");
+    await p.keyboard.press("Escape"); await p.waitForTimeout(200);
     ok((await item("BL")).state === "checked" && !(await st()).docs[(await item("BL")).doc].ebl, "paper bill of lading in");
     ok((await ship()).originals?.how === "courier", `originals travel by ${(await ship()).originals?.how} (paid in advance)`);
 
@@ -131,8 +139,19 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     s = await ship(); ok(!!s.declaration.inspection, `inspection on ${s.declaration.inspection?.slice(0, 10)}`);
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
     c = await card(); console.log("IMPORTER check:", c); ok(/Customs inspects the goods on/.test(c), "importer sees the inspection date");
+    // customs' release waits for PAI's: the button stays off and says why
+    await open("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0412");
+    ok(await p.getByRole("button", { name: "Record the release" }).isDisabled() && /PAI hasn't released the goods yet/.test(await p.locator("main").innerText()), "the release waits for PAI's decision");
+    // PAI records the release decided in its own system, with its reference: the certificate fills in from it
+    await open("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0412");
+    await p.locator("label").filter({ has: p.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first().click();
+    await p.fill("#out-ref", "PAI-COC-26-04120");
+    await p.getByRole("button", { name: "Record the outcome" }).click(); await p.waitForTimeout(500);
+    { const coc = await item("COC"), d = (await st()).docs[coc.doc];
+      ok(coc.state === "checked" && d?.number === "PAI-COC-26-04120" && d?.issuer === "pai", `PAI's decision fills the certificate (${coc.state}, ${d?.number}, by ${d?.issuer})`); }
     await open("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0412");
     await p.getByRole("button", { name: "Record the release" }).click(); await p.waitForTimeout(500);
+    ok((await ship()).declaration.state === "released", "customs' release recorded");
 
     // collect, then return the empty container
     await open("broker", "mirqab", "p-khalid", "/broker/file/?id=SF-26-0412");

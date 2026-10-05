@@ -89,8 +89,11 @@ let t;
   await fw.getByRole("link", { name: "Issue the bill of lading" }).click(); await fw.waitForURL(/request\/bl/); await fw.waitForTimeout(1200);
   const fill = await fw.getByRole("button", { name: /Fill in the form/ });
   if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
+  // consolidated cargo from the freight station: the forwarder says it is part of a shared container
+  const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");
+  if (await sharedBox.count() && !(await sharedBox.isChecked())) { await sharedBox.check(); await fw.waitForTimeout(300); }
   const blIds = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
-  for (const [id, v] of [["#bl-number", "OLKNB2604417"], ["#bl-booking", "OLK-BK-260417"], ["#bl-vessel", "MSC AURORA"], ["#bl-voyage", "FA642W"], ["#bl-p0", "240"], ["#bl-w0", "6860"], ["#bl-m0", "38.1"], ["#bl-c0", "MSKU1234565"], ["#bl-s0", "SL4417201"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v);
+  for (const [id, v] of [["#bl-number", "OLKNB2604417"], ["#bl-booking", "OLK-BK-260417"], ["#bl-vessel", "MSC AURORA"], ["#bl-voyage", "FA642W"], ["#bl-p0", "240"], ["#bl-w0", "6860"], ["#bl-m0", "38.1"]]) if (blIds.includes(id.slice(1))) await fw.fill(id, v);
   await fw.screenshot({ path: `${t.OUT}/everyone-3-bl-draft.png`, fullPage: true });
   const toCheck = fw.getByRole("button", { name: /Send to Ningbo Brightway/ });
   if (!(await toCheck.count()) || await toCheck.isDisabled()) ok(false, `the forwarder can't send the draft to the supplier: ${(await main(fw)).split("\n").slice(-6).join(" / ")} [fields: ${blIds.join(", ")}]`);
@@ -166,12 +169,14 @@ let t;
   }
   const planned = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan);
   ok(!!planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan, `PAI plans the goods' check on arrival (${planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan?.path})`);
-  // PAI issues the certificate of conformity in its own system; the importer puts it on the file
-  await submitOwn(imp, PW.imp, "Certificate of conformity", async (w) => { await w.fill("#e-number", "KUCAS-COC-26-0091"); for (const [id, v] of [["#e-issuingBody", "PAI, KUCAS"], ["#e-validUntil", day(180)]]) if (await w.locator(id).count()) await w.fill(id, v); });
-  // the bill of lading, the signature authentication and the certificate, released to the broker and customs
+  // PAI gives its conformity clearance on the declaration (core procedure.ts): the importer's row says so, no upload yet
+  await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
+  const cocRow = imp.locator("li").filter({ hasText: "Certificate of conformity" }).first();
+  ok(/after the declaration|once the declaration is filed/i.test(await cocRow.innerText().catch(() => "")) && !(await cocRow.getByRole("button", { name: /^(Submit|Upload)$/ }).count()), "the certificate of conformity follows the declaration: no upload before it");
+  // the bill of lading and the signature authentication, released to the broker and customs
   await release(imp, PW.imp, fileId, [/^Customs/]);
-  const rel2 = await until(brk, (st) => ["OLKNB2604417", "KUCAS-COC-26-0091"].every((n) => Object.values(st.docs).some((d) => d.number === n)));
-  ok(["OLKNB2604417", "KUCAS-COC-26-0091"].every((n) => Object.values(rel2.docs).some((d) => d.number === n)), "the importer releases the bill of lading and its own documents to the broker and customs");
+  const rel2 = await until(brk, (st) => Object.values(st.docs).some((d) => d.number === "OLKNB2604417"));
+  ok(Object.values(rel2.docs).some((d) => d.number === "OLKNB2604417"), "the importer releases the bill of lading and its own documents to the broker and customs");
 
   // ================================================================ Part 6: arrival, the agent's charges, the original, the delivery order
   // the forwarder is the agent at Shuwaikh for its house bill: its arrival notice, from the same link
@@ -215,9 +220,11 @@ let t;
   await release(col, PW.colleague, fileId, [/^Customs/]);
 
   // ================================================================ Part 7: the clerk prepares, the licensed broker approves and files
-  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
+  // everything the declaration is made from; PAI's clearance follows it
+  const before = (i) => i.type !== "COC";
+  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
-  ok(rs?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${rs?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
+  ok(rs?.checklist.filter(before).every((i) => i.state === "checked"), `every document the declaration is made from is in and checked (${rs?.checklist.filter((i) => before(i) && i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
   await clerk.goto(`${B}/broker/declaration/?id=${fileId}`); await clerk.waitForTimeout(1800);
   const prep = clerk.getByRole("button", { name: /Prepare the declaration/ });
   if (await prep.count()) { await prep.click(); await clerk.waitForTimeout(1500); }
@@ -263,6 +270,9 @@ let t;
   else ok(false, `PAI can't record its outcome: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
   const outcome = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.outcome);
   ok(!!outcome.shipments.find((x) => x.id === fileId)?.agencies?.pai?.outcome, `PAI records the outcome from its system (${outcome.shipments.find((x) => x.id === fileId)?.agencies?.pai?.outcome?.kind})`);
+  // PAI's own record is the conformity clearance on the file, with its reference
+  const coc = outcome.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "COC");
+  ok(coc?.state === "checked" && outcome.docs[coc.doc]?.number === "KUCAS-REL-26-0417", `PAI's release is the certificate on the file (${coc?.state}, ${outcome.docs[coc?.doc]?.number})`);
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
   const rel = brk.getByRole("button", { name: "Record the release" });
   if (await rel.isEnabled()) { await rel.click(); await brk.waitForTimeout(1500); }

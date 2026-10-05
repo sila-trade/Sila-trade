@@ -116,7 +116,7 @@ const DEFS: Def[] = [
       line({ desc: b("Dried red chillies, whole", "فلفل أحمر مجفف، كامل"), hs: "090421000000", qty: 180, unit: "bags", unitPrice: 74, netKg: 3600, grossKg: 3690, packages: 180, origin: "IN" }),
     ],
     refs: { invoice: "MSE/EX/26/0457", awb: "229-41877302", do: "DO-AIR-26-30551" },
-    submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "COO", at: -5 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "FOOD", at: 0, by: "mirqab" }, { type: "DO", at: 0, by: "mirqab" }],
+    submit: [{ type: "INV", at: -6 }, { type: "PL", at: -6 }, { type: "COO", at: -5 }, { type: "HEALTH", at: -5 }, { type: "AWB", at: -3, by: "wafra" }, { type: "DO", at: 0, by: "mirqab" }],
     decl: { state: "draft", preparedBy: "p-mona", at: 0 }, shared: true },
   // waiting on a supplier who is not on Sila yet: request link sent, items overdue
   { id: "SF-26-0405", goods: b("Hot-rolled steel profiles", "مقاطع حديدية مدرفلة على الساخن"), category: "regulated", mode: "sea", country: "TR", place: b("Aliağa, Izmir, Türkiye", "علي آغا، إزمير، تركيا"), post: "shuaiba",
@@ -406,9 +406,10 @@ export function seed(nowIso = new Date().toISOString()): State {
   for (const l of [...(doc("SF-26-0415", "INV")?.lines ?? []), ...(doc("SF-26-0415", "PL")?.lines ?? [])]) l.model = "205/55 R16";
 
   // the agencies' side: PAI checked the tyres' documents and plans an inspection at the port; PAFN planned samples of
-  // the turmeric and chillies (a first import, under its aflatoxin measure) on arrival, recorded its agreement (given in
-  // its own system) that Al-Dhow's warehouse can hold the goods while the lab tests run, and released them there today;
-  // PAFN asked the broker one question on the dates and molasses, still to plan; PAI opened the tiles
+  // the turmeric and chillies (a first import, under its aflatoxin measure) on arrival and recorded its agreement (given
+  // in its own system) that Al-Dhow's warehouse can hold the goods while the lab tests run; its release follows the
+  // declaration, which waits for the licensed broker; PAFN asked the broker one question on the dates and molasses,
+  // still to plan; PAI opened the tiles
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
   const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
   const yard = (x: Shipment) => b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`);
@@ -432,11 +433,6 @@ export function seed(nowIso = new Date().toISOString()): State {
     addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
     addEvent(x, at(-1, 10), b("Sent PAFN a request to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "أرسل إلى هيئة الغذاء طلب انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
     addEvent(x, at(-1, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48 (ref PAFN-TR-26-30418)", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48 (المرجع PAFN-TR-26-30418)"), b("PAFN", "هيئة الغذاء"));
-    // the release it issued today, recorded from its system
-    const food = x.checklist.find((i) => i.type === "FOOD" && i.doc);
-    const ref = food ? st.docs[food.doc!].number : "PAFN-REL-26-30562";
-    a.outcome = { kind: "released", ref, by: "p-ahmad", at: at(0, 12) };
-    addEvent(x, at(0, 12), b(`PAFN recorded the outcome from its system: Released (ref ${ref})`, `سجّلت هيئة الغذاء النتيجة من نظامها: أُفرج عنها (المرجع ${ref})`), b("PAFN", "هيئة الغذاء"));
   });
   side("SF-26-0353", "pai", (x) => {
     const coc = x.checklist.find((i) => i.type === "COC" && i.doc);

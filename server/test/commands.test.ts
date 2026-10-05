@@ -107,7 +107,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer clears its notices", seat("trade", "gulf", "p-fatima"), "markRead", ["trade"]],
   ["admin adds a colleague", seat("trade", "gulf", "p-fatima"), "addMember", [{ name: "Noor Al-Rashed", email: "noor@gulf.example", title: "Logistics", admin: false }]],
   ["importer appoints a second broker", seat("trade", "kap", "p-kap"), "appointBroker", ["mirqab", true]],
-  ["bank set from the seller", seat("trade", "siam", "p-somchai"), "makeBankSet", ["SF-26-0415", ["ignored-doc"]]],
   ["Sila adds a bank to the directory", seat("admin", "sila", "p-mariam"), "addOrg", [{ kind: "bank", name: { en: "Gulf Trade Bank", ar: "بنك الخليج التجاري" }, email: "tradefinance@gulftrade.example", country: "KW", city: "Kuwait City" }]],
   ["Sila adds a shipping agent already named on a file: the same company", seat("admin", "sila", "p-mariam"), "addOrg", [{ kind: "carrier", name: { en: "Gulf Maritime Agencies", ar: "الخليج للوكالات البحرية" }, email: "do@gulfmaritime.com.kw", country: "KW" }]],
   ["importer uploads its chamber membership", seat("trade", "gulf", "p-fatima"), "addPaper", ["KCCI", { name: "kcci.pdf", size: 40_000, sha256: "a".repeat(64) }, { number: "KCCI-77120", validUntil: "2027-03-31T06:00:00.000Z" }]],
@@ -124,6 +123,16 @@ describe("commands on a slice match the whole state", () => {
     expect(docs.length).toBeGreaterThan(0);
     await both(seat("trade", "gulf", "p-fatima"), "releaseDocuments", ["SF-26-0412", ["mirqab", "kgac"], docs]);
     expect(world.shipments.find((x) => x.id === "SF-26-0412")!.releases?.at(-1)).toMatchObject({ to: ["mirqab", "kgac"], docs });
+  });
+  it("bank set from the seller, of the documents it sees; none of them is refused", async () => {
+    const s = world.shipments.find((x) => x.id === "SF-26-0415")!;
+    const mine = s.checklist.filter((i) => i.doc && world.docs[i.doc].submittedBy === "siam").map((i) => i.doc!);
+    expect(mine.length).toBeGreaterThan(0);
+    await expect(execute(pool, seat("trade", "siam", "p-somchai"), "makeBankSet", ["SF-26-0415", ["not-a-document"]], "set-none")).rejects.toMatchObject({ status: 409, refused: "no_documents" });
+    await both(seat("trade", "siam", "p-somchai"), "makeBankSet", ["SF-26-0415", mine]);
+    const set = world.bankSets!.at(-1)!;
+    expect(set).toMatchObject({ shipment: "SF-26-0415", org: "siam" });
+    expect(set.docs.length > 0 && set.docs.every((d) => mine.includes(d))).toBe(true);
   });
   it("importer sends a document back to the supplier", async () => {
     const it = world.shipments.find((x) => x.id === "SF-26-0412")!.checklist.find((i) => i.type === "PL" && i.doc)!;

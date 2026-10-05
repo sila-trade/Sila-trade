@@ -1,5 +1,6 @@
 "use client";
 import { replaceState, setTransport } from "../sila/store";
+import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
 import { api, ApiError, linkToken } from "./api";
@@ -39,9 +40,7 @@ function listen() {
 }
 
 /** A problem the screen should show (a command the server refused, the connection lost). */
-export function reportError(message: string) {
-  window.dispatchEvent(new CustomEvent("sila-live-error", { detail: message }));
-}
+export const reportError = reportProblem;
 
 /** the commands on their way to the server, in order */
 let queue: Promise<unknown> = Promise.resolve();
@@ -68,7 +67,7 @@ export function ensureState(force = false): Promise<void> {
             return out.result;
           } catch (e) {
             await refetch().catch(() => {});
-            reportError(e instanceof ApiError ? e.message : "The change didn't reach Sila. Check the connection and try again.");
+            reportError(e instanceof ApiError ? e.reason ?? e.message : { en: "The change didn't reach Sila. Check the connection and try again.", ar: "لم يصل التغيير إلى صلة. تحقق من الاتصال وحاول مجدداً." });
             return undefined;
           }
         };

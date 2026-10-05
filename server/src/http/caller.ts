@@ -66,6 +66,6 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
 }
 
 export function sendError(reply: FastifyReply, e: unknown) {
-  if (e instanceof HttpError) return reply.code(e.status).send({ error: e.code, message: e.message });
+  if (e instanceof HttpError) return reply.code(e.status).send({ error: e.code, message: e.message, ...(e.reason ? { reason: e.reason, refused: e.refused } : {}) });
   throw e;
 }

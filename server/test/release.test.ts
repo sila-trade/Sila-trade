@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { stage } from "@core/engine";
-import { canPrepare } from "@core/policy";
+import { canPrepare } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { CUSTOMS, seesDoc, toRelease, viewFor } from "@core/view";
@@ -92,20 +92,20 @@ describe("who may release, and to whom", () => {
     COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [inv]);
     expect(file().customs.shared).toBe(true);
     expect(seesDoc(st, file(), CUSTOMS, inv)).toBe(true);
-    // a company not on the file can't be tagged; the release changes nothing
+    // a company not on the file can't be tagged: refused, and nothing changes
     const before = JSON.stringify(file());
-    COMMANDS.releaseDocuments(st, imp, FILE, ["kap"], [inv]);
+    expect(() => COMMANDS.releaseDocuments(st, imp, FILE, ["kap"], [inv])).toThrow(expect.objectContaining({ code: "not_a_party" }));
     expect(JSON.stringify(file())).toBe(before);
   });
   it("not the supplier; the broker only to customs and the agencies, what was released to it", () => {
     send("INV");
     const inv = itemOf("INV").doc!;
-    COMMANDS.releaseDocuments(st, supplier, FILE, ["mirqab"], [inv]);
+    expect(() => COMMANDS.releaseDocuments(st, supplier, FILE, ["mirqab"], [inv])).toThrow(expect.objectContaining({ code: "not_releaser" }));
     expect(seesDoc(st, file(), "mirqab", inv)).toBe(false);
-    COMMANDS.releaseDocuments(st, broker, FILE, [CUSTOMS], [inv]);
+    expect(() => COMMANDS.releaseDocuments(st, broker, FILE, [CUSTOMS], [inv])).toThrow(expect.objectContaining({ code: "not_your_document" }));
     expect(seesDoc(st, file(), CUSTOMS, inv)).toBe(false);
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab"], [inv]);
-    COMMANDS.releaseDocuments(st, broker, FILE, ["ningbo"], [inv]);
+    expect(() => COMMANDS.releaseDocuments(st, broker, FILE, ["ningbo"], [inv])).toThrow(expect.objectContaining({ code: "not_a_party" }));
     expect(file().releases?.at(-1)?.to).toEqual(["mirqab"]);
     COMMANDS.releaseDocuments(st, broker, FILE, [CUSTOMS], [inv]);
     expect(seesDoc(st, file(), CUSTOMS, inv)).toBe(true);

@@ -4,9 +4,11 @@ import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
-import { availableFrom, DAY, hasArrived, isOverdue, progress, stage, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, DAY, gateOf, hasArrived, isFiled, isOverdue, progress, RELEASED_BY, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
+import { submitBlockers } from "@/lib/sila/procedure";
+import type { Actor } from "@/lib/sila/policy";
 import { useSila } from "@/lib/sila/store";
 import { fmtDate, kwDay } from "@/lib/format";
 import { useT } from "../i18n-provider";
@@ -37,12 +39,24 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
     const n = pre.label[lang];
     return tx(`${short ? "after" : "After"} ${owns(who.en)} ${n.charAt(0).toLowerCase()}${n.slice(1)}`, `بعد ${n} من ${who.ar}`);
   }
+  // an agency's release: given on the declaration, once the agency has checked the goods (procedure.ts)
+  if (gateOf(it) === "release" && !isFiled(s)) {
+    const ag = st.orgs[RELEASED_BY[it.type] ?? ""]?.short ?? { en: "the agency", ar: "الجهة" };
+    return short ? tx("after the declaration", "بعد البيان الجمركي") : tx(`After the declaration is filed in MicroClear, once ${ag.en} has checked the goods`, `بعد تقديم البيان في مايكروكلير وفحص ${ag.ar} للبضاعة`);
+  }
   if (it.type === "DO") return short ? tx("when the goods arrive", "عند وصول البضاعة") : tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`);
   // the arrival notice: as the goods near Kuwait, from the day the agent can send it (as its own link says)
   const from = availableFrom(it, s);
   if (it.type === "ARRIVAL" && from) return short ? tx("as the goods near Kuwait", "مع اقتراب البضاعة من الكويت") : tx(`As the goods near Kuwait, from ${fmtDate(from, "en")}`, `مع اقتراب البضاعة من الكويت، من ${fmtDate(from, "ar")}`);
   return short ? tx("once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
 }
+
+/**
+ * Why `actor` can't send this checklist item yet (procedure.ts): what it is made from isn't in, the declaration isn't
+ * filed for an agency's release, the delivery order waits for the charges or the bill. Nothing when it can.
+ */
+export const submitWhy = (st: State, s: Shipment, actor: Actor, it: ChecklistItem): Bi | undefined =>
+  it.owner === actor.org ? submitBlockers(st, s, actor, it).find((x) => x.code !== "already_in")?.reason : undefined;
 
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 
@@ -143,10 +157,12 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   const now = useNow();
   if (isOverdue(it, now) && it.state === "to_submit") return <Badge tone={OVERDUE.tone}>{L(OVERDUE.label)}</Badge>;
   // customs (given the arrival date): a document not in yet is missing, except the arrival notice and delivery order,
-  // which the shipping agent only issues once the goods land
-  if (arrives && it.state === "to_submit") return (it.type === "ARRIVAL" || it.type === "DO") && new Date(arrives).getTime() > now
-    ? <Badge tone="neutral">{tx("After arrival", "بعد الوصول")}</Badge>
-    : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
+  // which the shipping agent only issues once the goods land, and an agency's release, given on the filed declaration
+  if (arrives && it.state === "to_submit") return gateOf(it) === "release"
+    ? <Badge tone="neutral">{tx("After the declaration", "بعد البيان")}</Badge>
+    : (it.type === "ARRIVAL" || it.type === "DO") && new Date(arrives).getTime() > now
+      ? <Badge tone="neutral">{tx("After arrival", "بعد الوصول")}</Badge>
+      : <Badge tone="warn">{tx("Not in yet", "لم يصل بعد")}</Badge>;
   // `quiet`: where a heading or the row's own button already says it's still to come, only a real status shows
   if (quiet && it.state === "to_submit") return null;
   // with the importer, not released to this party: its heading says so

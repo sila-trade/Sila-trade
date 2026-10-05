@@ -57,18 +57,19 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.locator("aside").getByRole("link", { name: "Overview" }).click(); await p.waitForURL(/\/customs\/?(#.*)?$/); await p.waitForTimeout(600);
   ok((await sel()) === "All posts", "back to the overview from the sidebar: All posts");
 
-  // the file: missing documents in yellow, the agent's papers after arrival
+  // the file: missing documents in yellow, the agent's papers after arrival, the agency's release after the declaration
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416#documents");
   const rowOf = (name) => p.locator("main li").filter({ has: p.getByText(name, { exact: true }) }).first();
-  const badge = async (name) => { const b = rowOf(name).locator("span.rounded-md").filter({ hasText: /Not in yet|After arrival|To be submitted|Checked|Needs correction|Overdue/ }).first(); return { text: await b.innerText(), cls: await b.getAttribute("class") }; };
+  const badge = async (name) => { const b = rowOf(name).locator("span.rounded-md").filter({ hasText: /Not in yet|After arrival|After the declaration|To be submitted|Checked|Needs correction|Overdue/ }).first(); return { text: await b.innerText(), cls: await b.getAttribute("class") }; };
   const kucas = await badge("Certificate of conformity (KUCAS)");
-  ok(kucas.text === "Not in yet" && /warn/.test(kucas.cls), `KUCAS: ${kucas.text}, yellow`);
+  // PAI gives the certificate on the filed declaration: not missing before it
+  ok(kucas.text === "After the declaration" && !/warn/.test(kucas.cls), `KUCAS: ${kucas.text}, grey`);
   const dO = await badge("Delivery order"), an = await badge("Arrival notice");
   ok(dO.text === "After arrival" && an.text === "After arrival" && !/warn/.test(dO.cls), "arrival notice and delivery order: After arrival, grey");
   // the trader still sees its own wording
   await as("trade", "sahara", "p-hamad", "/trade/shipment/?id=SF-26-0416");
   const tradeText = await p.locator("main").innerText();
-  ok(!/Not in yet|After arrival/.test(tradeText), "the trader's file keeps its own wording");
+  ok(!/Not in yet|After arrival\b/.test(tradeText), "the trader's file keeps its own wording");
   // goods: the value comes from the officer, not from MicroClear
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416#goods");
   const g = await p.locator("main").innerText();

@@ -104,7 +104,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   startBl: spec(t(id, z.enum(["form", "pdf"])), onFile, { link: true }),
   saveBl: spec(t(id, z.object({
     number: text(60).optional(), vessel: text(120).optional(), voyage: text(60).optional(), pol: text(120).optional(), pod: text(120).optional(), onBoard: text(40).optional(),
-    containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(),
+    containers: z.array(z.object({ no: text(20), seal: text(30) }).strict()).max(200).optional(), shared: z.boolean().optional(),
     goods: z.array(z.object({ desc: text(500), packages: z.number().int().min(0).max(1e9), kind: text(60), grossKg: money, cbm: money, hs: text(20), container: text(20).optional() }).strict()).max(200).optional(),
     marks: text(1000).optional(), freight: z.enum(["prepaid", "collect"]).optional(), consignee: id.optional(), toOrder: z.boolean().optional(), notify: id.optional(),
     booking: text(35).optional(), terms: z.string().max(50_000).optional(), receipt: z.enum(["CY", "SD", "CFS"]).optional(), delivery: z.enum(["CY", "SD", "CFS"]).optional(),
@@ -216,7 +216,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   addRule: spec(t(z.object({
     layer: z.enum(["baseline", "mode", "origin", "goods", "terms"]), type: docType, label: bi.optional(), owner: z.enum(["importer", "exporter", "forwarder", "broker", "agent"]),
-    due: z.enum(["before_shipping", "before_arrival", "before_declaration"]),
+    due: z.enum(["before_shipping", "before_arrival", "before_declaration", "before_release"]),
     when: z.object({ modes: z.array(z.enum(["sea", "air", "land"])).optional(), origin: z.enum(["gcc", "non_gcc", "arab", "other"]).optional(), goods: z.array(z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"])).optional(), agencies: z.array(z.number().int()).optional(), hs: z.array(z.string().max(12)).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).optional() }).strict(),
     source: bi, note: bi,
   }).strict()), () => ({}), { ws: ["admin"] }),

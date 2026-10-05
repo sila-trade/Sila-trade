@@ -126,16 +126,16 @@ describe("watching the sources", () => {
   it("is decided by Sila's reviewer, with a reason and the rules changed for it", async () => {
     const [c] = (await changes()).filter((x) => x.source === "kgac-circulars");
     // not by anyone else, not without a reason, not with rules that don't exist
-    await execute(pool, { ...admin, ws: "trade", actor: { org: "gulf", person: "p-fatima" } }, "decideRegChange", [c.id, "no_change", "not ours"], "r1").catch(() => undefined);
+    await expect(execute(pool, { ...admin, ws: "trade", actor: { org: "gulf", person: "p-fatima" } }, "decideRegChange", [c.id, "no_change", "not ours"], "r1")).rejects.toMatchObject({ status: 409, refused: "not_sila" });
     expect(() => parseArgs("decideRegChange", [c.id, "no_change", " "], admin)).toThrow();
-    await execute(pool, admin, "decideRegChange", [c.id, "no_change", " "], "r2");
-    await execute(pool, admin, "decideRegChange", [c.id, "rules_changed", "new circular", ["NOT-A-RULE"]], "r3");
+    await expect(execute(pool, admin, "decideRegChange", [c.id, "no_change", " "], "r2")).rejects.toMatchObject({ status: 409, refused: "no_reason" });
+    await expect(execute(pool, admin, "decideRegChange", [c.id, "rules_changed", "new circular", ["NOT-A-RULE"]], "r3")).rejects.toMatchObject({ status: 409, refused: "no_rules_named" });
     expect((await changes()).find((x) => x.id === c.id)?.state).toBe("open");
     await execute(pool, admin, "decideRegChange", [c.id, "rules_changed", "Circular 33 adds the SME fund link; the importer's licence rule now names it", ["B-IL"]], "r4");
     const done = (await changes()).find((x) => x.id === c.id)!;
     expect(done).toMatchObject({ state: "rules_changed", decided: { by: "p-mariam", rules: ["B-IL"], note: expect.stringMatching(/Circular 33/) } });
     // once decided, it stays as decided
-    await execute(pool, admin, "decideRegChange", [c.id, "no_change", "changed my mind"], "r5");
+    await expect(execute(pool, admin, "decideRegChange", [c.id, "no_change", "changed my mind"], "r5")).rejects.toMatchObject({ status: 409, refused: "already_decided" });
     expect((await changes()).find((x) => x.id === c.id)?.state).toBe("rules_changed");
     // in the audit, and in the ledger
     const sila = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "p-mariam" }) as State;

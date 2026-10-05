@@ -100,6 +100,8 @@ let t;
     await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${fw.link}`); await fw.waitForTimeout(1800);
     const fill = fw.getByRole("button", { name: /Fill in the form/ });
     if (await fill.count()) { await fill.click(); await fw.waitForTimeout(500); }
+    // the form states no container until someone does: the forwarder adds its own
+    if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }
     const ids = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
     for (const [id, v] of [["#bl-number", "PRFSZ2605120"], ["#bl-booking", "PRF-BK-265120"], ["#bl-vessel", "COSCO NEBULA"], ["#bl-voyage", "071W"], ["#bl-p0", "150"], ["#bl-w0", "5700"], ["#bl-m0", "42.5"], ["#bl-c0", "CSNU6184402"], ["#bl-s0", "PR5120771"], ["#bl-marks", marks]]) if (ids.includes(id.slice(1))) await fw.fill(id, v);
     const go = fw.getByRole("button", { name: /Send to Foshan Hongda/ });

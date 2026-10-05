@@ -46,7 +46,8 @@ fs.mkdirSync("cust", { recursive: true });
   await p.goto(base + "/customs/pack/?id=SF-26-0416"); await p.waitForTimeout(900);
   const sigCard = p.locator("main").getByRole("heading", { name: "Signals" }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]");
   ok(await sigCard.getByText(/Invoice CL-2026-0871 is also on file SF-26-0353/).isVisible() && await sigCard.getByText("Look closely", { exact: true }).first().isVisible(), "signals: the reused invoice, look closely");
-  ok(await sigCard.getByText(/Certificate of conformity \(KUCAS\) not in yet; the goods arrive in [23] days/).isVisible(), "signals: approval missing close to arrival");
+  // PAI gives the certificate on the filed declaration, after arrival: not a missing document before it
+  ok(!(await sigCard.getByText(/Certificate of conformity \(KUCAS\) not in yet/).count()), "signals: no 'not in yet' for the certificate PAI gives after the declaration");
   const opts = await p.locator("#assign option").allTextContents();
   ok(opts.includes("Abdullah Al-Enezi") && !opts.includes("Fahad Al-Rashidi") && !opts.includes("Noura Al-Mutairi") && !opts.includes("Mishari Al-Dousari"), "assign: only this post's officers, not the head");
   ok(await p.locator("#assign").inputValue() === "p-enezi", "assigned to Abdullah");
@@ -147,7 +148,7 @@ fs.mkdirSync("cust", { recursive: true });
 
   // 8. phone and Arabic: no sideways scroll
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 } }); const q = await ph.newPage(); q.on("pageerror", (e) => errors.push(e.message));
-  await q.goto(base + "/login/");
+  await q.goto(base + "/login/", { waitUntil: "networkidle" });
   for (const [lang, person, url] of [["en", "p-fahad", "/customs/arrivals/"], ["ar", "p-fahad", "/customs/arrivals/"], ["ar", "p-fahad", "/customs/pack/?id=SF-26-0416"], ["ar", "p-fahad", "/customs/post/"], ["en", "p-fahad", "/customs/post/"], ["ar", "p-fahad", "/customs/brief/"], ["ar", "p-noura", "/customs/"]]) {
     await q.evaluate(([lang, person]) => { localStorage.setItem("lang", lang); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "customs", org: "kgac", person, exp: Date.now() + 36e5 })); }, [lang, person]);
     await q.goto(base + url); await q.reload(); await q.waitForTimeout(900);

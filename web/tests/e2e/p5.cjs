@@ -41,17 +41,17 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("dialog").locator("input[type=date]").fill(new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10));
     await p.getByRole("dialog").getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(400);
     ok(!!(await coc()).progress?.inspectionOn, "inspection date saved");
+    ok(/decides after the declaration is filed/.test(await p.getByRole("dialog").innerText()), "the sheet says PAI's decision fills the certificate in after the declaration");
     await p.screenshot({ path: `${OUT}/sheet-applied.png` });
     await p.keyboard.press("Escape");
+    // PAI gives the certificate on the filed declaration: the importer has nothing to submit, and the declaration
+    // doesn't wait for it
     c = await card(); console.log("2:", c);
-    ok(/Waiting for the Public Authority for Industry/.test(c) && /KUCAS-26-77120/.test(c), "the file waits on the agency, with the reference");
+    ok(!(await next("Submit the certificate").count()) && !/Waiting for the Public Authority for Industry/.test(c), "nothing to submit: the certificate follows the declaration");
+    await p.goto(B + "/trade/shipment/?id=SF-26-0412#documents", { waitUntil: "networkidle" }); await p.waitForTimeout(400);
+    { const row = p.locator("li", { hasText: "Certificate of conformity" }).first(), t = await row.innerText();
+      ok(!(await row.getByRole("button", { name: /^(Upload|Submit)$/ }).count()) && (await coc()).state === "to_submit", `the certificate row offers no upload: "${t.replace(/\n+/g, " | ").slice(0, 120)}"`); }
     await p.screenshot({ path: `${OUT}/file-waiting.png`, fullPage: true });
-    await next("Submit the certificate").click();
-    await p.getByRole("button", { name: /Use an example document/ }).click();
-    await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 });
-    { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and send" }).click(); await p.waitForTimeout(3300); }
-    ok((await coc()).state === "checked", "certificate in");
-    c = await card(); console.log("3:", c);
   } catch (e) { console.log("ERROR", e.message.split("\n")[0]); await p.screenshot({ path: `${OUT}/error.png`, fullPage: true }); }
   ok(errs.length === 0, `no page errors ${errs.slice(0, 2).join(" | ")}`);
   console.log(out.join("\n"));

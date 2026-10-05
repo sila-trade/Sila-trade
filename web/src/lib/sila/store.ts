@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { applyTariff, COMMANDS, type CommandName, Missing, type NewShipment, type Registration } from "./actions";
+import { applyTariff, COMMANDS, type CommandName, Missing, type NewShipment, Refused, type Registration } from "./actions";
+import { reportProblem } from "../problems";
 import { recheck } from "./engine";
 import { seed, VERSION } from "./seed";
 import { loadTariff, setRates } from "./tariff";
@@ -84,16 +85,23 @@ export function replaceState(next: State) {
   emit();
 }
 
-/** Apply a change to a deep copy, then save and notify every view. A change that names a missing file does nothing. */
-function update<R>(fn: (s: State) => R): R | undefined {
+/**
+ * Apply a change to a deep copy, then save and notify every view. A change that names a missing file does nothing; one
+ * the rules refuse does nothing either, and the screen shows why.
+ */
+function update<R>(fn: (s: State) => R): { out?: R; refused?: true } {
   const next = JSON.parse(JSON.stringify(load())) as State;
   let out: R;
-  try { out = fn(next); } catch (e) { if (e instanceof Missing) return undefined; throw e; }
+  try { out = fn(next); } catch (e) {
+    if (e instanceof Missing) return {};
+    if (e instanceof Refused) { reportProblem(e.reason); return { refused: true }; }
+    throw e;
+  }
   state = next;
   persist();
   window.dispatchEvent(new Event(EVT));
   emit();
-  return out;
+  return { out };
 }
 
 type Fn<N extends CommandName> = (typeof COMMANDS)[N];
@@ -107,8 +115,10 @@ type Out<N extends CommandName> = ReturnType<Fn<N>>;
 function command<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>): Promise<Out<N> | undefined> {
   if (LIVE && !transport) return Promise.resolve(undefined);
   const local = update((st) => (COMMANDS[name] as (st: State, a: Actor | null, ...args: unknown[]) => Out<N>)(st, a, ...args));
+  // refused here: the server would refuse it too, so it isn't sent
+  if (local.refused) return Promise.resolve(undefined);
   if (transport) return transport.send(name, args as unknown[]) as Promise<Out<N> | undefined>;
-  return Promise.resolve(local);
+  return Promise.resolve(local.out);
 }
 
 /** Kuwait's tariff decides which agencies release the goods: applied to every file once the full tariff has loaded. */

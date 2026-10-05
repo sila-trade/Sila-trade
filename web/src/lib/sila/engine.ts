@@ -22,8 +22,23 @@ export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">) {
   if (m === "before_shipping") return s.etd;
   // never before the goods leave: on a short flight or drive, "two days before arrival" is before departure
   if (m === "before_arrival") { const t = addDays(s.eta, s.mode === "land" ? -1 : -2); return new Date(t) < new Date(s.etd) ? s.etd : t; }
+  // an agency's release follows its check of the goods, after they arrive
+  if (m === "before_release") return addDays(s.eta, 3);
   return addDays(s.eta, 1);
 }
+
+/**
+ * The approvals an agency gives on the declaration itself (research/20): MicroClear routes a declaration to the
+ * agencies once the broker files it, and the agency checks, samples or tests the goods before it releases them. So
+ * PAFN's food release and PAI's conformity clearance come before customs releases the goods, not before the
+ * declaration; every other document on the checklist comes before the declaration. By the agency that gives it.
+ */
+export const RELEASED_BY: Partial<Record<DocType, string>> = { FOOD: "pafn", COC: "pai" };
+/** The step an item holds up: the declaration, or (an agency's release) customs' release of the goods. */
+export type Gate = "declaration" | "release";
+export const gateOf = (it: Pick<ChecklistItem, "type">): Gate => (RELEASED_BY[it.type] ? "release" : "declaration");
+/** The declaration is in MicroClear: filed, checked by customs, or released. */
+export const isFiled = (s: Pick<Shipment, "declaration">) => ["filed", "audited", "released"].includes(s.declaration.state);
 
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
 const aboutGoods = (r: Rule) => !!(r.when.goods || r.when.agencies || r.when.hs || r.when.conformity);
@@ -160,12 +175,14 @@ export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }):
   const pre = t ? s.checklist?.find((i) => i.type === t) : undefined;
   return pre && isOpen(pre) ? pre : undefined;
 }
-type When = Pick<Shipment, "etd" | "eta" | "mode"> & { checklist?: ChecklistItem[] };
+type When = Pick<Shipment, "etd" | "eta" | "mode"> & { checklist?: ChecklistItem[]; declaration?: Shipment["declaration"] };
 /** Open, and something can be done about it now (a correction always can). */
 export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
   if (it.state === "needs_correction") return true;
   if (waitsFor(it, s)) return false;
+  // an agency's release comes once the declaration is in MicroClear
+  if (gateOf(it) === "release" && s.declaration && !isFiled({ declaration: s.declaration })) return false;
   const from = availableFrom(it, s);
   return !from || new Date(from).getTime() <= now;
 };
@@ -185,7 +202,8 @@ export function stage(s: Shipment): Stage {
   if (s.checklist.some((i) => i.state === "needs_correction") || s.checks.some((c) => c.state === "fail")) return "problems";
   // in a party's view, a document the importer hasn't released to it yet (docs/adr/0014)
   if (s.checklist.some((i) => i.held)) return "collecting";
-  if (s.checklist.every((i) => i.state === "checked")) return "ready";
+  // ready to declare: everything the declaration is made from (an agency's release follows the declaration)
+  if (s.checklist.every((i) => i.state === "checked" || gateOf(i) === "release")) return "ready";
   return "collecting";
 }
 
@@ -568,10 +586,14 @@ export function orderWaits(s: Shipment, st: Pick<State, "docs">): "charges" | "b
  * (a sea waybill); on open account the supplier holds an eBL until paid; under cash against documents or a letter
  * of credit the banks hold title, on paper until banks join Sila (research/13 §2).
  */
-/** A bill of lading ready to go to the shipper or to be issued: its number, booking, vessel, voyage, date, goods, containers and seals. */
-export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "onBoard" | "goods" | "containers">) =>
+/**
+ * A bill of lading ready to go to the shipper or to be issued: its number, booking, vessel, voyage, date, goods, and
+ * either its containers with their seals or the issuer's word that the goods share one (never assumed from a gap).
+ */
+export const blComplete = (f: Pick<BlForm, "number" | "booking" | "vessel" | "voyage" | "onBoard" | "goods" | "containers" | "shared">) =>
   !!f.number.trim() && (fabricating() || !!f.booking?.trim()) && !!f.vessel.trim() && !!f.voyage.trim() && !!f.onBoard
-  && f.goods.length > 0 && f.goods.every((g) => g.desc.trim() && g.packages > 0) && f.containers.every((c) => c.no.trim() && c.seal.trim());
+  && f.goods.length > 0 && f.goods.every((g) => g.desc.trim() && g.packages > 0)
+  && (f.shared === true ? f.containers.length === 0 : f.containers.length > 0 && f.containers.every((c) => c.no.trim() && c.seal.trim()));
 
 export const suggestKind = (s: Pick<Shipment, "payment">): BlKind => (s.payment === "advance" ? "swb" : s.payment === "cad" || s.payment === "lc" ? "paper" : "ebl");
 
@@ -594,10 +616,12 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     shipper: s.exporter, consignee: s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
     vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place.en, pod: s.post, onBoard: s.etd,
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
+    // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)
+    shared: boxes.length ? false : fabricating() ? true : undefined,
     goods, marks: fabricating() ? `${st.orgs[s.importer]?.short.en ?? ""} / ${s.id}`.toUpperCase() : "",
     freight: /^[CD]/.test(s.incoterm) ? "prepaid" : "collect", kind, notes: [], version: 1,
     // a full container is taken at the yard; cargo in a shared one at the freight station
-    receipt: boxes.length ? "CY" : "CFS", delivery: boxes.length ? "CY" : "CFS",
+    ...(boxes.length || fabricating() ? { receipt: boxes.length ? "CY" as const : "CFS" as const, delivery: boxes.length ? "CY" as const : "CFS" as const } : {}),
     booking: fabricating() ? `BK${hash(`${s.id}bk`).replace(/\D/g, "").slice(0, 8)}` : "", terms: st.orgs[issuer]?.carrier?.terms ?? "",
   };
 }

@@ -1,10 +1,12 @@
 "use client";
+import type { Bi } from "../i18n";
 
 // The browser's side of Sila's API: same origin, the session cookie sent automatically, the CSRF header on writes,
 // and a request link's token when the page works from one.
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message?: string) { super(message ?? code); }
+  /** `reason`: why the rules refused a command, in both languages (the server's 409) */
+  constructor(public status: number, public code: string, message?: string, public reason?: Bi) { super(message ?? code); }
 }
 
 let csrf = "";
@@ -22,6 +24,6 @@ export async function api<T = unknown>(method: "GET" | "POST", path: string, bod
   const res = await fetch(path, { method, headers, credentials: "same-origin", cache: "no-store", body: opts.raw ?? (body !== undefined ? JSON.stringify(body) : undefined) });
   const text = await res.text();
   const data = text ? (() => { try { return JSON.parse(text); } catch { return { error: "bad_response", message: text.slice(0, 200) }; } })() : null;
-  if (!res.ok) throw new ApiError(res.status, data?.error ?? "error", data?.message ?? data?.error ?? res.statusText);
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? "error", data?.message ?? data?.error ?? res.statusText, data?.reason?.en && data?.reason?.ar ? data.reason : undefined);
   return data as T;
 }

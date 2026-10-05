@@ -122,16 +122,17 @@ let t;
   const papersFill = (number, body, valid) => async (w) => { await w.fill("#e-number", number); for (const [id, v] of [["#e-issuingBody", body], ["#e-validUntil", valid], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); };
   await submitOwn(col, PW.colleague, "/trade/shipment/", "Signature authentication", papersFill("KCCI-SA-26-55107", "Kuwait Chamber of Commerce and Industry", day(365)));
   await submitOwn(col, PW.colleague, "/trade/shipment/", "Type approval", papersFill("CITRA-TA-26-04117", "CITRA", day(700)));
-  await submitOwn(imp, PW.imp, "/trade/shipment/", "Certificate of conformity", papersFill("KUCAS-COC-26-0412", "PAI, KUCAS", day(180)));
+  // PAI's conformity clearance comes on the declaration (core procedure.ts): nothing to upload for it yet
   await submitOwn(brk, PW.broker, "/broker/file/", "Release from the Ministry of Information", papersFill("MOI-ENG-26-3310", "Ministry of Information (engineering)", day(90)));
   await submitOwn(brk, PW.broker, "/broker/file/", "Delivery order", papersFill("KWI-DO-26-88214", "Kuwait airport cargo terminal", day(5)));
 
   // the importer's own documents, released to the broker and customs (the broker's are its own)
   await release(imp, PW.imp, fileId, [/^Customs/]);
   // ================================================================ declared, checked, released, collected
-  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.every((i) => i.state === "checked"), 20000);
+  const before = (i) => i.type !== "COC";
+  const ready = await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter(before).every((i) => i.state === "checked"), 20000);
   const rs = ready.shipments.find((x) => x.id === fileId);
-  ok(rs?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${rs?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
+  ok(rs?.checklist.filter(before).every((i) => i.state === "checked"), `every document the declaration is made from is in and checked (${rs?.checklist.filter((i) => before(i) && i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
   await clerk.goto(`${B}/broker/declaration/?id=${fileId}`); await clerk.waitForTimeout(1800);
   await clerk.getByRole("button", { name: /Prepare the declaration/ }).click().catch(() => {}); await clerk.waitForTimeout(1500);
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1800);
@@ -158,6 +159,10 @@ let t;
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
   const conform = pai.locator("label").filter({ has: pai.locator("input[name=outcome]") }).first();
   if (await conform.count()) { await conform.click(); await pai.fill("#out-ref", "KUCAS-REL-26-0412"); await pai.getByRole("button", { name: "Record the outcome" }).click(); await pai.waitForTimeout(1500); }
+  else ok(false, `PAI can't record its outcome: ${(await main(pai)).split("\n").slice(0, 30).join(" / ")}`);
+  const cleared = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "COC")?.state === "checked");
+  const coc = cleared.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "COC");
+  ok(coc?.state === "checked" && cleared.docs[coc.doc]?.number === "KUCAS-REL-26-0412", `PAI's release on the declaration is the certificate on the file (${coc?.state})`);
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
   const relBtn = brk.getByRole("button", { name: "Record the release" });
   if (await relBtn.isEnabled()) { await relBtn.click(); await brk.waitForTimeout(1500); }

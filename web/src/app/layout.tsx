@@ -7,6 +7,7 @@ import "@fontsource/ibm-plex-sans-arabic/600.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
 import "./globals.css";
 import { I18nProvider } from "@/components/i18n-provider";
+import { LiveErrors } from "@/components/live";
 import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: setDir }} />
       </head>
       <body className="min-h-full">
-        <I18nProvider>{children}</I18nProvider>
+        <I18nProvider>{children}<LiveErrors /></I18nProvider>
       </body>
     </html>
   );

@@ -31,23 +31,28 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(JSON.stringify(mine) === JSON.stringify(["SF-26-0361", "SF-26-0377", "SF-26-0412", "SF-26-0418"]) && /Gulf Horizon/.test(await imp.locator("body").innerText()), `the importer signs in and gets its own files only (${mine.join(", ")})`);
   await imp.screenshot({ path: `${OUT}/1-importer.png`, fullPage: true });
 
-  // ---- it submits its own certificate: a real file, its details stated, signed
+  // ---- its certificate of conformity is PAI's decision after the declaration: nothing to send for it yet
   await imp.goto(`${B}/trade/shipment/?id=SF-26-0412#documents`); await imp.waitForTimeout(1500);
-  await imp.getByRole("button", { name: /^(Submit|Send a correction)$/ }).first().click(); await imp.waitForTimeout(500);
+  { const row = imp.locator("main li").filter({ hasText: "Certificate of conformity" }).first();
+    ok(!(await row.getByRole("button", { name: /^(Submit|Send a correction)$/ }).count()), `the certificate of conformity offers nothing to send before the declaration: ${(await row.innerText()).replace(/\n+/g, " | ")}`); }
+  // ---- it adds its own document, the cargo insurance it took out (it insures under CFR): a real file, its details
+  // stated, signed
+  await imp.getByRole("button", { name: /^Add$/ }).first().click(); await imp.waitForTimeout(400);
+  await imp.getByRole("dialog").getByRole("button", { name: /Insurance certificate/ }).click(); await imp.waitForTimeout(400);
   ok(!(await imp.getByRole("button", { name: /Use an example document/ }).count()), "no example documents in live mode");
   await imp.locator("input[type=file]").first().setInputFiles(path.join(OUT, "coc.pdf")); await imp.waitForTimeout(1500);
   ok(await imp.locator("#e-number").isVisible(), "after the upload, the document's details are asked for");
-  const sign = imp.getByRole("button", { name: /Sign and send into the file/ });
+  const sign = imp.getByRole("button", { name: /Sign and add to the file/ });
   ok(await sign.isDisabled(), "it can't be signed without the document's number");
-  await imp.fill("#e-number", "KUCAS-COC-2026-0091"); await imp.fill("#e-issuingBody", "Intertek Kuwait");
+  await imp.fill("#e-number", "GIG-MC-2026-0091"); await imp.fill("#e-issuingBody", "Gulf Insurance Group");
   await sign.click(); await imp.waitForTimeout(400);
   const proofAsked = await imp.getByLabel("Review and sign").getByText(/^Sign in again$/).waitFor({ timeout: 10000 }).then(() => true, () => false);
   ok(proofAsked, "signing asks the signer to sign in again, for this statement");
-  await signHere(imp, PW, /Sign and send/);
-  const st1 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "KUCAS-COC-2026-0091"));
-  const coc = Object.values(st1.docs).find((d) => d.number === "KUCAS-COC-2026-0091");
-  ok(!!coc && /^[0-9a-f]{64}$/.test(coc.fingerprint) && coc.file?.sha256 === coc.fingerprint, `the certificate is on the server, fingerprinted by its bytes (${coc?.fingerprint?.slice(0, 12)})`);
-  ok(coc?.issuingBody?.en === "Intertek Kuwait", "with the details the sender stated");
+  await signHere(imp, PW, /Sign and add/);
+  const st1 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "GIG-MC-2026-0091"));
+  const coc = Object.values(st1.docs).find((d) => d.number === "GIG-MC-2026-0091");
+  ok(!!coc && /^[0-9a-f]{64}$/.test(coc.fingerprint) && coc.file?.sha256 === coc.fingerprint, `the insurance certificate is on the server, fingerprinted by its bytes (${coc?.fingerprint?.slice(0, 12)})`);
+  ok(coc?.issuingBody?.en === "Gulf Insurance Group", "with the details the sender stated");
   const inCount = (txt) => Number((/(\d+) of \d+ in/.exec(txt) ?? [])[1] ?? -1);
   await imp.waitForTimeout(800);
   const before = inCount(await main(imp));
@@ -185,7 +190,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const proofLine = pub.locator("details summary");
   await proofLine.waitFor({ timeout: 15000 }).catch(() => {});
   const vt = await main(pub);
-  ok(/Genuine and unchanged/.test(vt) && /KUCAS-COC-2026-0091/.test(vt), "the public verify page recognises the certificate from the file alone");
+  ok(/Genuine and unchanged/.test(vt) && /GIG-MC-2026-0091/.test(vt), "the public verify page recognises the certificate from the file alone");
   ok(RPC ? /anchored on a public blockchain/.test(await proofLine.innerText()) : /Recorded in Sila's ledger, batch/.test(await proofLine.innerText()), `the proof, checked in the browser: ${await proofLine.innerText().catch(() => "")}`);
   await proofLine.click();
   const [dl] = await Promise.all([pub.waitForEvent("download"), pub.getByRole("button", { name: "Download the proof" }).click()]);

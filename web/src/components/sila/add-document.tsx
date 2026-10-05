@@ -11,7 +11,7 @@ import type { DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
-import { ItemBadge, rel, useNow, useTx } from "./bits";
+import { ItemBadge, rel, submitWhy, useNow, useTx } from "./bits";
 import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
@@ -77,9 +77,11 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
                           <span className="block text-[12px] text-muted">{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>
                         </span>
                         <ItemBadge it={it} />
-                        <button onClick={() => { close(); onSubmit(it.key); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
-                          {it.state === "needs_correction" ? tx("Send a correction", "أرسل التصحيح") : tx("Submit", "قدّم")}
-                        </button>
+                        {submitWhy(me.st, s, me.actor, it)
+                          ? <span className="basis-full text-[12px] text-muted">{L(submitWhy(me.st, s, me.actor, it)!)}</span>
+                          : <button onClick={() => { close(); onSubmit(it.key); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
+                            {it.state === "needs_correction" ? tx("Send a correction", "أرسل التصحيح") : tx("Submit", "قدّم")}
+                          </button>}
                       </li>
                     ))}
                   </ul>

@@ -4,8 +4,8 @@
 // certificate back once for its verification reference; PAFN asks for the residue analysis, checks the documents,
 // plans samples and agrees the goods may wait in the importer's warehouse; the forwarder issues an eBL to order that
 // the supplier endorses once paid and the importer surrenders for the delivery order; customs reviews it before
-// arrival; the broker declares it; PAFN releases it; the goods are collected and the container returned. Messages go
-// both ways on the file and between the broker and its client.
+// arrival; the broker declares it; customs releases it into the importer's warehouse, where PAFN's lab result releases
+// it; the container goes back. Messages go both ways on the file and between the broker and its client.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -209,6 +209,8 @@ stage("rice", async (k) => {
   if (await fillForm.count()) { await fillForm.click(); await fw.waitForTimeout(500); }
   const sharedBox = fw.locator("label").filter({ hasText: "Part of a shared container" }).locator("input[type=checkbox]");
   if (await sharedBox.count() && await sharedBox.isChecked()) { await sharedBox.uncheck(); await fw.waitForTimeout(300); }
+  // the form states no container until someone does (the packing list may): the forwarder adds its own
+  if (!(await fw.locator("#bl-c0").count())) { await fw.getByRole("button", { name: "Add a container" }).click().catch(() => {}); await fw.waitForTimeout(300); }
   const ids = await fw.locator("main input, main select, main textarea").evaluateAll((xs) => xs.map((x) => x.id).filter(Boolean));
   for (const [sel, v] of [["#bl-number", f.bl], ["#bl-booking", f.booking], ["#bl-vessel", f.vessel], ["#bl-voyage", f.voyage], ["#bl-p0", "960"], ["#bl-w0", "24288"], ["#bl-m0", "28.4"], ["#bl-c0", f.container], ["#bl-s0", f.seal], ["#bl-marks", f.marks]]) if (ids.includes(sel.slice(1))) await fw.fill(sel, v);
   await shot(fw, "rice-bl-draft");
@@ -299,18 +301,14 @@ stage("rice", async (k) => {
   await until(col, (st) => F.item(st, id, "DO")?.state === "checked");
   await F.release(col, id, [/^Customs/]);
 
-  // ---------------------------------------------------------------- declared, PAFN's lab result, released, collected, the container back
+  // ---------------------------------------------------------------- declared, released to the warehouse, PAFN's lab result, the container back
   const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.filter((i) => i.type !== "FOOD").every((i) => i.state === "checked"), 20000);
   ok(F.fileOf(ready, id)?.checklist.filter((i) => i.type !== "FOOD").every((i) => i.state === "checked"), `every document but PAFN's release is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ")})`);
+  // PAFN decides on the declaration (core procedure.ts): before it is filed, PAFN's screen says so and records nothing
   await go(pafn, `/agency/file/?id=${id}`, 1800);
-  const rel = pafn.locator("label").filter({ has: pafn.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
-  if (await rel.count()) { await rel.click(); await pafn.fill("#out-ref", "PAFN-LAB-26-60412"); await pafn.getByRole("button", { name: "Record the outcome" }).click(); await pafn.waitForTimeout(1500); }
-  else ok(false, `PAFN can't record its outcome: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
-  const out = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.outcome);
-  ok(F.fileOf(out, id)?.agencies?.pafn?.outcome?.kind === "released", "PAFN records the lab result from its system: released");
-  await F.onFile(brk, "/broker/file/", id, "Food release (PAFN)", await k.pdf("rice-food-release.pdf", C.kuwaitPaper(C.SANABEL, { title: "Food release", titleAr: "إفراج غذائي", number: "PAFN-REL-26-60412", date: day(0), validUntil: day(30), issuer: "Public Authority for Food and Nutrition", issuerAr: "الهيئة العامة للغذاء والتغذية", text: `Consignment ${f.bl}, ${f.goods}, batch SAA-2609-B14: laboratory results comply. Released for consumption.`, textAr: "نتائج المختبر مطابقة. يفرج عن الإرسالية للاستهلاك." })),
-    F.certFields("PAFN-REL-26-60412", "PAFN", day(30), day(0)), "the broker");
+  ok(!(await pafn.getByRole("button", { name: "Record the outcome" }).count()), "PAFN records nothing before the declaration is filed");
   await F.declare(clerk, brk, id, { temp: "TD-26-1009881", duty: 0 });
+  ok(F.item(await k.state(col), id, "FOOD")?.state === "to_submit", "the declaration is filed before PAFN's release, which follows it");
   await go(brk, `/broker/declaration/?id=${id}`, 1800);
   const wco = brk.getByRole("button", { name: /WCO|Download the declaration data/ });
   if (await wco.count()) {
@@ -318,9 +316,24 @@ stage("rice", async (k) => {
     ok(!!dl, `the broker downloads the declaration data in the WCO data model (${dl?.suggestedFilename() ?? "no file"})`);
   } else ok(false, `no WCO download on the declaration sheet: ${await seen(brk, 20)}`);
   await F.result(brk, id, "KW-26-1009881");
+  // PAFN agreed the goods may wait for the lab in Al-Sanabel's licensed warehouse (temporary release, Resolution 6/2023
+  // Art. 46): customs releases them there without waiting for the result, and PAFN decides on them afterwards
+  await go(brk, `/broker/declaration/?id=${id}`, 1500);
+  const relBtn = brk.getByRole("button", { name: "Record the release" });
+  ok(await relBtn.count() > 0 && await relBtn.isEnabled() && !/PAFN hasn't released the goods yet/.test(await main(brk)), "with PAFN's warehouse agreement, customs' release doesn't wait for the lab");
   await F.releaseGoods(brk, id);
-  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) { const cl = await until(brk, (st) => !!F.fileOf(st, id)?.port?.collectedAt); ok(!!F.fileOf(cl, id)?.port?.collectedAt, "the broker collects the goods for the cold store"); }
+  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) { const cl = await until(brk, (st) => !!F.fileOf(st, id)?.port?.collectedAt); ok(!!F.fileOf(cl, id)?.port?.collectedAt, "the broker collects the goods into Al-Sanabel's licensed warehouse, where they wait for the lab"); }
   else ok(false, `the broker can't mark the goods collected: ${await seen(brk, 30)}`);
+  ok(F.item(await k.state(col), id, "FOOD")?.state === "to_submit", "the food release itself still waits for PAFN's lab result");
+  // PAFN records the lab result decided in its own system, with its reference: that is the food release on the file
+  await go(pafn, `/agency/file/?id=${id}`, 1800);
+  const rel = pafn.locator("label").filter({ has: pafn.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
+  if (await rel.count()) { await rel.click(); await pafn.fill("#out-ref", "PAFN-LAB-26-60412"); await pafn.getByRole("button", { name: "Record the outcome" }).click(); await pafn.waitForTimeout(1500); }
+  else ok(false, `PAFN can't record its lab result on goods released to the warehouse: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
+  const out = await until(col, (st) => !!F.fileOf(st, id)?.agencies?.pafn?.outcome);
+  ok(F.fileOf(out, id)?.agencies?.pafn?.outcome?.kind === "released", "PAFN records the lab result from its system: released");
+  { const st = await k.state(brk), food = F.item(st, id, "FOOD");
+    ok(food?.state === "checked" && st.docs?.[food.doc]?.number === "PAFN-LAB-26-60412", `PAFN's own record is the food release on the file, and the broker sees it without waiting for the importer (${food?.state}, ${st.docs?.[food?.doc]?.number})`); }
   if (await F.press(col, `/trade/shipment/?id=${id}`, /^Mark returned/)) {
     const fin = await until(col, (st) => !!F.fileOf(st, id)?.port?.returnedAt);
     ok(!!F.fileOf(fin, id)?.port?.returnedAt, `the empty container is returned by ${day(16)}: ${id} is done`);

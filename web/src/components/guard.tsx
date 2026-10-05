@@ -8,7 +8,7 @@ import { Shell } from "./shell";
 import { LIVE } from "@/lib/mode";
 import { ensureState } from "@/lib/live/state";
 import { setLink } from "@/lib/live/api";
-import { LiveErrors, Loading, useLiveReady } from "./live";
+import { Loading, useLiveReady } from "./live";
 
 export function WorkspaceGuard({ ws, children }: { ws: Ws; children: React.ReactNode }) {
   const s = useSession();
@@ -30,5 +30,5 @@ export function WorkspaceGuard({ ws, children }: { ws: Ws; children: React.React
     else if (s.ws !== ws || !s.org) router.replace("/workspaces/");
   }, [s, ws, router]);
   if (!ok) return LIVE ? <Loading /> : <div className="min-h-screen bg-ice" />;
-  return <Shell me={me}>{children}<LiveErrors /></Shell>;
+  return <Shell me={me}>{children}</Shell>;
 }

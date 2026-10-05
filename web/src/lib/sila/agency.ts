@@ -1,7 +1,7 @@
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
 import type { Bi } from "../i18n";
-import { DAY, docOf, landIn } from "./engine";
+import { DAY, docOf, landIn, RELEASED_BY } from "./engine";
 import { lineOf } from "./tariff";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
@@ -21,9 +21,10 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 // inspection and testing, temporary clearance while tests run, exemptions.
 
 /** What each agency approves and looks at in a file, and how it checks the goods at the port. */
+const approves = (org: string) => (Object.keys(RELEASED_BY) as DocType[]).filter((t) => RELEASED_BY[t] === org);
 export const AGENCY: Record<string, { approves: DocType[]; certificates: DocType[]; paths: AgencyPath[] }> = {
-  pafn: { approves: ["FOOD"], certificates: ["HEALTH", "HALAL", "PHYTO", "COO"], paths: ["documents", "sample"] },
-  pai: { approves: ["COC"], certificates: ["KTIR", "COO"], paths: ["documents", "inspection", "sample"] },
+  pafn: { approves: approves("pafn"), certificates: ["HEALTH", "HALAL", "PHYTO", "COO"], paths: ["documents", "sample"] },
+  pai: { approves: approves("pai"), certificates: ["KTIR", "COO"], paths: ["documents", "inspection", "sample"] },
 };
 
 /** The plan for the goods on arrival, in each agency's own terms. */

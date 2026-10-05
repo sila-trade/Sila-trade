@@ -96,10 +96,18 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       await p.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
       const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and release" }).click(); await p.waitForTimeout(3300);
     }
-    await p.locator("section[aria-label='Next step']").getByRole("button", { name: "Submit" }).click();
-    await p.getByRole("button", { name: /Use an example document/ }).click();
-    await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 });
-    await sign("Sign and send");
+    // the certificate of conformity: the importer applies to PAI now with the supplier's report; PAI decides after the
+    // declaration is filed, so there is nothing to submit yet and the rules refuse it
+    { const card = p.locator("section[aria-label='Next step']"), c = await card.innerText();
+      ok(/Your turn: .*certificate of conformity/i.test(c) && await card.getByRole("button", { name: "Apply and track it" }).count() > 0 && !(await card.getByRole("button", { name: /^Submit/ }).count()),
+        `the importer applies for the certificate; nothing to submit before the declaration: "${c.replace(/\n+/g, " | ").slice(0, 160)}"`);
+      await card.getByRole("button", { name: "Apply and track it" }).click();
+      await p.getByLabel("Application reference").fill("KUCAS-APP-26-0412");
+      await p.getByRole("button", { name: "Mark applied" }).click(); await p.waitForTimeout(400);
+      ok((await item("SF-26-0412", "COC")).progress?.ref === "KUCAS-APP-26-0412" && (await item("SF-26-0412", "COC")).state !== "checked", "the application is noted; the certificate stays open until PAI decides");
+      ok(/decides after the declaration is filed/.test(await p.getByRole("dialog").innerText()), "the sheet says PAI's decision fills it in after the declaration");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    }
     // the agent's arrival notice, on its link; the broker pays the charges
     await p.goto(B + "/request/?t=t-0412-a", { waitUntil: "networkidle" });
     await up("Arrival notice");

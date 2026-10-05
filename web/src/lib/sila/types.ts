@@ -7,7 +7,7 @@ export type Ws = "trade" | "broker" | "customs" | "agency" | "admin";
 export type OrgKind = "trading" | "broker" | "customs" | "agency" | "operator" | "carrier" | "bank";
 export type Profile = "importer" | "exporter" | "forwarder";
 export type Mode = "sea" | "air" | "land";
-export type Milestone = "before_shipping" | "before_arrival" | "before_declaration";
+export type Milestone = "before_shipping" | "before_arrival" | "before_declaration" | "before_release";
 export type Verify = "verified" | "pending" | "unverified";
 
 export type Org = {
@@ -250,7 +250,9 @@ export type BlForm = {
   pol: string;
   pod: string;
   onBoard: string;
-  containers: { no: string; seal: string }[]; // none: part of a shared container
+  containers: { no: string; seal: string }[];
+  /** the issuer says the goods are part of a shared container (none of their own); unset until it says either way */
+  shared?: boolean;
   /** each line of goods, and (with more than one container) the container it is in */
   goods: { desc: string; packages: number; kind: string; grossKg: number; cbm: number; hs: string; container?: string }[];
   marks: string;

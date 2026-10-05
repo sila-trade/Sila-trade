@@ -26,13 +26,20 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(t.indexOf("Purchase order") < t.indexOf("Inspection certificate"), "commercial documents first");
   ok(/Advance remittance/.test(t) === (s.payment === "advance"), `advance remittance only when paid in advance (${s.payment})`);
   await p.screenshot({ path: `${OUT}/importer-sea.png`, fullPage: true });
-  // an owed item opens its own submit step
-  if (mine.length) {
+  // an owed item whose time hasn't come says why, with nothing to submit (PAI's certificate follows the declaration,
+  // and is applied for with the supplier's inspection report first)
+  const coc = mine.find((i) => i.type === "COC");
+  if (coc) {
+    const row = d.locator("li").filter({ hasText: coc.label.en }).first(), rt = await row.innerText();
+    ok(!(await row.getByRole("button", { name: /^Submit$/ }).count()) && /is made from the technical inspection report|declaration/.test(rt), `the certificate says why it can't be sent yet: "${rt.replace(/\n+/g, " | ")}"`);
+  }
+  // an owed item that is due opens its own submit step
+  if (await d.getByRole("button", { name: /^(Submit|Send a correction)$/ }).count()) {
     await d.getByRole("button", { name: /^(Submit|Send a correction)$/ }).first().click(); await p.waitForTimeout(600);
     const sub = await p.getByRole("dialog").last().innerText();
-    ok(sub.includes(mine.sort((a, b) => a.dueAt.localeCompare(b.dueAt))[0].label.en), "Submit opens that item's own submit step");
-    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+    ok(mine.some((i) => sub.includes(i.label.en)), "Submit opens that item's own submit step");
   }
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   // an extra document: chosen, example, signed, in the file
   d = await openAdd(); await d.getByRole("button", { name: /Purchase order/ }).click(); await p.waitForTimeout(300);
   ok(/Purchase order/.test(await d.innerText()) && await d.getByRole("button", { name: /All documents/ }).isVisible(), "a chosen document opens on its own, with a way back");

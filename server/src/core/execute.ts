@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName, Missing } from "@core/actions";
+import { COMMANDS, type CommandName, Missing, Refused } from "@core/actions";
 import type { Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
@@ -26,8 +26,12 @@ export type Caller =
   | { kind: "system"; actor: Actor };
 
 export class HttpError extends Error {
-  constructor(public status: number, public code: string, message?: string) { super(message ?? code); }
+  /** `reason`: why the rules refused a command, in both languages (with `refused`, its code in the rules) */
+  constructor(public status: number, public code: string, message?: string, public reason?: Bi, public refused?: string) { super(message ?? code); }
 }
+
+/** The rules refused the command: 409, with its code and the reason in both languages (core refuse.ts). */
+const refusedError = (code: string, reason: Bi) => new HttpError(409, "refused", reason.en, reason, code);
 
 export type Outcome = { result: unknown; changed: boolean; orgs: string[]; shipments: string[]; mails: string[]; quiet: boolean; replay?: boolean };
 
@@ -80,6 +84,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
   const spec = REGISTRY[name]!;
   const cmdId = `${caller.kind === "seat" ? caller.userId : caller.kind === "link" ? `link:${caller.requestId}` : "system"}:${key}`;
   const seen = await pool.query<{ result: unknown; status: string; changed: { orgs: string[]; shipments: string[] } | null }>("select result, status, changed from commands where id = $1", [cmdId]);
+  if (seen.rows[0]?.status === "refused") { const r = seen.rows[0].result as { code: string; reason: Bi }; throw refusedError(r.code, r.reason); }
   if (seen.rows[0]) return { result: seen.rows[0].result, changed: seen.rows[0].status === "changed", orgs: [], shipments: [], mails: [], quiet: true, replay: true };
 
   for (let attempt = 1; ; attempt++) {
@@ -139,6 +144,15 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
     } catch (e) {
       if (e instanceof Conflict && attempt < 4) continue;
       if (e instanceof Conflict) throw new HttpError(409, "conflict", "the file changed while saving; try again");
+      // refused by the rules: nothing changed; the attempt is kept in the command log with why
+      if (e instanceof Refused) {
+        await pool.query(
+          "insert into commands (id, name, user_id, person, org, request, args, result, status, changed, ms) values ($1, $2, $3, $4, $5, $6, $7, $8, 'refused', null, $9) on conflict (id) do nothing",
+          [cmdId, name, caller.kind === "seat" ? caller.userId : null, caller.actor.person, caller.actor.org, caller.kind === "link" ? caller.requestId : null,
+            JSON.stringify(args), JSON.stringify({ code: e.code, reason: e.reason }), Date.now() - started],
+        );
+        throw refusedError(e.code, e.reason);
+      }
       throw e;
     }
   }

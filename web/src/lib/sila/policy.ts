@@ -1,8 +1,8 @@
 import { forAgency } from "./agency";
-import { isOpen, partiesOf, stage } from "./engine";
+import { partiesOf } from "./engine";
 import { isLicensed } from "./roles";
 import type { ChecklistItem, Shipment, State } from "./types";
-import { CUSTOMS, seesChecklist, seesDoc } from "./view";
+import { CUSTOMS, seesDoc } from "./view";
 
 /**
  * Who may do what (research/22 §4). Every action in the store checks these before it changes anything, the screens
@@ -36,8 +36,6 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
 export const agencySees = (st: St, a: Actor, s: Shipment) =>
   kind(st, a) === "agency" && !!person(st, a) && s.customs.shared && !s.cancelled && forAgency(st as State, s, st.orgs[a.org]);
 
-/** Submitting into a checklist slot: only the company that owes it, while it is open. */
-export const canSubmit = (s: Shipment, a: Actor, it: ChecklistItem) => !s.cancelled && it.owner === a.org && isOpen(it);
 /** Adding a document from the library: anyone on the file. */
 export const canAddDocument = (s: Shipment, a: Actor) => !s.cancelled && isParty(s, a.org);
 /** Moving the dates: anyone on the file, until the goods are released. */
@@ -64,13 +62,6 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
 export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
   !s.cancelled && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc);
 
-/**
- * The declaration, step by step: prepared once the file is ready and every document on it released to the broker,
- * approved by a licensed broker, then recorded from MicroClear.
- */
-export const canPrepare = (st: St, s: Shipment, a: Actor) =>
-  a.org === s.broker && !s.cancelled && s.declaration.state === "not_ready" && stage(s) === "ready" && seesChecklist(st, s, a.org);
-export const canApprove = (st: St, a: Actor, s: Shipment) => isLicensedOn(st, a, s) && s.declaration.state === "draft";
 /** A document set for a bank: the seller, the buyer or the buyer's broker, on a file paid through the banks. */
 export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
   !s.cancelled && (s.payment === "lc" || s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);

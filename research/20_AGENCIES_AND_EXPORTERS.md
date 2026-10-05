@@ -41,7 +41,7 @@ Rules the audits added:
 - A suggestion says why in the regulation's terms: "High risk: first import by Al-Dhow Foodstuff (dried red chillies)"; "Low risk: dry, shelf-stable food, brought in before by Al-Dhow Foodstuff".
 - Generated certificate numbers are unique per file (the same health certificate number appeared on two files before).
 
-The demo's agency story: PAI booked the tyres' inspection and cleared their documents (GCC conformity certificate, no technical evaluation needed); the tiles reuse an inspection report from an earlier shipment; the LED lamps and steel have no report yet (local procedure at the port). PAFN planned samples of the turmeric and chillies (a first import, so high risk), agreed Al-Dhow's warehouse can hold them while the lab works, and released them there on arrival; the dates and molasses (low risk, the molasses short-dated) are still to plan.
+The demo's agency story: PAI booked the tyres' inspection and cleared their documents (GCC conformity certificate, no technical evaluation needed); the tiles reuse an inspection report from an earlier shipment; the LED lamps and steel have no report yet (local procedure at the port). PAFN planned samples of the turmeric and chillies (a first import, so high risk), and agreed Al-Dhow's warehouse can hold them while the lab works; its release follows the declaration, which waits for the licensed broker's approval; the dates and molasses (low risk, the molasses short-dated) are still to plan.
 
 In the demo: PAFN (Dana Al-Shatti, head) and PAI (Sara Al-Qattan, head) from the workspace chooser.
 
@@ -51,7 +51,7 @@ In the demo: PAFN (Dana Al-Shatti, head) and PAI (Sara Al-Qattan, head) from the
 - **Outcomes:** once the goods have arrived, the agency records the outcome decided in its own system with its reference: released, re-test (15 days), re-export (30 days for PAFN, 2 weeks for PAI) or destruction, with the reason for a refusal. The importer and broker see it on the file.
 - **Record of failures (Art. 6):** a refusal goes on the supplier's record. For 12 months its consignments are high risk for PAFN ("Mumbai Spice Exports had a consignment refused on 20 Jul 2026") and go to inspection and testing for PAI. The agency sees the record on the file.
 
-In the demo: Mumbai Spice Exports had chillies refused for aflatoxins in July, after which PAFN put Indian chillies under testing (the turmeric and chillies file shows both); poultry from Poland is suspended for avian influenza; the turmeric and chillies' release is recorded with PAFN's reference.
+In the demo: Mumbai Spice Exports had chillies refused for aflatoxins in July, after which PAFN put Indian chillies under testing (the turmeric and chillies file shows both); poultry from Poland is suspended for avian influenza; the turmeric and chillies' warehouse agreement is recorded with PAFN's reference.
 
 Sources: PAFN Ministerial Resolution 6/2023 on imported food (English translation, published by the Julius Kühn-Institut); PAI, KUCAS guidelines (Bureau Veritas Verigates copy, 2008); Kuwait Times on PAFN's port inspections and lab.
 

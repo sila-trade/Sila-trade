@@ -3,7 +3,7 @@ import { onImporterSide } from "@core/policy";
 import { seesDoc, viewFor } from "@core/view";
 import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
-import type { Q } from "../db/q";
+import { snapshot, type Q } from "../db/q";
 import { benchmarksFor } from "../reference/comtrade";
 import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
@@ -29,8 +29,12 @@ async function rows<T>(q: Q, table: string, where: string, params: unknown[], ex
 
 const RECENT = { notices: 300, messages: 1000, mails: 500, audit: 1000 };
 
+/** One viewer's state, read in one snapshot so that no command shows half done (`q` for a caller already in one). */
 export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
-  const q = pool as Q;
+  return "connect" in pool ? snapshot(pool as Pool, (q) => project(q, v)) : project(pool, v);
+}
+
+async function project(q: Q, v: Viewer): Promise<State> {
   const st = emptyState("2026-01-01T00:00:00.000Z");
   st.v = VERSION;
   st.rules = await rows(q, "rules", "true", []);

@@ -25,8 +25,9 @@ export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_shipping: { label: b("Before shipping", "قبل الشحن"), hint: b("from the exporter, before the goods leave", "من المصدّر قبل مغادرة البضائع") },
   before_arrival: { label: b("Before arrival", "قبل الوصول"), hint: b("before the goods reach Kuwait", "قبل وصول البضائع إلى الكويت") },
   before_declaration: { label: b("Before declaration", "قبل البيان الجمركي"), hint: b("before the broker files in MicroClear", "قبل تقديم المخلّص البيان في مايكروكلير") },
+  before_release: { label: b("Before release", "قبل الإفراج"), hint: b("after the declaration, before customs releases the goods", "بعد البيان وقبل أن تفرج الجمارك عن البضاعة") },
 };
-export const MILESTONES: Milestone[] = ["before_shipping", "before_arrival", "before_declaration"];
+export const MILESTONES: Milestone[] = ["before_shipping", "before_arrival", "before_declaration", "before_release"];
 
 export const ITEM_STATE: Record<ItemState, { label: Bi; tone: Tone }> = {
   to_submit: { label: b("To be submitted", "بانتظار التقديم"), tone: "neutral" },
@@ -189,7 +190,7 @@ export const RULES: Rule[] = [
   { id: "T-INS", layer: "terms", type: "INSCERT", owner: "exporter", due: "before_shipping", when: { incoterms: ["CIF", "CIP"] }, active: true, source: b("Incoterms 2020, CIF and CIP: the seller insures the goods in transit", "مصطلحات التجارة الدولية 2020، CIF وCIP: يؤمّن البائع البضاعة أثناء النقل"),
     note: b("The seller's cargo insurance, at least 110% of the invoice value", "تأمين البائع على البضاعة، بما لا يقل عن 110% من قيمة الفاتورة") },
   // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
-  { id: "G-FOOD", layer: "goods", type: "FOOD", owner: "broker", due: "before_declaration", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
+  { id: "G-FOOD", layer: "goods", type: "FOOD", owner: "broker", due: "before_release", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("PAFN food import and release procedure", "إجراء استيراد وإفراج الأغذية لدى الهيئة") },
   { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") },
@@ -205,7 +206,7 @@ export const RULES: Rule[] = [
     note: b("Clearance for medicines, medical devices, tobacco and radiation sources", "تخليص الأدوية والأجهزة الطبية والتبغ والمصادر المشعة") },
   { id: "G-KTIR", layer: "goods", type: "KTIR", owner: "exporter", due: "before_shipping", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى الهيئة"),
     note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة") },
-  { id: "G-COC", layer: "goods", type: "COC", owner: "importer", due: "before_declaration", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("PAI's list of goods under conformity, with the ministerial decrees (ksm.pai.gov.kw); KUCAS digital since Dec 2024", "قائمة الهيئة العامة للصناعة للسلع الخاضعة للمطابقة مع القرارات الوزارية؛ KUCAS رقمية منذ ديسمبر 2024"),
+  { id: "G-COC", layer: "goods", type: "COC", owner: "importer", due: "before_release", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("PAI's list of goods under conformity, with the ministerial decrees (ksm.pai.gov.kw); KUCAS digital since Dec 2024", "قائمة الهيئة العامة للصناعة للسلع الخاضعة للمطابقة مع القرارات الوزارية؛ KUCAS رقمية منذ ديسمبر 2024"),
     note: b("PAI's certificate, applied for with the exporter's technical inspection report", "شهادة الهيئة، يُتقدَّم لها بتقرير الفحص الفني من المصدّر") },
   { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], agencies: [28] }, active: true, source: S.tariff,
     note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") },

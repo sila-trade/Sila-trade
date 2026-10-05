@@ -1,8 +1,10 @@
+import { RELEASED_BY } from "./engine";
 import type { ChecklistItem, Shipment, State } from "./types";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
-// holders, the bank a credit or collection presents it to, the broker for the importer's papers). The server applies
+// holders, the bank a credit or collection presents it to, the broker for the importer's papers, the broker and customs
+// for an agency's release given on the declaration). The server applies
 // `viewFor` to every slice it sends and asks `seesDoc` before it hands over a file; the screens show the same.
 
 /** Customs, as a party on a file: the post the file arrives at. */
@@ -31,6 +33,9 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (s.bank && s.bank.org === org && s.bank.docs.includes(d.type)) return true;
   // the appointment shares the importer's company papers with its broker
   if (appointedOn(st, s, org) && (d.type === "MANDATE" || (d.source === "papers" && d.submittedBy === s.importer))) return true;
+  // an agency's release is its decision on the broker's declaration: the broker who filed it and customs, which releases
+  // the goods after it, see it as MicroClear shows it to them, without waiting for the importer
+  if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === d.issuer && (appointedOn(st, s, org) || org === CUSTOMS)) return true;
   return released(s, org, id);
 }
 

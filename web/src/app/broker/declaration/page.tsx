@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { WcoDownload } from "@/components/sila/wco";
 import { dutySettled } from "@/lib/sila/policy";
+import { agencyBlockers, prepareBlockers, releaseBlockers } from "@/lib/sila/procedure";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
@@ -14,7 +15,7 @@ import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
 import { dutyEstimate, lineName } from "@/lib/sila/tariff";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
-import { docOf, hash, hasArrived, isOpen, stage } from "@/lib/sila/engine";
+import { docOf, hash, hasArrived } from "@/lib/sila/engine";
 import { fabricating } from "@/lib/sila/env";
 import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
@@ -58,7 +59,6 @@ function Inner() {
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
   if (!s) return <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const d = s.declaration;
-  const k = stage(s);
   const imp = st.orgs[s.importer];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
   const lines = inv?.lines ?? [];
@@ -72,7 +72,6 @@ function Inner() {
     { en: "Inspection: customs examines the goods", ar: "المعاينة: تعاين الجمارك البضاعة" },
     { en: "Returned by customs for correction", ar: "أعادته الجمارك للتصحيح" },
   ];
-  const fails = s.checks.filter((c) => c.state === "fail");
   // the numbers MicroClear gives back: the broker types them as MicroClear shows them (the demo fills in made-up ones so
   // each step takes one press)
   const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(-7), 16) % 10_000_000).padStart(7, "0");
@@ -89,15 +88,19 @@ function Inner() {
   const importer = L(imp.short);
   const arrived = hasArrived(s, now);
   const settled = dutySettled(s);
+  // what the procedure still waits for (procedure.ts): before preparing, and before the release (the agencies' part)
+  const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, me.actor) : [];
+  const agencies = agencyBlockers(st, s);
+  const toRelease = d.state === "audited" ? releaseBlockers(st, s, me.actor) : [];
   const approver = me.licensed ? undefined : teamOf(st, me.person).find(isLicensed);
   const dutyLine = d.duty && (d.duty.amount <= 0 ? tx("No duty to pay", "لا رسوم مستحقة") : d.duty.paidAt ? tx(`Duty ${fmtFils(d.duty.amount, "en")}, paid`, `الرسوم ${fmtFils(d.duty.amount, "ar")}، مدفوعة`) : tx(`Duty ${fmtFils(d.duty.amount, "en")}, not paid yet`, `الرسوم ${fmtFils(d.duty.amount, "ar")}، لم تُدفع بعد`));
 
   // where the declaration stands, in one line: who acts next
-  const status = d.state === "not_ready" ? (k === "ready" ? tx("Ready to prepare", "جاهز للإعداد") : tx("Waiting for documents", "بانتظار المستندات"))
+  const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx("Waiting for documents", "بانتظار المستندات"))
     : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادك") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
     : d.state === "approved" ? tx("Approved. Ready to file in MicroClear", "معتمد وجاهز للتقديم في مايكروكلير")
     : d.state === "filed" ? (d.duty && !settled ? tx(`Waiting for MicroClear's result; ${importer} pays the duty`, `بانتظار نتيجة مايكروكلير؛ وتدفع ${importer} الرسوم`) : tx("Waiting for MicroClear's result", "بانتظار نتيجة مايكروكلير"))
-    : d.state === "audited" ? (!arrived ? tx(`Waiting for the goods to arrive on ${fmtDate(s.eta, "en")}`, `بانتظار وصول البضاعة في ${fmtDate(s.eta, "ar")}`) : !settled ? tx(`Waiting for ${importer} to pay the duty`, `بانتظار دفع ${importer} للرسوم`) : tx("Ready to record the release", "جاهز لتسجيل الإفراج"))
+    : d.state === "audited" ? (!arrived ? tx(`Waiting for the goods to arrive on ${fmtDate(s.eta, "en")}`, `بانتظار وصول البضاعة في ${fmtDate(s.eta, "ar")}`) : !settled ? tx(`Waiting for ${importer} to pay the duty`, `بانتظار دفع ${importer} للرسوم`) : agencies[0] ? L(agencies[0].reason) : tx("Ready to record the release", "جاهز لتسجيل الإفراج"))
     : tx(`Released on ${fmtDate(d.releasedAt ?? "", "en")}`, `أُفرج عنها في ${fmtDate(d.releasedAt ?? "", "ar")}`);
 
   // the five steps: what each one is, who did it, and the action for the one in hand
@@ -108,7 +111,7 @@ function Inner() {
       now: tx("Prepare", "الإعداد"), done: tx("Prepared", "أُعدّ"),
       hint: tx("Sila fills it in from the checked documents. Anyone on your team can prepare it.", "تملؤه صلة من المستندات المفحوصة، ويمكن لأي عضو في فريقك إعداده."),
       meta: d.preparedBy && <>{who(d.preparedBy)} · {when(d.preparedAt)}</>,
-      body: k === "ready"
+      body: !toPrepare.length
         ? <><p className="text-muted">{tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.")}</p>
           <button onClick={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</button></>
         : <p className="text-muted">{tx("It can be prepared once every document is in and checked. What's missing is listed below.", "يمكن إعداده بعد اكتمال المستندات وفحصها كلها. وما ينقص مذكور أدناه.")}</p>,
@@ -153,10 +156,11 @@ function Inner() {
       hint: tx("Once the goods are here and the duty is paid, record the release.", "بعد وصول البضاعة ودفع الرسوم، سجّل الإفراج."),
       meta: d.releasedAt && when(d.releasedAt),
       body: <>
-        {!arrived ? <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx(`The goods arrive on ${fmtDate(s.eta, "en")}. Customs releases them after that; record the release then.`, `تصل البضاعة في ${fmtDate(s.eta, "ar")}، وتفرج عنها الجمارك بعد ذلك، فسجّل الإفراج حينها.`)}</p>
+        {arrived && settled && agencies.length ? <ul className="space-y-1 rounded-xl bg-warn-soft px-3 py-2 text-warn">{agencies.map((x, i) => <li key={i}>{L(x.reason)}</li>)}</ul>
+          : !arrived ? <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx(`The goods arrive on ${fmtDate(s.eta, "en")}. Customs releases them after that; record the release then.`, `تصل البضاعة في ${fmtDate(s.eta, "ar")}، وتفرج عنها الجمارك بعد ذلك، فسجّل الإفراج حينها.`)}</p>
           : !settled ? <p className="rounded-xl bg-warn-soft px-3 py-2 text-warn">{tx(`Customs releases the goods once ${importer} pays the duty (${fmtFils(d.duty!.amount, "en")}) on the customs eServices.`, `تفرج الجمارك عن البضاعة بعد أن تدفع ${importer} الرسوم (${fmtFils(d.duty!.amount, "ar")}) في الخدمات الإلكترونية للجمارك.`)}</p>
           : <p className="text-muted">{tx("When customs releases the goods in MicroClear, record it so everyone on the file sees it.", "عند إفراج الجمارك عن البضاعة في مايكروكلير، سجّله ليراه كل أطراف الملف.")}</p>}
-        <button disabled={!arrived || !settled} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button>
+        <button disabled={toRelease.length > 0} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button>
       </>,
     },
   ];
@@ -183,25 +187,16 @@ function Inner() {
         </div>
 
         <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-span-2 xl:row-start-1">
-          {k !== "ready" && d.state === "not_ready" && (() => {
-            const open = s.checklist.filter(isOpen), reading = s.checklist.filter((i) => i.state === "in_review");
-            // in, with the importer until it releases them to the broker (docs/adr/0014)
-            const held = s.checklist.filter((i) => i.held);
-            const blocked = open.length > 0 || fails.length > 0 || held.length > 0;
-            return (
-            <Card className={blocked ? "border-warn/30" : undefined}>
-              <CardHeader title={blocked ? tx("Not ready yet", "غير جاهز بعد") : tx("Almost ready", "أوشك على الجاهزية")}
-                sub={blocked ? tx("Preparing starts once every checklist item is checked, released to you, and no check fails.", "يبدأ الإعداد عند التحقق من كل البنود والإفراج عنها إليك دون فشل أي تحقق.") : tx("Every document is in. A field read with low confidence waits for its sender to confirm; preparing starts once they have.", "كل المستندات مقدّمة، وما زالت صلة تتحقق مما قُرئ، ويبدأ الإعداد بعد ذلك.")}
-                action={blocked ? <TriangleAlert className="size-5 text-warn" /> : undefined} />
+          {toPrepare.length > 0 && (
+            <Card className="border-warn/30">
+              <CardHeader title={tx("Not ready yet", "غير جاهز بعد")}
+                sub={tx("Preparing starts once these are done. An agency's release comes after the declaration.", "يبدأ الإعداد بعد إنجاز ما يلي. ويأتي إفراج الجهات بعد البيان.")}
+                action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
-                {open.map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted"><OrgLine org={st.orgs[i.owner]} /></span></li>)}
-                {held.map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted">{tx(`With ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`, `لدى ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}`)}</span></li>)}
-                {reading.map((i) => <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5"><span>{L(i.label)}</span><span className="text-muted">{tx("To confirm", "للتأكيد")} · <OrgLine org={st.orgs[i.doc ? st.docs[i.doc]?.submittedBy ?? "" : ""]} /></span></li>)}
-                {fails.map((c) => <li key={c.key} className="px-5 py-2.5 text-bad">{L(c.detail)}</li>)}
+                {toPrepare.map((x, i) => <li key={i} className={cx("px-5 py-2.5", x.code === "check_fails" && "text-bad")}>{L(x.reason)}</li>)}
               </ul>
             </Card>
-            );
-          })()}
+          )}
 
           <Card>
             <CardHeader title={tx("Values for MicroClear", "القيم لمايكروكلير")} sub={tx("In MicroClear's field order. Each comes from the checked document named beside it.", "بترتيب حقول مايكروكلير، وكل قيمة من المستند المفحوص المذكور بجانبها.")} />

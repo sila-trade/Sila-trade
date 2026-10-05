@@ -4,7 +4,8 @@
 // on its invoices, which holds that check until Sila clears the alert. The airport's officer asks the exporter for its
 // export declaration, which Sila compares with the invoice. PAI checks the conformity documents and plans clearance on
 // the inspection report; the bank presents the documents and releases them once paid; the broker collects the
-// delivery order at the cargo terminal, declares, the client pays the duty, the goods are released and collected.
+// delivery order at the cargo terminal, declares, the client pays the duty; PAI gives its certificate on the
+// declaration, customs releases the goods after it, and they are collected.
 const { stage } = require("./kit.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
@@ -159,15 +160,23 @@ stage("breakers", async (k) => {
   }
   const sig = F.item(await k.state(fan), id, "SIG");
   ok(!sig || sig.state === "checked", `Al-Fanar's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
-  for (const [name, number, issuer, valid] of [["Certificate of conformity", "KUCAS-COC-26-0417", "PAI, KUCAS", day(180)]]) {
-    await F.onFile(fan, "/trade/shipment/", id, name, await k.pdf(`breakers-${name.split(" ")[0]}.pdf`, C.kuwaitPaper(C.FANAR, { title: name, titleAr: name === "Certificate of conformity" ? "شهادة مطابقة" : "اعتماد توقيع", number, date: day(0), validUntil: valid, issuer: name === "Certificate of conformity" ? "Public Authority for Industry" : issuer, issuerAr: name === "Certificate of conformity" ? "الهيئة العامة للصناعة" : "غرفة تجارة وصناعة الكويت", text: name === "Certificate of conformity" ? "The products listed conform to the Kuwaiti technical regulations under KUCAS, on TÜV Rheinland's inspection report TUVR-KUCAS-26-55180." : "The Chamber authenticates the signature.", textAr: "مطابق." })),
-      F.certFields(number, issuer, valid, day(0)), "Al-Fanar");
-  }
+  // the certificate of conformity is PAI's decision on the declaration (core procedure.ts): Al-Fanar applies to PAI with
+  // TÜV Rheinland's report and notes it; there is nothing to upload before the declaration
+  await go(fan, `/trade/shipment/?id=${id}#documents`, 1800);
+  { const row = fan.locator("main li").filter({ hasText: "Certificate of conformity" }).first();
+    ok(!(await row.getByRole("button", { name: /^(Submit|Upload)$/ }).count()), `the certificate offers no upload before the declaration: ${(await row.innerText()).replace(/\n+/g, " | ")}`); }
+  await fan.locator("main button", { hasText: "Certificate of conformity" }).first().click(); await fan.waitForTimeout(500);
+  const applyRef = fan.getByRole("dialog").getByLabel("Application reference");
+  if (await applyRef.count()) { await applyRef.fill("KUCAS-APP-26-0417"); await fan.getByRole("dialog").getByRole("button", { name: "Mark applied" }).click(); await fan.waitForTimeout(1200); }
+  else ok(false, `Al-Fanar can't note its application to PAI: ${(await fan.getByRole("dialog").innerText().catch(() => "no sheet")).split("\n").slice(0, 12).join(" / ")}`);
+  await fan.keyboard.press("Escape").catch(() => {});
+  const applied = await until(fan, (st) => !!F.item(st, id, "COC")?.progress);
+  ok(F.item(applied, id, "COC")?.progress?.ref === "KUCAS-APP-26-0417", "Al-Fanar applies to PAI with the inspection report and notes the reference");
   await F.onFile(brk, "/broker/file/", id, "Delivery order", await k.pdf("breakers-do.pdf", C.kuwaitPaper(C.FANAR, { title: "Delivery order", titleAr: "إذن تسليم", number: "KAC-DO-26-88214", date: day(0), validUntil: day(5), issuer: "Kuwait International Airport, cargo terminal", issuerAr: "مطار الكويت الدولي، مبنى الشحن", text: `Release 70 pieces under HAWB HAF-FRA-26-118204 / MAWB ${f.awb} to ${C.BROKER.name}.`, textAr: "يسلم إلى المخلّص." })),
     F.certFields("KAC-DO-26-88214", "Kuwait airport cargo terminal", day(5), day(0)), "the broker");
   await F.release(fan, id, [/^Customs/]);
-  const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.every((i) => i.state === "checked"), 20000);
-  ok(F.fileOf(ready, id)?.checklist.every((i) => i.state === "checked"), `every document is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
+  const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.filter((i) => i.type !== "COC").every((i) => i.state === "checked"), 20000);
+  ok(F.fileOf(ready, id)?.checklist.filter((i) => i.type !== "COC").every((i) => i.state === "checked"), `every document but PAI's certificate is in and checked (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ") || "all"})`);
   const { est } = await F.declare(clerk, brk, id, { temp: "TD-26-1044417", duty: "174.180" });
   ok(!!est, `Sila estimates the duty from the tariff and the Central Bank's euro rate (${est})`);
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
@@ -177,12 +186,18 @@ stage("breakers", async (k) => {
   const dutyPaid = await until(fan, (st) => !!F.fileOf(st, id)?.declaration.duty?.paidAt);
   ok(!!F.fileOf(dutyPaid, id)?.declaration.duty?.paidAt, "Al-Fanar pays the duty on KGAC's eServices and marks it");
   await F.result(brk, id, "KW-26-1044417");
+  // customs' release waits for PAI's, and the broker's page says so
+  await go(brk, `/broker/declaration/?id=${id}`, 1500);
+  const waiting = brk.getByRole("button", { name: "Record the release" });
+  ok(/PAI hasn't released the goods yet/.test(await main(brk)) && await waiting.count() > 0 && await waiting.isDisabled(), "the release waits for PAI's, and the broker's page says so");
   await go(pai, `/agency/file/?id=${id}`, 1800);
-  const conform = pai.locator("label").filter({ has: pai.locator("input[name=outcome]") }).first();
+  const conform = pai.locator("label").filter({ has: pai.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
   if (await conform.count()) { await conform.click(); await pai.fill("#out-ref", "KUCAS-REL-26-0417"); await pai.getByRole("button", { name: "Record the outcome" }).click(); await pai.waitForTimeout(1500); }
   else ok(false, `PAI can't record its outcome: ${await seen(pai, 40)}`);
   const paiOut = await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.outcome);
-  ok(!!F.fileOf(paiOut, id)?.agencies?.pai?.outcome, `PAI records its decision from its own system, with its reference (${F.fileOf(paiOut, id)?.agencies?.pai?.outcome?.kind ?? "none"})`);
+  ok(F.fileOf(paiOut, id)?.agencies?.pai?.outcome?.kind === "released", `PAI records its decision from its own system, with its reference (${F.fileOf(paiOut, id)?.agencies?.pai?.outcome?.kind ?? "none"})`);
+  { const st = await k.state(brk), coc = F.item(st, id, "COC");
+    ok(coc?.state === "checked" && st.docs?.[coc.doc]?.number === "KUCAS-REL-26-0417", `PAI's decision is the certificate on the file, seen by the broker (${coc?.state}, ${st.docs?.[coc?.doc]?.number})`); }
   await F.releaseGoods(brk, id);
   if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) {
     const fin = await until(fan, (st) => !!F.fileOf(st, id)?.port?.collectedAt);

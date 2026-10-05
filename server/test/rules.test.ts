@@ -28,10 +28,13 @@ describe("a bill of lading ready to send or issue", () => {
   const bl = { number: "OLKNB2604417", booking: "OLK-BK-260417", vessel: "MSC AURORA", voyage: "FA642W", onBoard: "2026-10-04T00:00:00.000Z",
     goods: [{ desc: "LED panel lights", packages: 240 }], containers: [] as { no: string; seal: string }[] };
   it("has its number, booking, vessel, voyage, date and goods; a full container its number and seal", () => {
-    expect(blComplete(bl as never)).toBe(true);
-    expect(blComplete({ ...bl, number: " " } as never)).toBe(false);
-    expect(blComplete({ ...bl, goods: [] } as never)).toBe(false);
-    expect(blComplete({ ...bl, goods: [{ desc: "LED panel lights", packages: 0 }] } as never)).toBe(false);
+    // no containers is a shared one only when the issuer says so, never assumed from the gap
+    expect(blComplete(bl as never)).toBe(false);
+    expect(blComplete({ ...bl, shared: true } as never)).toBe(true);
+    expect(blComplete({ ...bl, shared: true, containers: [{ no: "MSKU1234565", seal: "SL4417201" }] } as never)).toBe(false);
+    expect(blComplete({ ...bl, shared: true, number: " " } as never)).toBe(false);
+    expect(blComplete({ ...bl, shared: true, goods: [] } as never)).toBe(false);
+    expect(blComplete({ ...bl, shared: true, goods: [{ desc: "LED panel lights", packages: 0 }] } as never)).toBe(false);
     expect(blComplete({ ...bl, containers: [{ no: "MSKU1234565", seal: "" }] } as never)).toBe(false);
     expect(blComplete({ ...bl, containers: [{ no: "MSKU1234565", seal: "SL4417201" }] } as never)).toBe(true);
   });

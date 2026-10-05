@@ -36,8 +36,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // the importer's own approval
     r = await sheet("SF-26-0412", "COC", "coc-mine");
     if (r) {
-      ok(E ? /Yours to provide.*Your step, after Ningbo Everbright Lighting's technical inspection report.*: apply to .*inspection report.* submit it by/.test(r.t) : /عليك تقديمه.*خطوتك، بعد تقرير الفحص الفني/.test(r.t), `${lang} own approval: yours, your step after the exporter's report, by when`);
-      ok(await r.d.getByRole("button", { name: E ? /^Submit$/ : /^قدّم$/ }).first().isVisible(), `${lang} the submit button sits with the step`);
+      ok(E ? /Yours to provide.*Your step, after Ningbo Everbright Lighting's technical inspection report.*: apply to .*inspection report\..*decides after the declaration is filed/.test(r.t) : /عليك تقديمه.*خطوتك، بعد تقرير الفحص الفني/.test(r.t), `${lang} own approval: yours, apply after the exporter's report; PAI decides after the declaration`);
+      ok(!(await r.d.getByRole("button", { name: E ? /^Submit$/ : /^قدّم$/ }).count()), `${lang} nothing to submit: PAI's decision fills it in`);
+      ok(E ? /files the declaration in MicroClear, which sends it to .*checks the goods and records its decision here.*Customs releases the goods once/.test(r.t) : /مايكروكلير/.test(r.t), `${lang} the steps: apply, declaration, the agency's decision, customs' release`);
       ok(E ? /Mark applied/.test(r.t) : /سجّل التقديم/.test(r.t), `${lang} the application can be noted`);
       await p.keyboard.press("Escape"); await p.waitForTimeout(200);
     } else ok(false, `${lang} COC on SF-26-0412`);
@@ -68,7 +69,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await as(BRK, "/broker/file/?id=SF-26-0389#documents");
     r = await sheet("SF-26-0389", "FOOD", "food-broker");
     if (r) {
-      ok(E ? /Your step: apply to .*and submit it by/.test(r.t) && /You declare with it in MicroClear/.test(r.t) : /خطوتك:/.test(r.t) && /تقدّم البيان بموجبه/.test(r.t), `${lang} broker's own approval: your step; you declare with it`);
+      ok(E ? /Your step: apply to .*decides after the declaration is filed/.test(r.t) && /You file the declaration in MicroClear, which sends it to/.test(r.t) && !/declare with it/.test(r.t) : /خطوتك:/.test(r.t) && /تقدّم البيان في مايكروكلير/.test(r.t), `${lang} broker's own approval: apply now; the declaration goes to PAFN, which decides on it`);
       await p.keyboard.press("Escape");
     } else ok(false, `${lang} FOOD on SF-26-0389`);
     ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${lang} nothing sideways`);

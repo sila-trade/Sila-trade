@@ -41,8 +41,8 @@ export default function AgencyHome() {
   if (!me) return null;
   const st = me.st;
   const files = agencyFiles(st, me.org);
-  const open = files.filter(isOpenForAgency).sort((a, b) => a.eta.localeCompare(b.eta));
-  const past = files.filter((s) => !isOpenForAgency(s)).sort((a, b) => b.eta.localeCompare(a.eta));
+  const open = files.filter((s) => isOpenForAgency(s, me.org.id)).sort((a, b) => a.eta.localeCompare(b.eta));
+  const past = files.filter((s) => !isOpenForAgency(s, me.org.id)).sort((a, b) => b.eta.localeCompare(a.eta));
   const side = (id: string) => files.find((s) => s.id === id)?.agencies?.[me.org.id];
   const problems = open.filter((s) => checkSummary(agencyChecks(st, s, me.org)).fail > 0).length;
   const toPlan = open.filter((s) => !side(s.id)?.plan && !releaseOf(s, me.org));

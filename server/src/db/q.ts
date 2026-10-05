@@ -23,3 +23,23 @@ export async function tx<T>(pool: Pool, fn: (q: Q) => Promise<T>): Promise<T> {
     client.release();
   }
 }
+
+/**
+ * Reads that have to agree with each other, such as one viewer's state: one snapshot of the database, nothing written.
+ * Separate reads could see a command half-way (a document attached to its file while the file read a moment earlier
+ * still shows it missing).
+ */
+export async function snapshot<T>(pool: Pool, fn: (q: Q) => Promise<T>): Promise<T> {
+  const client: PoolClient = await pool.connect();
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const out = await fn(client as unknown as Q);
+    await client.query("COMMIT");
+    return out;
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}

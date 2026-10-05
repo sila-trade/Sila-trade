@@ -11,13 +11,15 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { FromTo, ItemBadge, rel, useNow, useTx } from "@/components/sila/bits";
+import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
+import { submitBlockers } from "@/lib/sila/procedure";
+import { canDate } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
 import { fmtDate, kwDay } from "@/lib/format";
 import { MILESTONE, MODE } from "@/lib/sila/catalog";
-import { availableFrom, isLater, isOpen, orderWaits } from "@/lib/sila/engine";
+import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -101,17 +103,19 @@ function Inner() {
   const issuing = org.id === s.agent && !items.some((i) => ["BL", "EBL", "HBL", "AWB", "CMR"].includes(i.type) && isOpen(i));
   const blItem = s.checklist.find((i) => i.type === "BL" || i.type === "EBL");
   const blDoc = blItem?.doc ? st.docs[blItem.doc] : undefined;
-  const surrendered = blDoc?.ebl?.state === "surrendered";
   // the supplier moves the ship date until the goods are loaded; the forwarder and the agent move the arrival
   const canShip = (org.id === s.exporter || org.id === s.forwarder) && !s.checklist.some((i) => ["BL", "AWB", "CMR"].includes(i.type) && !!i.doc);
   const canArrive = org.id === s.forwarder || org.id === s.agent;
   // a forwarder (for its house bill) or a shipping line issues the bill of lading in Sila
   const issuesBl = org.id !== s.exporter && (org.kind === "carrier" || org.profile === "forwarder");
   const blocked = (it: ChecklistItem) => {
-    if (isLater(it, s, now)) return tx(`From ${fmtDate(availableFrom(it, s)!, "en")}`, `من ${fmtDate(availableFrom(it, s)!, "ar")}`);
-    const waits = org.id === s.agent && it.type === "DO" ? orderWaits(s, st) : undefined;
-    if (waits) return waits === "charges" ? tx("After your charges are paid", "بعد دفع رسومكم") : surrendered ? "" : tx("After the bill of lading is handed in", "بعد تسليم بوليصة الشحن");
-    return "";
+    if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? tx(`From ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : laterText(it, s, st, lang); }
+    // what the procedure still waits for (procedure.ts): the charges and the bill before a delivery order, said to the
+    // agent whose link this is
+    const first = submitBlockers(st, s, { org: org.id, person: person.id }, it).find((x) => x.code !== "already_in");
+    if (first?.code === "charges_unpaid") return tx("After your charges are paid", "بعد دفع رسومكم");
+    if (first?.code === "bill_not_handed_in") return tx("After the bill of lading is handed in, surrendered or released by telex", "بعد تسليم بوليصة الشحن أو تسليم الإلكترونية أو الإفراج البرقي");
+    return first ? L(first.reason) : "";
   };
 
   return frame(
@@ -139,7 +143,7 @@ function Inner() {
           </div>
           <div className="text-[12.5px] sm:text-end"><div className="font-medium">{tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`)}</div><div className="text-muted">{L(MODE[s.mode])} · {rel(s.eta, lang)}</div></div>
         </div>
-        {s.declaration.state === "not_ready" && (canShip || canArrive) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
+        {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
       </Card>
 
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}

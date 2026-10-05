@@ -24,13 +24,10 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(/Al-Dhow/.test(h1), `card opens the profile (${h1.trim()})`);
   const hd = await p.evaluate(() => Array.from(document.querySelectorAll("main h2, main h3")).map((h) => h.textContent)); ok(hd.some((t) => t.startsWith("Company papers")) && hd.some((t) => t.startsWith("Usual suppliers")) && hd.some((t) => t.startsWith("Files")), "profile has files, papers and suppliers");
   await p.screenshot({ path: "decl/c2-profile-phone.png", fullPage: true });
-  const owed = async () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")).shipments.filter((s) => s.importer === "dhow").reduce((n, s) => n + s.checklist.filter((i) => i.owner === "mirqab" && i.state !== "checked" && i.state !== "submitted" && i.state !== "waived").length, 0));
-  const before = await owed();
-  await p.getByRole("button", { name: /^Submit$/ }).first().click(); await p.waitForTimeout(400);
-  await p.getByRole("button", { name: /Use an example document/ }).click();
-  await p.getByRole("button", { name: "Sign and send into the file" }).click({ timeout: 5000 });
-  const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and send" }).click(); await p.waitForTimeout(3300);
-  ok((await owed()) < before, `submitting from the profile works (${before} → ${await owed()} owed)`);
+  // what the broker owes shows on the profile; the food release follows the declaration (PAFN decides on it), so it
+  // says when and offers no upload
+  { const row = p.locator("main li li", { hasText: "Food release" }).first(), t = await row.innerText();
+    ok(/after the declaration/.test(t) && !(await row.getByRole("button", { name: /^Submit$/ }).count()), `the food release owed on the profile waits for the declaration: "${t.replace(/\n+/g, " | ")}"`); }
   await p.goto(base + "/broker/clients/"); await p.waitForTimeout(1000);
   ok(/^\/broker\/?$/.test(new URL(p.url()).pathname), "the old Clients address goes to the desk");
   await ctx.close();
