@@ -8,7 +8,10 @@
 # start only. TLS ends in front of it (KC_PROXY_HEADERS=xforwarded).
 
 FROM quay.io/keycloak/keycloak:26.8.0 AS build
-ENV KC_DB=postgres KC_HEALTH_ENABLED=true KC_METRICS_ENABLED=true
+# KC_CACHE: ispn (the default) for a cluster; local for a single small instance such as a sandbox on a free plan. It is
+# fixed at build time, so a host that passes its settings as build arguments (Render) builds the one it runs.
+ARG KC_CACHE=ispn
+ENV KC_DB=postgres KC_HEALTH_ENABLED=true KC_METRICS_ENABLED=true KC_CACHE=${KC_CACHE}
 COPY themes/sila /opt/keycloak/themes/sila
 RUN /opt/keycloak/bin/kc.sh build
 
