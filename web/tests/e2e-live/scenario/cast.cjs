@@ -105,6 +105,25 @@ const BREAKERS = {
   collection: { bank: "Sharq Commercial Bank" },
   flight: "LH 8436", awb: "020-48831275",
 };
+/** eBLs that live outside Sila: an eBL platform Sila is connected to over DCSA PINT (with a lender and a carrier on it),
+ * and a shipping line whose own system issues eBLs into Sila over DCSA's issuance API */
+const MERIDIAN = { code: "MRDN", name: "Meridian eBL Network", lender: { name: "Meridian Trade Finance Ltd.", code: "mtf-0042" } };
+const PAPER = {
+  goods: "A4 copy paper, 80 gsm", importer: RAWABI, place: "Jakarta (Tanjung Priok)",
+  supplier: { name: "PT Kertas Nusantara Abadi", email: "export@kertasnusantara.example", country: "ID", contact: "Dewi Lestari", code: "kna-0117",
+    addr: ["Jl. Raya Industri Km 12, Karawang", "West Java 41361, Indonesia"] },
+  carrier: { name: "Straits Feeder Line Pte. Ltd.", code: "sfl", scac: "SFLX" },
+  vessel: "STRAITS PIONEER", voyage: "118W", container: "SFLU4471028", seal: "SF0928814", bl: "SFLX26JKT00441", booking: "SFL-BK-26-0441",
+  hs: "480256", desc: "A4 copy paper, 80 gsm, 500 sheets per ream, 5 reams per box", packages: 1960, gross: 24696,
+};
+const LINE = { name: "Arabian Sea Container Line", ar: "خط بحر العرب للحاويات", email: "edocs@arabiansealine.example", code: "ASCL" };
+const CABLE = {
+  goods: "Copper power cable on drums", importer: FANAR, place: "Sohar",
+  supplier: { name: "Majan Cables Trading LLC", email: "sales@majancables.example", country: "OM", contact: "Salim Al-Harthy" },
+  shipper: { name: "Sohar Cable Industries LLC", addr: ["Plot 41, Sohar Industrial Estate", "Sohar 327, Sultanate of Oman"] },
+  vessel: "ARABIAN SEA STAR", voyage: "26N", container: "ASLU2203917", seal: "AS5501843", bl: "ASCL26SOH0217", booking: "ASCL-BK-0217",
+  hs: "854449", desc: "XLPE insulated copper power cable, 4 x 95 mm2, 0.6/1 kV, on steel drums", packages: 12, gross: 18940,
+};
 const CANCELLED = { supplier: { name: "Ege Tekstil Dokuma A.S.", email: "export@egetekstil.example", country: "TR" }, goods: "Cotton upholstery fabric", place: "Izmir" };
 
 // ---------------------------------------------------------------- paperwork
@@ -171,4 +190,4 @@ function kuwaitPaper(co, { title, titleAr, number, date, validUntil, issuer, iss
   };
 }
 
-module.exports = { SILA, CUSTOMS, AGENCIES, DIRECTORY, SANABEL, RAWABI, BROKER, FANAR, RICE, DESKS, DAIRY, BREAKERS, CANCELLED, invoice, packing, origin, certificate, kuwaitPaper, total };
+module.exports = { SILA, CUSTOMS, AGENCIES, DIRECTORY, SANABEL, RAWABI, BROKER, FANAR, RICE, DESKS, DAIRY, BREAKERS, MERIDIAN, PAPER, LINE, CABLE, CANCELLED, invoice, packing, origin, certificate, kuwaitPaper, total };

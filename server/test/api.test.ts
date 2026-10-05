@@ -239,7 +239,9 @@ describe("invitations", () => {
     expect((await noor.login("noor@gulfhorizon.com.kw", "harbour-lights-2026-x")).ok).toBe(true);
     const st = (await noor.call("GET", "/api/state")).json();
     expect(st.me.org).toBe("gulf");
-    expect((await noor.cmd("joined", [])).json().changed).toBe(true);
+    // in from the invitation: no longer shown as invited, so there's nothing left for joined to do
+    expect(st.state.people[st.me.person].invited).toBeUndefined();
+    expect((await noor.cmd("joined", [])).json().changed).toBe(false);
   });
   it("Sila adds the head of a customs post", async () => {
     const admin = new Browser();

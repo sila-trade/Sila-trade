@@ -31,7 +31,7 @@ stage("breakers", async (k) => {
   ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, a collection through Sharq Commercial Bank`);
   const s0 = F.fileOf(await k.state(fan), id);
   ok(!!s0, "the client sees the file its broker opened");
-  ok(["KTIR", "COC"].every((t) => s0?.checklist.some((i) => i.type === t)) || true, `the codes bring in PAI's conformity: ${s0?.checklist.map((i) => i.type).join(", ")}`);
+  ok(!!s0?.checklist.some((i) => i.type === "COC"), `the codes bring in PAI's certificate of conformity: ${s0?.checklist.map((i) => i.type).join(", ")}`);
 
   // ---------------------------------------------------------------- the supplier signs up, is verified, and changes its bank account
   const sp = await F.claim(o.supTok, f.supplier, { title: "Handelsregisterauszug (commercial register extract)", number: f.supplier.reg, date: day(-30), issuer: "Amtsgericht Köln, Handelsregister B", place: "Cologne, Germany", activity: "manufacture of electrical installation equipment" });
@@ -172,7 +172,7 @@ stage("breakers", async (k) => {
   if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) {
     const fin = await until(fan, (st) => !!F.fileOf(st, id)?.port?.collectedAt);
     ok(!!F.fileOf(fin, id)?.port?.collectedAt, `the broker collects the goods from the cargo terminal: ${id} is done`);
-  }
+  } else ok(false, `the broker can't mark the goods collected: ${await seen(brk, 30)}`);
   await go(fan, `/trade/shipment/?id=${id}`, 2000);
   await shot(fan, "breakers-done");
 });

@@ -64,7 +64,9 @@ stage("rice", async (k) => {
     if (activity && (await adm.locator("#kyb-activity").count())) await adm.selectOption("#kyb-activity", activity);
     await adm.getByRole("button", { name: "Continue to sign" }).click();
     await signHere(adm, k.PW);
-    return ok(true, `Sila checks the supplier's ${check.toLowerCase()}, signed`);
+    const key = check === "Company registry" ? "registry" : check === "Chamber of commerce" ? "chamber" : check === "Signatory" ? "signatory" : "bank";
+    const made = await until(adm, (st) => Object.values(st.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok");
+    return ok(Object.values(made.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok", `Sila checks the supplier's ${check.toLowerCase()}, signed`);
   };
   await kyb("Company registry", `MCA21 master data, ${f.supplier.reg}: active, rice milling and export`, "maker");
   await kyb("Chamber of commerce", "Federation of Indian Export Organisations: RCMC 0187/2023, valid");
@@ -226,7 +228,7 @@ stage("rice", async (k) => {
   const pub = await k.page("public");
   await go(pub, "/verify/", 1500);
   await pub.locator("main input").first().fill(f.bl); await pub.keyboard.press("Enter"); await pub.waitForTimeout(2500);
-  ok(/held by|Shree Annapurna|WCFF2609881/i.test(await main(pub)), "anyone can look the eBL up by its number and see who holds it");
+  ok(/Found on Sila[\s\S]*WCFF2609881[\s\S]*Westcoast Freight Forwarders[\s\S]*held by\s+Shree Annapurna/.test(await main(pub)), `anyone can look the eBL up by its number: who issued it and who holds it (${(await main(pub)).match(/held by\s+[^\n]+/)?.[0] ?? "not found"})`);
   await shot(pub, "rice-ebl-public");
   // paid by transfer: the supplier endorses the eBL to the importer
   await go(sp, `/request/?t=${supTok}`);
@@ -282,7 +284,7 @@ stage("rice", async (k) => {
     table: { cols: [["Charge", "l"], ["KWD", "r"]], rows: [["Terminal handling", "62.000"], ["Documentation", "15.000"], ["Port dues", "19.250"]], foot: [{ text: "Total" }, "96.250"] } });
   await F.onLink(fw, fwTok, "Arrival notice", await k.pdf("rice-arrival.pdf", an), async (p) => { await p.fill("#e-number", "WCFF-AN-26-9881"); await p.fill("#n-charges", "96.25"); await p.fill("#n-free", day(9)); if (await p.locator("#n-return").count()) await p.fill("#n-return", day(16)); }, f.forwarder.contact);
   await until(brk, (st) => F.item(st, id, "ARRIVAL")?.state === "checked");
-  if (await F.press(brk, `/broker/file/?id=${id}`, /Mark as paid/)) ok(true, "the broker pays the forwarder's charges from its arrival notice and marks it");
+  if (await F.press(brk, `/broker/file/?id=${id}`, /Mark as paid/)) { const pd = await until(brk, (st) => !!F.fileOf(st, id)?.port?.paidAt); ok(!!F.fileOf(pd, id)?.port?.paidAt, "the broker pays the forwarder's charges from its arrival notice and marks it"); }
   else ok(false, `the broker can't mark the charges paid: ${await seen(brk, 30)}`);
   await F.release(col, id, [/^Customs/]);
   if (await F.press(col, `/trade/shipment/?id=${id}`, /^Surrender to Westcoast/)) {
@@ -316,7 +318,8 @@ stage("rice", async (k) => {
   } else ok(false, `no WCO download on the declaration sheet: ${await seen(brk, 20)}`);
   await F.result(brk, id, "KW-26-1009881");
   await F.releaseGoods(brk, id);
-  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) ok(true, "the broker collects the goods for the cold store");
+  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) { const cl = await until(brk, (st) => !!F.fileOf(st, id)?.port?.collectedAt); ok(!!F.fileOf(cl, id)?.port?.collectedAt, "the broker collects the goods for the cold store"); }
+  else ok(false, `the broker can't mark the goods collected: ${await seen(brk, 30)}`);
   if (await F.press(col, `/trade/shipment/?id=${id}`, /^Mark returned/)) {
     const fin = await until(col, (st) => !!F.fileOf(st, id)?.port?.returnedAt);
     ok(!!F.fileOf(fin, id)?.port?.returnedAt, `the empty container is returned by ${day(16)}: ${id} is done`);

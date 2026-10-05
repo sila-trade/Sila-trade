@@ -10,7 +10,7 @@ import type { Me } from "@/lib/sila/me";
 import { refusal } from "@/lib/sila/actions";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
-import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
+import type { Doc, EblElsewhere, EblStep, Shipment, State } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, useFocusTrap } from "../ui";
@@ -194,7 +194,6 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [act, setAct] = useState<"surrender" | "paper" | null>(null);
-  const [amend, setAmend] = useState<string | null>(null);
   const e = doc.ebl!;
   const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   const STEP = {
@@ -274,12 +273,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
             : tx("Name the carrier's agent in Kuwait on this file first.", "أضف وكيل الناقل في الكويت إلى هذا الملف أولاً.")}</p>
           <button onClick={() => setAct("paper")} className={cx(btn.ghost, "w-full")}>{tx("Ask for paper originals instead", "طلب أصول ورقية بدلاً منها")}</button></>}
           <SendElsewhere doc={doc} ship={ship} me={me} />
-          {ship.bl?.doc === doc.id && (ship.bl.amend
-            ? <p className="text-[12px] text-muted">{tx(`Amendment asked: ${ship.bl.amend.text}`, `طُلب تعديل: ${ship.bl.amend.text}`)}</p>
-            : amend === null
-              ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{tx("Ask for an amendment", "اطلب تعديلاً")}</button>
-              : <div className="space-y-2"><textarea aria-label={tx("What should change", "ما الذي يجب تعديله")} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={tx("e.g. The notify party should be our broker", "مثال: يجب أن تكون جهة الإخطار مخلّصنا")} />
-                  <div className="flex gap-2"><button disabled={!amend.trim()} onClick={() => { askAmendment(me.actor, ship.id, amend); setAmend(null); }} className={btn.primary}>{tx("Send to the issuer", "أرسل إلى المُصدِر")}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div></div>)}
+          {ship.bl?.doc === doc.id && <AskAmendment ship={ship} me={me} />}
         </div>
       )}
       {me && ship && (
@@ -326,6 +320,21 @@ export function PrintDocs({ ids, st, cover, onDone }: { ids: string[]; st: State
 }
 
 /** Document viewer: the paper plus where it came from. */
+/**
+ * The bill of lading's holder asks its issuer to amend it (a wrong consignee, a changed port): the eBL's title holder,
+ * or for a paper bill issued in Sila the importer or its broker. The issuer works from its link again.
+ */
+function AskAmendment({ ship, me }: { ship: Shipment; me: Me }) {
+  const tx = useTx();
+  const [amend, setAmend] = useState<string | null>(null);
+  if (!ship.bl) return null;
+  if (ship.bl.amend) return <p className="text-[12px] text-muted">{tx(`Amendment asked: ${ship.bl.amend.text}`, `طُلب تعديل: ${ship.bl.amend.text}`)}</p>;
+  return amend === null
+    ? <button onClick={() => setAmend("")} className={cx(btn.ghost, "w-full")}>{tx("Ask for an amendment", "اطلب تعديلاً")}</button>
+    : <div className="space-y-2"><textarea aria-label={tx("What should change", "ما الذي يجب تعديله")} rows={2} value={amend} onChange={(x) => setAmend(x.target.value)} className={field} placeholder={tx("e.g. The notify party should be our broker", "مثال: يجب أن تكون جهة الإخطار مخلّصنا")} />
+        <div className="flex gap-2"><button disabled={!amend.trim()} onClick={() => { askAmendment(me.actor, ship.id, amend); setAmend(null); }} className={btn.primary}>{tx("Send to the issuer", "أرسل إلى المُصدِر")}</button><button onClick={() => setAmend(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div></div>;
+}
+
 export function DocModal({ docId, st, onClose, me }: { docId: string | null; st: State; onClose: () => void; me?: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -345,6 +354,8 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
   const from = st.orgs[doc.submittedBy];
   const person = st.people[doc.person];
   const prev = doc.supersedes ? st.docs[doc.supersedes] : undefined;
+  // a paper bill of lading issued in Sila: the importer or its broker can ask its issuer to amend it
+  const paperBl = me && !doc.ebl ? st.shipments.find((x) => x.id === doc.shipment && x.bl?.doc === doc.id && (me.org.id === x.importer || me.org.id === x.broker)) : undefined;
   const rows: [string, React.ReactNode][] = [
     [tx("Submitted by", "قدّمه"), <span key="a" className="inline-flex items-center gap-1.5">{L(from?.short ?? { en: "—", ar: "—" })}{from?.verified !== "verified" && <CircleAlert className="size-3.5 text-warn" />}</span>],
     [tx("Signed by", "وقّعه"), person ? `${L(person.name)} · ${L(person.role)}` : doc.ebl ? tx(`Its parties, on ${L(doc.ebl.platform)}`, `أطرافها، على ${L(doc.ebl.platform)}`) : "—"],
@@ -371,6 +382,12 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
           </dl>
           {doc.ebl && <EblTitle doc={doc} st={st} me={me} />}
+          {!doc.ebl && me && paperBl && (
+            <div className="mt-4 space-y-2 rounded-xl border border-line bg-surface-solid/80 p-4">
+              <p className="text-[12px] text-muted">{tx(`Issued in Sila by ${L(st.orgs[paperBl.bl!.issuer]?.short ?? { en: "its issuer", ar: "مُصدرها" })}.`, `أصدرها في صلة ${L(st.orgs[paperBl.bl!.issuer]?.short ?? { en: "its issuer", ar: "مُصدرها" })}.`)}</p>
+              <AskAmendment ship={paperBl} me={me} />
+            </div>
+          )}
           <div className="mt-4 rounded-xl border border-line bg-surface-solid/80 p-4">
             <div className="flex items-center gap-2 text-[12.5px] font-semibold text-ok"><ShieldCheck className="size-4" />{tx("Unchanged since it was submitted", "لم يتغير منذ تقديمه")}</div>
             <button onClick={() => { navigator.clipboard?.writeText(doc.fingerprint).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }}

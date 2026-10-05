@@ -77,6 +77,13 @@ function flows(k) {
     await signHere(p, (await sd.locator("#sign-name").count()) ? typed : PW);
   }
 
+  /** once a document is in, the row that asked for it stops asking */
+  async function gone(p, row, before, ms = 15000) {
+    const end = Date.now() + ms;
+    while (Date.now() < end) { if ((await row.count()) < before) return true; await p.waitForTimeout(500); }
+    return false;
+  }
+
   /** a document on a request link: choose it, attach the printed PDF, state what it says, sign and send */
   async function onLink(p, token, name, pdf, fill, signer) {
     await go(p, `/request/?t=${token}`);
@@ -87,9 +94,10 @@ function flows(k) {
     await fill(p);
     const b = p.getByRole("button", { name: /Sign and (send into the file|add)/ });
     if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await p.locator("[role=dialog]").innerText()).split("\n").slice(-5).join(" / ")}`);
+    const before = await row.count();
     await b.click(); await p.waitForTimeout(400);
     await sign(p, signer);
-    return ok(true, `${name} sent from the link, signed`);
+    return ok(await gone(p, row, before), `${name} sent from the link, signed${(await row.count()) >= before ? `: the link still asks for it: ${await seen(p)}` : ""}`);
   }
 
   /** a document the party owes, from the file in its own workspace */
@@ -102,9 +110,10 @@ function flows(k) {
     await fill(p);
     const b = p.getByRole("button", { name: /Sign and (send into the file|add)/ });
     if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await p.locator("[role=dialog]").innerText()).split("\n").slice(-5).join(" / ")}`);
+    const before = await row.count();
     await b.click(); await p.waitForTimeout(400);
     await signHere(p, PW);
-    return ok(true, `${label ?? "it"} submits the ${name.toLowerCase()}, signed`);
+    return ok(await gone(p, row, before), `${label ?? "it"} submits the ${name.toLowerCase()}, signed${(await row.count()) >= before ? `: the file still asks for it: ${await seen(p)}` : ""}`);
   }
 
   /** a certificate's fields: number, issuer, validity, date */
@@ -170,7 +179,7 @@ function flows(k) {
     await signHere(brk, PW, /Approve declaration/);
     await until(brk, (st) => fileOf(st, id)?.declaration.state === "approved");
     await go(brk, `/broker/declaration/?id=${id}`, 1500);
-    const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,.]+)/)?.[1];
+    const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,]+\.\d{3})/)?.[1];
     await brk.fill("#d-temp", temp); await brk.fill("#d-duty", String(duty));
     await brk.getByRole("button", { name: "Record the declaration" }).click(); await brk.waitForTimeout(1500);
     const filed = await until(brk, (st) => fileOf(st, id)?.declaration.state === "filed");

@@ -232,6 +232,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       if (!(await useAuthToken(q, "invite", b.token))) throw new HttpError(410, "invitation_expired");
       await q.query("update people set user_id = $1 where id = $2", [u!.id, person.id]);
     });
+    // in from the invitation: the team no longer shows them as invited
+    await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "joined", [], `joined:${person.id}`, { publicUrl: config.PUBLIC_URL });
     return { ok: true, ...signInNext(u) };
   });
 

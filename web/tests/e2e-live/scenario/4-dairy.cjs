@@ -64,7 +64,9 @@ stage("dairy", async (k) => {
     if (activity && (await adm.locator("#kyb-activity").count())) await adm.selectOption("#kyb-activity", activity);
     await adm.getByRole("button", { name: "Continue to sign" }).click();
     await signHere(adm, k.PW);
-    return ok(true, `Sila checks the producer's ${check.toLowerCase()}, signed`);
+    const key = check === "Company registry" ? "registry" : check === "Chamber of commerce" ? "chamber" : check === "Signatory" ? "signatory" : "bank";
+    const made = await until(adm, (st) => Object.values(st.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok");
+    return ok(Object.values(made.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok", `Sila checks the producer's ${check.toLowerCase()}, signed`);
   };
   await kyb("Company registry", `Abu Dhabi Department of Economic Development, licence ${f.supplier.reg}: dairy manufacturing, active`, "maker");
   await kyb("Chamber of commerce", "Abu Dhabi Chamber, member 77-104418, in good standing");
@@ -127,7 +129,11 @@ stage("dairy", async (k) => {
   ok(/UHT milk/.test(await main(border)), "the head of the Nuwaiseeb border post sees the file before the truck arrives");
   await go(border, "/customs/arrivals/", 1800);
   const digest = border.getByRole("checkbox").first();
-  if (await digest.count()) { if (!(await digest.isChecked())) await digest.check(); await border.waitForTimeout(1000); ok(true, "the head turns on the shift-start e-mail of the post's arrivals"); }
+  if (await digest.count()) {
+    if (!(await digest.isChecked())) await digest.check();
+    const dg = await until(border, (st) => Object.values(st.people).some((p) => p.name.en === C.CUSTOMS.borderHead.name && p.digest));
+    ok(Object.values(dg.people).some((p) => p.name.en === C.CUSTOMS.borderHead.name && p.digest), "the head turns on the shift-start e-mail of the post's arrivals");
+  } else ok(false, `no shift-start e-mail switch on the arrivals: ${await seen(border, 20)}`);
   await shot(border, "dairy-border-arrivals");
   const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.filter((i) => i.type !== "FOOD").every((i) => i.state === "checked"), 20000);
   ok(F.fileOf(ready, id)?.checklist.filter((i) => i.type !== "FOOD").every((i) => i.state === "checked"), `every document but PAFN's release is in (${F.fileOf(ready, id)?.checklist.filter((i) => i.state !== "checked").map((i) => `${i.type} ${i.state}`).join(", ")})`);
@@ -145,7 +151,7 @@ stage("dairy", async (k) => {
   if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) {
     const fin = await until(col, (st) => !!F.fileOf(st, id)?.port?.collectedAt);
     ok(!!F.fileOf(fin, id)?.port?.collectedAt, `the truck leaves the border post and delivers to the cold store: ${id} is done`);
-  }
+  } else ok(false, `the broker can't mark the goods collected: ${await seen(brk, 30)}`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "dairy-done");
 

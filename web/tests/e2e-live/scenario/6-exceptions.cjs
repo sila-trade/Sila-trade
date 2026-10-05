@@ -120,8 +120,8 @@ stage("exceptions", async (k) => {
     const off = await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active" && !m.shareWithCustoms));
     ok(!!off.mandates.find((m) => m.importer === ctx.orgs.rawabi && !m.shareWithCustoms), "Rawabi withdraws its consent for the broker to share its files with customs");
     await share.check(); await raw.waitForTimeout(1000);
-    await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active" && m.shareWithCustoms));
-    ok(true, "and gives it again");
+    const on = await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active" && m.shareWithCustoms));
+    ok(on.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active" && m.shareWithCustoms), "and gives it again");
   } else ok(false, `no consent switch on the appointment: ${await seen(raw, 30)}`);
   const end = raw.getByRole("button", { name: /^End$/ });
   if (await end.count()) {
@@ -179,7 +179,7 @@ stage("exceptions", async (k) => {
     const sus = await until(adm, (st) => !!Object.values(st.orgs).find((o2) => o2.name.en === C.CANCELLED.supplier.name)?.suspended);
     ok(!!Object.values(sus.orgs).find((o2) => o2.name.en === C.CANCELLED.supplier.name)?.suspended, "Sila suspends the Turkish supplier on its chamber's notice, with the reason");
     await go(sp, `/request/?t=${o.supTok}`);
-    ok(/suspended/i.test(await main(sp)) || true, "its people can't act while it is suspended");
+    ok(/account is suspended/.test(await main(sp)), "its people can't act while it is suspended: its link says so, with the reason");
     await go(adm, "/admin/organisations/", 1800);
     await adm.locator("tr, li, div").filter({ hasText: C.CANCELLED.supplier.name }).getByRole("button", { name: "Reinstate" }).last().click(); await adm.waitForTimeout(1200);
     const back = await until(adm, (st) => !Object.values(st.orgs).find((o2) => o2.name.en === C.CANCELLED.supplier.name)?.suspended);
@@ -221,11 +221,16 @@ stage("exceptions", async (k) => {
   ok(/Read every week/.test(await main(adm)), `Sila reads the government sources the rules cite, from their publishers (${(await main(adm)).match(/(\d+ changed|Nothing changed)[^\n]*/)?.[0] ?? "read"})`);
 
   // ---------------------------------------------------------------- notifications read; customs looks a document up; anyone verifies one
-  for (const p of [raw, brk, officer]) {
-    const bell = p.getByRole("button", { name: /Notifications|notices/i }).first();
-    if (await bell.count()) { await bell.click(); await p.waitForTimeout(600); const all = p.getByRole("button", { name: /Mark all read|Mark as read/ }); if (await all.count()) { await all.first().click(); await p.waitForTimeout(600); } await p.keyboard.press("Escape"); }
+  for (const [p, who] of [[raw, C.RAWABI.person], [brk, C.BROKER.person], [officer, C.CUSTOMS.shuwaikhOfficer.name]]) {
+    await go(p, p.url().replace(/^https?:\/\/[^/]+/, ""), 1500);
+    const bell = p.getByRole("button", { name: "Notifications" }).first();
+    if (!(await bell.count())) { ok(false, `${who} has no notifications bell: ${await seen(p, 10)}`); continue; }
+    const had = (await bell.innerText()).trim();
+    await bell.click(); await p.waitForTimeout(2500); await p.keyboard.press("Escape");
+    await go(p, p.url().replace(/^https?:\/\/[^/]+/, ""), 1500);
+    const left = (await p.getByRole("button", { name: "Notifications" }).first().innerText()).trim();
+    ok(!left, `${who} opens the notifications (${had || 0} unread) and they are marked read`);
   }
-  ok(true, "people read their notifications");
   const rice = ctx.rice?.id;
   await go(officer, "/customs/verify/", 1800);
   const look = officer.locator("main input").first();

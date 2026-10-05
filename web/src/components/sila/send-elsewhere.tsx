@@ -35,6 +35,18 @@ export function usePlatforms(): Platform[] {
   return platforms;
 }
 
+/** Sila's own code among eBL platforms (live, once eBL interop is open), under which its companies receive eBLs. */
+export function useSilaPlatform(): string | null {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (!LIVE) return;
+    let live = true;
+    api<{ platform?: string }>("GET", "/api/dcsa/jwks").then((r) => { if (live) setCode(r.platform ?? null); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return code;
+}
+
 export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me: Me }) {
   const tx = useTx();
   const platforms = usePlatforms();

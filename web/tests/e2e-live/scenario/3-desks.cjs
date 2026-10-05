@@ -85,7 +85,11 @@ stage("desks", async (k) => {
   await go(sp, `/request/?t=${o.supTok}`);
   await shot(sp, "desks-supplier-checks-draft");
   const approve = sp.getByRole("button", { name: "Approve the draft" });
-  if (await approve.count()) { await approve.click(); await sp.waitForTimeout(1200); ok(true, "the supplier approves the corrected draft"); }
+  if (await approve.count()) {
+    await approve.click(); await sp.waitForTimeout(1200);
+    const ap = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "approved");
+    ok(F.fileOf(ap, id)?.bl?.state === "approved", "the supplier approves the corrected draft");
+  }
   else ok(false, `no corrected draft to approve: ${await seen(sp)}`);
   await go(fw, `/request/bl/?t=${o.fwdTok}`);
   await fw.locator("label").filter({ hasText: "Paper bill of lading" }).click();
@@ -96,32 +100,40 @@ stage("desks", async (k) => {
   ok(F.fileOf(issued, id)?.bl?.state === "issued" && F.fileOf(issued, id)?.bl?.marks === f.marks, `the house bill ${f.bl} is issued on paper with the agreed marks; its originals travel through the banks`);
   await shot(fw, "desks-bl-issued");
   // after issue, the importer asks for an amendment: the notify party should carry its telephone
+  // the bill sits among the finished documents: the importer opens it and asks its issuer from there
   await go(imp, `/trade/shipment/?id=${id}#documents`, 2000);
-  const amend = imp.locator("textarea").filter({ hasText: "" });
-  const askAmend = imp.getByRole("button", { name: /Ask for an amendment|Request an amendment/ });
+  const showDone = imp.getByText("Show", { exact: true });
+  if (await showDone.count()) { await showDone.first().click(); await imp.waitForTimeout(300); }
+  const blView = imp.getByText(f.bl).first().locator("xpath=ancestor::*[.//button[normalize-space(.)='View']][1]").getByRole("button", { name: "View" });
+  if (await blView.count()) { await blView.first().click(); await imp.waitForTimeout(800); }
+  const dlg = imp.locator("[role=dialog]");
+  const askAmend = dlg.getByRole("button", { name: "Ask for an amendment" });
   if (await askAmend.count()) {
     await askAmend.first().click(); await imp.waitForTimeout(300);
-    await imp.locator("[role=dialog] textarea, main textarea").last().fill("Notify party: Rawabi Office Systems Co., Al-Rai, Kuwait, tel. +965 2222 4710 (logistics), as the credit's clause 46A.");
-    await imp.getByRole("button", { name: /Send|Ask/ }).last().click(); await imp.waitForTimeout(1200);
+    await dlg.locator("textarea").last().fill("Notify party: our broker, Ras Salmiya Customs Clearance, as clause 46A of the credit asks.");
+    await shot(imp, "desks-importer-asks-amendment");
+    await dlg.getByRole("button", { name: "Send to the issuer" }).click(); await imp.waitForTimeout(1200);
     const am = await until(col, (st) => F.fileOf(st, id)?.bl?.state !== "issued");
     ok(F.fileOf(am, id)?.bl?.state !== "issued", `the importer asks the forwarder for an amendment; the bill goes back to it (${F.fileOf(am, id)?.bl?.state})`);
     await go(fw, `/request/bl/?t=${o.fwdTok}`);
-    ok(/tel\. \+965 2222 4710/.test(await main(fw)), "the forwarder's link shows the amendment asked");
-    const reissue = fw.getByRole("button", { name: /Sign and issue|Issue the amendment|Send to Foshan/ });
+    ok(/Amendment asked: "Notify party: our broker, Ras Salmiya Customs Clearance/.test(await main(fw)), "the forwarder's link shows the amendment asked");
+    // the forwarder makes it: the broker as notify party, then reissues the bill as its next version
+    const notify = fw.locator("#bl-notify");
+    if (await notify.count()) await notify.selectOption({ label: C.BROKER.name });
+    const reissue = fw.getByRole("button", { name: /^Reissue as version \d/ });
     if (await reissue.count() && await reissue.first().isEnabled()) {
-      const label = await reissue.first().innerText();
       await reissue.first().click(); await fw.waitForTimeout(400);
-      if (/Sign/.test(label)) await signHere(fw, f.forwarder.contact);
-      else { await go(sp, `/request/?t=${o.supTok}`); await sp.getByRole("button", { name: "Approve the draft" }).click().catch(() => {}); await sp.waitForTimeout(1000); await go(fw, `/request/bl/?t=${o.fwdTok}`); await fw.getByRole("button", { name: /Sign and issue/ }).click(); await fw.waitForTimeout(400); await signHere(fw, f.forwarder.contact); }
-      const re = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "issued", 30000);
-      ok(F.fileOf(re, id)?.bl?.state === "issued", "the forwarder issues the amended bill, signed: a new version");
+      await signHere(fw, f.forwarder.contact, /^Reissue$/);
+      const re = await until(col, (st) => F.fileOf(st, id)?.bl?.state === "issued" && F.fileOf(st, id)?.bl?.version > 1, 30000);
+      const rb = F.fileOf(re, id)?.bl;
+      ok(rb?.state === "issued" && rb.version > 1 && rb.notify === ctx.orgs?.broker, `the forwarder reissues the bill as version ${rb?.version}, signed, with the broker as notify party`);
     } else ok(false, `the forwarder can't issue the amendment: ${(await main(fw)).split("\n").slice(-10).join(" / ")}`);
   } else ok(false, `the importer has no way to ask for an amendment: ${await seen(imp, 40)}`);
-  void amend;
+  await imp.keyboard.press("Escape");
 
   // ---------------------------------------------------------------- the supplier's document set for its own bank
   await go(sp, `/request/?t=${o.supTok}`);
-  const setBtn = sp.getByRole("link", { name: /document set|for your bank/i }).or(sp.getByRole("button", { name: /document set|for your bank/i }));
+  const setBtn = sp.getByRole("link", { name: "Make a set" });
   if (await setBtn.count()) {
     await setBtn.first().click(); await sp.waitForTimeout(1800);
     const bankName = sp.locator("#bs-bank, input[id*=bank]").first();
@@ -198,8 +210,10 @@ stage("desks", async (k) => {
     text: `${f.vessel} voyage ${f.voyage} arrives at Shuwaikh Port. Container ${f.container} for ${C.RAWABI.name}. Charges KWD 142.750; free time until ${day(9)}; empty return by ${day(16)}.` });
   await F.onLink(fw, o.fwdTok, "Arrival notice", await k.pdf("desks-arrival.pdf", an), async (p) => { await p.fill("#e-number", "PDL-AN-26-5120"); await p.fill("#n-charges", "142.75"); await p.fill("#n-free", day(9)); if (await p.locator("#n-return").count()) await p.fill("#n-return", day(16)); }, f.forwarder.contact);
   await until(brk, (st) => F.item(st, id, "ARRIVAL")?.state === "checked");
-  if (await F.press(brk, `/broker/file/?id=${id}`, /Mark as paid/)) ok(true, "the broker pays the forwarder's charges");
-  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark handed in/)) ok(true, "and hands in the original bill the bank released");
+  if (await F.press(brk, `/broker/file/?id=${id}`, /Mark as paid/)) { const pd = await until(brk, (st) => !!F.fileOf(st, id)?.port?.paidAt); ok(!!F.fileOf(pd, id)?.port?.paidAt, "the broker pays the forwarder's charges"); }
+  else ok(false, `the broker can't mark the charges paid: ${await seen(brk, 30)}`);
+  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark handed in/)) { const hi = await until(brk, (st) => !!F.fileOf(st, id)?.port?.originalAt); ok(!!F.fileOf(hi, id)?.port?.originalAt, "and hands in the original bill the bank released"); }
+  else ok(false, `the broker can't mark the original bill handed in: ${await seen(brk, 30)}`);
   await F.onLink(fw, o.fwdTok, "Delivery order", await k.pdf("desks-do.pdf", C.certificate(null, { title: "Delivery order", number: "PDL-DO-26-5120", date: day(0), issuer: f.forwarder.name, issuerColor: f.forwarder.color, lines: f.forwarder.addr, text: `Deliver container ${f.container} to ${C.RAWABI.name} or ${C.BROKER.name}.` })), async (p) => { await p.fill("#e-number", "PDL-DO-26-5120"); }, f.forwarder.contact);
   await until(col, (st) => F.item(st, id, "DO")?.state === "checked");
   await F.release(col, id, [/^Customs/]);
@@ -214,11 +228,12 @@ stage("desks", async (k) => {
   ok(!!F.fileOf(paid, id)?.declaration.duty?.paidAt, "the importer pays the duty on KGAC's eServices and marks it");
   await F.result(brk, id, "KW-26-1015120");
   await F.releaseGoods(brk, id);
-  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) ok(true, "the broker collects the goods");
+  if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark collected/)) { const cl = await until(brk, (st) => !!F.fileOf(st, id)?.port?.collectedAt); ok(!!F.fileOf(cl, id)?.port?.collectedAt, "the broker collects the goods"); }
+  else ok(false, `the broker can't mark the goods collected: ${await seen(brk, 30)}`);
   if (await F.press(col, `/trade/shipment/?id=${id}`, /^Mark returned/)) {
     const fin = await until(col, (st) => !!F.fileOf(st, id)?.port?.returnedAt);
     ok(!!F.fileOf(fin, id)?.port?.returnedAt, `the empty container is returned: ${id} is done`);
-  }
+  } else ok(false, `no way to mark the container returned: ${await seen(col, 30)}`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await shot(col, "desks-done");
   void [B];

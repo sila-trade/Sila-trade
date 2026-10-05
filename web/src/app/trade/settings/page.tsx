@@ -2,6 +2,7 @@
 import { BadgeCheck, CircleAlert } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useTx } from "@/components/sila/bits";
+import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
@@ -12,6 +13,7 @@ export default function Settings() {
   const me = useMe();
   const { L } = useT();
   const tx = useTx();
+  const platform = useSilaPlatform();
   if (!me) return null;
   const o = me.org;
   const rows: [string, string][] = [
@@ -23,6 +25,8 @@ export default function Settings() {
     ...(o.ids.importLicence ? [[tx("Import licence", "رخصة الاستيراد"), o.ids.importLicence] as [string, string]] : []),
     ...(o.ids.chamber ? [[tx("Chamber membership", "عضوية الغرفة"), o.ids.chamber] as [string, string]] : []),
     [tx("Contact", "التواصل"), o.email],
+    // what a shipper or a bank on another eBL platform sends this company's eBLs to (DCSA PINT)
+    ...(platform && o.kind === "trading" && o.verified === "verified" ? [[tx("eBL platform and party code", "منصة البوليصات الإلكترونية ورمز الطرف"), `${platform} · ${o.id}`] as [string, string]] : []),
   ];
   return (
     <>
