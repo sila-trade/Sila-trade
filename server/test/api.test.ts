@@ -446,7 +446,10 @@ describe("e-mail", () => {
   it("renders and records what is due", async () => {
     const n = await drainOutbox(pool, config, quiet, 500);
     expect(n).toBeGreaterThan(0);
-    const { rows } = await pool.query("select payload from outbox where status = 'sent' and kind = 'mail' limit 1");
-    expect(rows[0].payload.rendered.text).toContain("/request/?t=");
+    const { rows } = await pool.query<{ payload: { rendered: { text: string } } }>("select payload from outbox where status = 'sent' and kind = 'mail'");
+    const texts = rows.map((r) => r.payload.rendered.text);
+    // a party on a link gets its link; someone working in Sila, a link into its workspace
+    expect(texts.some((t) => t.includes("/request/?t="))).toBe(true);
+    expect(texts.some((t) => /\/(trade|broker|customs|agency)\//.test(t) && !t.includes("/request/?t="))).toBe(true);
   });
 });
