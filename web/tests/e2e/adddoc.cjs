@@ -26,12 +26,12 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(t.indexOf("Purchase order") < t.indexOf("Inspection certificate"), "commercial documents first");
   ok(/Advance remittance/.test(t) === (s.payment === "advance"), `advance remittance only when paid in advance (${s.payment})`);
   await p.screenshot({ path: `${OUT}/importer-sea.png`, fullPage: true });
-  // an owed item whose time hasn't come says why, with nothing to submit (PAI's certificate follows the declaration,
-  // and is applied for with the supplier's inspection report first)
+  // an owed item whose time hasn't come says what it usually waits for (PAI's certificate follows the declaration, and is
+  // applied for with the supplier's inspection report first); sending it now is the owner's call
   const coc = mine.find((i) => i.type === "COC");
   if (coc) {
     const row = d.locator("li").filter({ hasText: coc.label.en }).first(), rt = await row.innerText();
-    ok(!(await row.getByRole("button", { name: /^Submit$/ }).count()) && /is made from the technical inspection report|declaration/.test(rt), `the certificate says why it can't be sent yet: "${rt.replace(/\n+/g, " | ")}"`);
+    ok(/is made from the technical inspection report|declaration/.test(rt), `the certificate says what it usually waits for: "${rt.replace(/\n+/g, " | ")}"`);
   }
   // an owed item that is due opens its own submit step
   if (await d.getByRole("button", { name: /^(Submit|Send a correction)$/ }).count()) {

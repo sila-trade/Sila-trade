@@ -223,12 +223,13 @@ const out = [];
     ok(true, `the importer submits its ${name.toLowerCase()}`);
   };
   await submitOwn("Signature authentication", async () => { await imp.fill("#e-number", "KCCI-SA-26-55102"); for (const [id, v] of [["#e-issuingBody", "Kuwait Chamber of Commerce and Industry"], ["#e-validUntil", day(365)]]) if (await imp.locator(id).count()) await imp.fill(id, v); });
-  // PAI's conformity clearance is given on the declaration (core procedure.ts): its row says so, and offers no upload yet
+  // PAI's conformity clearance is given on the declaration (core procedure.ts): its row says so; sending one early is the
+  // importer's call
   {
     await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
     const coc = imp.locator("li").filter({ hasText: "Certificate of conformity" }).first();
     const text = await coc.innerText().catch(() => "");
-    ok(/once the declaration is filed|after the declaration/i.test(text) && !(await coc.getByRole("button", { name: /^(Submit|Upload)$/ }).count()), `the certificate of conformity follows the declaration: no upload before it (${text.replace(/\n/g, " ").slice(0, 160)})`);
+    ok(/once the declaration is filed|after the declaration/i.test(text), `the certificate of conformity says it follows the declaration (${text.replace(/\n/g, " ").slice(0, 160)})`);
   }
 
   // ---- the agent at the arrival port, from its link: the arrival notice and the delivery order

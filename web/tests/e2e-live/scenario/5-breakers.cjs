@@ -161,10 +161,10 @@ stage("breakers", async (k) => {
   const sig = F.item(await k.state(fan), id, "SIG");
   ok(!sig || sig.state === "checked", `Al-Fanar's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
   // the certificate of conformity is PAI's decision on the declaration (core procedure.ts): Al-Fanar applies to PAI with
-  // TÜV Rheinland's report and notes it; there is nothing to upload before the declaration
+  // TÜV Rheinland's report and notes it; its row says the certificate follows the declaration
   await go(fan, `/trade/shipment/?id=${id}#documents`, 1800);
   { const row = fan.locator("main li").filter({ hasText: "Certificate of conformity" }).first();
-    ok(!(await row.getByRole("button", { name: /^(Submit|Upload)$/ }).count()), `the certificate offers no upload before the declaration: ${(await row.innerText()).replace(/\n+/g, " | ")}`); }
+    ok(/after the declaration|once the declaration is filed|declaration/i.test(await row.innerText()), `the certificate says it follows the declaration: ${(await row.innerText()).replace(/\n+/g, " | ")}`); }
   await fan.locator("main button", { hasText: "Certificate of conformity" }).first().click(); await fan.waitForTimeout(500);
   const applyRef = fan.getByRole("dialog").getByLabel("Application reference");
   if (await applyRef.count()) { await applyRef.fill("KUCAS-APP-26-0417"); await fan.getByRole("dialog").getByRole("button", { name: "Mark applied" }).click(); await fan.waitForTimeout(1200); }

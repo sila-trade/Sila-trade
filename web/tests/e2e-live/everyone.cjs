@@ -169,10 +169,10 @@ let t;
   }
   const planned = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan);
   ok(!!planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan, `PAI plans the goods' check on arrival (${planned.shipments.find((x) => x.id === fileId)?.agencies?.pai?.plan?.path})`);
-  // PAI gives its conformity clearance on the declaration (core procedure.ts): the importer's row says so, no upload yet
+  // PAI gives its conformity clearance on the declaration (core procedure.ts): the importer's row says so
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
   const cocRow = imp.locator("li").filter({ hasText: "Certificate of conformity" }).first();
-  ok(/after the declaration|once the declaration is filed/i.test(await cocRow.innerText().catch(() => "")) && !(await cocRow.getByRole("button", { name: /^(Submit|Upload)$/ }).count()), "the certificate of conformity follows the declaration: no upload before it");
+  ok(/after the declaration|once the declaration is filed/i.test(await cocRow.innerText().catch(() => "")), "the certificate of conformity says it follows the declaration");
   // the bill of lading and the signature authentication, released to the broker and customs
   await release(imp, PW.imp, fileId, [/^Customs/]);
   const rel2 = await until(brk, (st) => Object.values(st.docs).some((d) => d.number === "OLKNB2604417"));

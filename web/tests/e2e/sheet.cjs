@@ -37,7 +37,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     r = await sheet("SF-26-0412", "COC", "coc-mine");
     if (r) {
       ok(E ? /Yours to provide.*Your step, after Ningbo Everbright Lighting's technical inspection report.*: apply to .*inspection report\..*decides after the declaration is filed/.test(r.t) : /عليك تقديمه.*خطوتك، بعد تقرير الفحص الفني/.test(r.t), `${lang} own approval: yours, apply after the exporter's report; PAI decides after the declaration`);
-      ok(!(await r.d.getByRole("button", { name: E ? /^Submit$/ : /^قدّم$/ }).count()), `${lang} nothing to submit: PAI's decision fills it in`);
+      ok(E ? /PAI|Public Authority for Industry/.test(r.t) && /decides after the declaration is filed/.test(r.t) : /مايكروكلير|البيان/.test(r.t), `${lang} PAI's decision fills it in, after the declaration (sending one early is the importer's call)`);
       ok(E ? /files the declaration in MicroClear, which sends it to .*checks the goods and records its decision here.*Customs releases the goods once/.test(r.t) : /مايكروكلير/.test(r.t), `${lang} the steps: apply, declaration, the agency's decision, customs' release`);
       ok(E ? /Mark applied/.test(r.t) : /سجّل التقديم/.test(r.t), `${lang} the application can be noted`);
       await p.keyboard.press("Escape"); await p.waitForTimeout(200);
