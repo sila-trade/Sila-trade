@@ -72,7 +72,8 @@ let n = 0;
     log("REQUESTS:", reqA.map((r) => `${r.to}[${r.keys}]`).join(" ; "), "| mails to najd:", await mails("najd"));
     await anon(); await go(`/request/?t=${reqA[0].token}`); await shot("A-sup-link");
     log("SUP LINK:", (await p.locator("main").innerText()).slice(0, 600).replace(/\n+/g, " | "));
-    for (const l of ["Commercial invoice", "Packing list", "Certificate of origin", "Health certificate", "Road consignment note"]) { try { await upload(l); log("  sup sent", l); } catch (e) { log("  SUP cannot send", l, "-", e.message.split("\n")[0].slice(0, 100)); } }
+    // dates: Kuwait's tariff also asks the plant resources' release, on the exporter's phytosanitary certificate
+    for (const l of ["Commercial invoice", "Packing list", "Certificate of origin", "Health certificate", "Phytosanitary certificate", "Road consignment note"]) { try { await upload(l); log("  sup sent", l); } catch (e) { log("  SUP cannot send", l, "-", e.message.split("\n")[0].slice(0, 100)); } }
     s = await file(A); log("AFTER SUPPLIER:", items(s), "| checks fail:", s.checks.filter((c) => c.state === "fail").map((c) => c.key).join(",") || "none");
     await as("trade", "gulf", "p-fatima"); await go(`/trade/shipment/?id=${A}`); log("IMP 2:", await card()); await shot("A-imp-2");
     await release();
