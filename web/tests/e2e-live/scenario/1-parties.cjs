@@ -264,10 +264,13 @@ stage("parties", async (k) => {
       const mm = mandate.mandates.find((x) => x.importer === ctx.orgs.fanar);
       ok(!!mm, `the invitation made a pending appointment the client confirms (${mm?.state})`);
       if (mm && mm.state !== "active") {
-        await go(fan, "/trade/partners/", 1500);
-        const sign = fan.getByRole("button", { name: /^Sign the appointment$/ });
-        if (await sign.count()) { await sign.first().click(); await signHere(fan, PW); }
-        const act = await until(fan, (st) => st.mandates.some((x) => x.importer === ctx.orgs.fanar && x.state === "active"));
+        // the client comes back to it from its partners page, signed in afresh
+        const fan2 = await k.as(C.FANAR.personEmail, /\/trade\//);
+        await go(fan2, "/trade/partners/", 1500);
+        const sign = fan2.getByRole("button", { name: /^Sign the appointment$/ });
+        if (await sign.count()) { await sign.first().click(); await signHere(fan2, PW); }
+        else ok(false, `no appointment for the client to sign: ${await seen(fan2, 30)}`);
+        const act = await until(fan2, (st) => st.mandates.some((x) => x.importer === ctx.orgs.fanar && x.state === "active"));
         ok(act.mandates.some((x) => x.importer === ctx.orgs.fanar && x.state === "active"), "the client signs the appointment the broker proposed");
       }
     } else ok(false, `no invitation e-mail reached ${C.FANAR.personEmail}`);
