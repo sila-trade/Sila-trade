@@ -27,6 +27,7 @@ import { teamOf } from "@/lib/sila/roles";
 import { fmtFils } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
+import { useFileById } from "@/lib/live/state";
 
 type Tab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "history"];
@@ -38,6 +39,8 @@ const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "his
  */
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
+  // a file finished long ago isn't in the state until asked for by its address
+  const waiting = useFileById(id);
   const me = useMe();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
@@ -46,7 +49,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return <Card><Empty icon="verify" title={tx("Not shared with customs", "غير مشارك مع الجمارك")} sub={tx("Customs only sees files the trader shares. A document's QR can still be verified on its own.", "ترى الجمارك الملفات التي يشاركها التاجر فقط. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not shared with customs", "غير مشارك مع الجمارك")} sub={tx("Customs only sees files the trader shares. A document's QR can still be verified on its own.", "ترى الجمارك الملفات التي يشاركها التاجر فقط. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
   // a signal's link also brings the tab into view
   const go = (t: Tab, reveal = false) => {
     pick(t);

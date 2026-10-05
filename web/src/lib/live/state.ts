@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
@@ -9,7 +10,19 @@ import { takeSignature } from "./sign";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string } };
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; older?: number };
+
+// The state carries the files still moving and the ones finished in the last 90 days. A file opened by its address
+// that it doesn't carry is asked for by name; the whole history when a list asks for it. Both stay asked for until the
+// person signs in as someone else.
+const wanted = new Set<string>();
+let history = false;
+let older = 0;
+const stateUrl = () => {
+  const q = [...(wanted.size ? [`files=${encodeURIComponent([...wanted].join(","))}`] : []), ...(history ? ["history=1"] : [])];
+  return `/api/state${q.length ? `?${q.join("&")}` : ""}`;
+};
+const took = (r: StateResponse) => { current = r.state; older = r.older ?? 0; };
 
 let ready: Promise<void> | null = null;
 let loaded = false;
@@ -24,9 +37,33 @@ export const stateReady = () => loaded;
 export const subscribeReady = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
 export async function refetch() {
-  const r = await api<StateResponse>("GET", "/api/state");
-  current = r.state;
+  const r = await api<StateResponse>("GET", stateUrl());
+  took(r);
   replaceState(r.state);
+}
+
+/** How many of the viewer's files finished more than 90 days ago and aren't loaded. */
+export const olderFiles = () => older;
+
+/** The whole history of the viewer's files, for a list that asks for it. */
+export function wantHistory(): Promise<void> {
+  history = true;
+  return refetch();
+}
+
+/**
+ * The file a page shows, by its address: when the state doesn't carry it (finished long ago), it is asked for. Says
+ * whether it is still on its way, so the page doesn't call it missing meanwhile.
+ */
+export function useFileById(id: string | null | undefined): boolean {
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!id || !current || current.shipments.some((x) => x.id === id) || wanted.has(id)) return;
+    wanted.add(id);
+    setWaiting(true);
+    refetch().catch(() => {}).finally(() => setWaiting(false));
+  }, [id]);
+  return waiting;
 }
 
 function listen() {
@@ -52,8 +89,8 @@ export function ensureState(force = false): Promise<void> {
   if (ready && !force && loadedFor === linkToken()) return ready;
   if (loadedFor !== null && loadedFor !== linkToken()) resetLiveState();
   loadedFor = linkToken();
-  ready = api<StateResponse>("GET", "/api/state").then((r) => {
-    current = r.state;
+  ready = api<StateResponse>("GET", stateUrl()).then((r) => {
+    took(r);
     setTransport({
       initial: () => current!,
       send: (name: CommandName, args: unknown[]) => {
@@ -86,6 +123,7 @@ export function ensureState(force = false): Promise<void> {
 
 export function resetLiveState() {
   events?.close(); events = null; ready = null; loaded = false; current = null; loadedFor = null;
+  wanted.clear(); history = false; older = 0;
   subs.forEach((f) => f());
 }
 

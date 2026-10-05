@@ -8,15 +8,18 @@ import { FileView } from "@/components/sila/file-view";
 import { btn, Card, Empty } from "@/components/ui";
 import { stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { useFileById } from "@/lib/live/state";
 
 // /broker/file/?id=SF-… : the shared file with the broker's tools (return, remind, answer customs, share).
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
+  // a file finished long ago isn't in the state until asked for by its address
+  const waiting = useFileById(id);
   const me = useMe();
   const tx = useTx();
   if (!me) return null;
   const s = me.st.shipments.find((x) => x.id === id && x.broker === me.org.id);
-  if (!s) return <Card><Empty icon="queue" title={tx("File not found", "الملف غير موجود")} sub={tx("It may belong to another brokerage.", "قد يكون لمكتب تخليص آخر.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="queue" title={tx("File not found", "الملف غير موجود")} sub={tx("It may belong to another brokerage.", "قد يكون لمكتب تخليص آخر.")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const k = stage(s);
   return <FileView s={s} me={me} back={{ href: "/broker/", label: tx("Client files", "ملفات العملاء") }}
     actions={(k === "ready" || k === "declared" || k === "released") && <Link href={`/broker/declaration/?id=${s.id}`} className={btn.primary}><FileSignature className="size-4" />{tx("Declaration sheet", "ورقة البيان")}</Link>} />;

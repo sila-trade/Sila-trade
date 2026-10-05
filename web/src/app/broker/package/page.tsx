@@ -14,6 +14,7 @@ import { fmtDate, fmtNum, short } from "@/lib/format";
 import { COUNTRY, DOC, MODE, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { useFileById } from "@/lib/live/state";
 
 /** One printed page of the package: a white A4 sheet on screen, a page of its own on paper. */
 function Page({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -27,13 +28,15 @@ function Page({ children, className }: { children: React.ReactNode; className?: 
  */
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
+  // a file finished long ago isn't in the state until asked for by its address
+  const waiting = useFileById(id);
   const me = useMe();
   const { L, lang } = useT();
   const tx = useTx();
   if (!me) return null;
   const st = me.st;
   const s = st.shipments.find((x) => x.id === id && x.broker === me.org.id);
-  if (!s) return <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="drafts" title={tx("File not found", "الملف غير موجود")} action={<Link href="/broker/" className={btn.secondary}>{tx("Back to the desk", "العودة إلى المكتب")}</Link>} /></Card>;
   const d = s.declaration;
   const imp = st.orgs[s.importer];
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");

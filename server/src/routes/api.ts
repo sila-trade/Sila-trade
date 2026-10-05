@@ -7,7 +7,7 @@ import { hit, LIMITS } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs } from "../core/execute";
 import { isSigned } from "../core/registry";
-import { projection, seesBlob, type Viewer } from "../core/projection";
+import { olderFiles, projection, seesBlob, type Viewer } from "../core/projection";
 import { sendError, who, type Who } from "../http/caller";
 import { sniff } from "../lib/sniff";
 import type { Bus } from "../http/bus";
@@ -26,11 +26,18 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     return { ok: true };
   });
 
+  // the viewer's state: its current files, plus particular older ones (?files=a,b) or the whole history (?history=1)
   route("GET", "/api/state", async (req, reply) => {
     const w = await who(pool, config, req);
-    const st = await projection(pool, w.viewer);
+    const q = z.object({ files: z.string().max(2000).optional(), history: z.enum(["1"]).optional() }).safeParse(req.query);
+    const files = (q.success ? q.data.files ?? "" : "").split(",").map((x) => x.trim()).filter((x) => /^[A-Za-z0-9-]{1,40}$/.test(x)).slice(0, 100);
+    const history = q.success && q.data.history === "1";
+    const st = await projection(pool, w.viewer, { files, history });
     reply.header("cache-control", "no-store");
-    return { state: st, viewer: w.viewer, me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person } };
+    return {
+      state: st, viewer: w.viewer, older: history ? 0 : await olderFiles(pool, w.viewer),
+      me: w.kind === "seat" ? { org: w.org.id, person: w.person.id } : { org: w.caller.actor.org, person: w.caller.actor.person },
+    };
   });
 
   route("POST", "/api/commands/:name", async (req) => {

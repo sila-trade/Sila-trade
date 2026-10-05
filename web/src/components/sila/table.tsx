@@ -1,6 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { LIVE } from "@/lib/mode";
+import { olderFiles, wantHistory } from "@/lib/live/state";
 import { Search } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { STAGE, STAGES } from "@/lib/sila/catalog";
@@ -11,6 +13,25 @@ import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
 import { Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
 
 /** Searchable list of shipment files with stage tabs. `href` decides where a row opens. */
+/**
+ * The viewer's files finished more than 90 days ago: the state leaves them out until asked for, and this says how many
+ * there are and brings them in.
+ */
+export function OlderFiles({ className }: { className?: string }) {
+  const tx = useTx();
+  const [n, setN] = useState(() => (LIVE ? olderFiles() : 0));
+  const [busy, setBusy] = useState(false);
+  if (!n) return null;
+  return (
+    <p className={cx("text-[12.5px] text-muted", className)}>
+      {tx(`${n} more ${n === 1 ? "file" : "files"} finished more than 90 days ago.`, `${n} ملفات أخرى أُنجزت قبل أكثر من 90 يوماً.`)}{" "}
+      <button disabled={busy} onClick={() => { setBusy(true); void wantHistory().catch(() => {}).finally(() => { setBusy(false); setN(0); }); }} className="font-medium text-accent-text hover:underline">
+        {busy ? tx("Loading…", "جارٍ التحميل…") : tx("Show them", "اعرضها")}
+      </button>
+    </p>
+  );
+}
+
 export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; self?: string }) {
   const { L, lang } = useT();
   const tx = useTx();

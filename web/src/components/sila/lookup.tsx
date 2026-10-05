@@ -6,6 +6,7 @@ import { BadgeCheck, CircleAlert, FileText, ScanLine, Search, ShieldCheck } from
 import { useT } from "../i18n-provider";
 import { useTx } from "./bits";
 import { DocModal, HashGlyph } from "./paper";
+import { OlderFiles } from "./table";
 import { btn, Card, CardHeader, cx, Empty, PageHeader, TabBar, useHashTab } from "../ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
@@ -135,7 +136,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
         <div className="space-y-6">
           <Card>
             <CardHeader title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${files.length} نتيجة لـ "${ran}"`)} />
-            {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No shared file carries this number.", "لا يحمل أي ملف مشارك هذا الرقم.")}</p>}
+            {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{tx("No shared file carries this number.", "لا يحمل أي ملف مشارك هذا الرقم.")}</p><OlderFiles /></div>}
           </Card>
           {docs.length > 0 && (
             <Card>

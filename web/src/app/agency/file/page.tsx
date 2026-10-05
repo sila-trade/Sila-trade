@@ -18,6 +18,7 @@ import { useMe } from "@/lib/sila/me";
 import { viewAgencyFile } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
+import { useFileById } from "@/lib/live/state";
 
 type Tab = "review" | "documents" | "goods" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "questions", "history"];
@@ -29,6 +30,8 @@ const TABS: Tab[] = ["review", "documents", "goods", "questions", "history"];
  */
 function Inner() {
   const id = useSearchParams().get("id") ?? "";
+  // a file finished long ago isn't in the state until asked for by its address
+  const waiting = useFileById(id);
   const me = useMe();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
@@ -37,7 +40,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return <Card><Empty icon="verify" title={tx("Not shared with you", "غير مشارك معكم")} sub={tx("You see the files traders share before arrival whose goods you approve. A document's QR can still be verified on its own.", "تطّلعون على الملفات التي يشاركها التجار قبل الوصول وتعتمدون بضائعها. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not shared with you", "غير مشارك معكم")} sub={tx("You see the files traders share before arrival whose goods you approve. A document's QR can still be verified on its own.", "تطّلعون على الملفات التي يشاركها التجار قبل الوصول وتعتمدون بضائعها. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: tx("Review", "المراجعة") },

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { FilePlus2 } from "lucide-react";
 import { useTx } from "@/components/sila/bits";
-import { ShipmentTable } from "@/components/sila/table";
+import { OlderFiles, ShipmentTable } from "@/components/sila/table";
 import { btn, PageHeader } from "@/components/ui";
 import { partiesOf } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
@@ -19,6 +19,7 @@ export default function Shipments() {
         sub={tx("Every shipment file you're a party to.", "كل ملفات الشحنات التي أنت طرف فيها.")}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
       <ShipmentTable rows={rows} st={me.st} href={(s) => `/trade/shipment/?id=${s.id}`} self={me.org.id} />
+      <OlderFiles className="mt-3 px-1" />
     </>
   );
 }

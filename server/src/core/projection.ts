@@ -29,12 +29,36 @@ async function rows<T>(q: Q, table: string, where: string, params: unknown[], ex
 
 const RECENT = { notices: 300, messages: 1000, mails: 500, audit: 1000 };
 
+/**
+ * The files a viewer's state carries: the ones still moving, and the ones finished (released or cancelled) within the
+ * last 90 days. Older ones come when asked for: a file opened by its address, or the whole history. So a company's,
+ * a post's or Sila's years of files never load at once.
+ */
+const CURRENT = "((not cancelled and decl_state <> 'released') or updated_at > now() - interval '90 days')";
+export type Reach = { files?: string[]; history?: boolean };
+
 /** One viewer's state, read in one snapshot so that no command shows half done (`q` for a caller already in one). */
-export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
-  return "connect" in pool ? snapshot(pool as Pool, (q) => project(q, v)) : project(pool, v);
+export async function projection(pool: Pool | Q, v: Viewer, reach: Reach = {}): Promise<State> {
+  return "connect" in pool ? snapshot(pool as Pool, (q) => project(q, v, reach)) : project(pool, v, reach);
 }
 
-async function project(q: Q, v: Viewer): Promise<State> {
+/** How many of the viewer's files the state leaves out (finished more than 90 days ago, not asked for). */
+export async function olderFiles(pool: Pool, v: Viewer): Promise<number> {
+  if (v.kind === "link") return 0;
+  const [where, params] = scopeOf(v);
+  return Number((await pool.query<{ n: string }>(`select count(*) as n from shipments where (${where}) and not ${CURRENT}`, params)).rows[0].n);
+}
+
+/** Which files a viewer may read at all, as a where clause and its parameters. */
+function scopeOf(v: Viewer): [string, unknown[]] {
+  if (v.kind === "link") return ["id = $1", [v.shipment]];
+  if (v.ws === "admin") return ["true", []];
+  if (v.ws === "customs") return ["shared and ($1::text is null or post = $1)", [v.post ?? null]];
+  if (v.ws === "agency") return ["$1 = any(agency_orgs) and shared and not cancelled", [v.org]];
+  return ["$1 = any(parties)", [v.org]];
+}
+
+async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const st = emptyState("2026-01-01T00:00:00.000Z");
   st.v = VERSION;
   st.rules = await rows(q, "rules", "true", []);
@@ -42,13 +66,10 @@ async function project(q: Q, v: Viewer): Promise<State> {
   for (const r of (await q.query<Row>("select id, data from posts")).rows) st.posts[r.id] = r.data as State["posts"][string];
 
   const admin = v.kind === "seat" && v.ws === "admin";
-  // the files
-  let files: Shipment[];
-  if (v.kind === "link") files = await rows(q, "shipments", "id = $1", [v.shipment]);
-  else if (admin) files = await rows(q, "shipments", "true", [], "order by opened_at desc");
-  else if (v.ws === "customs") files = await rows(q, "shipments", "shared and ($1::text is null or post = $1)", [v.post ?? null]);
-  else if (v.ws === "agency") files = await rows(q, "shipments", "$1 = any(agency_orgs) and shared and not cancelled", [v.org]);
-  else files = await rows(q, "shipments", "$1 = any(parties)", [v.org], "order by opened_at desc");
+  // the files: the ones the viewer may read, current unless the history or particular files were asked for
+  const [scope, params] = scopeOf(v);
+  const reach_ = v.kind === "link" || reach.history ? "" : ` and (${CURRENT} or id = any($${params.length + 1}))`;
+  const files: Shipment[] = await rows(q, "shipments", `(${scope})${reach_}`, reach_ ? [...params, reach.files ?? []] : params, "order by opened_at desc");
   st.shipments = files;
   const ids = files.map((s) => s.id);
   const byId = new Map(files.map((s) => [s.id, s]));

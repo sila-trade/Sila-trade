@@ -209,7 +209,8 @@ with a short random pause. Measured (`npm run load`, people reading their state,
 notices read): one process serves about 210 requests a second (p95 82 ms with 10 people at once, 312 ms with 50); two
 instances on the same four-core machine as Postgres served 80 people at once at about 290 a second, p95 under 530 ms,
 with no errors. The heavy reads (the state slice) are indexed by party, post
-and agency; history beyond the active and recent files pages in. Large tables (`audit`, `notices`, `commands`) are
+and agency, and carry the files still moving and those finished within 90 days; an older file comes when its page asks
+for it by its address, and the whole history when a list asks for it (`/api/state?files=…`, `?history=1`). Large tables (`audit`, `notices`, `commands`) are
 partitioned by month when they need it. Files move from Postgres chunks to object storage behind the same adapter.
 
 ## 13. Evidence ledger and anchoring
