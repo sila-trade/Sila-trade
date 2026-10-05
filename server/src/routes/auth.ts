@@ -137,7 +137,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     return {
       user: { id: u.id, email: u.email, name: u.name, lang: u.lang },
       // the second factor is Keycloak's: set up there, asked there
-      mfa: { enabled: u.mfa_on, done: true, required: config.NODE_ENV === "production" && seats.some((x) => strictSeat(x.org)) && !u.mfa_on },
+      mfa: { enabled: u.mfa_on, done: true },
       seats: seats.map(seatView), seat: s.person, csrf: csrfFor(config.APP_SECRET, s.id), expiresAt: s.expiresAt,
       ...(admin ? { sandbox: { acting: acting ? seatView(acting) : null } } : {}),
     };

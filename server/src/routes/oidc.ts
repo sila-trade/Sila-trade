@@ -4,7 +4,7 @@ import type { Pool } from "pg";
 import type { Org, Person } from "@core/types";
 import { keycloakOn } from "../auth/accounts";
 import { open, seal, sha256hex } from "../auth/crypto";
-import { kcCredentialList, kcCredentials, kcRealmRoles, requireMfa } from "../auth/kc-admin";
+import { kcCredentialList, kcCredentials } from "../auth/kc-admin";
 import { checkIdToken, checkLogoutToken, endAtIdp, exchange, idpOf, randomValue, signInUrl, signingKeyOf } from "../auth/oidc";
 import { COOKIE, createSession, endSession, readSession } from "../auth/sessions";
 import type { Config } from "../config";
@@ -121,14 +121,8 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       return reply.redirect(done(flow.return_to ?? "/account/", q.kc_action_status === "success" ? "done=1" : "done=0"));
     }
 
-    // customs officers and Sila's staff sign in with the authenticator code in production (a passkey besides is theirs to
-    // add): Keycloak asks for it from everyone who has one (realm-sila.json). Until they hold the mfa role and have one,
-    // Keycloak has them set it up at their next sign-in, and no session opens now
-    if (strict && config.NODE_ENV === "production" && !(has.includes("otp") && (await kcRealmRoles(config, claims.sub).catch(() => [] as string[])).includes("mfa"))) {
-      await requireMfa(config, claims.sub, true).catch(() => undefined);
-      if (tokens.refresh_token) await endAtIdp(idp, tokens.refresh_token);
-      return reply.redirect("/login/?error=second_factor_needed");
-    }
+    // the authenticator code is each person's to turn on (the account page): Keycloak asks for it from everyone who has
+    // one (realm-sila.json), and nobody is made to set one up
     const old = await readSession(pool, req.cookies[COOKIE]);
     if (old) await endSession(pool, old.id);
     const seat = seats.length === 1 ? seats[0].person.id : null;

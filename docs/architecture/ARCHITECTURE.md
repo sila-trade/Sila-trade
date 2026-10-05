@@ -143,9 +143,8 @@ Decision record: [ADR 0015](../adr/0015-keycloak.md) (replaces 0004).
   resetting a password stay Sila's pages and e-mails, and each ends on Keycloak's sign-in with the address filled in.
   Changing the password, the authenticator, recovery codes and passkeys are Keycloak's own steps, opened from the
   account page and brought back to it.
-- **The second factor.** Customs officers and Sila's staff sign in with the authenticator code in production: their
-  first sign-in gives them the `mfa` role and has Keycloak set the code up, and no session opens until they have it.
-  Anyone else may turn it on. A passkey sign-in counts as two.
+- **The second factor.** The authenticator code is optional for everyone: each person turns it on, or off, from the
+  account page, and Keycloak then asks for it at every sign-in. A passkey sign-in counts as two.
 - **Accounts from before Keycloak** move with `npm run kc:import` (`auth/kc-import.ts`): the argon2 password hash and
   the authenticator secret go to Keycloak as they are, so nobody resets anything.
 - **Seats.** A user works as a person at an organisation. A user with seats at several organisations picks one; the seat
@@ -196,7 +195,7 @@ Configuration is environment variables only (`server/.env.example`); secrets nev
 ## 11. Security baseline
 
 TLS everywhere; secure headers; strict content security policy on the live build; sign-in, passwords and the second
-factor at Keycloak (brute-force protection, password policy); hashed session and link tokens; MFA for staff and customs; CSRF header; rate limits; parameterised SQL only; JSON size limits; upload type and
+factor at Keycloak (brute-force protection, password policy); hashed session and link tokens; optional MFA for everyone; CSRF header; rate limits; parameterised SQL only; JSON size limits; upload type and
 size checks; append-only audit; least-privilege database role for the app; secrets from the environment; dependency and
 secret scanning in CI. No real customer data before gate G1 (Kuwait hosting, penetration test, DPIA).
 

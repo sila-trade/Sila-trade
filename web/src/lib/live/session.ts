@@ -10,7 +10,7 @@ import { api, ApiError, setCsrf } from "./api";
 export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws; admin: boolean; post: string | null; invited: boolean };
 export type Me = {
   user: { id: string; email: string; name: string; lang: string };
-  mfa: { enabled: boolean; done: boolean; required: boolean };
+  mfa: { enabled: boolean; done: boolean };
   seats: Seat[]; seat: string | null; csrf: string; expiresAt: string;
   /** a Sila admin in a sandbox (docs/adr/0017): `acting` is the seat in use when it is someone else's */
   sandbox?: { acting: Seat | null };

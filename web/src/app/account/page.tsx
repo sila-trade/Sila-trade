@@ -61,7 +61,7 @@ export default function Account() {
           <div className="flex flex-wrap items-center gap-2">
             <ShieldCheck className="size-4 text-sea-600" />
             <h2 className="text-[15px] font-semibold">{tx("Two-step sign-in", "الدخول بخطوتين")}</h2>
-            {creds?.codes.length ? <Badge tone="ok">{tx("On", "مفعّل")}</Badge> : me.mfa.required ? <Badge tone="warn">{tx("Needed for your work", "مطلوب لعملك")}</Badge> : null}
+            {creds?.codes.length ? <Badge tone="ok">{tx("On", "مفعّل")}</Badge> : null}
           </div>
           <p className="mt-1 text-[13px] text-muted">{tx("Signing in also asks for a code from an authenticator app on your phone.", "يطلب الدخول أيضاً رمزاً من تطبيق مصادقة على هاتفك.")}</p>
           {!!creds?.codes.length && (
@@ -70,7 +70,7 @@ export default function Account() {
                 <li key={c.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
                   <Smartphone className="size-4 shrink-0 text-muted" />
                   <span className="min-w-0 flex-1"><span className="font-medium">{c.name || tx("Authenticator app", "تطبيق المصادقة")}</span>{c.createdAt && <span className="block text-[12px] text-muted">{tx(`Set up ${fmtDate(c.createdAt, lang)}`, `أُعدّ ${fmtDate(c.createdAt, lang)}`)}</span>}</span>
-                  {!me.mfa.required && <a href={step("remove", c.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx("Turn it off", "أوقفه")}><Trash2 className="size-4" /></a>}
+                  <a href={step("remove", c.id)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-bad" aria-label={tx("Turn it off", "أوقفه")}><Trash2 className="size-4" /></a>
                 </li>
               ))}
             </ul>

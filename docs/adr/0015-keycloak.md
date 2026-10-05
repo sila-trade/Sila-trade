@@ -21,9 +21,8 @@ mature, audited server that runs in Kuwait beside Sila and can later broker PACI
   marks the address confirmed there, and sets a new password there. Changing the password, turning on the
   authenticator code and adding a passkey are Keycloak's own steps, opened from the account page.
 - **The second factor.** The realm's sign-in asks for the authenticator code (or a recovery code) from everyone who has
-  set one up, and a passkey sign-in counts as two (its own flow, `sila browser`). Customs officers and Sila's staff must
-  have one in production: at their first sign-in Sila gives their Keycloak user the `mfa` role and has Keycloak set the
-  code up at the next, and opens no customs or Sila seat until the person holds the role and has the code.
+  set one up, and a passkey sign-in counts as two (its own flow, `sila browser`). It is optional for everyone, customs
+  officers and Sila's staff included: each person turns it on, or off, from the account page.
 - **Signatures (ADR 0011).** A person in a seat signs by signing in again: the signing step opens Keycloak in a window
   of its own with `prompt=login`, `max_age=0` and a nonce made from the statement's digest; Keycloak authenticates them
   afresh and returns an ID token carrying that nonce and the time. Sila checks it is this person, for this statement, just now, and keeps the

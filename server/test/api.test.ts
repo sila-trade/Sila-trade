@@ -7,7 +7,7 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
-import { allKcUsers, deleteKcUser, kcCredentialIds, kcCredentials, kcUser, removeKcCredential, requireMfa, signOutKcUser, totpCredential, updateKcUser } from "../src/auth/kc-admin";
+import { allKcUsers, deleteKcUser, kcCredentials, kcUser, signOutKcUser, totpCredential, updateKcUser } from "../src/auth/kc-admin";
 import { createStaff } from "../src/auth/staff";
 import { importAccounts } from "../src/auth/kc-import";
 import { hashPassword } from "../src/auth/passwords";
@@ -169,36 +169,19 @@ describe("two-step sign-in", () => {
     expect((await e.login("ravi@almirqab.com.kw")).ok).toBe(true);
     expect((await e.me()).json().mfa).toMatchObject({ enabled: true });
   });
-  it("customs officers and Sila's staff need one in production: Keycloak asks them to set it up", async () => {
+  it("is nobody's obligation: a customs officer signs in to production with the password alone", async () => {
     const prod = await buildApp({ ...config, NODE_ENV: "production" }, pool);
     try {
       const P = browsers(() => prod, { password: PW });
       const b = new P();
-      expect((await b.login("f.alrashidi@customs.gov.kw")).error).toBe("second_factor_needed");
+      expect((await b.login("f.alrashidi@customs.gov.kw")).ok).toBe(true);
+      expect((await b.me()).json().mfa).toEqual({ enabled: false, done: true });
       const kc = await kcUser(config, await kcIdOf("f.alrashidi@customs.gov.kw"));
-      expect(kc.requiredActions).toContain("CONFIGURE_TOTP");
-      // the next sign-in is Keycloak's set-up page, before any session; set up, the code opens the seat
-      const again = await new P().login("f.alrashidi@customs.gov.kw");
-      expect(again.ok).toBe(false);
-      expect(again.page).toMatch(/kc-totp-settings-form/);
-      const c = new P();
-      c.enrol = true;
-      expect((await c.login("f.alrashidi@customs.gov.kw")).ok).toBe(true);
-      expect((await c.me()).json().mfa).toMatchObject({ enabled: true, required: false });
-      // and from then on Keycloak asks for it
-      const d = new P();
-      expect((await d.login("f.alrashidi@customs.gov.kw")).error).toBe("otp");
-      d.otp = c.otp;
-      await new Promise((r) => setTimeout(r, 30_000 - (Date.now() % 30_000) + 200));
-      expect((await d.login("f.alrashidi@customs.gov.kw")).ok).toBe(true);
-      // a trader is not asked
-      expect((await new P().login("talal@kap.com.kw")).ok).toBe(true);
+      expect(kc.requiredActions ?? []).not.toContain("CONFIGURE_TOTP");
+      // nor Sila's staff
+      expect((await new P().login("mariam@sila.kw")).ok).toBe(true);
     } finally {
       await prod.close();
-      const kc = await kcIdOf("f.alrashidi@customs.gov.kw");
-      await requireMfa(config, kc, false);
-      await updateKcUser(config, kc, { requiredActions: [] });
-      for (const id of await kcCredentialIds(config, kc, "otp")) await removeKcCredential(config, kc, id);
     }
   });
 });

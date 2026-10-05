@@ -13,7 +13,7 @@ if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs i
   const { B, ok, page, main, state } = t;
   try {
     const adm = await page("admin");
-    // Sila's staff sign in with a second step: on a fresh deployment Keycloak first asks to set up the authenticator
+    // Keycloak's set-up page comes first only for an account asked to set up the authenticator (an older deployment)
     await adm.goto(`${B}/login/`);
     await keycloak(adm, "admin", PW);
     await Promise.race([adm.waitForURL(/\/admin\/$/, { timeout: 60000 }), adm.locator("#kc-totp-settings-form").waitFor({ timeout: 60000 })]).catch(() => {});

@@ -90,22 +90,6 @@ export const removeKcCredential = (c: Config, id: string, credential: string) =>
 /** The kinds of sign-in a person has set up: password, otp, webauthn-passwordless. */
 export const kcCredentials = async (c: Config, id: string) => (await call<{ type: string }[]>(c, "GET", `/users/${id}/credentials`)).data.map((x) => x.type);
 
-/**
- * A second factor for those who need one (customs, Sila's staff): the `mfa` role, and, until they have a code or a
- * passkey, setting one up at their next sign-in.
- */
-export async function requireMfa(c: Config, id: string, on: boolean) {
-  const role = (await call<{ id: string; name: string }>(c, "GET", "/roles/mfa")).data;
-  await call(c, on ? "POST" : "DELETE", `/users/${id}/role-mappings/realm`, [role]);
-  if (!on) return;
-  const has = await kcCredentials(c, id);
-  if (has.includes("otp") || has.includes("webauthn-passwordless")) return;
-  const u = (await call<KcUser>(c, "GET", `/users/${id}`)).data;
-  await call(c, "PUT", `/users/${id}`, { requiredActions: [...new Set([...(u.requiredActions ?? []), "CONFIGURE_TOTP"])] });
-}
-
-/** The realm roles a person holds at Keycloak. */
-export const kcRealmRoles = async (c: Config, id: string) => (await call<{ name: string }[]>(c, "GET", `/users/${id}/role-mappings/realm/composite`)).data.map((r) => r.name);
 
 /** Every person's sign-in in the realm (tests reset it with the database). */
 export async function allKcUsers(c: Config) {
