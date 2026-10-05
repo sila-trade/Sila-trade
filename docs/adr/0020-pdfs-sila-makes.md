@@ -30,11 +30,15 @@ them.
   head: every post's) and Sila's admins can open it (`/api/briefs/:id/pdf`).
 - **Verifiable.** `/api/verify` takes the PDF's SHA-256 and answers with the set it is, or, for a package, the check
   report it is and when it was made, or, for a brief, its post and month (never its figures).
-- **Sila's seal.** With a certificate set (`SEAL_P12`, a PKCS#12 file in base64, and `SEAL_PASSPHRASE`), each PDF is
-  sealed as it is made (`server/src/pdf/seal.ts`): a standard PDF signature (PKCS#7, detached, SHA-256) over every
-  byte but the signature itself, so any PDF reader can check a copy on its own. The seal carries the PDF's own date,
-  so the same PDF seals to the same bytes and the SHA-256 Sila keeps is the sealed file's. A certificate that does not
-  open stops the server at start rather than failing the first download. Without one, the PDFs go out unsealed and
+- **Sila's seal.** With a key and its certificate set (`SEAL_KEY` and `SEAL_CERT` as PEM, or PEM in base64, the
+  certificate followed by its chain; `SEAL_PASSPHRASE` for an encrypted key; RSA or EC), each PDF is sealed as it is
+  made (`server/src/pdf/seal.ts`): a standard PDF signature (CMS, detached, SHA-256, with the signing certificate's
+  hash as ESS signing-certificate-v2) over every byte but the signature itself, so any PDF reader can check a copy on
+  its own. The CMS is written by Sila and signed with Node's own crypto: no third-party crypto library is in the
+  server's runtime (node-forge, which the signing packages offer, carries an unfixed advisory on verifying
+  signatures). The seal carries the PDF's own date, so with an RSA key the same PDF seals to the same bytes and the
+  SHA-256 Sila keeps is the sealed file's. A key and certificate that don't make a seal (a wrong passphrase, a
+  certificate for another key) stop the server at start rather than failing the first download. Without one, the PDFs go out unsealed and
   are checked against Sila by their SHA-256. Which certificate (a key in an HSM, or a qualified provider's) is the
   owner's choice, still open; with it come a trusted timestamp and the PAdES baseline profile (`ETSI.CAdES.detached`),
   which change the signing step only.

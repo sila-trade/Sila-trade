@@ -22,8 +22,9 @@ const Schema = z.object({
   /** Brevo's transactional e-mail API (HTTPS, for hosts that block outbound SMTP, such as Render's free plan) */
   BREVO_API_KEY: z.string().optional(),
   BREVO_BASE: z.string().url().default("https://api.brevo.com"),
-  /** Sila's seal on the PDFs it makes: its certificate as a PKCS#12 file in base64, and its passphrase (none: unsealed) */
-  SEAL_P12: z.string().optional(),
+  /** Sila's seal on the PDFs it makes: its key and certificate (PEM, or PEM in base64), the key's passphrase (none: unsealed) */
+  SEAL_KEY: z.string().optional(),
+  SEAL_CERT: z.string().optional(),
   SEAL_PASSPHRASE: z.string().optional(),
   SEAL_NAME: z.string().default("Sila"),
   TEST_ROUTES: bool.default(false),

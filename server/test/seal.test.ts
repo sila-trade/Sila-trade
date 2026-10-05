@@ -1,4 +1,8 @@
-import { createHash, generateKeyPairSync, verify } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createHash, generateKeyPairSync, verify, X509Certificate } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import forge from "node-forge";
 import type { Pool } from "pg";
@@ -13,11 +17,11 @@ import { loadConfig } from "../src/config";
 import { finish, sealFrom } from "../src/pdf/seal";
 import { freshDb } from "./db";
 
-// Sila's seal on the PDFs it makes: with a certificate set, each PDF carries a standard signature (PKCS#7, detached,
-// SHA-256) over all its bytes but the signature itself, so any PDF reader can check a copy without asking Sila. The
-// same PDF seals to the same bytes, so the fingerprint Sila keeps still names it.
+// Sila's seal on the PDFs it makes: with a key and certificate set, each PDF carries a standard signature (CMS,
+// detached, SHA-256) over all its bytes but the signature itself, so any PDF reader can check a copy without asking
+// Sila; OpenSSL checks it here too. The same PDF seals to the same bytes (RSA), so the fingerprint Sila keeps still names it.
 
-/** a key and a self-signed certificate in a PKCS#12 file, as a provider would issue one */
+/** an RSA key (encrypted, as PEM) and a self-signed certificate for it, as a provider would issue them */
 function certificate(passphrase: string) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const key = forge.pki.privateKeyFromPem(privateKey.export({ type: "pkcs1", format: "pem" }) as string);
@@ -29,9 +33,10 @@ function certificate(passphrase: string) {
   const subject = [{ name: "commonName", value: "Sila test seal" }, { name: "countryName", value: "KW" }];
   cert.setSubject(subject); cert.setIssuer(subject);
   cert.sign(key, forge.md.sha256.create());
-  const p12 = forge.pkcs12.toPkcs12Asn1(key, [cert], passphrase, { algorithm: "aes256" });
-  return { base64: Buffer.from(forge.asn1.toDer(p12).getBytes(), "binary").toString("base64"), pem: forge.pki.certificateToPem(cert) };
+  const pem = forge.pki.certificateToPem(cert);
+  return { key: privateKey.export({ type: "pkcs8", format: "pem", cipher: "aes-256-cbc", passphrase }) as string, cert: Buffer.from(pem).toString("base64"), pem };
 }
+const openssl = (() => { try { execFileSync("openssl", ["version"]); return true; } catch { return false; } })();
 
 /** check a sealed PDF the way a reader does: the bytes the signature covers, their digest, the signature, the signer */
 function checkSeal(pdf: Buffer, pem: string) {
@@ -57,21 +62,37 @@ function checkSeal(pdf: Buffer, pem: string) {
   const set = forge.asn1.toDer(forge.asn1.create(forge.asn1.Class.UNIVERSAL, forge.asn1.Type.SET, true, attrs.value as forge.asn1.Asn1[])).getBytes();
   const signature = signer[signer.length - 1].value as string;
   expect(verify("sha256", Buffer.from(set, "binary"), pem, Buffer.from(signature, "binary"))).toBe(true);
-  return forge.pki.certificateFromAsn1(certs[0]).subject.getField("CN").value as string;
+  // the signing certificate named by its hash (ESS signing-certificate-v2), so it can't be swapped for another
+  const certDer = Buffer.from(forge.asn1.toDer(certs[0]).getBytes(), "binary");
+  const ess = attr("1.2.840.113549.1.9.16.2.47")!;
+  const certHash = ((((((ess.value as forge.asn1.Asn1[])[1].value as forge.asn1.Asn1[])[0].value as forge.asn1.Asn1[])[0].value as forge.asn1.Asn1[])[0].value as forge.asn1.Asn1[])[0].value) as string;
+  expect(Buffer.from(certHash, "binary").toString("hex")).toBe(createHash("sha256").update(certDer).digest("hex"));
+  // and OpenSSL, on its own, agrees
+  if (openssl) {
+    const dir = mkdtempSync(join(tmpdir(), "seal-"));
+    writeFileSync(join(dir, "sig.der"), Buffer.from(hex, "hex")); writeFileSync(join(dir, "content"), covered); writeFileSync(join(dir, "cert.pem"), pem);
+    const out = execFileSync("openssl", ["cms", "-verify", "-binary", "-inform", "DER", "-in", join(dir, "sig.der"), "-content", join(dir, "content"), "-CAfile", join(dir, "cert.pem"), "-purpose", "any", "-out", "/dev/null"], { stdio: ["ignore", "pipe", "pipe"] }).toString();
+    void out;
+    rmSync(dir, { recursive: true, force: true });
+  }
+  return /CN=([^\n,]+)/.exec(new X509Certificate(certDer).subject)![1];
 }
 
 describe("the seal", () => {
   const passphrase = "test-passphrase";
   const cert = certificate(passphrase);
 
-  it("is off without a certificate, and a certificate that does not open is refused at start", () => {
+  it("is off without a key and certificate, and refused at start when they don't make one", () => {
     expect(sealFrom({ SEAL_NAME: "Sila" })).toBeNull();
-    expect(() => sealFrom({ SEAL_P12: cert.base64, SEAL_PASSPHRASE: "wrong", SEAL_NAME: "Sila" })).toThrow(/SEAL_P12/);
-    expect(() => sealFrom({ SEAL_P12: Buffer.from("not a certificate").toString("base64"), SEAL_NAME: "Sila" })).toThrow(/SEAL_P12/);
+    expect(() => sealFrom({ SEAL_KEY: cert.key, SEAL_CERT: cert.cert, SEAL_PASSPHRASE: "wrong", SEAL_NAME: "Sila" })).toThrow(/SEAL_KEY/);
+    expect(() => sealFrom({ SEAL_KEY: cert.key, SEAL_PASSPHRASE: passphrase, SEAL_NAME: "Sila" })).toThrow(/both are needed/);
+    expect(() => sealFrom({ SEAL_KEY: cert.key, SEAL_CERT: Buffer.from("not a certificate").toString("base64"), SEAL_PASSPHRASE: passphrase, SEAL_NAME: "Sila" })).toThrow(/no certificate/);
+    const other = certificate(passphrase);
+    expect(() => sealFrom({ SEAL_KEY: cert.key, SEAL_CERT: other.cert, SEAL_PASSPHRASE: passphrase, SEAL_NAME: "Sila" })).toThrow(/not the key's/);
   });
 
   it("signs the whole PDF so a reader can check it on its own, the same bytes each time", async () => {
-    const seal = sealFrom({ SEAL_P12: cert.base64, SEAL_PASSPHRASE: passphrase, SEAL_NAME: "Sila" })!;
+    const seal = sealFrom({ SEAL_KEY: cert.key, SEAL_CERT: cert.cert, SEAL_PASSPHRASE: passphrase, SEAL_NAME: "Sila" })!;
     const make = async () => {
       const pdf = await PDFDocument.create({ updateMetadata: false });
       pdf.addPage([595, 842]);
@@ -84,6 +105,19 @@ describe("the seal", () => {
     expect(createHash("sha256").update(two).digest("hex")).toBe(createHash("sha256").update(one).digest("hex"));
     expect(one.toString("latin1")).toMatch(/\/SubFilter\s*\/adbe\.pkcs7\.detached/);
     expect((await PDFDocument.load(one)).getPageCount()).toBe(1);
+  });
+
+  it.skipIf(!openssl)("signs with an EC key as well", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "seal-ec-"));
+    execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-keyout", join(dir, "k.pem"), "-out", join(dir, "c.pem"), "-subj", "/CN=Sila EC seal/C=KW", "-days", "30"], { stdio: "ignore" });
+    const key = readFileSync(join(dir, "k.pem"), "utf8"), pem = readFileSync(join(dir, "c.pem"), "utf8");
+    rmSync(dir, { recursive: true, force: true });
+    const seal = sealFrom({ SEAL_KEY: key, SEAL_CERT: pem, SEAL_NAME: "Sila" })!;
+    const pdf = await PDFDocument.create({ updateMetadata: false });
+    pdf.addPage([595, 842]);
+    const at = new Date("2026-04-14T09:30:00Z");
+    const out = Buffer.from(await finish(pdf, seal, at, "Sila made this brief"));
+    expect(checkSeal(out, pem)).toBe("Sila EC seal");
   });
 });
 
@@ -98,7 +132,7 @@ describe("Sila's PDFs, sealed", () => {
     installServerEnv();
     loadTariffFile(tariffPath());
     await loadScenario(pool, "demo");
-    app = await buildApp(loadConfig({ ...process.env, SEAL_P12: cert.base64, SEAL_PASSPHRASE: passphrase }), pool);
+    app = await buildApp(loadConfig({ ...process.env, SEAL_KEY: Buffer.from(cert.key).toString("base64"), SEAL_CERT: cert.cert, SEAL_PASSPHRASE: passphrase }), pool);
   });
   afterAll(async () => { await app.close(); await close(); });
 
