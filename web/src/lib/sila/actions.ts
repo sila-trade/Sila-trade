@@ -1,6 +1,6 @@
 import { kwDay } from "../format";
 import { type Bi, owns } from "../i18n";
-import { DOC, FROM_ABROAD, papersFor, POSTS, readField, RULES } from "./catalog";
+import { DOC, FROM_ABROAD, incotermOf, papersFor, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, RELEASED_BY, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
@@ -273,6 +273,8 @@ export type Entered = Partial<Pick<Doc,
 };
 function applyEntered(doc: Doc, e?: Entered) {
   if (!e) return;
+  // an incoterm is one of Incoterms 2020's rules with its place
+  need(!e.incoterm?.trim() || !!incotermOf(e.incoterm).rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
   const { issuingBody, pol, pod, polCode, podCode, ...rest } = e;
   for (const [k, v] of Object.entries(rest)) if (v !== undefined && v !== "") (doc as Record<string, unknown>)[k] = typeof v === "string" ? v.trim() : v;
   const bi = (x?: string) => (x?.trim() ? { en: x.trim(), ar: x.trim() } : undefined);

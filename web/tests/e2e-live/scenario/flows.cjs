@@ -134,7 +134,7 @@ function flows(k) {
   const invoiceFields = (f, number, date, currency) => async (p) => {
     await p.fill("#e-number", number); await p.fill("#e-date", date);
     if (currency && (await p.locator("#e-currency").count())) await p.locator("#e-currency").selectOption(currency);
-    if (await p.locator("#e-incoterm").count()) await p.fill("#e-incoterm", f.incoterm);
+    if (await p.locator("#e-incoterm").count()) { const [rule, ...at] = f.incoterm.split(" "); await p.selectOption("#e-incoterm-rule", rule); await p.fill("#e-incoterm", at.join(" ")); }
     for (let i = 0; i < f.lines.length; i++) {
       if (i > 0 && !(await p.locator(`#l${i}-desc`).count())) await p.getByRole("button", { name: /Add a line/ }).click();
       const l = f.lines[i];

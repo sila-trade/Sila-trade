@@ -153,6 +153,18 @@ describe("where the goods leave from is a place of UN/LOCODE's", () => {
   });
 });
 
+describe("an invoice's incoterm is one of Incoterms 2020's rules", () => {
+  it("takes the rule and its place, and refuses a term that isn't a rule", async () => {
+    const id = (await run(seat("trade", "dhow", "p-saud"), "createShipment", [{ mode: "land", country: "SA", locode: "SARUH", post: "nuwaiseeb", etd: day(2), eta: day(4), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Nuwaiseeb", codes: ["200989110000"], share: false }])).result as string;
+    const inv = (await fileOf(id)).checklist.find((i) => i.type === "INV")!;
+    const supplier = await supplierOf(id, "najd", "p-qahtani");
+    const lines = [line("Date molasses, 1 kg jars", "دبس تمر، عبوات 1 كغ", "200989110000", 4000, "kg", 7, 4000, 4900, 400, "SA")];
+    await expect(run(supplier, "submitDocument", [id, inv.key, pdf("inv-cf"), null, null, { number: "NFI-INV-26-4501", date: day(0), currency: "SAR", incoterm: "C&F Kuwait", lines }])).rejects.toMatchObject({ refused: "incoterm_rule" });
+    await run(supplier, "submitDocument", [id, inv.key, pdf("inv-dap"), null, null, { number: "NFI-INV-26-4502", date: day(0), currency: "SAR", incoterm: "DAP Nuwaiseeb", lines }]);
+    expect(Object.values((await dbState(pool)).docs).find((d) => d.number === "NFI-INV-26-4502")?.incoterm).toBe("DAP Nuwaiseeb");
+  });
+});
+
 describe("an agency's measure names a heading of Kuwait's tariff", () => {
   it("takes a code a line of the tariff falls under, and no other", async () => {
     const PAFN = seat("agency", "pafn", "p-dana");

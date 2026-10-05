@@ -71,6 +71,15 @@ export const PROFILE: Record<Profile, Bi> = {
   forwarder: b("Forwarder", "وكيل شحن"),
 };
 
+/** The Incoterms 2020 rules: an invoice names one, with its place. */
+export const INCOTERMS = ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"] as const;
+/** An incoterm as a document states it, split into its rule (when it is one of Incoterms 2020) and its place. */
+export const incotermOf = (x?: string) => {
+  const [rule = "", ...place] = (x ?? "").trim().split(/\s+/);
+  const r = rule.toUpperCase();
+  return { rule: (INCOTERMS as readonly string[]).includes(r) ? r : "", place: (INCOTERMS as readonly string[]).includes(r) ? place.join(" ") : (x ?? "").trim() };
+};
+
 export const POSTS: Record<string, { name: Bi; mode: Mode; pilot: boolean; locode?: string }> = {
   shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), mode: "sea", pilot: true, locode: "KWSWK" },
   shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA" },

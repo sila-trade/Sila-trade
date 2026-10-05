@@ -25,6 +25,8 @@ every time, and keeps files moving without anyone at Sila stepping in.
   Sila's posts; the document keeps the codes, named as the list names them. The B/L editor does the same, and an eBL
   sent over DCSA carries the port of loading as its `UNLocationCode`. The browser runs each act first with only the
   countries it has loaded, so there a country it hasn't loaded is the server's to judge.
+- **An invoice's incoterm is one of Incoterms 2020's eleven rules**, picked, with its place as the document writes it
+  (`incoterm_rule` otherwise).
 - **An agency's measure names a heading or subheading of the tariff** (4 or 6 digits that some line falls under,
   `hs_not_in_tariff` otherwise), shown with the tariff's name for it as the officer types.
 - **Sila's daily round.** From 07:00 in Kuwait, once a day (each step's command key carries the date, so a restart

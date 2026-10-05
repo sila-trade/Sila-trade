@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
-import { countriesBy, DOC_GROUPS, originGroup, POSTS } from "@/lib/sila/catalog";
+import { countriesBy, DOC_GROUPS, INCOTERMS, incotermOf, originGroup, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { DocType, Line, Shipment, State } from "@/lib/sila/types";
@@ -67,6 +67,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     if (k === "invoice" && lines.some((l) => !(l.qty > 0) || !(l.value > 0))) return tx("Each line needs its quantity and value.", "يحتاج كل بند إلى الكمية والقيمة.");
     if (k === "packing" && lines.some((l) => !(l.packages > 0) || !(l.grossKg > 0))) return tx("Each line needs its packages and gross weight.", "يحتاج كل بند إلى عدد الطرود والوزن القائم.");
   }
+  if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختر شرط التسليم الوارد في المستند.");
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
@@ -129,6 +130,21 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
         </select><Check k="currency" /></div>
     );
   };
+  // the Incoterms 2020 rule the document names, and its place as written
+  const incoterm = () => {
+    const { rule, place } = incotermOf(value.incoterm);
+    const put = (r: string, p: string) => set({ incoterm: `${r} ${p}`.trim() });
+    return (
+      <div><span className={label}>{tx("Incoterm and place", "شرط التسليم والمكان")}</span>
+        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2">
+          <select id="e-incoterm-rule" aria-label={tx("Incoterm", "شرط التسليم")} value={rule} onChange={(e) => put(e.target.value, place)} className={cx(field, "ltr", d("incoterm"))}>
+            <option value="">—</option>
+            {INCOTERMS.map((t) => <option key={t}>{t}</option>)}
+          </select>
+          <input id="e-incoterm" aria-label={tx("Place", "المكان")} value={place} onChange={(e) => put(rule, e.target.value)} placeholder="Ningbo" className={cx(field, "ltr", d("incoterm"))} />
+        </div><Check k="incoterm" /></div>
+    );
+  };
   const num = (k: keyof Entered, lab: string) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
       <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
@@ -145,7 +161,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
       <div className="grid gap-3 sm:grid-cols-2">
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
-        {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{text("incoterm", tx("Incoterm and place", "شرط التسليم والمكان"), { ltr: true, placeholder: "FOB Ningbo" })}</>}
+        {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
         {TRANSPORT.includes(type) && <>
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}

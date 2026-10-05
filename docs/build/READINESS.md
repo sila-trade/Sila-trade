@@ -41,6 +41,7 @@ Requirements, checks and names come from lists Sila holds, never from what someo
 | UN/LOCODE | 106,056 places in 248 countries | Where the goods leave from; the port of loading on a bill of lading, air waybill or CMR; the location codes in eBLs sent to other platforms |
 | Document rules | 29 rules over 85 document types, published per release and signed by each post's head | Which documents a file needs, who owes each and by when |
 | Customs posts | 4 (Shuwaikh, Shuaiba, the airport, Nuwaiseeb) | Where a file is cleared; the port of discharge on transport documents |
+| Incoterms 2020 | 11 rules | The file's terms (and the documents they call for, such as insurance under CIF and CIP); the rule an invoice states |
 | Exchange rates, sanctions lists, LEI records | Fetched as above | Duty estimates, screening, registry checks |
 
 Still typed, because they are what a document says: its number and date, the goods' description on an invoice line,
