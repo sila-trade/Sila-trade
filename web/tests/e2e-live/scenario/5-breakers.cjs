@@ -43,7 +43,8 @@ stage("breakers", async (k) => {
   for (const [check, note] of [["Company registry", `Handelsregister Köln ${f.supplier.reg}: GmbH, active, electrical installation equipment`], ["Signatory", "Katrin Vogel, Prokuristin, entered in the register 2021"], ["Bank account", "Sparkasse KölnBonn confirms DE44 3705 0198 0012 8841 77 is held by Rheinwerk Elektrotechnik GmbH"], ["Chamber of commerce", "IHK Köln member 4471882"]]) {
     await go(adm, "/admin/monitoring/", 1500);
     await adm.getByRole("tab", { name: /Companies/ }).click().catch(() => {}); await adm.waitForTimeout(600);
-    const card = adm.locator("main > div, main section, main [class*=card]").filter({ hasText: f.supplier.name }).filter({ hasText: check }).last();
+    // the supplier's own card: the nearest block around its name that lists its checks
+    const card = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//li][1]");
     const mark = card.locator("li").filter({ hasText: check }).getByRole("button", { name: "Mark checked" });
     if (!(await mark.count())) { ok(false, `Sila can't mark the supplier's ${check.toLowerCase()} checked: ${await seen(adm, 30)}`); continue; }
     await mark.first().click(); await adm.waitForTimeout(400);
@@ -54,18 +55,25 @@ stage("breakers", async (k) => {
   }
   const checked = await until(fan, (st) => ["registry", "signatory", "bank", "chamber"].every((x) => st.orgs[o.sup?.id]?.kyb?.checks?.[x]?.state === "ok"));
   ok(["registry", "signatory", "bank", "chamber"].every((x) => checked.orgs[o.sup?.id]?.kyb?.checks?.[x]?.state === "ok"), "Sila checks the supplier's registry, signatory, bank account and chamber, each signed with where it was checked");
-  // the supplier changes the bank account on its invoices: the check holds until Sila confirms the new account
+  // the supplier changes the bank account on its invoices, signed in to its workspace (a request link can't): the check
+  // holds until Sila confirms the new account
   await go(sp, `/request/?t=${o.supTok}`);
-  const changeAcct = sp.getByRole("button", { name: /Change the bank account on your invoices|Change the account/ });
+  ok(/To change the bank account on your invoices, sign in to your workspace/.test(await main(sp)), "the supplier's link shows Sila's checks on it; changing the bank account takes signing in");
+  await go(sp, "/trade/settings/", 1800);
+  const changeAcct = sp.getByRole("button", { name: /Change the bank account on your invoices/ });
   if (await changeAcct.count()) {
     await changeAcct.first().click(); await sp.waitForTimeout(300);
     await sp.getByLabel("Bank").fill("Commerzbank AG, Cologne"); await sp.getByLabel("Account number (IBAN)").fill("DE91 3704 0044 0532 0130 00");
     await sp.getByRole("button", { name: "Change the account" }).last().click(); await sp.waitForTimeout(1200);
-    const held = await until(fan, (st) => st.orgs[o.sup?.id]?.kyb?.checks?.bank?.state !== "ok");
-    ok(held.orgs[o.sup?.id]?.kyb?.checks?.bank?.state !== "ok", `the supplier changes its bank account: the check is held and the buyer sees it changed (${held.orgs[o.sup?.id]?.kyb?.checks?.bank?.state})`);
+    const held = await until(fan, (st) => st.orgs[o.sup?.id]?.kyb?.checks?.bank?.state === "suspended");
+    ok(held.orgs[o.sup?.id]?.kyb?.checks?.bank?.state === "suspended" && (held.orgs[o.sup?.id]?.kyb?.alerts ?? []).some((a) => a.state === "open"), `the supplier changes its bank account: the check is held, Sila has an alert, and the buyer sees it changed (${held.orgs[o.sup?.id]?.kyb?.checks?.bank?.state})`);
+    await go(fan, "/trade/partners/", 2000);
+    ok(/Changed the bank account on its invoices/.test(await main(fan)), "Al-Fanar sees the warning by its supplier: don't pay the new account until Sila confirms it");
+    await shot(fan, "breakers-buyer-sees-bank-change");
     await go(adm, "/admin/monitoring/", 1500);
+    await adm.getByRole("tab", { name: /^Alerts/ }).click().catch(() => {}); await adm.waitForTimeout(600);
     await shot(adm, "breakers-sila-alert");
-    const alert = adm.locator("main > div, main section, main [class*=card]").filter({ hasText: f.supplier.name }).getByRole("button", { name: /^Clear/ });
+    const alert = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//button[starts-with(normalize-space(.),'Clear')]][1]").getByRole("button", { name: /^Clear/ });
     if (await alert.count()) {
       await alert.first().click(); await adm.waitForTimeout(400);
       const note = adm.getByLabel("Note"); if (await note.count()) await note.fill("Called Rheinwerk's finance desk (number from the register, not the e-mail): the move to Commerzbank is genuine; Commerzbank confirms the holder.");

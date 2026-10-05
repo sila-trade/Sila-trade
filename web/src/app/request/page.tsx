@@ -183,7 +183,7 @@ function Inner() {
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />
-      {org.member && <OwnChecks me={me} />}
+      {org.member && <OwnChecks me={me} onLink />}
 
       {!org.member && <Card className="mt-6 p-6">
         {claimed ? (

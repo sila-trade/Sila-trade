@@ -56,7 +56,8 @@ stage("dairy", async (k) => {
   const kyb = async (check, note, activity) => {
     await go(adm, "/admin/monitoring/", 1500);
     await adm.getByRole("tab", { name: /Companies/ }).click().catch(() => {}); await adm.waitForTimeout(600);
-    const card = adm.locator("main > div, main section, main [class*=card]").filter({ hasText: f.supplier.name }).filter({ hasText: check }).last();
+    // the supplier's own card: the nearest block around its name that lists its checks
+    const card = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//li][1]");
     const mark = card.locator("li").filter({ hasText: check }).getByRole("button", { name: "Mark checked" });
     if (!(await mark.count())) return ok(false, `Sila can't mark the producer's ${check.toLowerCase()} checked: ${await seen(adm, 40)}`);
     await mark.first().click(); await adm.waitForTimeout(400);

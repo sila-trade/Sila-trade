@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CirclePause } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -136,10 +137,11 @@ export function SupplierLine({ o }: { o: Org }) {
 }
 
 /**
- * For a supplier on its request link: how Sila knows its company, and changing the bank account on its invoices, which
- * holds that check until Sila makes it again (its buyers see the change straight away).
+ * For a supplier: how Sila knows its company, and changing the bank account on its invoices, which holds that check
+ * until Sila makes it again (its buyers see the change straight away). The change is made signed in to its workspace,
+ * never from a request link: whoever holds a link must not be able to redirect a buyer's payments.
  */
-export function OwnChecks({ me }: { me: Me }) {
+export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
   const { L } = useT();
   const tx = useTx();
   const [open, setOpen] = useState(false);
@@ -167,7 +169,8 @@ export function OwnChecks({ me }: { me: Me }) {
                 <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
               </div>
             </div>
-          ) : <button onClick={() => setOpen(true)} className={btn.secondary}>{tx("Change the bank account on your invoices", "غيّر الحساب المصرفي في فواتيرك")}</button>}
+          ) : onLink ? <p className="text-[12.5px] text-muted">{tx("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيرك، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{tx("sign in to your workspace", "سجّل الدخول إلى مساحة عملك")}</Link>.</p>
+          : <button onClick={() => setOpen(true)} className={btn.secondary}>{tx("Change the bank account on your invoices", "غيّر الحساب المصرفي في فواتيرك")}</button>}
       </div>
     </Card>
   );
