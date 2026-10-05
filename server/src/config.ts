@@ -19,6 +19,8 @@ const Schema = z.object({
   SMTP_URL: z.string().optional(),
   TEST_ROUTES: bool.default(false),
   ROLE: z.enum(["all", "web", "worker"]).default("all"),
+  // how a change reaches the viewers: within this instance, or through Postgres for more than one (or a worker apart)
+  BUS: z.enum(["memory", "pg"]).default("memory"),
   TARIFF_FILE: z.string().optional(),
   /** how often waiting ledger events go into a Merkle batch, in seconds (0: never, by hand only) */
   LEDGER_BATCH_SECONDS: z.coerce.number().int().min(0).default(600),

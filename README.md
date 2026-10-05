@@ -89,7 +89,9 @@ call.
 ## What runs on its own
 
 One process does everything by default (`ROLE=all`); `ROLE=web` serves only and `ROLE=worker` runs only the jobs, for
-running them apart. On start the server applies the migrations (`MIGRATE_ON_START=false` skips them), imports the
+running them apart. With more than one process (several `web` instances, or a `worker` apart), set `BUS=pg` on every one
+of them: a change made on one instance then reaches the screens open on the others, and a new e-mail wakes the worker,
+through Postgres `LISTEN/NOTIFY`. That needs a direct connection to Postgres, not a pooler in transaction mode. On start the server applies the migrations (`MIGRATE_ON_START=false` skips them), imports the
 tariff file when it changed, and publishes the document rules this release carries. Then:
 
 | Job | When |
@@ -102,9 +104,11 @@ tariff file when it changed, and publishes the document rules this release carri
 | Registry watch | Every 10 minutes (each company when due) |
 | Ledger: waiting events into a Merkle batch | Every `LEDGER_BATCH_SECONDS` |
 | Ledger: each batch's root onto the chain | Every `ANCHOR_INTERVAL_SECONDS` |
+| The daily round: whoever owes a document due within two days or overdue is reminded, then everyone working in Sila gets the day's e-mail (unless they turned it off) | Once a day from 07:00 Kuwait time, checked every 10 minutes |
 | Expired sessions and rate-limit counters swept | Hourly |
 
-A host that sleeps when idle (Render's free plan) pauses all of these until the next request.
+A host that sleeps when idle (Render's free plan) pauses all of these until the next request; each catches up then,
+since every job works from what is due rather than from when it last ran.
 
 ## Watching it
 

@@ -54,6 +54,8 @@ const reader = readerFrom(config);
 const screening = screeningFrom(config);
 const app = await buildApp(config, pool, bus, dcsa, reader, screening);
 const log = app.log;
+// changes travel between the instances through Postgres, when there is more than one
+if (config.BUS === "pg") await bus.overPostgres(pool, log);
 let stopping = false;
 
 if (config.ROLE !== "worker") await app.listen({ port: config.PORT, host: config.HOST });
@@ -209,6 +211,7 @@ for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => 
   stopping = true;
   log.info({ sig }, "stopping");
   await app.close().catch(() => {});
+  bus.stop();
   await close().catch(() => {});
   process.exit(0);
 });

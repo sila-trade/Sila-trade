@@ -202,8 +202,13 @@ secret scanning in CI. No real customer data before gate G1 (Kuwait hosting, pen
 ## 12. Scaling
 
 The app server is stateless (sessions, rate limits, idempotency and the outbox are in Postgres), so it scales
-horizontally; SSE fan-out moves to Postgres `LISTEN/NOTIFY` when there is more than one instance. Commands touch one
-file at a time and lock nothing but the rows they write. The heavy reads (the state slice) are indexed by party, post
+horizontally; with `BUS=pg` the SSE fan-out and the mailer's wake-up go through Postgres `LISTEN/NOTIFY`, so a change
+made on one instance reaches the screens open on every other. Commands touch one file at a time and lock nothing but the
+rows they write; a command that loses a race to another writer runs again on what that writer left, up to six times
+with a short random pause. Measured (`npm run load`, people reading their state, checking who they are and marking
+notices read): one process serves about 210 requests a second (p95 82 ms with 10 people at once, 312 ms with 50); two
+instances on the same four-core machine as Postgres served 80 people at once at about 290 a second, p95 under 530 ms,
+with no errors. The heavy reads (the state slice) are indexed by party, post
 and agency; history beyond the active and recent files pages in. Large tables (`audit`, `notices`, `commands`) are
 partitioned by month when they need it. Files move from Postgres chunks to object storage behind the same adapter.
 

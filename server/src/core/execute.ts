@@ -142,7 +142,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         return { result: result ?? null, changed: changes.length > 0, orgs: written.orgs, shipments: written.shipments, mails: written.mails, quiet: QUIET.includes(name) };
       });
     } catch (e) {
-      if (e instanceof Conflict && attempt < 4) continue;
+      // another writer got to the same rows first: try again on what they left, a moment later and not in step with them
+      if (e instanceof Conflict && attempt < 6) { await new Promise((r) => setTimeout(r, attempt * 15 + Math.random() * 40)); continue; }
       if (e instanceof Conflict) throw new HttpError(409, "conflict", "the file changed while saving; try again");
       // refused by the rules: nothing changed; the attempt is kept in the command log with why
       if (e instanceof Refused) {

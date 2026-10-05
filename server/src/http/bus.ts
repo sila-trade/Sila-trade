@@ -1,3 +1,4 @@
+import type { Pool } from "pg";
 import type { Viewer } from "../core/projection";
 
 // Who hears that something changed (server-sent events). In-process for one instance; with more than one, the same
@@ -9,6 +10,43 @@ type Sub = { viewer: Viewer; send: (e: Change) => void };
 export class Bus {
   private subs = new Set<Sub>();
   private mailer: (() => void) | null = null;
+  private notify: ((e: Change | { mail: true }) => Promise<void>) | null = null;
+  private listening: { release: (destroy?: boolean) => void } | null = null;
+  private stopped = false;
+
+  /**
+   * More than one instance (or a worker beside the web): every change goes through Postgres (NOTIFY on `sila_change`),
+   * and every instance, this one included, hears it on its own connection (LISTEN) and tells its viewers; a wake for
+   * the mailer travels the same way, to the worker. A dropped connection is reopened; until it is, changes are delivered
+   * here only. LISTEN needs a direct connection to Postgres: a pooler in transaction mode drops it.
+   */
+  async overPostgres(pool: Pool, log?: { warn: (o: object, m: string) => void }) {
+    const listen = async (): Promise<void> => {
+      if (this.stopped) return;
+      const client = await pool.connect();
+      this.listening = client;
+      client.on("notification", (m) => {
+        try { const e = JSON.parse(m.payload ?? "{}") as Change | { mail: true }; if ("mail" in e) this.mailer?.(); else this.deliver(e); } catch { /* not ours */ }
+      });
+      client.on("error", (e) => {
+        log?.warn({ err: e.message }, "change bus: the listening connection dropped; reopening");
+        try { client.release(true); } catch { /* already gone */ }
+        this.listening = null;
+        if (!this.stopped) setTimeout(() => { void listen().catch(() => undefined); }, 2_000);
+      });
+      await client.query("listen sila_change");
+    };
+    await listen();
+    this.notify = async (e) => { await pool.query("select pg_notify('sila_change', $1)", [JSON.stringify(e)]); };
+  }
+
+  /** Stops listening (the instance shutting down): its connection goes back, and changes stay here. */
+  stop() {
+    this.stopped = true;
+    this.notify = null;
+    try { this.listening?.release(true); } catch { /* already gone */ }
+    this.listening = null;
+  }
 
   subscribe(viewer: Viewer, send: (e: Change) => void) {
     const s = { viewer, send };
@@ -17,11 +55,19 @@ export class Bus {
   }
 
   publish(e: Change) {
+    if (this.notify) { this.notify(e).catch(() => this.deliver(e)); return; }
+    this.deliver(e);
+  }
+
+  private deliver(e: Change) {
     for (const s of this.subs) if (hears(s.viewer, e)) { try { s.send(e); } catch { this.subs.delete(s); } }
   }
 
   onMail(f: () => void) { this.mailer = f; }
-  wakeMailer() { this.mailer?.(); }
+  wakeMailer() {
+    if (this.notify) { this.notify({ mail: true }).catch(() => this.mailer?.()); return; }
+    this.mailer?.();
+  }
   get size() { return this.subs.size; }
 }
 
