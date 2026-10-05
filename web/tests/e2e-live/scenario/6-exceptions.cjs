@@ -63,6 +63,16 @@ stage("exceptions", async (k) => {
     } else ok(false, `the library document can't be added: ${(await col.getByRole("dialog").innerText().catch(() => "")).split("\n").slice(-6).join(" / ")}`);
   } else ok(false, `no way to add a document from the library: ${await seen(col, 30)}`);
   await shot(col, "fabric-file");
+  // the order in doubt, the importer stops sharing the file with customs: the post no longer sees it
+  const seenBefore = F.fileOf(await k.state(officer), id);
+  await go(col, `/trade/shipment/?id=${id}#customs`, 2000);
+  const stop = col.getByRole("button", { name: "Stop sharing" });
+  if (await stop.count()) {
+    await stop.first().click(); await col.waitForTimeout(1200);
+    const unshared = await until(col, (st) => F.fileOf(st, id)?.customs?.shared === false);
+    ok(!!seenBefore && F.fileOf(unshared, id)?.customs?.shared === false, "the order in doubt, the importer stops sharing the file with customs, which saw it until then");
+    ok(!F.fileOf(await k.state(officer), id), "and the post no longer sees it");
+  } else ok(false, `no way to stop sharing the file with customs: ${await seen(col, 30)}`);
   // the order is cancelled: the supplier can't meet the delivery date
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await col.getByRole("button", { name: "Cancel the file" }).click(); await col.waitForTimeout(400);
