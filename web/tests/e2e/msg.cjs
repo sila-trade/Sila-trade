@@ -11,14 +11,16 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const sess = (ws, org, person) => JSON.stringify({ user: "demo", ws, org, person, exp: Date.now() + 36e5 });
   const start = async (vp, lang, keep) => {
     const ctx = await browser.newContext(vp.width < 500 ? { viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: vp }); const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-    await p.goto(base + "/login/"); await p.evaluate(([l, s, keep]) => { if (!keep) localStorage.removeItem("sila_state"); else localStorage.setItem("sila_state", keep); if (l) localStorage.setItem("lang", l); localStorage.setItem("sila_session", s); }, [lang, sess("broker", "mirqab", "p-khalid"), keep]);
+    await p.goto(base + "/login/", { waitUntil: "networkidle" }); await p.evaluate(([l, s, keep]) => { if (!keep) localStorage.removeItem("sila_state"); else localStorage.setItem("sila_state", keep); if (l) localStorage.setItem("lang", l); localStorage.setItem("sila_session", s); }, [lang, sess("broker", "mirqab", "p-khalid"), keep]);
     return { ctx, p };
   };
   const state = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
   const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 
+  let ctx, p;
+  try {
   // phone, broker: the list, then a conversation
-  let { ctx, p } = await start({ width: 390, height: 844 });
+  ({ ctx, p } = await start({ width: 390, height: 844 }));
   await p.goto(base + "/broker/messages/"); await p.waitForTimeout(900);
   const rows = await p.locator('a[href*="/broker/messages/?with="]').count();
   ok(rows >= 8, `broker inbox lists ${rows} conversations`);
@@ -89,6 +91,10 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(!(await overflow(p)), "Arabic phone file tab: no sideways scroll");
   await p.screenshot({ path: `${OUT}/m8-file-phone-ar.png` });
   await ctx.close();
+  } catch (e) {
+    const where = p ? `${p.url()}: ${(await p.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}` : "no page";
+    out.push(`ERROR ${e.message.split("\n")[0]} (at ${where})`);
+  }
 
   ok(errors.length === 0, `no page errors ${errors.slice(0, 3).join(" | ")}`);
   console.log(out.join("\n"));
