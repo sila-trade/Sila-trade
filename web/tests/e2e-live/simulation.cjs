@@ -3,7 +3,7 @@
 // opens the importer's seat and opens a file there, then deletes the simulation with one button; the file and the
 // supplier it named are gone, the parties are back as they started, and the admin is back in their own seat.
 // SCENARIO_PW=… BASE=http://localhost:8080 node tests/e2e-live/simulation.cjs
-const { start, keycloak, enrol } = require("./lib.cjs");
+const { start, keycloak, enrol, pickGoods, pickPlace } = require("./lib.cjs");
 
 const PW = process.env.SCENARIO_PW;
 if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs in with"); process.exit(1); }
@@ -36,18 +36,28 @@ if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs i
     await adm.locator("li").filter({ hasText: "Abdulaziz Al-Roumi" }).getByRole("button", { name: /Open/ }).click();
     await adm.waitForURL(/\/trade\//, { timeout: 15000 }).catch(() => {});
     ok(/\/trade\//.test(adm.url()), "the importer's seat opens in the trade workspace");
-    const made = await adm.evaluate(async () => {
-      const me = await (await fetch("/api/auth/me")).json();
-      const cmd = async (name, args) => {
-        const r = await fetch(`/api/commands/${name}`, { method: "POST", headers: { "content-type": "application/json", "x-sila-csrf": me.csrf }, body: JSON.stringify({ args, key: `sim-${name}-${Date.now()}` }) });
-        return { status: r.status, body: await r.json() };
-      };
-      const sup = await cmd("inviteOrg", ["Shree Annapurna Agro Exports Pvt. Ltd.", "IN", "export@annapurnaagro.example", "exporter"]);
-      const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-      const file = await cmd("createShipment", [{ codes: ["100630000000"], mode: "sea", country: "IN", place: { en: "Mundra", ar: "موندرا" }, post: "shuwaikh", etd: day(3), eta: day(20), exporter: sup.body.result, currency: "USD", incoterm: "CFR Shuwaikh", share: true }]);
-      return { sup: sup.status, file: file.status, ref: file.body.result };
-    });
-    ok(made.sup === 200 && made.file === 200, `the importer names a supplier and opens a file (${made.sup}, ${made.file})`);
+    // the file is opened as the importer opens one: a supplier new to Sila, the goods picked from Kuwait's tariff, the
+    // place they leave from from UN/LOCODE's list; what the file asks for follows from those on the server
+    await adm.goto(`${B}/trade/new/`); await adm.waitForTimeout(1500);
+    await adm.getByRole("button", { name: /Someone new/ }).click();
+    await adm.fill("#new-name", "Shree Annapurna Agro Exports Pvt. Ltd."); await adm.fill("#new-email", "export@annapurnaagro.example"); await adm.selectOption("#new-country", "IN");
+    await adm.getByRole("button", { name: /Pay later/ }).click();
+    await adm.getByRole("button", { name: /^Continue/ }).click(); await adm.waitForTimeout(400);
+    await pickGoods(adm, ["100630000000"]); // milled rice
+    await adm.getByRole("button", { name: /^Continue/ }).click(); await adm.waitForTimeout(400);
+    await adm.getByRole("button", { name: /^Sea$/ }).click();
+    await pickPlace(adm, "Mundra");
+    const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    await adm.fill("#etd", day(3)); await adm.fill("#eta", day(20));
+    await adm.getByRole("button", { name: /^Continue/ }).click(); await adm.waitForTimeout(400);
+    await adm.getByRole("button", { name: /^Open the file/ }).click(); await adm.waitForURL(/trade\/shipment/, { timeout: 20000 }).catch(() => {}); await adm.waitForTimeout(1500);
+    const fileId = new URL(adm.url()).searchParams.get("id");
+    ok(/^SF-\d{2}-\d{5}$/.test(fileId ?? ""), `the importer opens a file (${fileId})`);
+    const opened = (await state(adm)).shipments.find((x) => x.id === fileId);
+    ok(/rice/i.test(opened?.goods?.en ?? "") && opened?.lines?.[0]?.hs === "100630000000", `its goods are the tariff line picked (${opened?.goods?.en})`);
+    ok(opened?.origin?.locode === "INMUN" && opened?.origin?.place?.en === "Mundra", "it leaves from Mundra, as UN/LOCODE names it");
+    const types = (opened?.checklist ?? []).map((i) => i.type);
+    ok(types.includes("FOOD") && types.includes("HEALTH"), `rice brings in the food authority's release and a health certificate, from the tariff (${types.join(", ")})`);
     ok((await state(adm)).shipments.length === 1, "the file is there");
 
     // one button: the simulation is deleted
