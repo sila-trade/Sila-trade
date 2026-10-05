@@ -8,7 +8,6 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
-import { sha256hex } from "../src/auth/crypto";
 import { allKcUsers, deleteKcUser, setKcPassword } from "../src/auth/kc-admin";
 import { signingNonce } from "../src/routes/oidc";
 import { browsers } from "./browser";
@@ -107,17 +106,25 @@ describe("signing a consequential act", () => {
   });
 
   it("on a request link, the party signs by typing its name, which names a contact Sila knew only by e-mail", async () => {
-    // the supplier's contact as Sila first knows it: an e-mail address and nothing more
-    const contact = (await pool.query<{ id: string }>("select p.id from people p join requests r on r.to_org = p.org where r.token_hash = $1 order by p.id limit 1", [sha256hex("t-0412")])).rows[0].id;
-    await pool.query(`update people set data = data || '{"unnamed": true, "name": {"en": "exports", "ar": "exports"}}'::jsonb where id = $1`, [contact]);
-    const sup = new Browser(); sup.link = "t-0412";
+    // the importer adds a supplier that isn't on Sila, by its e-mail, and opens a file with it
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    const supplier = (await fatima.cmd("inviteOrg", ["Shenzhen Brightway Lighting Co., Ltd.", "CN", "docs@brightway-lighting.example"])).json().result as string;
+    const file = (await fatima.cmd("createShipment", [{ goods: { en: "LED panel lights", ar: "ألواح إنارة LED" }, category: "regulated", mode: "sea", country: "CN",
+      place: { en: "Shenzhen", ar: "شنتشن" }, post: "shuwaikh", etd: day(5), eta: day(26), exporter: supplier, currency: "USD", incoterm: "CFR Shuwaikh", share: false, codes: ["940542000000"] }])).json().result as string;
+    // Sila knows its contact only by the e-mail address
+    const contact = (await pool.query<{ id: string; data: { name: { en: string }; unnamed?: boolean } }>("select id, data from people where org = $1", [supplier])).rows[0];
+    expect(contact.data).toMatchObject({ unnamed: true, name: { en: "docs" } });
+    // the supplier opens the link in the e-mail Sila sends it
+    const mail = (await pool.query<{ data: { token?: string } }>("select data from mails where data->>'to' = $1 and data->>'shipment' = $2", [supplier, file])).rows.find((r) => r.data.token)!;
+    const sup = new Browser(); sup.link = mail.data.token!;
     const begun = await sup.begin();
     expect(begun.methods).toEqual(["name"]);
     expect((await sup.finish(begun.id, { method: "idp" })).statusCode).toBe(422);
     expect((await sup.finish(begun.id, { method: "name", name: "Chen Wei" })).json()).toEqual({ signature: begun.id, method: "name" });
-    expect((await sup.send("submitDocument", ["SF-26-0412", "COO", null, null, null, { number: "CCPIT-NB-26-SIGN", issuedIn: "CN", form: "general" }], begun.id)).json().changed).toBe(true);
+    const coo = (await pool.query<{ data: { checklist: { key: string; type: string }[] } }>("select data from shipments where id = $1", [file])).rows[0].data.checklist.find((i) => i.type === "COO")!.key;
+    expect((await sup.send("submitDocument", [file, coo, null, null, null, { number: "CCPIT-SZ-26-SIGN", issuedIn: "CN", form: "general" }], begun.id)).json().changed).toBe(true);
     expect((await pool.query("select evidence from signatures where id = $1", [begun.id])).rows[0].evidence).toEqual({ name: "Chen Wei" });
-    const named = (await pool.query<{ data: { name: { en: string }; unnamed?: boolean } }>("select data from people where id = $1", [contact])).rows[0].data;
+    const named = (await pool.query<{ data: { name: { en: string }; unnamed?: boolean } }>("select data from people where id = $1", [contact.id])).rows[0].data;
     expect(named.name.en).toBe("Chen Wei");
     expect(named.unnamed).toBeUndefined();
   });

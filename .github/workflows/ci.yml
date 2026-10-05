@@ -215,6 +215,9 @@ jobs:
           # each failing check as an annotation too (readable without the log)
           grep "^FAIL\|^ERROR" live.log | head -20 | sed "s/^/::error title=live e2e::/" || true
           ! grep -q "^FAIL\|^ERROR" live.log
+      - name: The record the live run left, every file in the procedure's order (procedure.ts outOfOrder)
+        working-directory: server
+        run: npm run --silent check-order
       - if: failure()
         run: tail -100 server/server.log; docker logs keycloak 2>&1 | grep -E "WARN|ERROR" | tail -40
 

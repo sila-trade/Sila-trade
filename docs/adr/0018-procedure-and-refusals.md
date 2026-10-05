@@ -34,7 +34,11 @@ turn were dropped without a word, so nothing showed that the order had been brok
 - **Tests prove the order.** `server/test/procedure.test.ts` walks a food import through the server as the product
   runs it, trying each step before its time first and checking the refusal, its code and its log entry. The scenario
   and the end-to-end scripts follow the order users would and check the refusals on the screens; a script that has to
-  rearrange steps to pass is a defect in the product, not in the script.
+  rearrange steps to pass is a defect in the product, not in the script. Tests and seed data reach a state through the
+  actions, never by writing it: a case the screens can't reach is tested on the server through the real command.
+- **Every record is held to it.** `outOfOrder(state)` names each fact recorded before what it waits for, by the times
+  on the record. The demo seed and the fixtures must give none (server tests); `npm run check-order` checks a database,
+  and runs on the record the live suite leaves and at the end of the A–Z.
 
 **Costs.** Commands that used to slip through now fail loudly, so integrations and scripts must follow the order. A
 procedure change is a change to `procedure.ts` and its tests, reviewed like any rule.

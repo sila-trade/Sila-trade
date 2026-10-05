@@ -237,6 +237,30 @@ reason on the screen and a 409 from the server, logged as refused (`server/test/
 - Changing the supplier or forwarder on a file after they had sent documents, or naming a broker that isn't appointed,
   went through; both are refused. Dates with the ship leaving after it arrives are refused.
 
+**Every record held to the procedure.** `outOfOrder` in `procedure.ts` reads a whole state and names each fact
+recorded before what it waits for, by the times on the record: a declaration filed unapproved or before its approval,
+checked before filing, released before the check, the arrival or the payment; an agency's document or decision before
+the declaration was filed or the goods were here; customs' release before an agency's (except into an agreed
+warehouse); the port's steps out of turn. `npm run check-order` runs it on a database. It runs on the demo seed and
+the fixtures (`server/test/procedure.test.ts`), on the record the live run leaves (CI's live job) and at the end of the
+A–Z (stage 7). What it found and what changed:
+
+- The demo seed had four facts out of order, written straight into its files: PAI's certificate of conformity
+  submitted by the importer on two files before their declarations were filed, PAI's release recorded on one of them
+  a day before its filing, and a released declaration nobody had prepared or approved. Customs' question on one asked
+  about that certificate before it could exist; it now asks about the inspection report. The seed records PAI's
+  releases through the agency's own action at the time they happened, and its two supplier requests, which listed four
+  documents by hand and missed the inspection report, are built from what each supplier owes.
+- Tests that edited stored data to reach a case now reach it the way users would: the broker's message to the
+  supplier is sent from the file, a declaration is prepared, approved, filed and checked from the declaration sheet,
+  the supplier's request asks for the inspection report because the checklist does. Two demo tests that rewrote a
+  file's codes or a supplier's profile in the browser's storage became server tests through the real commands: the
+  supplier's invoice adding and dropping the tariff's releases (`server/test/tariff.test.ts`) and a free-zone origin
+  (`server/test/rules.test.ts`); a contact known only by e-mail is now one the importer invited, signing from the link
+  in Sila's e-mail (`server/test/sign.test.ts`). Database edits left in the server tests prove the database refuses or
+  detects them (append-only tables, the ledger), stand in for the passing of time, or rebuild what an older release
+  left behind.
+
 ## Next
 
 1. Deploy once the Render service and Keycloak exist: `npm run db:seed -- base`, then `npm run admin:create` for Sila's

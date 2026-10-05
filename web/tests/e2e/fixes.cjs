@@ -13,7 +13,6 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   p.on("dialog", (d) => d.accept());
   const as = async (ws, org, person, url) => { await p.evaluate(([ws, org, person]) => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws, org, person, exp: Date.now() + 36e5 })), [ws, org, person]); await p.goto(base + url); await p.reload(); await p.waitForTimeout(900); };
   const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
-  const patch = (fn) => p.evaluate((src) => { const s = JSON.parse(localStorage.getItem("sila_state")); new Function("s", src)(s); localStorage.setItem("sila_state", JSON.stringify(s)); }, fn);
   await p.goto(base + "/login/"); await p.evaluate(() => localStorage.removeItem("sila_state"));
 
   // M1: the broker opens a file for a client
@@ -59,16 +58,29 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(await p.getByText(/E-mailed by Sila/).first().isVisible() && await p.getByText(/Opened /).first().isVisible() && await p.getByText("Not opened yet").first().isVisible(), "requests show Sila's e-mail and opened / not opened");
   await p.screenshot({ path: "fixes/2-requests.png", fullPage: true });
 
-  // W3: the broker's message reaches the supplier's link, by e-mail and on the page
-  await patch(`s.messages.push({ id: "M-T1", from: "mirqab", by: "p-mona", to: "ningbo", at: new Date().toISOString(), text: { en: "Please add the HS codes on the invoice.", ar: "Please add the HS codes on the invoice." }, shipment: "SF-26-0412", read: false });`);
+  // W3: the broker's message, sent from the file's Messages tab, reaches the supplier's link
+  await as("broker", "mirqab", "p-mona", "/broker/file/?id=SF-26-0412#messages");
+  await p.locator("[role=tabpanel] button", { hasText: "Ningbo" }).click(); await p.waitForTimeout(300);
+  await p.locator("textarea").fill("Please add the HS codes on the invoice.");
+  await p.getByRole("button", { name: "Send" }).click(); await p.waitForTimeout(400);
+  ok((await st()).messages.some((m) => m.from === "mirqab" && m.to === "ningbo" && m.text.en === "Please add the HS codes on the invoice."), "the broker sends the supplier a message from the file");
   await as("admin", "sila", "p-mariam", "/request/?t=t-0412");
   ok(await p.getByRole("button", { name: /Al-Mirqab Brokerage/ }).isVisible(), "the link shows the broker as a party to message");
   await p.getByRole("button", { name: /Al-Mirqab Brokerage/ }).click(); await p.waitForTimeout(300);
   ok(await p.getByText("Please add the HS codes on the invoice.").isVisible(), "the broker's message is on the supplier's link");
 
-  // W1: no release before arrival
-  await patch(`const x = s.shipments.find((y) => y.id === "SF-26-0377"); x.declaration.state = "audited"; x.declaration.finalNo = "KWI-26-1"; x.eta = new Date(Date.now() + 4 * 864e5).toISOString(); x.checklist.forEach((i) => { if (i.type === "DO") { i.state = "to_submit"; i.doc = undefined; } });`);
-  await as("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0377");
+  // W1: no release before arrival. The dates by road, declared before the truck reaches the border (pre-clearance):
+  // prepared, approved and signed by the licensed broker, filed, checked by customs; the release waits for the truck
+  await as("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0389");
+  await p.getByRole("button", { name: "Prepare the declaration" }).click(); await p.waitForTimeout(500);
+  await p.getByRole("button", { name: "Approve and sign" }).click(); await p.waitForTimeout(500);
+  { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Approve declaration" }).click(); await p.waitForTimeout(3300); }
+  await p.fill("#d-temp", "TD-26-1031870"); await p.getByLabel("Duty to pay").fill("0");
+  await p.getByRole("button", { name: "Record the declaration" }).click(); await p.waitForTimeout(500);
+  await p.fill("#d-final", "KWI-26-1031870");
+  await p.getByRole("button", { name: "Record the result" }).click(); await p.waitForTimeout(500);
+  { const x = (await st()).shipments.find((y) => y.id === "SF-26-0389");
+    ok(x.declaration.state === "audited" && new Date(x.eta).getTime() > Date.now(), `the dates are declared and checked before the truck arrives (${x.declaration.state}, arrives ${x.eta.slice(0, 10)})`); }
   ok(await p.getByRole("button", { name: "Record the release" }).isDisabled() && await p.getByText(/Customs releases them after that/).isVisible(), "release can't be recorded before arrival");
 
   // M3: correct the details, then cancel

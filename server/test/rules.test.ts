@@ -2,10 +2,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { approvedBody } from "@core/agency";
 import { againstTerms } from "@core/bank";
 import { RULES } from "@core/catalog";
-import { blComplete, ruleApplies, itemFor } from "@core/engine";
+import { blComplete, originClaim, ruleApplies, itemFor } from "@core/engine";
+import { resetEnv } from "@core/env";
 import { currencies, dutyEstimate, hasRate, lineOf, setRates, tariffLines, toKwd } from "@core/tariff";
 import { valuationOf } from "@core/valuation";
-import { loadTariffFile, tariffPath } from "../src/core/env";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { scenarioState } from "../src/core/fixtures";
 
 // Fixed rules on what documents say, as the live runs found them wanting.
 
@@ -82,5 +84,28 @@ describe("a credit's amount", () => {
     expect(againstTerms({ docs: { "D-INV": inv } } as never, file("USD")).find((r) => r.label.en === "Amount")).toMatchObject({ ok: true, detail: { en: "Invoice USD 23,520; credit USD 23,520" } });
     expect(againstTerms({ docs: { "D-INV": { ...inv, currency: "EUR" } } } as never, file("USD")).find((r) => r.label.en === "Amount"))
       .toMatchObject({ ok: false, detail: { en: "Invoice EUR 23,520; the credit is in USD, the currency an invoice under it is made out in" } });
+  });
+});
+
+describe("a duty-free origin through a free zone", () => {
+  // the demo's desks: made in the UAE, sold and shipped by Jebel Ali Distribution from the Jebel Ali Free Zone, its
+  // certificate naming Jebel Ali as the producer
+  const desks = () => {
+    resetEnv(); installServerEnv(); loadTariffFile(tariffPath());
+    const st = scenarioState("demo");
+    return { st, s: st.shipments.find((x) => x.id === "SF-26-0418")! };
+  };
+  it("fails when the producer is registered to trade goods, not make them", () => {
+    const { st, s } = desks();
+    const c = originClaim(st, s)!;
+    expect(c.state).toBe("fail");
+    expect(c.problems.map((p) => p.en).join(" ")).toMatch(/registered to trade goods, not make them/);
+  });
+  it("fails for a factory registered to make goods inside the free zone too: what comes out of one is foreign", () => {
+    const { st, s } = desks();
+    st.orgs.jebel = { ...st.orgs.jebel, activity: "maker" };
+    const c = originClaim(st, s)!;
+    expect(c.state).toBe("fail");
+    expect(c.problems.map((p) => p.en)).toEqual([expect.stringMatching(/Jebel Ali Free Zone count as foreign goods \(GCC Common Customs Law, Art\. 85 and 88\)/)]);
   });
 });

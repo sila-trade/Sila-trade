@@ -227,3 +227,76 @@ export function portBlockers(st: Pick<State, "orgs" | "docs">, s: Shipment, a: A
   }
   return out;
 }
+
+// ------------------------------------------------------------------ the record, checked against the procedure
+
+/** A fact on a file that what it rests on doesn't support: a step on record before its time. */
+export type OutOfOrder = { shipment: string; code: string; reason: Bi };
+
+/**
+ * Every step on record that the procedure wouldn't have let happen, by what the record holds and when: the same rules
+ * as the refusals above, read back over a state. A state built only through the actions has none; the demo's seed, the
+ * server's fixtures and a database after the A–Z run are held to it, so no data stands outside the procedure.
+ */
+export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutOfOrder[] {
+  const out: OutOfOrder[] = [];
+  const t = (iso?: string) => (iso ? Date.parse(iso) : undefined);
+  /** `a` happened before `b` (both on record) */
+  const early = (a?: string, b?: string) => a !== undefined && b !== undefined && Date.parse(a) < Date.parse(b);
+  for (const s of st.shipments) {
+    const add = (b: Blocker) => out.push({ shipment: s.id, ...b });
+    const d = s.declaration, p = s.port ?? {};
+    const docAt = (it?: ChecklistItem) => (it?.doc ? st.docs[it.doc]?.at : undefined);
+    const arrival = s.checklist.find((i) => i.type === "ARRIVAL"), order = s.checklist.find((i) => i.type === "DO");
+    /** the goods were here at `when`: their delivery order was in, their arrival date had come, or they were released */
+    const hereAt = (when: string) => {
+      const w = Date.parse(when), o = t(docAt(order));
+      return (o !== undefined && o <= w) || Date.parse(s.eta) <= w || (t(d.releasedAt) ?? Infinity) <= w;
+    };
+    if (Date.parse(s.etd) > Date.parse(s.eta)) add(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
+
+    // the declaration: prepared from every document it needs, approved, filed, checked by customs, released, in turn
+    if (d.state === "draft" || d.state === "approved")
+      for (const it of s.checklist) if (gateOf(it) === "declaration" && !it.question && it.state === "to_submit")
+        add(blocker("prepared_without", `Prepared while the ${lower(it.label.en)} wasn't in`, `أُعدّ البيان قبل تقديم ${it.label.ar}`));
+    if (isFiled(s) && !d.approvedBy) add(blocker("filed_unapproved", "Filed without a licensed broker's approval", "قُدّم دون اعتماد مخلّص مرخّص"));
+    if (isFiled(s) && !d.tempNo) add(blocker("filed_without_number", "Recorded as filed without MicroClear's number", "مسجّل مقدّماً دون رقم مايكروكلير"));
+    if (beforeState(s, "audited") >= 0 && !d.finalNo) add(blocker("checked_without_number", "Customs' check recorded without the declaration number", "فحص الجمارك مسجّل دون رقم البيان"));
+    if (early(d.approvedAt, d.preparedAt)) add(blocker("approved_before_prepared", "Approved before it was prepared", "اعتُمد قبل إعداده"));
+    if (early(d.filedAt, d.approvedAt)) add(blocker("filed_before_approved", "Filed before it was approved", "قُدّم قبل اعتماده"));
+    if (early(d.auditedAt, d.filedAt)) add(blocker("checked_before_filed", "Customs' check recorded before the declaration was filed", "سُجّل الفحص الجمركي قبل تقديم البيان"));
+    if (early(d.releasedAt, d.auditedAt)) add(blocker("released_before_checked", "Released before customs' check", "أُفرج عنها قبل الفحص الجمركي"));
+    if (d.releasedAt && !hereAt(d.releasedAt)) add(blocker("released_before_arrival", "Released before the goods arrived", "أُفرج عنها قبل وصول البضاعة"));
+    if (d.state === "released" && d.duty && d.duty.amount > 0 && (!d.duty.paidAt || early(d.releasedAt, d.duty.paidAt))) add(blocker("released_unpaid", "Released before the duty was paid", "أُفرج عنها قبل دفع الرسوم"));
+
+    // the agencies decide on the filed declaration, once the goods are here; customs releases after them
+    for (const it of s.checklist.filter((i) => gateOf(i) === "release")) {
+      const org = RELEASED_BY[it.type]!, side = s.agencies?.[org], o = side?.outcome, ag = agencyOfItem(st, it);
+      const at = docAt(it);
+      if (at && (!d.filedAt || early(at, d.filedAt))) add(blocker("agency_before_declaration", `The ${lower(it.label.en)} is in before the declaration was filed`, `${it.label.ar} مقدّمة قبل تقديم البيان`));
+      if (o && (!d.filedAt || early(o.at, d.filedAt))) add(blocker("outcome_before_declaration", `${ag.en} recorded its outcome before the declaration was filed`, `سجّلت ${ag.ar} نتيجتها قبل تقديم البيان`));
+      if (o && !hereAt(o.at)) add(blocker("outcome_before_arrival", `${ag.en} recorded its outcome before the goods arrived`, `سجّلت ${ag.ar} نتيجتها قبل وصول البضاعة`));
+      if (d.releasedAt) {
+        const warehouse = side?.release?.answer?.agreed && !early(d.releasedAt, side.release.answer.at);
+        const releasedBy = [at, o?.kind === "released" ? o.at : undefined].filter((x): x is string => !!x).sort()[0];
+        if (o && isRefusal(o.kind)) add(blocker("released_refused", `Released though ${ag.en} refused the goods`, `أُفرج عنها رغم رفض ${ag.ar}`));
+        else if (!warehouse && (!releasedBy || early(d.releasedAt, releasedBy))) add(blocker("released_before_agency", `Released before ${ag.en} had`, `أُفرج عنها قبل إفراج ${ag.ar}`));
+      }
+    }
+
+    // the port, step after step
+    if (p.paidAt && arrival && (isOpen(arrival) || early(p.paidAt, docAt(arrival)))) add(blocker("paid_before_notice", "The agent's charges paid before its arrival notice", "دُفعت رسوم الوكيل قبل إشعار الوصول"));
+    if (p.originalAt && (!s.originals || s.originals.how === "telex" || !s.originals.receivedAt || early(p.originalAt, s.originals.receivedAt))) add(blocker("handed_in_before_received", "An original handed in before the originals reached the importer", "سُلّم أصل قبل وصول الأصول إلى المستورد"));
+    if (s.originals?.receivedAt && s.originals.how === "bank" && s.bank && s.bank.state !== "released" && s.bank.state !== "payable") add(blocker("originals_from_unreleased_bank", "The originals received while the bank still held them", "استُلمت الأصول والبنك لا يزال يحتفظ بها"));
+    const orderDoc = order?.doc ? st.docs[order.doc] : undefined;
+    if (orderDoc && s.agent && orderDoc.submittedBy === s.agent && s.mode === "sea") {
+      if (!p.paidAt || early(orderDoc.at, p.paidAt)) add(blocker("order_before_charges", "The delivery order issued before the charges were paid", "صدر إذن التسليم قبل دفع الرسوم"));
+      else if (orderWaits(s, st) || early(orderDoc.at, p.originalAt)) add(blocker("order_before_bill", "The delivery order issued before the bill of lading was handed in or surrendered", "صدر إذن التسليم قبل تسليم بوليصة الشحن"));
+    }
+    if (p.collectedAt && (d.state !== "released" || early(p.collectedAt, d.releasedAt))) add(blocker("collected_unreleased", "Collected before customs released the goods", "استُلمت قبل إفراج الجمارك"));
+    if (p.collectedAt && order && (order.state !== "checked" || early(p.collectedAt, docAt(order)))) add(blocker("collected_without_order", "Collected before the delivery order was in", "استُلمت قبل صدور إذن التسليم"));
+    if (p.returnedAt && (!p.collectedAt || early(p.returnedAt, p.collectedAt))) add(blocker("returned_before_collected", "The container returned before the goods were collected", "أُعيدت الحاوية قبل استلام البضاعة"));
+    if (p.returnedAt && !ownContainer(s)) add(blocker("returned_without_container", "A container returned on a file without one of its own", "أُعيدت حاوية في ملف بلا حاوية خاصة"));
+  }
+  return out;
+}

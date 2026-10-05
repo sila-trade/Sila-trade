@@ -33,9 +33,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: "Save the new dates" }).click(); await p.waitForTimeout(400);
     await p.goto(B + "/request/?t=t-0412", { waitUntil: "networkidle" });
     await up("Commercial invoice"); await up("Packing list"); await up("Commercial invoice"); await up("Packing list"); await up("Certificate of origin"); await up("Bill of lading");
-    // the importer asks the supplier for the KUCAS inspection report too, and it comes in on the same link
-    await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("sila_state")); s.requests.find((r) => r.token === "t-0412").keys.push("KTIR"); localStorage.setItem("sila_state", JSON.stringify(s)); });
-    await p.reload({ waitUntil: "networkidle" });
+    // the KUCAS inspection report is on the same request: the supplier owes it too
+    ok((await st()).requests.find((r) => r.token === "t-0412").keys.includes("KTIR"), "the supplier's request asks for the inspection report with the rest");
     await up("Technical inspection report");
     ok((await item("KTIR")).state === "checked", "inspection report in");
     // the certificate of conformity is PAI's decision after the declaration: nothing for the importer to upload now

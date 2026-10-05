@@ -1,0 +1,92 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Pool } from "pg";
+import { resetEnv } from "@core/env";
+import type { Shipment, Ws } from "@core/types";
+import { execute, type Caller } from "../src/core/execute";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { loadScenario } from "../src/core/fixtures";
+import { freshDb } from "./db";
+import { dbState } from "./state";
+
+// The supplier's invoice decides the approvals: once its codes are all lines of Kuwait's tariff, the file gets the
+// releases they call for and loses the open ones they don't, the supplier's request follows, and the supplier hears of
+// what it now also owes. Run through the server as the product runs it: the importer opens the file with what it
+// knows, the supplier sends its invoice through its link with the lines as printed on it.
+
+let pool: Pool, close: () => Promise<void>;
+const seat = (ws: Ws, org: string, person: string): Caller =>
+  ({ kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws, actor: { org, person } });
+let k = 0;
+const run = (c: Caller, name: string, args: unknown[]) => execute(pool, c, name as never, args, `t${k++}`);
+const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
+const fileOf = async (id: string): Promise<Shipment> => (await dbState(pool)).shipments.find((s) => s.id === id)!;
+const types = (s: Shipment) => s.checklist.map((i) => i.type);
+/** the supplier, through the link of its open request on the file */
+async function supplierOf(id: string, org: string, person: string): Promise<Caller> {
+  const req = (await dbState(pool)).requests.find((r) => r.shipment === id && r.to === org && r.state === "open")!;
+  return { kind: "link", requestId: req.id, shipment: id, actor: { org, person } };
+}
+const line = (en: string, ar: string, hs: string, qty: number, unit: string, unitPrice: number, netKg: number, grossKg: number, packages: number, origin: string) =>
+  ({ desc: { en, ar }, hs, qty, unit, unitPrice, value: Math.round(qty * unitPrice * 100) / 100, netKg, grossKg, packages, origin });
+
+beforeAll(async () => {
+  resetEnv();
+  ({ pool, close } = await freshDb());
+  installServerEnv();
+  loadTariffFile(tariffPath());
+  await loadScenario(pool, "demo");
+});
+afterAll(async () => { await close(); });
+
+describe("the supplier's invoice decides the approvals", () => {
+  it("codes for dates add the plant releases the type of goods didn't call for", async () => {
+    // the importer knows only the type of goods: food
+    const id = (await run(seat("trade", "dhow", "p-saud"), "createShipment", [{ goods: { en: "Dates and date molasses", ar: "تمور ودبس تمر" }, category: "food", mode: "land", country: "SA",
+      place: { en: "Riyadh", ar: "الرياض" }, post: "nuwaiseeb", etd: day(2), eta: day(4), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", share: false }])).result as string;
+    const before = await fileOf(id);
+    expect(types(before)).toEqual(expect.arrayContaining(["FOOD", "HEALTH"]));
+    expect(types(before)).not.toContain("PHYTO");
+    const supplier = await supplierOf(id, "najd", "p-qahtani");
+    await run(supplier, "submitDocument", [id, before.checklist.find((i) => i.type === "INV")!.key, pdf("inv-dates"), null, null, {
+      number: "NFI-INV-26-4410", date: day(0), currency: "SAR", incoterm: "DAP Kuwait",
+      lines: [line("Khalas dates, fresh, 5 kg cartons", "تمر خلاص طازج، كراتين 5 كغ", "080410290000", 12000, "kg", 9.5, 12000, 13200, 2400, "SA"),
+        line("Date molasses, 1 kg jars", "دبس تمر، عبوات 1 كغ", "200989110000", 4000, "kg", 7, 4000, 4900, 400, "SA")] }]);
+    const st = await dbState(pool), s = st.shipments.find((x) => x.id === id)!;
+    // the invoice's lines are the goods now, and the tariff's agencies follow them
+    expect(s.lines.map((l) => l.hs)).toEqual(["080410290000", "200989110000"]);
+    expect(s.category).toBe("food");
+    expect(types(s)).toEqual(expect.arrayContaining(["FOOD", "HEALTH", "PHYTO", "PAAF"]));
+    expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^Added from Kuwait's tariff: Phytosanitary certificate, released by the PAAF \(plant resources\)/)]));
+    // what the supplier owes of them is on its request, and it is told
+    const owed = s.checklist.filter((i) => i.owner === "najd" && ["PHYTO", "HEALTH"].includes(i.type)).map((i) => i.key);
+    expect(owed.length).toBeGreaterThan(0);
+    const req = st.requests.find((r) => r.shipment === id && r.to === "najd")!;
+    expect(req.keys).toEqual(expect.arrayContaining(owed));
+    expect(st.mails.some((m) => m.to === "najd" && /^Also needed: Phytosanitary certificate/.test(m.subject.en))).toBe(true);
+  });
+
+  it("codes that aren't KUCAS goods drop the conformity certificate the importer's code called for", async () => {
+    // the importer opened the file with the code it had, an oven's (KUCAS: PAI's certificate, on an inspection report)
+    const id = (await run(seat("trade", "sahara", "p-hamad"), "createShipment", [{ goods: { en: "Stainless-steel kitchenware", ar: "أدوات مطبخ من الصلب المقاوم للصدأ" }, category: "regulated", mode: "sea", country: "TR",
+      place: { en: "Aliağa, Izmir", ar: "علي آغا، إزمير" }, post: "shuaiba", etd: day(3), eta: day(17), exporter: "izmir", broker: "mirqab", currency: "USD", incoterm: "CFR Shuaiba", share: false,
+      codes: ["851660000001"], value: 42000 }])).result as string;
+    const before = await fileOf(id);
+    expect(types(before)).toEqual(expect.arrayContaining(["COC", "KTIR"]));
+    const supplier = await supplierOf(id, "izmir", "p-emre");
+    expect((await dbState(pool)).requests.find((r) => r.shipment === id && r.to === "izmir")!.keys)
+      .toEqual(expect.arrayContaining(before.checklist.filter((i) => i.type === "KTIR" && i.owner === "izmir").map((i) => i.key)));
+    // the invoice: pots and pans of stainless steel, no oven among them
+    await run(supplier, "submitDocument", [id, before.checklist.find((i) => i.type === "INV")!.key, pdf("inv-kitchen"), null, null, {
+      number: "ISP-INV-26-0961", date: day(0), currency: "USD", incoterm: "CFR Shuaiba",
+      lines: [line("Stainless-steel cookware sets, 10 pieces", "أطقم أواني طبخ من الصلب المقاوم للصدأ، 10 قطع", "732393000000", 3000, "set", 14, 21000, 23400, 600, "TR")] }]);
+    const st = await dbState(pool), s = st.shipments.find((x) => x.id === id)!;
+    expect(s.lines.map((l) => l.hs)).toEqual(["732393000000"]);
+    expect(types(s)).not.toContain("COC");
+    expect(types(s)).not.toContain("KTIR");
+    expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^No longer needed: Certificate of conformity/)]));
+    // and nobody is asked for it any more
+    const dropped = before.checklist.filter((i) => ["COC", "KTIR"].includes(i.type)).map((i) => i.key);
+    for (const r of st.requests.filter((x) => x.shipment === id)) expect(r.keys.filter((x) => dropped.includes(x))).toEqual([]);
+  });
+});

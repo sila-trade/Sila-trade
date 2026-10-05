@@ -27,21 +27,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await as("customs", "kgac", "p-noura", "/customs/pack/?id=SF-26-0389#goods");
   t = await text();
   ok(/Saudi Arabia on the file, the invoice and the GCC certificate \(Federation of Saudi Chambers\); produced by Najd Food Industries, duty-free/.test(t) && /GCC customs union/.test(t) && /of duty waived/.test(t), "dates: Saudi produce, duty-free, backed");
-  // a real factory inside the free zone: still foreign goods
-  await p.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("sila_state"));
-    s.orgs.jebel.activity = "maker";
-    localStorage.setItem("sila_state", JSON.stringify(s));
-  });
-  // (the claim row is worked out live; registered to make goods, only the free zone is left against it)
-  await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0418#goods");
-  t = await text();
-  ok(/Registered to make goods in the Jebel Ali Free Zone/.test(t) && /Claimed, not backed/.test(t), "desks: made by a factory in the free zone, the claim still fails");
-  await p.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("sila_state"));
-    s.orgs.jebel.activity = "trader";
-    localStorage.setItem("sila_state", JSON.stringify(s));
-  });
+  // (a factory registered to make goods inside the free zone fails the claim too: server/test/rules.test.ts, origin)
   // the importer sees the check; the certificate goes back to the exporter
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0418#checks");
   ok(/Origin agrees and is certified/.test(await text()) && /registered to trade goods, not make them/.test(await text()), "importer: the origin check on its checks");
@@ -62,10 +48,6 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // the exporter answers from its file (the invoice first, so there is something to compare)
   await as("trade", "ningbo", "p-chen", "/trade/shipment/?id=SF-26-0412#documents");
   ok(/Export declaration \(customs question\)/.test(await text()), "Ningbo: the export declaration on its documents");
-  await p.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("sila_state"));
-    localStorage.setItem("sila_state", JSON.stringify(s));
-  });
   // ---- 0416: the invoice under the export declaration
   s = await st();
   const c16 = ship(s, "SF-26-0416").checks.find((c) => c.key === "export");

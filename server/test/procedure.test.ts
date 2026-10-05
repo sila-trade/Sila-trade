@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
 import { gateOf } from "@core/engine";
-import { agencyBlockers, agencyDecides, outcomeBlockers, portBlockers, prepareBlockers, releaseBlockers, submitBlockers } from "@core/procedure";
+import { agencyBlockers, agencyDecides, outcomeBlockers, outOfOrder, portBlockers, prepareBlockers, releaseBlockers, submitBlockers } from "@core/procedure";
 import { seesDoc, toRelease } from "@core/view";
 import type { Shipment, State, Ws } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
-import { loadScenario } from "../src/core/fixtures";
+import { loadScenario, scenarioState } from "../src/core/fixtures";
 import { freshDb } from "./db";
 import { dbState } from "./state";
 
@@ -153,6 +153,30 @@ describe("a food import by land, step by step", () => {
     const again = await pool.query<{ id: string; result: { code: string } }>("select id, result from commands where status = 'refused' and name = 'approveDeclaration' limit 1");
     const key = again.rows[0].id.split(":").slice(1).join(":");
     await expect(execute(pool, CLERK, "approveDeclaration", [FILE], key)).rejects.toMatchObject({ status: 409, refused: again.rows[0].result.code });
+  });
+
+  it("what the commands left on record is in the procedure's order, step after step", async () => {
+    expect(outOfOrder(await dbState(pool))).toEqual([]);
+  });
+});
+
+describe("the record held to the procedure", () => {
+  it("the demo's seed and the base every deployment starts from hold nothing out of order", () => {
+    expect(outOfOrder(scenarioState("demo"))).toEqual([]);
+    expect(outOfOrder(scenarioState("base"))).toEqual([]);
+  });
+
+  it("a step on record before its time is found, by what the record holds and when", () => {
+    const st = scenarioState("demo");
+    const s = st.shipments.find((x) => x.id === "SF-26-0353")!;
+    const coc = s.checklist.find((i) => i.type === "COC")!;
+    const before = (iso: string, days: number) => new Date(Date.parse(iso) - days * 86_400_000).toISOString();
+    // PAI's certificate dated before the declaration it is given on
+    st.docs[coc.doc!].at = before(s.declaration.filedAt!, 2);
+    // the goods collected before customs released them, the declaration filed without its approval
+    s.port = { ...s.port, collectedAt: before(s.declaration.releasedAt!, 1) };
+    delete s.declaration.approvedBy;
+    expect(outOfOrder(st).filter((x) => x.shipment === s.id).map((x) => x.code).sort()).toEqual(["agency_before_declaration", "collected_unreleased", "filed_unapproved"]);
   });
 });
 

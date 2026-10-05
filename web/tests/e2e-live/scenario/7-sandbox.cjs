@@ -32,6 +32,15 @@ stage("sandbox", async (k) => {
   const gaps = missing.filter((c) => !OUTSIDE[c]);
   ok(!gaps.length, `the scenario ran ${covered.length} of the rules core's ${all.length} commands through the screens; ${missing.length - gaps.length} can't happen in this run (${missing.filter((c) => OUTSIDE[c]).join(", ")})${gaps.length ? `; not run: ${gaps.join(", ")}` : ""}`);
 
+  // ---------------------------------------------------------------- the record: every file the run left, held to the procedure
+  // (the rules core's outOfOrder, through the server's check-order command, against the run's own database)
+  {
+    const { spawnSync } = require("child_process");
+    const r = spawnSync("npm", ["run", "--silent", "check-order"], { cwd: path.resolve(__dirname, "../../../../server"), env: { ...process.env, DATABASE_URL: process.env.SCENARIO_DB }, encoding: "utf8" });
+    const said = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n");
+    ok(r.status === 0 && /nothing out of order/.test(said[said.length - 1] ?? ""), `every step the run left on record is in the procedure's order: ${said.slice(-4).join(" / ")}`);
+  }
+
   // ---------------------------------------------------------------- the sandbox: every party, opened by Sila's admin
   await go(adm, "/workspaces/", 1500);
   ok(/This is a sandbox/.test(await main(adm)), "Sila's admin sees the sandbox from the workspace chooser");
