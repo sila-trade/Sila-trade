@@ -207,7 +207,11 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 text-caption text-faint sm:px-8">
-          <span>© 2026 Sila · صلة</span>
+          <span className="flex flex-wrap gap-x-5 gap-y-1">
+            <span>© 2026 Sila · صلة</span>
+            <Link href="/privacy/" className="hover:text-fg">{tx("Privacy", "الخصوصية")}</Link>
+            <Link href="/terms/" className="hover:text-fg">{tx("Terms", "الشروط")}</Link>
+          </span>
           <span>{tx("Customs decisions always remain with the customs authority.", "يبقى القرار الجمركي دائماً للجهة الجمركية.")}</span>
           <SignInLink variant="text" className="text-caption font-medium text-muted hover:text-fg" />
         </div>
