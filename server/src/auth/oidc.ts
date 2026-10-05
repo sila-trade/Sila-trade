@@ -27,13 +27,31 @@ export const challengeOf = (verifier: string) => b64url(createHash("sha256").upd
 
 let cached: { key: string; idp: Idp } | null = null;
 
+/** Keycloak isn't answering yet: asleep on a host that sleeps when idle, starting, or down. Sign-in waits for it. */
+export class IdpUnavailable extends Error {}
+
+const discoveryOf = (config: Config) => `${(config.KEYCLOAK_URL ?? "").replace(/\/$/, "")}/realms/${config.KEYCLOAK_REALM}/.well-known/openid-configuration`;
+
+let woken = 0;
+/**
+ * Ask Keycloak for its discovery document without waiting for the answer, at most every few minutes: on a host that
+ * sleeps when idle, a request to Sila then starts Keycloak too, before anyone presses "Sign in".
+ */
+export function wakeIdp(config: Config, every = 240_000) {
+  if (!config.KEYCLOAK_URL || Date.now() - woken < every) return;
+  woken = Date.now();
+  void fetch(discoveryOf(config), { signal: AbortSignal.timeout(120_000) }).then((r) => r.body?.cancel()).catch(() => undefined);
+}
+
 /** The realm's endpoints and keys, from its discovery document; the browser is sent to the public address. */
 export async function idpOf(config: Config): Promise<Idp> {
   if (!config.KEYCLOAK_URL || !config.KEYCLOAK_CLIENT_SECRET) throw new Error("Keycloak is not configured (KEYCLOAK_URL, KEYCLOAK_CLIENT_SECRET)");
   const base = `${config.KEYCLOAK_URL.replace(/\/$/, "")}/realms/${config.KEYCLOAK_REALM}`;
   const key = `${base}|${config.KEYCLOAK_CLIENT_ID}`;
   if (cached?.key === key) return cached.idp;
-  const r = await fetch(`${base}/.well-known/openid-configuration`);
+  // a host waking up can hold the request for a minute or more: give up sooner, and the sign-in page tries again
+  const r = await fetch(discoveryOf(config), { signal: AbortSignal.timeout(15_000) }).catch((e: Error) => { throw new IdpUnavailable(`Keycloak unreachable: ${e.message}`); });
+  if (r.status >= 500) throw new IdpUnavailable(`Keycloak discovery failed: ${r.status}`);
   if (!r.ok) throw new Error(`Keycloak discovery failed: ${r.status}`);
   const d = (await r.json()) as { issuer: string; authorization_endpoint: string; token_endpoint: string; end_session_endpoint: string; jwks_uri: string };
   // the browser's address for the sign-in page, where it differs from the one the server uses

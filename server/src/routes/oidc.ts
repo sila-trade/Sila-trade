@@ -5,7 +5,7 @@ import type { Org, Person } from "@core/types";
 import { keycloakOn } from "../auth/accounts";
 import { open, seal, sha256hex } from "../auth/crypto";
 import { kcCredentialList, kcCredentials } from "../auth/kc-admin";
-import { checkIdToken, checkLogoutToken, endAtIdp, exchange, idpOf, randomValue, signInUrl, signingKeyOf } from "../auth/oidc";
+import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf } from "../auth/oidc";
 import { COOKIE, createSession, endSession, readSession } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
@@ -37,8 +37,14 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const on = () => { if (!keycloakOn(config)) throw new HttpError(503, "sign_in_unavailable", "Keycloak is not configured"); };
 
-  async function start(reply: FastifyReply, f: { purpose: Purpose; returnTo: string; signature?: string; userId?: string; loginHint?: string; lang?: string; prompt?: "login"; action?: string; nonce?: string }) {
-    const idp = await idpOf(config);
+  async function start(reply: FastifyReply, f: { purpose: Purpose; returnTo: string; signature?: string; userId?: string; loginHint?: string; lang?: string; prompt?: "login"; action?: string; nonce?: string; again: string; arabic: boolean }) {
+    let idp;
+    try { idp = await idpOf(config); } catch (e) {
+      // Keycloak still waking up (or down): a page that says so and tries again by itself, not an error
+      if (!(e instanceof IdpUnavailable)) throw e;
+      reply.log.warn({ err: e.message }, "sign-in waiting for Keycloak");
+      return reply.code(503).header("retry-after", "5").header("cache-control", "no-store").type("text/html; charset=utf-8").send(startingPage(f.arabic ? "ar" : "en", f.again));
+    }
     const state = randomValue(), verifier = randomValue(), nonce = f.nonce ?? randomValue();
     await pool.query("delete from oidc_flows where expires_at < now()");
     await pool.query("insert into oidc_flows (id, purpose, nonce, verifier, return_to, signature, user_id, expires_at) values ($1, $2, $3, $4, $5, $6, $7, $8)",
@@ -49,12 +55,14 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   }
 
   const langOf = (q: { lang?: string }) => (q.lang === "ar" ? "ar" : q.lang === "en" ? "en" : undefined);
+  /** the waiting page's language without ?lang: the browser's first language when it is Arabic */
+  const langFrom = (req: FastifyRequest) => (/^ar\b/i.test(String(req.headers["accept-language"] ?? "")) ? "ar" : undefined);
 
   /** Sign in: the browser goes to Keycloak and comes back with a session. */
   route("GET", "/api/auth/oidc/start", async (req, reply) => {
     on();
     const q = req.query as { return?: string; hint?: string; lang?: string };
-    return start(reply, { purpose: "login", returnTo: safeReturn(q.return), loginHint: q.hint?.slice(0, 254), lang: langOf(q) });
+    return start(reply, { purpose: "login", returnTo: safeReturn(q.return), loginHint: q.hint?.slice(0, 254), lang: langOf(q), again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
 
   /** One of Keycloak's own steps, for the signed-in person: a new password, the authenticator code, recovery codes, a passkey. */
@@ -73,7 +81,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       action = `delete_credential:${c.id}`;
     }
     if (!action) throw new HttpError(422, "invalid", "do: password, code, recovery, passkey or remove");
-    return start(reply, { purpose: "action", returnTo: "/account/", userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), action });
+    return start(reply, { purpose: "action", returnTo: "/account/", userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), action, again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
 
   route("GET", "/api/auth/oidc/callback", async (req, reply) => {
@@ -157,7 +165,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       "select id, digest, nonce, state, created_at from signatures where id = $1 and user_id = $2 and session_id = $3", [q.id ?? "", s.userId, s.id])).rows[0];
     if (!sig || sig.state !== "pending" || Date.now() - Date.parse(sig.created_at) > TEN_MINUTES) return reply.redirect("/api/sign/idp/done?error=no_signature");
     const u = (await pool.query<{ email: string; username: string | null }>("select email, username from users where id = $1", [s.userId])).rows[0];
-    return start(reply, { purpose: "sign", returnTo: "/", signature: sig.id, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", nonce: signingNonce(sig.digest, sig.nonce) });
+    return start(reply, { purpose: "sign", returnTo: "/", signature: sig.id, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", nonce: signingNonce(sig.digest, sig.nonce), again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });
 
   /** The signing window's last page: it tells the page that opened it, and closes. */
@@ -171,4 +179,24 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       window.close();
     </script><p style="margin:40px;text-align:center">${q.signed ? "Signed. You can close this window." : "Not signed. You can close this window."}</p></body>`;
   });
+}
+
+const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * While Keycloak starts: a plain page in Sila's light look that says so and loads the same sign-in address again every
+ * few seconds, so the person carries on to Keycloak as soon as it answers.
+ */
+export function startingPage(lang: "en" | "ar", again: string) {
+  const ar = lang === "ar";
+  const t = ar
+    ? { title: "تسجيل الدخول إلى صلة", head: "تسجيل الدخول قيد البدء", body: "تتابع هذه الصفحة تلقائياً خلال ثوانٍ، ولا حاجة إلى فعل أي شيء.", back: "العودة إلى صلة", busy: "جارٍ الانتظار" }
+    : { title: "Signing in to Sila", head: "Sign-in is starting", body: "This page carries on by itself in a few seconds; there is nothing you need to do.", back: "Back to Sila", busy: "Waiting" };
+  return `<!doctype html><html lang="${lang}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="5;url=${esc(again)}"><title>${t.title}</title>
+<style>:root{color-scheme:light}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f9fc;color:#0f172a;font-family:Inter,"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{box-sizing:border-box;width:calc(100% - 32px);max-width:28rem;padding:32px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 8px 30px rgb(15 23 42/.06)}
+.wait{width:20px;height:20px;border:2px solid #dbe4ef;border-top-color:#1e4f8a;border-radius:50%;animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
+h1{margin:20px 0 8px;font-size:20px;font-weight:600}p{margin:0;font-size:15px;line-height:1.6;color:#475569}a{display:inline-block;margin-top:20px;font-size:14px;font-weight:500;color:#1e4f8a}</style></head>
+<body><main><div class="wait" role="status" aria-label="${t.busy}"></div><h1>${t.head}</h1><p>${t.body}</p><a href="/">${t.back}</a></main></body></html>`;
 }

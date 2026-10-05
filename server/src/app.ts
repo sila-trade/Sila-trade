@@ -11,6 +11,7 @@ import { authRoutes } from "./routes/auth";
 import { oidcRoutes } from "./routes/oidc";
 import { keycloakOn } from "./auth/accounts";
 import { idpCheck } from "./auth/kc-session";
+import { wakeIdp } from "./auth/oidc";
 import { checkSessionsWith } from "./auth/sessions";
 import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
 import { dcsaRoutes } from "./routes/dcsa";
@@ -61,6 +62,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     return payload;
   });
 
+  // a request to Sila wakes Keycloak too, on a host that sleeps when idle, before anyone presses "Sign in"
+  if (keycloakOn(config)) app.addHook("onRequest", async () => { wakeIdp(config); });
   authRoutes(app, pool, config);
   // a Sila session lives as long as the Keycloak session it came from (docs/adr/0015)
   checkSessionsWith(keycloakOn(config) ? idpCheck(pool, config) : null);
