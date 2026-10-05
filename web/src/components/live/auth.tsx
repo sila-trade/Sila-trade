@@ -1,19 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AlertCircle, ArrowRight, CircleCheck, Eye, EyeOff, Loader2 } from "lucide-react";
-import { HOME } from "@/lib/auth";
+import { useSession } from "@/lib/auth";
 import { api, ApiError } from "@/lib/live/api";
-import { secondFactor, signIn } from "@/lib/live/session";
-import { resetLiveState } from "@/lib/live/state";
+import { signInUrl } from "@/lib/live/session";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label } from "@/components/ui";
 
-// Live mode's account screens: sign-in with the second factor, confirming an e-mail, a forgotten password, an
-// invitation. Plain, short, one thing per screen.
+// Live mode's account screens: confirming an e-mail, a forgotten password, an invitation, and where Keycloak's
+// sign-in sends people back with a reason (docs/adr/0015). Plain, short, one thing per screen.
 
 export function useTx() {
   const { lang } = useT();
@@ -25,12 +23,9 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
   const code = e instanceof ApiError ? e.code : "network";
   const detail = e instanceof ApiError ? e.message : "";
   switch (code) {
-    case "wrong_email_or_password": return tx("That sign-in name and password don't match.", "اسم الدخول وكلمة المرور غير متطابقين.");
     case "email_not_verified": return tx("Confirm your e-mail address first: use the link we sent you.", "أكّد بريدك الإلكتروني أولاً من الرابط الذي أرسلناه.");
-    case "locked": return tx("Too many wrong passwords. Try again in 15 minutes, or set a new password.", "محاولات خاطئة كثيرة. حاول بعد 15 دقيقة أو عيّن كلمة مرور جديدة.");
     case "too_many_attempts": return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجدداً.");
     case "disabled": return tx("This account is switched off. Contact Sila.", "هذا الحساب موقوف. تواصل مع صلة.");
-    case "wrong_code": return tx("That code isn't right, or was already used.", "الرمز غير صحيح أو استُخدم من قبل.");
     case "weak_password": return tx(`Choose a stronger password: ${detail}.`, `اختر كلمة مرور أقوى: ${detail}.`);
     case "email_taken": return tx("An account with this e-mail address already exists. Sign in instead.", "يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلاً من ذلك.");
     case "link_expired": case "invitation_expired": return tx("This link has expired or was already used.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل.");
@@ -71,82 +66,59 @@ export function PasswordField({ id, name, auto, value, onChange }: { id: string;
   );
 }
 
-/** Where a signed-in user goes next: their one company's workspace, or the chooser. */
-export function nextAfterSignIn(r: { seats: { person: string; ws: keyof typeof HOME }[]; seat: string | null }) {
-  const seat = r.seats.find((s) => s.person === r.seat);
-  return seat ? HOME[seat.ws] : "/workspaces/";
+/** Why Keycloak's sign-in came back without a session (routes/oidc.ts sends the reason). */
+function signInProblem(code: string, tx: (en: string, ar: string) => string) {
+  switch (code) {
+    case "email_not_verified": return tx("Confirm your e-mail address first: use the link we sent you.", "أكّد بريدك الإلكتروني أولاً من الرابط الذي أرسلناه.");
+    case "no_account": return tx("There's no Sila account for that sign-in, or it is switched off. Ask your company's admin, or register your company.", "لا يوجد حساب في صلة لهذا الدخول، أو أنه موقوف. اسأل مسؤول شركتك أو سجّل شركتك.");
+    case "second_factor_needed": return tx("Your work at Sila needs a code from an authenticator app at sign-in. Sign in again to set it up.", "يتطلب عملك في صلة رمزاً من تطبيق مصادقة عند الدخول. سجّل الدخول مجدداً لإعداده.");
+    case "sign_in_expired": return tx("That sign-in took too long, or was opened in another browser. Sign in again.", "استغرق الدخول وقتاً طويلاً أو فُتح في متصفح آخر. سجّل الدخول مجدداً.");
+    case "sign_in_unavailable": return tx("Sign-in isn't available right now. Try again in a few minutes.", "الدخول غير متاح الآن. حاول بعد بضع دقائق.");
+    default: return tx("Sign-in didn't finish. Try again.", "لم يكتمل الدخول. حاول مجدداً.");
+  }
 }
 
+/**
+ * Live mode's sign-in: Keycloak's page, in Sila's look (docs/adr/0015). Signed out, the browser goes straight there;
+ * when Keycloak sent it back with a reason, the reason shows here with a way to try again.
+ */
 export function LiveLoginForm() {
   const tx = useTx();
-  const router = useRouter();
-  const [step, setStep] = useState<"password" | "code">("password");
-  const [problem, setProblem] = useState<string | null>(null);
-  const [unverified, setUnverified] = useState<string | null>(null);
+  const { lang } = useT();
+  const s = useSession();
+  const [error] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("error")));
+  const [email, setEmail] = useState("");
   const [resent, setResent] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [next, setNext] = useState("/workspaces/");
+  useEffect(() => {
+    if (s === null && !error) window.location.replace(signInUrl({ lang }));
+  }, [s, error, lang]);
 
-  const onPassword = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const email = String(f.get("email") ?? "").trim();
-    setPending(true); setProblem(null); setUnverified(null);
-    try {
-      resetLiveState();
-      const r = await signIn(email, String(f.get("password") ?? ""));
-      const to = nextAfterSignIn(r);
-      if (r.mfa === "required") { setNext(to); setStep("code"); setPending(false); return; }
-      router.push(to);
-    } catch (err) {
-      setProblem(problemText(err, tx));
-      if (err instanceof ApiError && err.code === "email_not_verified") setUnverified(email);
-      setPending(false);
-    }
-  };
-  const onCode = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    setPending(true); setProblem(null);
-    try { await secondFactor(String(f.get("code") ?? "").trim()); router.push(next); }
-    catch (err) { setProblem(problemText(err, tx)); setPending(false); }
-  };
-
-  if (step === "code") return (
-    <form onSubmit={onCode} className="space-y-4" noValidate>
-      <Problem text={problem} />
-      <div>
-        <label htmlFor="code" className={label}>{tx("Code from your authenticator app", "الرمز من تطبيق المصادقة")}</label>
-        <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required className={cx(field, "ltr font-mono tracking-[0.2em]")} />
-        <p className="mt-1.5 text-[12px] text-muted">{tx("Lost your phone? Enter one of your recovery codes instead.", "فقدت هاتفك؟ أدخل أحد رموز الاسترداد بدلاً منه.")}</p>
-      </div>
-      <button type="submit" disabled={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{tx("Continue", "متابعة")}</button>
-    </form>
-  );
-
+  if (!error) return <p className="flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" />{tx("Opening the sign-in…", "جارٍ فتح صفحة الدخول…")}</p>;
   return (
-    <div className="w-full">
-      <form onSubmit={onPassword} className="space-y-4" noValidate>
-        <Problem text={problem} />
-        {unverified && (
-          resent ? <p className="text-[12.5px] text-muted">{tx("A new confirmation link is on its way.", "رابط تأكيد جديد في الطريق.")}</p>
-            : <button type="button" onClick={async () => { await api("POST", "/api/auth/verify/resend", { email: unverified }).catch(() => {}); setResent(true); }} className="text-[12.5px] font-medium text-accent-text">{tx("Send the confirmation link again", "أرسل رابط التأكيد مجدداً")}</button>
-        )}
-        <div>
-          <label htmlFor="email" className={label}>{tx("E-mail or username", "البريد الإلكتروني أو اسم المستخدم")}</label>
-          <input id="email" name="email" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required autoFocus className={cx(field, "ltr")} />
-        </div>
-        <div>
-          <div className="flex items-baseline justify-between"><label htmlFor="password" className={label}>{tx("Password", "كلمة المرور")}</label>
-            <Link href="/forgot-password/" className="text-[12px] font-medium text-accent-text">{tx("Forgot it?", "نسيتها؟")}</Link></div>
-          <PasswordField id="password" auto="current-password" />
-        </div>
-        <button type="submit" disabled={pending} className={cx(btn.primary, "group w-full py-2.5")}>
-          {pending && <Loader2 className="size-4 animate-spin" />}{tx("Sign in", "تسجيل الدخول")}
-          {!pending && <ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />}
-        </button>
-      </form>
+    <div className="w-full space-y-4">
+      <Problem text={signInProblem(error, tx)} />
+      {error === "email_not_verified" && (resent
+        ? <p className="text-[12.5px] text-muted">{tx("If there's an account for that address, a new confirmation link is on its way.", "إن وُجد حساب بهذا العنوان فرابط تأكيد جديد في الطريق.")}</p>
+        : <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => { e.preventDefault(); await api("POST", "/api/auth/verify/resend", { email: email.trim() }).catch(() => {}); setResent(true); }}>
+            <div className="min-w-[200px] flex-1"><label htmlFor="resend-email" className={label}>{tx("Your e-mail address", "بريدك الإلكتروني")}</label>
+              <input id="resend-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
+            <button type="submit" className={btn.secondary}>{tx("Send the link again", "أرسل الرابط مجدداً")}</button>
+          </form>)}
+      <a href={signInUrl({ lang })} className={cx(btn.primary, "group w-full py-2.5")}>
+        {tx("Sign in", "تسجيل الدخول")}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
+      </a>
+      <Link href="/forgot-password/" className="block text-[12.5px] font-medium text-accent-text">{tx("Forgot your password?", "نسيت كلمة المرور؟")}</Link>
     </div>
+  );
+}
+
+/** After an account step that ends in signing in (confirming the address, a new password, an invitation). */
+export function SignInNext({ href, label: text }: { href: string; label?: string }) {
+  const tx = useTx();
+  return (
+    <a href={href} className={cx(btn.primary, "group w-full py-2.5")}>
+      {text ?? tx("Sign in", "تسجيل الدخول")}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
+    </a>
   );
 }
 

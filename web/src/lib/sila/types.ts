@@ -600,6 +600,48 @@ export type State = {
   bankSets?: BankSet[];
   /** the Central Bank of Kuwait's exchange rates in use: dinars per unit of each currency, and the day they are for */
   fx?: { date: string; source: string; kwd: Record<string, number> };
+  /** what the regulation watcher found at the government sources Sila's rules rest on, for Sila's reviewer (ADR 0016) */
+  regChanges?: RegChange[];
+  /** the sources the watcher reads and how each stood at its last check (the real product, Sila's own view) */
+  regulation?: { every: number; sources: RegSource[] };
+};
+
+/**
+ * A change the regulation watcher found at a source Sila's rules rest on: what the page says now that it didn't, and
+ * what it no longer says, line by line (a document that isn't a page: that its file changed). Sila's reviewer reads it
+ * and says what it means for the rules: nothing, or the rules changed for it. The publisher's decision stays theirs;
+ * Sila records what it did about its own rules.
+ */
+export type RegChange = {
+  id: string;
+  source: string;
+  at: string;
+  publisher: Bi;
+  title: Bi;
+  url: string;
+  /** the rules that cite the source */
+  rules: string[];
+  added: string[];
+  removed: string[];
+  /** lines past the ones kept here */
+  more?: number;
+  /** a document whose text isn't read: its file changed */
+  file?: true;
+  state: "open" | "no_change" | "rules_changed";
+  decided?: { by: string; at: string; note: string; rules: string[] };
+};
+
+/** A government source the regulation watcher reads, and how it stood at its last check. */
+export type RegSource = {
+  id: string;
+  publisher: Bi;
+  title: Bi;
+  url: string;
+  rules: string[];
+  checked?: string;
+  changed?: string;
+  /** why the last check failed, while it fails */
+  error?: string;
 };
 
 /**

@@ -1,9 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { FastifyInstance, LightMyRequestResponse } from "fastify";
+import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
-import { isSigned } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { kybStatus } from "@core/kyb";
 import type { Org, State } from "@core/types";
@@ -16,6 +15,8 @@ import { parseEU, parseOFAC, parseUN } from "../src/screening/lists";
 import { Index, score, skeleton, words } from "../src/screening/match";
 import { refreshLists, screenDue, screeningFrom, type ScreeningCtx } from "../src/screening/screening";
 import type { Getter } from "../src/lib/get";
+import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
+import { browsers } from "./browser";
 import { freshDb } from "./db";
 
 // Sanctions screening (research/18 §6): the UN, EU and US lists as their bodies publish them (entries cut from the real
@@ -49,28 +50,14 @@ beforeAll(async () => {
   loadTariffFile(tariffPath());
   // as the server does when it starts: the tariff the rules read is the active version in the reference tables
   await importTariff(pool, tariffPath());
-  await loadScenario(pool, "demo", { password: PW });
+  for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
+  await loadScenario(pool, "demo", { password: PW, config });
   ctx = screeningFrom(config, mirror)!;
   app = await buildApp(config, pool, undefined, null, null, ctx);
 });
 afterAll(async () => { await app.close(); await close(); });
 
-class Browser {
-  cookie = ""; csrf = ""; password = PW;
-  async call(method: "GET" | "POST", url: string, payload?: unknown): Promise<LightMyRequestResponse> {
-    const res = await app.inject({ method, url, payload: payload as never, headers: { ...(this.cookie ? { cookie: this.cookie } : {}), ...(this.csrf && method === "POST" ? { "x-sila-csrf": this.csrf } : {}) } });
-    for (const c of [res.headers["set-cookie"]].flat().filter(Boolean) as string[]) { const [kv] = c.split(";"); this.cookie = kv.endsWith("=") ? "" : kv; }
-    return res;
-  }
-  async login(email: string) { await this.call("POST", "/api/auth/login", { email, password: PW }); this.csrf = (await this.call("GET", "/api/auth/me")).json().csrf; }
-  async cmd(name: string, args: unknown[]) {
-    let signature: string | undefined;
-    if (isSigned(name)) {
-      const id = (await this.call("POST", "/api/sign/begin", { title: name, fields: [] })).json().id;
-      signature = (await this.call("POST", "/api/sign/finish", { id, proof: { method: "password", password: this.password } })).json().signature;
-    }
-    return this.call("POST", `/api/commands/${name}`, { args, key: `k-${Math.random().toString(36).slice(2)}`, ...(signature ? { signature } : {}) });
-  }
+class Browser extends browsers(() => app, { password: PW }) {
   async state() { return (await this.call("GET", "/api/state")).json().state as State; }
 }
 

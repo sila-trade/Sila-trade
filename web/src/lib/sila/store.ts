@@ -248,5 +248,6 @@ export const suspendOrg = (a: Actor, ...args: Args<"suspendOrg">) => { command("
 export const editOrg = (a: Actor, ...args: Args<"editOrg">) => { command("editOrg", a, ...args); };
 export const addRule = (a: Actor, ...args: Args<"addRule">) => { command("addRule", a, ...args); };
 export const toggleRule = (a: Actor, ...args: Args<"toggleRule">) => { command("toggleRule", a, ...args); };
+export const decideRegChange = (a: Actor, ...args: Args<"decideRegChange">) => { command("decideRegChange", a, ...args); };
 export const sendMessage = (a: Actor, ...args: Args<"sendMessage">) => { command("sendMessage", a, ...args); };
 export const submitDocument = (a: Actor, ...args: Args<"submitDocument">) => { command("submitDocument", a, ...args); };

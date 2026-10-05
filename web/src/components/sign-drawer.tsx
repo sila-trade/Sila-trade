@@ -29,9 +29,7 @@ type Props = {
 
 /** How a person signs in the live product (server: auth/signing.ts). */
 const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
-  passkey: [Fingerprint, { en: "Passkey", ar: "مفتاح المرور" }, { en: "Your fingerprint, face or device PIN", ar: "بصمتك أو وجهك أو رمز جهازك" }],
-  totp: [Smartphone, { en: "Authenticator code", ar: "رمز تطبيق المصادقة" }, { en: "The 6-digit code from your app", ar: "الرمز المكوّن من 6 أرقام في تطبيقك" }],
-  password: [KeyRound, { en: "Your password", ar: "كلمة المرور" }, { en: "The one you sign in with", ar: "التي تسجّل الدخول بها" }],
+  idp: [KeyRound, { en: "Sign in again", ar: "سجّل الدخول مرة أخرى" }, { en: "Your password and code, or your passkey, for this statement", ar: "كلمة المرور والرمز، أو مفتاح المرور، لهذا البيان" }],
   name: [PenLine, { en: "Your full name", ar: "اسمك الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
 };
 
@@ -68,14 +66,14 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
   const message = (e: unknown) => {
     if (e instanceof ApiError) {
-      if (e.code === "wrong_password") return tx("That password isn't right.", "كلمة المرور غير صحيحة.");
-      if (e.code === "wrong_code") return tx("That code isn't right, or it was used already. Wait for the next one.", "الرمز غير صحيح أو استُخدم من قبل. انتظر الرمز التالي.");
-      if (e.code === "passkey_refused" || e.code === "unknown_passkey") return tx("The passkey didn't sign. Try again, or choose another way.", "لم يوقّع مفتاح المرور. حاول مرة أخرى أو اختر طريقة أخرى.");
+      if (e.code === "popup_blocked") return tx("Your browser blocked the signing window. Allow pop-ups for Sila, then sign again.", "منع متصفحك نافذة التوقيع. اسمح بالنوافذ المنبثقة لصلة ثم وقّع من جديد.");
+      if (e.code === "cancelled" || e.code === "access_denied") return tx("The signing window closed before you signed in.", "أُغلقت نافذة التوقيع قبل أن تسجّل الدخول.");
+      if (e.code === "not_this_person") return tx("Sign in as yourself to sign. Someone else's sign-in doesn't sign for you.", "سجّل الدخول بحسابك أنت لتوقّع. دخول شخص آخر لا يوقّع عنك.");
+      if (e.code === "signed_out") return tx("You were signed out. Sign in again, then sign.", "خرجت من صلة. سجّل الدخول مجدداً ثم وقّع.");
       if (e.code === "too_many_attempts") return tx("Too many attempts. Wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.");
-      if (e.code === "no_signature") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقه ووقّع من جديد.");
+      if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return tx("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقه ووقّع من جديد.");
       if (e.code === "type_your_full_name") return tx("Type your full name.", "اكتب اسمك الكامل.");
     }
-    if (e instanceof Error && e.name === "NotAllowedError") return tx("The passkey was cancelled or timed out.", "أُلغي مفتاح المرور أو انتهت مهلته.");
     return e instanceof Error ? e.message : String(e);
   };
 
@@ -103,7 +101,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
       if (!begun) return;
       setError(""); setPhase("signing");
       try {
-        const r = await finishSigning(begun, method as Method, secret);
+        const r = await finishSigning(begun, method as Method, secret, lang);
         // the signature goes with the act the signer confirms, and with nothing else
         holdSignature(r.signature);
         setSignedAt(new Date().toISOString()); setPhase("done");
@@ -188,7 +186,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 <div className="grid gap-2">
                   {methods.map((k) => {
                     const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · المعلومات المدنية")] as const
-                      : LIVE ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
+                      : LIVE && k !== "passkey" ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
                       : [Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")] as const;
                     return (
                     <label key={k} className={cx(
@@ -208,10 +206,9 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     );
                   })}
                 </div>
-                {LIVE && begun && method !== "passkey" && (
-                  <input id={`sign-${method === "totp" ? "code" : method}`} aria-label={L(LIVE_METHODS[method as Method][1])} value={secret} onChange={(e) => setSecret(e.target.value)}
-                    type={method === "password" ? "password" : "text"} inputMode={method === "totp" ? "numeric" : undefined} maxLength={method === "totp" ? 8 : 200}
-                    autoComplete={method === "password" ? "current-password" : method === "totp" ? "one-time-code" : "name"} className={cx(field, "mt-2", method === "totp" && "ltr font-mono tracking-widest")} />
+                {LIVE && begun && method === "name" && (
+                  <input id="sign-name" aria-label={L(LIVE_METHODS.name[1])} value={secret} onChange={(e) => setSecret(e.target.value)}
+                    type="text" maxLength={120} autoComplete="name" className={cx(field, "mt-2")} />
                 )}
                 {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}
               </div>
@@ -229,14 +226,16 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 <span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30 [animation-duration:1.8s]" />
                 <span className="absolute inset-3 rounded-full border border-sea-300/60" />
                 <span className="absolute inset-6 rounded-full bg-white shadow-[0_12px_40px_-12px_rgb(43_92_158/0.6)]" />
-                {method === "passkey"
+                {method === "passkey" || method === "idp"
                   ? <Fingerprint className="relative size-12 text-sea-600" strokeWidth={1.3} />
                   : LIVE ? <LoaderCircle className="relative size-10 animate-spin text-sea-600" strokeWidth={1.5} />
                   : <span className="ltr relative font-mono text-[34px] font-semibold tracking-wider text-navy-800">{code}</span>}
               </div>
               <div className="mt-6 text-[14px] font-semibold">{t("signing")}</div>
               <p className="mt-1.5 max-w-xs text-[12.5px] leading-relaxed text-muted">
-                {method === "passkey"
+                {method === "idp"
+                  ? tx("Sign in again in the window that opened. It closes by itself once you have.", "سجّل الدخول مرة أخرى في النافذة التي فُتحت. تُغلق وحدها بعد ذلك.")
+                  : method === "passkey"
                   ? tx("Confirm with your fingerprint, face or device PIN.", "أكّد باستخدام البصمة أو الوجه أو رمز الجهاز.")
                   : LIVE ? tx("Checking…", "جارٍ التحقق…")
                   : tx(`Open Kuwait Mobile ID on your phone and confirm the code ${code}.`, `افتح تطبيق هويتي على هاتفك وأكّد الرمز ${code}.`)}
@@ -268,7 +267,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
           {phase === "idle" ? (
             <div className="flex flex-wrap items-center gap-2">
               <button onClick={onClose} className={cx(btn.ghost, "flex-1 sm:flex-none")}>{t("cancel")}</button>
-              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || (method !== "passkey" && !secret.trim())))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
+              <button onClick={() => void sign()} disabled={!agree || (LIVE && (!begun || (method === "name" && !secret.trim())))} className={cx(tone === "danger" ? btn.danger : btn.primary, "flex-[2] py-3")}>
                 <KeyRound className="size-4" />{confirmLabel ?? t("sign")}
               </button>
             </div>

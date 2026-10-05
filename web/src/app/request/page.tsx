@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
-import { refreshMe } from "@/lib/live/session";
 import { Loading, useLinkState } from "@/components/live";
 import { PasswordField, Problem, problemText } from "@/components/live/auth";
 import { useSearchParams } from "next/navigation";
@@ -48,6 +47,7 @@ function Inner() {
   const now = useNow();
   const [name, setName] = useState("");
   const [claimed, setClaimed] = useState(false);
+  const [workspace, setWorkspace] = useState("/trade/");
   const link = useLinkState(token);
   const [password, setPassword] = useState("");
   const [claimProblem, setClaimProblem] = useState<string | null>(null);
@@ -187,7 +187,7 @@ function Inner() {
 
       {!org.member && <Card className="mt-6 p-6">
         {claimed ? (
-          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتك قيد الإجراء.")}{LIVE && <> <Link href="/trade/" className="font-medium text-accent-text">{tx("Open your workspace", "افتح مساحة عملك")}</Link></>}</p></div></div>
+          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتك قيد الإجراء.")}{LIVE && <> <a href={workspace} className="font-medium text-accent-text">{tx("Sign in to your workspace", "ادخل إلى مساحة عملك")}</a></>}</p></div></div>
         ) : (
           <>
             <h2 className="text-[15px] font-semibold">{tx("Verify your company (optional)", "وثّق شركتك (اختياري)")}</h2>
@@ -202,7 +202,8 @@ function Inner() {
             <button disabled={!name.trim() || (LIVE && password.length < 12)} onClick={async () => {
               if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
               setClaimProblem(null);
-              try { await api("POST", "/api/auth/claim", { link: token, name, password }); await refreshMe(); setClaimed(true); }
+              // the account is made at Keycloak; signing in to it is Keycloak's page, the address filled in
+              try { setWorkspace((await api<{ signIn: string }>("POST", "/api/auth/claim", { link: token, name, password })).signIn); setClaimed(true); }
               catch (e) { setClaimProblem(problemText(e, tx)); }
             }} className={cx(btn.secondary, "mt-4")}>{tx("Create my account", "أنشئ حسابي")}</button>
           </>

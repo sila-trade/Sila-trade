@@ -3,7 +3,9 @@ import { withEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { tx } from "../db/q";
+import { createAccount } from "../auth/accounts";
 import { hashPassword } from "../auth/passwords";
+import type { Config } from "../config";
 import { newServerId } from "./env";
 import { diff, write } from "./persist";
 import { appendEvents } from "../ledger/events";
@@ -31,7 +33,11 @@ export function scenarioState(scenario: Scenario, at?: string): State {
   return st;
 }
 
-export async function loadScenario(pool: Pool, scenario: Scenario, opts: { password?: string; at?: string } = {}) {
+/**
+ * Load a scenario. With `password` (development and tests: never in production), every person in the demo's scenario
+ * gets a sign-in at Keycloak with it.
+ */
+export async function loadScenario(pool: Pool, scenario: Scenario, opts: { password?: string; at?: string; config?: Config } = {}) {
   if (process.env.NODE_ENV === "production" && scenario === "demo") throw new Error("the demo scenario is refused in production");
   const st = scenarioState(scenario, opts.at);
   await tx(pool, async (q) => {
@@ -42,13 +48,14 @@ export async function loadScenario(pool: Pool, scenario: Scenario, opts: { passw
     await appendEvents(q, { at: new Date().toISOString(), cmd: "import", by: { org: "sila", person: "", via: "system" }, changes });
     if (opts.password && scenario === "demo") {
       if (process.env.NODE_ENV === "production") throw new Error("fixture accounts are refused in production");
+      if (!opts.config) throw new Error("fixture accounts sign in through Keycloak: pass the server's config");
+      // one hash for every fixture account, held by Keycloak as theirs (as accounts moved from before Keycloak are)
       const hash = await hashPassword(opts.password);
       const byEmail = new Map<string, string[]>();
       for (const p of Object.values(st.people)) if (p.email && !p.left) byEmail.set(p.email.toLowerCase(), [...(byEmail.get(p.email.toLowerCase()) ?? []), p.id]);
       for (const [email, ids] of byEmail) {
-        const name = st.people[ids[0]].name.en;
-        const { rows } = await q.query<{ id: string }>("insert into users (email, name, password_hash, email_verified_at) values ($1, $2, $3, now()) returning id", [email, name, hash]);
-        await q.query("update people set user_id = $1 where id = any($2)", [rows[0].id, ids]);
+        const { id } = await createAccount(q, opts.config, { email, name: st.people[ids[0]].name.en, passwordHash: hash, emailVerified: true });
+        await q.query("update people set user_id = $1 where id = any($2)", [id, ids]);
       }
     }
   });

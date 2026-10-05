@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, TabBar } from "@/components/ui";
+import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, TabBar, Tabs } from "@/components/ui";
+import { RegChanges, RegSources } from "@/components/sila/regulation";
+import { LIVE } from "@/lib/mode";
 import { useTx } from "@/components/sila/bits";
 import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, MODE, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -27,6 +29,7 @@ export default function Rules() {
   const tx = useTx();
   const [adding, setAdding] = useState(false);
   const [layer, setLayer] = useState<Layer>("baseline");
+  const [view, setView] = useState<"rules" | "sources">("rules");
   const blank = { type: "HEALTH" as DocType, layer: "goods" as Layer, mode: "sea" as Mode, origin: "non_gcc" as "gcc" | "non_gcc", goods: "food" as Goods, owner: "exporter" as Rule["owner"], due: "before_arrival" as Milestone, note: "", source: "" };
   const [f, setF] = useState(blank);
   if (!me) return null;
@@ -63,6 +66,11 @@ export default function Rules() {
         </div>
         <p className="mt-3 text-[12.5px] text-muted">{tx("New files get it from now on; files already open keep their checklist.", "تحصل عليها الملفات الجديدة من الآن، وتحتفظ الملفات المفتوحة بقائمتها.")}</p>
       </Modal>
+      <RegChanges st={st} />
+      {LIVE && <div className="mb-4"><Tabs value={view} onChange={setView} label={tx("Document rules", "قواعد المستندات")}
+        items={[{ value: "rules", label: tx("Rules", "القواعد"), count: st.rules.length }, { value: "sources", label: tx("Sources", "المصادر"), count: st.regulation?.sources.length ?? 0 }]} /></div>}
+      {view === "sources" && <RegSources st={st} />}
+      {view === "rules" && <>
       <TabBar label={tx("Rules by layer", "القواعد حسب الطبقة")} value={layer} onChange={setLayer}
         items={LAYERS.map((x) => ({ value: x, label: L(LAYER[x]), count: st.rules.filter((r) => r.layer === x).length }))} />
       <div className="space-y-6">
@@ -97,6 +105,7 @@ export default function Rules() {
           );
         })}
       </div>
+      </>}
     </>
   );
 }

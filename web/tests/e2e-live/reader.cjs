@@ -5,6 +5,8 @@
 // ANTHROPIC_BASE_URL=http://127.0.0.1:8098, READER_MIN=1 and READER_BAR=0.9.
 // BASE=http://localhost:8080 node tests/e2e-live/reader.cjs
 const fs = require("fs"); const path = require("path"); const http = require("http"); const { chromium } = require("playwright");
+// signing in and signing are Keycloak's pages (docs/adr/0015)
+const kc = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
 const PORT = Number(process.env.MODEL_PORT || 8098);
 
@@ -31,12 +33,7 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
 
   const browser = await chromium.launch();
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
-  const signHere = async (p, secret, button) => {
-    const sd = p.getByLabel("Review and sign");
-    const input = sd.locator("#sign-password, #sign-name, #sign-code").first();
-    await input.waitFor({ timeout: 10000 }); await input.fill(secret);
-    await sd.locator("input[type=checkbox]").check(); await sd.getByRole("button", { name: button }).click();
-  };
+  const signHere = kc.signHere;
   const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
   /** open the packing list's upload on a supplier's link and choose the file */
   const uploadPl = async (p, token, file) => {
@@ -66,8 +63,7 @@ const PORT = Number(process.env.MODEL_PORT || 8098);
 
   // ---- Sila's admin sees the type measured and cleared, and turns it onto forms
   const adm = await page();
-  await adm.goto(`${B}/login/`); await adm.fill("#email", "mariam@sila.kw"); await adm.fill("#password", PW);
-  await adm.getByRole("button", { name: /^Sign in/ }).click(); await adm.waitForURL(/\/admin\/$/, { timeout: 15000 });
+  await kc.signIn(adm, "mariam@sila.kw", PW, /\/admin\/$/);
   let stats; const end = Date.now() + 30000;
   while (Date.now() < end) { stats = await (await adm.request.get(`${B}/api/reader/stats`)).json(); if (stats.types?.some((t) => t.type === "PL" && t.documents >= 1)) break; await adm.waitForTimeout(800); }
   const pl = stats.types.find((t) => t.type === "PL");

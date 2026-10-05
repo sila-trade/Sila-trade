@@ -1,6 +1,6 @@
 # Build status
 
-The single resume point for the build (research/23). Updated 4 Oct 2026, late evening.
+The single resume point for the build (research/23). Updated 4 Oct 2026, night.
 
 ## Where it stands
 
@@ -28,10 +28,11 @@ the goods collected.
 | Area | Where | Verified by |
 |---|---|---|
 | Rules core shared by browser and server | `web/src/lib/sila` (ADR 0001, 0003) | server `commands.test.ts`; the demo suite |
-| Accounts, sessions, second factor, invitations, links | `server/src/auth`, `routes/auth.ts` (ADR 0004) | `api.test.ts`; `live.cjs` |
+| Sign-in through Keycloak: its pages in Sila's look, sessions tied to Keycloak's (refresh checks, back-channel logout), the second factor required of customs and Sila's staff, accounts made by Sila through the admin API, old accounts moved with their passwords and authenticators | `server/src/auth`, `routes/oidc.ts`, `routes/auth.ts`, `infra/keycloak` (ADR 0015) | `api.test.ts`; `live.cjs` |
+| Invitations, links, registration, confirming an address, a new password | `routes/auth.ts` (ADR 0015) | `api.test.ts`; `live.cjs`, `empty.cjs` |
 | State projection, commands, live updates, uploads | `server/src/core`, `routes/api.ts` | `api.test.ts`; `live.cjs` |
 | Real document intake (no fabrication) | ADR 0007 | `live.cjs`; `empty.cjs` |
-| Signatures: passkeys, codes, passwords, typed names | `server/src/auth/signing.ts` (ADR 0011) | `sign.test.ts`; `ebl.cjs` |
+| Signatures: signing in again at Keycloak for the statement (the ID token kept as evidence), typed names on links | `server/src/auth/signing.ts`, `routes/oidc.ts` (ADR 0011, 0015) | `sign.test.ts`; every live run |
 | Evidence ledger, Merkle batches, anchoring, open verifier | `server/src/ledger`, `contracts/` (ADR 0009) | `ledger.test.ts`, `anchor.test.ts`, Foundry tests; `live.cjs` |
 | eBLs between platforms: DCSA PINT 3.0, Issuance and Surrender | `server/src/dcsa` (ADR 0010) | `dcsa.test.ts`; `ebl.cjs` |
 | Reader: uploads read into fields, measured first | `server/src/reader` (ADR 0012) | `reader.test.ts`; `reader.cjs` |
@@ -48,16 +49,19 @@ the goods collected.
 | Every page of every workspace, as each party an A–Z run leaves behind, in English on a laptop and Arabic on a phone (no sideways scroll) | `web/tests/e2e-live/crawl.cjs` | CI's live job, after the A–Z runs |
 | Document rules published on start, release by release (added, updated, retired; staff's choices kept) | `server/src/reference/rules.ts`, `publishRules` (ADR 0013) | `rules-release.test.ts`; `parties.cjs` (the head signs) |
 | Documents reach the importer first; it releases them (signed) to the parties it tags; each party's slice, its downloads and its screens hold only what reached it | `web/src/lib/sila/view.ts`, `releaseDocuments` (ADR 0014) | `release.test.ts`, `api.test.ts`, `commands.test.ts`; every A–Z run |
+| The regulation watcher: KGAC's circulars, KPA's agent process and fees, PAFN's procedures and the US ITA's guide read weekly (daily with one setting), each change raised to Sila's reviewer with its lines, the decision signed | `server/src/regulation` (ADR 0016) | `regulation.test.ts`; `regulation.cjs` |
 
-CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL, the contracts' tests, the demo's browser
-suite, the Docker image build, and every live run above against a real server, a local chain and stand-ins for the
-other platform, the model and the sanctions lists.
+CI (`.github/workflows/ci.yml`) runs the server tests against PostgreSQL and Keycloak, the contracts' tests, the demo's
+browser suite, the app's and Keycloak's Docker image builds, and every live run above against a real server, Keycloak,
+a local chain and stand-ins for the other platform, the model and the sanctions lists.
 
 ## Waiting on decisions or accounts outside the code
 
 | What | Why it waits | Who |
 |---|---|---|
 | Creating the Render service from `render.yaml` | Needs the Render account; the blueprint is ready (one value: `DATABASE_URL`) | Owner |
+| KGAC's circulars for the watcher | KGAC's sites answer only from Kuwait: the watcher shows the source unreachable until Sila runs there (gate G1) | Owner |
+| Keycloak on staging | The app server needs Keycloak in production mode (it refuses to start without it), so staging keeps its last deploy until Keycloak runs beside it: `infra/keycloak/Dockerfile` with its own database (or a `keycloak` schema in Sila's), its address, and the two client secrets shared with the app server; then `npm run kc:import` once. Where it runs and on which plan is the owner's choice (it wants about 1 GB of memory) | Owner |
 | Sending e-mail | `MAIL_TRANSPORT=log` until an SMTP account exists (`MAIL_TRANSPORT=smtp`, `SMTP_URL`); until then nobody outside can confirm a registration | Owner |
 | Always-on worker | Render's free plan sleeps after 15 minutes idle; mail, screening, batching and anchoring pause while it sleeps (Starter plan or a separate worker) | Owner |
 | Hosting real data in Kuwait | ADR 0006: Neon and Render (Frankfurt) are staging; production data belongs on a Kuwaiti host | Owner |
@@ -122,8 +126,18 @@ other platform, the model and the sanctions lists.
 - The bank's check compared the invoice's total with the credit's amount as if both were in the file's currency. An
   invoice in another currency than the credit's now fails the check (UCP 600 Art. 18 a), each figure in its own.
 
+- A shipment arriving "today" counted as not arrived between midnight and 3 a.m. in Kuwait: the new-file form turned
+  the day picked into midnight UTC. It is the start of the day in Kuwait now. This was why the road run couldn't record
+  the release in CI: it ran in those hours.
+- Dates without a time showed the viewer's own day, and the server's (UTC) in e-mails, so a day stored as the start of
+  Kuwait's showed as the day before outside Kuwait. Every date shows Kuwait's day now, as times already did.
+- The sanctions run read the lists page when the first of the three lists had come in; it waits for all three now.
+
 ## Next
 
-1. Deploy once the Render service exists: `npm run db:seed -- base`, then `npm run admin:create` for Sila's staff.
+1. Deploy once the Render service and Keycloak exist: `npm run db:seed -- base`, then `npm run admin:create` for Sila's
+   staff (or `npm run kc:import` where the database already has accounts).
 2. Vessel screening against the SDN list's vessels (the B/L names the vessel), as a signal on the file, if wanted.
 3. #26 plain-language sweep; #23 the platform as a guide through the process.
+4. Once `npm run kc:import` has run on every database: a migration dropping what sign-in kept before Keycloak
+   (`users.password_hash`, the authenticator columns, recovery codes, sign-in counters, the `passkeys` table).

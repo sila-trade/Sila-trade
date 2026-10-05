@@ -6,6 +6,8 @@
 // broker prepares and approves the declaration sheet; customs sees the file and the documents released to it.
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
+// signing in and signing are Keycloak's pages (docs/adr/0015)
+const { keycloak, signHere: kcSign, signIn } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -21,16 +23,10 @@ const out = [];
   const browser = await chromium.launch();
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => { try { localStorage.setItem("lang", "en"); } catch {} }); return p; };
   const main = (p) => p.locator("main").innerText();
-  const signHere = async (p, secret, button = /^Sign/) => {
-    const sd = p.getByLabel("Review and sign");
-    const input = sd.locator("#sign-password, #sign-name, #sign-code").first();
-    await input.waitFor({ timeout: 10000 }); await input.fill(secret);
-    await sd.locator("input[type=checkbox]").check(); await sd.getByRole("button", { name: button }).click();
-  };
+  const signHere = (p, secret, button = /^Sign/) => kcSign(p, secret, button);
   const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state; if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
   const mailTo = async (to) => (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload?.data?.url;
   const local = (url) => url.replace(/^https?:\/\/[^/]+/, B);
-  const signIn = async (p, user, pw, home) => { await p.goto(`${B}/login/`); await p.fill("#email", user); await p.fill("#password", pw); await p.getByRole("button", { name: /^Sign in/ }).click(); await p.waitForURL(home, { timeout: 15000 }); await p.waitForTimeout(800); };
 
   // ---- Sila's reviewer signs in with the staff account, by username
   const adm = await page();
@@ -47,7 +43,8 @@ const out = [];
   const head = await page();
   await head.goto(local(await mailTo("saad.azmi@customs.example"))); await head.waitForTimeout(1200);
   await head.fill("#password", HEAD); await head.fill("#again", HEAD);
-  await head.getByRole("button", { name: /^Accept$/ }).click(); await head.waitForURL(/\/customs\//, { timeout: 15000 });
+  await head.getByRole("button", { name: /^Accept$/ }).click();
+  await keycloak(head, null, HEAD); await head.waitForURL(/\/customs\//, { timeout: 20000 });
   ok(/\/customs\//.test(head.url()), `the head of the post (${post}) is in customs`);
 
   // ---- a brokerage registers, confirms its e-mail, uploads its papers
@@ -60,7 +57,9 @@ const out = [];
     await p.fill("#r-pw", f.pw); await p.fill("#r-pw2", f.pw);
     await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
     const ask = /Check your e-mail/.test(await main(p));
-    await p.goto(local(await mailTo(f.personEmail))); await p.waitForTimeout(2500);
+    await p.goto(local(await mailTo(f.personEmail)));
+    await keycloak(p, null, f.pw);
+    await p.waitForURL((u) => !/\/realms\/|verify-email/.test(u.toString()), { timeout: 20000 }); await p.waitForTimeout(2500);
     return ask;
   };
   const brk = await page();

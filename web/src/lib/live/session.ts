@@ -4,7 +4,8 @@ import type { Ws } from "../sila/types";
 import { api, ApiError, setCsrf } from "./api";
 
 // Who is signed in, from the server (/api/auth/me): the user, the seats they have (a person at a company), the seat in
-// use, and whether the second factor is done. The rest of the app reads it through useSession() in lib/auth.ts.
+// use, and whether they have a second factor. People sign in at Keycloak (docs/adr/0015); the rest of the app reads
+// this through useSession() in lib/auth.ts.
 
 export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws; admin: boolean; post: string | null; invited: boolean };
 export type Me = {
@@ -31,16 +32,21 @@ export function refreshMe(): Promise<void> {
 /** Load once (the first screen that asks). */
 export function ensureMe() { if (me === undefined && !loading) void refreshMe(); }
 
-export type LoginResult = { mfa: "required" | "done"; seats: Seat[]; seat: string | null };
-export async function signIn(email: string, password: string): Promise<LoginResult> {
-  const r = await api<LoginResult>("POST", "/api/auth/login", { email, password });
-  await refreshMe();
-  return r;
-}
-export async function secondFactor(code: string) {
-  await api("POST", "/api/auth/mfa", { code });
-  await refreshMe();
-}
+/**
+ * Where the browser goes to sign in: Keycloak's sign-in page, through the server (docs/adr/0015), and back to `to`.
+ * `hint` fills in the address.
+ */
+export const signInUrl = (o: { to?: string; hint?: string; lang?: string } = {}) => {
+  const q = new URLSearchParams();
+  if (o.to) q.set("return", o.to);
+  if (o.hint) q.set("hint", o.hint);
+  if (o.lang) q.set("lang", o.lang);
+  const s = q.toString();
+  return `/api/auth/oidc/start${s ? `?${s}` : ""}`;
+};
+/** One of Keycloak's own steps for the signed-in person: a new password, the authenticator, recovery codes, a passkey. */
+export const accountStepUrl = (step: "password" | "code" | "recovery" | "passkey" | "remove", lang?: string, credential?: string) =>
+  `/api/auth/oidc/action?do=${step}${lang ? `&lang=${lang}` : ""}${credential ? `&credential=${encodeURIComponent(credential)}` : ""}`;
 export async function chooseSeat(person: string) {
   await api("POST", "/api/auth/seat", { person });
   await refreshMe();

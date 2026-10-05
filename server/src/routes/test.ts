@@ -2,6 +2,8 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Config } from "../config";
+import { keycloakOn } from "../auth/accounts";
+import { allKcUsers, deleteKcUser } from "../auth/kc-admin";
 import { createStaff } from "../auth/staff";
 import { loadScenario } from "../core/fixtures";
 
@@ -23,8 +25,10 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     await pool.query("delete from audit");
     await pool.query("alter table audit enable trigger audit_append_only");
     await pool.query("alter sequence file_seq restart with 1001");
-    await loadScenario(pool, b.scenario, { password: b.password });
-    if (b.staff) await createStaff(pool, b.staff);
+    // and every sign-in at Keycloak, but Sila's own clients' service accounts
+    if (keycloakOn(config)) for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
+    await loadScenario(pool, b.scenario, { password: b.password, config });
+    if (b.staff) await createStaff(pool, config, b.staff);
     return { ok: true };
   });
   app.get("/api/test/mail", async (req) => {

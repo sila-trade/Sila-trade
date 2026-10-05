@@ -15,9 +15,7 @@ export async function hit(pool: Pool, { key, max, windowSeconds }: Limit): Promi
 }
 
 export const LIMITS = {
-  loginIp: (ip: string): Limit => ({ key: `login:ip:${ip}`, max: 30, windowSeconds: 900 }),
-  loginEmail: (email: string): Limit => ({ key: `login:email:${email}`, max: 10, windowSeconds: 900 }),
-  mfa: (session: string): Limit => ({ key: `mfa:${session}`, max: 8, windowSeconds: 900 }),
+  // signing in and the second factor are held off by Keycloak's brute-force protection (docs/adr/0015)
   register: (ip: string): Limit => ({ key: `register:${ip}`, max: 10, windowSeconds: 3600 }),
   mail: (email: string): Limit => ({ key: `mail:${email}`, max: 5, windowSeconds: 3600 }),
   /** links that don't exist, per address */
@@ -26,7 +24,7 @@ export const LIMITS = {
   commands: (who: string): Limit => ({ key: `cmd:${who}`, max: 600, windowSeconds: 60 }),
   /** files read onto a form, per uploader */
   read: (who: string): Limit => ({ key: `read:${who}`, max: 60, windowSeconds: 3600 }),
-  /** attempts to sign (a password, a code, a passkey), per signer */
+  /** attempts to sign with a typed name, per request link */
   sign: (who: string): Limit => ({ key: `sign:${who}`, max: 20, windowSeconds: 900 }),
   /** other eBL platforms calling Sila (DCSA PINT), per address */
   dcsa: (ip: string): Limit => ({ key: `dcsa:${ip}`, max: 600, windowSeconds: 300 }),

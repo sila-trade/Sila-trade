@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { FastifyInstance, LightMyRequestResponse } from "fastify";
+import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
 import { buildApp } from "../src/app";
@@ -9,6 +9,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { compare, prefill, toolFor, type Reading } from "../src/reader/fields";
 import { drainReads, stats, type ReaderCtx } from "../src/reader/reader";
+import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
+import { browsers } from "./browser";
 import { freshDb } from "./db";
 
 // The reader (research/21): it reads each document a sender states from an uploaded file in the background and is
@@ -35,23 +37,18 @@ beforeAll(async () => {
   ({ pool, close } = await freshDb());
   installServerEnv();
   loadTariffFile(tariffPath());
-  await loadScenario(pool, "demo", { password: PW });
+  for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
+  await loadScenario(pool, "demo", { password: PW, config });
   app = await buildApp(config, pool, undefined, null, reader);
 });
 afterAll(async () => { await app.close(); await close(); });
 
-class Browser {
-  cookie = ""; csrf = ""; link = ""; password = PW;
-  async call(method: "GET" | "POST", url: string, payload?: unknown, type?: string): Promise<LightMyRequestResponse> {
-    const res = await app.inject({ method, url, payload: payload as never, headers: { ...(type ? { "content-type": type } : {}), ...(this.cookie ? { cookie: this.cookie } : {}), ...(this.csrf && method === "POST" ? { "x-sila-csrf": this.csrf } : {}), ...(this.link ? { "x-sila-link": this.link } : {}) } });
-    for (const c of [res.headers["set-cookie"]].flat().filter(Boolean) as string[]) { const [kv] = c.split(";"); this.cookie = kv.endsWith("=") ? "" : kv; }
-    return res;
-  }
-  async login(email: string) { await this.call("POST", "/api/auth/login", { email, password: PW }); this.csrf = (await this.call("GET", "/api/auth/me")).json().csrf; }
-  async upload(bytes: Buffer) { return (await this.call("POST", "/api/blobs", bytes, "application/pdf")).json() as { sha256: string; size: number }; }
+class Browser extends browsers(() => app, { password: PW }) {
+  async upload(bytes: Buffer) { return (await this.call("POST", "/api/blobs", bytes, { "content-type": "application/pdf" })).json() as { sha256: string; size: number }; }
   async signed(name: string, args: unknown[]) {
-    const id = (await this.call("POST", "/api/sign/begin", { title: name, fields: [] })).json().id;
-    await this.call("POST", "/api/sign/finish", { id, proof: this.link ? { method: "name", name: "Chen Wei" } : { method: "password", password: this.password } });
+    const { id } = await this.begin(name, []);
+    if (this.link) await this.finish(id, { method: "name", name: "Chen Wei" });
+    else { await this.signIdp(id); await this.finish(id, { method: "idp" }); }
     return this.call("POST", `/api/commands/${name}`, { args, key: `k-${randomBytes(6).toString("hex")}`, signature: id });
   }
 }

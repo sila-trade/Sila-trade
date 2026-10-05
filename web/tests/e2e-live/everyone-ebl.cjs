@@ -45,6 +45,9 @@ let t;
     await p.getByLabel("Your name").fill(name); await p.fill("#claim-pw", pw);
     await p.getByRole("button", { name: "Create my account" }).click(); await p.waitForTimeout(2000);
     ok(/Your Sila account is set up/.test(await main(p)), `${who} finishes sign-up from its link`);
+    // into its own workspace through Keycloak's sign-in, the address filled in
+    await p.getByRole("link", { name: "Sign in to your workspace" }).click();
+    await t.keycloak(p, null, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
     // its papers: a foreign company's registry extract, from its own workspace
     await p.goto(`${B}/trade/papers/`); await p.waitForTimeout(1500);
     await p.getByLabel("Add a paper").selectOption({ label: "Trade-registry extract (foreign)" }); await p.waitForTimeout(400);
@@ -74,11 +77,11 @@ let t;
   ok([sup.id, fwd.id].every((id) => verified.orgs[id]?.verified === "verified"), "Sila verifies the supplier and the forwarder, signed");
 
   // ================================================================ the supplier's documents
+  // a member of the supplier's company signs in again at Keycloak; on its link, it types the signer's name
   const sign = async (p, pw) => {
     const sd = p.getByLabel("Review and sign");
-    const pass = sd.locator("#sign-password");
-    await sd.locator("#sign-password, #sign-name, #sign-code").first().waitFor({ timeout: 10000 });
-    await signHere(p, (await pass.count()) ? pw : "Arvind Rao");
+    await sd.getByText(/^(Sign in again|Your full name)$/).first().waitFor({ timeout: 10000 });
+    await signHere(p, (await sd.locator("#sign-name").count()) ? "Arvind Rao" : pw);
   };
   const docOnLink = async (name, fill) => {
     if (!(await openOnLink(sp, tok(sup), name))) return ok(false, `the supplier's link has no ${name.toLowerCase()} to upload`);

@@ -1,4 +1,4 @@
-import { fmtDate } from "../format";
+import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
 import type { Bi } from "../i18n";
 import { DAY, docOf, landIn } from "./engine";
@@ -211,7 +211,7 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
         : { state: "fail" as const, detail: b("No reference number or QR code to check it", "لا رقم مرجعي ولا رمز QR للتحقق منها") }) });
   // issued after the goods were made and before they shipped
   const made = hc?.produced ?? food.map((l) => l.produced).filter(Boolean).sort().pop();
-  const early = hc && made && hc.date < made, late = hc && hc.date.slice(0, 10) > s.etd.slice(0, 10);
+  const early = hc && made && hc.date < made, late = hc && kwDay(hc.date) > kwDay(s.etd);
   out.push({ key: "hc-dates", doc: "HEALTH", rule: res("19.3, 54.4–5"), label: b("Health certificate issued after production and before shipping", "الشهادة الصحية صادرة بعد الإنتاج وقبل الشحن"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
       : early ? { state: "fail" as const, detail: b(`Issued ${de(hc.date)}, before production on ${de(made)}`, `صدرت ${da(hc.date)} قبل الإنتاج في ${da(made)}`) }
@@ -273,7 +273,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   // inspected before the goods left
   out.push({ key: "tir-before", doc: "KTIR", rule: kucas("§1 A.1"), label: b("Inspected before shipping", "فُحصت قبل الشحن"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : r.inspectedAt && r.inspectedAt.slice(0, 10) <= s.etd.slice(0, 10) ? { state: "pass" as const, detail: b(`Inspected ${de(r.inspectedAt)}; shipped ${de(s.etd)}`, `فُحصت ${da(r.inspectedAt)}؛ الشحن ${da(s.etd)}`) }
+      : r.inspectedAt && kwDay(r.inspectedAt) <= kwDay(s.etd) ? { state: "pass" as const, detail: b(`Inspected ${de(r.inspectedAt)}; shipped ${de(s.etd)}`, `فُحصت ${da(r.inspectedAt)}؛ الشحن ${da(s.etd)}`) }
         : { state: "warn" as const, detail: b(r.inspectedAt ? `Inspected ${de(r.inspectedAt)}, after shipping on ${de(s.etd)}` : "No inspection date on the report", r.inspectedAt ? `فُحصت ${da(r.inspectedAt)} بعد الشحن في ${da(s.etd)}` : "لا تاريخ فحص في التقرير") }) });
   return out;
 }

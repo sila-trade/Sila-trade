@@ -13,7 +13,7 @@ import { addDays, buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/s
 import { currencies, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
-import { kwDay } from "@/lib/format";
+import { kwDay, kwStart } from "@/lib/format";
 import { createShipment, inviteOrg } from "@/lib/sila/store";
 import type { Goods, Layer, Mode, Payment, Shipment } from "@/lib/sila/types";
 
@@ -122,7 +122,7 @@ export function NewShipment() {
 
   const draft: Shipment = {
     id: "draft", goods: { en: f.goods, ar: f.goods }, category, mode: f.mode, origin: { country, place: { en: f.place, ar: f.place } }, post,
-    etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), importer: importer || "x", exporter: f.exporter || "x", forwarder: f.forwarder || undefined, broker: broker || undefined,
+    etd: kwStart(f.etd), eta: kwStart(f.eta), importer: importer || "x", exporter: f.exporter || "x", forwarder: f.forwarder || undefined, broker: broker || undefined,
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", { en: f.goods, ar: f.goods }, country, hsList) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id,
   };
@@ -160,7 +160,7 @@ export function NewShipment() {
     const id = await createShipment(me.actor, {
       goods: { en: f.goods.trim(), ar: f.goods.trim() }, category, mode: f.mode, country, from: supplierCountry,
       place: { en: f.place.trim() || (COUNTRY[country]?.en ?? country), ar: f.place.trim() || (COUNTRY[country]?.ar ?? country) }, post,
-      etd: new Date(f.etd).toISOString(), eta: new Date(f.eta).toISOString(), exporter, forwarder, broker: broker || undefined,
+      etd: kwStart(f.etd), eta: kwStart(f.eta), exporter, forwarder, broker: broker || undefined,
       currency: f.currency, incoterm: `${incoterm} ${named}`, codes: codes.length ? codes : undefined, value: Number(f.value) || undefined,
       share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined, bank: throughBank ? (bank === "__new" ? { name: f.bankName.trim(), email: f.bankEmail.trim(), country: "KW" } : bank) : undefined,
       credit: throughBank && (f.lcRef.trim() || f.lcAmount || f.lcExpiry) ? { ref: f.lcRef.trim() || undefined, amount: f.payment === "lc" ? Number(f.lcAmount) || undefined : undefined,

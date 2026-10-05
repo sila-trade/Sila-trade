@@ -35,6 +35,19 @@ jobs:
       - run: npm ci
       - run: npm run check:core
       - run: npm run typecheck
+      - name: Keycloak (the realm, its sign-in theme and password rules from infra/keycloak; test secrets only)
+        working-directory: ${{ github.workspace }}
+        run: |
+          docker run -d --name keycloak --network host \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=kcadmin -e KC_BOOTSTRAP_ADMIN_PASSWORD=ci-only-kc-admin-0001 \
+            -e SILA_PUBLIC_URL=http://localhost:8080 -e SILA_INTERNAL_URL=http://localhost:8080 -e SILA_KC_SSL_REQUIRED=none \
+            -e SILA_KC_CLIENT_SECRET=sila-test-client-secret-0001 -e SILA_KC_ADMIN_SECRET=sila-test-admin-secret-0001 \
+            -v "$PWD/infra/keycloak/realm-sila.json:/opt/keycloak/data/import/realm-sila.json:ro" \
+            -v "$PWD/infra/keycloak/themes/sila:/opt/keycloak/themes/sila:ro" \
+            -v "$PWD/infra/keycloak/password-blacklists:/opt/keycloak/data/password-blacklists:ro" \
+            quay.io/keycloak/keycloak:26.8.0 start-dev --http-port 8180 --import-realm
+          for i in $(seq 1 150); do curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null && break; sleep 1; done
+          curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null || { docker logs keycloak 2>&1 | tail -60; exit 1; }
       - run: npm test
         env:
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
@@ -129,6 +142,10 @@ jobs:
       PUBLIC_URL: http://localhost:8080
       TEST_ROUTES: "true"
       NODE_ENV: development
+      # people sign in at the job's Keycloak (the step below), with the test secrets it was started with
+      KEYCLOAK_URL: http://localhost:8180
+      KEYCLOAK_CLIENT_SECRET: sila-test-client-secret-0001
+      KEYCLOAK_ADMIN_CLIENT_SECRET: sila-test-admin-secret-0001
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -147,6 +164,19 @@ jobs:
           npx hardhat node > ../hardhat-node.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' http://127.0.0.1:8545 && break; sleep 1; done
           node scripts/local-anchor.mjs http://127.0.0.1:8545 ../anchor.env
+      - name: Keycloak (the realm, its sign-in theme and password rules from infra/keycloak; test secrets only)
+        working-directory: ${{ github.workspace }}
+        run: |
+          docker run -d --name keycloak --network host \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=kcadmin -e KC_BOOTSTRAP_ADMIN_PASSWORD=ci-only-kc-admin-0001 \
+            -e SILA_PUBLIC_URL=http://localhost:8080 -e SILA_INTERNAL_URL=http://localhost:8080 -e SILA_KC_SSL_REQUIRED=none \
+            -e SILA_KC_CLIENT_SECRET=sila-test-client-secret-0001 -e SILA_KC_ADMIN_SECRET=sila-test-admin-secret-0001 \
+            -v "$PWD/infra/keycloak/realm-sila.json:/opt/keycloak/data/import/realm-sila.json:ro" \
+            -v "$PWD/infra/keycloak/themes/sila:/opt/keycloak/themes/sila:ro" \
+            -v "$PWD/infra/keycloak/password-blacklists:/opt/keycloak/data/password-blacklists:ro" \
+            quay.io/keycloak/keycloak:26.8.0 start-dev --http-port 8180 --import-realm
+          for i in $(seq 1 150); do curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null && break; sleep 1; done
+          curl -sf localhost:8180/realms/sila/.well-known/openid-configuration > /dev/null || { docker logs keycloak 2>&1 | tail -60; exit 1; }
       - name: Server
         working-directory: server
         run: |
@@ -159,9 +189,11 @@ jobs:
           export READER_PROVIDER=claude ANTHROPIC_API_KEY=ci-stand-in ANTHROPIC_BASE_URL=http://127.0.0.1:8098 READER_MIN=1 READER_BAR=0.9
           # sanctions screening against the live run's stand-in mirror of the lists (tests/e2e-live/screening.cjs)
           export SCREENING=on SANCTIONS_MIRROR=http://127.0.0.1:8097
+          # the regulation watcher against the live run's stand-in mirror of the sources (tests/e2e-live/regulation.cjs)
+          export REGULATION_WATCH=on REGULATION_MIRROR=http://127.0.0.1:8096
           WEB_ROOT=../web/out-live npx tsx src/main.ts > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 1; done
-      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms, the reader, sanctions screening, a whole import from an empty database, one with every kind of party from start to end, the turns a file takes when something is wrong, and every page as each of them)
+      - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms, the reader, sanctions screening, the regulation watcher, a whole import from an empty database, one with every kind of party from start to end, the turns a file takes when something is wrong, and every page as each of them)
         working-directory: web
         env:
           ANCHOR_TEST_RPC: http://127.0.0.1:8545
@@ -172,6 +204,7 @@ jobs:
           node tests/e2e-live/ebl.cjs | tee -a live.log
           node tests/e2e-live/reader.cjs | tee -a live.log
           node tests/e2e-live/screening.cjs | tee -a live.log
+          node tests/e2e-live/regulation.cjs | tee -a live.log
           node tests/e2e-live/empty.cjs | tee -a live.log
           node tests/e2e-live/everyone.cjs | tee -a live.log
           node tests/e2e-live/everyone-ebl.cjs | tee -a live.log
@@ -183,7 +216,7 @@ jobs:
           grep "^FAIL\|^ERROR" live.log | head -20 | sed "s/^/::error title=live e2e::/" || true
           ! grep -q "^FAIL\|^ERROR" live.log
       - if: failure()
-        run: tail -100 server/server.log
+        run: tail -100 server/server.log; docker logs keycloak 2>&1 | grep -E "WARN|ERROR" | tail -40
 
   image:
     runs-on: ubuntu-latest
@@ -191,3 +224,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t sila:${{ github.sha }} .
+      - name: Keycloak image (the realm, the theme and the password list baked in)
+        run: docker build -t sila-keycloak:${{ github.sha }} infra/keycloak

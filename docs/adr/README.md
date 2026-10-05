@@ -8,7 +8,7 @@ edited away.
 | [0001](0001-shared-rules-core.md) | The rules run unchanged in the browser and on the server | Accepted |
 | [0002](0002-postgres-aggregates.md) | PostgreSQL with file aggregates in JSONB, indexed columns and optimistic versions | Accepted |
 | [0003](0003-commands-through-the-core.md) | Every change is a command run through the shared actions on a loaded slice | Accepted |
-| [0004](0004-in-app-accounts.md) | Accounts, sessions and MFA in the app server (not Keycloak) | Accepted |
+| [0004](0004-in-app-accounts.md) | Accounts, sessions and MFA in the app server (not Keycloak) | Replaced by 0015 |
 | [0005](0005-same-origin-app-server.md) | One app server serves the API and the live web build from one origin | Accepted |
 | [0006](0006-neon-for-staging.md) | Neon for development and staging; real data only in Kuwait | Accepted |
 | [0007](0007-uploads-and-structured-entry.md) | Uploads hashed on the server; fields by structured entry until a reader clears the bar | Accepted |
@@ -19,3 +19,5 @@ edited away.
 | [0012](0012-reader.md) | The reader is measured on every document before it fills a form, and the sender confirms every field | Accepted |
 | [0013](0013-reference-data-and-screening.md) | Public reference data is fetched from its publisher, kept, and used only by fixed rules | Accepted |
 | [0014](0014-release-on-consent.md) | Documents reach the importer first; the importer releases them to the parties it tags | Accepted |
+| [0015](0015-keycloak.md) | Sign-in through Keycloak; Sila keeps the companies, the people and the seats | Accepted |
+| [0016](0016-regulation-watcher.md) | A regulation watcher reads the government sources Sila's rules rest on; a reviewer decides what a change means | Accepted |

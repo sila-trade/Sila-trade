@@ -166,6 +166,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Make a check, clear or confirm an alert | Sila | The supplier's check stands; or the company is suspended and its files show it |
 | Suspend or reinstate a company, fix its details | Sila | Its people can't act while suspended |
 | Add or turn rules on and off | Sila | Applies to new files (and waits for each post head's next approval) |
+| Review a change at a source the rules cite (signed) | Sila | Records that the rules don't change, or which rules changed for it, and why; the watcher only notices (ADR 0016) |
 | Uncertain reads, audit log | Sila | Read-only: only the sender confirms what Sila read |
 
 ## 5. States of a file

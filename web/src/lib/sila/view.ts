@@ -74,6 +74,11 @@ const heldItem = (i: ChecklistItem): ChecklistItem => ({
  */
 export function viewFor(st: State, org: string): State {
   if (!org || st.orgs[org]?.kind === "operator") return st;
+  // what the regulation watcher found is Sila's to review (ADR 0016)
+  return releasedTo(st.regChanges || st.regulation ? { ...st, regChanges: undefined, regulation: undefined } : st, org);
+}
+
+function releasedTo(st: State, org: string): State {
   const seen = new Set<string>(), hidden = new Set<string>(), hiddenOn = new Map<string, Set<string>>();
   let changed = false;
   const shipments = st.shipments.map((s) => {

@@ -4,7 +4,7 @@ import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
-import { fmtDate, fmtFils } from "@/lib/format";
+import { fmtDate, fmtFils, kwDay } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, GOODS_ORDER, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestMessage } from "@/lib/sila/request-message";
@@ -306,15 +306,12 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** The day in Kuwait, for a date field. */
-const kwDate = (iso: string) => new Date(new Date(iso).getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
-
 /** New sailing or arrival dates: the deadlines that hang off them move with them. */
 function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const tx = useTx();
-  const [etd, setEtd] = useState(kwDate(s.etd));
-  const [eta, setEta] = useState(kwDate(s.eta));
-  const shift = (iso: string, day: string) => addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDate(iso)).getTime()) / DAY));
+  const [etd, setEtd] = useState(kwDay(s.etd));
+  const [eta, setEta] = useState(kwDay(s.eta));
+  const shift = (iso: string, day: string) => addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY));
   const ok = !!etd && !!eta && eta >= etd;
   const shipped = s.checklist.some((i) => ["BL", "EBL", "AWB", "CMR"].includes(i.type) && !!i.doc);
   return (

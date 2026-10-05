@@ -186,6 +186,7 @@ function System() {
   const name = (n: string) => {
     const [kind, what] = n.split(":");
     if (kind === "sanctions" && (what === "un" || what === "eu" || what === "ofac")) return L(SANCTION_LIST[what]);
+    if (kind === "regulation") return what === "review" ? tx("Regulation changes to review", "تغييرات نظامية للمراجعة") : tx("Regulation watcher", "مراقب الأنظمة");
     const known: Record<string, [string, string]> = {
       "outbox:mail": ["E-mail", "البريد الإلكتروني"], "outbox:read": ["Reading uploads", "قراءة الملفات المرفوعة"], "outbox:ebl": ["eBL transfers", "نقل البوالص الإلكترونية"],
       "ledger:batches": ["Ledger batches", "دفعات السجل"], "ledger:anchors": ["Anchoring on the chain", "التثبيت على السلسلة"],

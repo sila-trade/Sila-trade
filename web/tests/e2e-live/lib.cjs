@@ -4,6 +4,68 @@ const fs = require("fs"); const path = require("path"); const { chromium } = req
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
 
+/**
+ * Keycloak's sign-in page (docs/adr/0015), in Sila's look: the address (filled in when Sila sent one), the password,
+ * and the authenticator code when the person has one.
+ */
+async function keycloakImpl(p, user, pw) {
+  // Keycloak's own form, not the Sila page the browser is leaving
+  const form = p.locator("#kc-form-login");
+  await form.waitFor({ timeout: 20000 });
+  const name = form.locator("#username");
+  if (user && (await name.count()) && (await name.isEditable()) && !(await name.inputValue())) await name.fill(user);
+  await form.locator("#password").fill(pw);
+  await form.locator("#kc-login").click();
+}
+/**
+ * sign in the signing drawer: the statement confirmed, then its confirm button (the last one), and the proof. A
+ * person in a seat signs in again at Keycloak in the window that opens; someone on a request link types their name.
+ */
+async function signHereImpl(p, secret, button) {
+  const sd = p.getByLabel("Review and sign");
+  await sd.getByText(/^(Sign in again|Your full name)$/).first().waitFor({ timeout: 10000 });
+  const name = sd.locator("#sign-name");
+  if (await name.count()) await name.fill(secret);
+  await sd.locator("input[type=checkbox]").check();
+  const confirm = button ? sd.getByRole("button", { name: button }) : sd.getByRole("button").last();
+  if (await name.count()) await confirm.click();
+  else {
+    const [win] = await Promise.all([p.context().waitForEvent("page", { timeout: 15000 }), confirm.click()]);
+    await keycloakImpl(win, null, secret);
+    await win.waitForEvent("close", { timeout: 20000 }).catch(() => {});
+  }
+  // signed, the panel shows it a moment and closes; the act goes once it has
+  await sd.waitFor({ state: "detached", timeout: 20000 }).catch(() => {});
+  if (await sd.count()) throw new Error(`signing didn't finish: ${(await sd.innerText()).split("\n").slice(-6).join(" / ")}`);
+  await p.waitForTimeout(600);
+}
+
+/** an authenticator app: the code now for the secret Keycloak's set-up page carries (RFC 6238: SHA-1, 30 s, 6 digits) */
+function totpOf(secret, at = Date.now()) {
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(Math.floor(at / 30000)));
+  const h = require("crypto").createHmac("sha1", Buffer.from(secret, "utf8")).update(msg).digest();
+  const o = h[h.length - 1] & 15;
+  return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, "0");
+}
+/** Keycloak's set-up page for an authenticator: read its secret, enter the code; the secret, for the codes after */
+async function enrolImpl(p, pw) {
+  // Keycloak asks for the password again first when the sign-in is more than a few minutes old
+  await p.locator("#kc-totp-settings-form, #kc-form-login").first().waitFor({ timeout: 20000 });
+  if (await p.locator("#kc-form-login").count()) await keycloakImpl(p, null, pw);
+  await p.locator("#kc-totp-settings-form").waitFor({ timeout: 20000 });
+  const secret = await p.locator("input[name=totpSecret]").inputValue();
+  await p.fill("#totp", totpOf(secret));
+  await p.locator("#kc-totp-settings-form").locator("[type=submit]").first().click();
+  return secret;
+}
+
+/** sign in: Sila's sign-in goes straight to Keycloak's page, and back to the person's workspace */
+async function signInImpl(p, user, pw, home) {
+  await p.goto(`${B}/login/`);
+  await keycloakImpl(p, user, pw);
+  await p.waitForURL(home, { timeout: 20000 }); await p.waitForTimeout(800);
+}
+
 async function start() {
   fs.mkdirSync(OUT, { recursive: true });
   const out = [], errs = [];
@@ -18,30 +80,24 @@ async function start() {
   };
   const file = (name, tag = name) => { const f = path.join(OUT, name.replace(/[^\w.-]+/g, "-")); fs.writeFileSync(f, PDF(tag)); return f; };
   const main = (p) => p.locator("main").innerText();
-  /** sign in the signing drawer: the proof, the statement confirmed, then its confirm button (the last one) */
-  const signHere = async (p, secret, button) => {
-    const sd = p.getByLabel("Review and sign");
-    const input = sd.locator("#sign-password, #sign-name, #sign-code").first();
-    await input.waitFor({ timeout: 10000 }); await input.fill(secret);
-    await sd.locator("input[type=checkbox]").check();
-    await (button ? sd.getByRole("button", { name: button }) : sd.getByRole("button").last()).click();
-    await p.waitForTimeout(1200);
-  };
+  const keycloak = keycloakImpl, signHere = signHereImpl;
   const state = async (p) => (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state;
   const until = async (p, f, ms = 15000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await state(p); if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
   /** the link in the last e-mail to an address: an account's mail carries it as data, a request's in its text */
   const mailTo = async (to) => { const m = (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload; return m?.data?.url ?? m?.rendered?.text?.match(/https?:\/\/\S+/)?.[0]; };
   const local = (url) => (url ?? "").replace(/^https?:\/\/[^/]+/, B);
-  const signIn = async (p, user, pw, home) => { await p.goto(`${B}/login/`); await p.fill("#email", user); await p.fill("#password", pw); await p.getByRole("button", { name: /^Sign in/ }).click(); await p.waitForURL(home, { timeout: 15000 }); await p.waitForTimeout(800); };
-  /** accept the invitation e-mailed to `email`, set a password, land in `home` */
+  const signIn = signInImpl;
+  /** accept the invitation e-mailed to `email`, set a password, sign in at Keycloak, land in `home` */
   const accept = async (email, pw, home) => {
     const p = await page(email);
     await p.goto(local(await mailTo(email))); await p.waitForTimeout(1200);
     await p.fill("#password", pw); await p.fill("#again", pw);
-    await p.getByRole("button", { name: /^Accept$/ }).click(); await p.waitForURL(home, { timeout: 15000 }); await p.waitForTimeout(800);
+    await p.getByRole("button", { name: /^Accept$/ }).click();
+    await keycloak(p, email, pw);
+    await p.waitForURL(home, { timeout: 20000 }); await p.waitForTimeout(800);
     return p;
   };
-  /** register a company through /register, confirm the e-mail, land in its workspace */
+  /** register a company through /register, confirm the e-mail, sign in at Keycloak, land in its workspace */
   const register = async (kind, f) => {
     const p = await page(f.personEmail);
     await p.goto(`${B}/register/`); await p.waitForTimeout(800);
@@ -51,7 +107,9 @@ async function start() {
     await p.fill("#r-person", f.person); await p.fill("#r-role", f.role); await p.fill("#r-personEmail", f.personEmail);
     await p.fill("#r-pw", f.pw); await p.fill("#r-pw2", f.pw);
     await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
-    await p.goto(local(await mailTo(f.personEmail))); await p.waitForTimeout(2500);
+    await p.goto(local(await mailTo(f.personEmail)));
+    await keycloak(p, f.personEmail, f.pw);
+    await p.waitForURL((u) => !/\/realms\/|verify-email/.test(u.toString()), { timeout: 20000 }); await p.waitForTimeout(2000);
     return p;
   };
   /** upload every paper a company's papers page asks for, each signed */
@@ -117,7 +175,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, page, file, main, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, day, finish };
+  return { B, OUT, out, ok, errs, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, day, finish };
 }
 
-module.exports = { start, B, OUT };
+module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf };

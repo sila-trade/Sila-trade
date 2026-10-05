@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { bigint, bigserial, boolean, customType, doublePrecision, index, integer, jsonb, pgSequence, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import type { AuditEntry, BankSet, Doc, Mail, Mandate, Measure, Message, Notice, Org, Paper, Person, PostConfig, Request, Review, Rule, Shipment, Verification } from "@core/types";
+import type { AuditEntry, BankSet, Doc, Mail, Mandate, Measure, Message, Notice, Org, Paper, Person, PostConfig, RegChange, Request, Review, Rule, Shipment, Verification } from "@core/types";
 
 // The database (docs/architecture/ARCHITECTURE.md §4). Objects the rules use are rows with their key, the object as
 // JSONB, a version for optimistic writes, and real columns for everything a query filters on, written from the object
@@ -103,6 +103,9 @@ export const measures = pgTable("measures", { ...aggregate<Measure>(), org: text
   (t) => [index("measures_org").on(t.org)]);
 export const bankSets = pgTable("bank_sets", { ...aggregate<BankSet>(), shipment: text("shipment").notNull(), org: text("org").notNull() },
   (t) => [index("bank_sets_shipment").on(t.shipment)]);
+/** What the regulation watcher found at a source, for Sila's reviewer (ADR 0016). */
+export const regChanges = pgTable("reg_changes", { ...aggregate<RegChange>(), source: text("source").notNull(), state: text("state").notNull(), at: ts("at").notNull() },
+  (t) => [index("reg_changes_state").on(t.state)]);
 
 export const notices = pgTable("notices", {
   ...aggregate<Notice>(),
@@ -165,9 +168,13 @@ export const users = pgTable("users", {
   lastLoginAt: ts("last_login_at"),
   disabledAt: ts("disabled_at"),
   lang: text("lang").notNull().default("en"),
+  /** the person's sign-in at Keycloak: its user id (`sub`), once made (docs/adr/0015) */
+  kcId: text("kc_id"),
+  /** a second factor (an authenticator code or a passkey) set up at Keycloak, as last seen at sign-in */
+  mfaOn: boolean("mfa_on").notNull().default(false),
   createdAt: created(),
   updatedAt: updated(),
-}, (t) => [uniqueIndex("users_email").on(sql`lower(${t.email})`), uniqueIndex("users_username").on(sql`lower(${t.username})`)]);
+}, (t) => [uniqueIndex("users_email").on(sql`lower(${t.email})`), uniqueIndex("users_username").on(sql`lower(${t.username})`), uniqueIndex("users_kc_id").on(t.kcId)]);
 
 export const sessions = pgTable("sessions", {
   /** SHA-256 of the cookie's token */
@@ -183,7 +190,29 @@ export const sessions = pgTable("sessions", {
   mfaAt: ts("mfa_at"),
   ip: text("ip"),
   userAgent: text("user_agent"),
-}, (t) => [index("sessions_user").on(t.userId), index("sessions_expires").on(t.expiresAt)]);
+  /** the Keycloak session it came from: its id (back-channel logout names it), its refresh token sealed, and when it
+   * was last checked to be alive there */
+  kcSid: text("kc_sid"),
+  kcRefresh: text("kc_refresh"),
+  kcCheckedAt: ts("kc_checked_at"),
+}, (t) => [index("sessions_user").on(t.userId), index("sessions_expires").on(t.expiresAt), index("sessions_kc_sid").on(t.kcSid)]);
+
+/**
+ * A sign-in at Keycloak in progress (docs/adr/0015): what it is for (signing in, signing a statement, a step at
+ * Keycloak such as setting up the code), its nonce, the PKCE verifier sealed, where to go after. Keyed by the state's
+ * hash; one use; ten minutes.
+ */
+export const oidcFlows = pgTable("oidc_flows", {
+  id: text("id").primaryKey(),
+  purpose: text("purpose").notNull(),
+  nonce: text("nonce").notNull(),
+  verifier: text("verifier").notNull(),
+  returnTo: text("return_to"),
+  signature: text("signature"),
+  userId: uuid("user_id"),
+  createdAt: created(),
+  expiresAt: ts("expires_at").notNull(),
+}, (t) => [index("oidc_flows_expires").on(t.expiresAt)]);
 
 /** A person's passkeys (WebAuthn): the public key the authenticator made, and its signature counter. */
 export const passkeys = pgTable("passkeys", {
@@ -473,6 +502,21 @@ export const sanctionLists = pgTable("sanction_lists", {
   /** when this version was fetched (null: never fetched yet) and when Sila last checked for a newer one */
   fetchedAt: ts("fetched_at"),
   checkedAt: ts("checked_at"),
+  error: text("error"),
+  errorAt: ts("error_at"),
+});
+
+/**
+ * A government source the regulation watcher reads (ADR 0016): the text it read last time, to compare the next read
+ * with, and how its last check went. A source that fails keeps its last good text, with the error noted.
+ */
+export const regSources = pgTable("reg_sources", {
+  id: text("id").primaryKey(),
+  url: text("url").notNull(),
+  sha256: text("sha256").notNull().default(""),
+  text: text("text").notNull().default(""),
+  checkedAt: ts("checked_at"),
+  changedAt: ts("changed_at"),
   error: text("error"),
   errorAt: ts("error_at"),
 });

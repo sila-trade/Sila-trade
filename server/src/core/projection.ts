@@ -5,6 +5,7 @@ import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import type { Q } from "../db/q";
 import { benchmarksFor } from "../reference/comtrade";
+import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
 import { latestRates } from "../reference/fx";
 import { COLL, emptyState } from "./rows";
@@ -54,6 +55,11 @@ export async function projection(pool: Pool | Q, v: Viewer): Promise<State> {
   st.requests = await rows(q, "requests", "shipment = any($1)", [ids]);
   st.reviews = await rows(q, "reviews", "shipment = any($1)", [ids]);
   st.bankSets = await rows(q, "bank_sets", "shipment = any($1)", [ids]);
+  // what the regulation watcher found, and the sources it reads: Sila's to review (ADR 0016)
+  if (admin) {
+    st.regChanges = await rows(q, "reg_changes", "true", [], "order by at desc limit 500");
+    st.regulation = await regulationState(q);
+  }
 
   if (v.kind === "seat") {
     st.mandates = admin ? await rows(q, "mandates", "true", []) : await rows(q, "mandates", "importer = $1 or broker = $1", [v.org]);

@@ -10,7 +10,7 @@ import { OrgLine, rel, useNow, useTx } from "@/components/sila/bits";
 import { DocModal } from "@/components/sila/paper";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, Modal, PageHeader } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, kwDay } from "@/lib/format";
 import { DOC, papersFor } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
 import { readForForm, withReading } from "@/lib/live/reader";
@@ -116,7 +116,7 @@ export default function Papers() {
               try {
                 const up = await uploadFile(f);
                 const cur = renew ? st.docs[st.papers.find((p) => p.org === me.org.id && p.type === renew)?.doc ?? ""] : undefined;
-                const start: Entered = { number: cur && !cur.file ? cur.number : "", date: new Date().toISOString().slice(0, 10), holder: me.org.id, validUntil: "", issuingBody: cur?.issuingBody?.en ?? "" };
+                const start: Entered = { number: cur && !cur.file ? cur.number : "", date: kwDay(Date.now()), holder: me.org.id, validUntil: "", issuingBody: cur?.issuingBody?.en ?? "" };
                 const read = up.sha256 && renew ? withReading(start, await readForForm(up.sha256, renew), []) : null;
                 setEntered(read?.entered ?? start); setDoubt(read ? read.doubt : null);
                 setFile(up);

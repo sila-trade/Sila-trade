@@ -1,0 +1,22 @@
+# Sila's Keycloak (docs/adr/0015): Keycloak 26 built for PostgreSQL, with Sila's sign-in theme, its realm (imported on
+# the first start) and its common-password list. docker build -t sila-keycloak infra/keycloak
+#
+# At run time: KC_DB_URL, KC_DB_USERNAME, KC_DB_PASSWORD (its own database or schema, KC_DB_SCHEMA), KC_HOSTNAME (its
+# public address), SILA_PUBLIC_URL (the app's public address), SILA_INTERNAL_URL (where Keycloak reaches the app server
+# for back-channel logout), SILA_KC_CLIENT_SECRET and SILA_KC_ADMIN_SECRET (the same values as the app server's
+# KEYCLOAK_CLIENT_SECRET and KEYCLOAK_ADMIN_CLIENT_SECRET), and KC_BOOTSTRAP_ADMIN_USERNAME / _PASSWORD for the first
+# start only. TLS ends in front of it (KC_PROXY_HEADERS=xforwarded).
+
+FROM quay.io/keycloak/keycloak:26.8.0 AS build
+ENV KC_DB=postgres KC_HEALTH_ENABLED=true KC_METRICS_ENABLED=true
+COPY themes/sila /opt/keycloak/themes/sila
+RUN /opt/keycloak/bin/kc.sh build
+
+FROM quay.io/keycloak/keycloak:26.8.0
+COPY --from=build /opt/keycloak/ /opt/keycloak/
+COPY realm-sila.json /opt/keycloak/data/import/realm-sila.json
+COPY password-blacklists /opt/keycloak/data/password-blacklists
+ENV KC_DB=postgres KC_HEALTH_ENABLED=true KC_METRICS_ENABLED=true KC_HTTP_ENABLED=true KC_PROXY_HEADERS=xforwarded SILA_KC_SSL_REQUIRED=external
+EXPOSE 8080
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
+CMD ["start", "--optimized", "--import-realm"]

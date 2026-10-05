@@ -5,6 +5,8 @@
 // SANCTIONS_MIRROR=http://127.0.0.1:8097.
 // BASE=http://localhost:8080 node tests/e2e-live/screening.cjs
 const fs = require("fs"); const path = require("path"); const http = require("http"); const { chromium } = require("playwright");
+// signing in and signing are Keycloak's pages (docs/adr/0015)
+const kc = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
 const PORT = Number(process.env.MIRROR_PORT || 8097);
 const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
@@ -27,13 +29,8 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
 
   const browser = await chromium.launch();
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
-  const login = async (p, email, home) => { await p.goto(`${B}/login/`); await p.fill("#email", email); await p.fill("#password", PW); await p.getByRole("button", { name: /^Sign in/ }).click(); await p.waitForURL(home, { timeout: 15000 }); };
-  const signHere = async (p, button) => {
-    const sd = p.getByLabel("Review and sign");
-    const input = sd.locator("#sign-password").first();
-    await input.waitFor({ timeout: 10000 }); await input.fill(PW);
-    await sd.locator("input[type=checkbox]").check(); await sd.getByRole("button", { name: button }).click();
-  };
+  const login = (p, email, home) => kc.signIn(p, email, PW, home);
+  const signHere = (p, button) => kc.signHere(p, PW, button);
   const tab = async (p, name) => { await p.getByRole("tab", { name: new RegExp(`^${name}`) }).click(); await p.waitForTimeout(400); };
 
   // ---- Sila's admin fetches the lists and screens everyone
@@ -42,8 +39,13 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   await adm.goto(`${B}/admin/monitoring/`); await adm.waitForTimeout(1200);
   await tab(adm, "Sanctions lists");
   await adm.getByRole("button", { name: "Screen now" }).click();
-  await adm.getByText("Published", { exact: false }).first().waitFor({ timeout: 30000 });
-  const lists = await adm.locator("main").innerText();
+  // the three lists come in one by one: wait for all of them
+  let lists = "";
+  for (const end = Date.now() + 45000; Date.now() < end;) {
+    lists = await adm.locator("main").innerText();
+    if (fetched.length >= 3 && (lists.match(/Published/g) ?? []).length >= 3 && /7 listed/.test(lists)) break;
+    await adm.waitForTimeout(600);
+  }
   ok(fetched.sort().join() === "eu,ofac,un" && /UN Security Council list[\s\S]*Published[\s\S]*EU sanctions list[\s\S]*US SDN list/.test(lists) && /7 listed/.test(lists), "Admin › Monitoring › Sanctions lists: the three lists fetched, with when each was published");
   ok(/possible matches raised/.test(lists) && !/[1-9]\d* possible matches raised/.test(lists), "everyone on Sila screened, nothing raised");
   await adm.screenshot({ path: `${OUT}/screening-1-lists.png`, fullPage: true });

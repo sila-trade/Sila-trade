@@ -46,7 +46,7 @@ beforeAll(async () => {
   ({ pool, close } = await freshDb());
   installServerEnv();
   loadTariffFile(tariffPath());
-  await loadScenario(pool, "demo", { password: "fixture-password-2026" });
+  await loadScenario(pool, "demo");
 });
 afterAll(async () => { await close(); });
 

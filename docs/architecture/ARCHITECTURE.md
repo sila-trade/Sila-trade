@@ -12,7 +12,7 @@ that shows it, and what keeps it safe. Decisions and their reasons are in `docs/
              │  cookie session · CSRF header · SSE for changes
              ▼
    ┌──────────────── app server (Node 22, Fastify) ────────────────┐
-   │  /api/auth/*      accounts, sessions, MFA, invitations, links │
+   │  /api/auth/*      accounts, sessions, invitations, links      │
    │  /api/state       the viewer's slice of the world             │
    │  /api/commands/*  every change, through the shared rules      │
    │  /api/blobs       uploads: SHA-256 of the bytes, then stored  │
@@ -25,6 +25,9 @@ that shows it, and what keeps it safe. Decisions and their reasons are in `docs/
            PostgreSQL (Neon in               object storage
            development and staging;          (Postgres chunks first,
            Kuwait for production data)        S3-compatible later)
+
+   Keycloak 26 (realm `sila`): people's sign-in, second factor and passkeys; the browser signs in on its pages and the
+   app server is its OpenID Connect client (section 6)
 ```
 
 One deployable today: the app server serves the API and the live web build from one origin, so the session cookie is
@@ -122,10 +125,29 @@ side. Document files are served only to viewers who see a document that carries 
 
 ## 6. Accounts and access
 
-- **Users** sign in with an e-mail address and a password (argon2id), confirm their e-mail, and can add a TOTP second
-  factor (required for Sila operators and customs). Sessions are server-side rows; the browser holds a random token in
-  an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; every write also carries a CSRF header. Sessions expire after 12 hours,
-  or 30 minutes idle for customs and Sila.
+Decision record: [ADR 0015](../adr/0015-keycloak.md) (replaces 0004).
+
+- **Signing in is Keycloak's.** The realm `sila` (`infra/keycloak/realm-sila.json`, imported on start) holds each
+  person's sign-in: the e-mail address or a staff username, the password (its policy: 12 to 200 characters, not the
+  address, not one character repeated, not a common password), the authenticator code with recovery codes, passkeys,
+  and brute-force protection. Its pages wear Sila's look in English and Arabic (`infra/keycloak/themes/sila`). Sila's
+  database maps each Keycloak user (`kc_id`) to a Sila user and keeps everything else: companies, people, seats, switches.
+- **The app server is the OpenID Connect client** (`server/src/auth/oidc.ts`, `routes/oidc.ts`): the authorization code
+  flow with PKCE, the flow bound to the browser by a cookie, the ID token checked (issuer, audience, nonce, expiry, the
+  realm's keys). It then opens a Sila session as before: a server-side row, a random token in an `HttpOnly`, `Secure`,
+  `SameSite=Lax` cookie, a CSRF header on every write, 12 hours or 30 idle minutes at customs and Sila. The session keeps
+  Keycloak's refresh token sealed and checks it every five minutes (`auth/kc-session.ts`); Keycloak's back channel ends
+  it at once when the person is signed out or disabled there; signing out of Sila signs out of Keycloak.
+- **Accounts are made by Sila** (`auth/accounts.ts`, through Keycloak's admin API as the `sila-server` client):
+  registering a company, accepting an invitation, finishing sign-up from a request link, confirming an address and
+  resetting a password stay Sila's pages and e-mails, and each ends on Keycloak's sign-in with the address filled in.
+  Changing the password, the authenticator, recovery codes and passkeys are Keycloak's own steps, opened from the
+  account page and brought back to it.
+- **The second factor.** Customs officers and Sila's staff sign in with the authenticator code in production: their
+  first sign-in gives them the `mfa` role and has Keycloak set the code up, and no session opens until they have it.
+  Anyone else may turn it on. A passkey sign-in counts as two.
+- **Accounts from before Keycloak** move with `npm run kc:import` (`auth/kc-import.ts`): the argon2 password hash and
+  the authenticator secret go to Keycloak as they are, so nobody resets anything.
 - **Seats.** A user works as a person at an organisation. A user with seats at several organisations picks one; the seat
   decides the workspace (trading, brokerage, customs, agency, Sila).
 - **Registration** creates the company, its first person (an admin) and the user together, then queues the company for
@@ -136,7 +158,8 @@ side. Document files are served only to viewers who see a document that carries 
   binds the new account to that party.
 - **Policy** is `policy.ts`, the same table the screens use. The server also refuses suspended companies, people who
   left, and commands outside the seat's workspace.
-- **Rate limits** on sign-in, registration, reset and link use, kept in Postgres so they hold across instances.
+- **Rate limits**: Keycloak's brute-force protection on sign-in; Sila's own on registration, reset and link use, kept
+  in Postgres so they hold across instances.
 
 ## 7. Documents and files
 
@@ -163,8 +186,8 @@ then SMTP or an API with delivery records). Open screens hear `changed` over SSE
 
 | Environment | Runs on | Database | Data |
 |---|---|---|---|
-| Local / tests | This container or a laptop | Local PostgreSQL | Fixtures |
-| CI | GitHub Actions | PostgreSQL service container | Fixtures |
+| Local / tests | This container or a laptop, with Keycloak beside the app server | Local PostgreSQL | Fixtures |
+| CI | GitHub Actions, Keycloak in a container with the realm from `infra/keycloak` | PostgreSQL service container | Fixtures |
 | Staging | Render (app server) | Neon, Frankfurt | Synthetic and demo scenarios only |
 | Production | Kuwait (gate G1) | PostgreSQL in Kuwait, two sites | Real |
 
@@ -172,8 +195,8 @@ Configuration is environment variables only (`server/.env.example`); secrets nev
 
 ## 11. Security baseline
 
-TLS everywhere; secure headers; strict content security policy on the live build; argon2id; hashed session and link
-tokens; MFA for staff and customs; CSRF header; rate limits; parameterised SQL only; JSON size limits; upload type and
+TLS everywhere; secure headers; strict content security policy on the live build; sign-in, passwords and the second
+factor at Keycloak (brute-force protection, password policy); hashed session and link tokens; MFA for staff and customs; CSRF header; rate limits; parameterised SQL only; JSON size limits; upload type and
 size checks; append-only audit; least-privilege database role for the app; secrets from the environment; dependency and
 secret scanning in CI. No real customer data before gate G1 (Kuwait hosting, penetration test, DPIA).
 
@@ -223,10 +246,9 @@ Decision record: [ADR 0011](../adr/0011-signatures.md).
 
 | Part | Where | What it does |
 |---|---|---|
-| Statement and proof | `server/src/auth/signing.ts`, `POST /api/sign/begin`, `POST /api/sign/finish`, table `signatures` | The screen's statement hashed with the signer and time; the signer's proof (passkey, authenticator code, password, or a typed name on a link) checked and its evidence kept |
+| Statement and proof | `server/src/auth/signing.ts`, `POST /api/sign/begin`, `POST /api/sign/finish`, table `signatures` | The screen's statement hashed with the signer and time. A person in a seat signs by signing in again at Keycloak for it (`GET /api/sign/idp/start`, `prompt=login`, the nonce made from the digest); the ID token Keycloak returns, with the realm key that signed it, is the evidence. On a link, the typed name |
 | With the act | `routes/api.ts`, `core/execute.ts`, `SIGNED` in `web/src/lib/sila/actions.ts` | A signed act needs its signature; used once in the act's transaction and named in the ledger event |
-| Passkeys | `GET/POST /api/auth/passkeys`, table `passkeys`, the account page | WebAuthn registration and the stored public keys and counters |
-| In the browser | `web/src/lib/live/sign.ts`, `components/sign-drawer.tsx` | The signing step: the statement, the method, and the signature held for the act it confirms |
+| In the browser | `web/src/lib/live/sign.ts`, `components/sign-drawer.tsx` | The signing step: the statement, Keycloak's sign-in in a window of its own (it posts back when done), and the signature held for the act it confirms |
 
 ## 16. Reading documents
 
@@ -262,3 +284,17 @@ Decision record: [ADR 0013](../adr/0013-reference-data-and-screening.md).
 | Countries | `web/src/lib/sila/countries.ts`, `server/scripts/countries.mjs` | ISO 3166-1, English and Arabic names from CLDR |
 | Schedule | `server/src/main.ts` | Lists checked every 2 minutes for being due (daily), screening right after; benchmarks every 10 minutes, a few at a time; exchange rates hourly for a day not yet fetched |
 | Keeping up | `server/src/ops/status.ts`, `GET /api/health/jobs`, `GET /api/ops`, Admin › Monitoring › System | Outbox items overdue, ledger events waiting for a batch and batches for their anchor, lists not checked, rates older than four days, no active tariff version or one read more than four months ago, rules that differ from the release; 503 for an uptime monitor (Render's own health check stays `/api/health`) |
+
+## 18. The regulation watcher
+
+Decision record: [ADR 0016](../adr/0016-regulation-watcher.md).
+
+| Part | Where | What it does |
+|---|---|---|
+| Sources | `server/src/regulation/sources.ts` | The government sources the document rules cite: KGAC's circulars and instructions, KPA's shipping-agent process and fees, PAFN's procedures manual, the US ITA guide to Kuwait's import documents; for each, the rules that cite it and the markers where its content runs |
+| Reading | `server/src/regulation/watch.ts`, table `reg_sources` | A page read into lines (a table row a line; menus, scripts and counters out), cut to its content, compared with the last read line by line; a document by its bytes; the first read a baseline; a failure keeps the last good read, with why |
+| A change | command `regulationChanged`, table `reg_changes`, `State.regChanges` | The lines the source says now and no longer says, to Sila's admin; seen by Sila only (`viewFor`) |
+| The decision | command `decideRegChange` (signed), `canReviewRegulation` in `policy.ts` | Sila's reviewer: no change to the rules, or the rules changed for it, and why; audited and in the ledger |
+| For Sila | Admin › Document rules (the changes first, then Sources), `GET /api/regulation`, `POST /api/regulation/check` | Each source's last read and error; reading them all now |
+| Schedule | `server/src/main.ts`, `REGULATION_WATCH`, `REGULATION_WATCH_EVERY_HOURS` (168), `REGULATION_MIRROR` | Due sources read every 10 minutes' check: a week apart (a day with 24), six hours after a failure |
+| Keeping up | `server/src/ops/status.ts` | Each source read within twice its interval without an error; the changes waiting for a reviewer |

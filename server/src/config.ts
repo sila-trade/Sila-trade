@@ -58,6 +58,11 @@ const Schema = z.object({
   SCREENING_EVERY_HOURS: z.coerce.number().min(1).max(168).default(24),
   /** a mirror serving un.xml, eu.xml and ofac.xml (an in-country copy, or a stand-in in tests) */
   SANCTIONS_MIRROR: z.string().url().optional(),
+  // the regulation watcher (ADR 0016): the government sources Sila's rules rest on, read every
+  // REGULATION_WATCH_EVERY_HOURS (a week; 24 reads them daily), from each publisher or a mirror serving them by id
+  REGULATION_WATCH: z.enum(["off", "on"]).default("off"),
+  REGULATION_WATCH_EVERY_HOURS: z.coerce.number().min(1).max(24 * 31).default(168),
+  REGULATION_MIRROR: z.string().url().optional(),
   // valuation benchmarks from UN Comtrade's public data, for the products and origins on files
   BENCHMARKS: z.enum(["off", "on"]).default("off"),
   /** Comtrade's address, or a stand-in in tests */
@@ -66,6 +71,16 @@ const Schema = z.object({
   FX_RATES: z.enum(["off", "on"]).default("off"),
   /** where the bank's daily table is read (Frankfurter's mirror of it), or a stand-in in tests */
   FX_BASE: z.string().url().default("https://api.frankfurter.dev"),
+  // sign-in through Keycloak (docs/adr/0015): the realm's address as the server reaches it, and as the browser does
+  KEYCLOAK_URL: z.string().url().optional(),
+  KEYCLOAK_PUBLIC_URL: z.string().url().optional(),
+  KEYCLOAK_REALM: z.string().min(1).default("sila"),
+  /** the app server as Keycloak's client, for people signing in */
+  KEYCLOAK_CLIENT_ID: z.string().min(1).default("sila-app"),
+  KEYCLOAK_CLIENT_SECRET: z.string().min(16).optional(),
+  /** the app server's own client for Keycloak's admin API (creating sign-ins, setting passwords) */
+  KEYCLOAK_ADMIN_CLIENT_ID: z.string().min(1).default("sila-server"),
+  KEYCLOAK_ADMIN_CLIENT_SECRET: z.string().min(16).optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
@@ -102,5 +117,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.READER_PROVIDER === "claude" && c.NODE_ENV === "production" && c.ANTHROPIC_BASE_URL === "https://api.anthropic.com" && !c.READER_ALLOW_ABROAD)
     throw new Error("The reader would send documents outside Kuwait: set ANTHROPIC_BASE_URL to the in-country gateway (or READER_ALLOW_ABROAD=true on staging)");
   if (!c.DCSA_PLATFORM !== !c.DCSA_SIGNING_KEY) throw new Error("eBL interop needs DCSA_PLATFORM and DCSA_SIGNING_KEY together");
+  const kc = [c.KEYCLOAK_URL, c.KEYCLOAK_CLIENT_SECRET, c.KEYCLOAK_ADMIN_CLIENT_SECRET].filter((x) => x !== undefined).length;
+  if (kc !== 0 && kc !== 3) throw new Error("Sign-in needs KEYCLOAK_URL, KEYCLOAK_CLIENT_SECRET and KEYCLOAK_ADMIN_CLIENT_SECRET together");
+  if (c.NODE_ENV === "production" && kc === 0) throw new Error("Sign-in needs Keycloak in production: KEYCLOAK_URL, KEYCLOAK_CLIENT_SECRET, KEYCLOAK_ADMIN_CLIENT_SECRET");
   return { ...c, secure: c.PUBLIC_URL.startsWith("https://") };
 }

@@ -80,6 +80,8 @@ export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
 /** Sila keeps the directory of banks and shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
+/** Sila's reviewer says what a change at a government source means for Sila's own rules (ADR 0016). */
+export const canReviewRegulation = (st: St, a: Actor) => isSila(st, a);
 /** The title holder may send an active eBL to a party on another platform (its own people, verified company). */
 export const canSendEblAway = (st: St, a: Actor, doc: { ebl?: { state: string; holder: string } }) =>
   !!doc.ebl && doc.ebl.state === "active" && doc.ebl.holder === a.org && !!person(st, a) && st.orgs[a.org]?.verified === "verified";

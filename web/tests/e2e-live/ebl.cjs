@@ -6,6 +6,8 @@
 // BASE=http://localhost:8080 node tests/e2e-live/ebl.cjs
 const fs = require("fs"); const path = require("path"); const http = require("http"); const crypto = require("crypto");
 const { execFileSync } = require("child_process"); const { chromium } = require("playwright");
+// signing in and signing are Keycloak's pages (docs/adr/0015)
+const kc = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
 const PORT = Number(process.env.STANDIN_PORT || 8099), CODE = "ZTST", SERVER = path.resolve(__dirname, "../../../server");
 
@@ -90,16 +92,20 @@ const checksum = (v) => sha(canonical(v));
   const browser = await chromium.launch();
   const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const imp = await c.newPage(); imp.on("pageerror", (e) => errs.push(e.message));
   await c.addInitScript(() => localStorage.setItem("lang", "en"));
-  await imp.goto(`${B}/login/`); await imp.fill("#email", "fatima@gulfhorizon.com.kw"); await imp.fill("#password", PW);
-  await imp.getByRole("button", { name: /^Sign in/ }).click(); await imp.waitForURL(/\/trade\/$/, { timeout: 15000 });
-  // her passkey: Chromium's virtual authenticator stands in for her laptop's fingerprint reader
+  await kc.signIn(imp, "fatima@gulfhorizon.com.kw", PW, /\/trade\/$/);
+  // her passkey, added on Keycloak's own page: Chromium's virtual authenticator stands in for her laptop's fingerprint
+  // reader, and the name it asks for is the one she types
   const cdp = await c.newCDPSession(imp);
   await cdp.send("WebAuthn.enable");
   await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  imp.on("dialog", (d) => d.accept("Laptop"));
   await imp.goto(`${B}/account/`); await imp.waitForTimeout(1000);
-  await imp.fill("#pk-name", "Laptop"); await imp.getByRole("button", { name: "Add a passkey" }).click();
-  await imp.getByText(/^Added /).first().waitFor({ timeout: 10000 }).catch(() => {});
-  ok(/Laptop/.test(await imp.locator("main").innerText()), "she adds a passkey to her account");
+  await imp.getByRole("link", { name: "Add a passkey" }).click();
+  await imp.locator("#registerWebAuthn, #kc-form-login").first().waitFor({ timeout: 20000 });
+  if (await imp.locator("#kc-form-login").count()) await kc.keycloak(imp, null, PW);
+  await imp.locator("#registerWebAuthn").click();
+  await imp.waitForURL(/\/account\/\?done=1/, { timeout: 20000 }).catch(() => {}); await imp.waitForTimeout(1200);
+  ok(/Laptop/.test(await imp.locator("main").innerText()), "she adds a passkey to her account, on Keycloak's page");
   await imp.goto(`${B}/trade/documents/`); await imp.waitForTimeout(1500);
   const loose = imp.locator("li").filter({ hasText: "ZTST26BL000417" });
   ok(await loose.count() === 1 && /From ZTST/.test(await loose.innerText()), "the received eBL waits to be attached");
@@ -134,16 +140,13 @@ const checksum = (v) => sha(canonical(v));
   ok(/names this code Wave Trade Bank/.test(await dialog.innerText()), "the other platform names the party before anything is sent");
   await imp.screenshot({ path: `${OUT}/ebl-2-check.png`, fullPage: true });
   await dialog.getByRole("button", { name: "Send to Wave Trade Bank" }).click(); await imp.waitForTimeout(400);
-  const sd = imp.getByLabel("Review and sign");
-  await sd.getByText("Your fingerprint, face or device PIN").waitFor({ timeout: 10000 });
-  ok(await sd.locator("input[name=sign-method]").first().isChecked(), "signing offers her passkey first");
-  await sd.locator("input[type=checkbox]").check(); await sd.getByRole("button", { name: /Send the eBL/ }).click();
+  await kc.signHere(imp, PW, /Send the eBL/);
   st = await until((s) => s.docs[ebl.id]?.ebl?.state === "elsewhere", 30000);
   ok(st.docs[ebl.id]?.ebl?.state === "elsewhere", `the stand-in's signed receipt is recorded: the eBL is held there (${st.docs[ebl.id]?.ebl?.state})`);
   // the file's history names the signature the act went with
   const hist = await (await imp.request.get(`${B}/api/ledger/history/file:SF-26-0412`)).json();
   const sentEv = hist.events.findLast((e) => e.body.cmd === "sendEblAway");
-  ok(sentEv?.body.by.sig?.method === "passkey" && /^[0-9a-f]{64}$/.test(sentEv.body.by.sig.digest) && hist.verified !== false, `the act was signed with her passkey, named in the file's history (${sentEv?.body.by.sig?.method})`);
+  ok(sentEv?.body.by.sig?.method === "idp" && /^[0-9a-f]{64}$/.test(sentEv.body.by.sig.digest) && hist.verified !== false, `the act was signed by her signing in again, named in the file's history (${sentEv?.body.by.sig?.method})`);
   ok(got.length === 1 && got[0].sound, "every signature and checksum Sila sent checked out on the other side");
   const last = got[0] && payloadOf(got[0].env.envelopeTransferChain[got[0].env.envelopeTransferChain.length - 1]);
   ok(last?.eblPlatform === SILA && last.transactions.at(-1)?.recipient?.partyName === "Wave Trade Bank", "Sila's entry hands the eBL to Wave Trade Bank");
@@ -165,8 +168,7 @@ const checksum = (v) => sha(canonical(v));
   const surrender = dialog.getByRole("button", { name: "Surrender for delivery to Mediterranean Shipping Company" });
   ok(await surrender.count() === 1 && !(await dialog.getByRole("button", { name: /^Surrender for delivery$/ }).count()), "its surrender goes to the carrier on its own platform, not in Sila");
   await surrender.click(); await imp.waitForTimeout(400);
-  const sd2 = imp.getByLabel("Review and sign"); await sd2.getByText("Your fingerprint, face or device PIN").waitFor({ timeout: 10000 });
-  await sd2.locator("input[type=checkbox]").check(); await sd2.getByRole("button", { name: /Surrender for delivery/ }).click();
+  await kc.signHere(imp, PW, /Surrender for delivery/);
   st = await until((s) => s.docs[ebl.id]?.ebl?.state === "surrendered", 30000);
   const sur = got[1] && payloadOf(got[1].env.envelopeTransferChain.at(-1));
   ok(st.docs[ebl.id]?.ebl?.state === "surrendered" && got[1]?.sound && sur?.transactions.at(-1)?.actionCode === "SURRENDER_FOR_DELIVERY" && sur.transactions.at(-1).recipient.partyName === "Mediterranean Shipping Company",

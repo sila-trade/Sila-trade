@@ -1,3 +1,4 @@
+import { kwDay } from "../format";
 import { type Bi, owns } from "../i18n";
 import { DOC, papersFor, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, blComplete, blDraft, buildChecklist, dueAt, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
@@ -7,9 +8,9 @@ import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureTex
 import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
 import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs } from "./bank";
 import { isAdmin } from "./roles";
-import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canSendEblAway, canApprove, canDate, canMakeBankSet, canPrepare, canReturn, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
+import { agencySees, canAddDocument, canAddOrg, canAddPersonAt, canAmend, canKeepPapers, canReviewRegulation, canSendEblAway, canApprove, canDate, canMakeBankSet, canPrepare, canReturn, canShare, canSubmit, customsSees, dutySettled, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
-import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
+import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks policy.ts first and
 // changes nothing when it may not act. The browser runs them on its copy (store.ts); the server runs the same functions
@@ -801,7 +802,7 @@ export function trackApproval(st: State, a: Actor, shipId: string, key: string, 
   if ("inspectionOn" in step) {
     if (!it.progress) return;
     it.progress.inspectionOn = step.inspectionOn;
-    const day = step.inspectionOn.slice(0, 10);
+    const day = kwDay(step.inspectionOn);
     addEvent(s, t, b(`Inspection or sample for the ${name.en.toLowerCase()} booked for ${day}`, `حُدد موعد المعاينة أو العينة لـ${name.ar} في ${day}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Inspection booked · ${s.id}`, `موعد معاينة · ${s.id}`), b(`${name.en}: ${day}`, `${name.ar}: ${day}`));
   } else {
@@ -1539,7 +1540,7 @@ export function assignFile(st: State, a: Actor, shipId: string, officer: string 
   const by = st.people[a.person], p = officer ? st.people[officer] : undefined;
   if (!isAdmin(by) || by.org !== a.org || !s.customs.shared || s.post !== by.post || (officer && (!p || p.left || p.post !== by.post))) return;
   s.customs.assignee = officer ?? undefined;
-  if (p) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), b(`${s.goods.en}, arriving ${s.eta.slice(0, 10)}. From ${by.name.en}.`, `${s.goods.ar}، يصل ${s.eta.slice(0, 10)}. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id });
+  if (p) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), b(`${s.goods.en}, arriving ${kwDay(s.eta)}. From ${by.name.en}.`, `${s.goods.ar}، يصل ${kwDay(s.eta)}. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id });
   audit(st, a, "customs", officer && p ? b(`Assigned ${s.id} to ${p.name.en}`, `أسند ${s.id} إلى ${p.name.ar}`) : b(`Took back ${s.id}`, `استعاد ${s.id}`), s.post);
 }
 
@@ -1648,7 +1649,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
   const again = !!side.plan;
   side.plan = { path, by: a.person, at: now() };
   side.booked = booking ? { on: booking.on, kind: bookingKind(path), place: booking.place, by: a.person, at: now() } : undefined;
-  const what = b(`${o.short.en} plans: ${pathName(o.id, path).en}${booking ? `, expected ${booking.on.slice(0, 10)}, ${booking.place.en}` : ""}`, `خطة ${o.short.ar}: ${pathName(o.id, path).ar}${booking ? `، المتوقع ${booking.on.slice(0, 10)}، ${booking.place.ar}` : ""}`);
+  const what = b(`${o.short.en} plans: ${pathName(o.id, path).en}${booking ? `, expected ${kwDay(booking.on)}, ${booking.place.en}` : ""}`, `خطة ${o.short.ar}: ${pathName(o.id, path).ar}${booking ? `، المتوقع ${kwDay(booking.on)}، ${booking.place.ar}` : ""}`);
   addEvent(s, now(), again ? b(`${what.en} (changed)`, `${what.ar} (معدّل)`) : what, o.short);
   tellImporter(st, s, b(`${o.short.en} ${again ? "changed its plan" : "planned the goods' check"} · ${s.id}`, `${again ? "عدّلت" : "خطّطت"} ${o.short.ar} ${again ? "خطتها" : "لفحص البضاعة"} · ${s.id}`), what);
   audit(st, a, "agency", what);
@@ -1954,6 +1955,42 @@ export function toggleRule(st: State, a: Actor, id: string) {
   audit(st, a, "admin", b(`${r.active ? "Turned on" : "Turned off"} rule ${id} (applies to new files)`, `${r.active ? "فعّل" : "أوقف"} القاعدة ${id} (للملفات الجديدة)`));
 }
 
+// ------------------------------------------------------------------ the regulation watcher (ADR 0016)
+
+/** What the watcher found at a source (sent by the server): the lines it says now and no longer says. */
+export type RegFound = Pick<RegChange, "source" | "publisher" | "title" | "url" | "rules" | "added" | "removed" | "more" | "file">;
+
+/**
+ * The regulation watcher found that a government source Sila's rules rest on changed. It waits for Sila's reviewer, who
+ * hears of it; nothing in the rules changes by itself.
+ */
+export function regulationChanged(st: State, a: Actor, c: RegFound) {
+  const n = c.added.length + c.removed.length + (c.more ?? 0);
+  const said = c.file ? b("Its document changed.", "تغيّر مستنده.") : b(`${n} line${n === 1 ? "" : "s"} changed.`, `تغيّر ${n === 1 ? "سطر واحد" : `${n} أسطر`}.`);
+  (st.regChanges ??= []).unshift({ ...c, id: uid("RC"), at: now(), state: "open" });
+  notify(st, "admin", "sila", b(`${c.title.en} changed (${c.publisher.en})`, `تغيّر ${c.title.ar} (${c.publisher.ar})`), said, "/admin/rules/");
+  audit(st, a, "admin", b(`The regulation watcher found a change: ${c.title.en} (${c.publisher.en})`, `وجد مراقب الأنظمة تغييراً: ${c.title.ar} (${c.publisher.ar})`));
+}
+
+/**
+ * Sila's reviewer reads a change and says what it means for Sila's own rules: nothing, or the rules changed for it
+ * (in the rules editor, or in a release). Signed. What the publisher decided stays the publisher's; this records what
+ * Sila did about its rules, and why.
+ */
+export function decideRegChange(st: State, a: Actor, id: string, outcome: "no_change" | "rules_changed", note: string, rules: string[] = []) {
+  if (!canReviewRegulation(st, a)) return;
+  const c = st.regChanges?.find((x) => x.id === id);
+  const why = note.trim();
+  if (!c || c.state !== "open" || !why) return;
+  const changed = outcome === "rules_changed" ? [...new Set(rules)].filter((r) => st.rules.some((x) => x.id === r)) : [];
+  if (outcome === "rules_changed" && !changed.length) return;
+  c.state = outcome;
+  c.decided = { by: a.person, at: now(), note: why, rules: changed };
+  audit(st, a, "admin", outcome === "no_change"
+    ? b(`Reviewed the change to ${c.title.en} (${c.publisher.en}): no change to the rules. ${why}`, `راجع التغيير في ${c.title.ar} (${c.publisher.ar}): لا تغيير في القواعد. ${why}`)
+    : b(`Reviewed the change to ${c.title.en} (${c.publisher.en}): rules ${changed.join(", ")}. ${why}`, `راجع التغيير في ${c.title.ar} (${c.publisher.ar}): القواعد ${changed.join("، ")}. ${why}`));
+}
+
 // ------------------------------------------------------------------ messages
 
 /** A message to another organisation, about a file (and one of its documents) or in general. Kept, never edited. */
@@ -2001,7 +2038,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "surrenderEbl", "eblToPaper",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "bankDecide", "bankRelease", "waiveDiscrepancies", "markAgencyChecked", "markReviewed", "approvePostRules",
-  "decideVerification", "decideAlert", "makeCheck", "releaseDocuments",
+  "decideVerification", "decideAlert", "makeCheck", "releaseDocuments", "decideRegChange",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
@@ -2015,5 +2052,6 @@ export const COMMANDS = {
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, sendMessage, readMessages, markRead,
+  regulationChanged, decideRegChange,
 } as const;
 export type CommandName = keyof typeof COMMANDS;

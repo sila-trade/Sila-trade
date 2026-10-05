@@ -1,5 +1,7 @@
 # 0004 · Accounts, sessions and MFA in the app server (not Keycloak)
 
+**Replaced by [0015](0015-keycloak.md):** sign-in moved to Keycloak.
+
 **Context.** Plan 23 defaulted to Keycloak. Staging runs on Render with Neon; a Java identity server there is a second
 service to run, patch and secure, and it does not remove Sila's own model of organisations, people and seats. PACI
 Mobile ID (the eventual sign-in for people in Kuwait) is an OIDC-style integration either way.

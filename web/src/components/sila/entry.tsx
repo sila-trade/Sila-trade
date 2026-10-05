@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { countriesBy, DOC_GROUPS, originGroup, POSTS } from "@/lib/sila/catalog";
@@ -25,7 +26,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The form's starting point: what the file already states, and nothing for the document's own number. */
 export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | "orgs">, org?: string): Entered {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = kwDay(Date.now());
   const e: Entered = { number: "", date: day };
   const inv = docOf(st, s, "INV"), pl = docOf(st, s, "PL");
   const fileLines = (inv?.lines?.length ? inv.lines : s.lines).map((l) => { const c = { ...l }; delete c.estimate; return c; });

@@ -122,8 +122,9 @@ export function enterAs(ws: Ws, org: string, person: string) {
   if (s) write({ ...s, ws, org, person });
 }
 
-export function logout() {
-  if (LIVE) { resetLiveState(); void signOut(); return; }
+/** Sign out; in the live product, here and at Keycloak, before the page moves on (else Keycloak would sign them back in). */
+export async function logout() {
+  if (LIVE) { resetLiveState(); await signOut(); return; }
   write(null);
 }
 

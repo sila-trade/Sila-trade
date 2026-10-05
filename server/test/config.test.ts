@@ -8,9 +8,16 @@ describe("configuration", () => {
     expect(databaseUrl("postgresql://u:p@h.example:5432/neondb", "sila")).toBe("postgresql://u:p@h.example:5432/sila");
   });
   it("uses Render's own address when no public address is set", () => {
-    const c = loadConfig({ DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), RENDER_EXTERNAL_URL: "https://sila-app.onrender.com", NODE_ENV: "production" });
+    const kc = { KEYCLOAK_URL: "https://id.sila.example", KEYCLOAK_CLIENT_SECRET: "c".repeat(32), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(32) };
+    const c = loadConfig({ DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), RENDER_EXTERNAL_URL: "https://sila-app.onrender.com", NODE_ENV: "production", ...kc });
     expect(c.PUBLIC_URL).toBe("https://sila-app.onrender.com");
     expect(c.secure).toBe(true);
+  });
+  it("signs people in through Keycloak: in production it must be set, and its three settings go together", () => {
+    const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), PUBLIC_URL: "https://sila.example" };
+    expect(() => loadConfig({ ...base, NODE_ENV: "production" })).toThrow(/Keycloak in production/);
+    expect(() => loadConfig({ ...base, KEYCLOAK_URL: "https://id.sila.example" })).toThrow(/together/);
+    expect(loadConfig({ ...base, KEYCLOAK_URL: "https://id.sila.example", KEYCLOAK_CLIENT_SECRET: "c".repeat(32), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(32) })).toMatchObject({ KEYCLOAK_REALM: "sila", KEYCLOAK_CLIENT_ID: "sila-app", KEYCLOAK_ADMIN_CLIENT_ID: "sila-server" });
   });
 
   it("takes a variable left empty as not set, and wants eBL interop's code and key together", () => {

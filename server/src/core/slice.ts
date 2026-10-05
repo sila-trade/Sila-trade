@@ -37,6 +37,8 @@ export type Need = {
   docsWhere?: { where: string; params: unknown[] }[];
   /** carriers with this carrier code */
   carrierCode?: string;
+  /** changes the regulation watcher found, by id */
+  regChanges?: string[];
   /** carriers or banks with these e-mail addresses (a party named by e-mail on a file is found, not made twice) */
   partyEmails?: { email: string; kind: "carrier" | "bank" }[];
 };
@@ -160,6 +162,7 @@ export class Slice {
     if (need.mandatesOf?.length) await this.rows("mandates", "importer = any($1) or broker = any($1)", [need.mandatesOf]);
     if (need.mandates?.length) await this.rows("mandates", "id = any($1)", [need.mandates]);
     if (need.papersOf?.length) await this.rows("papers", "org = any($1)", [need.papersOf]);
+    if (need.regChanges?.length) await this.rows("regChanges", "id = any($1)", [need.regChanges]);
     if (need.verificationsOf?.length) await this.rows("verifications", "org = any($1)", [need.verificationsOf]);
     if (need.verifications?.length) await this.rows("verifications", "id = any($1)", [need.verifications]);
     if (need.people?.length) await this.rows("people", "id = any($1)", [need.people]);

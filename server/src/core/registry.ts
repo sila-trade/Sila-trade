@@ -223,6 +223,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   toggleRule: spec(t(id), () => ({}), { ws: ["admin"] }),
   // ---- Sila's document rules as this release carries them, published by the server on start
   publishRules: spec(t(), () => ({}), { system: true }),
+  // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
+  regulationChanged: spec(t(z.object({
+    source: id, publisher: bi, title: bi, url: z.string().url().max(500), rules: z.array(id).max(200),
+    added: z.array(text(1000)).max(200), removed: z.array(text(1000)).max(200), more: z.number().int().min(0).optional(), file: z.literal(true).optional(),
+  }).strict()), () => ({ orgs: ["sila"] }), { system: true }),
+  decideRegChange: spec(t(id, z.enum(["no_change", "rules_changed"]), z.string().trim().min(1).max(2000), z.array(id).max(200).optional()), (a) => ({ regChanges: [a[0] as string] }), { ws: ["admin"] }),
 };
 
 /** Commands that change nothing anyone else needs to hear about at once. */

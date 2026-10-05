@@ -26,7 +26,7 @@ const { PW } = require("./parties.cjs");
     p.on("console", (m) => { if (m.type() === "error") seen.push(`console: ${m.text().slice(0, 160)}`); });
     p.on("response", (r) => { if (r.url().includes("/api/") && r.status() >= 400) seen.push(`${r.status()} ${r.request().method()} ${r.url().replace(B, "")}`); });
     // in any language: the form, then Enter
-    const enter = async () => { await p.goto(`${B}/login/`); await p.fill("#email", x.user); await p.fill("#password", x.pw); await p.press("#password", "Enter"); await p.waitForURL(x.home, { timeout: 15000 }); await p.waitForTimeout(800); };
+    const enter = () => t.signIn(p, x.user, x.pw, x.home);
     try { await (lang === "en" ? signIn(p, x.user, x.pw, x.home) : enter()); } catch (e) { ok(false, `${x.who} signs in (${lang}: ${e.message.slice(0, 80)})`); continue; }
     const st = await state(p);
     const files = (st?.shipments ?? []).map((s) => s.id);

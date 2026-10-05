@@ -5,14 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { api } from "@/lib/live/api";
-import { refreshMe, type Seat } from "@/lib/live/session";
-import { AuthPage, nextAfterSignIn, PasswordField, Problem, problemText, useTx } from "@/components/live/auth";
+import { AuthPage, PasswordField, Problem, problemText, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, label } from "@/components/ui";
 
 type Invite = { kind: "colleague" | "client"; email: string; name?: Bi | null; org: Bi | null; existing?: boolean };
 
-/** An invitation: a colleague added to a company (or a post, or an agency) sets a password and is in. */
+/** An invitation: a colleague added to a company (or a post, or an agency) sets a password, then signs in. */
 function Inner() {
   const tx = useTx();
   const { L } = useT();
@@ -33,9 +32,9 @@ function Inner() {
     if (!invite?.existing && f.get("password") !== f.get("again")) return setProblem(tx("The two passwords are different.", "كلمتا المرور مختلفتان."));
     setPending(true); setProblem(null);
     try {
-      const r = await api<{ seats: Seat[]; seat: string | null }>("POST", "/api/auth/invite/accept", { token, ...(invite?.existing ? {} : { password: String(f.get("password")) }) });
-      await refreshMe();
-      router.replace(nextAfterSignIn(r));
+      const r = await api<{ signIn: string }>("POST", "/api/auth/invite/accept", { token, ...(invite?.existing ? {} : { password: String(f.get("password")) }) });
+      // on to Keycloak's sign-in, the address filled in
+      window.location.assign(r.signIn);
     } catch (err) { setProblem(problemText(err, tx)); setPending(false); }
   };
   return (

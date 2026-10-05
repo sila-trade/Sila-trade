@@ -2,36 +2,30 @@
 // the server's state, uploads, a supplier on its link, live updates between the two, registration with e-mail
 // confirmation, and the account page. BASE=http://localhost:8080 node tests/e2e-live/live.cjs
 const fs = require("fs"); const path = require("path"); const { execFileSync } = require("child_process"); const { chromium } = require("playwright");
+// signing in and signing are Keycloak's pages (docs/adr/0015)
+const { keycloak, signHere, signIn, enrol } = require("./lib.cjs");
 // with a chain (ANCHOR_TEST_RPC: the node the server anchors to), the verify steps also prove the anchor
 const RPC = process.env.ANCHOR_TEST_RPC;
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
 const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m); const errs = [];
+  const out = []; const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); }; const errs = [];
   const reset = await fetch(`${B}/api/test/reset`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenario: "demo", password: PW }) });
   ok(reset.ok, "the server is back to the demo scenario");
   fs.writeFileSync(path.join(OUT, "coc.pdf"), PDF); fs.writeFileSync(path.join(OUT, "coo.pdf"), Buffer.concat([PDF, Buffer.from("% coo\n")]));
   const browser = await chromium.launch();
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = await c.newPage(); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => localStorage.setItem("lang", "en")); return p; };
   const main = (p) => p.locator("main").innerText();
-  /** the signing step: the account's password (or a name typed on a request link), the statement confirmed */
-  const signHere = async (p, secret, button) => {
-    const sd = p.getByLabel("Review and sign");
-    const input = sd.locator("#sign-password, #sign-name, #sign-code").first();
-    await input.waitFor({ timeout: 10000 });
-    await input.fill(secret);
-    await sd.locator("input[type=checkbox]").check();
-    await sd.getByRole("button", { name: button }).click();
-  };
   /** poll the server's state as this page's user until a condition holds */
   const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state; if (f(last)) return last; await p.waitForTimeout(400); } return last; };
 
   // ---- the importer signs in and sees its own files only
   const imp = await page();
-  await imp.goto(`${B}/login/`); await imp.fill("#email", "fatima@gulfhorizon.com.kw"); await imp.fill("#password", PW);
-  await imp.getByRole("button", { name: /^Sign in/ }).click();
-  await imp.waitForURL(/\/trade\/$/, { timeout: 15000 }); await imp.waitForTimeout(1200);
+  await imp.goto(`${B}/login/`);
+  ok(await imp.locator("#kc-form-login").waitFor({ timeout: 20000 }).then(() => /\/realms\/sila\//.test(imp.url()), () => false), "Sila's sign-in is Keycloak's page");
+  await keycloak(imp, "fatima@gulfhorizon.com.kw", PW);
+  await imp.waitForURL(/\/trade\/$/, { timeout: 20000 }); await imp.waitForTimeout(1200);
   let t = await main(imp);
   const mine = (await (await imp.request.get(`${B}/api/state`)).json()).state.shipments.map((x) => x.id).sort();
   ok(JSON.stringify(mine) === JSON.stringify(["SF-26-0361", "SF-26-0377", "SF-26-0412", "SF-26-0418"]) && /Gulf Horizon/.test(await imp.locator("body").innerText()), `the importer signs in and gets its own files only (${mine.join(", ")})`);
@@ -47,8 +41,8 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(await sign.isDisabled(), "it can't be signed without the document's number");
   await imp.fill("#e-number", "KUCAS-COC-2026-0091"); await imp.fill("#e-issuingBody", "Intertek Kuwait");
   await sign.click(); await imp.waitForTimeout(400);
-  const proofAsked = await imp.getByLabel("Review and sign").locator("#sign-password").waitFor({ timeout: 10000 }).then(() => true, () => false);
-  ok(proofAsked, "signing asks for the signer's own proof (here, the account's password)");
+  const proofAsked = await imp.getByLabel("Review and sign").getByText(/^Sign in again$/).waitFor({ timeout: 10000 }).then(() => true, () => false);
+  ok(proofAsked, "signing asks the signer to sign in again, for this statement");
   await signHere(imp, PW, /Sign and send/);
   const st1 = await until(imp, (st) => Object.values(st.docs).some((d) => d.number === "KUCAS-COC-2026-0091"));
   const coc = Object.values(st1.docs).find((d) => d.number === "KUCAS-COC-2026-0091");
@@ -124,7 +118,9 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const mail = await (await fetch(`${B}/api/test/mail?to=reem@bayanfoods.example`)).json();
   const url = mail?.payload?.data?.url;
   ok(!!url && url.includes("/verify-email/?token="), "the confirmation e-mail carries its link");
-  await reg.goto(url.replace(/^https?:\/\/[^/]+/, B)); await reg.waitForURL(/\/trade\/$/, { timeout: 15000 }); await reg.waitForTimeout(1200);
+  await reg.goto(url.replace(/^https?:\/\/[^/]+/, B));
+  await keycloak(reg, null, "harbour-lights-2026-x");
+  await reg.waitForURL(/\/trade\/$/, { timeout: 20000 }); await reg.waitForTimeout(1200);
   ok(/Bayan Foods/.test(await reg.locator("body").innerText()), "the confirmed company lands in its own workspace");
   await reg.screenshot({ path: `${OUT}/3-registered.png`, fullPage: true });
 
@@ -144,8 +140,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
 
   // ---- Sila's reviewer opens it beside the company's case
   const adm = await page();
-  await adm.goto(`${B}/login/`); await adm.fill("#email", "mariam@sila.kw"); await adm.fill("#password", PW);
-  await adm.getByRole("button", { name: /^Sign in/ }).click(); await adm.waitForURL(/\/(admin|workspaces)\//, { timeout: 15000 });
+  await signIn(adm, "mariam@sila.kw", PW, /\/(admin|workspaces)\//);
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
   const card = adm.locator("div").filter({ hasText: "Bayan Foods" }).filter({ hasText: "Commercial registration" }).last();
   ok(await card.getByRole("button", { name: "Open" }).count() > 0, "the case shows the uploaded paper to open");
@@ -171,8 +166,9 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const head = await page();
   await head.goto(invUrl.replace(/^https?:\/\/[^/]+/, B)); await head.waitForTimeout(1200);
   await head.fill("#password", "harbour-watch-2026-q"); await head.fill("#again", "harbour-watch-2026-q");
-  await head.getByRole("button", { name: /^Accept$/ }).click(); await head.waitForURL(/\/customs\//, { timeout: 15000 });
-  ok(/\/customs\//.test(head.url()), "they set a password and land in the customs workspace");
+  await head.getByRole("button", { name: /^Accept$/ }).click();
+  await keycloak(head, null, "harbour-watch-2026-q"); await head.waitForURL(/\/customs\//, { timeout: 20000 });
+  ok(/\/customs\//.test(head.url()), "they set a password, sign in at Keycloak and land in the customs workspace");
   await adm.screenshot({ path: `${OUT}/5-admin.png`, fullPage: true });
 
   // ---- Sila's ledger: the certificate goes into a batch, the batch's root onto the chain, and anyone holding the file
@@ -202,14 +198,22 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
 
   // ---- the account page
   await reg.goto(`${B}/account/`); await reg.waitForTimeout(800);
-  await reg.getByRole("button", { name: /Set it up/ }).click(); await reg.waitForTimeout(800);
-  ok(await reg.locator("svg[role=img]").count() > 0 && /authenticator app/.test(await main(reg)), "two-step sign-in shows a code to scan");
+  await reg.getByRole("link", { name: /Set it up/ }).click();
+  await reg.locator("#kc-totp-settings-form, #kc-form-login").first().waitFor({ timeout: 20000 });
+  if (await reg.locator("#kc-form-login").count()) await keycloak(reg, null, "harbour-lights-2026-x");
+  ok(await reg.locator("#kc-totp-settings-form img, #kc-totp-secret-qr-code").first().waitFor({ timeout: 20000 }).then(() => true, () => false), "two-step sign-in opens Keycloak's page with a code to scan");
+  await reg.screenshot({ path: `${OUT}/4-account-code.png`, fullPage: true });
+  await enrol(reg, "harbour-lights-2026-x");
+  await reg.waitForURL(/\/account\/\?done=1/, { timeout: 20000 }); await reg.waitForTimeout(1200);
+  ok(/Saved/.test(await main(reg)) && /Two-step sign-in\s*On/.test(await main(reg)), "back on the account page, two-step sign-in is on");
   await reg.screenshot({ path: `${OUT}/4-account.png`, fullPage: true });
 
   // ---- signing out ends it
   await imp.goto(`${B}/account/`); await imp.waitForTimeout(600);
-  await imp.getByRole("button", { name: /^Sign out$/ }).click(); await imp.waitForURL(/\/login\//);
+  await imp.getByRole("button", { name: /^Sign out$/ }).click(); await imp.waitForURL(/\/login\/|\/realms\/sila\//);
   ok((await imp.request.get(`${B}/api/state`)).status() === 401, "signed out: the server answers no more");
+  // and Keycloak's session ended with it: its page asks for the password again
+  ok(await imp.locator("#kc-form-login #password").waitFor({ timeout: 20000 }).then(() => true, () => false), "signed out of Keycloak too: the next sign-in asks for the password");
 
   ok(errs.length === 0, `no page errors ${errs.slice(0, 3).join(" | ")}`);
   console.log(out.join("\n"));

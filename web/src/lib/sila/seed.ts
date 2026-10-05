@@ -1,3 +1,4 @@
+import { kwDay } from "../format";
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency } from "./agency";
@@ -417,7 +418,7 @@ export function seed(nowIso = new Date().toISOString()): State {
     a.plan = { path: "inspection", by: "p-faisal", at: at(-2, 11) };
     a.booked = { on: after(x, 1), kind: "inspection", place: yard(x), by: "p-faisal", at: at(-2, 11) };
     a.checked = { by: "p-faisal", at: at(-2, 11) };
-    addEvent(x, at(-2, 11), b(`PAI plans: technical inspection at the port, expected ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `خطة هيئة الصناعة: فحص فني في المنفذ، المتوقع ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
+    addEvent(x, at(-2, 11), b(`PAI plans: technical inspection at the port, expected ${kwDay(a.booked.on)}, ${yard(x).en}`, `خطة هيئة الصناعة: فحص فني في المنفذ، المتوقع ${kwDay(a.booked.on)}، ${yard(x).ar}`), b("PAI", "هيئة الصناعة"));
     addEvent(x, at(-2, 11), b("PAI checked the documents before arrival", "راجعت هيئة الصناعة المستندات قبل الوصول"), b("PAI", "هيئة الصناعة"));
   });
   side("SF-26-0398", "pafn", (x) => {
@@ -427,7 +428,7 @@ export function seed(nowIso = new Date().toISOString()): State {
     a.booked = { on: after(x, 0), kind: "sample", place: yard(x), by: "p-ahmad", at: at(-2, 11) };
     a.checked = { by: "p-ahmad", at: at(-2, 11) };
     a.release = { asked: { by: "p-saud", at: at(-1, 10), warehouse: "Al-Rai, block 1, plot 48", licence: "PAFN-WH-2025-1187" }, answer: { by: "p-ahmad", at: at(-1, 13), agreed: true, ref: "PAFN-TR-26-30418" } };
-    addEvent(x, at(-2, 11), b(`PAFN plans: samples for the lab, expected ${a.booked.on.slice(0, 10)}, ${yard(x).en}`, `خطة هيئة الغذاء: عينات للمختبر، المتوقع ${a.booked.on.slice(0, 10)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
+    addEvent(x, at(-2, 11), b(`PAFN plans: samples for the lab, expected ${kwDay(a.booked.on)}, ${yard(x).en}`, `خطة هيئة الغذاء: عينات للمختبر، المتوقع ${kwDay(a.booked.on)}، ${yard(x).ar}`), b("PAFN", "هيئة الغذاء"));
     addEvent(x, at(-2, 11), b("PAFN checked the documents before arrival", "راجعت هيئة الغذاء المستندات قبل الوصول"), b("PAFN", "هيئة الغذاء"));
     addEvent(x, at(-1, 10), b("Sent PAFN a request to let the goods wait in its warehouse (Al-Rai, block 1, plot 48, licence PAFN-WH-2025-1187), undertaking not to sell or move them until released", "أرسل إلى هيئة الغذاء طلب انتظار البضاعة في مستودعه (الري، قطعة 1، قسيمة 48، ترخيص PAFN-WH-2025-1187) مع التعهد بعدم بيعها أو نقلها حتى الإفراج"), b("Saud Al-Otaibi", "سعود العتيبي"));
     addEvent(x, at(-1, 13), b("PAFN agreed the goods can wait for the lab in Al-Rai, block 1, plot 48 (ref PAFN-TR-26-30418)", "وافقت هيئة الغذاء على انتظار البضاعة نتائج المختبر في الري، قطعة 1، قسيمة 48 (المرجع PAFN-TR-26-30418)"), b("PAFN", "هيئة الغذاء"));

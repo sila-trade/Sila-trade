@@ -8,6 +8,10 @@ import type { Config } from "./config";
 import { Bus } from "./http/bus";
 import { apiRoutes } from "./routes/api";
 import { authRoutes } from "./routes/auth";
+import { oidcRoutes } from "./routes/oidc";
+import { keycloakOn } from "./auth/accounts";
+import { idpCheck } from "./auth/kc-session";
+import { checkSessionsWith } from "./auth/sessions";
 import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
 import { dcsaRoutes } from "./routes/dcsa";
 import { ledgerRoutes } from "./routes/ledger";
@@ -18,6 +22,8 @@ import { opsRoutes } from "./routes/ops";
 import { registryRoutes } from "./routes/registries";
 import { screeningRoutes } from "./routes/screening";
 import { screeningFrom, type ScreeningCtx } from "./screening/screening";
+import { regulationRoutes } from "./routes/regulation";
+import { regulationFrom, type RegulationCtx } from "./regulation/watch";
 import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
 
@@ -29,7 +35,7 @@ const csp = (rpc?: string) => [
   "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
 ].join("; ");
 
-export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null, reader?: ReaderCtx | null, screening?: ScreeningCtx | null): Promise<FastifyInstance> {
+export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null, reader?: ReaderCtx | null, screening?: ScreeningCtx | null, regulation?: RegulationCtx | null): Promise<FastifyInstance> {
   const app = Fastify({
     logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, redact: ["req.headers.cookie", "req.headers[\"x-sila-link\"]", "req.headers[\"x-sila-csrf\"]"] },
     bodyLimit: 1024 * 1024,
@@ -43,14 +49,24 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "strict-origin-when-cross-origin");
     reply.header("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=()");
-    reply.header("cross-origin-opener-policy", "same-origin");
     if (config.secure) reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
-    if (!req.url.startsWith("/api/")) reply.header("content-security-policy", CSP);
-    else reply.header("x-frame-options", "DENY");
+    if (!req.url.startsWith("/api/")) {
+      reply.header("content-security-policy", CSP);
+      // Sila's pages keep the signing window they open able to answer them (Keycloak's sign-in, docs/adr/0015). The
+      // API's redirects carry no opener policy: one on the way back from Keycloak would cut the window off
+      reply.header("cross-origin-opener-policy", "same-origin-allow-popups");
+    } else reply.header("x-frame-options", "DENY");
     return payload;
   });
 
   authRoutes(app, pool, config);
+  // a Sila session lives as long as the Keycloak session it came from (docs/adr/0015)
+  checkSessionsWith(keycloakOn(config) ? idpCheck(pool, config) : null);
+  // Keycloak's back channel posts a form: only these routes read one, so a form posted anywhere else is still refused
+  await app.register(async (kc) => {
+    kc.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 16 * 1024 }, (_req, body, done) => done(null, body));
+    oidcRoutes(kc, pool, config);
+  });
   const interop = dcsa === undefined ? await dcsaFrom(config, (c) => bus.publish(c)) : dcsa;
   apiRoutes(app, pool, config, bus, !!interop);
   dcsaRoutes(app, pool, config, interop);
@@ -59,10 +75,12 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   readerRoutes(app, pool, config, reader === undefined ? readerFrom(config) : reader);
   screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening);
   registryRoutes(app, pool, config, screening?.get);
+  regulationRoutes(app, pool, config, bus, regulation === undefined ? regulationFrom(config) : regulation);
   opsRoutes(app, pool, config, {
     anchoring: !!(config.ANCHOR_RPC_URL && config.ANCHOR_CONTRACT && config.ANCHOR_KEY),
     screening: screening === undefined ? config.SCREENING === "on" : !!screening,
     benchmarks: config.BENCHMARKS === "on", fx: config.FX_RATES === "on", screeningHours: config.SCREENING_EVERY_HOURS,
+    regulationHours: (regulation === undefined ? config.REGULATION_WATCH === "on" : !!regulation) ? config.REGULATION_WATCH_EVERY_HOURS : undefined,
   });
   verifyRoutes(app, pool);
   testRoutes(app, pool, config);

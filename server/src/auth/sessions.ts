@@ -2,7 +2,8 @@ import type { Pool } from "pg";
 import { hmac, randomToken, sha256hex } from "./crypto";
 
 // Server-side sessions: the browser holds a random token in an HttpOnly cookie; the database holds its hash, the user,
-// the seat in use, when it expires, and whether the second factor was given (docs/adr/0004).
+// the seat in use, when it expires, and the Keycloak session it came from, checked to be alive there every few minutes
+// (docs/adr/0015).
 
 export const COOKIE = "sila_session";
 const HOURS = 3_600_000;
@@ -25,16 +26,24 @@ export async function createSession(pool: Pool, userId: string, opts: { mfaDone:
   return { token, id, expires };
 }
 
-/** The live session for a cookie's token, or null (expired, idle too long, or unknown). Touches it at most once a minute. */
+/** Is the Keycloak session behind a Sila session still alive? (installed by the app when Keycloak is configured) */
+export type IdpCheck = (s: { id: string; kcRefresh: string | null; kcCheckedAt: string | null }) => Promise<boolean>;
+let idpCheck: IdpCheck | null = null;
+export const checkSessionsWith = (f: IdpCheck | null) => { idpCheck = f; };
+
+/**
+ * The live session for a cookie's token, or null (expired, idle too long, unknown, or ended at Keycloak). Touches it at
+ * most once a minute.
+ */
 export async function readSession(pool: Pool, token: string | undefined): Promise<Session | null> {
   if (!token || token.length > 100) return null;
   const id = sha256hex(token);
-  const { rows } = await pool.query<{ id: string; user_id: string; person: string | null; expires_at: string; last_seen_at: string; idle_seconds: number; mfa_at: string | null }>(
-    "select id, user_id, person, expires_at, last_seen_at, idle_seconds, mfa_at from sessions where id = $1", [id]);
+  const { rows } = await pool.query<{ id: string; user_id: string; person: string | null; expires_at: string; last_seen_at: string; idle_seconds: number; mfa_at: string | null; kc_refresh: string | null; kc_checked_at: string | null }>(
+    "select id, user_id, person, expires_at, last_seen_at, idle_seconds, mfa_at, kc_refresh, kc_checked_at from sessions where id = $1", [id]);
   const r = rows[0];
   if (!r) return null;
   const now = Date.now();
-  if (Date.parse(r.expires_at) < now || Date.parse(r.last_seen_at) + r.idle_seconds * 1000 < now) {
+  if (Date.parse(r.expires_at) < now || Date.parse(r.last_seen_at) + r.idle_seconds * 1000 < now || (idpCheck && !(await idpCheck({ id, kcRefresh: r.kc_refresh, kcCheckedAt: r.kc_checked_at })))) {
     await pool.query("delete from sessions where id = $1", [id]);
     return null;
   }

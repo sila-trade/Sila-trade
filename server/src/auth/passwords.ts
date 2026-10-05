@@ -1,15 +1,15 @@
-import { hash, verify } from "@node-rs/argon2";
+import { hash } from "@node-rs/argon2";
 
-// argon2id with OWASP's second recommended profile (19 MiB, 2 passes). Hashes carry their parameters, so they can be
-// raised later and old hashes still verify (and are re-hashed on the next sign-in).
+// Passwords are Keycloak's to check (docs/adr/0015). Sila checks one it is given against the same rules before it
+// goes to Keycloak, and hashes one (argon2id, OWASP's second profile: 19 MiB, 2 passes) only where Keycloak is handed
+// the hash instead: the fixture accounts, and a staging staff account made with ALLOW_ANY_PASSWORD.
 
 const PARAMS = { algorithm: 2 /* Argon2id */, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
 
 export const hashPassword = (pw: string) => hash(pw, PARAMS);
-export const verifyPassword = async (stored: string, pw: string) => { try { return await verify(stored, pw); } catch { return false; } };
-export const needsRehash = (stored: string) => !stored.startsWith(`$argon2id$v=19$m=${PARAMS.memoryCost},t=${PARAMS.timeCost},p=${PARAMS.parallelism}$`);
 
-/** A password Sila accepts: 12 to 200 characters, not only one kind of character, not the e-mail. */
+/** A password Sila accepts (as the realm's policy does, infra/keycloak): 12 to 200 characters, not one character
+ * repeated, not the e-mail, not a common one. */
 export function passwordProblem(pw: string, email?: string): string | null {
   if (pw.length < 12) return "at least 12 characters";
   if (pw.length > 200) return "at most 200 characters";

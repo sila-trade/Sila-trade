@@ -2,35 +2,33 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Org, Person } from "@core/types";
-import { open, randomToken, seal, sha256hex } from "../auth/crypto";
-import { hashPassword, needsRehash, passwordProblem, verifyPassword } from "../auth/passwords";
+import { confirmEmail, createAccount, keycloakOn, setPassword } from "../auth/accounts";
+import { open, sha256hex } from "../auth/crypto";
+import { kcCredentialList } from "../auth/kc-admin";
+import { endAtIdp, idpOf } from "../auth/oidc";
+import { passwordProblem } from "../auth/passwords";
 import { hit, LIMITS } from "../auth/ratelimit";
-import { COOKIE, createSession, csrfFor, endAllSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
+import { COOKIE, csrfFor, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { createAuthToken, peekAuthToken, useAuthToken } from "../auth/tokens";
-import { matchStep, newTotpSecret, otpauthUri } from "../auth/totp";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs, type Caller } from "../core/execute";
 import { tx } from "../db/q";
 import { sendError, wsOfKind } from "../http/caller";
 import { queueMail } from "../mail/outbox";
 
-// Accounts (docs/adr/0004). Every answer about an e-mail address that might not exist is the same whether it exists or
-// not; sign-in failures are counted per address and per network address; sessions live in the database.
+// Accounts (docs/adr/0015). People sign in at Keycloak (routes/oidc.ts); what stays here is Sila's side: registering a
+// company, confirming an address, a new password, invitations, sign-up from a request link, the session's seat, signing
+// out. Every answer about an e-mail address that might not exist is the same whether it exists or not.
 
-type User = { id: string; email: string; name: string; password_hash: string | null; email_verified_at: string | null; totp_secret: string | null; totp_enabled_at: string | null;
-  totp_last_step: number | null; recovery_codes: string[] | null; failed_logins: number; locked_until: string | null; disabled_at: string | null; lang: string };
+type User = { id: string; email: string; username: string | null; name: string; kc_id: string | null; email_verified_at: string | null; mfa_on: boolean; disabled_at: string | null; lang: string };
 
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(1).max(200);
 const lang = z.enum(["en", "ar"]).optional();
 
 export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
-  const dummy = hashPassword(randomToken());
-  const cookie = { httpOnly: true, secure: config.secure, sameSite: "lax" as const, path: "/", maxAge: 12 * 3600 };
   const ipOf = (req: FastifyRequest) => req.ip;
   const userByEmail = async (e: string) => (await pool.query<User>("select * from users where lower(email) = lower($1)", [e])).rows[0];
-  /** signing in: an e-mail address, or a staff account's username */
-  const userByLogin = async (l: string) => (await pool.query<User>(l.includes("@") ? "select * from users where lower(email) = lower($1)" : "select * from users where lower(username) = lower($1)", [l])).rows[0];
   const userById = async (id: string) => (await pool.query<User>("select * from users where id = $1", [id])).rows[0];
   const seatsOf = async (userId: string) => (await pool.query<{ person: Person; org: Org }>(
     "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\" order by o.id", [userId])).rows;
@@ -42,22 +40,15 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     return p.data;
   };
   const limited = async (l: Parameters<typeof hit>[1]) => { if (!(await hit(pool, l))) throw new HttpError(429, "too_many_attempts"); };
-  const signIn = async (reply: FastifyReply, req: FastifyRequest, u: User, person?: string | null) => {
-    const seats = await seatsOf(u.id);
-    const seat = person ? seats.find((s) => s.person.id === person) : seats.length === 1 ? seats[0] : undefined;
-    const s = await createSession(pool, u.id, { mfaDone: !u.totp_enabled_at, ip: ipOf(req), userAgent: req.headers["user-agent"], person: seat?.person.id ?? null, strict: seats.some((x) => strictSeat(x.org)) });
-    reply.setCookie(COOKIE, s.token, cookie);
-    await pool.query("update users set last_login_at = now(), failed_logins = 0, locked_until = null where id = $1", [u.id]);
-    return { mfa: u.totp_enabled_at ? "required" : "done", seats: seats.map(seatView), seat: seat?.person.id ?? null };
-  };
+  /** After an account step: where the person signs in (Keycloak, the address filled in). */
+  const signInNext = (u: Pick<User, "email" | "username">, returnTo = "/workspaces/") => ({ signIn: `/api/auth/oidc/start?hint=${encodeURIComponent(u.username ?? u.email)}&return=${encodeURIComponent(returnTo)}` });
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
-  /** The session for a write: signed in (second factor optional when `partial`), with the CSRF header. */
-  const sessionFor = async (req: FastifyRequest, opts: { partial?: boolean; csrf?: boolean } = {}): Promise<Session> => {
+  /** The session for a write, with the CSRF header. */
+  const sessionFor = async (req: FastifyRequest): Promise<Session> => {
     const s = await readSession(pool, req.cookies[COOKIE]);
     if (!s) throw new HttpError(401, "signed_out");
-    if (!opts.partial && !s.mfaAt) throw new HttpError(401, "second_factor_needed");
-    if (opts.csrf !== false && req.method !== "GET" && req.headers["x-sila-csrf"] !== csrfFor(config.APP_SECRET, s.id)) throw new HttpError(403, "csrf");
+    if (req.method !== "GET" && req.headers["x-sila-csrf"] !== csrfFor(config.APP_SECRET, s.id)) throw new HttpError(403, "csrf");
     return s;
   };
   const system: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
@@ -79,9 +70,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const invite = b.invite ? await peekAuthToken(pool, "client-invite", b.invite) : null;
     if (b.invite && !invite) throw new HttpError(410, "invitation_expired");
     const inviteOrg = invite?.data?.org as string | undefined;
-    const hash = await hashPassword(b.password);
-    const { rows } = await pool.query<{ id: string }>("insert into users (email, name, password_hash, lang) values ($1, $2, $3, $4) returning id", [b.person.email, b.person.name, hash, b.lang ?? "en"]);
-    const userId = rows[0].id;
+    // the sign-in is made at Keycloak, with the password, and confirmed once the e-mail link is used
+    const { id: userId, kcId } = await createAccount(pool as never, config, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" });
     try {
       const reg = { kind: b.kind, name: b.company.name, cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, person: { name: b.person.name, role: b.person.role, email: b.person.email } };
       const parsed = parseArgs("registerCompany", [reg, inviteOrg], system);
@@ -95,6 +85,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       return { verify: true };
     } catch (e) {
       await pool.query("delete from users where id = $1", [userId]);
+      await import("../auth/kc-admin").then((k) => k.deleteKcUser(config, kcId)).catch(() => undefined);
       throw e;
     }
   });
@@ -103,9 +94,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const b = body(z.object({ token: z.string().max(100) }), req);
     const t = await useAuthToken(pool, "verify", b.token);
     if (!t?.user_id) throw new HttpError(410, "link_expired");
-    await pool.query("update users set email_verified_at = coalesce(email_verified_at, now()) where id = $1", [t.user_id]);
+    await confirmEmail(pool as never, config, t.user_id);
     const u = await userById(t.user_id);
-    return signIn(reply, req, u);
+    return { ok: true, ...signInNext(u) };
   });
 
   route("POST", "/api/auth/verify/resend", async (req) => {
@@ -121,45 +112,14 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
 
   // ---------------------------------------------------------------- signing in and out
 
-  route("POST", "/api/auth/login", async (req, reply) => {
-    const b = body(z.object({ email: z.string().trim().toLowerCase().min(1).max(254), password }), req);
-    await limited(LIMITS.loginIp(ipOf(req)));
-    await limited(LIMITS.loginEmail(b.email));
-    const u = await userByLogin(b.email);
-    const ok = await verifyPassword(u?.password_hash ?? (await dummy), b.password);
-    if (!u || !u.password_hash || !ok) {
-      if (u) await pool.query("update users set failed_logins = failed_logins + 1, locked_until = case when failed_logins + 1 >= 10 then now() + interval '15 minutes' else locked_until end where id = $1", [u.id]);
-      throw new HttpError(401, "wrong_email_or_password");
-    }
-    if (u.locked_until && Date.parse(u.locked_until) > Date.now()) throw new HttpError(423, "locked", "Too many wrong passwords: try again in 15 minutes, or reset it.");
-    if (u.disabled_at) throw new HttpError(403, "disabled");
-    if (!u.email_verified_at) throw new HttpError(403, "email_not_verified");
-    if (needsRehash(u.password_hash)) await pool.query("update users set password_hash = $2 where id = $1", [u.id, await hashPassword(b.password)]);
-    return signIn(reply, req, u);
-  });
-
-  route("POST", "/api/auth/mfa", async (req) => {
-    const s = await sessionFor(req, { partial: true, csrf: false });
-    const b = body(z.object({ code: z.string().trim().max(20) }), req);
-    await limited(LIMITS.mfa(s.id));
-    const u = await userById(s.userId);
-    if (!u.totp_enabled_at || !u.totp_secret) throw new HttpError(400, "no_second_factor");
-    const code = b.code.replace(/\s/g, "");
-    const step = matchStep(open(config.APP_SECRET, "totp", u.totp_secret), code);
-    if (step !== null && (u.totp_last_step === null || step > u.totp_last_step)) {
-      await pool.query("update users set totp_last_step = $2 where id = $1", [u.id, step]);
-    } else {
-      const h = sha256hex(code.toUpperCase());
-      if (!u.recovery_codes?.includes(h)) throw new HttpError(401, "wrong_code");
-      await pool.query("update users set recovery_codes = array_remove(recovery_codes, $2) where id = $1", [u.id, h]);
-    }
-    await pool.query("update sessions set mfa_at = now() where id = $1", [s.id]);
-    return { ok: true };
-  });
-
   route("POST", "/api/auth/logout", async (req, reply) => {
     const s = await readSession(pool, req.cookies[COOKIE]);
-    if (s) await endSession(pool, s.id);
+    if (s) {
+      // signing out of Sila signs out of Keycloak too
+      const r = (await pool.query<{ kc_refresh: string | null }>("select kc_refresh from sessions where id = $1", [s.id])).rows[0];
+      if (r?.kc_refresh && keycloakOn(config)) await endAtIdp(await idpOf(config), open(config.APP_SECRET, "kc-refresh", r.kc_refresh)).catch(() => undefined);
+      await endSession(pool, s.id);
+    }
     reply.clearCookie(COOKIE, { path: "/" });
     return { ok: true };
   });
@@ -171,8 +131,24 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const seats = await seatsOf(u.id);
     return {
       user: { id: u.id, email: u.email, name: u.name, lang: u.lang },
-      mfa: { enabled: !!u.totp_enabled_at, done: !!s.mfaAt, required: config.NODE_ENV === "production" && seats.some((x) => strictSeat(x.org)) && !u.totp_enabled_at },
-      seats: s.mfaAt ? seats.map(seatView) : [], seat: s.mfaAt ? s.person : null, csrf: csrfFor(config.APP_SECRET, s.id), expiresAt: s.expiresAt,
+      // the second factor is Keycloak's: set up there, asked there
+      mfa: { enabled: u.mfa_on, done: true, required: config.NODE_ENV === "production" && seats.some((x) => strictSeat(x.org)) && !u.mfa_on },
+      seats: seats.map(seatView), seat: s.person, csrf: csrfFor(config.APP_SECRET, s.id), expiresAt: s.expiresAt,
+    };
+  });
+
+  /** How the person signs in, as Keycloak holds it: the account page lists it, and opens Keycloak's steps to change it. */
+  route("GET", "/api/auth/credentials", async (req) => {
+    const s = await sessionFor(req);
+    const u = await userById(s.userId);
+    if (!u.kc_id || !keycloakOn(config)) return { password: false, codes: [], recovery: false, passkeys: [] };
+    const list = await kcCredentialList(config, u.kc_id).catch((e) => { throw new HttpError(502, "sign_in_unavailable", String(e)); });
+    const when = (d?: number) => (d ? new Date(d).toISOString() : null);
+    return {
+      password: list.some((c) => c.type === "password"),
+      codes: list.filter((c) => c.type === "otp").map((c) => ({ id: c.id, name: c.userLabel ?? "", createdAt: when(c.createdDate) })),
+      recovery: list.some((c) => c.type === "recovery-authn-codes"),
+      passkeys: list.filter((c) => c.type === "webauthn-passwordless").map((c) => ({ id: c.id, name: c.userLabel ?? "", createdAt: when(c.createdDate) })),
     };
   });
 
@@ -206,59 +182,11 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const problem = passwordProblem(b.password, u.email);
     if (problem) throw new HttpError(422, "weak_password", problem);
     if (!(await useAuthToken(pool, "reset", b.token))) throw new HttpError(410, "link_expired");
-    await pool.query("update users set password_hash = $2, failed_logins = 0, locked_until = null, email_verified_at = coalesce(email_verified_at, now()) where id = $1", [u.id, await hashPassword(b.password)]);
-    await endAllSessions(pool, u.id);
+    // at Keycloak, which signs the person out everywhere; the link proves the address
+    await setPassword(pool as never, config, u.id, b.password);
+    await confirmEmail(pool as never, config, u.id);
     await queueMail(pool, u.email, "passwordChanged", {}, u.lang as "en" | "ar");
-    return { ok: true };
-  });
-
-  route("POST", "/api/auth/password/change", async (req) => {
-    const s = await sessionFor(req);
-    const b = body(z.object({ current: password, next: password }), req);
-    const u = await userById(s.userId);
-    if (!u.password_hash || !(await verifyPassword(u.password_hash, b.current))) throw new HttpError(401, "wrong_password");
-    const problem = passwordProblem(b.next, u.email);
-    if (problem) throw new HttpError(422, "weak_password", problem);
-    await pool.query("update users set password_hash = $2 where id = $1", [u.id, await hashPassword(b.next)]);
-    await endAllSessions(pool, u.id, s.id);
-    await queueMail(pool, u.email, "passwordChanged", {}, u.lang as "en" | "ar");
-    return { ok: true };
-  });
-
-  // ---------------------------------------------------------------- the second factor
-
-  route("POST", "/api/auth/mfa/setup", async (req) => {
-    const s = await sessionFor(req);
-    const u = await userById(s.userId);
-    if (u.totp_enabled_at) throw new HttpError(409, "already_on");
-    const secret = newTotpSecret();
-    await pool.query("update users set totp_secret = $2 where id = $1", [u.id, seal(config.APP_SECRET, "totp", secret)]);
-    return { secret, uri: otpauthUri(secret, u.email) };
-  });
-
-  route("POST", "/api/auth/mfa/enable", async (req) => {
-    const s = await sessionFor(req);
-    const b = body(z.object({ code: z.string().trim().max(10) }), req);
-    const u = await userById(s.userId);
-    if (u.totp_enabled_at || !u.totp_secret) throw new HttpError(409, "set_up_first");
-    const step = matchStep(open(config.APP_SECRET, "totp", u.totp_secret), b.code);
-    if (step === null) throw new HttpError(401, "wrong_code");
-    const codes = Array.from({ length: 10 }, () => randomToken(8).replace(/[^A-Za-z0-9]/g, "").slice(0, 10).toUpperCase());
-    await pool.query("update users set totp_enabled_at = now(), totp_last_step = $2, recovery_codes = $3 where id = $1", [u.id, step, codes.map((c) => sha256hex(c))]);
-    await endAllSessions(pool, u.id, s.id);
-    await queueMail(pool, u.email, "mfaChanged", { on: true }, u.lang as "en" | "ar");
-    return { recovery: codes };
-  });
-
-  route("POST", "/api/auth/mfa/disable", async (req) => {
-    const s = await sessionFor(req);
-    const b = body(z.object({ password }), req);
-    const u = await userById(s.userId);
-    if (!u.password_hash || !(await verifyPassword(u.password_hash, b.password))) throw new HttpError(401, "wrong_password");
-    if (config.NODE_ENV === "production" && (await seatsOf(u.id)).some((x) => strictSeat(x.org))) throw new HttpError(403, "required_for_your_work");
-    await pool.query("update users set totp_enabled_at = null, totp_secret = null, totp_last_step = null, recovery_codes = null where id = $1", [u.id]);
-    await queueMail(pool, u.email, "mfaChanged", { on: false }, u.lang as "en" | "ar");
-    return { ok: true };
+    return { ok: true, ...signInNext(u) };
   });
 
   // ---------------------------------------------------------------- invitations
@@ -288,16 +216,17 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       if (!b.password) throw new HttpError(422, "password_needed");
       const problem = passwordProblem(b.password, t.email);
       if (problem) throw new HttpError(422, "weak_password", problem);
-      const r = await pool.query<{ id: string }>("insert into users (email, name, password_hash, email_verified_at) values ($1, $2, $3, now()) returning id", [t.email, person.name.en, await hashPassword(b.password)]);
-      u = await userById(r.rows[0].id);
+      // the invitation came to this address: it is confirmed
+      const made = await createAccount(pool as never, config, { email: t.email, name: person.name.en, password: b.password, emailVerified: true });
+      u = await userById(made.id);
     } else if (!u.email_verified_at) {
-      await pool.query("update users set email_verified_at = now() where id = $1", [u.id]);
+      await confirmEmail(pool as never, config, u.id);
     }
     await tx(pool, async (q) => {
       if (!(await useAuthToken(q, "invite", b.token))) throw new HttpError(410, "invitation_expired");
       await q.query("update people set user_id = $1 where id = $2", [u!.id, person.id]);
     });
-    return signIn(reply, req, (await userById(u.id))!, person.id);
+    return { ok: true, ...signInNext(u) };
   });
 
   /** A supplier, forwarder, carrier or bank finishing sign-up from its request link: the link proves the mailbox. */
@@ -315,13 +244,14 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (problem) throw new HttpError(422, "weak_password", problem);
     let u = await userByEmail(contact.data.email);
     if (!u) {
-      const x = await pool.query<{ id: string }>("insert into users (email, name, password_hash, email_verified_at) values ($1, $2, $3, now()) returning id", [contact.data.email, b.name, await hashPassword(b.password)]);
-      u = await userById(x.rows[0].id);
+      // the request link came to this address: it is confirmed
+      const made = await createAccount(pool as never, config, { email: contact.data.email, name: b.name, password: b.password, emailVerified: true });
+      u = await userById(made.id);
     }
     await pool.query("update people set user_id = $1 where id = $2", [u.id, contact.data.id]);
     const caller: Caller = { kind: "link", requestId: request.id, shipment: request.data.shipment, actor: { org: request.data.to, person: contact.data.id } };
     const parsed = parseArgs("claimAccount", [request.data.to, b.name], caller);
     await execute(pool, caller, parsed.name, parsed.args, `claim:${request.id}`, { publicUrl: config.PUBLIC_URL });
-    return signIn(reply, req, u, contact.data.id);
+    return { ok: true, ...signInNext(u, "/trade/") };
   });
 }

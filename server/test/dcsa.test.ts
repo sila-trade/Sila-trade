@@ -107,7 +107,7 @@ describe("eBLs between platforms (DCSA PINT 3.0)", () => {
     ({ pool, close } = await freshDb());
     installServerEnv();
     loadTariffFile(tariffPath());
-    await loadScenario(pool, "demo", { password: "fixture-password-2026" });
+    await loadScenario(pool, "demo");
     ctx = { platform: PLATFORM, signer: await rsaSigner(), secret: config.APP_SECRET };
     wave = await rsaSigner();
     await pool.query("insert into dcsa_partners (id, kind, name, platform, base_url, keys, inbound_key_hash, outbound_sealed) values ('wave', 'platform', 'WaveBL', $1, 'https://wave.example/api/', $2, $3, $4)",

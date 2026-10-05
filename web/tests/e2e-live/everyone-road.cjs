@@ -134,8 +134,14 @@ let t;
   await brk.fill("#d-final", "KW-26-0940881");
   await brk.getByRole("button", { name: "Record the result" }).click(); await brk.waitForTimeout(1500);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "audited");
-  await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  const relBtn = brk.getByRole("button", { name: "Record the release" });
+  // the release opens once the page has the audited result: on a busy machine that is a moment after it loads
+  let relBtn;
+  for (let i = 0; i < 3; i++) {
+    await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`);
+    relBtn = brk.getByRole("button", { name: "Record the release" });
+    if (await relBtn.waitFor({ timeout: 10000 }).then(() => relBtn.isEnabled(), () => false)) break;
+    await brk.waitForTimeout(2000);
+  }
   if (await relBtn.isEnabled()) { await relBtn.click(); await brk.waitForTimeout(1500); }
   else ok(false, `the broker can't record the release: ${(await main(brk)).split("\n").slice(-12).join(" / ")}`);
   const relSt = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "released");

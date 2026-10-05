@@ -213,7 +213,7 @@ function Account({ me }: { me: Me }) {
           <div className="py-1">
             {LIVE && <Link href="/account/" className={row}><UserCog className="size-4 text-faint" />{tx("Account and security", "الحساب والأمان")}</Link>}
             {!session?.scope && (!LIVE || seats > 1) && <Link href="/workspaces/" className={row}><ArrowLeftRight className="size-4 text-faint" />{LIVE ? tx("Switch company", "تبديل الشركة") : tx("Switch workspace", "تبديل المساحة")}</Link>}
-            <button onClick={() => { logout(); router.replace("/login/"); }} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
+            <button onClick={() => void logout().then(() => router.replace("/login/"))} className={row}><LogOut className="size-4 text-faint rtl:rotate-180" />{tx("Sign out", "تسجيل الخروج")}</button>
           </div>
         </div>
       )}

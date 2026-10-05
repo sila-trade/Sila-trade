@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { FastifyInstance, LightMyRequestResponse } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
 import { verifyBundle } from "@ledger/index";
@@ -7,63 +7,35 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
-import { isSigned } from "../src/core/registry";
-import { codeAt, stepNow } from "../src/auth/totp";
+import { allKcUsers, deleteKcUser, kcCredentialIds, kcCredentials, kcUser, removeKcCredential, requireMfa, signOutKcUser, totpCredential, updateKcUser } from "../src/auth/kc-admin";
+import { createStaff } from "../src/auth/staff";
+import { importAccounts } from "../src/auth/kc-import";
+import { hashPassword } from "../src/auth/passwords";
+import { seal } from "../src/auth/crypto";
 import { drainOutbox } from "../src/mail/outbox";
+import { browsers } from "./browser";
 import { freshDb } from "./db";
+import { codeAt, stepNow } from "./totp";
 
-// The API as a browser uses it: accounts, sessions, the second factor, invitations, links, commands and uploads.
+// The API as a browser uses it: accounts (signing in at Keycloak, docs/adr/0015), sessions, the second factor,
+// invitations, links, commands and uploads.
 
 const PW = "fixture-password-2026";
 let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const config = loadConfig();
 const quiet = { info: () => {}, warn: () => {}, error: () => {} };
+const Browser = browsers(() => app, { password: PW });
 
 beforeAll(async () => {
   resetEnv();
   ({ pool, close } = await freshDb());
   installServerEnv();
   loadTariffFile(tariffPath());
-  await loadScenario(pool, "demo", { password: PW });
+  for (const u of await allKcUsers(config)) if (!u.username.startsWith("service-account-")) await deleteKcUser(config, u.id);
+  await loadScenario(pool, "demo", { password: PW, config });
   app = await buildApp(config, pool);
 });
 afterAll(async () => { await app.close(); await close(); });
-
-/** A browser: keeps its cookie and the CSRF token from /me. */
-class Browser {
-  cookie = "";
-  csrf = "";
-  link = "";
-  ip = "";
-  async call(method: "GET" | "POST", url: string, payload?: unknown, headers: Record<string, string> = {}): Promise<LightMyRequestResponse> {
-    const res = await app.inject({
-      method, url, payload: payload as never, ...(this.ip ? { remoteAddress: this.ip } : {}),
-      headers: { ...(this.cookie ? { cookie: this.cookie } : {}), ...(this.csrf && method === "POST" ? { "x-sila-csrf": this.csrf } : {}), ...(this.link ? { "x-sila-link": this.link } : {}), ...headers },
-    });
-    const set = res.headers["set-cookie"];
-    for (const c of [set].flat().filter(Boolean) as string[]) {
-      const [kv] = c.split(";");
-      this.cookie = kv.endsWith("=") ? "" : kv;
-    }
-    return res;
-  }
-  async me() { const r = await this.call("GET", "/api/auth/me"); if (r.statusCode === 200) this.csrf = r.json().csrf; return r; }
-  password = PW;
-  async login(email: string, password = PW) { this.password = password; const r = await this.call("POST", "/api/auth/login", { email, password }); await this.me(); return r; }
-  /** A command; a consequential one is signed first, as the screen's signing step does (the password, or a name on a link). */
-  async cmd(name: string, args: unknown[], key = `k-${Math.random().toString(36).slice(2)}`) {
-    let signature: string | undefined;
-    if (isSigned(name)) {
-      const begun = await this.call("POST", "/api/sign/begin", { title: name, fields: [{ label: "Details", value: JSON.stringify(args).slice(0, 2000) }] });
-      if (begun.statusCode === 200) {
-        const proof = this.link ? { method: "name", name: "Chen Wei" } : { method: "password", password: this.password };
-        const done = await this.call("POST", "/api/sign/finish", { id: begun.json().id, proof });
-        signature = done.json().signature;
-      }
-    }
-    return this.call("POST", `/api/commands/${name}`, { args, key, ...(signature ? { signature } : {}) });
-  }
-}
 
 /** The link in the last e-mail queued for an address. */
 async function lastLink(to: string): Promise<string> {
@@ -71,17 +43,20 @@ async function lastLink(to: string): Promise<string> {
   return rows[0]?.payload.data?.url ?? "";
 }
 const tokenIn = (url: string) => decodeURIComponent(new URL(url).searchParams.get("token") ?? "");
+const kcIdOf = async (email: string) => (await pool.query<{ kc_id: string }>("select kc_id from users where lower(email) = lower($1)", [email])).rows[0].kc_id;
 
 describe("registration", () => {
   const email = "owner@newco.example";
-  it("registers a company, confirms the e-mail and signs in", async () => {
+  it("registers a company, confirms the e-mail and signs in at Keycloak", async () => {
     const b = new Browser();
     const r = await b.call("POST", "/api/auth/register", { kind: "trading", company: { name: "New Co Trading", cr: "CR-555123", city: "Kuwait City", email: "info@newco.example", licence: "IL-2026-77" }, person: { name: "Huda Al-Sabah", role: "Managing partner", email }, password: "a-long-new-password-1" });
     expect(r.statusCode, r.body).toBe(201);
-    expect((await b.call("POST", "/api/auth/login", { email, password: "a-long-new-password-1" })).json().error).toBe("email_not_verified");
+    // Keycloak knows the password, but Sila hasn't seen the address confirmed
+    expect((await b.login(email, "a-long-new-password-1")).error).toBe("email_not_verified");
     const verify = await b.call("POST", "/api/auth/verify", { token: tokenIn(await lastLink(email)) });
     expect(verify.statusCode, verify.body).toBe(200);
-    await b.me();
+    expect(verify.json().signIn).toMatch(/^\/api\/auth\/oidc\/start\?hint=owner%40newco\.example/);
+    expect((await b.login(email, "a-long-new-password-1")).ok).toBe(true);
     const st = (await b.call("GET", "/api/state")).json();
     const org = Object.values(st.state.orgs as Record<string, { name: { en: string }; verified: string; id: string }>).find((o) => o.name.en === "New Co Trading")!;
     expect(org.verified).toBe("pending");
@@ -97,24 +72,34 @@ describe("registration", () => {
     const base = { kind: "trading", company: { name: "X Co", cr: "1", city: "", email: "x@x.example", licence: "" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
     expect((await b.call("POST", "/api/auth/register", { ...base, password: "short" })).json().error).toBe("weak_password");
     expect((await b.call("POST", "/api/auth/register", { ...base, person: { ...base.person, email }, password: "another-long-password" })).json().error).toBe("email_taken");
+    // nothing was left at Keycloak for the refused ones
+    expect((await allKcUsers(config)).some((u) => u.email === "xavier@x.example")).toBe(false);
   });
 });
 
 describe("signing in", () => {
-  it("answers the same for a wrong password and an unknown address, and locks after ten", async () => {
+  it("answers the same for a wrong password and an unknown address, and holds an account off after ten", async () => {
     const b = new Browser();
-    expect((await b.call("POST", "/api/auth/login", { email: "nobody@nowhere.example", password: "whatever-password" })).json().error).toBe("wrong_email_or_password");
-    for (let i = 0; i < 10; i++) await b.call("POST", "/api/auth/login", { email: "omar@sila.kw", password: "wrong-password-123" });
-    const r = await b.call("POST", "/api/auth/login", { email: "omar@sila.kw", password: PW });
-    expect([423, 429]).toContain(r.statusCode);
+    const unknown = await b.login("nobody@nowhere.example", "whatever-password");
+    const wrong = await new Browser().login("omar@sila.kw", "wrong-password-123");
+    expect(unknown.ok).toBe(false);
+    expect(unknown.error).toBeTruthy();
+    expect(wrong.error).toBe(unknown.error);
+    for (let i = 0; i < 9; i++) await new Browser().login("omar@sila.kw", "wrong-password-123");
+    expect((await new Browser().login("omar@sila.kw", PW)).ok).toBe(false);
   });
   it("a staff account signs in with its username too", async () => {
-    await pool.query("update users set username = 'admin' where lower(email) = 'mariam@sila.kw'");
+    await createStaff(pool, config, { email: "reviewer@sila.example", name: "Layla Al-Sabah", username: "admin", password: "staff-password-2026" });
     const b = new Browser();
-    expect((await b.login("Admin")).statusCode).toBe(200);
+    expect((await b.login("Admin", "staff-password-2026")).ok).toBe(true);
     expect((await b.call("GET", "/api/state")).json().viewer.ws).toBe("admin");
+    // again for the same address: a new password, and the old sessions end
+    await createStaff(pool, config, { email: "reviewer@sila.example", name: "Layla Al-Sabah", username: "admin", password: "staff-password-2027" });
+    expect((await b.call("GET", "/api/state")).statusCode).toBe(401);
+    expect((await new Browser().login("admin", "staff-password-2026")).ok).toBe(false);
+    expect((await new Browser().login("admin", "staff-password-2027")).ok).toBe(true);
   });
-  it("needs a seat and the CSRF header to change anything; signing out ends it", async () => {
+  it("needs a seat and the CSRF header to change anything; signing out ends it here and at Keycloak", async () => {
     const b = new Browser();
     await b.login("khalid@almirqab.com.kw");
     const csrf = b.csrf;
@@ -125,45 +110,117 @@ describe("signing in", () => {
     expect((await b.cmd("sendMessage", say)).json().changed).toBe(true);
     await b.call("POST", "/api/auth/logout");
     expect((await b.call("GET", "/api/state")).statusCode).toBe(401);
+    // Keycloak asks for the password again: its session ended too
+    expect((await b.login("khalid@almirqab.com.kw", "not-the-password-1")).ok).toBe(false);
   });
-  it("resets a forgotten password and signs every session out", async () => {
+  it("a session signed out at Keycloak ends at Sila at its next check", async () => {
+    const b = new Browser();
+    await b.login("talal@kap.com.kw");
+    expect((await b.call("GET", "/api/state")).statusCode).toBe(200);
+    await signOutKcUser(config, await kcIdOf("talal@kap.com.kw"));
+    await pool.query("update sessions set kc_checked_at = now() - interval '10 minutes' where user_id = (select id from users where lower(email) = 'talal@kap.com.kw')");
+    expect((await b.call("GET", "/api/state")).statusCode).toBe(401);
+  });
+  it("a disabled person can't sign in, even with Keycloak's session open", async () => {
+    await pool.query("update users set disabled_at = now() where lower(email) = 'd.alshatti@pafn.gov.kw'");
+    expect((await new Browser().login("d.alshatti@pafn.gov.kw")).error).toBe("no_account");
+    await pool.query("update users set disabled_at = null where lower(email) = 'd.alshatti@pafn.gov.kw'");
+    expect((await new Browser().login("d.alshatti@pafn.gov.kw")).ok).toBe(true);
+  });
+  it("resets a forgotten password at Keycloak and signs every session out", async () => {
     const a = new Browser();
-    await a.login("yousef@gulfhorizon.com.kw");
+    expect((await a.login("yousef@gulfhorizon.com.kw")).ok).toBe(true);
     const b = new Browser();
     await b.call("POST", "/api/auth/password/forgot", { email: "yousef@gulfhorizon.com.kw" });
     const token = tokenIn(await lastLink("yousef@gulfhorizon.com.kw"));
+    expect((await b.call("POST", "/api/auth/password/reset", { token, password: "short" })).json().error).toBe("weak_password");
     expect((await b.call("POST", "/api/auth/password/reset", { token, password: "a-brand-new-password-9" })).statusCode).toBe(200);
     expect((await b.call("POST", "/api/auth/password/reset", { token, password: "a-brand-new-password-9" })).json().error).toBe("link_expired");
     expect((await a.call("GET", "/api/state")).statusCode).toBe(401);
-    expect((await b.login("yousef@gulfhorizon.com.kw", "a-brand-new-password-9")).statusCode).toBe(200);
+    expect((await new Browser().login("yousef@gulfhorizon.com.kw", PW)).ok).toBe(false);
+    expect((await b.login("yousef@gulfhorizon.com.kw", "a-brand-new-password-9")).ok).toBe(true);
+  });
+  it("changes the password on Keycloak's own page, from the account page", async () => {
+    const b = new Browser();
+    await b.login("mona@almirqab.com.kw");
+    const go = await b.call("GET", "/api/auth/oidc/action?do=password");
+    expect(go.headers.location).toMatch(/kc_action=UPDATE_PASSWORD/);
+    const r = await b.throughKeycloak(go.headers.location as string, { username: "mona@almirqab.com.kw", password: PW, newPassword: "mona-new-password-2026" });
+    expect(r.location).toBe("/account/?done=1");
+    expect((await b.call("GET", "/api/state")).statusCode).toBe(200);
+    expect((await new Browser().login("mona@almirqab.com.kw", "mona-new-password-2026")).ok).toBe(true);
+    expect((await b.call("GET", "/api/auth/oidc/action?do=nothing")).json().error).toBe("invalid");
   });
 });
 
 describe("two-step sign-in", () => {
-  it("sets up a code, asks for it at sign-in, refuses a replayed code, and takes a recovery code once", async () => {
-    const b = new Browser();
-    await b.login("mona@almirqab.com.kw");
-    const { secret } = (await b.call("POST", "/api/auth/mfa/setup")).json();
-    const step = stepNow();
-    const on = await b.call("POST", "/api/auth/mfa/enable", { code: codeAt(secret, step) });
-    expect(on.statusCode, on.body).toBe(200);
-    const recovery: string[] = on.json().recovery;
-    expect(recovery.length).toBe(10);
-
+  it("asks for the authenticator code at Keycloak; Sila sees it is set up", async () => {
+    const secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+    const kc = await kcIdOf("ravi@almirqab.com.kw");
+    await updateKcUser(config, kc, { credentials: [totpCredential(secret)] });
+    expect(await kcCredentials(config, kc)).toContain("otp");
     const c = new Browser();
-    expect((await c.login("mona@almirqab.com.kw")).json().mfa).toBe("required");
-    expect((await c.call("GET", "/api/state")).json().error).toBe("second_factor_needed");
-    expect((await c.call("POST", "/api/auth/mfa", { code: codeAt(secret, step) })).json().error).toBe("wrong_code");
-    expect((await c.call("POST", "/api/auth/mfa", { code: codeAt(secret, step + 1) })).statusCode).toBe(200);
-    await c.me();
-    expect((await c.call("GET", "/api/state")).statusCode).toBe(200);
-
+    expect((await c.login("ravi@almirqab.com.kw")).error).toBe("otp");
     const d = new Browser();
-    await d.login("mona@almirqab.com.kw");
-    expect((await d.call("POST", "/api/auth/mfa", { code: recovery[0] })).statusCode).toBe(200);
+    d.otp = () => "000000";
+    expect((await d.login("ravi@almirqab.com.kw")).ok).toBe(false);
     const e = new Browser();
-    await e.login("mona@almirqab.com.kw");
-    expect((await e.call("POST", "/api/auth/mfa", { code: recovery[0] })).json().error).toBe("wrong_code");
+    e.otp = () => codeAt(secret, stepNow());
+    expect((await e.login("ravi@almirqab.com.kw")).ok).toBe(true);
+    expect((await e.me()).json().mfa).toMatchObject({ enabled: true });
+  });
+  it("customs officers and Sila's staff need one in production: Keycloak asks them to set it up", async () => {
+    const prod = await buildApp({ ...config, NODE_ENV: "production" }, pool);
+    try {
+      const P = browsers(() => prod, { password: PW });
+      const b = new P();
+      expect((await b.login("f.alrashidi@customs.gov.kw")).error).toBe("second_factor_needed");
+      const kc = await kcUser(config, await kcIdOf("f.alrashidi@customs.gov.kw"));
+      expect(kc.requiredActions).toContain("CONFIGURE_TOTP");
+      // the next sign-in is Keycloak's set-up page, before any session; set up, the code opens the seat
+      const again = await new P().login("f.alrashidi@customs.gov.kw");
+      expect(again.ok).toBe(false);
+      expect(again.page).toMatch(/kc-totp-settings-form/);
+      const c = new P();
+      c.enrol = true;
+      expect((await c.login("f.alrashidi@customs.gov.kw")).ok).toBe(true);
+      expect((await c.me()).json().mfa).toMatchObject({ enabled: true, required: false });
+      // and from then on Keycloak asks for it
+      const d = new P();
+      expect((await d.login("f.alrashidi@customs.gov.kw")).error).toBe("otp");
+      d.otp = c.otp;
+      await new Promise((r) => setTimeout(r, 30_000 - (Date.now() % 30_000) + 200));
+      expect((await d.login("f.alrashidi@customs.gov.kw")).ok).toBe(true);
+      // a trader is not asked
+      expect((await new P().login("talal@kap.com.kw")).ok).toBe(true);
+    } finally {
+      await prod.close();
+      const kc = await kcIdOf("f.alrashidi@customs.gov.kw");
+      await requireMfa(config, kc, false);
+      await updateKcUser(config, kc, { requiredActions: [] });
+      for (const id of await kcCredentialIds(config, kc, "otp")) await removeKcCredential(config, kc, id);
+    }
+  });
+});
+
+describe("accounts from before Keycloak", () => {
+  it("move with their password and authenticator app, and sign in as before", async () => {
+    const secret = "KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TF";
+    const { rows } = await pool.query<{ id: string }>("insert into users (email, name, username, password_hash, totp_secret, totp_enabled_at, email_verified_at) values ('early@kap.com.kw', 'Early User', 'early', $1, $2, now(), now()) returning id",
+      [await hashPassword("an-early-password-2025"), seal(config.APP_SECRET, "totp", secret)]);
+    await pool.query("update people set user_id = $1 where id = 'p-kap'", [rows[0].id]);
+    expect(await importAccounts(pool, config, { dryRun: true })).toMatchObject({ accounts: 1, codes: 1 });
+    expect((await pool.query("select kc_id from users where id = $1", [rows[0].id])).rows[0].kc_id).toBeNull();
+    expect(await importAccounts(pool, config)).toMatchObject({ accounts: 1, codes: 1, noPassword: 0 });
+    // again: nobody left to move
+    expect((await importAccounts(pool, config)).accounts).toBe(0);
+    const b = new Browser();
+    expect((await b.login("early", "an-early-password-2025")).error).toBe("otp");
+    const c = new Browser();
+    c.otp = () => codeAt(secret, stepNow());
+    expect((await c.login("Early", "an-early-password-2025")).ok).toBe(true);
+    expect((await c.call("GET", "/api/state")).json().me.org).toBe("kap");
+    await pool.query("update people set user_id = (select id from users where lower(email) = 'talal@kap.com.kw') where id = 'p-kap'");
   });
 });
 
@@ -178,7 +235,8 @@ describe("invitations", () => {
     expect((await noor.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json().org.en).toMatch(/Gulf Horizon/);
     const ok = await noor.call("POST", "/api/auth/invite/accept", { token, password: "harbour-lights-2026-x" });
     expect(ok.statusCode, ok.body).toBe(200);
-    await noor.me();
+    expect(ok.json().signIn).toMatch(/^\/api\/auth\/oidc\/start/);
+    expect((await noor.login("noor@gulfhorizon.com.kw", "harbour-lights-2026-x")).ok).toBe(true);
     const st = (await noor.call("GET", "/api/state")).json();
     expect(st.me.org).toBe("gulf");
     expect((await noor.cmd("joined", [])).json().changed).toBe(true);
@@ -190,8 +248,8 @@ describe("invitations", () => {
     expect(r.json().changed, r.body).toBe(true);
     const token = tokenIn(await lastLink("s.alajmi@customs.gov.kw"));
     const head = new Browser();
-    await head.call("POST", "/api/auth/invite/accept", { token, password: "post-head-password-2026" });
-    await head.me();
+    expect((await head.call("POST", "/api/auth/invite/accept", { token, password: "post-head-password-2026" })).statusCode).toBe(200);
+    await head.login("s.alajmi@customs.gov.kw", "post-head-password-2026");
     const st = (await head.call("GET", "/api/state")).json();
     expect(st.viewer).toMatchObject({ ws: "customs", post: "shuaiba" });
     expect(st.state.shipments.every((s: { post: string; customs: { shared: boolean } }) => s.post === "shuaiba" && s.customs.shared)).toBe(true);
@@ -238,19 +296,17 @@ describe("request links", () => {
     const s = new Browser();
     const r = await s.call("POST", "/api/auth/claim", { link, name: "Somsak Chai", password: "rubber-trade-pass-2026" });
     expect(r.statusCode, r.body).toBe(200);
-    await s.me();
+    expect((await s.login("sales@bkkrubber.example", "rubber-trade-pass-2026")).ok).toBe(true);
     const st = (await s.call("GET", "/api/state")).json();
     expect(st.me.org).toBe(org);
     expect(st.state.orgs[org].member).toBe(true);
     expect(st.state.shipments.map((x: { id: string }) => x.id)).toContain(file);
     expect((await new Browser().call("POST", "/api/auth/claim", { link, name: "Someone Else", password: "another-strong-pass-1" })).json().error).toBe("already_claimed");
-    expect((await new Browser().login("sales@bkkrubber.example", "rubber-trade-pass-2026")).statusCode).toBe(200);
+    expect((await new Browser().login("sales@bkkrubber.example", "rubber-trade-pass-2026")).ok).toBe(true);
   });
 });
 
 describe("uploads", () => {
-  // every test signs in from the same address: the per-address sign-in limit is not what these test
-  beforeEach(async () => { await pool.query("delete from rate_limits where key like 'login:ip:%'"); });
   const pdf = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
   it("a new company uploads its papers; Sila's reviewer opens each one beside the case", async () => {
     const b = new Browser();
@@ -343,7 +399,6 @@ describe("uploads", () => {
 });
 
 describe("ledger", () => {
-  beforeEach(async () => { await pool.query("delete from rate_limits where key like 'login:ip:%'"); });
   it("proves a file to anyone holding it, no account needed; the file's history is for its parties", async () => {
     const pdf = Buffer.from("%PDF-1.7\n% ledger api\n%%EOF\n");
     const s = new Browser();

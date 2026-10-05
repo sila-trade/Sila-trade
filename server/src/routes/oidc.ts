@@ -1,0 +1,180 @@
+import { createHash } from "node:crypto";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { Pool } from "pg";
+import type { Org, Person } from "@core/types";
+import { keycloakOn } from "../auth/accounts";
+import { open, seal, sha256hex } from "../auth/crypto";
+import { kcCredentialList, kcCredentials, kcRealmRoles, requireMfa } from "../auth/kc-admin";
+import { checkIdToken, checkLogoutToken, endAtIdp, exchange, idpOf, randomValue, signInUrl, signingKeyOf } from "../auth/oidc";
+import { COOKIE, createSession, endSession, readSession } from "../auth/sessions";
+import type { Config } from "../config";
+import { HttpError } from "../core/execute";
+import { sendError, wsOfKind } from "../http/caller";
+
+// Signing in through Keycloak (docs/adr/0015). The start sends the browser to Keycloak with a one-time flow bound to
+// this browser; the callback takes the code back, checks the ID token and opens a Sila session; Keycloak's back
+// channel ends it. The same callback finishes Keycloak's own steps (a new password, the authenticator code, a passkey)
+// and a signature: the person signs in again for that statement (docs/adr/0011), and the ID token is the evidence.
+
+const FLOW = "sila_oidc";
+const TEN_MINUTES = 10 * 60_000;
+type Purpose = "login" | "sign" | "action";
+type Flow = { id: string; purpose: Purpose; nonce: string; verifier: string; return_to: string | null; signature: string | null; user_id: string | null; created_at: string; expires_at: string };
+
+/** Only a path on this site, never somewhere else after signing in. */
+export const safeReturn = (r: unknown, fallback = "/workspaces/") => (typeof r === "string" && /^\/(?!\/)[\w\-./?=&%#]*$/.test(r) ? r : fallback);
+/** Keycloak's own steps a person can start from the account page. */
+const ACTIONS: Record<string, string> = { password: "UPDATE_PASSWORD", code: "CONFIGURE_TOTP", recovery: "CONFIGURE_RECOVERY_AUTHN_CODES", passkey: "webauthn-register-passwordless" };
+/** The nonce that binds a re-authentication to one statement: its digest and the signature's own nonce. */
+export const signingNonce = (digest: string, nonce: string) => createHash("sha256").update(`sila/sign/idp/v1:${digest}:${nonce}`).digest("base64url");
+
+const strictKinds = (o: Org) => o.kind === "customs" || o.kind === "operator";
+
+export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
+  const callback = `${config.PUBLIC_URL}/api/auth/oidc/callback`;
+  const cookieOpts = { httpOnly: true, secure: config.secure, sameSite: "lax" as const, path: "/api/", maxAge: 600 };
+  const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
+    app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
+  const on = () => { if (!keycloakOn(config)) throw new HttpError(503, "sign_in_unavailable", "Keycloak is not configured"); };
+
+  async function start(reply: FastifyReply, f: { purpose: Purpose; returnTo: string; signature?: string; userId?: string; loginHint?: string; lang?: string; prompt?: "login"; action?: string; nonce?: string }) {
+    const idp = await idpOf(config);
+    const state = randomValue(), verifier = randomValue(), nonce = f.nonce ?? randomValue();
+    await pool.query("delete from oidc_flows where expires_at < now()");
+    await pool.query("insert into oidc_flows (id, purpose, nonce, verifier, return_to, signature, user_id, expires_at) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [sha256hex(state), f.purpose, nonce, seal(config.APP_SECRET, "oidc", verifier), f.returnTo, f.signature ?? null, f.userId ?? null, new Date(Date.now() + TEN_MINUTES).toISOString()]);
+    // bound to this browser: a code brought back by another can't finish it
+    reply.setCookie(`${FLOW}_${f.purpose}`, state, cookieOpts);
+    return reply.redirect(signInUrl(idp, { redirect: callback, state, nonce, verifier, loginHint: f.loginHint, uiLocales: f.lang, prompt: f.prompt, maxAge: f.prompt ? 0 : undefined, action: f.action }));
+  }
+
+  const langOf = (q: { lang?: string }) => (q.lang === "ar" ? "ar" : q.lang === "en" ? "en" : undefined);
+
+  /** Sign in: the browser goes to Keycloak and comes back with a session. */
+  route("GET", "/api/auth/oidc/start", async (req, reply) => {
+    on();
+    const q = req.query as { return?: string; hint?: string; lang?: string };
+    return start(reply, { purpose: "login", returnTo: safeReturn(q.return), loginHint: q.hint?.slice(0, 254), lang: langOf(q) });
+  });
+
+  /** One of Keycloak's own steps, for the signed-in person: a new password, the authenticator code, recovery codes, a passkey. */
+  route("GET", "/api/auth/oidc/action", async (req, reply) => {
+    on();
+    const q = req.query as { do?: string; lang?: string; credential?: string };
+    const s = await readSession(pool, req.cookies[COOKIE]);
+    if (!s) return reply.redirect("/login/");
+    const u = (await pool.query<{ email: string; username: string | null; kc_id: string | null }>("select email, username, kc_id from users where id = $1", [s.userId])).rows[0];
+    let action = ACTIONS[q.do ?? ""];
+    if (q.do === "remove") {
+      // taking away one of the person's own passkeys or their authenticator: Keycloak asks them to confirm
+      const theirs = u?.kc_id ? await kcCredentialList(config, u.kc_id) : [];
+      const c = theirs.find((x) => x.id === q.credential && (x.type === "webauthn-passwordless" || x.type === "otp"));
+      if (!c) throw new HttpError(404, "not_found");
+      action = `delete_credential:${c.id}`;
+    }
+    if (!action) throw new HttpError(422, "invalid", "do: password, code, recovery, passkey or remove");
+    return start(reply, { purpose: "action", returnTo: "/account/", userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), action });
+  });
+
+  route("GET", "/api/auth/oidc/callback", async (req, reply) => {
+    on();
+    const q = req.query as { code?: string; state?: string; error?: string; kc_action_status?: string };
+    const state = q.state ?? "";
+    const { rows } = await pool.query<Flow>("delete from oidc_flows where id = $1 returning *", [sha256hex(state)]);
+    const flow = rows[0];
+    if (!flow || Date.parse(flow.expires_at) < Date.now() || req.cookies[`${FLOW}_${flow.purpose}`] !== state) return reply.redirect("/login/?error=sign_in_expired");
+    reply.clearCookie(`${FLOW}_${flow.purpose}`, { path: "/api/" });
+    const done = (path: string, extra: string) => `${path}${path.includes("?") ? "&" : "?"}${extra}`;
+    if (q.error || !q.code) {
+      if (flow.purpose === "sign") return reply.redirect(`/api/sign/idp/done?error=${encodeURIComponent(q.error ?? "cancelled")}`);
+      if (flow.purpose === "action") return reply.redirect(flow.return_to ?? "/account/");
+      return reply.redirect(`/login/?error=${encodeURIComponent(q.error ?? "cancelled")}`);
+    }
+    const idp = await idpOf(config);
+    const tokens = await exchange(idp, q.code, open(config.APP_SECRET, "oidc", flow.verifier), callback);
+    const claims = await checkIdToken(idp, tokens.id_token, flow.nonce);
+    const user = (await pool.query<{ id: string; disabled_at: string | null; email_verified_at: string | null }>("select id, disabled_at, email_verified_at from users where kc_id = $1", [claims.sub])).rows[0];
+
+    if (flow.purpose === "sign") {
+      // the person signed in again, for this statement, just now (docs/adr/0011, 0015). It is the same Keycloak session
+      // as their sign-in to Sila, so it stays open
+      const fresh = typeof claims.auth_time === "number" && claims.auth_time * 1000 >= Date.parse(flow.created_at) - 5_000;
+      if (!user || !fresh || flow.user_id !== user.id || !flow.signature) return reply.redirect("/api/sign/idp/done?error=not_this_person");
+      const key = await signingKeyOf(idp, tokens.id_token);
+      const r = await pool.query("update signatures set state = 'signed', method = 'idp', signed_at = now(), evidence = $2 where id = $1 and state = 'pending' and user_id = $3",
+        [flow.signature, { idToken: tokens.id_token, key, issuer: idp.issuer, authTime: claims.auth_time, acr: claims.acr ?? null }, user.id]);
+      return reply.redirect(r.rowCount ? `/api/sign/idp/done?signed=${encodeURIComponent(flow.signature)}` : "/api/sign/idp/done?error=already_used");
+    }
+    if (!user || user.disabled_at || !user.email_verified_at) {
+      if (tokens.refresh_token) await endAtIdp(idp, tokens.refresh_token);
+      // Sila confirms an address with its own e-mail before anyone works from it
+      return reply.redirect(user && !user.disabled_at ? "/login/?error=email_not_verified" : "/login/?error=no_account");
+    }
+    const has = await kcCredentials(config, claims.sub).catch(() => [] as string[]);
+    const mfaOn = has.includes("otp") || has.includes("webauthn-passwordless");
+    await pool.query("update users set mfa_on = $2, last_login_at = now() where id = $1", [user.id, mfaOn]);
+    const seats = (await pool.query<{ person: Person; org: Org }>("select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\"", [user.id])).rows;
+    const strict = seats.some((s) => strictKinds(s.org));
+
+    if (flow.purpose === "action") {
+      // Keycloak's step is done, in the same Keycloak session: Sila's goes on as it was
+      return reply.redirect(done(flow.return_to ?? "/account/", q.kc_action_status === "success" ? "done=1" : "done=0"));
+    }
+
+    // customs officers and Sila's staff sign in with the authenticator code in production (a passkey besides is theirs to
+    // add): Keycloak asks for it from everyone who has one (realm-sila.json). Until they hold the mfa role and have one,
+    // Keycloak has them set it up at their next sign-in, and no session opens now
+    if (strict && config.NODE_ENV === "production" && !(has.includes("otp") && (await kcRealmRoles(config, claims.sub).catch(() => [] as string[])).includes("mfa"))) {
+      await requireMfa(config, claims.sub, true).catch(() => undefined);
+      if (tokens.refresh_token) await endAtIdp(idp, tokens.refresh_token);
+      return reply.redirect("/login/?error=second_factor_needed");
+    }
+    const old = await readSession(pool, req.cookies[COOKIE]);
+    if (old) await endSession(pool, old.id);
+    const seat = seats.length === 1 ? seats[0].person.id : null;
+    const s = await createSession(pool, user.id, { mfaDone: true, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
+    await pool.query("update sessions set kc_sid = $2, kc_refresh = $3, kc_checked_at = now() where id = $1", [s.id, claims.sid ?? null, tokens.refresh_token ? seal(config.APP_SECRET, "kc-refresh", tokens.refresh_token) : null]);
+    reply.setCookie(COOKIE, s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
+    // one company: straight into its workspace; more: the chooser
+    const home = seats.length === 1 ? `/${wsOfKind(seats[0].org.kind) === "admin" ? "admin" : wsOfKind(seats[0].org.kind)}/` : "/workspaces/";
+    return reply.redirect(!flow.return_to || flow.return_to === "/workspaces/" ? home : flow.return_to);
+  });
+
+  /** Keycloak ends a session (signed out there, the person disabled, the session expired): Sila's ends with it. */
+  route("POST", "/api/auth/oidc/backchannel-logout", async (req, reply) => {
+    on();
+    const raw = req.body as string | Record<string, string> | undefined;
+    const token = typeof raw === "string" ? new URLSearchParams(raw).get("logout_token") : raw?.logout_token;
+    if (!token) throw new HttpError(400, "invalid_request");
+    const t = await checkLogoutToken(await idpOf(config), token).catch(() => { throw new HttpError(400, "invalid_request"); });
+    if (t.sid) await pool.query("delete from sessions where kc_sid = $1", [t.sid]);
+    else if (t.sub) await pool.query("delete from sessions where user_id = (select id from users where kc_id = $1)", [t.sub]);
+    reply.header("cache-control", "no-store");
+    return {};
+  });
+
+  /** Sign a statement by signing in again (opened in a window of its own by the signing step). */
+  route("GET", "/api/sign/idp/start", async (req, reply) => {
+    on();
+    const q = req.query as { id?: string; lang?: string };
+    const s = await readSession(pool, req.cookies[COOKIE]);
+    if (!s) return reply.redirect("/api/sign/idp/done?error=signed_out");
+    const sig = (await pool.query<{ id: string; digest: string; nonce: string; state: string; created_at: string }>(
+      "select id, digest, nonce, state, created_at from signatures where id = $1 and user_id = $2 and session_id = $3", [q.id ?? "", s.userId, s.id])).rows[0];
+    if (!sig || sig.state !== "pending" || Date.now() - Date.parse(sig.created_at) > TEN_MINUTES) return reply.redirect("/api/sign/idp/done?error=no_signature");
+    const u = (await pool.query<{ email: string; username: string | null }>("select email, username from users where id = $1", [s.userId])).rows[0];
+    return start(reply, { purpose: "sign", returnTo: "/", signature: sig.id, userId: s.userId, loginHint: u?.username ?? u?.email, lang: langOf(q), prompt: "login", nonce: signingNonce(sig.digest, sig.nonce) });
+  });
+
+  /** The signing window's last page: it tells the page that opened it, and closes. */
+  route("GET", "/api/sign/idp/done", async (req, reply) => {
+    const q = req.query as { signed?: string; error?: string };
+    const msg = JSON.stringify({ sila: "signature", ...(q.signed ? { id: q.signed.slice(0, 64) } : { error: (q.error ?? "cancelled").slice(0, 40) }) });
+    // it comes back from Keycloak's origin to tell the page that opened it: an opener policy here would cut it off
+    reply.header("content-type", "text/html; charset=utf-8").header("cache-control", "no-store").header("cross-origin-opener-policy", "unsafe-none");
+    return `<!doctype html><meta charset="utf-8"><title>Sila</title><body style="font-family:system-ui;background:#eef3fa;color:#0a1a33"><script>
+      try { if (window.opener) window.opener.postMessage(${msg}, ${JSON.stringify(new URL(config.PUBLIC_URL).origin)}); } catch (e) {}
+      window.close();
+    </script><p style="margin:40px;text-align:center">${q.signed ? "Signed. You can close this window." : "Not signed. You can close this window."}</p></body>`;
+  });
+}
