@@ -445,7 +445,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   const paiReleased = (id: string, when: string, ref: string) =>
     withEnv({ now: () => Date.parse(when) }, () => recordOutcome(st, { org: "pai", person: "p-faisal" }, id, "released", ref));
   paiReleased("SF-26-0353", at(-25, 14), "PAI-COC-26-11820");
-  paiReleased("SF-26-0377", at(-1, 16), "PAI-COC-26-17740");
+  // the fridges (SF-26-0377) are declared and here; PAI's decision on them is still to come
   side("SF-26-0389", "pafn", (x) => {
     x.agencies!.pafn.views.push({ by: "p-ahmad", at: at(-3, 9) });
     x.customs.questions.push({ id: "Q-0389-P1", by: "p-ahmad", org: "pafn", at: at(-3, 9), type: "HEALTH", state: "answered",
