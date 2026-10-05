@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
@@ -56,15 +56,19 @@ export function wantHistory(): Promise<void> {
  * whether it is still on its way, so the page doesn't call it missing meanwhile.
  */
 export function useFileById(id: string | null | undefined): boolean {
-  const [waiting, setWaiting] = useState(false);
+  useSyncExternalStore(subscribeAnswered, () => answeredVersion, () => 0);
   useEffect(() => {
     if (!id || !current || current.shipments.some((x) => x.id === id) || wanted.has(id)) return;
     wanted.add(id);
-    setWaiting(true);
-    refetch().catch(() => {}).finally(() => setWaiting(false));
+    void refetch().catch(() => {}).finally(() => { answered.add(id); answeredVersion++; answeredSubs.forEach((f) => f()); });
   }, [id]);
-  return waiting;
+  return !!id && !!current && !current.shipments.some((x) => x.id === id) && !answered.has(id);
 }
+/** the files asked for by address whose answer came back (there or not) */
+const answered = new Set<string>();
+let answeredVersion = 0;
+const answeredSubs = new Set<() => void>();
+const subscribeAnswered = (f: () => void) => { answeredSubs.add(f); return () => { answeredSubs.delete(f); }; };
 
 function listen() {
   if (events || typeof EventSource === "undefined" || linkToken()) return;
@@ -123,7 +127,7 @@ export function ensureState(force = false): Promise<void> {
 
 export function resetLiveState() {
   events?.close(); events = null; ready = null; loaded = false; current = null; loadedFor = null;
-  wanted.clear(); history = false; older = 0;
+  wanted.clear(); answered.clear(); history = false; older = 0;
   subs.forEach((f) => f());
 }
 
