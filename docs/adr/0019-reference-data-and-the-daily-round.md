@@ -20,6 +20,13 @@ every time, and keeps files moving without anyone at Sila stepping in.
   (`web/public/data/locode`, `npm run ref:locations`), loaded when the country is picked; the places serving the mode
   come first. The file keeps the place's five-character code; the server reads the name from the list itself and
   refuses a code it doesn't hold (`place_from_list`) or one in another country (`place_country`).
+- **So are the ports on transport documents.** A bill of lading, air waybill or CMR states where the goods were
+  loaded as a UN/LOCODE place (the file's to start, any country picked) and where they were discharged as one of
+  Sila's posts; the document keeps the codes, named as the list names them. The B/L editor does the same, and an eBL
+  sent over DCSA carries the port of loading as its `UNLocationCode`. The browser runs each act first with only the
+  countries it has loaded, so there a country it hasn't loaded is the server's to judge.
+- **An agency's measure names a heading or subheading of the tariff** (4 or 6 digits that some line falls under,
+  `hs_not_in_tariff` otherwise), shown with the tariff's name for it as the officer types.
 - **Sila's daily round.** From 07:00 in Kuwait, once a day (each step's command key carries the date, so a restart
   doesn't repeat it and a server asleep through the morning runs it on waking), the server runs two system commands:
   `remindDue`, which tells whoever owes a document overdue or due within two days (a supplier, forwarder or agent by
