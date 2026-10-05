@@ -99,7 +99,7 @@ signing certificate.
 
 ## Checked today
 
-- Server: 202 tests, including the load-bearing parts above (the bus across instances, older files, ports, tariff).
+- Server: 204 tests, including the load-bearing parts above (the bus across instances, older files, ports, tariff).
 - The browser walk from an empty database: 40 checks, every step through the screens.
 - The workflow simulation on the hosted sandbox: 28 checks, twice in a row; the admin opens the importer's seat,
   picks rice from the tariff and Mundra from UN/LOCODE, Sila adds the food authority's release and health certificate,
