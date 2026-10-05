@@ -1,4 +1,4 @@
-import type { Bi } from "../i18n";
+import { type Bi, lowerFirst } from "../i18n";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
 import type { Line, Shipment } from "./types";
@@ -130,7 +130,7 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
 export function lineName(l: KwLine, underHeading = false): Bi {
   // a name that says little alone: "Other", a state ("Fresh", "Crushed or ground"), or a fragment that continues
   // its parent ("of a kind used for…")
-  const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(]/.test(x) || /^(of|in|for|with|not|neither|containing|fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole)\b/i.test(x);
+  const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|weighing|measuring|exceeding|having|dyed|bleached|unbleached|printed|plain|single|multiple|put up)\b/i.test(x);
   const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/s/g, ""); // "carcases" and "carcasses" alike
   const clip = (x: string, n: number) => (x.length > n ? `${x.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : x);
   const first = (x: string) => clip(x.split(";")[0].replace(/[.;:,]\s*$/, "").trim(), 70);
@@ -144,6 +144,28 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   }
   const a = l.desc.ar.trim(), h = clip(l.heading.ar.split("؛")[0].replace(/[.؛:،]\s*$/, "").trim(), 60);
   return { en, ar: !a ? h : !underHeading && a.length < 24 && h && !h.includes(a) ? `${h}: ${a}` : a };
+}
+
+/**
+ * What a shipment carries, named from its tariff lines in both languages: one line by its own name, two together,
+ * more by the first and how many others. Nothing typed: the tariff's own words.
+ */
+export function goodsName(kw: KwLine[]): Bi {
+  // a name's first clause ("Long life milk", not its containers and fat content), without a closing "other"
+  const short = (x: string) => {
+    const t = x.split(/[,;،؛]\s?|:\s/)[0].replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
+    return t.length > 48 ? `${t.slice(0, 48).replace(/[\s,،]+\S*$/, "")}…` : t;
+  };
+  // in Arabic a line that is only a qualifier ("غيرها", "بنسج تويل", "يزن…") takes its heading's name
+  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|مصبوغ|مبيض|غير مبيض|مطبوع)/.test(x);
+  const name = (l: KwLine): Bi => {
+    const n = lineName(l);
+    return { en: short(n.en), ar: short(arVague(l.desc.ar.trim()) ? l.heading.ar : l.desc.ar) };
+  };
+  const names = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return { en: `${names[0].en} and ${lowerFirst(names[1].en)}`, ar: `${names[0].ar} و${names[1].ar}` };
+  return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar} و${names.length - 1} أصناف أخرى` };
 }
 
 /** PAI's conformity listing for a line, in words. */

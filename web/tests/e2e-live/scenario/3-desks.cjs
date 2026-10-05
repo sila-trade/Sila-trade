@@ -24,7 +24,7 @@ stage("desks", async (k) => {
   const valuer = await k.as(C.CUSTOMS.shuwaikhValuer.email, /\/customs\//);
 
   // ---------------------------------------------------------------- the file under Dasman Bank's credit
-  const o = await F.openFile(col, f, { payment: /Letter of credit/, bank: "Dasman Bank", lc: { ref: f.lc.ref, amount, latest: day(f.lc.latestDays), expiry: day(f.lc.expiryDays) }, category: /General goods/, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "FOB", tag: "desks" });
+  const o = await F.openFile(col, f, { payment: /Letter of credit/, bank: "Dasman Bank", lc: { ref: f.lc.ref, amount, latest: day(f.lc.latestDays), expiry: day(f.lc.expiryDays) }, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "FOB", tag: "desks" });
   const id = o.id; ctx.desks = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.payment === "lc" && o.s?.bank?.ref === f.lc.ref && o.s?.bank?.amount === amount && !!o.supTok && !!o.fwdTok, `${C.RAWABI.colleague.name} opens ${id} under Dasman Bank's credit ${f.lc.ref} for USD ${amount}`);
   await shot(col, "desks-file-opened");

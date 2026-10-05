@@ -5,19 +5,20 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay } from "@/lib/format";
-import { DECL_STATE, DOC, GOODS, GOODS_ORDER, PAYMENTS, POSTS } from "@/lib/sila/catalog";
+import { DECL_STATE, DOC, GOODS, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestMessage } from "@/lib/sila/request-message";
 import { cancelShipment, correctDetails, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { canAmend as mayAmend, canDate as mayDate, canShare as mayShare } from "@/lib/sila/policy";
-import type { DocType, Goods, Payment, Shipment } from "@/lib/sila/types";
+import type { DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, TabBar } from "../ui";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
 import { addDays, DAY, docOf, invoiceCurrency, isOpen, partiesOf } from "@/lib/sila/engine";
-import { dutyEstimate, lineOf, tariffReady } from "@/lib/sila/tariff";
+import { dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
+import { GoodsPicker } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
 import { bankStatus } from "@/lib/sila/bank";
 import { Checklist } from "./checklist";
@@ -336,13 +337,17 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const { L } = useT();
   const tx = useTx();
   const st = me.st;
-  const [f, setF] = useState({ goods: s.goods.en, category: s.category as Goods, payment: (s.payment ?? "") as Payment | "", exporter: s.exporter, forwarder: s.forwarder ?? "", broker: s.broker ?? "" });
+  const [f, setF] = useState({ codes: s.lines.map((l) => l.hs), payment: (s.payment ?? "") as Payment | "", exporter: s.exporter, forwarder: s.forwarder ?? "", broker: s.broker ?? "" });
+  // once the supplier's invoice lists the goods, they are its lines: the broker confirms their codes from it
+  const fromInvoice = !!docOf(st, s, "INV")?.lines?.length;
+  const kw = tariffLines(f.codes.map((hs) => ({ hs })));
+  const goodsOk = fromInvoice || (!!kw && !kw.some((l) => l.prohibited.length));
   const exporters = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter");
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
   const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
   const save = () => {
-    correctDetails(me.actor, s.id, { goods: f.goods, category: f.category, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined });
+    correctDetails(me.actor, s.id, { codes: fromInvoice ? undefined : f.codes, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined });
     onClose();
   };
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[], fixed?: string) => (
@@ -352,17 +357,18 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   );
   return (
     <Modal open onClose={onClose} title={tx("Correct the details", "صحّح التفاصيل")}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!f.goods.trim()} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
       <div className="space-y-4">
-        <div><label className={label} htmlFor="cd-goods">{tx("Goods", "البضاعة")}</label><input id="cd-goods" value={f.goods} onChange={(e) => setF({ ...f, goods: e.target.value })} className={field} /></div>
+        {fromInvoice
+          ? <p className="text-[13px] text-muted">{tx(`Goods: ${L(s.goods)}, as the supplier's invoice lists them. The broker confirms their codes from it.`, `البضاعة: ${L(s.goods)} كما تذكرها فاتورة المورد، ويؤكد المخلّص رموزها منها.`)}</p>
+          : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={tx("Add goods", "أضف بضاعة")} />}
         <div className="grid gap-4 sm:grid-cols-2">
-          {sel("cd-kind", tx("Kind of goods", "نوع البضاعة"), f.category, (v) => setF({ ...f, category: v as Goods }), GOODS_ORDER.map((g) => ({ v: g, l: L(GOODS[g].name) })))}
           {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))])}
           {sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), exporters.map((o) => ({ v: o.id, l: L(o.short) })), supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) }))], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {brokers.length > 0 && sel("cd-broker", tx("Broker", "المخلّص"), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
         </div>
-        <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Changing the kind of goods rebuilds the checklist and keeps everything already sent. Everyone on the file is told.", "يصل المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتغيير نوع البضاعة يعيد بناء القائمة مع الإبقاء على كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
+        <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
       </div>
     </Modal>
   );

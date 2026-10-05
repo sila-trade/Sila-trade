@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
-import { agencyName, agencyRef, dutyLine, hasRate, type KwLine, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
+import { agencyName, agencyRef, dutyLine, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Request, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -745,7 +745,8 @@ export function linesOf(s: Shipment): Line[] {
 export function standInLines(id: string, goods: Bi, origin: string, codes: string[], value?: number): Line[] {
   // the real product: only what the importer gave (the codes, the origin, the value spread across them)
   if (!fabricating()) return codes.map((hs, i) => ({
-    desc: codes.length > 1 ? { en: `${goods.en} (${i + 1})`, ar: `${goods.ar} (${i + 1})` } : goods, hs, qty: 0, unit: "", unitPrice: 0,
+    // each line by its name in Kuwait's tariff; a code it doesn't hold, by the goods and its place
+    desc: lineOf(hs) ? lineName(lineOf(hs)!) : codes.length > 1 ? { en: `${goods.en} (${i + 1})`, ar: `${goods.ar} (${i + 1})` } : goods, hs, qty: 0, unit: "", unitPrice: 0,
     value: value ? Math.round((value / codes.length) * 100) / 100 : 0, netKg: 0, grossKg: 0, packages: 0, origin, estimate: true as const,
   }));
   return codes.map((hs, i) => {

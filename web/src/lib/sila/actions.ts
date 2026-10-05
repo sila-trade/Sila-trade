@@ -1,7 +1,9 @@
 import { kwDay } from "../format";
 import { type Bi, owns } from "../i18n";
 import { DOC, FROM_ABROAD, papersFor, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, blComplete, blDraft, buildChecklist, dueAt, isOpen, RELEASED_BY, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
+import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, RELEASED_BY, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
+import { agencyName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
+import { placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
@@ -138,9 +140,13 @@ function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi
 // ------------------------------------------------------------------ trading company
 
 export type NewShipment = {
-  goods: Bi; category: Goods; mode: Mode; country: string; from?: string; place: Bi; post: string; etd: string; eta: string;
+  /** where the goods leave from, as its UN/LOCODE: the place's name comes from it */
+  locode?: string;
+  /** the goods are their lines in Kuwait's tariff (`codes`, or `lines`): their name and kind come from it; these two
+   * only stand in where the tariff isn't loaded (the browser's demo, for a moment) */
+  goods?: Bi; category?: Goods; mode: Mode; country: string; from?: string; place?: Bi; post: string; etd: string; eta: string;
   exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
-  /** HS codes the importer knows, and the approximate value: the goods lines until the supplier's invoice */
+  /** the goods' 12-digit lines in Kuwait's tariff, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
   /** paid by letter of credit or against documents: the importer's bank (on Sila, or named with its trade-finance e-mail) */
   bank?: string | NewParty;
@@ -151,6 +157,14 @@ export type NewShipment = {
   importer?: string;
 };
 
+/** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
+function notProhibited(kw?: KwLine[]) {
+  const banned = kw?.filter((l) => l.prohibited.length) ?? [];
+  const by = [...new Set(banned.flatMap((l) => l.prohibited))].map(agencyName);
+  need(!banned.length, "prohibited", `Kuwait prohibits importing ${banned.map((l) => l.code).join(", ")} (${by.map((x) => x.en).join(", ")})`,
+    `تحظر الكويت استيراد ${banned.map((l) => l.code).join("، ")} (${by.map((x) => x.ar).join("، ")})`);
+}
+
 export function createShipment(st: State, a: Actor, d: NewShipment): string {
   let id = "";
   // the importer opens its own files; a broker opens one only for a client who appointed it
@@ -158,6 +172,15 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(importer === a.org || st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "active"), "not_appointed",
     "A broker opens a file only for a client that appointed it", "لا يفتح المخلّص ملفاً إلا لعميل فوّضه");
   need(Date.parse(d.etd) <= Date.parse(d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
+  // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
+  const kw = tariffLines(d.lines ?? (d.codes ?? []).map((hs) => ({ hs })));
+  need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختر البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
+  notProhibited(kw);
+  const goods = kw ? goodsName(kw) : d.goods ?? { en: "", ar: "" };
+  // where the goods leave from is a place of UN/LOCODE's, in the country they leave
+  const at = placeOf(d.locode);
+  need(!!at, "place_from_list", "Pick where the goods leave from in UN/LOCODE's list of places", "اختر مكان مغادرة البضاعة من قائمة الأماكن الدولية (UN/LOCODE)");
+  need(d.locode!.slice(0, 2) === (d.from ?? d.country), "place_country", "That place isn't in the country the goods leave from", "هذا المكان ليس في البلد الذي تغادر منه البضاعة");
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
   if (!id) {
@@ -166,9 +189,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
   }
   const s: Shipment = {
-    id, goods: d.goods, category: d.category, mode: d.mode, origin: { country: d.country, place: d.place, ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post, etd: d.etd, eta: d.eta,
+    id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, place: { en: at!.name, ar: at!.name }, locode: at!.code, ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post, etd: d.etd, eta: d.eta,
     importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, payment: d.payment,
-    lines: d.lines ?? (d.codes?.length ? standInLines(id, d.goods, d.country, d.codes, d.value) : []),
+    lines: d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
     refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
     events: [], createdAt: now(), createdBy: a.org,
@@ -197,7 +220,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   if (d.share && d.broker) {
     s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
     addEvent(s, now(), b(`Shared with customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), nameOf(st, a));
-    notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${id} · ${d.goods.en} · ${POSTS[d.post].name.en}`, `${id} · ${d.goods.ar} · ${POSTS[d.post].name.ar}`), `/customs/pack/?id=${id}`, { post: d.post });
+    notify(st, "customs", "kgac", b("New shared file", "ملف مشارك جديد"), b(`${id} · ${goods.en} · ${POSTS[d.post].name.en}`, `${id} · ${goods.ar} · ${POSTS[d.post].name.ar}`), `/customs/pack/?id=${id}`, { post: d.post });
     tellAgencies(st, s);
   }
   st.shipments.unshift(s);
@@ -205,17 +228,17 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const owed = s.checklist.filter((i) => i.owner === d.exporter && isOpen(i)).map((i) => i.key);
   const exp = st.orgs[d.exporter];
   st.requests.push({ id: uid("REQ"), shipment: id, from: a.org, to: d.exporter, keys: owed, at: now(), token: newToken(), via: exp?.member ? "sila" : "link", state: "open" });
-  notify(st, "trade", d.exporter, b(`${orgName(st, a.org).en} needs ${owed.length} documents`, `${orgName(st, a.org).ar} تطلب ${owed.length} مستندات`), b(`${id} · ${d.goods.en}`, `${id} · ${d.goods.ar}`), `/trade/shipment/?id=${id}`);
+  notify(st, "trade", d.exporter, b(`${orgName(st, a.org).en} needs ${owed.length} documents`, `${orgName(st, a.org).ar} تطلب ${owed.length} مستندات`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`);
   // the forwarder gets its own request for the transport document (and, by sea, the arrival notice and delivery order)
   if (d.forwarder) {
     const fw = s.checklist.filter((i) => i.owner === d.forwarder && isOpen(i)).map((i) => i.key);
     if (fw.length) {
       st.requests.push({ id: uid("REQ"), shipment: id, from: a.org, to: d.forwarder, keys: fw, at: now(), token: newToken(), via: st.orgs[d.forwarder]?.member ? "sila" : "link", state: "open" });
-      notify(st, "trade", d.forwarder, b(`${orgName(st, a.org).en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${fw.length} مستندات`), b(`${id} · ${d.goods.en}`, `${id} · ${d.goods.ar}`), `/trade/shipment/?id=${id}`);
+      notify(st, "trade", d.forwarder, b(`${orgName(st, a.org).en} needs ${fw.length} document${fw.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${fw.length} مستندات`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`);
     }
   }
-  if (d.broker && d.broker !== a.org) notify(st, "broker", d.broker, b(`New file from ${orgName(st, a.org).en}`, `ملف جديد من ${orgName(st, a.org).ar}`), b(`${id} · ${d.goods.en}`, `${id} · ${d.goods.ar}`), `/broker/file/?id=${id}`);
-  if (importer !== a.org) notify(st, "trade", importer, b(`${orgName(st, a.org).en} opened a file for you`, `فتح ${orgName(st, a.org).ar} ملفاً لكم`), b(`${id} · ${d.goods.en}`, `${id} · ${d.goods.ar}`), `/trade/shipment/?id=${id}`);
+  if (d.broker && d.broker !== a.org) notify(st, "broker", d.broker, b(`New file from ${orgName(st, a.org).en}`, `ملف جديد من ${orgName(st, a.org).ar}`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/broker/file/?id=${id}`);
+  if (importer !== a.org) notify(st, "trade", importer, b(`${orgName(st, a.org).en} opened a file for you`, `فتح ${orgName(st, a.org).ar} ملفاً لكم`), b(`${id} · ${goods.en}`, `${id} · ${goods.ar}`), `/trade/shipment/?id=${id}`);
   audit(st, a, wsOf(st, a.org), b(`Opened ${id}${importer !== a.org ? ` for ${orgName(st, importer).en}` : ""}`, `فتح الملف ${id}${importer !== a.org ? ` لـ${orgName(st, importer).ar}` : ""}`));
   return id;
 }
@@ -946,12 +969,14 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   audit(st, a, wsOf(st, a.org), b(`Cancelled ${s.id}`, `ألغى ${s.id}`));
 }
 
-export type Correction = { goods?: string; category?: Goods; payment?: Payment; exporter?: string; forwarder?: string | null; broker?: string };
+export type Correction = { codes?: string[]; payment?: Payment; exporter?: string; forwarder?: string | null; broker?: string };
 
 /**
- * Correcting a file's details after it was opened. The goods and payment change freely; a supplier or forwarder can be
- * swapped while they haven't sent anything (the old link stops, the new party gets its own); the broker can change to
- * another appointed broker. Changing the kind of goods rebuilds the checklist, keeping everything already sent.
+ * Correcting a file's details after it was opened. The goods are corrected as their lines in Kuwait's tariff, until the
+ * supplier's invoice lists them (from then on the invoice's lines are the goods, and the broker confirms their codes);
+ * the approvals follow the new lines, keeping everything already sent. The payment changes freely; a supplier or
+ * forwarder can be swapped while they haven't sent anything (the old link stops, the new party gets its own); the
+ * broker can change to another appointed broker.
  */
 export function correctDetails(st: State, a: Actor, shipId: string, c: Correction) {
   const s = ship(st, shipId);
@@ -970,7 +995,20 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     st.requests.push({ id: uid("REQ"), shipment: s.id, from: a.org, to, keys, at: now(), token: newToken(), via: st.orgs[to]?.member ? "sila" : "link", state: "open" });
     notify(st, wsOf(st, to), to, b(`${orgName(st, a.org).en} needs ${keys.length} document${keys.length > 1 ? "s" : ""}`, `${orgName(st, a.org).ar} تطلب ${keys.length} مستندات`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), fileHref(wsOf(st, to), s.id));
   };
-  if (c.goods?.trim() && c.goods.trim() !== s.goods.en) { s.goods = { en: c.goods.trim(), ar: c.goods.trim() }; changed.push(b("goods", "البضاعة")); }
+  const codes = c.codes?.map((x) => x.replace(/\D/g, ""));
+  if (codes?.length && codes.join() !== s.lines.map((l) => l.hs).join()) {
+    need(!docOf(st, s, "INV")?.lines?.length, "invoice_lists_goods", "The supplier's invoice lists the goods now: the broker confirms their codes from it",
+      "تذكر فاتورة المورد البضاعة الآن: يؤكد المخلّص رموزها منها");
+    const kw = tariffLines(codes.map((hs) => ({ hs })));
+    need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختر البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
+    notProhibited(kw);
+    const value = s.lines.reduce((n, l) => n + (l.value || 0), 0);
+    if (kw) s.goods = goodsName(kw);
+    s.lines = standInLines(s.id, s.goods, s.origin.country, codes, value || undefined);
+    const moved = retariff(st, s);
+    for (const it of moved.added) if (!it.doc) { const paper = st.papers.find((p) => p.org === s.importer && p.type === it.type); if (paper?.doc) { it.doc = paper.doc; it.state = "checked"; } }
+    changed.push(b("goods", "البضاعة"));
+  }
   if (c.payment && c.payment !== s.payment) { s.payment = c.payment; changed.push(b("payment", "الدفع")); }
   if (c.exporter && c.exporter !== s.exporter && untouched(s, s.exporter)) {
     swap(s.exporter, c.exporter); s.exporter = c.exporter; ask(c.exporter); changed.push(b("supplier", "المورد"));
@@ -992,16 +1030,6 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     s.broker = c.broker;
     notify(st, "broker", c.broker, b(`New file from ${orgName(st, s.importer).en}`, `ملف جديد من ${orgName(st, s.importer).ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/broker/file/?id=${s.id}`);
     changed.push(b("broker", "المخلّص"));
-  }
-  if (c.category && c.category !== s.category) {
-    s.category = c.category;
-    const fresh = buildChecklist(s, rulesAt(st, s.post));
-    const kept = fresh.map((n) => s.checklist.find((o) => o.key === n.key) ?? n);
-    // anything already sent stays, even if the new kind of goods doesn't need it
-    for (const o of s.checklist) if (o.doc && !kept.some((k) => k.key === o.key)) kept.push(o);
-    s.checklist = kept;
-    for (const it of s.checklist) if (!it.doc) { const paper = st.papers.find((p) => p.org === s.importer && p.type === it.type); if (paper?.doc) { it.doc = paper.doc; it.state = "checked"; } }
-    changed.push(b("kind of goods", "نوع البضاعة"));
   }
   if (!changed.length) return;
   recheck(st, s);
@@ -1675,9 +1703,70 @@ export function assignFile(st: State, a: Actor, shipId: string, officer: string 
 }
 
 /** An officer's shift-start e-mail with the post's arrivals: counts and a link only, never a file. */
-export function setDigest(st: State, a: Actor, on: boolean) {
+/**
+ * The day's reminders, from Sila's daily round (run by the server once a day, Kuwait morning): whoever owes a document
+ * on an open file that is overdue or due within two days hears of it, once a day per document: a supplier, forwarder
+ * or agent by e-mail with its request link (the link lists them), anyone else in their workspace. The file records it.
+ */
+export function remindDue(st: State, _a: Actor) {
+  const at = clock(), soon = 2 * DAY, again = 20 * 3_600_000;
+  for (const s of st.shipments) {
+    if (s.cancelled || s.declaration.state === "released") continue;
+    const owed = new Map<string, ChecklistItem[]>();
+    for (const it of s.checklist) {
+      if (!isOpen(it) || !it.owner || !st.orgs[it.owner] || !it.dueAt || Date.parse(it.dueAt) - at > soon) continue;
+      if (it.remindedAt && at - Date.parse(it.remindedAt) < again) continue;
+      owed.set(it.owner, [...(owed.get(it.owner) ?? []), it]);
+    }
+    for (const [org, items] of owed) {
+      const names = items.map((i) => DOC[i.type]?.short ?? i.label);
+      const late = items.filter((i) => Date.parse(i.dueAt) < at).length;
+      if (byLink(st, org)) {
+        // the open request carries them, so the link shows what is due
+        const open = st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open");
+        if (open) { open.keys = [...new Set([...open.keys, ...items.map((i) => i.key)])]; open.reminded = now(); }
+        else st.requests.push({ id: uid("REQ"), shipment: s.id, from: s.importer, to: org, keys: items.map((i) => i.key), at: now(), token: newToken(), via: "link", state: "open" });
+      }
+      const title = late ? b(`${late} overdue on ${s.id}`, `${late} متأخر في ${s.id}`) : b(`Due within two days on ${s.id}`, `مستحق خلال يومين في ${s.id}`);
+      notify(st, wsOf(st, org), org, title, b(`${names.map((n) => n.en).join(", ")} · ${s.goods.en}`, `${names.map((n) => n.ar).join("، ")} · ${s.goods.ar}`), fileHref(wsOf(st, org), s.id));
+      for (const it of items) it.remindedAt = now();
+      addEvent(s, now(), b(`Sila reminded ${orgName(st, org).en}: ${names.map((n) => n.en).join(", ")}`, `ذكّرت صلة ${orgName(st, org).ar}: ${names.map((n) => n.ar).join("، ")}`), b("Sila", "صلة"));
+    }
+  }
+}
+
+/**
+ * The day's e-mail to the people who work in Sila (importers, brokers, customs, agencies, Sila): what is new and unread
+ * in their workspace since the last one, in one e-mail with a link, never a document; for customs officers who asked
+ * for it, the arrivals at their post too. Nothing new, no e-mail; anyone can turn it off (Person.daily false).
+ */
+export function sendDigests(st: State, _a: Actor) {
+  const at = now(), day = clock();
+  for (const p of Object.values(st.people)) {
+    if (p.left || !p.email || p.daily === false || !st.orgs[p.org] || byLink(st, p.org)) continue;
+    const ws = wsOf(st, p.org);
+    const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && (!p.digestAt || n.at > p.digestAt)
+      && (!n.person || n.person === p.id) && (!n.post || !p.post || n.post === p.post));
+    const lines = fresh.slice(0, 12).map((n) => b(`${n.title.en}: ${n.body.en}`, `${n.title.ar}: ${n.body.ar}`));
+    if (fresh.length > 12) lines.push(b(`and ${fresh.length - 12} more`, `و${fresh.length - 12} أخرى`));
+    if (ws === "customs" && p.digest && p.post) {
+      const notice = (st.posts[p.post]?.notice ?? 3) * DAY;
+      const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && s.customs.shared && Date.parse(s.eta) >= day - DAY && Date.parse(s.eta) - day <= notice).length;
+      if (coming) lines.unshift(b(`${coming} file${coming > 1 ? "s" : ""} arriving at ${POSTS[p.post]?.name.en ?? p.post} in the next ${notice / DAY} days`, `${coming} ملف تصل إلى ${POSTS[p.post]?.name.ar ?? p.post} خلال ${notice / DAY} أيام`));
+    }
+    if (!lines.length) continue;
+    st.mails.unshift({ id: uid("ML"), at, to: p.org, email: p.email, subject: b(`What's new for you on Sila (${lines.length})`, `الجديد لكم في صلة (${lines.length})`), href: HOME_OF[ws], lines });
+    p.digestAt = at;
+  }
+}
+const HOME_OF: Record<Ws, string> = { trade: "/trade/", broker: "/broker/", customs: "/customs/", agency: "/agency/", admin: "/admin/" };
+
+/** Someone's own e-mail: the day's e-mail on or off ("daily"), or, for customs, the post's arrivals in it ("arrivals"). */
+export function setDigest(st: State, a: Actor, on: boolean, what: "arrivals" | "daily" = "arrivals") {
   const p = st.people[a.person];
-  if (p && p.org === a.org) p.digest = on || undefined;
+  if (!p || p.org !== a.org) return;
+  if (what === "daily") p.daily = on ? undefined : false;
+  else p.digest = on || undefined;
 }
 
 /** The head of a post sets how much notice it asks for and which rules beyond the baseline apply there. */
@@ -2249,7 +2338,7 @@ export const COMMANDS = {
   makeBankSet, bankRelease, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
-  decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, sendMessage, readMessages, markRead,
+  decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, registryChanged,
 } as const;
 export type CommandName = keyof typeof COMMANDS;

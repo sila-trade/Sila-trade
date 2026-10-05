@@ -24,10 +24,10 @@ let t;
   await col.selectOption("#forwarder", "__new");
   await col.fill("#fwd-name", "Shunde Pearl River Freight"); await col.fill("#fwd-email", "docs@pearlfreight.example"); await col.selectOption("#fwd-country", "CN");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
-  await col.fill("#goods", "Office desks"); await col.getByRole("button", { name: /General goods/ }).click().catch(() => {});
+  await t.pickGoods(col, ["940330100000"]); // desks
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Sea$/ }).click();
-  await col.fill("#place", "Nansha"); await col.fill("#etd", day(0)); await col.fill("#eta", day(16));
+  await t.pickPlace(col, "Nansha"); await col.fill("#etd", day(0)); await col.fill("#eta", day(16));
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
@@ -186,10 +186,10 @@ let t;
   await col.fill("#new-name", "Izmir Textile Mills A.S."); await col.fill("#new-email", "export@izmirtextile.example"); await col.selectOption("#new-country", "TR");
   await col.getByRole("button", { name: /open account/i }).click();
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
-  await col.fill("#goods", "Cotton fabric"); await col.getByRole("button", { name: /General goods/ }).click().catch(() => {});
+  await t.pickGoods(col, ["520932000000"]); // cotton twill fabric
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Sea$/ }).click();
-  await col.fill("#place", "Izmir"); await col.fill("#etd", day(3)); await col.fill("#eta", day(20));
+  await t.pickPlace(col, "Izmir"); await col.fill("#etd", day(3)); await col.fill("#eta", day(20));
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);

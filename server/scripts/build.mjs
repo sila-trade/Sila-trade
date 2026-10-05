@@ -18,3 +18,5 @@ await build({
 });
 fs.mkdirSync(path.join(root, "dist/data"), { recursive: true });
 fs.copyFileSync(path.resolve(root, "../web/public/data/kw-tariff.json"), path.join(root, "dist/data/kw-tariff.json"));
+// UN/LOCODE, for the places goods leave from
+fs.cpSync(path.resolve(root, "../web/public/data/locode"), path.join(root, "dist/data/locode"), { recursive: true });

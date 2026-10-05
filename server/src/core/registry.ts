@@ -66,16 +66,17 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
   // ---- the importer's side opens and keeps the file
   createShipment: spec(t(z.object({
-    goods: bi, category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]), mode: z.enum(["sea", "air", "land"]),
-    country: z.string().length(2), from: z.string().length(2).optional(), place: bi, post: id, etd: iso, eta: iso, exporter: id, forwarder: id.optional(), broker: id.optional(),
-    currency: z.string().length(3), incoterm: text(80), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{4,12}$/)).max(200).optional(),
+    // the goods are their lines in Kuwait's tariff (codes): the rules name them and decide their kind
+    goods: bi.optional(), category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]).optional(), mode: z.enum(["sea", "air", "land"]),
+    country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: z.string().regex(/^[A-Z]{2}[A-Z2-9]{3}$/), post: id, etd: iso, eta: iso, exporter: id, forwarder: id.optional(), broker: id.optional(),
+    currency: z.string().length(3), incoterm: text(80), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), bank: z.union([id, newParty]).optional(), credit: z.object({ ref: text(40).optional(), amount: money.optional(), latestShipment: iso.optional(), expiry: iso.optional() }).strict().optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; bank?: string | object };
     const importer = d.importer ?? actor.org;
     return { orgs: [importer, d.exporter, d.forwarder, d.broker, typeof d.bank === "string" ? d.bank : undefined].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [importer], partyEmails: partyEmail(d.bank, "bank") };
   }, { ws: ["trade", "broker"] }),
-  correctDetails: spec(t(id, z.object({ goods: text(300).optional(), category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional() }).strict()),
+  correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional() }).strict()),
     (a) => ({ files: [a[0] as string], orgs: [(a[1] as { exporter?: string }).exporter, (a[1] as { forwarder?: string }).forwarder, (a[1] as { broker?: string }).broker].filter((x): x is string => !!x) }), { ws: ["trade", "broker"] }),
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
   setShared: spec(t(id, z.boolean()), onFile, { ws: ["trade", "broker"] }),
@@ -134,7 +135,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   assignFile: spec(t(id, id.nullable()), onFile, { ws: ["customs"] }),
   markReviewed: spec(t(id), onFile, { ws: ["customs"] }),
   askQuestion: spec(t(id, bi, docType.optional()), onFile, { ws: ["customs", "agency"] }),
-  setDigest: spec(t(z.boolean()), () => ({}), { ws: ["customs"] }),
+  setDigest: spec(t(z.boolean(), z.enum(["arrivals", "daily"]).optional()), () => ({})),
   setPostConfig: spec(t(id, z.object({ notice: z.number().int().min(0).max(30).optional(), off: z.array(id).max(200).optional() }).strict()), () => ({}), { ws: ["customs"] }),
   approvePostRules: spec(t(id), () => ({}), { ws: ["customs"] }),
 
@@ -223,6 +224,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   toggleRule: spec(t(id), () => ({}), { ws: ["admin"] }),
   // ---- Sila's document rules as this release carries them, published by the server on start
   publishRules: spec(t(), () => ({}), { system: true }),
+  // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila
+  remindDue: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released'", params: [] }] }), { system: true }),
+  sendDigests: spec(t(), () => ({ digests: true }), { system: true }),
   // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
   regulationChanged: spec(t(z.object({
     source: id, publisher: bi, title: bi, url: z.string().url().max(500), rules: z.array(id).max(200),

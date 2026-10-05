@@ -75,8 +75,12 @@ export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: Ky
  * `invited`: added by a colleague and not signed in yet. `left`: access removed; kept so the history still names them.
  */
 export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; post?: string; invited?: string; checking?: string; left?: string;
-  /** customs: the shift-start e-mail with the post's arrivals (counts and a link only) */
+  /** customs: the post's arrivals in the day's e-mail (counts and a link only) */
   digest?: boolean;
+  /** the day's e-mail of what is new in their workspace: on unless false */
+  daily?: false;
+  /** when the last day's e-mail went */
+  digestAt?: string;
   /** a request link's contact Sila knows only by e-mail: named by the name they sign with, or give at sign-up */
   unnamed?: true };
 
@@ -292,6 +296,8 @@ export type ChecklistItem = {
   fromPapers?: boolean;
   progress?: { appliedAt: string; ref?: string; inspectionOn?: string }; // an approval from another agency, while it is processed
   agencies?: number[]; // the agencies Kuwait's tariff names for the goods, by KGAC's numbers, when they decided the item
+  /** when Sila last reminded its owner of it (the daily round) */
+  remindedAt?: string;
 };
 
 export type CheckState = "pass" | "warn" | "fail" | "pending";
@@ -437,7 +443,9 @@ export type Request = {
  * mailbox, Sila can't see.
  */
 /** An e-mail Sila sent: `token` for a request link, `href` for another link in it (a client's invitation to register). */
-export type Mail = { id: string; at: string; to: string; email: string; shipment?: string; subject: Bi; token?: string; href?: string };
+export type Mail = { id: string; at: string; to: string; email: string; shipment?: string; subject: Bi; token?: string; href?: string;
+  /** what the e-mail lists (the day's e-mail to someone working in Sila); a link's e-mail says what the link is for */
+  lines?: Bi[] };
 
 export type Shipment = {
   id: string;
@@ -445,7 +453,9 @@ export type Shipment = {
   category: Goods;
   mode: Mode;
   /** `country`: where the goods are made (it decides the origin rules and the duty); `from`: the country the place is in, when the goods ship from somewhere else (re-exported from Jebel Ali) */
-  origin: { country: string; place: Bi; from?: string };
+  /** where the goods are made (`country`), and where they leave from: `from` (when another country) and `place`, named
+   * as UN/LOCODE names it (`locode`, its five-character code) */
+  origin: { country: string; place: Bi; from?: string; locode?: string };
   post: string; // arrival post id
   etd: string;
   eta: string;

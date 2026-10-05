@@ -7,7 +7,7 @@ import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { fmtDate } from "@/lib/format";
-import { accountStepUrl, currentMe, ensureMe, seatOf, subscribeMe } from "@/lib/live/session";
+import { accountStepUrl, currentMe, ensureMe, refreshMe, seatOf, subscribeMe } from "@/lib/live/session";
 import { Done, Problem, problemText, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
@@ -102,6 +102,18 @@ export default function Account() {
           <a href={step("passkey")} className={cx(btn.primary, "mt-4")}><Fingerprint className="size-4" />{tx("Add a passkey", "أضف مفتاح مرور")}</a>
         </Card>
 
+        {me.mail && me.seats.length > 0 && (
+          <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <div>
+              <h2 className="text-[15px] font-semibold">{tx("Daily e-mail", "البريد اليومي")}</h2>
+              <p className="mt-1 text-[13px] text-muted">{tx("Once a morning, what is new for you on Sila, with a link. Never a document.", "مرة كل صباح، الجديد لك في صلة مع رابط، ولا يحمل أي مستند.")}</p>
+            </div>
+            <label className="flex cursor-pointer items-center gap-2 text-[13.5px]">
+              <input type="checkbox" checked={me.mail.daily} onChange={(e) => void api("POST", "/api/commands/setDigest", { args: [e.target.checked, "daily"], key: `daily-${Date.now()}` }).then(() => refreshMe())} className="size-4 accent-sea-500" />
+              {tx("Send it", "أرسله")}
+            </label>
+          </Card>
+        )}
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
             <h2 className="text-[15px] font-semibold">{tx("Password", "كلمة المرور")}</h2>

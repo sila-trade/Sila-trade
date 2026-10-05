@@ -1,4 +1,5 @@
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
+const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "ns";
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".mp4": "video/mp4" };
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
@@ -23,10 +24,10 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(!(await cont.isDisabled()), `${lang} continue enabled after supplier and payment`);
     await shot("1-supplier-filled");
     await cont.click();
-    await p.locator("input").first().fill(ar ? "كراسي ومكاتب" : "Office chairs and desks");
-    await p.getByRole("button", { name: ar ? /عامة/ : /General/ }).first().click();
+    await pickGoods(p, [DESKS]);
     await shot("2-goods");
     await cont.click();
+    await pickPlace(p, "Foshan");
     await p.getByRole("button", { name: /CIF/ }).click();
     await shot("3-transport");
     await cont.click();

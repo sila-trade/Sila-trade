@@ -20,6 +20,7 @@ import { buildBatch } from "./ledger/batch";
 import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, watchingEvery } from "./regulation/watch";
 import { registryFrom, watchRegistry } from "./registries/watch";
+import { execute, type Caller } from "./core/execute";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
 // then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
@@ -152,6 +153,27 @@ if (config.ROLE !== "web") {
     finally { rereading = false; }
   };
   const rereads = registry ? setInterval(() => { void reread(); }, 600_000) : undefined;
+  // Sila's daily round, from 07:00 in Kuwait: the day's reminders on open files, then the day's e-mail to the people
+  // working in Sila. Each runs once a day (its command's key carries the date), and a server that was asleep through
+  // the morning runs it when it wakes.
+  const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
+  let rounding = false;
+  const round = async () => {
+    const kw = new Date(Date.now() + 3 * 3_600_000); // Kuwait is UTC+3 all year
+    if (rounding || kw.getUTCHours() < 7) return;
+    rounding = true;
+    const day = kw.toISOString().slice(0, 10);
+    try {
+      for (const name of ["remindDue", "sendDigests"] as const) {
+        const out = await execute(pool, SYSTEM, name, [], `round:${name}:${day}`, { publicUrl: config.PUBLIC_URL });
+        if (!out.replay) log.info({ day, step: name, changed: out.changed }, "daily round");
+      }
+      void work();
+    } catch (e) { log.error({ err: (e as Error).message }, "daily round"); }
+    finally { rounding = false; }
+  };
+  const rounds = setInterval(() => { void round(); }, 600_000);
+  void round();
   bus.onMail(() => { void work(); void transfers(); void reads(); });
   const tick = setInterval(() => { void work(); void transfers(); void reads(); }, 5_000);
   const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
@@ -173,7 +195,7 @@ if (config.ROLE !== "web") {
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
   if (registry) log.info({ every: `${registry.everyHours} h`, from: new URL(registry.base).host }, "registry watch on");
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(screens); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); });
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(screens); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); clearInterval(rounds); });
   void work();
   void transfers();
   void screen();

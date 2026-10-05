@@ -109,8 +109,8 @@ describe("signing a consequential act", () => {
     // the importer adds a supplier that isn't on Sila, by its e-mail, and opens a file with it
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
     const supplier = (await fatima.cmd("inviteOrg", ["Shenzhen Brightway Lighting Co., Ltd.", "CN", "docs@brightway-lighting.example"])).json().result as string;
-    const file = (await fatima.cmd("createShipment", [{ goods: { en: "LED panel lights", ar: "ألواح إنارة LED" }, category: "regulated", mode: "sea", country: "CN",
-      place: { en: "Shenzhen", ar: "شنتشن" }, post: "shuwaikh", etd: day(5), eta: day(26), exporter: supplier, currency: "USD", incoterm: "CFR Shuwaikh", share: false, codes: ["940542000000"] }])).json().result as string;
+    const file = (await fatima.cmd("createShipment", [{ mode: "sea", country: "CN",
+      locode: "CNSNZ", post: "shuwaikh", etd: day(5), eta: day(26), exporter: supplier, currency: "USD", incoterm: "CFR Shuwaikh", share: false, codes: ["940542000000"] }])).json().result as string;
     // Sila knows its contact only by the e-mail address
     const contact = (await pool.query<{ id: string; data: { name: { en: string }; unnamed?: boolean } }>("select id, data from people where org = $1", [supplier])).rows[0];
     expect(contact.data).toMatchObject({ unnamed: true, name: { en: "docs" } });

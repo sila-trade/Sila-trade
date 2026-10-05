@@ -59,6 +59,25 @@ async function enrolImpl(p, pw) {
   return secret;
 }
 
+/** The goods of a new shipment, picked as a user does: each line found in Kuwait's tariff by its code, then added. */
+const dotted = (hs) => hs.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1.$2.$3.$4.$5");
+async function pickGoodsImpl(p, codes) {
+  for (const c of codes) {
+    await p.fill("#goods-search", c);
+    const row = p.locator("ul[aria-label] button").filter({ hasText: dotted(c) }).first();
+    await row.waitFor({ timeout: 20000 });
+    await row.click(); await p.waitForTimeout(150);
+  }
+}
+
+/** Where the goods leave from, picked as a user does: the place found by its name in UN/LOCODE's list, then chosen. */
+async function pickPlaceImpl(p, name) {
+  await p.fill("#place", name.split(/[,(]/)[0].trim());
+  const row = p.locator("ul[aria-label] button").first();
+  await row.waitFor({ timeout: 20000 });
+  await row.click(); await p.waitForTimeout(150);
+}
+
 /** sign in: Sila's sign-in goes straight to Keycloak's page, and back to the person's workspace */
 async function signInImpl(p, user, pw, home) {
   await p.goto(`${B}/login/`);
@@ -175,7 +194,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, day, finish };
+  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
 }
 
-module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf };
+module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, dotted };

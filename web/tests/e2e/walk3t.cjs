@@ -1,4 +1,5 @@
 // Audit 3 walks, the routes other tests don't take: dates by road from Riyadh through Nuwaiseeb (GCC origin, food
+const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
 // approvals, the truck's consignment note and pre-clearance); gearbox parts by air with no forwarder; a customs
 // question that becomes a document request and comes back answered. Logs what each person is told at every step.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
@@ -42,16 +43,15 @@ let n = 0;
   const items = (s) => s.checklist.map((i) => `${i.type}:${i.owner}:${i.state}`).join(" ");
   const notices = async (ws, org) => (await st()).notices.filter((x) => x.ws === ws && x.org === org).slice(0, 4).map((x) => x.title.en + " — " + x.body.en).join(" ;; ");
   const mails = async (org) => (await st()).mails.filter((m) => m.to === org).slice(0, 4).map((m) => m.subject.en).join(" ;; ");
-  const newFile = async ({ supplier, payment, goods, kind, mode, place, term, eta }) => {
+  const newFile = async ({ supplier, payment, codes, mode, place, term, eta }) => {
     await as("trade", "gulf", "p-fatima"); await go("/trade/new/");
     await p.getByRole("button", { name: supplier }).first().click();
     await p.getByRole("button", { name: payment }).click();
     await p.getByRole("button", { name: "Continue" }).click();
-    await p.getByPlaceholder("e.g. Office chairs and desks").fill(goods);
-    await p.getByRole("button", { name: kind }).first().click();
+    await pickGoods(p, codes);
     await p.getByRole("button", { name: "Continue" }).click();
     await p.getByRole("button", { name: mode, exact: true }).click();
-    await p.locator("input").first().fill(place);
+    await pickPlace(p, place);
     if (eta) { await p.locator("input[type=date]").nth(0).fill(new Date(Date.now() + 864e5).toISOString().slice(0, 10)); await p.locator("input[type=date]").nth(1).fill(eta); }
     if (term) await p.getByRole("button", { name: term }).first().click();
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
@@ -64,7 +64,7 @@ let n = 0;
     // ---------------- A. by road from Riyadh, GCC origin, food
     log("\n=== A. LAND: dates from Najd through Nuwaiseeb");
     const soon = new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10);
-    const A = await newFile({ supplier: /Najd Food/, payment: /Pay later/, goods: "Dates in 5 kg cartons", kind: /Food and drink/, mode: "Road", place: "Riyadh", term: /DAP/, eta: soon });
+    const A = await newFile({ supplier: /Najd Food/, payment: /Pay later/, codes: ["080410290000"], mode: "Road", place: "Riyadh", term: /DAP/, eta: soon });
     let s = await file(A);
     ok(s.post === "nuwaiseeb" && s.checklist.some((i) => i.type === "CMR") && s.checklist.some((i) => i.type === "PRE") && !s.checklist.some((i) => i.type === "DO" || i.type === "ARRIVAL" || i.type === "BL"), "road file: Nuwaiseeb, road note and pre-clearance, no delivery order");
     log("IMP 1:", await card()); await shot("A-imp-opened");
@@ -113,7 +113,7 @@ let n = 0;
 
     // ---------------- B. by air, no forwarder
     log("\n=== B. AIR: gearbox parts from Hansa, no forwarder");
-    const Bid = await newFile({ supplier: /Hansa Antriebstechnik/, payment: /Paid in advance/, goods: "Gearbox bearings", kind: /General goods/, mode: "Air", place: "Frankfurt", term: /CPT/ });
+    const Bid = await newFile({ supplier: /Hansa Antriebstechnik/, payment: /Paid in advance/, codes: ["848210000000"], mode: "Air", place: "Frankfurt", term: /CPT/ });
     s = await file(Bid); log("FILE", Bid, "post", s.post, "| checklist:", items(s), "| forwarder", s.forwarder, "| agent", s.agent);
     log("IMP 1:", await card()); await shot("B-imp-opened");
     ok(s.post === "airport" && s.checklist.some((i) => i.type === "AWB"), "air file: airport, air waybill");

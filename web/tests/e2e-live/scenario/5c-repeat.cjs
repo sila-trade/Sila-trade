@@ -11,14 +11,14 @@ const C = require("./cast.cjs");
 stage("repeat", async (k) => {
   const { ok, ctx, day, until, signHere, main, go, shot, seen, mail } = k;
   const F = flows(k);
-  const f = { ...C.RICE, goods: "Basmati rice 1121, golden sella", vessel: "GULF CRESCENT", voyage: "212W", container: "WCFU7720418", seal: "IN8821177", bl: "WCFF2610214", booking: "WCFF-BK-0214", marks: "AL-SANABEL / KWI / SF2" };
+  const f = { ...C.RICE, vessel: "GULF CRESCENT", voyage: "212W", container: "WCFU7720418", seal: "IN8821177", bl: "WCFF2610214", booking: "WCFF-BK-0214", marks: "AL-SANABEL / KWI / SF2" };
   const col = await k.as(C.SANABEL.colleague.email, /\/trade\//);
   const imp = await k.as(C.SANABEL.personEmail, /\/trade\//);
 
   // ---------------------------------------------------------------- the file, with the supplier and forwarder already on Sila
   const before = await k.state(col);
   const count = (st, n) => Object.values(st.orgs).filter((o) => o.name.en === n).length;
-  const o = await F.openFile(col, f, { knownSupplier: true, knownForwarder: true, payment: /open account/i, category: /Food and drink/, mode: /^Sea$/, etd: day(3), eta: day(19), incoterm: "CFR", tag: "repeat" });
+  const o = await F.openFile(col, f, { knownSupplier: true, knownForwarder: true, payment: /open account/i, mode: /^Sea$/, etd: day(3), eta: day(19), incoterm: "CFR", tag: "repeat" });
   const id = o.id; ctx.repeat = { id };
   const st0 = await k.state(col);
   ok(!!id && o.s?.exporter === ctx.rice?.sup && o.s?.forwarder === ctx.rice?.fwd, `${C.SANABEL.colleague.name} opens ${id}, a repeat order: the same supplier and forwarder, chosen from those it has shipped with`);
@@ -31,7 +31,7 @@ stage("repeat", async (k) => {
   const sp = await k.page("shree-2"); sp.link = supTok;
   const fw = await k.page("westcoast-2"); fw.link = fwTok;
   await go(sp, `/request/?t=${supTok}`);
-  ok(!/Verify your company \(optional\)/.test(await main(sp)) && new RegExp(f.goods).test(await main(sp)), "the supplier's link knows it is on Sila: no sign-up offered again");
+  ok(!/Verify your company \(optional\)/.test(await main(sp)) && (await main(sp)).includes(F.fileOf(st0, id)?.goods?.en ?? "∅"), "the supplier's link knows it is on Sila: no sign-up offered again");
   await shot(sp, "repeat-supplier-link");
 
   // ---------------------------------------------------------------- the eBL: drafted, approved, issued to order

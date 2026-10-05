@@ -1,4 +1,5 @@
 // New shipment: the documents follow the origin, the goods, the transport and the terms, grouped by why.
+const { pickGoods, pickPlace, DESKS, dotted } = require("./goods.cjs");
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "wz";
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json" };
@@ -17,7 +18,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // a supplier in Thailand
     await p.getByRole("button", { name: /Siam Tyre Industry/ }).click(); await p.waitForTimeout(300);
     let t = await need();
-    ok(/Every import/.test(t) && /Made in Thailand Certificate of origin/.test(t) && /By sea/.test(t) && /Approvals for the goods Added when you describe the goods/.test(t), `${tag} Thailand: every import, made in Thailand (certificate of origin), by sea, goods to come`);
+    ok(/Every import/.test(t) && /Made in Thailand Certificate of origin/.test(t) && /By sea/.test(t) && /Approvals for the goods Added when you pick the goods/.test(t), `${tag} Thailand: every import, made in Thailand (certificate of origin), by sea, goods to come`);
     ok(/Certificate of origin legalised by the Kuwaiti embassy/.test(await p.locator("main").innerText()), `${tag} the origin note: legalised by the Kuwaiti embassy`);
     if (vpn === "desk") await p.screenshot({ path: `${OUT}/1-thailand.png`, fullPage: true });
     // goods made somewhere else: a GCC state, an Arab state
@@ -33,15 +34,15 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: /Siam Tyre Industry/ }).click();
     await p.getByRole("button", { name: /Pay later/ }).click(); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the goods decide the approvals
-    await p.locator("main input").first().fill("Passenger car tyres");
-    const before = (await need()).match(/What this shipment will need (\d+)/)?.[1];
-    await p.getByRole("button", { name: /Electrical goods, tyres/ }).click(); await p.waitForTimeout(300); t = await need();
+    // passenger car tyres, from Kuwait's tariff
+    const swap = async (from, to) => { if (from) await p.getByRole("button", { name: `Remove ${dotted(from)}` }).click(); await pickGoods(p, [to]); await p.waitForTimeout(300); return need(); };
+    t = await swap(null, "401110100000");
     ok(/Regulated products \(KUCAS\) .*Certificate of conformity/.test(t), `${tag} tyres: the KUCAS certificate of conformity`);
-    await p.getByRole("button", { name: /Food and drink/ }).click(); await p.waitForTimeout(300); t = await need();
-    ok(/Food and drink .*(Food release|PAFN).*Health certificate/i.test(t) && !/Certificate of conformity/.test(t), `${tag} food: food release and health certificate instead`);
-    await p.getByRole("button", { name: /General goods/ }).click(); await p.waitForTimeout(300); t = await need();
-    ok(/General goods No approval needed for these goods/.test(t), `${tag} general goods: no approval`);
-    await p.getByRole("button", { name: /Electrical goods, tyres/ }).click(); await p.waitForTimeout(200);
+    t = await swap("401110100000", "040120910000");
+    ok(/Food and drink .*(Food release|PAFN).*Health certificate/i.test(t) && !/Certificate of conformity/.test(t), `${tag} long life milk: food release and health certificate instead`);
+    t = await swap("040120910000", DESKS);
+    ok(/General goods No approval needed for these goods/.test(t), `${tag} desks: no approval`);
+    await swap(DESKS, "401110100000");
     if (vpn === "desk") await p.screenshot({ path: `${OUT}/2-tyres.png`, fullPage: true });
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // transport and terms
@@ -63,8 +64,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(700);
   await p.getByRole("button", { name: /Siam Tyre Industry/ }).click(); await p.locator("#origin").selectOption("EG");
   await p.getByRole("button", { name: /Pay later/ }).click(); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
-  await p.locator("main input").first().fill("Ceramic tiles"); await p.getByRole("button", { name: /Electrical goods, tyres/ }).click();
-  await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  await pickGoods(p, ["690721000000"]); // ceramic tiles
+  await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  await pickPlace(p, "Laem Chabang"); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
   await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(900);
   const s = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); return st.shipments[st.shipments.length - 1] ?? st.shipments[0]; });
   const sh = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); const id = new URLSearchParams(location.search).get("id"); return st.shipments.find((x) => x.id === id); });

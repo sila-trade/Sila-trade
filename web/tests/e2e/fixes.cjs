@@ -1,4 +1,5 @@
 // Audit 2 fixes: broker opens a file and invites a client; Sila's e-mails and link opened; messages from everyone on
+const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
 // the link; release only after arrival; correct and cancel a file; suspend a company; add a rule; forwarder link title.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
@@ -25,9 +26,9 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("button", { name: /Pay later/ }).click();
   await p.locator("#forwarder").selectOption({ label: "Al-Wafra Logistics" });
   await p.getByRole("button", { name: "Continue" }).click();
-  await p.getByPlaceholder("e.g. Office chairs and desks").fill("Desk lamps");
-  await p.getByRole("button", { name: /General goods/ }).click();
+  await pickGoods(p, [DESKS]);
   await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
+  await pickPlace(p, "Ningbo");
   ok(await p.getByText("What happens when you open it").isVisible(), "the last step says what happens");
   await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/broker\/file/); await p.waitForTimeout(800);
   let s = await st();
@@ -97,12 +98,12 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   // M3: correct the details, then cancel
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
   await p.getByRole("button", { name: "Correct the details" }).click();
-  await p.fill("#cd-goods", "LED lamps, fittings and drivers");
+  await pickGoods(p, ["940549900000"]); // other lamps and fittings, added from Kuwait's tariff
   ok(await p.locator("#cd-supplier").isEnabled(), "a supplier who hasn't sent anything yet can still be swapped");
   await p.getByRole("button", { name: "Save the corrections" }).click(); await p.waitForTimeout(400);
   s = await st();
   let f12 = s.shipments.find((x) => x.id === "SF-26-0412");
-  ok(f12.goods.en === "LED lamps, fittings and drivers" && JSON.stringify(f12.events).includes("Details corrected"), "details corrected and recorded");
+  ok(f12.lines.some((l) => l.hs === "940549900000") && JSON.stringify(f12.events).includes("Details corrected"), `goods corrected from the tariff and recorded (${f12.goods.en})`);
   await p.getByRole("button", { name: "Cancel the file" }).click();
   await p.fill("#cx-why", "Order cancelled by the supplier");
   await p.getByRole("dialog").getByRole("button", { name: "Cancel the file" }).click(); await p.waitForTimeout(500);

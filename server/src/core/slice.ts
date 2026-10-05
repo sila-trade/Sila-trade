@@ -24,6 +24,9 @@ export type Need = {
   measures?: boolean;
   /** unread notices for a company in a workspace */
   noticesFor?: { org: string; ws: string };
+  /** the day's e-mail: everyone working in Sila with their companies, the notices of the last days still unread, and
+   * the shared files arriving soon (for customs officers' arrivals) */
+  digests?: boolean;
   /** unread messages to a company from another */
   messagesTo?: { to: string; from: string };
   /** the request a link's token names (looked up by its hash) */
@@ -171,6 +174,12 @@ export class Slice {
       await this.loadFiles(rows.map((r) => (r.data as { shipment: string }).shipment));
     }
     if (need.noticesFor) await this.rows("notices", "org = $1 and ws = $2 and not read", [need.noticesFor.org, need.noticesFor.ws]);
+    if (need.digests) {
+      const people = await this.rows("people", "not \"left\" and email is not null", []);
+      await this.orgs([...new Set(people.map((r) => (r.data as { org: string }).org))]);
+      await this.rows("notices", "not read and at > now() - interval '3 days'", []);
+      await this.filesWhere("shared and not cancelled and eta > now() - interval '1 day' and eta < now() + interval '31 days'", []);
+    }
     if (need.messagesTo) await this.rows("messages", "to_org = $1 and from_org = $2 and not (data->>'read')::boolean", [need.messagesTo.to, need.messagesTo.from]);
     if (need.requestTokenPlain) await this.rows("requests", "token_hash = $1", [sha256(need.requestTokenPlain)]);
     if (need.orgEmail) {

@@ -16,6 +16,7 @@ RUN npm ci --no-audit --no-fund
 COPY server/ ./
 COPY web/src/lib /app/web/src/lib
 COPY web/public/data/kw-tariff.json /app/web/public/data/kw-tariff.json
+COPY web/public/data/locode /app/web/public/data/locode
 RUN node scripts/check-core-boundary.mjs && npx tsc --noEmit -p . && npm run build && npm prune --omit=dev
 
 FROM node:22-bookworm-slim

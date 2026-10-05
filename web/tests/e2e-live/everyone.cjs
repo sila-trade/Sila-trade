@@ -31,10 +31,10 @@ let t;
   await col.selectOption("#forwarder", "__new");
   await col.fill("#fwd-name", "Ningbo Ocean Link Logistics"); await col.fill("#fwd-email", "ops@oceanlink.example"); await col.selectOption("#fwd-country", "CN");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
-  await col.fill("#goods", "LED panel lights"); await col.getByRole("button", { name: /Electrical goods, tyres/ }).click();
+  await t.pickGoods(col, ["940542000000"]); // LED luminaires
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Sea$/ }).click();
-  await col.fill("#place", "Ningbo"); await col.fill("#etd", day(0)); await col.fill("#eta", day(14));
+  await t.pickPlace(col, "Ningbo"); await col.fill("#etd", day(0)); await col.fill("#eta", day(14));
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
@@ -249,7 +249,7 @@ let t;
   for (const [who, label] of [[officer, "the officer at the post"], [desk, "the pre-arrival desk"], [head, "the head of the post"]]) {
     await who.goto(`${B}/customs/pack/?id=${fileId}`); await who.waitForTimeout(2200);
     const pack = await main(who);
-    ok(/LED panel lights/.test(pack) && /TD-26-0904417/.test(pack), `customs sees the declared file: ${label}`);
+    ok(/LED panel lights|Luminaires/.test(pack) && /TD-26-0904417/.test(pack), `customs sees the declared file: ${label}`);
   }
   await officer.screenshot({ path: `${t.OUT}/everyone-9-customs.png`, fullPage: true });
   // the importer pays the duty on the customs eServices and marks it here

@@ -20,10 +20,10 @@ let t;
   await col.selectOption("#forwarder", "__new");
   await col.fill("#fwd-name", "Nhava Sheva Cargo Movers"); await col.fill("#fwd-email", "docs@nscargo.example"); await col.selectOption("#fwd-country", "IN");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
-  await col.fill("#goods", "Basmati rice"); await col.getByRole("button", { name: /Food and drink/ }).click();
+  await t.pickGoods(col, ["100630000000"]); // milled rice
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Sea$/ }).click();
-  await col.fill("#place", "Nhava Sheva"); await col.fill("#etd", day(0)); await col.fill("#eta", day(5));
+  await t.pickPlace(col, "Nhava Sheva"); await col.fill("#etd", day(0)); await col.fill("#eta", day(5));
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);

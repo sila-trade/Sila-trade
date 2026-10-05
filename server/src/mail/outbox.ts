@@ -33,7 +33,7 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
     if (!m || !m.email) return null;
     const org = await pool.query<{ data: { short: Bi } }>("select data from orgs where id = $1", [m.to]);
     const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${m.href ?? "/"}`;
-    return { to: m.email, mail: TEMPLATES.file({ subject: m.subject, url, org: org.rows[0]?.data.short ?? { en: "you", ar: "لكم" } }, "en") };
+    return { to: m.email, mail: TEMPLATES.file({ subject: m.subject, url, org: org.rows[0]?.data.short ?? { en: "you", ar: "لكم" }, lines: m.lines }, "en") };
   }
   return null;
 }

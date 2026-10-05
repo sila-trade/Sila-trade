@@ -30,7 +30,7 @@ stage("rice", async (k) => {
   const adm = k.admin;
 
   // ---------------------------------------------------------------- the file
-  const o = await F.openFile(col, f, { payment: /open account/i, category: /Food and drink/, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "CFR", tag: "rice" });
+  const o = await F.openFile(col, f, { payment: /open account/i, mode: /^Sea$/, etd: D.etd, eta: D.eta, incoterm: "CFR", tag: "rice" });
   const id = o.id; ctx.rice = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(/^SF-\d{2}-\d{5}$/.test(id ?? "") && o.s?.payment === "open" && o.s?.post === "shuwaikh" && !!o.supTok && !!o.fwdTok, `${C.SANABEL.colleague.name} opens ${id}: ${f.goods} from India on open account to Shuwaikh, the supplier and the forwarder each on a link`);
   await shot(col, "rice-file-opened");

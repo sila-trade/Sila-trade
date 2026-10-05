@@ -42,8 +42,8 @@ export const TEMPLATES = {
     [d.on ? b("Signing in now also asks for a code from your authenticator app.", "يطلب الدخول الآن أيضاً رمزاً من تطبيق المصادقة.") : b("Signing in no longer asks for a code.", "لم يعد الدخول يطلب رمزاً.")], null,
     b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكن أنت فأعد تعيين كلمة المرور الآن وتواصل مع صلة.")),
   /** an e-mail the rules wrote: a request link, a client's invitation */
-  file: (d: { subject: Bi; url: string; org: Bi }, lang: "en" | "ar") => render(lang, d.subject,
-    [b(`This link is for ${d.org.en}. Open it to see what the file asks of you.`, `هذا الرابط لـ${d.org.ar}. افتحه لترى ما يطلبه الملف منكم.`)],
+  file: (d: { subject: Bi; url: string; org: Bi; lines?: Bi[] }, lang: "en" | "ar") => render(lang, d.subject,
+    d.lines?.length ? d.lines : [b(`This link is for ${d.org.en}. Open it to see what the file asks of you.`, `هذا الرابط لـ${d.org.ar}. افتحه لترى ما يطلبه الملف منكم.`)],
     { url: d.url, label: b("Open in Sila", "افتح في صلة") },
     b("Sila carries documents inside the platform only: this e-mail holds the link, never a document.", "تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.")),
 };

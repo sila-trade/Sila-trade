@@ -27,7 +27,7 @@ stage("breakers", async (k) => {
   ok(!!fanarId, "Al-Fanar is a client of the brokerage, from stage 1");
 
   // ---------------------------------------------------------------- the broker opens the file for its client
-  const o = await F.openFile(brk, f, { forClient: fanarId, payment: /Cash against documents/, bank: "Sharq Commercial Bank", category: /Electrical goods/, mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers" });
+  const o = await F.openFile(brk, f, { forClient: fanarId, payment: /Cash against documents/, bank: "Sharq Commercial Bank", mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers" });
   const id = o.id; ctx.breakers = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, a collection through Sharq Commercial Bank`);
   const s0 = F.fileOf(await k.state(fan), id);

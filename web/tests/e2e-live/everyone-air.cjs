@@ -18,10 +18,10 @@ let t;
   await col.selectOption("#forwarder", "__new");
   await col.fill("#fwd-name", "Pearl River Air Logistics"); await col.fill("#fwd-email", "air@pearlriver.example"); await col.selectOption("#fwd-country", "CN");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
-  await col.fill("#goods", "Wireless routers"); await col.getByRole("button", { name: /Radio and telecom/ }).click();
+  await t.pickGoods(col, ["851762200004"]); // routers, in Kuwait's tariff
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Air$/ }).click();
-  await col.fill("#place", "Shenzhen"); await col.fill("#etd", day(1)); await col.fill("#eta", day(2));
+  await t.pickPlace(col, "Shenzhen"); await col.fill("#etd", day(1)); await col.fill("#eta", day(2));
   await col.getByRole("button", { name: /^FCA|^EXW|^FOB/ }).first().click().catch(() => {});
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
@@ -148,7 +148,7 @@ let t;
   // the pre-arrival desk works every post; the officer at Shuwaikh Port sees only its own
   await desk.goto(`${B}/customs/pack/?id=${fileId}`); await desk.waitForTimeout(2000);
   const pack = await main(desk);
-  ok(/Wireless routers/.test(pack) && /TD-26-0930412/.test(pack), "customs' pre-arrival desk sees the declared air file");
+  ok(/Routers/i.test(pack) && /TD-26-0930412/.test(pack), "customs' pre-arrival desk sees the declared air file");
   await officer.goto(`${B}/customs/pack/?id=${fileId}`); await officer.waitForTimeout(2000);
   ok(!/TD-26-0930412/.test(await main(officer)), "the officer at Shuwaikh Port doesn't: the file is the airport's");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);

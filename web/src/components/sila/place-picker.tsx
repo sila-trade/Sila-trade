@@ -1,0 +1,66 @@
+"use client";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { MapPin, Search } from "lucide-react";
+import { useT } from "../i18n-provider";
+import { cx, field, label as labelCls } from "../ui";
+import { useTx } from "./bits";
+import { COUNTRY } from "@/lib/sila/catalog";
+import { loadPlaces, placesOf, placesVersion, searchPlaces, subscribePlaces, type Place } from "@/lib/sila/places";
+import type { Mode } from "@/lib/sila/types";
+
+export type PickedPlace = { code: string; name: string };
+
+/** What a place serves, in words. */
+function useServes() {
+  const tx = useTx();
+  return (fn: string) => [fn.includes("s") && tx("seaport", "ميناء بحري"), fn.includes("a") && tx("airport", "مطار"), fn.includes("r") && tx("road terminal", "محطة برية")].filter(Boolean).join(tx(", ", "، "));
+}
+
+/**
+ * A place goods leave from, picked from UN/LOCODE for the country they leave: found by name or code, the places that
+ * serve the mode of transport first. What is kept is its UN/LOCODE and its name.
+ */
+export function PlacePicker({ id, country, mode, value, onChange, label }: { id: string; country: string; mode: Mode; value: PickedPlace | null; onChange: (p: PickedPlace | null) => void; label: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const serves = useServes();
+  const [q, setQ] = useState("");
+  useEffect(() => { loadPlaces(country); }, [country]);
+  useSyncExternalStore(subscribePlaces, placesVersion, () => 0);
+  const list = placesOf(country);
+  const found: Place[] = list && q.trim().length > 1 ? searchPlaces(list, q, mode) : [];
+  const where = L(COUNTRY[country] ?? { en: country, ar: country });
+  if (value) return (
+    <div>
+      <span className={labelCls}>{label}</span>
+      <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-surface-solid px-3 py-2 text-[13.5px]">
+        <MapPin className="size-4 shrink-0 text-sea-600" />
+        <span className="min-w-0 flex-1 truncate">{value.name} <span className="ltr font-mono text-[12px] text-muted">{value.code}</span></span>
+        <button type="button" onClick={() => { onChange(null); setQ(""); }} className="text-[12.5px] font-medium text-accent-text">{tx("Change", "تغيير")}</button>
+      </div>
+    </div>
+  );
+  return (
+    <div className="min-w-0">
+      <label className={labelCls} htmlFor={id}>{label}</label>
+      <div className="relative">
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+        <input id={id} value={q} onChange={(e) => setQ(e.target.value)} disabled={!list} autoComplete="off" className={cx(field, "ps-9")}
+          placeholder={list ? tx(`A place in ${where}, by name or code`, `مكان في ${where}، بالاسم أو الرمز`) : tx("Loading places…", "جارٍ تحميل الأماكن…")} />
+      </div>
+      {found.length > 0 && (
+        <ul className="mt-1 max-h-64 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={tx(`Places in ${where}`, `أماكن في ${where}`)}>
+          {found.map((p) => (
+            <li key={p.code}>
+              <button type="button" onClick={() => { onChange({ code: p.code, name: p.name }); setQ(""); }} className="flex w-full items-baseline gap-2 px-3 py-2 text-start hover:bg-ice-100/60">
+                <span className="min-w-0 flex-1">{p.name} <span className="ltr font-mono text-[12px] text-muted">{p.code}</span>{p.aliases?.length ? <span className="block text-[12px] text-faint">{p.aliases.join(" · ")}</span> : null}</span>
+                <span className="shrink-0 text-[12px] text-muted">{serves(p.fn)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx(`No place in ${where} by that name or code.`, `لا يوجد مكان في ${where} بهذا الاسم أو الرمز.`)}</p>}
+    </div>
+  );
+}

@@ -44,7 +44,7 @@ if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs i
       };
       const sup = await cmd("inviteOrg", ["Shree Annapurna Agro Exports Pvt. Ltd.", "IN", "export@annapurnaagro.example", "exporter"]);
       const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-      const file = await cmd("createShipment", [{ goods: { en: "Basmati rice", ar: "أرز بسمتي" }, category: "food", mode: "sea", country: "IN", place: { en: "Mundra", ar: "موندرا" }, post: "shuwaikh", etd: day(3), eta: day(20), exporter: sup.body.result, currency: "USD", incoterm: "CFR Shuwaikh", share: true }]);
+      const file = await cmd("createShipment", [{ codes: ["100630000000"], mode: "sea", country: "IN", place: { en: "Mundra", ar: "موندرا" }, post: "shuwaikh", etd: day(3), eta: day(20), exporter: sup.body.result, currency: "USD", incoterm: "CFR Shuwaikh", share: true }]);
       return { sup: sup.status, file: file.status, ref: file.body.result };
     });
     ok(made.sup === 200 && made.file === 200, `the importer names a supplier and opens a file (${made.sup}, ${made.file})`);

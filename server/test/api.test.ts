@@ -273,7 +273,7 @@ describe("request links", () => {
     const imp = new Browser();
     await imp.login("talal@kap.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Bangkok Rubber Ltd", "TH", "sales@bkkrubber.example", "exporter"])).json().result as string;
-    const made = await imp.cmd("createShipment", [{ goods: { en: "Tyres", ar: "إطارات" }, category: "regulated", mode: "sea", country: "TH", place: { en: "Laem Chabang", ar: "ليم تشابانغ" }, post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: org, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", share: false, payment: "open" }]);
+    const made = await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: org, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }]);
     const file = made.json().result as string;
     expect(file).toMatch(/^SF-\d{2}-\d{5}$/);
     const link = ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;

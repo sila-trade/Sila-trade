@@ -4,7 +4,7 @@
 const C = require("./cast.cjs");
 
 function flows(k) {
-  const { B, ok, PW, ctx, day, until, signHere, main, go, shot, seen, state } = k;
+  const { B, ok, PW, ctx, day, until, signHere, main, go, shot, seen, state, pickGoods, pickPlace } = k;
   const fileOf = (st, id) => st?.shipments?.find((x) => x.id === id);
   const item = (st, id, type) => fileOf(st, id)?.checklist.find((i) => i.type === type);
 
@@ -31,10 +31,11 @@ function flows(k) {
       await p.fill("#fwd-name", f.forwarder.name); await p.fill("#fwd-email", f.forwarder.email); await p.selectOption("#fwd-country", f.forwarder.country);
     }
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
-    await p.fill("#goods", f.goods); await p.getByRole("button", { name: opts.category }).click();
+    // the goods: their lines in Kuwait's tariff, as on the supplier's pro forma (or as the importer knows them)
+    await pickGoods(p, opts.codes ?? f.lines.map((l) => l.hs));
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     await p.getByRole("button", { name: opts.mode }).click();
-    await p.fill("#place", f.place); await p.fill("#etd", opts.etd); await p.fill("#eta", opts.eta);
+    await pickPlace(p, f.place); await p.fill("#etd", opts.etd); await p.fill("#eta", opts.eta);
     await p.getByRole("button", { name: new RegExp(`^${opts.incoterm}`) }).first().click().catch(() => {});
     // an importer has one more step (its broker); a broker opening for its client opens the file from here
     const more = p.getByRole("button", { name: /^Continue/ });

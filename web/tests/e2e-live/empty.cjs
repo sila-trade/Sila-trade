@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { keycloak, signHere: kcSign, signIn } = require("./lib.cjs");
+const { keycloak, signHere: kcSign, signIn, pickGoods, pickPlace } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -118,10 +118,10 @@ const out = [];
   await imp.fill("#new-name", "Ningbo Brightway Lighting Co., Ltd."); await imp.fill("#new-email", "export@brightway.example"); await imp.selectOption("#new-country", "CN");
   await imp.getByRole("button", { name: /Pay later/ }).click();
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
-  await imp.fill("#goods", "LED panel lights"); await imp.getByRole("button", { name: /Electrical goods, tyres/ }).click();
+  await pickGoods(imp, ["940542000000"]); // LED luminaires
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
   await imp.getByRole("button", { name: /^Sea$/ }).click();
-  await imp.fill("#place", "Ningbo");
+  await pickPlace(imp, "Ningbo");
   const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   // it ships and arrives today, so the whole file can be walked through in one run
   await imp.fill("#etd", day(0)); await imp.fill("#eta", day(0));
@@ -298,7 +298,7 @@ const out = [];
   await release([/^Customs/]);
   await head.goto(`${B}/customs/pack/?id=${fileId}`); await head.waitForTimeout(2200);
   const pack = await main(head);
-  ok(/LED panel lights/.test(pack) && /Bayan Foods Trading/.test(pack) && /Ningbo Brightway/.test(pack), "customs at the post sees the shared file, its parties and its goods");
+  ok(/LED panel lights|Luminaires/.test(pack) && /Bayan Foods Trading/.test(pack) && /Ningbo Brightway/.test(pack), "customs at the post sees the shared file, its parties and its goods");
   await head.goto(`${B}/customs/pack/?id=${fileId}#documents`); await head.waitForTimeout(1500);
   ok(/BW-INV-26-0117/.test(await main(head)), "and the documents the importer released to it");
   await head.screenshot({ path: `${OUT}/empty-8-customs.png`, fullPage: true });

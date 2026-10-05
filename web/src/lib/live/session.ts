@@ -11,6 +11,8 @@ export type Seat = { person: string; name: Bi; org: string; orgName: Bi; ws: Ws;
 export type Me = {
   user: { id: string; email: string; name: string; lang: string };
   mfa: { enabled: boolean; done: boolean };
+  /** the day's e-mail of what is new for them */
+  mail?: { daily: boolean };
   seats: Seat[]; seat: string | null; csrf: string; expiresAt: string;
   /** a Sila admin in a sandbox (docs/adr/0017): `acting` is the seat in use when it is someone else's */
   sandbox?: { acting: Seat | null };

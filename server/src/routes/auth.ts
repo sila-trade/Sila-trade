@@ -138,6 +138,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       user: { id: u.id, email: u.email, name: u.name, lang: u.lang },
       // the second factor is Keycloak's: set up there, asked there
       mfa: { enabled: u.mfa_on, done: true },
+      // the day's e-mail of what is new for them (actions.ts sendDigests): on unless they turned it off
+      mail: { daily: (seats.find((x) => x.person.id === s.person) ?? seats[0])?.person.daily !== false },
       seats: seats.map(seatView), seat: s.person, csrf: csrfFor(config.APP_SECRET, s.id), expiresAt: s.expiresAt,
       ...(admin ? { sandbox: { acting: acting ? seatView(acting) : null } } : {}),
     };

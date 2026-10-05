@@ -55,9 +55,9 @@ afterAll(async () => { await close(); });
 describe("a food import by land, step by step", () => {
   it("the importer opens the file: the food release is PAFN's, after the declaration", async () => {
     // arriving before it leaves: refused
-    await expect(run(IMP, "createShipment", [{ goods: { en: "UHT milk", ar: "حليب طويل الأجل" }, category: "food", mode: "land", country: "SA", place: { en: "Riyadh", ar: "الرياض" }, post: "nuwaiseeb",
-      etd: day(3), eta: day(1), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", share: true }])).rejects.toMatchObject({ status: 409, refused: "dates_order" });
-    FILE = (await run(IMP, "createShipment", [{ goods: { en: "UHT milk", ar: "حليب طويل الأجل" }, category: "food", mode: "land", country: "SA", place: { en: "Riyadh", ar: "الرياض" }, post: "nuwaiseeb",
+    await expect(run(IMP, "createShipment", [{ mode: "land", country: "SA", locode: "SARUH", post: "nuwaiseeb",
+      etd: day(3), eta: day(1), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", codes: ["040120910000"], share: true }])).rejects.toMatchObject({ status: 409, refused: "dates_order" });
+    FILE = (await run(IMP, "createShipment", [{ mode: "land", country: "SA", locode: "SARUH", post: "nuwaiseeb",
       etd: day(1), eta: day(3), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", share: true,
       lines: [{ desc: { en: "UHT milk 1 L, full cream", ar: "حليب طويل الأجل 1 لتر كامل الدسم" }, hs: "040110910000", qty: 24000, unit: "L", unitPrice: 3.2, value: 76800, netKg: 24720, grossKg: 26400, packages: 2000, origin: "SA" }] }])).result as string;
     const s = await file();
@@ -176,9 +176,9 @@ describe("going ahead past what is still open", () => {
   let AHEAD = "";
   const ahead = async (): Promise<Shipment> => (await dbState(pool)).shipments.find((s) => s.id === AHEAD)!;
   it("the broker prepares while the supplier's documents aren't in: the step is taken, and the file says what was open", async () => {
-    AHEAD = (await run(IMP, "createShipment", [{ goods: { en: "Date paste", ar: "عجينة تمر" }, category: "food", mode: "land", country: "SA", place: { en: "Riyadh", ar: "الرياض" }, post: "nuwaiseeb",
+    AHEAD = (await run(IMP, "createShipment", [{ mode: "land", country: "SA", locode: "SARUH", post: "nuwaiseeb",
       etd: day(2), eta: day(4), exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP", share: true,
-      lines: [{ desc: { en: "Date paste, 1 kg", ar: "عجينة تمر، 1 كغ" }, hs: "200799990000", qty: 8000, unit: "kg", unitPrice: 4, value: 32000, netKg: 8000, grossKg: 8600, packages: 800, origin: "SA" }] }])).result as string;
+      lines: [{ desc: { en: "Date paste, 1 kg", ar: "عجينة تمر، 1 كغ" }, hs: "200899900000", qty: 8000, unit: "kg", unitPrice: 4, value: 32000, netKg: 8000, grossKg: 8600, packages: 800, origin: "SA" }] }])).result as string;
     const before = open(prepareBlockers(await dbState(pool), await ahead(), CLERK.actor));
     expect(before).toContain("missing");
     await run(CLERK, "prepareDeclaration", [AHEAD]);

@@ -1,4 +1,5 @@
 // Customs refinements: signals on shared files, the arrivals list by day and attention, the head assigns files,
+const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
 // the officer's own list and shift e-mail, the post's rules and notice signed by its head, the admin's view of them.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
@@ -20,9 +21,9 @@ fs.mkdirSync("cust", { recursive: true });
     await p.getByRole("button", { name: /Ningbo Everbright/ }).first().click();
     await p.getByRole("button", { name: /Pay later/ }).click();
     await p.getByRole("button", { name: "Continue" }).click();
-    await p.getByPlaceholder("e.g. Office chairs and desks").fill("Desk lamps");
-    await p.getByRole("button", { name: /General goods/ }).click();
+    await pickGoods(p, [DESKS]);
     await p.getByRole("button", { name: "Continue" }).click();
+    await pickPlace(p, "Ningbo");
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
     const s = await st(); return s.shipments[0];

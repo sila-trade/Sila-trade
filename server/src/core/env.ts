@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { uid } from "@core/engine";
 import { setEnv } from "@core/env";
 import { setTariff, type TariffData } from "@core/tariff";
+import { type Place, setPlaceLookup } from "@core/places";
 import { installSha256 } from "@ledger/index";
 
 // The server's clock, identifiers and hash for the shared rules (docs/adr/0001), and Kuwait's tariff loaded once.
@@ -47,6 +48,26 @@ export function installServerEnv() {
   // the rules must see these settings through their own imports: a second copy of the shared code (a loader treating
   // it as CommonJS beside the server's ES modules) would keep the demo's ids, hash and made-up documents
   if (!/^X-[0-9A-Z]{16}$/.test(uid("X"))) throw new Error("the shared rules don't see the server's settings: the core is loaded twice");
+  // places goods leave from: UN/LOCODE's, read from the country's file when a code from it comes in
+  const dir = locodeDir();
+  const lists = new Map<string, Place[]>();
+  setPlaceLookup((code) => {
+    const c = code.slice(0, 2);
+    if (!lists.has(c)) {
+      const f = path.join(dir, `${c}.json`);
+      const rows = fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf8")) as [string, string, string, string[]?][]) : [];
+      lists.set(c, rows.map(([loc, name, fn, aliases]) => ({ code: `${c}${loc}`, name, fn, ...(aliases ? { aliases } : {}) })));
+    }
+    return lists.get(c)!.find((p) => p.code === code);
+  });
+}
+
+/** UN/LOCODE's files: LOCODE_DIR, or the web app's copy next to the source or the bundle. */
+export function locodeDir(configured = process.env.LOCODE_DIR) {
+  if (configured) return configured;
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  for (const p of [path.resolve(here, "../../../web/public/data/locode"), path.resolve(here, "data/locode"), path.resolve(here, "../data/locode")]) if (fs.existsSync(path.join(p, "index.json"))) return p;
+  throw new Error("UN/LOCODE's files not found: set LOCODE_DIR");
 }
 
 /** The tariff file: TARIFF_FILE, or the web app's copy next to the source or the bundle. */

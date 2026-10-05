@@ -39,15 +39,18 @@ stage("dairy", async (k) => {
   await shot(pafn, "dairy-pafn-measure");
 
   // ---------------------------------------------------------------- the file, and a correction to its details
-  const o = await F.openFile(col, { ...f, goods: "UHT milk and cheese" }, { payment: /Paid in advance/, category: /Food and drink/, mode: /^(Land|Road)/, etd: D.etd, eta: D.eta, incoterm: "DAP", tag: "dairy" });
+  // the order starts as the milk alone; the cheese is added once the supplier confirms it
+  const o = await F.openFile(col, f, { codes: [f.lines[0].hs], payment: /Paid in advance/, mode: /^(Land|Road)/, etd: D.etd, eta: D.eta, incoterm: "DAP", tag: "dairy" });
   const id = o.id; ctx.dairy = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
   ok(o.s?.mode === "land" && o.s?.post === "nuwaiseeb" && o.s?.payment === "advance", `${C.SANABEL.colleague.name} opens ${id}: dairy from Al Ain by road through Nuwaiseeb, paid in advance`);
   await go(col, `/trade/shipment/?id=${id}`, 2000);
   await col.getByRole("button", { name: "Correct the details" }).click(); await col.waitForTimeout(400);
-  await col.fill("#cd-goods", f.goods);
+  await k.pickGoods(col, [f.lines[1].hs]);
   await col.getByRole("button", { name: "Save the corrections" }).click(); await col.waitForTimeout(1200);
-  const corrected = await until(col, (st) => F.fileOf(st, id)?.goods?.en === f.goods);
-  ok(F.fileOf(corrected, id)?.goods?.en === f.goods, "the coordinator corrects the goods' description on the file; everyone on it is told");
+  const corrected = await until(col, (st) => F.fileOf(st, id)?.lines?.length === 2);
+  const cs = F.fileOf(corrected, id);
+  ok(cs?.lines?.map((l) => l.hs).join() === f.lines.map((l) => l.hs).join() && /and processed cheese/i.test(cs?.goods?.en ?? "") && cs.events.some((e) => /^Details corrected: goods/.test(e.action.en)),
+    `the coordinator adds the cheese to the goods from Kuwait's tariff (${cs?.goods?.en}); everyone on the file is told`);
   // the forwarder hasn't sent its CMR yet; the coordinator would remind it a day on (asked today, so not yet)
   await go(col, `/trade/shipment/?id=${id}#documents`, 2000);
   ok(/Asked today/.test(await main(col)) || !(await col.getByRole("button", { name: "Remind" }).count()), "a party asked today isn't reminded the same day");

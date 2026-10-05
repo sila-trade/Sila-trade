@@ -14,12 +14,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.locator("input").nth(0).fill("Najd Dates"); await p.locator("input").nth(1).fill("x@najd.sa");
     await p.getByRole("button", { name: ar ? /دفع مقدّم/ : /Paid in advance/ }).click();
     await p.getByRole("button", { name: ar ? "متابعة" : "Continue" }).click();
-    await p.locator("input").first().fill(ar ? "تمور" : "Dates");
-    await p.getByLabel(ar ? "رموز النظام المنسق" : "HS codes", { exact: true }).fill("0804");
+    await p.fill("#goods-search", "0804");
     await p.waitForTimeout(500);
     ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${lang} goods step: no sideways scroll`);
     await p.screenshot({ path: `${OUT}/${lang}-m-goods.png`, fullPage: true });
-    await p.getByLabel(ar ? "ابحث عن رمز في التعرفة الكويتية" : "Find a code in Kuwait's tariff").fill(ar ? "دبس تمر" : "date molasses"); await p.waitForTimeout(400);
+    await p.fill("#goods-search", ar ? "دبس تمر" : "date molasses"); await p.waitForTimeout(400);
     await p.screenshot({ path: `${OUT}/${lang}-m-search.png`, fullPage: true });
     ok(/2009\.89\.11/.test(await p.locator("main").innerText()), `${lang} search finds date molasses`);
     await p.goto(B + "/trade/shipment/?id=SF-26-0389", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
