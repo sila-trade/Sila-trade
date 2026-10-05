@@ -175,6 +175,13 @@ Fixed in the A–Z scenario (5 Oct 2026):
 - A documentary collection took the invoice's amount but kept the file's currency, so the bank saw a euro invoice
   against a dollar collection; the collection takes the invoice's currency with its amount.
 - An eBL a line issued into Sila from its own system read "From Sila" among the eBLs to attach; it names the line.
+- The regulation watcher couldn't read PAFN's procedures manual after PAFN renamed the footer heading that ends its
+  content; the marker takes the new heading.
+- A supplier or forwarder could never add a document beyond its list (a pro-forma, a weight or analysis certificate):
+  the link page has "Add a document" now.
+- Customs' look-up showed demo references under "Try:" in the live product; only the demo shows them.
+- "Scan a QR" never used a camera in the live product (a picked document stood in for a scan); it reads the camera,
+  decoded on the device, and opens the document or Sila's public verification.
 
 ## Next
 

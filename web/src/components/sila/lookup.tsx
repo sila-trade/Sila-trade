@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BadgeCheck, CircleAlert, FileText, ScanLine, Search, ShieldCheck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { useTx } from "./bits";
@@ -10,6 +10,8 @@ import { btn, Card, CardHeader, cx, Empty, PageHeader, TabBar, useHashTab } from
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
+import { LIVE } from "@/lib/mode";
+import { QrCamera } from "./qr-camera";
 import type { Doc, Shipment, State } from "@/lib/sila/types";
 
 /**
@@ -27,6 +29,10 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
   const scan = tab === "scan";
   const [scanned, setScanned] = useState<Doc | null>(null);
   const [view, setView] = useState<string | null>(null);
+  // the camera's last read that isn't a Sila document's code, and a count to start it again
+  const [foreign, setForeign] = useState("");
+  const [round, setRound] = useState(0);
+  const router = useRouter();
   if (!me) return null;
   const st = me.st;
   const k = ran.trim().toLowerCase();
@@ -37,6 +43,17 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
   const docs = k ? Object.values(st.docs).filter((d) => d.number.toLowerCase() === k || d.fingerprint === k) : [];
   const samples = shared.flatMap((s) => s.checklist.filter((i) => i.doc && ["INV", "COO", "BL"].includes(i.type)).map((i) => st.docs[i.doc!])).slice(0, 6);
   const scannedFile = scanned?.shipment ? st.shipments.find((s) => s.id === scanned.shipment) : undefined;
+  // a Sila document's code leads to its verify page: the document, when it is one this desk sees; otherwise the
+  // public check, which says whether it is genuine
+  const onScan = (text: string) => {
+    let v = "";
+    try { const u = new URL(text); if (/\/verify\/?$/.test(u.pathname)) v = (u.searchParams.get("q") ?? u.searchParams.get("fp") ?? "").trim(); } catch { /* not a link */ }
+    const d = v ? Object.values(st.docs).find((x) => x.fingerprint === v || x.number === v) : undefined;
+    if (d) { setScanned(d); setForeign(""); }
+    else if (v) router.push(`/verify/?q=${encodeURIComponent(v)}`);
+    else { setScanned(null); setForeign(text); }
+  };
+  const again = () => { setScanned(null); setForeign(""); setRound((n) => n + 1); };
 
   return (
     <>
@@ -57,31 +74,38 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
             </div>
             <button disabled={!q.trim()} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
           </form>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
-            <span>{tx("Try", "جرّب")}:</span>
-            {examples.map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
-          </div>
+          {!LIVE && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+              <span>{tx("Try", "جرّب")}:</span>
+              {examples.map((x) => <button key={x} onClick={() => { setQ(x); setRan(x); }} className="ltr font-mono text-[12px] text-accent-text hover:underline">{x}</button>)}
+            </div>
+          )}
         </Card>
       )}
 
       {scan && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[420px_1fr]">
           <Card className="overflow-hidden">
-            <div className="relative grid aspect-square place-items-center bg-[radial-gradient(circle_at_50%_40%,#f7faff,#dbe6f4)]">
-              <div className="absolute inset-10 rounded-3xl border-2 border-dashed border-sea-400/70" />
+            <div className="relative grid aspect-square place-items-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#f7faff,#dbe6f4)]">
               <ScanLine className="size-14 text-sea-500" strokeWidth={1.2} />
-              <span className="absolute bottom-5 text-[12px] text-muted">{tx("Point the camera at the QR on the document", "وجّه الكاميرا إلى رمز QR على المستند")}</span>
+              {LIVE && !scanned && !foreign && <QrCamera key={round} onRead={onScan} />}
+              <div className="absolute inset-10 rounded-3xl border-2 border-dashed border-sea-400/70" />
+              {!(LIVE && (scanned || foreign)) && <span className="absolute bottom-5 rounded-full bg-surface-solid/85 px-3 py-1 text-[12px] text-muted">{tx("Point the camera at the QR on the document", "وجّه الكاميرا إلى رمز QR على المستند")}</span>}
+              {LIVE && (scanned || foreign) && <button onClick={again} className={cx(btn.secondary, "absolute bottom-5")}><ScanLine className="size-4" />{tx("Scan another", "امسح رمزاً آخر")}</button>}
             </div>
-            <div className="border-t border-line p-4">
-              <div className="mb-2 text-[13px] font-semibold">{tx("Recent documents", "مستندات حديثة")}</div>
-              <div className="grid grid-cols-3 gap-2">
-                {samples.map((d) => (
-                  <button key={d.id} onClick={() => setScanned(d)} className={cx("flex flex-col items-center gap-1 rounded-xl border p-2 text-[10.5px] text-muted hover:border-sea-400", scanned?.id === d.id ? "border-sea-400 bg-white" : "border-line bg-surface-solid/50")}>
-                    <HashGlyph value={d.fingerprint} className="size-12" /><span className="truncate">{L(DOC[d.type].short)}</span>
-                  </button>
-                ))}
+            {/* the demo picks a document to stand for a scan; the product reads the camera */}
+            {!LIVE && (
+              <div className="border-t border-line p-4">
+                <div className="mb-2 text-[13px] font-semibold">{tx("Recent documents", "مستندات حديثة")}</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {samples.map((d) => (
+                    <button key={d.id} onClick={() => setScanned(d)} className={cx("flex flex-col items-center gap-1 rounded-xl border p-2 text-[10.5px] text-muted hover:border-sea-400", scanned?.id === d.id ? "border-sea-400 bg-white" : "border-line bg-surface-solid/50")}>
+                      <HashGlyph value={d.fingerprint} className="size-12" /><span className="truncate">{L(DOC[d.type].short)}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </Card>
           {scanned ? (
             <Card>
@@ -97,6 +121,11 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
                 <button onClick={() => setView(scanned.id)} className={btn.secondary}><FileText className="size-4" />{tx("See the document", "عرض المستند")}</button>
                 {scannedFile && shared.includes(scannedFile) && <Link href={href(scannedFile.id)} className={btn.primary}>{tx("Open the shared file", "فتح الملف المشارك")} · <span className="ltr">{scannedFile.id}</span></Link>}
               </div>
+            </Card>
+          ) : foreign ? (
+            <Card>
+              <CardHeader title={<span className="inline-flex items-center gap-2 text-bad"><CircleAlert className="size-5" />{tx("Not a Sila document's code", "ليس رمز مستند من صلة")}</span>} sub={tx("A Sila document's QR leads to Sila's verify page. This one reads:", "يقود رمز QR لمستند صلة إلى صفحة التحقق في صلة. هذا الرمز يقرأ:")} />
+              <p className="ltr break-all px-5 pb-5 text-start font-mono text-[12px] text-muted">{foreign.slice(0, 300)}</p>
             </Card>
           ) : <Card><Empty icon="verify" title={tx("Scan a document's QR code", "امسح رمز QR على المستند")} /></Card>}
         </div>

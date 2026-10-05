@@ -1,5 +1,6 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
+import { AddDocument } from "@/components/sila/add-document";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { LIVE } from "@/lib/mode";
@@ -7,7 +8,7 @@ import { api } from "@/lib/live/api";
 import { Loading, useLinkState } from "@/components/live";
 import { PasswordField, Problem, problemText } from "@/components/live/auth";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, BadgeCheck, ChevronDown, CircleCheck, FilePen, FileUp, Lock, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, rel, useNow, useTx } from "@/components/sila/bits";
@@ -44,6 +45,7 @@ function Inner() {
   const tx = useTx();
   const [key, setKey] = useState<string | null>(null);
   const [how, setHow] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const now = useNow();
   const [name, setName] = useState("");
   const [claimed, setClaimed] = useState(false);
@@ -143,7 +145,7 @@ function Inner() {
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
       {org.id === s.exporter && <EblHeld s={s} me={me} />}
       <Card className="mt-6">
-        <CardHeader title={issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")} />
+        <CardHeader title={issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -180,6 +182,8 @@ function Inner() {
       </Card>
 
 
+      {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
+      <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />

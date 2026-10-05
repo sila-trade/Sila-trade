@@ -23,8 +23,6 @@ stage("sandbox", async (k) => {
   // what can't happen in this run, and why; anything else not run is a gap in the scenario
   const OUTSIDE = {
     resolveReview: "the reader is off here (no model key): no field read with low confidence for its sender to confirm",
-    regulationChanged: "the government sources the rules cite didn't change between two reads tonight",
-    decideRegChange: "nothing changed at the sources for Sila's reviewer to decide on",
     requestItems: "a reminder waits a day after the request; the whole run happens in one day",
     publishRules: "runs when the server starts on a new release of the rules; this database started with the current ones",
   };

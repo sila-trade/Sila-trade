@@ -6,12 +6,16 @@
 // it; Sila suspends the Turkish supplier on a registry notice and reinstates it, fixes Rawabi's address, adds a rule
 // and turns it off; Sila reads the government sources the rules rest on; people read their notifications; customs looks
 // a document up; anyone verifies one by its number.
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
 const { stage } = require("./kit.cjs");
+const { qrVideo } = require("./tools/qr-video.cjs");
 const { flows } = require("./flows.cjs");
 const C = require("./cast.cjs");
 
 stage("exceptions", async (k) => {
-  const { ok, ctx, day, until, signHere, main, go, shot, seen, mail, B } = k;
+  const { ok, ctx, day, until, signHere, main, go, shot, seen, mail, B, DIR } = k;
   const F = flows(k);
   const col = await k.as(C.RAWABI.colleague.email, /\/trade\//);
   const raw = await k.as(C.RAWABI.personEmail, /\/trade\//);
@@ -40,28 +44,29 @@ stage("exceptions", async (k) => {
     ok(!!lm?.link, `the line is e-mailed its link (${lm?.subject ?? "none"})`);
     ctx.fabric.lineTok = lm?.link ? new URL(lm.link).searchParams.get("t") : undefined;
   } else ok(false, `the supplier can't name the line: ${await seen(sp, 30)}`);
-  // the importer adds the supplier's proforma from the document library
-  await go(col, `/trade/shipment/?id=${id}#documents`, 2000);
-  const add = col.getByRole("button", { name: /Add a document/ });
+  // the supplier adds its pro-forma invoice from the document library, on its link (a document only its issuer adds)
+  await go(sp, `/request/?t=${o.supTok}`, 1500);
+  const add = sp.getByRole("button", { name: "Add a document" });
   if (await add.count()) {
-    await add.first().click(); await col.waitForTimeout(600);
-    const search = col.getByRole("dialog").locator("input[type=search], input").first();
-    if (await search.count()) await search.fill("Proforma");
-    await col.getByRole("dialog").getByRole("button", { name: /Proforma invoice/ }).first().click().catch(() => {}); await col.waitForTimeout(400);
+    await add.first().click(); await sp.waitForTimeout(600);
+    const dlg = sp.getByRole("dialog");
+    await dlg.getByRole("button", { name: /Pro-forma invoice/ }).first().click().catch(() => {}); await sp.waitForTimeout(400);
     const pf = { ...f, importer: C.RAWABI, incoterm: "CFR Shuwaikh", currency: "USD", pol: "Izmir (Alsancak)", pod: "Shuwaikh Port", lines: [{ desc: "Cotton upholstery fabric, 280 cm, 420 g/m²", hs: "520932000000", qty: 6000, unit: "m", price: 4.9, origin: "TR" }],
       supplier: { ...f.supplier, contact: "Selin Aydın", role: "Export manager", color: "#5c3a1e", addr: ["Kemalpaşa OSB, 35730 Izmir, Türkiye"], reg: "Izmir TSO 211884" } };
     const file = await k.pdf("fabric-proforma.pdf", { ...C.invoice(pf, { number: "EGE-PI-2026-0388", date: day(-6), payment: "30% advance, 70% against copy B/L" }), title: "Proforma invoice" });
-    const input = col.getByRole("dialog").locator("input[type=file]");
-    if (await input.count()) { await input.first().setInputFiles(file); await col.waitForTimeout(1500); }
-    if (await col.locator("#e-number").count()) { await col.fill("#e-number", "EGE-PI-2026-0388"); if (await col.locator("#e-date").count()) await col.fill("#e-date", day(-6)); }
-    const signAdd = col.getByRole("button", { name: /Sign and add|Add to the file|Sign and send/ });
-    if (await signAdd.count() && await signAdd.first().isEnabled()) {
-      await signAdd.first().click(); await col.waitForTimeout(400);
-      if (await col.getByLabel("Review and sign").count()) await signHere(col, k.PW);
+    const input = dlg.locator("input[type=file]");
+    if (await input.count()) { await input.first().setInputFiles(file); await sp.locator("#e-number").waitFor({ timeout: 20000 }).catch(() => {}); }
+    if (await sp.locator("#e-number").count()) await F.invoiceFields(pf, "EGE-PI-2026-0388", day(-6), "USD")(sp);
+    await shot(sp, "fabric-supplier-adds-proforma");
+    const signAdd = dlg.getByRole("button", { name: "Sign and add to the file" });
+    if (await signAdd.count() && await signAdd.isEnabled()) {
+      await signAdd.click(); await sp.waitForTimeout(400);
+      await F.sign(sp, pf.supplier.contact);
       const added = await until(col, (st) => Object.values(st.docs).some((d) => d.shipment === id && d.number === "EGE-PI-2026-0388"));
-      ok(Object.values(added.docs).some((d) => d.shipment === id && d.number === "EGE-PI-2026-0388"), "the importer adds the supplier's proforma from the document library, signed");
-    } else ok(false, `the library document can't be added: ${(await col.getByRole("dialog").innerText().catch(() => "")).split("\n").slice(-6).join(" / ")}`);
-  } else ok(false, `no way to add a document from the library: ${await seen(col, 30)}`);
+      const d = Object.values(added.docs).find((x) => x.shipment === id && x.number === "EGE-PI-2026-0388");
+      ok(d?.type === "PROFORMA" && d.submittedBy === o.s?.exporter, `the supplier adds its pro-forma invoice from the document library on its link, signed (${d?.type ?? "not added"})`);
+    } else ok(false, `the pro-forma can't be added: ${(await dlg.innerText().catch(() => "")).split("\n").slice(-8).join(" / ")}`);
+  } else ok(false, `no way to add a document from the supplier's link: ${await seen(sp, 30)}`);
   await shot(col, "fabric-file");
   // the order in doubt, the importer stops sharing the file with customs: the post no longer sees it
   const seenBefore = F.fileOf(await k.state(officer), id);
@@ -224,11 +229,56 @@ stage("exceptions", async (k) => {
     const offr = await until(adm, (st) => st.rules.some((r) => r.id === added.id && !r.active));
     ok(offr.rules.some((r) => r.id === added.id && !r.active), "and turns it off until the circular is confirmed");
   }
-  await adm.getByRole("tab", { name: /^Sources/ }).click(); await adm.waitForTimeout(400);
-  await adm.getByRole("button", { name: "Read them now" }).click();
-  await adm.getByText(/changed|Nothing changed|couldn't be read/).first().waitFor({ timeout: 120000 }).catch(() => {});
+  // the government sources the rules cite, read from their publishers; then PAFN puts up a new edition of its procedures
+  // manual with a guide to importing dairy products, the watcher finds it on its next read, and Sila's reviewer says,
+  // signed, what it means for the rules
+  const pafnNext = path.join(DIR, "sources", "pafn-procedures.html");
+  fs.rmSync(pafnNext, { force: true });
+  const readNow = async () => {
+    await go(adm, "/admin/rules/", 1500);
+    await adm.getByRole("tab", { name: /^Sources/ }).click(); await adm.waitForTimeout(400);
+    await adm.getByRole("button", { name: "Read them now" }).click();
+    await adm.getByRole("status").filter({ hasText: /changed|Nothing changed/ }).first().waitFor({ timeout: 300000 }).catch(() => {});
+    return (await adm.getByRole("status").filter({ hasText: /changed|Nothing changed/ }).first().innerText().catch(() => "no answer")).trim();
+  };
+  const first = await readNow();
   await shot(adm, "sila-regulation-sources");
-  ok(/Read every week/.test(await main(adm)), `Sila reads the government sources the rules cite, from their publishers (${(await main(adm)).match(/(\d+ changed|Nothing changed)[^\n]*/)?.[0] ?? "read"})`);
+  const pafnRow = adm.locator("li").filter({ hasText: "Procedures manual: what imported food needs" }).first();
+  ok(/Read every week/.test(await main(adm)) && /changed/.test(first) && !/Couldn't be read/.test(await pafnRow.innerText()),
+    `Sila reads the government sources the rules cite, from their publishers: ${first}${/couldn't be read/.test(first) ? " (customs.gov.kw refuses this network)" : ""}`);
+  const live = await (await fetch("http://127.0.0.1:8099/pafn-procedures")).text();
+  const at = live.indexOf("</tr>", live.lastIndexOf("Bytes "));
+  if (at > 0) {
+    const guide = "اشتراطات استيراد الألبان ومنتجاتها";
+    fs.mkdirSync(path.dirname(pafnNext), { recursive: true });
+    fs.writeFileSync(pafnNext, `${live.slice(0, at + 5)}
+                <tr>
+                    <td class="darkgrycolor">${guide}</td>
+                    <td>
+                            <a download="${guide}" href="/assets/images/Uploads/2026105093012.pdf"><i class="fa fa-file-pdf mr-3 font-20"></i><i>Bytes 318204</i></a>
+                    </td>
+                    <td>05/10/2026</td>
+                </tr>${live.slice(at + 5)}`);
+    const next = await readNow();
+    const found = await until(adm, (st) => (st.regChanges ?? []).some((c) => c.source === "pafn-procedures" && c.state === "open"), 20000);
+    const change = (found.regChanges ?? []).find((c) => c.source === "pafn-procedures" && c.state === "open");
+    ok(/^\d+ changed/.test(next) && change?.added.some((l) => l.includes(guide)), `PAFN publishes a guide to importing dairy products; the watcher's next read finds it and puts it to Sila's reviewer (${next}; ${change ? `+${change.added.length} −${change.removed.length} lines` : "no change"})`);
+    await go(adm, "/admin/rules/", 1500);
+    const card = adm.locator("li").filter({ hasText: "Procedures manual: what imported food needs" }).filter({ has: adm.getByRole("button", { name: "No change to the rules" }) }).first();
+    if (await card.count()) {
+      await card.getByText(/lines? changed/).click(); await adm.waitForTimeout(300);
+      await shot(adm, "sila-regulation-change");
+      await card.getByRole("button", { name: "No change to the rules" }).click(); await adm.waitForTimeout(300);
+      await adm.fill("#reg-note", "PAFN's new guide to importing dairy products asks for the health certificate, the halal certificate and the certificate of origin: what G-FOOD and G-HALAL already ask of dairy. Nothing to change.");
+      await adm.getByRole("button", { name: "Continue to sign" }).click(); await adm.waitForTimeout(300);
+      await signHere(adm, k.PW);
+      const dec = await until(adm, (st) => (st.regChanges ?? []).some((c) => c.id === change?.id && c.state !== "open"), 20000);
+      const d = (dec.regChanges ?? []).find((c) => c.id === change?.id);
+      await adm.getByRole("tab", { name: /^Sources/ }).click(); await adm.waitForTimeout(500);
+      ok(d?.state === "no_change" && !!d.decided?.by && /Reviewed/.test(await main(adm)), `Sila's reviewer reads the new guide against the rules that cite it and decides, signed: no change to G-FOOD and G-HALAL (${d?.state ?? "open"})`);
+      await shot(adm, "sila-regulation-reviewed");
+    } else ok(false, `the change isn't put to the reviewer: ${await seen(adm, 30)}`);
+  } else ok(false, "PAFN's procedures page has no guides to add one after");
 
   // ---------------------------------------------------------------- notifications read; customs looks a document up; anyone verifies one
   for (const [p, who] of [[raw, C.RAWABI.person], [brk, C.BROKER.person], [officer, C.CUSTOMS.shuwaikhOfficer.name]]) {
@@ -242,10 +292,24 @@ stage("exceptions", async (k) => {
     ok(!left, `${who} opens the notifications (${had || 0} unread) and they are marked read`);
   }
   const rice = ctx.rice?.id;
-  await go(officer, "/customs/verify/", 1800);
+  await go(officer, "/customs/lookup/", 1800);
   const look = officer.locator("main input").first();
   if (await look.count()) { await look.fill("WCFF2609881"); await officer.keyboard.press("Enter"); await officer.waitForTimeout(2000); await shot(officer, "customs-look-up"); ok(/WCFF2609881|Basmati|SF-/.test(await main(officer)), `customs looks up the rice file's bill of lading by its number (${rice})`); }
   else ok(false, `no look-up at customs: ${await seen(officer)}`);
+  // an inspector at the port scans the QR on the rice file's commercial invoice with a phone's camera
+  const inv = Object.values((await k.state(officer)).docs).find((d) => d.shipment === rice && d.type === "INV");
+  if (inv?.fingerprint) {
+    const video = qrVideo(`${B}/verify/?q=${inv.fingerprint}`, path.join(DIR, "docs", "camera-rice-invoice-qr.y4m"));
+    const camera = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${video}`] });
+    const phone = await (await camera.newContext({ viewport: { width: 390, height: 844 }, permissions: ["camera"] })).newPage();
+    await k.signIn(phone, C.CUSTOMS.shuwaikhOfficer.email, k.PW, /\/customs\//);
+    await go(phone, "/customs/lookup/?scan=1", 1500);
+    await phone.getByText("Registered and unchanged").waitFor({ timeout: 20000 }).catch(() => {});
+    await shot(phone, "customs-scan-qr");
+    const read = await main(phone);
+    ok(/Registered and unchanged/.test(read) && read.includes(inv.number), `an inspector scans the QR on the rice invoice with the phone's camera: Sila shows it registered and unchanged (${inv.number})`);
+    await camera.close();
+  } else ok(false, "the rice file has no commercial invoice for customs to scan");
   const pub = await k.page("public");
   await go(pub, "/verify/", 1500);
   const pv = pub.locator("main input").first();

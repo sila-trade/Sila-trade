@@ -60,7 +60,8 @@ export const SOURCES: Source[] = [
     url: "https://www.pafn.gov.kw/AR/ProceduresManual",
     rules: ["G-FOOD", "G-HALAL"],
     from: /^دليل الإجراءات$/,
-    until: /^Social Media$/,
+    // the footer's social media heading, spelt either way
+    until: /^(Social Media|التواصل الاجتماع[يى])$/,
   },
   {
     id: "ita-kuwait-import",
