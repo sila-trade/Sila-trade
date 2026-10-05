@@ -20,8 +20,17 @@ stage("sandbox", async (k) => {
   const ran = new Map((await db.query("select name, count(*)::int as n, sum(case when status = 'changed' then 1 else 0 end)::int as changed from commands group by name")).rows.map((r) => [r.name, r]));
   await db.end();
   const covered = all.filter((c) => ran.get(c)?.changed > 0), missing = all.filter((c) => !(ran.get(c)?.changed > 0));
-  fs.writeFileSync(path.join(DIR, "coverage.json"), JSON.stringify({ commands: all.length, covered, missing, counts: Object.fromEntries([...ran].map(([kk, v]) => [kk, v])) }, null, 2));
-  ok(covered.length > 0, `the scenario ran ${covered.length} of the rules core's ${all.length} commands through the screens; not run: ${missing.join(", ")}`);
+  // what can't happen in this run, and why; anything else not run is a gap in the scenario
+  const OUTSIDE = {
+    resolveReview: "the reader is off here (no model key): no field read with low confidence for its sender to confirm",
+    regulationChanged: "the government sources the rules cite didn't change between two reads tonight",
+    decideRegChange: "nothing changed at the sources for Sila's reviewer to decide on",
+    requestItems: "a reminder waits a day after the request; the whole run happens in one day",
+    publishRules: "runs when the server starts on a new release of the rules; this database started with the current ones",
+  };
+  fs.writeFileSync(path.join(DIR, "coverage.json"), JSON.stringify({ commands: all.length, covered, missing, outside: OUTSIDE, counts: Object.fromEntries([...ran].map(([kk, v]) => [kk, v])) }, null, 2));
+  const gaps = missing.filter((c) => !OUTSIDE[c]);
+  ok(!gaps.length, `the scenario ran ${covered.length} of the rules core's ${all.length} commands through the screens; ${missing.length - gaps.length} can't happen in this run (${missing.filter((c) => OUTSIDE[c]).join(", ")})${gaps.length ? `; not run: ${gaps.join(", ")}` : ""}`);
 
   // ---------------------------------------------------------------- the sandbox: every party, opened by Sila's admin
   await go(adm, "/workspaces/", 1500);
