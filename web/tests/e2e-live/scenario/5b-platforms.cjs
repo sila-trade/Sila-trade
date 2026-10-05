@@ -152,6 +152,8 @@ stage("platforms", async (k) => {
     const rawabi = { partyName: C.RAWABI.name, eblPlatform: SILA, identifyingCodes: [{ codeListProvider: SILA, partyCode: rawCode }] };
     const spec = JSON.parse(fs.readFileSync(path.join(SERVER, "src/dcsa/spec/ebl-pint-3.0.0.json"), "utf8"));
     const example = spec.paths["/v3/envelopes"].post.requestBody.content["application/json"].examples.regularSTDExample.value.transportDocument;
+    // DCSA carries the description as lines of at most 35 characters
+    const wrap = (t) => t.split(" ").reduce((ls, w) => (ls.length && (ls.at(-1) + " " + w).length <= 35 ? [...ls.slice(0, -1), ls.at(-1) + " " + w] : [...ls, w]), []);
     const td = (x) => ({
       ...example, transportDocumentReference: x.bl, shippingInstructionsReference: x.si, transportDocumentStatus: "ISSUED", shippedOnBoardDate: x.onBoard,
       termsAndConditions: x.terms, serviceContractReference: undefined, carrierCode: x.scac, carrierCodeListProvider: "SMDG",
@@ -159,7 +161,7 @@ stage("platforms", async (k) => {
       charges: [{ chargeName: "Ocean freight", currencyAmount: x.freight, currencyCode: "USD", paymentTermCode: "PRE", calculationBasis: "Per container", unitPrice: x.freight, quantity: 1 }],
       invoicePayableAt: { UNLocationCode: x.pol }, partyContactDetails: [{ name: x.contact, email: x.email }],
       documentParties: { shipper: { partyName: x.shipper, displayedAddress: x.shipperAddr }, consignee: x.consignee, issuingParty: { partyName: x.carrier, address: x.carrierAddr, identifyingCodes: x.carrierCodes } },
-      consignmentItems: [{ carrierBookingReference: x.booking, descriptionOfGoods: [x.desc], HSCodes: [x.hs], cargoItems: [{ equipmentReference: x.container, cargoGrossWeight: { value: x.gross, unit: "KGM" }, outerPackaging: { numberOfPackages: x.packages, packageCode: x.pkg, description: x.pkgDesc } }] }],
+      consignmentItems: [{ carrierBookingReference: x.booking, descriptionOfGoods: wrap(x.desc), HSCodes: [x.hs], cargoItems: [{ equipmentReference: x.container, cargoGrossWeight: { value: x.gross, unit: "KGM" }, outerPackaging: { numberOfPackages: x.packages, packageCode: x.pkg, description: x.pkgDesc } }] }],
       utilizedTransportEquipments: [{ isShipperOwned: false, seals: [{ number: x.seal }], equipment: { ISOEquipmentCode: "45G1", equipmentReference: x.container } }],
     });
     const tdP = td({ bl: P.bl, si: "KNA-SI-26-0441", onBoard: day(0), arrival: day(16), terms: `Carried under ${P.carrier.name}'s standard bill of lading terms.`, scac: P.carrier.scac,

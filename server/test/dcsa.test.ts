@@ -48,9 +48,14 @@ describe("a bill issued in Sila as a DCSA transport document", () => {
     issuer.address = { street: "Jebel Ali Free Zone, South", postCode: "17000" };
     ws.bl = { ...ws.bl!, booking: "PGL26BK0091", terms: issuer.carrier.terms, voyage: ws.bl!.voyage.trim() || "041W", vessel: ws.bl!.vessel.trim() || "Pearl Horizon" };
     ws.bl.goods = ws.bl.goods.map((g, i) => ({ ...g, container: ws.bl!.containers[i % ws.bl!.containers.length].no }));
+    // DCSA carries the description and the marks as lines of at most 35 characters
+    ws.bl.goods[0].desc = "XLPE insulated copper power cable, 4 x 95 mm2, 0.6/1 kV, on steel drums";
+    ws.bl.marks = "AL-FANAR TRADING / SHUWAIKH / KWI\nDRUM 1-12 / MADE IN OMAN";
     w.people[w.docs[ws.bl.doc!].person].email ||= "docs@pearlgulfline.ae";
     const { td, problems } = transportDocument(w, ws, w.docs[ws.bl.doc!]);
     expect(problems).toEqual([]);
+    expect((td as any).consignmentItems[0].descriptionOfGoods).toEqual(["XLPE insulated copper power cable,", "4 x 95 mm2, 0.6/1 kV, on steel", "drums"]);
+    expect((td as any).consignmentItems[0].shippingMarks).toEqual(["AL-FANAR TRADING / SHUWAIKH / KWI", "DRUM 1-12 / MADE IN OMAN"]);
     expect(td).toMatchObject({ transportDocumentTypeCode: "BOL", isElectronic: true, carrierCode: "PGLU", transports: { portOfDischarge: { UNLocationCode: expect.stringMatching(/^KW/) } } });
   });
 });

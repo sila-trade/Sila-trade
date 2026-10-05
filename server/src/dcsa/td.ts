@@ -16,6 +16,22 @@ export const silaCodes = (org: Org, platform?: string): IdentifyingCode[] =>
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Kuwait" });
 const clip = (s: string, n: number) => s.trim().slice(0, n).trim();
+/** DCSA carries a description and the marks as lines of at most 35 characters (150 at most): the text broken at
+ * spaces, a word longer than a line cut into pieces. */
+export function lines(text: string, width = 35, most = 150): string[] {
+  const out: string[] = [];
+  for (const para of text.split(/\r?\n/)) {
+    let line = "";
+    for (let word of para.trim().split(/\s+/).filter(Boolean)) {
+      while (word.length > width) { if (line) { out.push(line); line = ""; } out.push(word.slice(0, width)); word = word.slice(width); }
+      if (!word) continue;
+      if (line && line.length + 1 + word.length > width) { out.push(line); line = ""; }
+      line = line ? `${line} ${word}` : word;
+    }
+    if (line) out.push(line);
+  }
+  return out.slice(0, most);
+}
 
 export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: string): { td: TD; problems: Problem[] } {
   const bl = s.bl;
@@ -79,9 +95,9 @@ export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: s
     },
     consignmentItems: bl.goods.map((g) => ({
       carrierBookingReference: clip(bl.booking ?? "", 35),
-      descriptionOfGoods: [clip(g.desc, 5000)],
+      descriptionOfGoods: lines(g.desc),
       HSCodes: g.hs ? [g.hs.slice(0, 6)] : [],
-      ...(bl.marks.trim() ? { shippingMarks: [clip(bl.marks, 500)] } : {}),
+      ...(bl.marks.trim() ? { shippingMarks: lines(bl.marks) } : {}),
       cargoItems: [{
         equipmentReference: g.container ?? one ?? "",
         cargoGrossWeight: { value: g.grossKg, unit: "KGM" },
