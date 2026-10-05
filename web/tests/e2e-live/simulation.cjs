@@ -3,17 +3,23 @@
 // opens the importer's seat and opens a file there, then deletes the simulation with one button; the file and the
 // supplier it named are gone, the parties are back as they started, and the admin is back in their own seat.
 // SCENARIO_PW=… BASE=http://localhost:8080 node tests/e2e-live/simulation.cjs
-const { start } = require("./lib.cjs");
+const { start, keycloak, enrol } = require("./lib.cjs");
 
 const PW = process.env.SCENARIO_PW;
 if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs in with"); process.exit(1); }
 
 (async () => {
   const t = await start();
-  const { B, ok, page, signIn, main, state } = t;
+  const { B, ok, page, main, state } = t;
   try {
     const adm = await page("admin");
-    await signIn(adm, "admin", PW, /\/admin\/$/);
+    // Sila's staff sign in with a second step: on a fresh deployment Keycloak first asks to set up the authenticator
+    await adm.goto(`${B}/login/`);
+    await keycloak(adm, "admin", PW);
+    await Promise.race([adm.waitForURL(/\/admin\/$/, { timeout: 60000 }), adm.locator("#kc-totp-settings-form").waitFor({ timeout: 60000 })]).catch(() => {});
+    if (await adm.locator("#kc-totp-settings-form").count()) await enrol(adm, PW);
+    await adm.waitForURL(/\/admin\/$/, { timeout: 60000 }).catch(() => {});
+    if (!ok(/\/admin\/$/.test(adm.url()), "Sila's admin signs in")) return;
     const sim = await (await adm.request.get(`${B}/api/sandbox/simulation`)).json();
     if (!ok(!!sim.start, "the simulation's start is saved")) return;
 
