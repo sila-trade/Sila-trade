@@ -22,4 +22,4 @@ edited away.
 | [0015](0015-keycloak.md) | Sign-in through Keycloak; Sila keeps the companies, the people and the seats | Accepted |
 | [0016](0016-regulation-watcher.md) | A regulation watcher reads the government sources Sila's rules rest on; a reviewer decides what a change means | Accepted |
 | [0017](0017-sandbox.md) | A sandbox: Sila's admins open any party's seat, and read the mail Sila sent | Accepted |
-| [0018](0018-procedure-and-refusals.md) | The procedure is one model in the rules core, and a step taken out of turn is refused with its reason | Accepted |
+| [0018](0018-procedure-and-refusals.md) | The procedure is one model in the rules core: it refuses what isn't the user's to do, and flags the rest | Accepted |

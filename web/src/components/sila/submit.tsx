@@ -9,7 +9,7 @@ import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal } from "../ui";
-import { useTx } from "./bits";
+import { submitOpen, useTx } from "./bits";
 import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsValue, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
@@ -93,6 +93,8 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
             <span className="ltr font-mono text-[12px] text-fg">{s.id}</span> · {L(s.goods)}
             {rule && <div className="mt-1 text-[12px]">{L(rule.note)}</div>}
             {it.reason && <div className="mt-1.5 text-[12px] font-medium text-bad">{L(it.reason)}</div>}
+            {/* what is still open before this document (procedure.ts flags): sending it now is the sender's call */}
+            {submitOpen(me.st, s, me.actor, it).map((x, i) => <div key={i} className="mt-1.5 text-[12px] font-medium text-warn">{L(x.reason)}. {tx("You can send it now; the file records this.", "يمكنك إرساله الآن، ويسجّل الملف ذلك.")}</div>)}
           </div>
 
           {phase === "choose" && (

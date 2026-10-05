@@ -114,6 +114,8 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const [terms, setTerms] = useState(!!st.orgs[org].eblTerms);
   const [sign, setSign] = useState(false);
   const [saved, setSaved] = useState(false);
+  // issuing before the shipper approved the draft: the issuer's call, recorded on the file
+  const [early, setEarly] = useState(false);
   // the line names its agent at the port of discharge, who issues the delivery order (a house bill's is its forwarder)
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
   const asksAgent = LIVE && s.mode === "sea" && !bl.house && !s.agent;
@@ -144,7 +146,8 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
         <div className="min-w-0 space-y-5">
           <Card className={cx("px-5 py-4 text-[13.5px]", bl.state === "changes" ? "border-warn/40" : bl.state === "approved" ? "border-ok/40" : "")}>{status}</Card>
-          {bl.state === "approved" && (
+          {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{tx(`Issue without waiting for ${shipper}`, `أصدروها دون انتظار ${shipper}`)}</button>}
+          {(bl.state === "approved" || (bl.state === "checking" && early)) && (
             <Card>
               <CardHeader title={tx("Issue it", "أصدروها")} sub={pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid cash against documents", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggestKind(s)].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع مقابل المستندات", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggestKind(s)].name}.`) : undefined} />
               <div className="space-y-2 px-5 py-4">
@@ -178,13 +181,13 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
         </div>
         <div className="xl:sticky xl:top-6 xl:self-start">
           <div className="mb-2 text-[13px] font-semibold">{tx("As it will be issued", "كما ستصدر")}</div>
-          <BlPaper f={f} st={st} kind={bl.state === "approved" ? kind : bl.kind ?? kind} />
+          <BlPaper f={f} st={st} kind={bl.state === "approved" || early ? kind : bl.kind ?? kind} />
         </div>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company"
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name }}
         title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} بالإصدار ${bl.version + 1}`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
-        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "تصدر"), value: kinds[amending ? bl.kind ?? kind : kind].name }, { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
+        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "تصدر"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
         confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
         onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, terms, asksAgent ? agent : undefined)} />
     </>

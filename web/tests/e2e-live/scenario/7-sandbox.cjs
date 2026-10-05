@@ -37,8 +37,9 @@ stage("sandbox", async (k) => {
   {
     const { spawnSync } = require("child_process");
     const r = spawnSync("npm", ["run", "--silent", "check-order"], { cwd: path.resolve(__dirname, "../../../../server"), env: { ...process.env, DATABASE_URL: process.env.SCENARIO_DB }, encoding: "utf8" });
-    const said = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n");
-    ok(r.status === 0 && /nothing out of order/.test(said[said.length - 1] ?? ""), `every step the run left on record is in the procedure's order: ${said.slice(-4).join(" / ")}`);
+    // its summary line, from what it prints (Node's own notices go to stderr)
+    const said = (r.stdout ?? "").trim().split("\n"), summary = said.find((l) => /checked against the procedure/.test(l)) ?? (r.stderr ?? "").trim().split("\n").pop();
+    ok(r.status === 0 && /nothing out of order/.test(summary ?? ""), `every step the run left on record is in the procedure's order: ${summary}${said.filter((l) => /^OUT OF ORDER/.test(l)).slice(0, 3).map((l) => ` / ${l}`).join("")}`);
   }
 
   // ---------------------------------------------------------------- the sandbox: every party, opened by Sila's admin

@@ -144,12 +144,15 @@ stage("dairy", async (k) => {
   ok(/KWD.0\.000/.test(est ?? ""), `Sila's duty estimate: none, GCC origin backed by the producer's certificate (${est})`);
   ok(F.item(await k.state(col), id, "FOOD")?.state === "to_submit", "the declaration is filed before PAFN's release, which follows it");
   await F.result(brk, id, "KW-26-1031877");
-  // before the truck arrives, PAFN can't decide on the goods and the broker can't record a release: each screen says why
+  // before the truck arrives, PAFN's decision and customs' release are early: each screen says so, and leaves the step
+  // to whoever owns it (PAFN may record its decision now; the broker's release asks first). Both wait for the truck
   await go(pafn, `/agency/file/?id=${id}`, 1800);
-  ok(/The goods aren't here yet/.test(await main(pafn)) && !(await pafn.getByRole("button", { name: "Record the outcome" }).count()), "PAFN records its outcome once the goods are here; until then its screen says why");
+  ok(/The goods aren't here yet/.test(await main(pafn)) && await pafn.getByRole("button", { name: "Record it now" }).count() > 0 && !(await pafn.getByRole("button", { name: "Record the outcome" }).count()), "PAFN's screen says the goods aren't here yet, and leaves recording its decision to PAFN");
   await go(brk, `/broker/declaration/?id=${id}`, 1500);
-  const early = brk.getByRole("button", { name: "Record the release" });
-  ok(await early.count() > 0 && await early.isDisabled(), "the broker can't record the release before the truck arrives");
+  await brk.getByRole("button", { name: "Record the release" }).click(); await brk.waitForTimeout(300);
+  { const ask = brk.getByRole("alertdialog");
+    ok(/The goods aren't here yet/.test(await ask.innerText()), "recording the release before the truck arrives asks the broker first, and says why");
+    await ask.getByRole("button", { name: "Not now" }).click(); }
   // the truck reaches Nuwaiseeb: the carrier updates the arrival from its link, and PAFN samples it there
   await go(fw, `/request/?t=${o.fwdTok}`);
   await fw.getByLabel("New arrival date").fill(day(0));
@@ -158,8 +161,10 @@ stage("dairy", async (k) => {
   ok(!!F.fileOf(arrived, id) && new Date(F.fileOf(arrived, id).eta).getTime() <= Date.now(), `the truck reaches the Nuwaiseeb border: the carrier updates the arrival from its link (${F.fileOf(arrived, id)?.eta})`);
   // here, no duty: customs' release still waits for PAFN, and the broker's declaration page says so
   await go(brk, `/broker/declaration/?id=${id}`, 1500);
-  const waiting = brk.getByRole("button", { name: "Record the release" });
-  ok(/PAFN hasn't released the goods yet/.test(await main(brk)) && await waiting.isDisabled(), "the release waits for PAFN's, and the broker's page says so");
+  await brk.getByRole("button", { name: "Record the release" }).click(); await brk.waitForTimeout(300);
+  { const ask = brk.getByRole("alertdialog");
+    ok(/PAFN hasn't released the goods yet/.test(await main(brk)) && /PAFN hasn't released the goods yet/.test(await ask.innerText()), "the release follows PAFN's: the broker's page says so, and recording it now asks first");
+    await ask.getByRole("button", { name: "Not now" }).click(); }
   // PAFN samples at the border and records its lab result from its own system: that is the food release on the file
   await go(pafn, `/agency/file/?id=${id}`, 1800);
   const rel = pafn.locator("label").filter({ has: pafn.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();

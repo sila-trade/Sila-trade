@@ -47,7 +47,10 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     await page.getByRole("button", { name: "Record the result" }).click(); await page.waitForTimeout(600);
     d = await decl(); ok(d.state === "audited" && d.finalNo === fin && /^KWI-26-\d{7}$/.test(fin), `round ${round}: checked by customs as ${fin}`);
     // customs releases once the duty is paid: the importer marks it paid from its own file
-    ok(await page.getByRole("button", { name: "Record the release" }).isDisabled() && /Al-Dhow Foodstuff to pay the duty/.test(await badge()), `round ${round}: release waits for the duty (${await badge()})`);
+    await page.getByRole("button", { name: "Record the release" }).click();
+    { const ask = page.getByRole("alertdialog");
+      ok(/The duty isn't paid yet/.test(await ask.innerText()) && /Al-Dhow Foodstuff to pay the duty/.test(await badge()), `round ${round}: the release asks first while the duty is unpaid (${await badge()})`);
+      await ask.getByRole("button", { name: "Not now" }).click(); }
     { const prev = await page.evaluate(() => localStorage.getItem("sila_session"));
       await page.evaluate((p) => { const s = JSON.parse(p); localStorage.setItem("sila_session", JSON.stringify({ ...s, ws: "trade", org: "dhow", person: "p-saud" })); }, prev);
       await page.goto(base + "/trade/shipment/?id=SF-26-0398"); await page.waitForTimeout(900);

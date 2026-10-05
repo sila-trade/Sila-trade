@@ -276,9 +276,12 @@ let t;
   await brk.fill("#d-final", "KW-26-0919881");
   await brk.getByRole("button", { name: "Record the result" }).click(); await brk.waitForTimeout(1500);
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.declaration.state === "audited");
-  // customs' release waits for PAFN's, and the broker's page says so
+  // customs' release follows PAFN's: the broker's page says so, and recording it now asks first
   await brk.goto(`${B}/broker/declaration/?id=${fileId}`); await brk.waitForTimeout(1500);
-  ok(/PAFN hasn't released the goods yet/.test(await main(brk)) && await brk.getByRole("button", { name: "Record the release" }).isDisabled(), "customs' release waits for PAFN's, and the broker's page says so");
+  await brk.getByRole("button", { name: "Record the release" }).click(); await brk.waitForTimeout(300);
+  { const ask = brk.getByRole("alertdialog");
+    ok(/PAFN hasn't released the goods yet/.test(await main(brk)) && /PAFN hasn't released the goods yet/.test(await ask.innerText()), "customs' release follows PAFN's: the broker's page says so, and recording it now asks first");
+    await ask.getByRole("button", { name: "Not now" }).click(); }
   // PAFN takes its samples on the filed declaration; the results are in its system: it records the outcome there
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(1800);
   const released = pafn.locator("label").filter({ has: pafn.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();

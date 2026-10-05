@@ -188,8 +188,10 @@ stage("breakers", async (k) => {
   await F.result(brk, id, "KW-26-1044417");
   // customs' release waits for PAI's, and the broker's page says so
   await go(brk, `/broker/declaration/?id=${id}`, 1500);
-  const waiting = brk.getByRole("button", { name: "Record the release" });
-  ok(/PAI hasn't released the goods yet/.test(await main(brk)) && await waiting.count() > 0 && await waiting.isDisabled(), "the release waits for PAI's, and the broker's page says so");
+  await brk.getByRole("button", { name: "Record the release" }).click(); await brk.waitForTimeout(300);
+  { const ask = brk.getByRole("alertdialog");
+    ok(/PAI hasn't released the goods yet/.test(await main(brk)) && /PAI hasn't released the goods yet/.test(await ask.innerText()), "the release follows PAI's: the broker's page says so, and recording it now asks first");
+    await ask.getByRole("button", { name: "Not now" }).click(); }
   await go(pai, `/agency/file/?id=${id}`, 1800);
   const conform = pai.locator("label").filter({ has: pai.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first();
   if (await conform.count()) { await conform.click(); await pai.fill("#out-ref", "KUCAS-REL-26-0417"); await pai.getByRole("button", { name: "Record the outcome" }).click(); await pai.waitForTimeout(1500); }

@@ -6,7 +6,9 @@ import { fmtDate, kwDay } from "@/lib/format";
 import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
-import { agencyDecides, outcomeBlockers } from "@/lib/sila/procedure";
+import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
+import type { Blocker } from "@/lib/sila/refuse";
+import { GoAhead } from "./go-ahead";
 import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion, askRelease, markAgencyChecked, planAgency, recordOutcome, recordReleaseDecision } from "@/lib/sila/store";
@@ -180,7 +182,8 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const sum = checkSummary(checks);
   const released = releaseOf(s, me.org);
   const before = isOpenForAgency(s, me.org.id) && !released;
-  // what the agency's outcome still waits for (procedure.ts): the declaration filed, the goods here
+  // what the agency's outcome usually waits for (procedure.ts): the declaration filed, the goods here. The decision is the
+  // agency's: it may record it before, and the file records what was open
   const toDecide = outcomeBlockers(st, s, me.org.id, "-");
   const who = (p?: string) => L(st.people[p ?? ""]?.name ?? { en: "", ar: "" });
   const day = (iso: string) => fmtDate(iso, lang);
@@ -245,6 +248,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       {o && <p className="text-muted">{L(outcomeName(me.org.id, o.kind))} · <span className="ltr font-mono">{o.ref}</span> · {day(o.at)}</p>}
       <OutcomeForm s={s} me={me} />
     </> }
+    : !stopping(toDecide).length ? { name: tx("Outcome", "النتيجة"), state: "later", hint: <EarlyOutcome s={s} me={me} open={flags(toDecide)} /> }
     : { name: tx("Outcome", "النتيجة"), state: "later", hint: L(toDecide[0].reason) },
   ];
   return (
@@ -457,7 +461,21 @@ export function AgenciesCard({ s, me }: { s: Shipment; me: Me }) {
  * The outcome on the goods, decided in the agency's own system and recorded here with its reference: release, re-test,
  * re-export or destruction. A refusal goes on the supplier's record.
  */
-function OutcomeForm({ s, me }: { s: Shipment; me: Me }) {
+/** The agency's outcome before the procedure expects it (the declaration not filed, the goods not here): its own call. */
+function EarlyOutcome({ s, me, open }: { s: Shipment; me: Me; open: Blocker[] }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <span className="block">{L(open[0].reason)}</span>
+      {!shown ? <button onClick={() => setShown(true)} className={cx(btn.secondary, "mt-2 px-3 py-1.5 text-[12.5px]")}>{tx("Record it now", "سجّلها الآن")}</button>
+        : <div className="mt-2 text-fg"><OutcomeForm s={s} me={me} open={open} /></div>}
+    </>
+  );
+}
+
+function OutcomeForm({ s, me, open = [] }: { s: Shipment; me: Me; open?: Blocker[] }) {
   const { L } = useT();
   const tx = useTx();
   const kinds = OUTCOMES[me.org.id] ?? [];
@@ -480,7 +498,7 @@ function OutcomeForm({ s, me }: { s: Shipment; me: Me }) {
       <div><label htmlFor="out-ref" className={label}>{tx("Reference", "المرجع")}</label><input id="out-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr py-2")} /></div>
       {refused && <div><label htmlFor="out-note" className={label}>{tx("Reason", "السبب")}</label><input id="out-note" value={note} onChange={(e) => setNote(e.target.value)} className={cx(field, "py-2")} placeholder={tx("e.g. Aflatoxins above the limit", "مثال: الأفلاتوكسينات فوق الحد")} /></div>}
       {refused && <p className="text-muted">{tx(`A refusal goes on ${L(me.st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "" })}'s record: its consignments are high risk for 12 months.`, `يُسجَّل الرفض في سجل ${L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })}: تُعد شحناته عالية الخطورة لمدة 12 شهراً.`)}</p>}
-      <button disabled={!ready} onClick={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</button>
+      <GoAhead disabled={!ready} open={open} anyway={tx("Record it anyway", "سجّلها على أي حال")} onGo={() => kind && recordOutcome(me.actor, s.id, kind, ref, note.trim())} className={btn.primary}>{tx("Record the outcome", "سجّل النتيجة")}</GoAhead>
     </div>
   );
 }

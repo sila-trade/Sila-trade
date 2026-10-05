@@ -1,9 +1,10 @@
 import type { Bi } from "../i18n";
 
 /**
- * A command the rules refuse: who may not do it, or what has to happen first. Every action says why in plain words;
- * the browser shows it, the server answers 409 with it and logs the command as refused, and nothing changes. A command
- * that finds the change already made (a link opened twice, a page seen again) is not refused: it changes nothing.
+ * A command the rules refuse: who may not do it, or what the record can't hold (a number it needs, a step already
+ * taken, nothing to act on). Every action says why in plain words; the browser shows it, the server answers 409 with it
+ * and logs the command as refused, and nothing changes. A command that finds the change already made (a link opened
+ * twice, a page seen again) is not refused: it changes nothing.
  */
 export class Refused extends Error {
   constructor(public code: string, public reason: Bi) { super(reason.en); }
@@ -14,12 +15,23 @@ export function need(ok: unknown, code: string, en: string, ar: string): asserts
   if (!ok) throw new Refused(code, { en, ar });
 }
 
-/** The first of a step's blockers, refused. */
-export function needNone(blockers: readonly { code: string; reason: Bi }[]) {
-  const first = blockers[0];
-  if (first) throw new Refused(first.code, first.reason);
-}
-
-/** What stands in the way of a step, in order: its code and the reason in both languages. */
-export type Blocker = { code: string; reason: Bi };
+/**
+ * What stands before a step, in order: its code and the reason in both languages. A refusal stops it; a flag is
+ * something still open (a document out for correction, the goods not here yet, an agency's release not in) that whoever
+ * takes the step may go past, at their discretion: the step then records what was open (docs/adr/0018).
+ */
+export type Blocker = { code: string; reason: Bi; flag?: true };
 export const blocker = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar } });
+export const flag = (code: string, en: string, ar: string): Blocker => ({ code, reason: { en, ar }, flag: true });
+
+/** The ones that stop the step. */
+export const refusals = (bs: readonly Blocker[]) => bs.filter((x) => !x.flag);
+/** The ones the step may go past. */
+export const flags = (bs: readonly Blocker[]) => bs.filter((x) => x.flag);
+
+/** The first refusal, refused; otherwise the flags the step goes past, for it to record. */
+export function needNone(blockers: readonly Blocker[]): Blocker[] {
+  const first = blockers.find((x) => !x.flag);
+  if (first) throw new Refused(first.code, first.reason);
+  return flags(blockers);
+}

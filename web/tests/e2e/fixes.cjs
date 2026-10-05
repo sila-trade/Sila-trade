@@ -69,10 +69,16 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("button", { name: /Al-Mirqab Brokerage/ }).click(); await p.waitForTimeout(300);
   ok(await p.getByText("Please add the HS codes on the invoice.").isVisible(), "the broker's message is on the supplier's link");
 
-  // W1: no release before arrival. The dates by road, declared before the truck reaches the border (pre-clearance):
-  // prepared, approved and signed by the licensed broker, filed, checked by customs; the release waits for the truck
+  // W1: declared before the truck reaches the border (pre-clearance), with the road consignment note still out for
+  // correction: the broker may prepare it all the same, and the file records what was open. Approved and signed by the
+  // licensed broker, filed, checked by customs; the release, before the truck arrives, asks first
   await as("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0389");
-  await p.getByRole("button", { name: "Prepare the declaration" }).click(); await p.waitForTimeout(500);
+  ok(/Still open/.test(await p.locator("main").innerText()) && /road consignment note \(CMR\) was sent back for correction/.test(await p.locator("main").innerText()), "the sheet lists what is still open");
+  await p.getByRole("button", { name: "Prepare the declaration" }).click(); await p.waitForTimeout(300);
+  await p.getByRole("alertdialog").getByRole("button", { name: "Prepare it anyway" }).click(); await p.waitForTimeout(500);
+  { const x = (await st()).shipments.find((y) => y.id === "SF-26-0389");
+    ok(x.declaration.state === "draft" && x.wentAhead?.some((w) => w.step === "prepare" && w.by === "p-khalid" && w.open.some((o) => o.code === "correction")) && x.events.some((e) => /^Went ahead with this still open: The road consignment note/.test(e.action.en)),
+      "prepared with the note still out for correction, and the file says so"); }
   await p.getByRole("button", { name: "Approve and sign" }).click(); await p.waitForTimeout(500);
   { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Approve declaration" }).click(); await p.waitForTimeout(3300); }
   await p.fill("#d-temp", "TD-26-1031870"); await p.getByLabel("Duty to pay").fill("0");
@@ -81,7 +87,12 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("button", { name: "Record the result" }).click(); await p.waitForTimeout(500);
   { const x = (await st()).shipments.find((y) => y.id === "SF-26-0389");
     ok(x.declaration.state === "audited" && new Date(x.eta).getTime() > Date.now(), `the dates are declared and checked before the truck arrives (${x.declaration.state}, arrives ${x.eta.slice(0, 10)})`); }
-  ok(await p.getByRole("button", { name: "Record the release" }).isDisabled() && await p.getByText(/Customs releases them after that/).isVisible(), "release can't be recorded before arrival");
+  ok(await p.getByText(/Customs releases them after that/).isVisible(), "the sheet says customs releases the goods after they arrive");
+  await p.getByRole("button", { name: "Record the release" }).click();
+  { const ask = p.getByRole("alertdialog");
+    ok(/The goods aren't here yet/.test(await ask.innerText()), "recording the release before arrival asks first, and says why");
+    await ask.getByRole("button", { name: "Not now" }).click(); }
+  ok((await st()).shipments.find((y) => y.id === "SF-26-0389").declaration.state === "audited", "nothing is recorded until the broker goes ahead");
 
   // M3: correct the details, then cancel
   await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");

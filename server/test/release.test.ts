@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv } from "@core/env";
-import { stage } from "@core/engine";
-import { canPrepare } from "@core/procedure";
+import { gateOf, stage } from "@core/engine";
+import { canPrepare, prepareBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { CUSTOMS, seesDoc, toRelease, viewFor } from "@core/view";
@@ -54,19 +54,32 @@ describe("a document sent into a file", () => {
     expect(file(own)).toBe(file());
   });
 
-  it("keeps the broker from declaring until every document is released to it", () => {
-    for (const i of file().checklist.filter((x) => x.owner === "ningbo" && !x.doc)) COMMANDS.submitDocument(st, supplier, FILE, i.key, { name: "x.pdf", size: 1 }, "link");
-    // pretend the rest is in and checked, so only the release stands between the broker and the declaration
-    for (const i of file().checklist) if (!i.doc) { i.state = "checked"; i.doc = file().docs[0]; }
-    for (const i of file().checklist) i.state = "checked";
-    file().checks = [];
-    expect(stage(file())).toBe("ready");
-    expect(canPrepare(st, file(), broker)).toBe(false);
+  it("tells the broker what waits for the importer's release, and that the file is ready once it has it", () => {
+    // everything the declaration is made from, sent by whoever owes it, in the order it comes (the agent's charges paid on
+    // its arrival notice, the bill handed in, before its delivery order); a correction is sent again where Sila caught one
+    const by = (org: string) => (org === supplier.org ? supplier : { org, person: Object.values(st.people).find((p) => p.org === org)!.id });
+    const due = () => file().checklist.filter((i) => (i.state === "to_submit" || i.state === "needs_correction") && gateOf(i) !== "release");
+    for (let round = 0; round < 4 && due().length; round++) {
+      // a paper bill says how its originals travel, as the form asks
+      for (const i of due().filter((x) => x.type !== "DO")) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, i.owner === supplier.org ? "link" : "member",
+        i.type === "BL" ? { originals: { how: "courier", ref: "DHL 7730118842" } } : undefined);
+      for (const r of st.reviews.filter((x) => x.shipment === FILE && x.state === "open")) COMMANDS.resolveReview(st, by(st.docs[r.doc].submittedBy), r.id);
+    }
+    if (!file().port?.paidAt) COMMANDS.recordPort(st, imp, FILE, "paid");
+    if (file().originals && file().originals!.how !== "telex") { COMMANDS.recordPort(st, imp, FILE, "received"); COMMANDS.recordPort(st, broker, FILE, "original"); }
+    for (const i of due()) COMMANDS.submitDocument(st, by(i.owner), FILE, i.key, { name: `${i.type}.pdf`, size: 1000 }, "member");
+    expect(due()).toEqual([]);
+    expect(file().wentAhead, JSON.stringify(file().wentAhead?.map((w) => w.open.map((o) => o.reason.en)))).toBeUndefined();
+    // all in, with the importer: the broker may prepare, and is told what still waits for the importer's release
+    const notReleased = () => prepareBlockers(st, file(), broker).filter((b) => b.code === "not_released");
+    expect(notReleased().length).toBeGreaterThan(0);
+    expect(canPrepare(st, file(), broker)).toBe(true);
     const pending = toRelease(st, file());
     expect(pending.length).toBeGreaterThan(0);
     expect(pending.every((p) => p.to.includes("mirqab"))).toBe(true);
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab"], pending.map((p) => p.doc));
-    expect(canPrepare(st, file(), broker)).toBe(true);
+    expect(prepareBlockers(st, file(), broker)).toEqual([]);
+    expect(stage(file())).toBe("ready");
     expect(st.notices.find((n) => n.org === "mirqab" && n.title.en.startsWith("Ready to declare"))).toBeDefined();
   });
 

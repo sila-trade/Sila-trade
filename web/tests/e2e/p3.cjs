@@ -97,7 +97,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and release" }).click(); await p.waitForTimeout(3300);
     }
     // the certificate of conformity: the importer applies to PAI now with the supplier's report; PAI decides after the
-    // declaration is filed, so there is nothing to submit yet and the rules refuse it
+    // declaration is filed, so the next step leads with applying (sending one early stays on the checklist, the importer's call)
     { const card = p.locator("section[aria-label='Next step']"), c = await card.innerText();
       ok(/Your turn: .*certificate of conformity/i.test(c) && await card.getByRole("button", { name: "Apply and track it" }).count() > 0 && !(await card.getByRole("button", { name: /^Submit/ }).count()),
         `the importer applies for the certificate; nothing to submit before the declaration: "${c.replace(/\n+/g, " | ").slice(0, 160)}"`);

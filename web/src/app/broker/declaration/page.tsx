@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { WcoDownload } from "@/components/sila/wco";
 import { dutySettled } from "@/lib/sila/policy";
-import { agencyBlockers, prepareBlockers, releaseBlockers } from "@/lib/sila/procedure";
+import { agencyBlockers, flags, prepareBlockers, refusals, releaseBlockers } from "@/lib/sila/procedure";
+import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
@@ -88,7 +89,8 @@ function Inner() {
   const importer = L(imp.short);
   const arrived = hasArrived(s, now);
   const settled = dutySettled(s);
-  // what the procedure still waits for (procedure.ts): before preparing, and before the release (the agencies' part)
+  // what the procedure still has open (procedure.ts): before preparing, and before the release (the agencies' part).
+  // The broker may go ahead past it; the file records what was open
   const toPrepare = d.state === "not_ready" ? prepareBlockers(st, s, me.actor) : [];
   const agencies = agencyBlockers(st, s);
   const toRelease = d.state === "audited" ? releaseBlockers(st, s, me.actor) : [];
@@ -96,7 +98,7 @@ function Inner() {
   const dutyLine = d.duty && (d.duty.amount <= 0 ? tx("No duty to pay", "لا رسوم مستحقة") : d.duty.paidAt ? tx(`Duty ${fmtFils(d.duty.amount, "en")}, paid`, `الرسوم ${fmtFils(d.duty.amount, "ar")}، مدفوعة`) : tx(`Duty ${fmtFils(d.duty.amount, "en")}, not paid yet`, `الرسوم ${fmtFils(d.duty.amount, "ar")}، لم تُدفع بعد`));
 
   // where the declaration stands, in one line: who acts next
-  const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx("Waiting for documents", "بانتظار المستندات"))
+  const status = d.state === "not_ready" ? (!toPrepare.length ? tx("Ready to prepare", "جاهز للإعداد") : tx(`Ready to prepare, ${toPrepare.length} still open`, `جاهز للإعداد، ${toPrepare.length} لم تكتمل`))
     : d.state === "draft" ? (me.licensed ? tx("Waiting for your approval", "بانتظار اعتمادك") : tx(`Waiting for ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })} to approve`, `بانتظار اعتماد ${L(approver?.name ?? { en: "a licensed broker", ar: "مخلّص مرخّص" })}`))
     : d.state === "approved" ? tx("Approved. Ready to file in MicroClear", "معتمد وجاهز للتقديم في مايكروكلير")
     : d.state === "filed" ? (d.duty && !settled ? tx(`Waiting for MicroClear's result; ${importer} pays the duty`, `بانتظار نتيجة مايكروكلير؛ وتدفع ${importer} الرسوم`) : tx("Waiting for MicroClear's result", "بانتظار نتيجة مايكروكلير"))
@@ -111,10 +113,9 @@ function Inner() {
       now: tx("Prepare", "الإعداد"), done: tx("Prepared", "أُعدّ"),
       hint: tx("Sila fills it in from the checked documents. Anyone on your team can prepare it.", "تملؤه صلة من المستندات المفحوصة، ويمكن لأي عضو في فريقك إعداده."),
       meta: d.preparedBy && <>{who(d.preparedBy)} · {when(d.preparedAt)}</>,
-      body: !toPrepare.length
-        ? <><p className="text-muted">{tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.")}</p>
-          <button onClick={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</button></>
-        : <p className="text-muted">{tx("It can be prepared once every document is in and checked. What's missing is listed below.", "يمكن إعداده بعد اكتمال المستندات وفحصها كلها. وما ينقص مذكور أدناه.")}</p>,
+      body: refusals(toPrepare).length ? <p className="text-muted">{L(refusals(toPrepare)[0].reason)}</p>
+        : <><p className="text-muted">{!toPrepare.length ? tx("Every document is in and checked.", "اكتملت المستندات وفُحصت كلها.") : tx("What's still open is listed on this sheet. You can prepare it now, or once it's done.", "ما لم يكتمل مذكور في هذه الورقة. يمكنك إعداده الآن، أو بعد اكتماله.")}</p>
+          <GoAhead open={flags(toPrepare)} listed anyway={tx("Prepare it anyway", "أعدّه على أي حال")} onGo={() => prepareDeclaration(me.actor, s.id)} className={cx(btn.primary, "w-full")}><FileCheck2 className="size-4" />{tx("Prepare the declaration", "أعدّ البيان")}</GoAhead></>,
     },
     {
       now: tx("Approve", "الاعتماد"), done: tx("Approved", "اعتُمد"),
@@ -160,7 +161,8 @@ function Inner() {
           : !arrived ? <p className="rounded-xl bg-info-soft px-3 py-2 text-info">{tx(`The goods arrive on ${fmtDate(s.eta, "en")}. Customs releases them after that; record the release then.`, `تصل البضاعة في ${fmtDate(s.eta, "ar")}، وتفرج عنها الجمارك بعد ذلك، فسجّل الإفراج حينها.`)}</p>
           : !settled ? <p className="rounded-xl bg-warn-soft px-3 py-2 text-warn">{tx(`Customs releases the goods once ${importer} pays the duty (${fmtFils(d.duty!.amount, "en")}) on the customs eServices.`, `تفرج الجمارك عن البضاعة بعد أن تدفع ${importer} الرسوم (${fmtFils(d.duty!.amount, "ar")}) في الخدمات الإلكترونية للجمارك.`)}</p>
           : <p className="text-muted">{tx("When customs releases the goods in MicroClear, record it so everyone on the file sees it.", "عند إفراج الجمارك عن البضاعة في مايكروكلير، سجّله ليراه كل أطراف الملف.")}</p>}
-        <button disabled={toRelease.length > 0} onClick={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</button>
+        {refusals(toRelease).length ? <p className="text-muted">{L(refusals(toRelease)[0].reason)}</p>
+          : <GoAhead open={flags(toRelease)} anyway={tx("Record it anyway", "سجّله على أي حال")} onGo={() => recordReleased(me.actor, s.id)} className={cx(btn.ok, "w-full")}>{tx("Record the release", "سجّل الإفراج")}</GoAhead>}
       </>,
     },
   ];
@@ -189,8 +191,8 @@ function Inner() {
         <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           {toPrepare.length > 0 && (
             <Card className="border-warn/30">
-              <CardHeader title={tx("Not ready yet", "غير جاهز بعد")}
-                sub={tx("Preparing starts once these are done. An agency's release comes after the declaration.", "يبدأ الإعداد بعد إنجاز ما يلي. ويأتي إفراج الجهات بعد البيان.")}
+              <CardHeader title={tx("Still open", "لم يكتمل بعد")} count={toPrepare.length}
+                sub={tx("You can prepare the declaration now or once these are done. An agency's release comes after the declaration.", "يمكنك إعداد البيان الآن أو بعد إنجاز ما يلي. ويأتي إفراج الجهات بعد البيان.")}
                 action={<TriangleAlert className="size-5 text-warn" />} />
               <ul className="divide-y divide-line text-[12.5px]">
                 {toPrepare.map((x, i) => <li key={i} className={cx("px-5 py-2.5", x.code === "check_fails" && "text-bad")}>{L(x.reason)}</li>)}

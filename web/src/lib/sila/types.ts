@@ -485,7 +485,15 @@ export type Shipment = {
   releases?: Release[];
   /** The goods lines the importer gave when it opened the file, kept once the supplier's invoice replaced them. */
   opened?: Line[];
+  /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
+  wentAhead?: WentAhead[];
 };
+
+/**
+ * A step taken past what was still open (procedure.ts flags): which step, who took it and when, and what was open. It
+ * stays on the file for everyone who sees it, and the record check (procedure.ts outOfOrder) counts on it.
+ */
+export type WentAhead = { step: string; at: string; org: string; by: string; open: { code: string; reason: Bi }[] };
 
 /**
  * Documents released on a file: the importer's signed act (or its broker's, to customs and the agencies, where the

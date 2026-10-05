@@ -9,7 +9,7 @@ import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
 import { againstTerms, bankDocsFor, bankDocsReady, bankSetDocs, caseCurrency } from "./bank";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
-import { need, needNone } from "./refuse";
+import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, canAddOrg, canAddPersonAt, canKeepPapers, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
 import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
@@ -56,6 +56,16 @@ type Actor = import("./policy").Actor;
 
 const ship = (st: State, id: string) => { const s = st.shipments.find((x) => x.id === id); if (!s) throw new Missing(id); return s; };
 const nameOf = (st: State, a: Actor) => st.people[a.person]?.name ?? st.orgs[a.org]?.short ?? b("Someone", "طرف");
+
+/**
+ * A step taken past what the procedure still had open (its flags), at the discretion of whoever took it: kept on the
+ * file and in its history, so everyone who sees the file sees what was open when it went ahead (docs/adr/0018).
+ */
+function goneAhead(st: State, s: Shipment, a: Actor, step: string, open: readonly Blocker[]) {
+  if (!open.length) return;
+  (s.wentAhead ??= []).push({ step, at: now(), org: a.org, by: a.person, open: open.map(({ code, reason }) => ({ code, reason })) });
+  addEvent(s, now(), b(`Went ahead with this still open: ${open.map((x) => x.reason.en).join("; ")}`, `مضى قدماً مع بقاء ما يلي: ${open.map((x) => x.reason.ar).join("؛ ")}`), nameOf(st, a));
+}
 const orgName = (st: State, id?: string) => (id ? st.orgs[id]?.short : undefined) ?? b("—", "—");
 
 /**
@@ -276,7 +286,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
-  needNone(submitBlockers(st, s, a, it));
+  const open = needNone(submitBlockers(st, s, a, it));
   // the real product takes a document only with what it says: at least its own number
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخل رقم المستند كما هو مطبوع عليه");
   const prev = it.doc ? st.docs[it.doc] : undefined;
@@ -322,6 +332,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   if (type === "ARRIVAL") s.port = { ...s.port, charges: confirmed?.port?.charges ?? doc.charges, freeUntil: confirmed?.port?.freeUntil ?? doc.freeUntil, returnBy: confirmed?.port?.returnBy ?? doc.returnBy };
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   addEvent(s, doc.at, b(`${DOC[type].name.en} ${doc.version > 1 ? `v${doc.version} resubmitted` : "submitted"} and signed`, `${doc.version > 1 ? "أُعيد تقديم" : "قُدّمت"} ${DOC[type].name.ar} ووُقّعت`), nameOf(st, a));
+  goneAhead(st, s, a, `submit:${type}`, open);
   recheck(st, s);
   syncBank(st, s);
   // a customs or agency question: the importer's answer goes to the one who asked as it is sent, and so does the
@@ -730,7 +741,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, date on board, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وتاريخ الشحن والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   const amending = !!bl.doc && bl.state !== "issued";
   need(amending || bl.state !== "issued", "already_issued", "The bill of lading is already issued", "صدرت بوليصة الشحن بالفعل");
-  need(amending || bl.state === "approved", "not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد");
+  // the shipper's approval of the draft: the issuer may issue without it, at its discretion (recorded)
+  const open = amending || bl.state === "approved" ? [] : [flag("not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد")];
   need(kind !== "ebl" || (eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee)), "not_verified", "An eBL is issued only between companies Sila has verified", "لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
   if (kind === "ebl" && acceptTerms) st.orgs[a.org].eblTerms ??= now();
   const t = now();
@@ -768,6 +780,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
     : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت بوليصة الشحن البحري ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
     : b(`Paper bill of lading ${bl.number} issued; the originals travel ${s.originals?.how === "bank" ? "through the banks" : "by courier"}`, `صدرت بوليصة ورقية ${bl.number}، وتُرسل الأصول ${s.originals?.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}`), nameOf(st, a));
+  goneAhead(st, s, a, "bl:issue", open);
   recheck(st, s);
   syncBank(st, s);
   closeRequest(st, s, a.org);
@@ -1402,9 +1415,10 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
 
 export function prepareDeclaration(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  needNone(prepareBlockers(st, s, a));
+  const open = needNone(prepareBlockers(st, s, a));
   s.declaration = { ...s.declaration, state: "draft", preparedBy: a.person, preparedAt: now() };
   addEvent(s, now(), b("Declaration sheet prepared", "أُعدّ البيان"), nameOf(st, a));
+  goneAhead(st, s, a, "prepare", open);
   audit(st, a, "broker", b(`Prepared the declaration for ${s.id}`, `أعدّ البيان للملف ${s.id}`));
 }
 
@@ -1446,7 +1460,7 @@ export type { PortStep } from "./procedure";
 export function recordPort(st: State, a: Actor, shipId: string, step: PortStep) {
   const s = ship(st, shipId);
   // in the order they happen (procedure.ts); recorded again, nothing changes
-  needNone(portBlockers(st, s, a, step));
+  const open = needNone(portBlockers(st, s, a, step));
   if (portDone(s, step)) return;
   const t = now();
   const what: Record<PortStep, Bi> = {
@@ -1465,6 +1479,7 @@ export function recordPort(st: State, a: Actor, shipId: string, step: PortStep) 
   }
   else s.port = { ...s.port, [step === "paid" ? "paidAt" : step === "original" ? "originalAt" : step === "collected" ? "collectedAt" : "returnedAt"]: t };
   addEvent(s, t, what[step], nameOf(st, a));
+  goneAhead(st, s, a, `port:${step}`, open);
   tellParties(st, s, a.org, b(`${what[step].en} · ${s.id}`, `${what[step].ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`));
   if (step === "paid" || step === "original") askAgent(st, s, a.org);
   audit(st, a, wsOf(st, a.org), b(`${what[step].en} (${s.id})`, `${what[step].ar} (${s.id})`));
@@ -1506,8 +1521,9 @@ export function bankDecide(st: State, a: Actor, shipId: string, comply: boolean,
   const k = s.bank;
   need(k && s.payment === "lc", "not_credit", "Only a letter of credit's documents are examined by the bank", "لا يفحص البنك إلا مستندات الاعتماد المستندي");
   need(a.org === k.org, "not_the_bank", "Only the issuing bank examines the documents", "لا يفحص المستندات إلا البنك المصدر");
-  need(k.state !== "waiting", "docs_not_ready", "The documents the credit calls for aren't all in yet", "لم تكتمل المستندات التي يشترطها الاعتماد بعد");
-  need(k.state === "examining" || k.state === "discrepant", "already_decided", "The bank has already decided on the documents", "بتّ البنك في المستندات بالفعل");
+  need(k.state === "waiting" || k.state === "examining" || k.state === "discrepant", "already_decided", "The bank has already decided on the documents", "بتّ البنك في المستندات بالفعل");
+  // the bank examines what is presented: it may decide before every document is in, at its discretion (recorded)
+  const open = k.state === "waiting" ? [flag("docs_not_ready", "The documents the credit calls for aren't all in yet", "لم تكتمل المستندات التي يشترطها الاعتماد بعد")] : [];
   need(comply || discrepancies?.trim(), "no_discrepancies", "Say which discrepancies the bank found", "اذكر الاختلافات التي وجدها البنك");
   const accepted = comply && k.state === "discrepant" && !!k.waived;
   k.state = comply ? "payable" : "discrepant";
@@ -1517,6 +1533,7 @@ export function bankDecide(st: State, a: Actor, shipId: string, comply: boolean,
   const what = accepted ? b(`${bank.en} accepted ${orgName(st, s.importer).en}'s waiver of the discrepancies under ${k.ref}`, `قبل ${bank.ar} تنازل ${orgName(st, s.importer).ar} عن الاختلافات بموجب ${k.ref}`)
     : comply ? b(`${bank.en}: the documents comply with ${k.ref}`, `${bank.ar}: المستندات مطابقة لـ${k.ref}`) : b(`${bank.en} found discrepancies under ${k.ref}`, `وجد ${bank.ar} اختلافات بموجب ${k.ref}`);
   addEvent(s, now(), what, nameOf(st, a));
+  goneAhead(st, s, a, "bank:examine", open);
   const body = comply ? b(`Pay the bank ${caseCurrency(s)} ${k.amount.toLocaleString("en-GB")} to release the documents.`, `ادفع للبنك ${caseCurrency(s)} ${k.amount.toLocaleString("en-GB")} ليفرج عن المستندات.`) : { en: k.discrepancies ?? "", ar: k.discrepancies ?? "" };
   for (const o of [s.importer, s.broker].filter((x): x is string => !!x)) notify(st, wsOf(st, o), o, b(`${what.en} · ${s.id}`, `${what.ar} · ${s.id}`), body, fileHref(wsOf(st, o), s.id));
   if (!comply) notify(st, "trade", s.exporter, b(`Discrepancies under ${k.ref} · ${s.id}`, `اختلافات بموجب ${k.ref} · ${s.id}`), body, `/trade/shipment/?id=${s.id}`);
@@ -1571,12 +1588,15 @@ export function bankRelease(st: State, a: Actor, shipId: string) {
   need(k, "no_bank", "This file isn't paid through a bank", "هذا الملف لا يُدفع عبر بنك");
   need(a.org === k.org, "not_the_bank", "Only the bank releases the documents", "لا يفرج عن المستندات إلا البنك");
   if (k.state === "released") return;
-  need(k.state === "payable", "not_payable", k.state === "waiting" ? "The documents the bank presents aren't all in yet" : "The documents don't comply yet: the bank decides on them first",
-    k.state === "waiting" ? "لم تكتمل المستندات التي يقدّمها البنك بعد" : "المستندات غير مطابقة بعد: يبتّ البنك فيها أولاً");
+  // releasing the documents is the bank's decision: before they are all in, or before it found them complying, it is
+  // recorded as going ahead
+  const open = k.state === "payable" ? [] : [flag("not_payable", k.state === "waiting" ? "The documents the bank presents aren't all in yet" : "The documents don't comply yet: the bank decides on them first",
+    k.state === "waiting" ? "لم تكتمل المستندات التي يقدّمها البنك بعد" : "المستندات غير مطابقة بعد: يبتّ البنك فيها أولاً")];
   k.state = "released"; k.releasedAt = now();
   if (s.originals?.how === "bank" && !s.originals.receivedAt) s.originals.receivedAt = now();
   const bank = orgName(st, k.org);
   addEvent(s, now(), b(`Paid under ${k.ref}; ${bank.en} released the documents to ${orgName(st, s.importer).en}`, `دُفع بموجب ${k.ref}، وأفرج ${bank.ar} عن المستندات إلى ${orgName(st, s.importer).ar}`), nameOf(st, a));
+  goneAhead(st, s, a, "bank:release", open);
   const req = st.requests.find((r) => r.shipment === s.id && r.to === k.org && r.state === "open");
   if (req) req.state = "done";
   tellParties(st, s, a.org, b(`Documents released by ${bank.en} · ${s.id}`, `أفرج ${bank.ar} عن المستندات · ${s.id}`), b(`Paid under ${k.ref}`, `دُفع بموجب ${k.ref}`));
@@ -1584,10 +1604,12 @@ export function bankRelease(st: State, a: Actor, shipId: string) {
 
 export function recordReleased(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
-  // customs releases goods that are here, checked, their duty paid and every agency's release given (procedure.ts)
-  needNone(releaseBlockers(st, s, a));
+  // customs releases goods that are here, checked, their duty paid and every agency's release given (procedure.ts);
+  // customs decides in MicroClear, so its release is recorded even where Sila's record still has something open
+  const open = needNone(releaseBlockers(st, s, a));
   s.declaration = { ...s.declaration, state: "released", releasedAt: now() };
   addEvent(s, now(), b("Released by customs (recorded from MicroClear)", "أفرجت عنه الجمارك (مسجّل من مايكروكلير)"), nameOf(st, a));
+  goneAhead(st, s, a, "release", open);
   tellParties(st, s, a.org, b(`Released · ${s.id}`, `أُفرج عنه · ${s.id}`), b("The goods can be collected", "يمكن استلام البضائع"));
   audit(st, a, "broker", b(`Recorded the release of ${s.id}`, `سجّل الإفراج عن ${s.id}`));
 }
@@ -1812,7 +1834,7 @@ export function recordReleaseDecision(st: State, a: Actor, shipId: string, agree
 export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome, ref: string, note = "") {
   const s = ship(st, shipId), o = st.orgs[a.org];
   need(o?.kind === "agency" && agencySees(st, a, s), "not_visible", "The file isn't shared with your agency, or its goods aren't yours to release", "الملف غير مشارك مع جهتكم أو بضاعته ليست من اختصاصكم");
-  needNone(outcomeBlockers(st, s, a.org, ref));
+  const open = needNone(outcomeBlockers(st, s, a.org, ref));
   const side = sideOf(s, a.org);
   side.outcome = { kind, ref: ref.trim(), by: a.person, at: now(), note: note || undefined };
   // a release is the agency's approval on the file (its food release, its conformity clearance), with its reference
@@ -1825,6 +1847,7 @@ export function recordOutcome(st: State, a: Actor, shipId: string, kind: Outcome
   }
   const what = b(`${o.short.en} recorded the outcome from its system: ${outcomeName(o.id, kind).en} (ref ${ref.trim()})${note ? `: ${note}` : ""}`, `سجّلت ${o.short.ar} النتيجة من نظامها: ${outcomeName(o.id, kind).ar} (المرجع ${ref.trim()})${note ? `: ${note}` : ""}`);
   addEvent(s, now(), what, o.short);
+  goneAhead(st, s, a, `outcome:${a.org}`, open);
   const exp = st.orgs[s.exporter];
   if (isRefusal(kind) && exp) {
     exp.refused = [...(exp.refused ?? []).filter((r) => r.file !== s.id || r.org !== o.id), { org: o.id, at: now(), ref: ref.trim(), outcome: kind, goods: s.goods, file: s.id }];

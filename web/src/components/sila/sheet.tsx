@@ -11,7 +11,7 @@ import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label, Modal } from "../ui";
-import { ItemBadge, laterText, OrgLine, submitWhy, useNow, useTx } from "./bits";
+import { ItemBadge, laterText, OrgLine, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { sidesFor } from "@/lib/sila/agency";
 
@@ -38,8 +38,9 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const owner = me.st.orgs[it.owner];
   const ownerName = mine ? tx("You", "أنت") : L(owner?.short ?? { en: "", ar: "" });
   const later = isLater(it, s, now);
-  // what the procedure still waits for before this can be sent (procedure.ts)
+  // what refuses sending it, and what is still open before it, which the sender may go past (procedure.ts)
   const why = submitWhy(me.st, s, me.actor, it);
+  const still = submitOpen(me.st, s, me.actor, it)[0];
   const open = isOpen(it);
   const from = availableFrom(it, s);
   // made from another document that isn't in yet (the KUCAS certificate from the inspection report), or an agency's
@@ -144,7 +145,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
           <p className="mt-2 text-[14px] font-medium leading-snug text-fg">{nowText}</p>
           {it.state === "needs_correction" && it.reason && <p className="mt-2 flex items-start gap-2 text-[13px] text-bad"><Wrench className="mt-0.5 size-4 shrink-0" />{L(it.reason)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            {mine && open && why && !byAgency && <p className="w-full text-[12.5px] text-muted">{L(why)}</p>}
+            {mine && open && (why ?? still?.reason) && !byAgency && <p className="w-full text-[12.5px] text-muted">{L((why ?? still?.reason)!)}</p>}
             {mine && open && !why && <button onClick={() => { onClose(); onSubmit(it.key); }} className={later ? btn.secondary : btn.primary}>{it.state === "needs_correction" ? <><Wrench className="size-4" />{tx("Send a correction", "أرسل التصحيح")}</> : <><FileUp className="size-4" />{tx("Submit", "قدّم")}</>}</button>}
             {canChase && isDueSoon(it, now) && <button onClick={() => { onRemind(it.owner, [it.key]); onClose(); }} className={btn.primary}><BellRing className="size-4" />{tx(`Remind ${ownerName}`, `ذكّر ${ownerName}`)}</button>}
             {canChase && owner?.member && <button onClick={() => { onClose(); onMessage(it.owner); }} className={btn.secondary}><MessagesSquare className="size-4" />{tx("Message", "راسل")}</button>}

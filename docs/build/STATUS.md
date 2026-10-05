@@ -205,8 +205,11 @@ Fixed in the A–Z scenario (5 Oct 2026):
 
 ## The procedure in one model (ADR 0018)
 
-The order of an import's steps lives in `web/src/lib/sila/procedure.ts`; a step taken out of turn is refused with its
-reason on the screen and a 409 from the server, logged as refused (`server/test/procedure.test.ts`). What it corrected:
+The order of an import's steps lives in `web/src/lib/sila/procedure.ts`. What isn't the user's to do (who acts, what
+the record needs) is refused with its reason on the screen and a 409 from the server, logged as refused; what is only
+still open is a flag: the screen says it beside the step and asks once, the user may go ahead, and the file records
+who went ahead past what (`Shipment.wentAhead`, its history). Sila guides; the people doing the work decide
+(`server/test/procedure.test.ts`). What it corrected:
 
 - PAFN's food release and PAI's certificate of conformity were required before the declaration, and the dairy script
   had been arranged around that. MicroClear sends a declaration to the agencies once it is filed, so the agency now
@@ -237,13 +240,27 @@ reason on the screen and a 409 from the server, logged as refused (`server/test/
 - Changing the supplier or forwarder on a file after they had sent documents, or naming a broker that isn't appointed,
   went through; both are refused. Dates with the ship leaving after it arrives are refused.
 
+**Flags, not a fixed sequence.** The first version refused every step before its time, which forced users through a
+fixed order. Now only who acts and what the record needs are refused. Going past what is open, at the user's
+discretion and recorded: the broker prepares while a document is out for correction, missing, unconfirmed or not
+released to it, or a check fails; the broker records customs' release from MicroClear while Sila's record still shows the
+goods not here, the duty unpaid or an agency's release not in; an agency records its decision before the declaration is
+filed or the goods arrive; a supplier, forwarder or agent sends a document before its usual date or before what it
+usually follows (the agent's delivery order before its charges are paid); the carrier issues a bill before the shipper
+approves the draft; the bank examines or releases before the presentation is complete; the port steps the guide offers.
+Still refused: someone else's document, a declaration approved by someone not licensed, filed without approval or
+without MicroClear's number, checked or released when nothing is filed, an agency outcome without its reference, a step
+taken twice, anything on a cancelled file.
+
 **Every record held to the procedure.** `outOfOrder` in `procedure.ts` reads a whole state and names each fact
 recorded before what it waits for, by the times on the record: a declaration filed unapproved or before its approval,
 checked before filing, released before the check, the arrival or the payment; an agency's document or decision before
 the declaration was filed or the goods were here; customs' release before an agency's (except into an agreed
-warehouse); the port's steps out of turn. `npm run check-order` runs it on a database. It runs on the demo seed and
-the fixtures (`server/test/procedure.test.ts`), on the record the live run leaves (CI's live job) and at the end of the
-A–Z (stage 7). What it found and what changed:
+warehouse); the port's steps out of turn. A step past a flag is fine when the file records who went ahead
+(`unrecorded` keeps only what the record can't hold and steps with no such record: data written around the actions).
+`npm run check-order` runs it on a database. It runs on the demo seed and the fixtures
+(`server/test/procedure.test.ts`), on the record the live run leaves (CI's live job) and at the end of the A–Z
+(stage 7). What it found and what changed:
 
 - The demo seed had four facts out of order, written straight into its files: PAI's certificate of conformity
   submitted by the importer on two files before their declarations were filed, PAI's release recorded on one of them

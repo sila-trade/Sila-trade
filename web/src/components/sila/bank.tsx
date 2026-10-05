@@ -30,6 +30,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
   const toggle = (k: string) => setOpen(open === k ? null : k);
   const [text, setText] = useState("");
   const [sign, setSign] = useState<"comply" | "discrepant" | "release" | null>(null);
+  const [early, setEarly] = useState(false);
   const k = s.bank!;
   const st = me.st;
   const lc = s.payment === "lc";
@@ -134,8 +135,12 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
         <Card className="lg:sticky lg:top-6">
           <CardHeader title={tx("Your decision", "قراركم")} action={<Landmark className="size-4 text-faint" />} />
           <div className="space-y-3 px-5 py-4 text-[13px]">
-            {k.state === "waiting" && <p className="text-muted">{tx(`Waiting for ${items.length - presented} of ${items.length} documents. You'll be e-mailed when all are in.`, `بانتظار ${items.length - presented} من ${items.length} مستندات. يصلكم بريد عند اكتمالها.`)}</p>}
-            {lc && k.state === "examining" && (
+            {k.state === "waiting" && <>
+              <p className="text-muted">{tx(`Waiting for ${items.length - presented} of ${items.length} documents. You'll be e-mailed when all are in.`, `بانتظار ${items.length - presented} من ${items.length} مستندات. يصلكم بريد عند اكتمالها.`)}</p>
+              {/* the bank decides on what is presented: before every document is in too, its own call (recorded) */}
+              {!early && <button onClick={() => setEarly(true)} className={cx(btn.secondary, "w-full")}>{lc ? tx("Examine what's in now", "افحصوا الموجود الآن") : tx("Release the documents now", "أفرجوا عن المستندات الآن")}</button>}
+            </>}
+            {lc && (k.state === "examining" || (k.state === "waiting" && early)) && (
               <>
                 <button onClick={() => setSign("comply")} className={cx(btn.primary, "w-full")}><CircleCheck className="size-4" />{tx("The documents comply", "المستندات مطابقة")}</button>
                 <label className="block text-[12px] font-medium text-muted" htmlFor="disc">{tx("Discrepancies", "الاختلافات")}</label>
@@ -154,7 +159,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
                   : <p className="text-muted">{tx(`Waiting for ${importer} to waive them, or ${exporter} to correct the documents.`, `بانتظار تنازل ${importer} عنها، أو تصحيح ${exporter} للمستندات.`)}</p>}
               </>
             )}
-            {k.state === "payable" && (
+            {(k.state === "payable" || (!lc && k.state === "waiting" && early)) && (
               <>
                 <p className="text-muted">{!lc ? tx("Presented for payment.", "مقدّمة للدفع.") : k.waived ? tx(`You accepted ${importer}'s waiver.`, `قبلتم تنازل ${importer}.`) : tx("The documents comply.", "المستندات مطابقة.")} {tx(`Release them to ${importer} once ${money(k.amount)} is paid${lc ? " under the credit" : ""}.`, `أفرجوا عنها إلى ${importer} بعد سداد ${money(k.amount)}${lc ? " بموجب الاعتماد" : ""}.`)}</p>
                 <button onClick={() => setSign("release")} className={cx(btn.primary, "w-full")}>{tx("Paid: release the documents", "تم الدفع: أفرجوا عن المستندات")}</button>
@@ -173,6 +178,7 @@ export function BankView({ s, me }: { s: Shipment; me: Me }) {
           { label: tx("File", "الملف"), value: s.id, mono: true },
           { label: tx("Amount", "المبلغ"), value: money(k.amount) },
           ...(sign === "discrepant" ? [{ label: tx("Discrepancies", "الاختلافات"), value: text.trim() }] : []),
+          ...(k.state === "waiting" ? [{ label: tx("Not in yet", "لم يُقدَّم بعد"), value: tx(`${items.length - presented} of ${items.length} documents`, `${items.length - presented} من ${items.length} مستندات`) }] : []),
           { label: tx("Meaning", "المعنى"), value: sign === "release" ? tx(`Paid; the documents go to ${importer}`, `تم الدفع؛ تذهب المستندات إلى ${importer}`) : sign === "comply" ? (k.waived ? tx(`${importer}'s waiver is accepted; the documents are taken up`, `قُبل تنازل ${importer}؛ وتُقبل المستندات`) : tx("The documents comply with the terms", "المستندات مطابقة للشروط")) : tx("The documents don't comply as presented", "المستندات غير مطابقة كما قُدّمت") },
         ]}
         confirmLabel={sign === "release" ? tx("Sign and release", "وقّعوا وأفرجوا") : tx("Sign", "وقّعوا")}

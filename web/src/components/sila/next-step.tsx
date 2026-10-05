@@ -10,7 +10,8 @@ import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
 import { byLink, type PortStep, recordPort, resolveReview } from "@/lib/sila/store";
-import { agencyBlockers, portBlockers } from "@/lib/sila/procedure";
+import { agencyBlockers, flags, portBlockers, refusals } from "@/lib/sila/procedure";
+import { GoAhead } from "./go-ahead";
 import { SurrenderSign, WaiveSign } from "./surrender";
 import { partyLabel, ReleaseModal } from "./release";
 import { toRelease } from "@/lib/sila/view";
@@ -22,7 +23,7 @@ import { type Bi, lowerFirst, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
-import { rel, submitWhy, useNow, useTx } from "./bits";
+import { rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 
 type Action =
   | { kind: "submit"; key: string; label: string }
@@ -52,8 +53,9 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
   const tx = useTx();
   const now = useNow();
   const raw = planFor(s, me, now, { L, lang, tx });
-  // a step at the port is offered only once the procedure allows it (procedure.ts)
-  const allowed = (a?: Action) => (a && (a.kind !== "port" || !portBlockers(me.st, s, me.actor, a.step).length) ? a : undefined);
+  // a step at the port is offered unless the procedure refuses it (procedure.ts); past what is still open, it asks first
+  const portOpen = (a: Action) => (a.kind === "port" ? portBlockers(me.st, s, me.actor, a.step) : []);
+  const allowed = (a?: Action) => (a && !refusals(portOpen(a)).length ? a : undefined);
   const plan = { ...raw, primary: allowed(raw.primary), secondary: allowed(raw.secondary) };
   // surrendering title is signed, as everywhere else
   const [surrender, setSurrender] = useState<string | null>(null);
@@ -77,6 +79,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
     if (a.kind === "link") return a.external
       ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className={cls}>{a.label}{icon}</a>
       : <Link key={a.label} href={a.href} className={cls}>{a.label}</Link>;
+    if (a.kind === "port" && flags(portOpen(a)).length) return <GoAhead key={a.label} open={flags(portOpen(a))} anyway={tx("Mark it anyway", "سجّله على أي حال")} onGo={() => run(a)} className={cls}>{icon}{a.label}</GoAhead>;
     return <button key={a.label} onClick={() => run(a)} className={cls}>{icon}{a.label}</button>;
   };
   return (
@@ -325,7 +328,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const how = sheetFor(i.type, s.mode)?.who;
     // an approval: apply to the agency and note it, or submit the certificate if it's already granted
     const approval = isApproval(i.type);
-    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
+    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
   // an approval this viewer applied for: waiting on the agency, then the certificate
   // (an agency's release that follows the declaration doesn't hold the declaration up: it waits further on)

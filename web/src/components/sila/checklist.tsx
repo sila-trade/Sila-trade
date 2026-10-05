@@ -11,7 +11,7 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { lowerFirst } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
-import { ItemBadge, laterText, OrgLine, Progress, questionTag, rel, submitWhy, useNow, useTx } from "./bits";
+import { ItemBadge, laterText, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
 import { partyLabel, seenBy } from "./release";
 
@@ -159,6 +159,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
   const tx = useTx();
   const mine = it.owner === me.org.id;
   const why = submitWhy(me.st, s, me.actor, it);
+  const still = submitOpen(me.st, s, me.actor, it)[0];
   const overdue = isOverdue(it, useNow());
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
   const layer = it.layer === "goods" ? L(GOODS[s.category].name) : it.layer ? L(LAYER[it.layer]) : "";
@@ -222,9 +223,12 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
           {mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>
-            : <button onClick={() => onSubmit(it.key)} className={cx(later ? btn.secondary : btn.primary, "px-3 py-1.5")}>
-              <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
-            </button>
+            : <>
+              <button onClick={() => onSubmit(it.key)} className={cx(later || still ? btn.secondary : btn.primary, "px-3 py-1.5")}>
+                <FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}
+              </button>
+              {still && <span className="self-center text-[12.5px] text-muted">{L(still.reason)}</span>}
+            </>
           )}
         </div>
       )}

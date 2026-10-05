@@ -31,10 +31,11 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(JSON.stringify(mine) === JSON.stringify(["SF-26-0361", "SF-26-0377", "SF-26-0412", "SF-26-0418"]) && /Gulf Horizon/.test(await imp.locator("body").innerText()), `the importer signs in and gets its own files only (${mine.join(", ")})`);
   await imp.screenshot({ path: `${OUT}/1-importer.png`, fullPage: true });
 
-  // ---- its certificate of conformity is PAI's decision after the declaration: nothing to send for it yet
+  // ---- its certificate of conformity is PAI's decision after the declaration, made from the inspection report: the row
+  // says what it usually waits for; sending one the importer already has is the importer's call
   await imp.goto(`${B}/trade/shipment/?id=SF-26-0412#documents`); await imp.waitForTimeout(1500);
-  { const row = imp.locator("main li").filter({ hasText: "Certificate of conformity" }).first();
-    ok(!(await row.getByRole("button", { name: /^(Submit|Send a correction)$/ }).count()), `the certificate of conformity offers nothing to send before the declaration: ${(await row.innerText()).replace(/\n+/g, " | ")}`); }
+  { const row = imp.locator("main li").filter({ hasText: "Certificate of conformity" }).first(), t = await row.innerText();
+    ok(/made from the technical inspection report/.test(t) && await row.getByRole("button", { name: /^Submit$/ }).count() > 0, `the certificate of conformity says what it waits for, and leaves sending it to the importer: ${t.replace(/\n+/g, " | ")}`); }
   // ---- it adds its own document, the cargo insurance it took out (it insures under CFR): a real file, its details
   // stated, signed
   await imp.getByRole("button", { name: /^Add$/ }).first().click(); await imp.waitForTimeout(400);

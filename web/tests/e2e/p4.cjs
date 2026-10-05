@@ -37,10 +37,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok((await st()).requests.find((r) => r.token === "t-0412").keys.includes("KTIR"), "the supplier's request asks for the inspection report with the rest");
     await up("Technical inspection report");
     ok((await item("KTIR")).state === "checked", "inspection report in");
-    // the certificate of conformity is PAI's decision after the declaration: nothing for the importer to upload now
+    // the certificate of conformity is PAI's decision after the declaration: the row says so; the importer may still send
+    // one it already has (its call, recorded)
     await p.goto(B + "/trade/shipment/?id=SF-26-0412#documents", { waitUntil: "networkidle" }); await p.reload({ waitUntil: "networkidle" });
     { const row = p.locator("li", { hasText: "Certificate of conformity" }).first(), t = await row.innerText();
-      ok(!(await row.getByRole("button", { name: /^(Upload|Submit)$/ }).count()) && /after the declaration/i.test(t), `the certificate row offers no upload before the declaration: "${t.replace(/\n+/g, " | ").slice(0, 120)}"`); }
+      ok(/after the declaration/i.test(t) && /PAI gives its release on the declaration/.test(t), `the certificate row says it comes after the declaration: "${t.replace(/\n+/g, " | ").slice(0, 160)}"`); }
     // the importer applies to PAI with the supplier's report, and notes it on the certificate's sheet
     await p.locator("main button", { hasText: "Certificate of conformity" }).first().click(); await p.waitForTimeout(300);
     await p.getByRole("dialog").getByLabel("Application reference").fill("KUCAS-APP-26-0412");
@@ -53,7 +54,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // the shipping agent's link: the arrival notice now, the delivery order waits
     await p.goto(B + "/request/?t=t-0412-a", { waitUntil: "networkidle" }); await shot("agent-link-before");
     const doRow = await p.locator("li", { hasText: "Delivery order" }).innerText();
-    ok(/After your charges are paid/.test(doRow), `delivery order waits for the charges: "${doRow.split("\n").pop()}"`);
+    ok(/Usually after your charges are paid/.test(doRow) && /Upload/.test(doRow), `the delivery order usually follows the charges, and the agent may send it now: "${doRow.split("\n").slice(-2).join(" / ")}"`);
     // the agent brings the arrival a day forward from its link
     const etaBefore = (await ship()).eta;
     await p.locator("input[aria-label='New arrival date']").fill(new Date(new Date(etaBefore).getTime() + 3 * 3600e3 - 864e5).toISOString().slice(0, 10));
@@ -138,9 +139,13 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     s = await ship(); ok(!!s.declaration.inspection, `inspection on ${s.declaration.inspection?.slice(0, 10)}`);
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
     c = await card(); console.log("IMPORTER check:", c); ok(/Customs inspects the goods on/.test(c), "importer sees the inspection date");
-    // customs' release waits for PAI's: the button stays off and says why
+    // customs' release follows PAI's: recording it now asks first, naming what is open; the broker waits
     await open("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0412");
-    ok(await p.getByRole("button", { name: "Record the release" }).isDisabled() && /PAI hasn't released the goods yet/.test(await p.locator("main").innerText()), "the release waits for PAI's decision");
+    await p.getByRole("button", { name: "Record the release" }).click();
+    { const ask = p.getByRole("alertdialog");
+      ok(/PAI hasn't released the goods yet/.test(await ask.innerText()) && await ask.getByRole("button", { name: "Record it anyway" }).isVisible(), "recording the release before PAI's asks first, and says why");
+      await ask.getByRole("button", { name: "Not now" }).click(); }
+    ok((await ship()).declaration.state === "audited", "the broker waits for PAI's decision");
     // PAI records the release decided in its own system, with its reference: the certificate fills in from it
     await open("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0412");
     await p.locator("label").filter({ has: p.locator("input[name=outcome]") }).filter({ hasText: /^Released/ }).first().click();

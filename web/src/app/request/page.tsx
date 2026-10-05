@@ -108,13 +108,15 @@ function Inner() {
   const canArrive = org.id === s.forwarder || org.id === s.agent;
   // a forwarder (for its house bill) or a shipping line issues the bill of lading in Sila
   const issuesBl = org.id !== s.exporter && (org.kind === "carrier" || org.profile === "forwarder");
-  const blocked = (it: ChecklistItem) => {
-    if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? tx(`From ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : laterText(it, s, st, lang); }
-    // what the procedure still waits for (procedure.ts): the charges and the bill before a delivery order, said to the
-    // agent whose link this is
-    const first = submitBlockers(st, s, { org: org.id, person: person.id }, it).find((x) => x.code !== "already_in");
-    if (first?.code === "charges_unpaid") return tx("After your charges are paid", "بعد دفع رسومكم");
-    if (first?.code === "bill_not_handed_in") return tx("After the bill of lading is handed in, surrendered or released by telex", "بعد تسليم بوليصة الشحن أو تسليم الإلكترونية أو الإفراج البرقي");
+  // what refuses sending an item (the file cancelled), and what is usually done first: its date, or what the procedure
+  // still has open (procedure.ts), said beside it. The party may send it now all the same; the file records what was open
+  const holds = (it: ChecklistItem) => submitBlockers(st, s, { org: org.id, person: person.id }, it).filter((x) => x.code !== "already_in");
+  const refused = (it: ChecklistItem) => holds(it).find((x) => !x.flag);
+  const usually = (it: ChecklistItem) => {
+    if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? tx(`Usually from ${fmtDate(from, "en")}`, `عادةً من ${fmtDate(from, "ar")}`) : laterText(it, s, st, lang); }
+    const first = holds(it).find((x) => x.flag);
+    if (first?.code === "charges_unpaid") return tx("Usually after your charges are paid", "عادةً بعد دفع رسومكم");
+    if (first?.code === "bill_not_handed_in") return tx("Usually after the bill of lading is handed in, surrendered or released by telex", "عادةً بعد تسليم بوليصة الشحن أو تسليم الإلكترونية أو الإفراج البرقي");
     return first ? L(first.reason) : "";
   };
 
@@ -176,8 +178,11 @@ function Inner() {
                 </div>
                 <ItemBadge it={it} quiet />
                 {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <BlAction s={s} token={token} />
-                  : isOpen(it) && blocked(it) ? <span className="text-[12.5px] text-muted">{blocked(it)}</span>
-                  : isOpen(it) ? <button onClick={() => setKey(it.key)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
+                  : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
+                  : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
+                    {usually(it) && <span className="text-[12.5px] text-muted">{usually(it)}</span>}
+                    <button onClick={() => setKey(it.key)} className={cx(usually(it) ? btn.secondary : btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Upload", "رفع")}</button>
+                  </span>
                   : <CircleCheck className="size-5 text-ok" />}
               </li>
             );
