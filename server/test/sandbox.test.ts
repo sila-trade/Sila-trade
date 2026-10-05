@@ -8,6 +8,7 @@ import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
+import { startSimulation } from "../src/ops/simulation";
 import { browsers } from "./browser";
 import { freshDb } from "./db";
 
@@ -108,5 +109,41 @@ describe("a sandbox", () => {
       [{ to: "x@y.example", template: "invite", data: {}, lang: "en", rendered: { to: "x@y.example", subject: "You're invited", text: "Accept: http://localhost:8080/accept/?token=abc\n" } }]);
     const m = (await b.call("GET", "/api/sandbox/mail")).json();
     expect(m.mails[0]).toMatchObject({ to: "x@y.example", subject: "You're invited", links: ["http://localhost:8080/accept/?token=abc"] });
+  });
+
+  it("deletes the workflow simulation with one button: back to its parties, nothing else", async () => {
+    const b = new On();
+    await b.login("mariam@sila.kw");
+    expect((await b.call("GET", "/api/sandbox/simulation")).json()).toEqual({ start: null });
+    expect((await b.call("POST", "/api/sandbox/simulation/delete")).json().error).toBe("no_simulation_start");
+
+    // the imaginary parties in, through the commands production uses, and the start saved
+    const { added } = await startSimulation(pool, { ...config, SANDBOX: "on" });
+    expect(added).toHaveLength(9);
+    expect((await startSimulation(pool, { ...config, SANDBOX: "on" })).added).toEqual([]);
+    const count = async (sql: string) => Number((await pool.query<{ n: string }>(sql)).rows[0].n);
+    const files = await count("select count(*) as n from shipments"), people = await count("select count(*) as n from people");
+    const broker = (await pool.query<{ id: string }>("select id from people where data->>'email' = 'hamad@rassalmiya.example'")).rows[0].id;
+    expect((await count("select count(*) as n from outbox where payload->>'to' like '%customs.example'"))).toBe(0);
+
+    // the admin works as the imaginary broker: it opens without a sign-in of its own
+    expect((await b.call("POST", "/api/sandbox/open", { person: broker })).json()).toEqual({ ok: true, ws: "broker" });
+    expect((await b.cmd("inviteClient", ["Al-Waha Trading Co.", "info@alwaha.example"])).statusCode).toBe(200);
+    expect(await count("select count(*) as n from orgs where data->>'email' = 'info@alwaha.example'")).toBe(1);
+    await pool.query("delete from shipments where id = (select id from shipments order by id limit 1)");
+
+    const gone = await b.call("POST", "/api/sandbox/simulation/delete");
+    expect(gone.statusCode, gone.body).toBe(200);
+    expect(await count("select count(*) as n from shipments")).toBe(files);
+    expect(await count("select count(*) as n from people")).toBe(people);
+    expect(await count("select count(*) as n from orgs where data->>'email' = 'info@alwaha.example'")).toBe(0);
+    // the admin is still signed in, back in their own seat, and the deletion is in the audit
+    const me = (await b.me()).json();
+    expect([me.seat, me.sandbox.acting]).toEqual(["p-mariam", null]);
+    const last = (await pool.query<{ data: AuditEntry }>("select data from audit where org = 'sila' order by at desc limit 1")).rows[0].data;
+    expect(last.what.en).toBe("Deleted the workflow simulation: everything done since its start");
+    // not where the deployment isn't a sandbox
+    const off = new Off(); await off.login("mariam@sila.kw");
+    expect((await off.call("POST", "/api/sandbox/simulation/delete")).statusCode).toBe(404);
   });
 });

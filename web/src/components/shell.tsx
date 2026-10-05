@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Archive, ArrowLeftRight, BarChart3, Bell, Building2, CalendarClock, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
   LayoutDashboard, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
-  SlidersHorizontal, UserCog, Users, UsersRound, X,
+  SlidersHorizontal, UserCog, Users, UsersRound, Workflow, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
@@ -101,6 +101,8 @@ const NAV: Record<Ws, Group[]> = {
       { href: "/admin/rules", label: b("Document rules", "قواعد المستندات"), icon: Files },
       { href: "/admin/audit", label: b("Audit log", "سجل التدقيق"), icon: Archive },
       ...(LIVE ? [] : [{ href: "/admin/reset", label: b("Start over", "البدء من جديد"), icon: RotateCcw }]),
+      // in a sandbox (docs/adr/0017): the imaginary parties' seats, the mail Sila sent them, and deleting it all
+      ...(LIVE ? [{ href: "/sandbox", label: b("Workflow simulation", "محاكاة سير العمل"), icon: Workflow, show: () => !!currentMe()?.sandbox }] : []),
     ] },
   ],
 };
@@ -232,7 +234,7 @@ function SandboxBar() {
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-warn/25 bg-warn-soft px-4 py-2 text-[13px] text-fg sm:px-8 print:hidden">
-      <span>{tx("Sandbox · working as", "بيئة الاختبار · تعمل باسم")} <span className="font-semibold">{L(acting.name)}</span> · {L(acting.orgName)}</span>
+      <span>{tx("Workflow simulation · working as", "محاكاة سير العمل · تعمل باسم")} <span className="font-semibold">{L(acting.name)}</span> · {L(acting.orgName)}</span>
       <span className="ms-auto flex gap-3">
         <Link href="/sandbox/" className="font-medium text-accent-text">{tx("Choose another party", "اختر طرفاً آخر")}</Link>
         <button onClick={() => void backToSila().then(() => { resetLiveState(); router.push("/admin/"); })} className="font-medium text-accent-text">{tx("Back to Sila admin", "العودة إلى إدارة صلة")}</button>

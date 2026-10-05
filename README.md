@@ -128,6 +128,10 @@ A host that sleeps when idle (Render's free plan) pauses all of these until the 
   shared with the server. See `infra/keycloak/README.md`.
 - **A new environment** starts with `npm run db:seed -- base` and `npm run admin:create` for Sila's staff (or
   `npm run kc:import` where a database already holds accounts from before Keycloak).
+- **The workflow simulation** (a sandbox only, ADR 0017): after those two, `npm run simulation -- start` puts in the
+  imaginary parties (one person each at a trading company, a customs brokerage, customs' posts, PAFN and PAI; no files)
+  and saves that as the start. Sila's admin opens their seats from "Workflow simulation" in the admin menu and deletes
+  the simulation there with one button (`npm run simulation -- delete` does the same).
 - **The demo** is the static build, deployed by Render from the `platform-frontend` branch, with
   `NEXT_PUBLIC_DEMO_HASH` set there.
 - **The tariff**: `npm run ref:tariff` refreshes `web/public/data/kw-tariff.json` from where it is published, with what
@@ -143,6 +147,7 @@ A host that sleeps when idle (Render's free plan) pauses all of these until the 
 | Server | `npm test` in `server/` | PostgreSQL (`TEST_DATABASE_URL`, default `sila_test`) and Keycloak on 8180 with the test secrets in `server/vitest.config.ts`. The suites that use Keycloak delete its users. |
 | Contracts | `npx hardhat test` in `contracts/` | Nothing else |
 | Demo, in the browser | `npm run build`, then `bash tests/e2e/run.sh` in `web/` | Playwright with Chromium; `SILA_DEMO_PW` and the build's `NEXT_PUBLIC_DEMO_HASH` for the sign-in tests |
+| The workflow simulation | `SCENARIO_PW=… node tests/e2e-live/simulation.cjs` in `web/` | A sandbox after a base reset with Sila's admin (`admin`, password `SCENARIO_PW`) and `npm run simulation -- start` |
 | Live, in the browser | `node tests/e2e-live/<run>.cjs` in `web/` | A server set up as CI's `live` job sets it up (stand-ins for the other platform, the model, the lists and the sources) |
 | The A–Z scenario | `SCENARIO_PW=… SCENARIO_DB=… tests/e2e-live/scenario/run.sh --fresh` in `web/` | A server set up as `.github/workflows/scenario.yml` sets it up: the sandbox, the real outside feeds, eBL interop, a local chain, Keycloak, the sources mirror on 8097. About an hour. |
 

@@ -8,9 +8,11 @@ import { COOKIE, csrfFor, idleFor, readSession, type Session } from "../auth/ses
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { sendError, wsOfKind } from "../http/caller";
+import { getStartingPoint, restoreStartingPoint, SIMULATION } from "../ops/starting-points";
 
-// A sandbox (docs/adr/0017): Sila's admins open any party's seat, the way the demo's chooser opened any workspace, and
-// read the e-mails Sila sent, since the parties' mailboxes don't exist. Only where SANDBOX=on; elsewhere these answer 404.
+// A sandbox (docs/adr/0017): Sila's admins open any party's seat, the way the demo's chooser opened any workspace, read
+// the e-mails Sila sent, since the parties' mailboxes don't exist, and delete the workflow simulation: everything done
+// since its start. Only where SANDBOX=on; elsewhere these answer 404.
 
 export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
@@ -68,6 +70,22 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     const { s, admin } = await adminOf(req);
     await pool.query("update sessions set person = $2, sandbox_by = null where id = $1", [s.id, admin.person.id]);
     return { ok: true, ws: "admin" };
+  });
+
+  /** The workflow simulation's start (`npm run simulation:start` saves it), if there is one. */
+  route("GET", "/api/sandbox/simulation", async (req) => {
+    await adminOf(req);
+    const sp = await getStartingPoint(pool, SIMULATION);
+    return { start: sp ? { at: sp.at } : null };
+  });
+
+  /** Delete the simulation: everything done since its start goes; whoever is signed in stays, in their own seat. */
+  route("POST", "/api/sandbox/simulation/delete", async (req) => {
+    const { admin } = await adminOf(req);
+    const done = await restoreStartingPoint(pool, config, SIMULATION);
+    if (!done) throw new HttpError(404, "no_simulation_start");
+    await log(admin, { en: "Deleted the workflow simulation: everything done since its start", ar: "حذف محاكاة سير العمل: كل ما جرى منذ بدايتها" });
+    return { ok: true, start: { at: done.at }, signInsRemoved: done.removed };
   });
 
   /** The e-mails Sila sent, newest first, with the links in them: the parties' mailboxes, in a sandbox. */

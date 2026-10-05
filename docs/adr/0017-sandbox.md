@@ -18,7 +18,15 @@ so the invitations, confirmations and request links Sila sends them can't be rea
   audit too.
 - **The mail Sila sent.** The sandbox lists every e-mail Sila sent (from the outbox), newest first, with its links, so
   each party's link can be followed as its recipient would.
+- **The workflow simulation.** `npm run simulation -- start` puts in imaginary parties, one person each, for every
+  workspace a party works in (a trading company, a customs brokerage, the heads of customs' four posts and the
+  pre-arrival desk, PAFN and PAI) through the commands production uses, and nothing else: no files, documents or
+  papers. Suppliers, forwarders, lines, agents and banks come in through the files' request links. That state is saved
+  as the simulation's start (a copy of Sila's tables in a schema of the same database). The admin page is the workflow
+  simulation: open any seat (an imaginary person has no sign-in of their own), read the mail, and one button deletes
+  the simulation: Sila's tables go back to the start in one transaction, the sign-ins at Keycloak made since are
+  removed, and whoever is signed in stays, in their own seat.
 
-**Costs.** A deployment wrongly marked as a sandbox would let Sila's admins act for its companies: the setting belongs
-only to deployments that hold test data, and the audit shows every seat opened. Signatures made in a sandbox are the
+**Costs.** A deployment wrongly marked as a sandbox would let Sila's admins act for its companies, and delete them: the
+setting belongs only to deployments that hold test data, and the audit shows every seat opened. Signatures made in a sandbox are the
 admin's, not the person's: they prove the flow, not the person's consent.

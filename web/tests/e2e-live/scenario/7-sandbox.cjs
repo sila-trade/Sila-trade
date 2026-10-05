@@ -44,7 +44,7 @@ stage("sandbox", async (k) => {
 
   // ---------------------------------------------------------------- the sandbox: every party, opened by Sila's admin
   await go(adm, "/workspaces/", 1500);
-  ok(/This is a sandbox/.test(await main(adm)), "Sila's admin sees the sandbox from the workspace chooser");
+  ok(/Workflow simulation: open any party's seat/.test(await main(adm)), "Sila's admin sees the workflow simulation from the workspace chooser");
   await go(adm, "/sandbox/", 2000);
   await shot(adm, "sandbox-parties");
   const r = await adm.request.get(`${k.B}/api/sandbox/parties`);
@@ -63,7 +63,7 @@ stage("sandbox", async (k) => {
     await btn.first().click();
     await adm.waitForURL(/\/(trade|broker|customs|agency)\//, { timeout: 15000 }).catch(() => {}); await adm.waitForTimeout(2200);
     const text = await adm.locator("body").innerText();
-    ok(text.includes(`Sandbox · working as`) && text.includes(person.name.en), `Sila's admin opens ${person.name.en}'s seat at ${o.short.en}: their workspace, with the bar saying whose it is`);
+    ok(text.includes(`Workflow simulation · working as`) && text.includes(person.name.en), `Sila's admin opens ${person.name.en}'s seat at ${o.short.en}: their workspace, with the bar saying whose it is`);
     await shot(adm, `sandbox-as-${o.short.en.replace(/\W+/g, "-")}`);
   }
   // back to Sila's own seat

@@ -12,11 +12,12 @@ import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { LIVE } from "@/lib/mode";
 import { POSTS } from "@/lib/sila/catalog";
-import { backToSila, currentMe, ensureMe, openSeatAs, sandboxMail, sandboxParties, subscribeMe, type SandboxMail, type SandboxOrg } from "@/lib/live/session";
+import { backToSila, currentMe, deleteSimulation, ensureMe, openSeatAs, sandboxMail, sandboxParties, simulationStart, subscribeMe, type SandboxMail, type SandboxOrg } from "@/lib/live/session";
 import { resetLiveState } from "@/lib/live/state";
 
-// A sandbox (docs/adr/0017): Sila's admin opens any party's seat, the way the demo's chooser opened any workspace, and
-// reads the e-mails Sila sent (test data only: the parties' mailboxes don't exist).
+// The workflow simulation, in a sandbox (docs/adr/0017): Sila's admin opens any imaginary party's seat to work as them,
+// reads the e-mails Sila sent them (their mailboxes don't exist), and deletes the simulation with one button: everything
+// done since its start goes, and the parties are back as they started.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** the order parties are listed in, by the workspace they work in, then the link-only ones */
@@ -43,15 +44,19 @@ function Sandbox() {
   const [tab, setTab] = useState<"parties" | "mail">("parties");
   const [orgs, setOrgs] = useState<SandboxOrg[] | null>(null);
   const [mail, setMail] = useState<{ mails: SandboxMail[]; queued: number } | null>(null);
+  const [start, setStart] = useState<{ at: string } | null | undefined>(undefined);
+  const [deleting, setDeleting] = useState<"asking" | "deleting" | "done" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
   useEffect(() => { ensureMe(); }, []);
   useEffect(() => { if (me === null) router.replace("/login/"); else if (me && !me.sandbox) router.replace("/workspaces/"); }, [me, router]);
-  useEffect(() => {
-    if (!me?.sandbox) return;
+  const load = () => {
     sandboxParties().then((r) => setOrgs(r.orgs)).catch((e: Error) => setProblem(e.message));
     sandboxMail().then(setMail).catch((e: Error) => setProblem(e.message));
-  }, [me?.sandbox]);
+    simulationStart().then((r) => setStart(r.start)).catch((e: Error) => setProblem(e.message));
+  };
+  const on = !!me?.sandbox;
+  useEffect(() => { if (on) load(); }, [on]);
   if (!me?.sandbox) return <main className="min-h-screen bg-ice" />;
   const acting = me.sandbox.acting;
 
@@ -63,6 +68,11 @@ function Sandbox() {
   const back = async () => {
     setBusy("back");
     await backToSila(); resetLiveState(); router.push(HOME.admin);
+  };
+  const remove = async () => {
+    setDeleting("deleting"); setProblem("");
+    try { await deleteSimulation(); resetLiveState(); setDeleting("done"); setOrgs(null); setMail(null); load(); }
+    catch (e) { setProblem((e as Error).message); setDeleting(null); }
   };
 
   return (
@@ -80,8 +90,23 @@ function Sandbox() {
         </div>
       </header>
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
-        <h1 className="title text-[24px] sm:text-[28px]">{tx("Sandbox", "بيئة الاختبار")}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] text-muted">{tx("Test data only. Open any party's seat to work as them, or read the e-mails Sila sent them.", "بيانات اختبار فقط. افتح مقعد أي طرف لتعمل باسمه، أو اقرأ الرسائل التي أرسلتها صلة إليه.")}</p>
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="title text-[24px] sm:text-[28px]">{tx("Workflow simulation", "محاكاة سير العمل")}</h1>
+            <p className="mt-2 max-w-2xl text-[14px] text-muted">{tx("Imaginary parties. Open any party's seat to work as them, or read the e-mails Sila sent them.", "أطراف افتراضية. افتح مقعد أي طرف لتعمل باسمه، أو اقرأ الرسائل التي أرسلتها صلة إليه.")}</p>
+          </div>
+          {start && deleting !== "asking" && deleting !== "deleting" && <button onClick={() => setDeleting("asking")} className={btn.danger}>{tx("Delete the simulation", "احذف المحاكاة")}</button>}
+        </div>
+        {(deleting === "asking" || deleting === "deleting") && start && (
+          <div role="alertdialog" aria-label={tx("Delete the simulation", "احذف المحاكاة")} className="mt-5 space-y-2 rounded-xl bg-bad-soft px-4 py-3 text-[13px] text-bad">
+            <p>{tx("Everything done in the simulation is deleted: files, documents, messages, e-mails and the accounts made since it started. The parties are back as they started.", "يُحذف كل ما جرى في المحاكاة: الملفات والمستندات والرسائل والبريد والحسابات التي أُنشئت منذ بدايتها، وتعود الأطراف كما بدأت.")}</p>
+            <div className="flex flex-wrap gap-2">
+              <button disabled={deleting === "deleting"} onClick={() => void remove()} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{deleting === "deleting" ? tx("Deleting…", "جارٍ الحذف…") : tx("Delete it", "احذفها")}</button>
+              <button disabled={deleting === "deleting"} onClick={() => setDeleting(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Not now", "ليس الآن")}</button>
+            </div>
+          </div>
+        )}
+        {deleting === "done" && <p role="status" className="mt-4 text-[13px] text-ok">{tx("The simulation is deleted. The parties are back as they started.", "حُذفت المحاكاة، وعادت الأطراف كما بدأت.")}</p>}
         {acting && (
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface-solid/80 px-4 py-3 text-[13.5px]">
             <span>{tx("You're working as", "تعمل باسم")} <span className="font-semibold">{L(acting.name)}</span> · {L(acting.orgName)}</span>
@@ -93,7 +118,7 @@ function Sandbox() {
         )}
         {problem && <p role="alert" className="mt-4 text-[13px] text-bad">{problem}</p>}
         <div className="mt-6">
-          <Tabs value={tab} onChange={setTab} label={tx("Sandbox", "بيئة الاختبار")} items={[
+          <Tabs value={tab} onChange={setTab} label={tx("Workflow simulation", "محاكاة سير العمل")} items={[
             { value: "parties", label: tx("Parties", "الأطراف"), count: orgs?.length },
             { value: "mail", label: tx("Mail Sila sent", "الرسائل المرسلة"), count: mail?.mails.length },
           ]} />
@@ -136,11 +161,9 @@ function Party({ o, me, busy, onOpen }: { o: SandboxOrg; me: string | null; busy
               <div className="truncate text-[13.5px] font-medium">{L(p.name)}</div>
               <div className="truncate text-[12px] text-muted">{[L(p.role), p.post ? L(POSTS[p.post]?.name ?? { en: p.post, ar: p.post }) : "", p.admin ? tx("Admin", "مسؤول") : "", p.licence ? tx(`Licence ${p.licence}`, `ترخيص ${p.licence}`) : ""].filter(Boolean).join(" · ")}</div>
             </div>
-            {p.account ? (
-              <button disabled={!!busy || p.id === me} onClick={() => onOpen(p.id)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>
-                {p.id === me ? tx("In use", "قيد الاستخدام") : tx("Open", "فتح")}<ArrowRight className="size-3.5 text-faint rtl:-scale-x-100" />
-              </button>
-            ) : <span className="text-[12px] text-faint">{tx("Not signed up yet", "لم يسجّل بعد")}</span>}
+            <button disabled={!!busy || p.id === me} onClick={() => onOpen(p.id)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>
+              {p.id === me ? tx("In use", "قيد الاستخدام") : tx("Open", "فتح")}<ArrowRight className="size-3.5 text-faint rtl:-scale-x-100" />
+            </button>
           </li>
         ))}
         {o.links.map((l) => (
