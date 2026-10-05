@@ -198,6 +198,10 @@ stage("parties", async (k) => {
   await go(adm, "/admin/verifications/", 1500);
   await shot(adm, "sila-verifications-queue");
   const verify = async (name) => {
+    // the reviewer decides once the sanctions screening (every two minutes) has put its result on the evidence
+    const line = (st) => { const o = Object.values(st.orgs).find((x) => x.name.en === name); const v = o && st.verifications.find((x) => x.org === o.id && !x.person && x.state === "pending_review"); return v?.evidence.find((e) => e.label.en === "Sanctions lists"); };
+    const sc = line(await until(adm, (st) => line(st)?.ok === true || line(st)?.ok === false, 240000));
+    ok(sc?.ok === true && sc.note.en === "No match on the lists", `${name} is screened against the UN, EU and US sanctions lists before Sila's reviewer decides (${sc ? sc.note.en : "no screening line"})`);
     await go(adm, "/admin/verifications/", 1500);
     const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
     if (!(await row.count())) return ok(false, `Sila has no ${name} to verify: ${await seen(adm)}`);

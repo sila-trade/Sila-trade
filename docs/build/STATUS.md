@@ -157,7 +157,8 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 
 Fixed in the A–Z scenario (5 Oct 2026):
 
-- A verification showed no sanctions line until the daily screening ran; it says "not screened yet" until then.
+- A verification showed no sanctions line until the daily screening ran; it says "not screened yet" until then, and
+  the screening fills that line with its result (a first version of this fix left it unfilled when nothing matched).
 - The Arabic notice for a document sent back used a masculine verb for every document; it reads "تصحيح مطلوب: <document>".
 - An agency could only ask about documents already on the file; it can ask for any certificate issued abroad, and the
   question goes to the exporter.

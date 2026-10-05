@@ -163,9 +163,11 @@ export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => v
   if (!version) return { screened: 0, raised: 0 };
   const all = await subjects(pool);
   const done = new Map((await pool.query<{ subject: string; name: string; lists: string }>("select subject, name, lists from screened")).rows.map((r) => [r.subject, r]));
-  // a company waiting for verification whose evidence doesn't show the screening yet
+  // a company waiting for verification whose evidence doesn't show the screening's result yet (no line, or the line
+  // that says it hasn't been screened)
   const needLine = new Set((await pool.query<{ org: string }>(
-    `select org from verifications where state = 'pending_review' and data->>'person' is null and not (data->'evidence' @> '[{"label":{"en":"Sanctions lists"}}]'::jsonb)`)).rows.map((r) => r.org));
+    `select org from verifications where state = 'pending_review' and data->>'person' is null
+       and (not (data->'evidence' @> '[{"label":{"en":"Sanctions lists"}}]'::jsonb) or data->'evidence' @> '[{"label":{"en":"Sanctions lists"},"ok":null}]'::jsonb)`)).rows.map((r) => r.org));
   const due = all.filter((s) => {
     const d = done.get(s.subject);
     return !d || d.name !== s.names.join(" | ") || d.lists !== version || (s.kind === "company" && needLine.has(s.org));
