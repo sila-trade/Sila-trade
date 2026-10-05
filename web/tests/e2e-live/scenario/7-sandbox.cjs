@@ -26,6 +26,7 @@ stage("sandbox", async (k) => {
     requestItems: "a reminder waits a day after the request; the whole run happens in one day",
     publishRules: "runs when the server starts on a new release of the rules; this database started with the current ones",
     renewPaper: "the live product renews a paper through addPaper, which replaces the one on record (Al-Sanabel's renewed import licence went in that way)",
+    recordBrief: "Sila makes each post's brief at the start of a month for the month just ended; the whole run happens in one day (the server's tests make one: brief.test.ts)",
     registryChanged: "the run's suppliers are imaginary, with no LEI at the Global LEI register for the registry watch to read again (the server's tests raise one against a stand-in register)",
   };
   fs.writeFileSync(path.join(DIR, "coverage.json"), JSON.stringify({ commands: all.length, covered, missing, outside: OUTSIDE, counts: Object.fromEntries([...ran].map(([kk, v]) => [kk, v])) }, null, 2));

@@ -187,6 +187,12 @@ function flows(k) {
     await brk.getByRole("button", { name: /Approve and sign/ }).click();
     await signHere(brk, PW, /Approve declaration/);
     await until(brk, (st) => fileOf(st, id)?.declaration.state === "approved");
+    // the filing package to attach in MicroClear: Sila's own PDF of the file, kept for its check report, verifiable
+    await go(brk, `/broker/package/?id=${id}`, 1500);
+    const [dl] = await Promise.all([brk.waitForEvent("download", { timeout: 60000 }).catch(() => null), brk.getByRole("button", { name: /Save as PDF/ }).click()]);
+    const pkg = dl ? require("fs").readFileSync(await dl.path()) : Buffer.alloc(0);
+    const seenPkg = await (await brk.request.get(`${B}/api/verify?q=${require("crypto").createHash("sha256").update(pkg).digest("hex")}`)).json().catch(() => ({}));
+    ok(pkg.subarray(0, 5).toString() === "%PDF-" && seenPkg.by === "package", `${id}: the broker saves the filing package, Sila's PDF of the file, verifiable by its fingerprint (${seenPkg.package?.report}, ${seenPkg.package?.pages} pages)`);
     await go(brk, `/broker/declaration/?id=${id}`, 1500);
     const est = (await main(brk)).match(/Sila's estimate: (KWD.[\d,]+\.\d{3})/)?.[1];
     await brk.fill("#d-temp", temp); await brk.fill("#d-duty", String(duty));
