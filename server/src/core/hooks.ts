@@ -13,6 +13,15 @@ import type { Caller } from "./execute";
 export type HookCtx = { q: Q; st: State; caller: Caller; args: unknown[]; result: unknown; publicUrl: string };
 type Hook = (c: HookCtx) => Promise<void>;
 
+/** A company invited to register (a broker's client, an importer's broker): its e-mail's link carries a one-time token. */
+async function companyInvite({ q, st, result }: HookCtx) {
+  const org = result as string | undefined;
+  if (!org) return;
+  const mail = st.mails.find((m) => m.to === org && m.href?.startsWith("/register/?invite="));
+  if (!mail) return;
+  const token = await createAuthToken(q, "client-invite", { email: mail.email, data: { org } });
+  await q.query("update mails set data = jsonb_set(data, '{href}', to_jsonb($2::text)), version = version + 1 where id = $1", [mail.id, `/register/?invite=${encodeURIComponent(token)}`]);
+}
 async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
   const id = result as string | undefined;
   const p = id ? st.people[id] : undefined;
@@ -38,12 +47,6 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
   },
   addMember: invitePerson,
   addPersonAt: invitePerson,
-  inviteClient: async ({ q, st, result }) => {
-    const org = result as string | undefined;
-    if (!org) return;
-    const mail = st.mails.find((m) => m.to === org && m.href?.startsWith("/register/?invite="));
-    if (!mail) return;
-    const token = await createAuthToken(q, "client-invite", { email: mail.email, data: { org } });
-    await q.query("update mails set data = jsonb_set(data, '{href}', to_jsonb($2::text)), version = version + 1 where id = $1", [mail.id, `/register/?invite=${encodeURIComponent(token)}`]);
-  },
+  inviteClient: companyInvite,
+  inviteBroker: companyInvite,
 };

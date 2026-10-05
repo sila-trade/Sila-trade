@@ -1,5 +1,5 @@
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
-const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
+const { pickGoods, pickPlace, transport, DESKS } = require("./goods.cjs");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "ns";
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".mp4": "video/mp4" };
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
@@ -20,6 +20,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: ar ? /مورد جديد/ : /Someone new/ }).click();
     await p.locator("input").nth(0).fill("Foshan Office Furniture Co.");
     await p.locator("input").nth(1).fill("sales@foshanoffice.cn");
+    await p.locator("#new-country").selectOption("CN");
     await p.getByRole("button", { name: ar ? /الدفع مقابل المستندات/ : /Cash against documents/ }).click();
     ok(!(await cont.isDisabled()), `${lang} continue enabled after supplier and payment`);
     await shot("1-supplier-filled");
@@ -27,7 +28,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await pickGoods(p, [DESKS]);
     await shot("2-goods");
     await cont.click();
-    await pickPlace(p, "Foshan");
+    await transport(p, "Foshan", { mode: ar ? /^بحري$/ : /^Sea$/, term: null });
     await p.getByRole("button", { name: /CIF/ }).click();
     await shot("3-transport");
     await cont.click();

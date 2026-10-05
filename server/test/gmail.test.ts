@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { loadConfig } from "../src/config";
 import { connectGmail, consentState, consentUrl, gmailLink, stateOk } from "../src/mail/gmail";
-import { drainOutbox, queueMail } from "../src/mail/outbox";
+import { drainOutbox, queueMail, reserved } from "../src/mail/outbox";
+import { workflowMail } from "../src/mail/templates";
 import { freshDb } from "./db";
 
 // Sila's e-mail through a Gmail account, over Gmail's HTTPS API (Render's free plan blocks outbound SMTP). Sila's admin
@@ -74,13 +75,13 @@ describe("e-mail through a Gmail account", () => {
     const stored = JSON.stringify((await pool.query("select value from settings where key = 'gmail'")).rows[0].value);
     expect(stored).not.toContain("rt-secret-1");
 
-    await queueMail(pool, "reem@bayanfoods.example", "verify", { url: "https://sila.example/verify-email/?t=abc", name: "Reem" });
+    await queueMail(pool, "reem@bayanfoods.com.kw", "verify", { url: "https://sila.example/verify-email/?t=abc", name: "Reem" });
     expect(await drainOutbox(pool, c, quiet)).toBe(1);
     expect(sent).toHaveLength(1);
     expect(tokens.at(-1)).toMatchObject({ grant_type: "refresh_token", refresh_token: "rt-secret-1", client_id: "client-1.apps.googleusercontent.com" });
     expect(sent[0].auth).toBe("Bearer at-2");
     expect(sent[0].raw).toMatch(/^From: Sila <sila\.platform@gmail\.com>/m);
-    expect(sent[0].raw).toMatch(/^To: reem@bayanfoods\.example/m);
+    expect(sent[0].raw).toMatch(/^To: reem@bayanfoods\.com\.kw/m);
     expect(sent[0].raw).toMatch(/^Reply-To: Sila <SilaTeam@proton\.me>/m);
     // the bodies as the message carries them (quoted-printable): the link, whole
     const body = sent[0].raw.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
@@ -90,11 +91,41 @@ describe("e-mail through a Gmail account", () => {
 
   it("keeps a message Gmail refuses, with why, to try again later", async () => {
     gmailAnswer = 429;
-    await queueMail(pool, "hamad@rassalmiya.example", "verify", { url: "https://sila.example/verify-email/?t=def", name: "Hamad" });
+    await queueMail(pool, "hamad@rassalmiya.com.kw", "verify", { url: "https://sila.example/verify-email/?t=def", name: "Hamad" });
     expect(await drainOutbox(pool, config(), quiet)).toBe(0);
     const row = (await pool.query<{ status: string; attempts: number; last_error: string }>("select status, attempts, last_error from outbox order by id desc limit 1")).rows[0];
     expect(row).toMatchObject({ status: "pending", attempts: 1 });
     expect(row.last_error).toMatch(/Gmail answered 429/);
     gmailAnswer = 200;
+  });
+
+  it("keeps an e-mail to an address no mailbox can have, for the sandbox's mail view, and doesn't send it", async () => {
+    expect(reserved("chen@ningbo-brightway.example")).toBe(true);
+    expect(reserved("ops@customs.example.com")).toBe(true);
+    expect(reserved("sila.team.kw@gmail.com")).toBe(false);
+    const before = sent.length;
+    await queueMail(pool, "chen@ningbo-brightway.example", "verify", { url: "https://sila.example/verify-email/?t=ghi", name: "Chen" });
+    await drainOutbox(pool, config(), quiet);
+    expect(sent.length).toBe(before);
+    const row = (await pool.query<{ status: string; payload: { rendered?: { to: string } } }>("select status, payload from outbox order by id desc limit 1")).rows[0];
+    expect(row.status).toBe("skipped");
+    expect(row.payload.rendered?.to).toBe("chen@ningbo-brightway.example");
+  });
+});
+
+describe("the workflow's e-mails", () => {
+  it("each says what happened, which file, what to do and the one button, in the reader's language first", () => {
+    const m = workflowMail({ kind: "invite_broker", subject: { en: "Gulf Star Trading invites you to Sila as its customs broker", ar: "تدعوكم نجمة الخليج إلى صلة مخلّصاً جمركياً لها" },
+      url: "https://sila.example/register/?invite=t1", to: { en: "Al-Mirqab Brokerage", ar: "مكتب المرقاب" }, link: false }, "ar");
+    expect(m.subject.startsWith("تدعوكم")).toBe(true);
+    expect(m.text).toContain("Register your brokerage: https://sila.example/register/?invite=t1");
+    expect(m.text.indexOf("مرحباً")).toBeLessThan(m.text.indexOf("Hello"));
+    const r = workflowMail({ kind: "documents_asked", subject: { en: "Gulf Star needs 3 documents · SF-26-00412", ar: "تطلب نجمة الخليج 3 مستندات · SF-26-00412" }, body: { en: "SF-26-00412 · LED luminaires", ar: "SF-26-00412 · مصابيح" },
+      url: "https://sila.example/request/?t=abc", to: { en: "Ningbo Brightway", ar: "Ningbo Brightway" }, link: true,
+      file: { id: "SF-26-00412", goods: { en: "LED luminaires", ar: "مصابيح LED" }, arrives: { en: "Shuwaikh Port", ar: "ميناء الشويخ" }, at: "19 Oct 2026" } }, "en");
+    expect(r.text).toContain("File: SF-26-00412");
+    expect(r.text).toContain("Arrives: Shuwaikh Port · 19 Oct 2026");
+    expect(r.text).toContain("Send the documents: https://sila.example/request/?t=abc");
+    expect(r.html).toContain("This link is for Ningbo Brightway");
   });
 });

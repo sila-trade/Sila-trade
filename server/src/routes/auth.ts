@@ -205,7 +205,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (!t) throw new HttpError(410, "invitation_expired");
     if (t.purpose === "client-invite") {
       const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [t.data?.org]);
-      return { kind: "client", email: t.email, org: o.rows[0]?.data.short ?? null, orgName: o.rows[0]?.data.name ?? null };
+      // a broker's client company, or an importer's broker: the kind of company it registers as
+      return { kind: o.rows[0]?.data.kind === "broker" ? "broker" : "client", email: t.email, org: o.rows[0]?.data.short ?? null, orgName: o.rows[0]?.data.name ?? null };
     }
     const p = await pool.query<{ data: Person }>("select data from people where id = $1", [t.person]);
     const o = p.rows[0] ? await pool.query<{ data: Org }>("select data from orgs where id = $1", [p.rows[0].data.org]) : null;

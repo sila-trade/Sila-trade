@@ -1,5 +1,5 @@
 // Audit 2 fixes: broker opens a file and invites a client; Sila's e-mails and link opened; messages from everyone on
-const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
+const { pickGoods, pickPlace, transport, DESKS } = require("./goods.cjs");
 // the link; release only after arrival; correct and cancel a file; suspend a company; add a rule; forwarder link title.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
@@ -28,7 +28,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("button", { name: "Continue" }).click();
   await pickGoods(p, [DESKS]);
   await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
-  await pickPlace(p, "Ningbo");
+  await transport(p, "Ningbo");
   ok(await p.getByText("What happens when you open it").isVisible(), "the last step says what happens");
   await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/broker\/file/); await p.waitForTimeout(800);
   let s = await st();

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Handshake, ShieldCheck } from "lucide-react";
+import { Handshake, Send, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { SupplierLine } from "@/components/sila/kyb";
@@ -10,7 +10,7 @@ import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { partiesOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { appointBroker, endMandate, setMandateSharing } from "@/lib/sila/store";
+import { appointBroker, endMandate, inviteBroker, setMandateSharing } from "@/lib/sila/store";
 
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
 export default function Partners() {
@@ -20,6 +20,8 @@ export default function Partners() {
   const [pick, setPick] = useState("");
   const [share, setShare] = useState(true);
   const [sign, setSign] = useState(false);
+  // a broker not on Sila yet: invited by e-mail to register
+  const [invite, setInvite] = useState<{ name: string; email: string } | null>(null);
   if (!me) return null;
   const st = me.st;
   const importer = me.org.profile === "importer";
@@ -46,10 +48,10 @@ export default function Partners() {
                       <li key={m.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
                         <div className="min-w-0 flex-1 basis-56">
                           <OrgLine org={b} className="text-[14px] font-semibold" />
-                          <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {fmtDate(m.from, lang)} <span className="inline-block rtl:-scale-x-100">→</span> {fmtDate(m.until, lang)}</div>
+                          {b.member && <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {fmtDate(m.from, lang)} <span className="inline-block rtl:-scale-x-100">→</span> {fmtDate(m.until, lang)}</div>}
                           {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "released").length; return tx(`${n} open file${n === 1 ? "" : "s"}`, `${n} ملفات مفتوحة`); })()}</div>}
                         </div>
-                        <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Pending", "بانتظار") : tx("Ended", "منتهٍ")}</Badge>
+                        {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Pending", "بانتظار") : tx("Ended", "منتهٍ")}</Badge>}
                         {m.state === "active" && (
                           <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
                             <input type="checkbox" checked={m.shareWithCustoms} onChange={(e) => setMandateSharing(me.actor, m.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />
@@ -57,12 +59,26 @@ export default function Partners() {
                           </label>
                         )}
                         {m.state === "active" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("End", "إنهاء")}</button>}
-                        {m.state === "pending" && <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>}
+                        {m.state === "pending" && (b.member
+                          ? <button onClick={() => { setPick(m.broker); setSign(true); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
+                          : <span className="text-[12px] text-muted">{tx(`Invited ${fmtDate(m.from, "en")}: waiting for them to register`, `دُعي في ${fmtDate(m.from, "ar")}: بانتظار تسجيله`)}</span>)}
                       </li>
                     );
                   })}
                 </ul>
               )}
+              <div className="border-t border-line px-5 py-4">
+                {invite ? (
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="min-w-[200px] flex-1"><label htmlFor="ib-name" className="mb-1.5 block text-[12.5px] font-medium">{tx("Brokerage", "مكتب التخليص")}</label><input id="ib-name" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
+                    <div className="min-w-[200px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("E-mail", "البريد الإلكتروني")}</label><input id="ib-email" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
+                    <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={() => { inviteBroker(me.actor, invite.name, invite.email); setInvite(null); }} className={btn.primary}><Send className="size-4" />{tx("Send the invitation", "أرسل الدعوة")}</button>
+                    <button onClick={() => setInvite(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+                  </div>
+                ) : (
+                  <button onClick={() => setInvite({ name: "", email: "" })} className="text-[13px] font-medium text-accent-text hover:underline">{tx("Your broker isn't on Sila? Invite them", "مخلّصك غير مسجّل في صلة؟ ادعُه")}</button>
+                )}
+              </div>
               {brokers.length > 0 && (
                 <div className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-4">
                   <div className="min-w-[220px] flex-1">

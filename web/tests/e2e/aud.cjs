@@ -1,5 +1,5 @@
 // Audit walkthrough: a new import with a forwarder by sea, cash against documents, CIF, from the importer's first
-const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
+const { pickGoods, pickPlace, transport, DESKS } = require("./goods.cjs");
 // click to the empty container going back, through every party, on a phone. Logs what each person is told.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "aud";
@@ -37,7 +37,7 @@ let n = 0;
     await p.getByRole("button", { name: "Continue" }).click();
     await pickGoods(p, [DESKS]);
     await p.getByRole("button", { name: "Continue" }).click();
-    await pickPlace(p, "Foshan");
+    await transport(p, "Foshan", { term: null });
     await p.getByRole("button", { name: /CIF/ }).click();
     await p.getByRole("button", { name: "Continue" }).click();
     await shot("imp-new-step4");

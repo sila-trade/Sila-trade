@@ -1,5 +1,5 @@
 // Bills of lading issued in Sila: the forwarder drafts from the file, the supplier checks it, the forwarder issues an
-const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
+const { pickGoods, pickPlace, transport, DESKS } = require("./goods.cjs");
 // eBL, the supplier transfers it to the buyer, the buyer asks for an amendment, the forwarder reissues; the supplier
 // names the line when there's no forwarder; the suggestion follows the payment.
 const http = require("http"), fs = require("fs"), path = require("path");
@@ -25,7 +25,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     await p.getByRole("button", { name: "Continue" }).click();
     await pickGoods(p, [DESKS]);
     await p.getByRole("button", { name: "Continue" }).click();
-    await pickPlace(p, "Ningbo");
+    await transport(p, "Ningbo");
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
     const s = await st(); return s.shipments[0];

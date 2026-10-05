@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import type { MailKind } from "./mail";
 
 // The Sila data model (research/07_PLATFORM.md). One shipment file per import; documents are submitted into
 // its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
@@ -430,7 +431,11 @@ export type Request = {
 /** An e-mail Sila sent: `token` for a request link, `href` for another link in it (a client's invitation to register). */
 export type Mail = { id: string; at: string; to: string; email: string; shipment?: string; subject: Bi; token?: string; href?: string;
   /** what the e-mail lists (the day's e-mail to someone working in Sila); a link's e-mail says what the link is for */
-  lines?: Bi[] };
+  lines?: Bi[];
+  /** which e-mail it is (mail.ts): what the reader is asked to do and the button; the event's own line under the subject */
+  kind?: MailKind; body?: Bi;
+  /** the person it was sent to, when Sila knows them (someone working in Sila) */
+  person?: string };
 
 export type Shipment = {
   id: string;
@@ -558,7 +563,9 @@ export type Rule = {
 };
 
 /** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */
-export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string };
+export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string;
+  /** e-mailed when it happened, so the day's e-mail leaves it out */
+  mailed?: true };
 
 /**
  * A message between two organisations on Sila, usually about one shipment file and sometimes one document in it.

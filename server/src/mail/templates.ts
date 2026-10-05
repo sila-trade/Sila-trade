@@ -1,4 +1,5 @@
 import type { Bi } from "../../../web/src/lib/i18n";
+import { MAIL, type MailKind } from "@core/mail";
 
 // Every e-mail Sila sends, in Arabic and English together (the reader's language first when known). Plain and short:
 // what happened, the one link, and who it is for. E-mails carry links, never documents.
@@ -41,10 +42,46 @@ export const TEMPLATES = {
   mfaChanged: (d: { on: boolean }, lang: "en" | "ar") => render(lang, d.on ? b("Two-step sign-in is on", "تم تفعيل الدخول بخطوتين") : b("Two-step sign-in is off", "تم إيقاف الدخول بخطوتين"),
     [d.on ? b("Signing in now also asks for a code from your authenticator app.", "يطلب الدخول الآن أيضاً رمزاً من تطبيق المصادقة.") : b("Signing in no longer asks for a code.", "لم يعد الدخول يطلب رمزاً.")], null,
     b("If this wasn't you, reset your password now and contact Sila.", "إن لم تكن أنت فأعد تعيين كلمة المرور الآن وتواصل مع صلة.")),
-  /** an e-mail the rules wrote: a request link, a client's invitation */
-  file: (d: { subject: Bi; url: string; org: Bi; lines?: Bi[] }, lang: "en" | "ar") => render(lang, d.subject,
-    d.lines?.length ? d.lines : [b(`This link is for ${d.org.en}. Open it to see what the file asks of you.`, `هذا الرابط لـ${d.org.ar}. افتحه لترى ما يطلبه الملف منكم.`)],
-    { url: d.url, label: b("Open in Sila", "افتح في صلة") },
-    b("Sila carries documents inside the platform only: this e-mail holds the link, never a document.", "تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.")),
 };
 export type Template = keyof typeof TEMPLATES;
+
+/** What a workflow e-mail is about: the file, as its parties know it. */
+export type FileFacts = { id: string; goods: Bi; arrives?: Bi; at?: string };
+
+/**
+ * A workflow e-mail (mail.ts): who it is for, what happened (the subject and its line), the file it is about, what the
+ * reader is asked to do, and the one button. A request link's e-mail is for a party without an account; the others
+ * are for someone working in Sila.
+ */
+export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts }, lang: "en" | "ar"): Rendered {
+  const t = MAIL[d.kind];
+  const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
+  const hello = b(`Hello ${d.to.en},`, `مرحباً ${d.to.ar}،`);
+  // the event's own line, unless it only repeats the subject or the file (its reference and goods are in the box below)
+  const said = d.body && d.body.en.trim() && d.body.en !== d.subject.en && !(d.file && d.body.en.startsWith(d.file.id)) ? d.body : undefined;
+  const foot = d.kind === "invite_broker" || d.kind === "invite_client" ? b("You get this e-mail because a company named you on Sila. If you don't know them, you can ignore it.", "تصلكم هذه الرسالة لأن شركة سمّتكم في صلة. إن لم تعرفوها فتجاهلوا الرسالة.")
+    : d.kind === "digest" ? b("You get this e-mail once a day when there is something new for you in Sila. You can turn it off in your settings.", "تصلك هذه الرسالة مرة في اليوم عند وجود جديد لك في صلة، ويمكنك إيقافها من إعداداتك.")
+    : d.link ? b(`This link is for ${d.to.en}. Sila carries documents inside the platform only: this e-mail holds the link, never a document.`, `هذا الرابط لـ${d.to.ar}. تنقل صلة المستندات داخل المنصة فقط: هذه الرسالة تحمل الرابط ولا تحمل أي مستند.`)
+    : b("You get this e-mail because you work on this in Sila. Sila carries documents inside the platform only, never by e-mail.", "تصلك هذه الرسالة لأنك تعمل على ذلك في صلة. تنقل صلة المستندات داخل المنصة فقط، ولا ترسلها بالبريد أبداً.");
+  const facts = (l: "en" | "ar"): [string, string][] => d.file ? [
+    [l === "ar" ? "الملف" : "File", d.file.id],
+    [l === "ar" ? "البضاعة" : "Goods", d.file.goods[l]],
+    ...(d.file.arrives ? [[l === "ar" ? "الوصول" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at}` : ""}`] as [string, string]] : []),
+  ] : [];
+  const text = order.map((l) => [hello[l], "", d.subject[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...(d.lines ?? []).map((x) => `- ${x[l]}`),
+    ...(t.ask ? ["", t.ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");
+  const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px;text-align:${l === "ar" ? "right" : "left"}">
+<p style="margin:0 0 10px;color:#5b6b82">${esc(hello[l])}</p>
+<p style="font-size:17px;font-weight:600;margin:0 0 8px">${esc(d.subject[l])}</p>
+${said ? `<p style="margin:0 0 12px">${esc(said[l])}</p>` : ""}
+${d.file ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;border:1px solid #dbe5f0;border-radius:10px;border-collapse:separate;background:#f7fafd">${facts(l).map(([k, v]) => `<tr><td style="padding:7px 12px;color:#5b6b82;font-size:13px;width:90px;vertical-align:top">${esc(k)}</td><td style="padding:7px 12px;font-size:14px">${esc(v)}</td></tr>`).join("")}</table>` : ""}
+${d.lines?.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${d.lines.map((x) => `<li style="margin:0 0 6px">${esc(x[l])}</li>`).join("")}</ul>` : ""}
+${t.ask ? `<p style="margin:12px 0 0">${esc(t.ask[l])}</p>` : ""}
+<p style="margin:18px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(t.cta[l])}</a></p>
+<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${esc(foot[l])}</p></div>`;
+  const html = `<!doctype html><html><body style="background:#f4f8fc;padding:24px"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:28px">
+<p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
+${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
+</div></body></html>`;
+  return { subject: lang === "ar" ? `${d.subject.ar} · ${d.subject.en}` : `${d.subject.en} · ${d.subject.ar}`, text, html };
+}

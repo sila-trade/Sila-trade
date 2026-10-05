@@ -86,8 +86,9 @@ export class Slice {
     await this.rows("posts", "true", []);
     await this.rows("measures", "true", []);
     await this.rows("orgs", "kind <> 'trading'", []);
-    // people at banks and carriers are the contacts Sila e-mails; at customs and agencies, who acts
-    await this.rows("people", "org in (select id from orgs where kind in ('bank', 'carrier', 'operator'))", []);
+    // the people at every company that isn't a trader: the contacts Sila e-mails (banks, carriers), and those it e-mails
+    // when something on a file is for them (brokers, customs, agencies, Sila)
+    await this.rows("people", "org in (select id from orgs where kind <> 'trading')", []);
   }
 
   async orgs(ids: string[]) {

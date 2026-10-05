@@ -40,11 +40,11 @@ describe("e-mail through Brevo", () => {
   });
 
   it("sends each message in the outbox as one call, with the sender, the reply-to and both bodies", async () => {
-    await queueMail(pool, "reem@bayanfoods.example", "verify", { url: "https://sila.example/verify-email/?t=abc", name: "Reem" });
+    await queueMail(pool, "reem@bayanfoods.com.kw", "verify", { url: "https://sila.example/verify-email/?t=abc", name: "Reem" });
     expect(await drainOutbox(pool, config(), quiet)).toBe(1);
     expect(got).toHaveLength(1);
     expect(got[0].key).toBe("xkeysib-test");
-    expect(got[0].body).toMatchObject({ sender: { name: "Sila", email: "SilaTeam@proton.me" }, replyTo: { email: "SilaTeam@proton.me" }, to: [{ email: "reem@bayanfoods.example" }] });
+    expect(got[0].body).toMatchObject({ sender: { name: "Sila", email: "SilaTeam@proton.me" }, replyTo: { email: "SilaTeam@proton.me" }, to: [{ email: "reem@bayanfoods.com.kw" }] });
     expect(String(got[0].body.subject).length).toBeGreaterThan(0);
     expect(String(got[0].body.htmlContent)).toContain("https://sila.example/verify-email/?t=abc");
     expect(String(got[0].body.textContent)).toContain("https://sila.example/verify-email/?t=abc");
@@ -53,7 +53,7 @@ describe("e-mail through Brevo", () => {
 
   it("keeps a message Brevo refuses, with why, to try again later", async () => {
     answer = 401;
-    await queueMail(pool, "hamad@rassalmiya.example", "verify", { url: "https://sila.example/verify-email/?t=def", name: "Hamad" });
+    await queueMail(pool, "hamad@rassalmiya.com.kw", "verify", { url: "https://sila.example/verify-email/?t=def", name: "Hamad" });
     expect(await drainOutbox(pool, config(), quiet)).toBe(0);
     const row = (await pool.query<{ status: string; attempts: number; last_error: string }>("select status, attempts, last_error from outbox order by id desc limit 1")).rows[0];
     expect(row).toMatchObject({ status: "pending", attempts: 1 });

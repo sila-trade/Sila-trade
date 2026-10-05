@@ -30,21 +30,23 @@ function Inner() {
   const { L, lang } = useT();
   const router = useRouter();
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
-  // a broker's invitation: the company it created, waiting to be completed
+  // an invitation: the company a broker (its client) or an importer (its broker) created, waiting to be completed
   const st = useSila();
   const invite = useSearchParams().get("invite") ?? "";
   // live mode: the invitation is a token, and the server says which company it is for
-  const [liveInv, setLiveInv] = useState<{ email: string; org: Bi; orgName: Bi } | null>(null);
+  const [liveInv, setLiveInv] = useState<{ kind: string; email: string; org: Bi; orgName: Bi } | null>(null);
   useEffect(() => {
     if (!LIVE || !invite) return;
     api<{ kind: string; email: string; org: Bi; orgName: Bi }>("GET", `/api/auth/invite?token=${encodeURIComponent(invite)}`)
-      .then((r) => { if (r.kind === "client") { setLiveInv(r); setKind("trading"); setF((x) => ({ ...x, name: x.name || r.orgName.en, email: x.email || r.email })); } })
+      .then((r) => { if (r.kind === "client" || r.kind === "broker") { setLiveInv(r); setKind(r.kind === "broker" ? "broker" : "trading"); setF((x) => ({ ...x, name: x.name || r.orgName.en, email: x.email || r.email })); } })
       .catch(() => {});
   }, [invite]);
-  const inv = LIVE ? (liveInv ? { id: "", name: liveInv.orgName, email: liveInv.email } : undefined)
-    : invite && st.orgs[invite] && !st.orgs[invite].member && st.orgs[invite].kind === "trading" ? st.orgs[invite] : undefined;
-  const by = LIVE ? undefined : inv ? st.orgs[st.mandates.find((m) => m.importer === inv.id && m.state === "pending")?.broker ?? ""] : undefined;
-  const [kind, setKind] = useState<Kind | "">(inv ? "trading" : "");
+  const inv = LIVE ? (liveInv ? { id: "", name: liveInv.orgName, email: liveInv.email, kind: liveInv.kind === "broker" ? "broker" : "trading" } : undefined)
+    : invite && st.orgs[invite] && !st.orgs[invite].member && (st.orgs[invite].kind === "trading" || st.orgs[invite].kind === "broker") ? st.orgs[invite] : undefined;
+  // who invited: the broker of an invited client, or the importer of an invited broker
+  const by = LIVE || !inv ? undefined : inv.kind === "broker" ? st.orgs[st.mandates.find((m) => m.broker === inv.id && m.state === "pending")?.importer ?? ""]
+    : st.orgs[st.mandates.find((m) => m.importer === inv.id && m.state === "pending")?.broker ?? ""];
+  const [kind, setKind] = useState<Kind | "">(inv ? (inv.kind === "broker" ? "broker" : "trading") : "");
   const [f, setF] = useState({ name: inv?.name.en ?? "", cr: "", city: "", email: inv?.email ?? "", licence: "", person: "", role: "", personEmail: "" });
   const [papers, setPapers] = useState<Record<string, string>>({});
   const [pw, setPw] = useState({ a: "", b: "" });
@@ -99,8 +101,10 @@ function Inner() {
         <h1 className="title text-[24px] sm:text-[28px]">{tx("Register your company", "سجّل شركتك")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{tx("For trading companies and customs brokerages. Start straight away while your papers are checked. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. ابدأ فوراً بينما تُراجع أوراقك. يحصل موظفو الجمارك على الصلاحية من رئيس مركزهم.")}</p>
 
-        {inv && by && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعت ${L(by.name)} شركة ${L(inv.name)} إلى صلة لتفويضها مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
-        {LIVE && liveInv && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`Your customs broker invited ${L(liveInv.orgName)} to Sila. Register here, then sign the appointment.`, `دعاكم مخلّصكم الجمركي إلى صلة لشركة ${L(liveInv.orgName)}. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
+        {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعت ${L(by.name)} شركة ${L(inv.name)} إلى صلة لتفويضها مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
+        {inv && by && inv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila as its customs broker. Register your brokerage here; ${L(by.short)} then signs your appointment.`, `دعت ${L(by.name)} ${L(inv.name)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(by.short)} تفويضكم.`)}</p>}
+        {LIVE && liveInv && liveInv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`Your customs broker invited ${L(liveInv.orgName)} to Sila. Register here, then sign the appointment.`, `دعاكم مخلّصكم الجمركي إلى صلة لشركة ${L(liveInv.orgName)}. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
+        {LIVE && liveInv && liveInv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`A client invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; your client then signs your appointment.`, `دعا أحد العملاء ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.`)}</p>}
         {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx(`We sent a link to ${f.personEmail}. Open it to confirm the address and start; Sila checks your company's papers meanwhile.`, `أرسلنا رابطاً إلى ${f.personEmail}. افتحه لتأكيد العنوان والبدء، وتراجع صلة أوراق شركتك في الأثناء.`)}</p></Done></Card> :
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           <section>

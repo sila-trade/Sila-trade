@@ -1,0 +1,45 @@
+import type { Bi } from "../i18n";
+
+// Every e-mail the workflow sends, by kind: what the reader is asked to do and the button that takes them there. The
+// subject and the line under it come from the event itself (actions.ts, notify); the server lays them out with the
+// file they are about (server/src/mail/templates.ts). One template per kind, in Arabic and English.
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+export type MailKind =
+  | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "new_file" | "documents_asked" | "reminder"
+  | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "customs_file" | "assigned"
+  | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest";
+
+export type MailTemplate = { ask?: Bi; cta: Bi };
+
+export const MAIL: Record<MailKind, MailTemplate> = {
+  request: { ask: b("Open your link to see what is asked of you and send it there. You don't need an account.", "افتح رابطك لترى ما يُطلب منكم وأرسلوه من خلاله. لا تحتاجون إلى حساب."), cta: b("Open the request", "افتح الطلب") },
+  invite_client: { ask: b("Register your company on Sila, then sign the appointment. Your broker sees your files once you appoint them.", "سجّلوا شركتكم في صلة ثم وقّعوا التفويض. يرى مخلّصكم ملفاتكم بعد أن تفوّضوه."), cta: b("Register and appoint", "سجّلوا وفوّضوا") },
+  invite_broker: { ask: b("Register your brokerage on Sila. Your client then signs your appointment, and its files and company papers reach you in Sila. Sila is free for customs brokers.", "سجّلوا مكتبكم في صلة، ثم يوقّع عميلكم تفويضكم وتصلكم ملفاته وأوراق شركته في صلة. صلة مجانية للمخلّصين الجمركيين."), cta: b("Register your brokerage", "سجّلوا مكتبكم") },
+  registered: { cta: b("Sign the appointment", "وقّعوا التفويض") },
+  appointed: { ask: b("Your client's company papers are in Sila, and its shipment files reach you there.", "أوراق شركة عميلكم في صلة، وتصلكم ملفات شحناته من خلالها."), cta: b("Open your client", "افتح العميل") },
+  new_file: { ask: b("Open the file to see its documents and what is still to come.", "افتح الملف لترى مستنداته وما بقي منها."), cta: b("Open the file", "افتح الملف") },
+  documents_asked: { ask: b("Upload them to the file in Sila. Sila checks each one as it comes in.", "ارفعوها إلى الملف في صلة، وتفحص صلة كل مستند عند وصوله."), cta: b("Send the documents", "أرسلوا المستندات") },
+  reminder: { ask: b("Send them in Sila so the shipment isn't held up.", "أرسلوها في صلة كي لا تتأخر الشحنة."), cta: b("Send the documents", "أرسلوا المستندات") },
+  received: { ask: b("Review it, then release it to the parties who need it.", "راجعوه ثم أفرجوا عنه للأطراف التي تحتاجه."), cta: b("Review and release", "راجعوا وأفرجوا") },
+  released: { ask: b("The documents are in the file for you now.", "المستندات في الملف لكم الآن."), cta: b("Open the documents", "افتح المستندات") },
+  correction: { ask: b("Send a corrected version to the file. The earlier one stays on the record.", "أرسلوا نسخة مصححة إلى الملف، وتبقى السابقة في السجل."), cta: b("Send the correction", "أرسلوا التصحيح") },
+  ready: { ask: b("Prepare the declaration from the file's declaration sheet, then file it in MicroClear.", "أعدّوا البيان من ورقة البيان في الملف، ثم قدّموه في مايكروكلير."), cta: b("Open the declaration sheet", "افتح ورقة البيان") },
+  bill_of_lading: { ask: b("Open the bill of lading in the file to see what is asked.", "افتح بوليصة الشحن في الملف لترى المطلوب."), cta: b("Open the bill of lading", "افتح بوليصة الشحن") },
+  ebl: { ask: b("Open it in Sila to see the title, its holder and what you can do with it.", "افتحها في صلة لترى الملكية وحائزها وما يمكنكم فعله بها."), cta: b("Open the eBL", "افتح البوليصة الإلكترونية") },
+  bank: { ask: b("Open the exchange space to see what was shared with you and upload what is asked. It closes on its end date.", "افتحوا مساحة التبادل لتروا ما شورك معكم وترفعوا المطلوب. تُغلق في تاريخ انتهائها."), cta: b("Open the exchange space", "افتح مساحة التبادل") },
+  customs_file: { ask: b("Open the file at your post to see its documents and checks.", "افتح الملف في مركزك لترى مستنداته وفحوصه."), cta: b("Open the file", "افتح الملف") },
+  assigned: { ask: b("Review the file before the goods arrive.", "راجع الملف قبل وصول البضاعة."), cta: b("Open the file", "افتح الملف") },
+  question: { ask: b("Answer in the file. A document asked for goes into the file like any other.", "أجيبوا في الملف، ويُرفع المستند المطلوب إلى الملف كأي مستند آخر."), cta: b("Answer the question", "أجيبوا عن السؤال") },
+  answered: { cta: b("Read the answer", "اقرأ الإجابة") },
+  agency_file: { ask: b("Open the file to check the goods your agency approves.", "افتح الملف لفحص البضاعة التي تعتمدها جهتكم."), cta: b("Open the file", "افتح الملف") },
+  message: { ask: b("Reply in Sila, where the conversation stays with the file.", "ردّوا في صلة، حيث تبقى المحادثة مع الملف."), cta: b("Read the message", "اقرأ الرسالة") },
+  verification: { cta: b("Open Sila", "افتح صلة") },
+  account: { cta: b("Open Sila", "افتح صلة") },
+  update: { cta: b("Open the file", "افتح الملف") },
+  digest: { cta: b("Open Sila", "افتح صلة") },
+};
+
+/** The kind of an e-mail written before kinds existed: a request link, or a link into Sila. */
+export const mailKind = (m: { kind?: MailKind; token?: string; lines?: Bi[] }): MailKind => m.kind ?? (m.token ? "request" : m.lines?.length ? "digest" : "update");

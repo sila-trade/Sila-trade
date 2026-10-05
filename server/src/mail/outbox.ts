@@ -1,10 +1,11 @@
 import type { Pool, PoolClient } from "pg";
 import nodemailer from "nodemailer";
-import type { Bi } from "../../../web/src/lib/i18n";
-import type { Mail } from "@core/types";
+import type { Mail, Org, Person, Shipment } from "@core/types";
+import { POSTS } from "@core/catalog";
+import { mailKind } from "@core/mail";
 import type { Config } from "../config";
 import { gmailSender } from "./gmail";
-import { TEMPLATES, type Rendered, type Template } from "./templates";
+import { TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
 
 // The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here
 // with retries. `log` writes the e-mail to the outbox row and the log only (no provider yet); `smtp` sends it through
@@ -59,12 +60,22 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
     const { rows } = await pool.query<{ data: Mail }>("select data from mails where id = $1", [r.ref]);
     const m = rows[0]?.data;
     if (!m || !m.email) return null;
-    const org = await pool.query<{ data: { short: Bi } }>("select data from orgs where id = $1", [m.to]);
+    const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [m.to])).rows[0]?.data;
+    // the person it is for, and the language they use Sila in; a party without an account by its company
+    const person = m.person ? (await pool.query<{ data: Person; lang: string | null }>("select p.data, u.lang from people p left join users u on u.id = p.user_id where p.id = $1", [m.person])).rows[0] : undefined;
+    const ship = m.shipment ? (await pool.query<{ data: Shipment }>("select data from shipments where id = $1", [m.shipment])).rows[0]?.data : undefined;
+    const lang: "en" | "ar" = person?.lang === "ar" || person?.lang === "en" ? person.lang : org?.country === "KW" ? "ar" : "en";
     const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${m.href ?? "/"}`;
-    return { to: m.email, mail: TEMPLATES.file({ subject: m.subject, url, org: org.rows[0]?.data.short ?? { en: "you", ar: "لكم" }, lines: m.lines }, "en") };
+    const to = person && !person.data.unnamed ? person.data.name : org?.short ?? { en: "there", ar: "" };
+    const file = ship ? { id: ship.id, goods: ship.goods, arrives: POSTS[ship.post]?.name,
+      at: new Date(ship.eta).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" }) } : undefined;
+    return { to: m.email, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file }, lang) };
   }
   return null;
 }
+
+/** Domains reserved for examples and tests (RFC 2606, RFC 6761): no mailbox there can receive mail. */
+export const reserved = (email: string) => /@(?:[^@]*\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)$/i.test(email.trim());
 
 /** Send what is due. Returns how many went out. */
 export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Promise<number> {
@@ -78,9 +89,15 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Pr
       try {
         const out = await renderRow(client, c, r);
         if (!out) { await client.query("update outbox set status = 'skipped', sent_at = now() where id = $1", [r.id]); continue; }
+        const rendered = { rendered: { to: out.to, subject: out.mail.subject, text: out.mail.text } };
+        // an address no mailbox can have (example.com, .example, .test): kept, for the sandbox's mail view, never sent
+        if (send && reserved(out.to)) {
+          await client.query("update outbox set status = 'skipped', sent_at = now(), payload = payload || $2 where id = $1", [r.id, rendered]);
+          continue;
+        }
         if (send) await send({ to: out.to, subject: out.mail.subject, text: out.mail.text, html: out.mail.html });
         else log.info({ to: out.to, subject: out.mail.subject }, "e-mail (log transport: not sent)");
-        await client.query("update outbox set status = 'sent', sent_at = now(), attempts = attempts + 1, payload = payload || $2 where id = $1", [r.id, { rendered: { to: out.to, subject: out.mail.subject, text: out.mail.text } }]);
+        await client.query("update outbox set status = 'sent', sent_at = now(), attempts = attempts + 1, payload = payload || $2 where id = $1", [r.id, rendered]);
         sent++;
       } catch (e) {
         const attempts = r.attempts + 1;

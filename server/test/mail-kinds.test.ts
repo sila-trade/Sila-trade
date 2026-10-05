@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+
+// The workflow's e-mails (mail.ts): each event someone has to act on or know at once reaches the people it is for by
+// e-mail, with its own kind (what they are asked to do, the button), and the day's e-mail leaves it out. Parties on a
+// link get theirs with the link.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" };
+let st: State;
+const fresh = (before: number) => st.mails.slice(0, st.mails.length - before);
+
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+describe("an importer bringing its customs broker to Sila", () => {
+  it("invites it by e-mail, hears when it has registered, and appoints it: each step its own e-mail", () => {
+    const before = st.mails.length;
+    const broker = COMMANDS.inviteBroker(st, imp, "Al-Rayan Customs Brokerage", "ops@alrayan-brokers.com.kw")!;
+    expect(st.orgs[broker]).toMatchObject({ kind: "broker", member: false, verified: "unverified" });
+    expect(st.mandates.find((m) => m.importer === "gulf" && m.broker === broker)).toMatchObject({ state: "pending" });
+    expect(fresh(before)).toEqual([expect.objectContaining({ to: broker, email: "ops@alrayan-brokers.com.kw", kind: "invite_broker", href: `/register/?invite=${broker}` })]);
+    // the same brokerage again is the same record; one on Sila already is appointed, not invited
+    expect(COMMANDS.inviteBroker(st, imp, "Al-Rayan", "OPS@alrayan-brokers.com.kw")).toBe(broker);
+    expect(() => COMMANDS.inviteBroker(st, imp, "Al-Mirqab", st.orgs.mirqab.email)).toThrow(expect.objectContaining({ code: "on_sila" }));
+    expect(() => COMMANDS.inviteBroker(st, { org: "mirqab", person: "p-khalid" }, "X", "x@y.kw")).toThrow(expect.objectContaining({ code: "not_importer" }));
+
+    // it registers from its link, into the company the importer created; the importer is e-mailed to sign
+    const n = st.mails.length;
+    const reg = COMMANDS.registerCompany(st, null, { kind: "broker", name: "Al-Rayan Customs Brokerage", cr: "CR-77101", city: "Kuwait", email: "ops@alrayan-brokers.com.kw", licence: "CB-2231",
+      person: { name: "Yousef Al-Rayan", role: "Licensed broker", email: "yousef@alrayan-brokers.com.kw" } }, broker);
+    expect(reg.org).toBe(broker);
+    expect(st.orgs[broker]).toMatchObject({ member: true, verified: "pending" });
+    const told = fresh(n).filter((m) => m.to === "gulf");
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.every((m) => m.kind === "registered" && m.href === "/trade/partners/" && !!m.person && !!m.email)).toBe(true);
+    expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))).toMatchObject({ mailed: true });
+
+    // the importer signs the appointment: the broker's people are e-mailed at once
+    const m2 = st.mails.length;
+    COMMANDS.appointBroker(st, imp, broker, true);
+    expect(fresh(m2)).toEqual([expect.objectContaining({ to: broker, person: reg.person, email: "yousef@alrayan-brokers.com.kw", kind: "appointed" })]);
+  });
+});
+
+describe("e-mails for people working in Sila", () => {
+  it("go to everyone at the company at once, and the day's e-mail leaves them out", () => {
+    const n = st.mails.length;
+    COMMANDS.appointBroker(st, imp, "mirqab", true);
+    const sent = fresh(n);
+    const people = Object.values(st.people).filter((p) => p.org === "mirqab" && !p.left && p.email);
+    expect(sent.map((m) => m.person).sort()).toEqual(people.map((p) => p.id).sort());
+    expect(sent.every((m) => m.kind === "appointed" && m.href === "/broker/clients/?id=gulf")).toBe(true);
+    // the day's e-mail for the broker doesn't repeat it
+    COMMANDS.sendDigests(st, { org: "sila", person: "p-mariam" });
+    const digests = st.mails.filter((m) => m.kind === "digest" && m.to === "mirqab");
+    expect(digests.every((m) => !m.lines?.some((l) => /Appointed by/.test(l.en)))).toBe(true);
+  });
+
+  it("a message reaches the other company by e-mail once, until it reads the conversation", () => {
+    const n = st.mails.length;
+    COMMANDS.sendMessage(st, imp, "mirqab", { en: "Can you check the invoice?", ar: "هل يمكنكم مراجعة الفاتورة؟" }, "SF-26-0412");
+    const first = fresh(n);
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.every((m) => m.to === "mirqab" && m.kind === "message" && m.shipment === "SF-26-0412")).toBe(true);
+    const m2 = st.mails.length;
+    COMMANDS.sendMessage(st, imp, "mirqab", { en: "And the packing list.", ar: "وقائمة التعبئة." }, "SF-26-0412");
+    expect(fresh(m2)).toEqual([]);
+  });
+
+  it("a party on a link gets its own kind, with its link", () => {
+    const s = st.shipments.find((x) => x.id === "SF-26-0412")!;
+    const owed = s.checklist.find((i) => i.owner === "ningbo" && (i.state === "to_submit" || i.state === "needs_correction"));
+    if (!owed) return;
+    const n = st.mails.length;
+    COMMANDS.requestItems(st, imp, s.id, "ningbo", [owed.key]);
+    const sent = fresh(n).filter((m) => m.to === "ningbo");
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.every((m) => !!m.token && !m.person && ["documents_asked", "reminder", "request"].includes(m.kind ?? ""))).toBe(true);
+  });
+});

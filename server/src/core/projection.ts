@@ -106,7 +106,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     }));
     st.notices = await rows(q, "notices", "org = $1 and ws = $2 and (person is null or person = $3) and (post is null or $4::text is null or post = $4)", [v.org, v.ws, v.person, v.post ?? null], `order by at desc limit ${RECENT.notices}`);
     st.messages = await rows(q, "messages", "from_org = $1 or to_org = $1", [v.org], `order by at desc limit ${RECENT.messages}`);
-    st.mails = admin ? await rows(q, "mails", "true", [], `order by at desc limit ${RECENT.mails}`) : await rows(q, "mails", "shipment = any($1) or to_org = $2", [ids, v.org], `order by at desc limit ${RECENT.mails}`);
+    st.mails = admin ? await rows(q, "mails", "true", [], `order by at desc limit ${RECENT.mails}`) : await rows(q, "mails", "to_org = $2 or (shipment = any($1) and data->>'person' is null)", [ids, v.org], `order by at desc limit ${RECENT.mails}`);
     st.audit = admin ? await rows(q, "audit", "true", [], `order by at desc limit ${RECENT.audit}`)
       : v.ws === "customs" ? await rows(q, "audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null], `order by at desc limit ${RECENT.audit}`)
         : await rows(q, "audit", "org = $1", [v.org], "order by at desc limit 300");

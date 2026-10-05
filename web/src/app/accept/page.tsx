@@ -9,7 +9,7 @@ import { AuthPage, PasswordField, Problem, problemText, useTx } from "@/componen
 import { useT } from "@/components/i18n-provider";
 import { btn, cx, label } from "@/components/ui";
 
-type Invite = { kind: "colleague" | "client"; email: string; name?: Bi | null; org: Bi | null; existing?: boolean };
+type Invite = { kind: "colleague" | "client" | "broker"; email: string; name?: Bi | null; org: Bi | null; existing?: boolean };
 
 /** An invitation: a colleague added to a company (or a post, or an agency) sets a password, then signs in. */
 function Inner() {
@@ -23,7 +23,7 @@ function Inner() {
   useEffect(() => {
     if (!token) return;
     api<Invite>("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)
-      .then((i) => (i.kind === "client" ? router.replace(`/register/?invite=${encodeURIComponent(token)}`) : setInvite(i)))
+      .then((i) => (i.kind === "client" || i.kind === "broker" ? router.replace(`/register/?invite=${encodeURIComponent(token)}`) : setInvite(i)))
       .catch((e) => setProblem(problemText(e, tx)));
   }, [token, router, tx]);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
