@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import type { Org, Person, Ws } from "@core/types";
 import { sha256hex, safeEqual } from "../auth/crypto";
 import { hit, LIMITS, within } from "../auth/ratelimit";
+import { sandboxOn, silaAdminSeat } from "../auth/sandbox";
 import { COOKIE, csrfFor, readSession, type Session } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError, type Caller } from "../core/execute";
@@ -48,7 +49,10 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   if (!session.person) throw new HttpError(403, "no_seat_chosen");
   const p = await pool.query<{ data: Person; user_id: string }>("select data, user_id from people where id = $1", [session.person]);
   const person = p.rows[0]?.data;
-  if (!person || p.rows[0].user_id !== session.userId || person.left) throw new HttpError(403, "seat_gone");
+  // in a sandbox, a Sila admin may be in someone else's seat (docs/adr/0017), for as long as they are Sila's admin
+  const admin = session.sandboxBy && sandboxOn(config) ? await silaAdminSeat(pool, session.userId, session.sandboxBy) : null;
+  if (session.sandboxBy && !admin) throw new HttpError(403, "seat_gone");
+  if (!person || person.left || (!admin && p.rows[0].user_id !== session.userId)) throw new HttpError(403, "seat_gone");
   const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [person.org]);
   const org = o.rows[0]?.data;
   if (!org) throw new HttpError(403, "seat_gone");
@@ -56,7 +60,7 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   const actor = { org: org.id, person: person.id };
   return {
     kind: "seat", session, person, org,
-    caller: { kind: "seat", userId: session.userId, sessionId: session.id, ws, actor },
+    caller: { kind: "seat", userId: session.userId, sessionId: session.id, ws, actor, ...(admin ? { sandbox: { person: admin.person.id, name: admin.person.name, org: admin.org.short } } : {}) },
     viewer: { kind: "seat", ws, org: org.id, person: person.id, post: person.post },
   };
 }

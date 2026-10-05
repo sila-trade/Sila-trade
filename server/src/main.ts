@@ -150,6 +150,7 @@ if (config.ROLE !== "web") {
   const anchor = anchoring ? setInterval(() => {
     void anchorPending(pool, anchoring, log).catch((e) => log.error({ err: (e as Error).message }, "ledger anchoring"));
   }, config.ANCHOR_INTERVAL_SECONDS * 1000) : undefined;
+  if (config.SANDBOX === "on") log.warn({}, "sandbox: Sila's admins can open any seat and read every e-mail sent (test data only, ADR 0017)");
   if (anchoring) log.info({ chainId: anchoring.chainId, contract: anchoring.contract, from: anchoring.signer.address }, "ledger anchoring on");
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
   if (reader) log.info({ reader: reader.id, endpoint: new URL(reader.cfg.baseUrl).host }, "reader on");

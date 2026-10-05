@@ -195,6 +195,8 @@ export const sessions = pgTable("sessions", {
   kcSid: text("kc_sid"),
   kcRefresh: text("kc_refresh"),
   kcCheckedAt: ts("kc_checked_at"),
+  /** in a sandbox (ADR 0017), the Sila admin's own seat (a person id) when they opened someone else's */
+  sandboxBy: text("sandbox_by"),
 }, (t) => [index("sessions_user").on(t.userId), index("sessions_expires").on(t.expiresAt), index("sessions_kc_sid").on(t.kcSid)]);
 
 /**

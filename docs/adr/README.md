@@ -21,3 +21,4 @@ edited away.
 | [0014](0014-release-on-consent.md) | Documents reach the importer first; the importer releases them to the parties it tags | Accepted |
 | [0015](0015-keycloak.md) | Sign-in through Keycloak; Sila keeps the companies, the people and the seats | Accepted |
 | [0016](0016-regulation-watcher.md) | A regulation watcher reads the government sources Sila's rules rest on; a reviewer decides what a change means | Accepted |
+| [0017](0017-sandbox.md) | A sandbox: Sila's admins open any party's seat, and read the mail Sila sent | Accepted |

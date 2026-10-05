@@ -1,0 +1,87 @@
+import { randomUUID } from "node:crypto";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { Pool } from "pg";
+import { z } from "zod";
+import type { Org, Person } from "@core/types";
+import { sandboxOn, silaAdminSeat } from "../auth/sandbox";
+import { COOKIE, csrfFor, idleFor, readSession, type Session } from "../auth/sessions";
+import type { Config } from "../config";
+import { HttpError } from "../core/execute";
+import { sendError, wsOfKind } from "../http/caller";
+
+// A sandbox (docs/adr/0017): Sila's admins open any party's seat, the way the demo's chooser opened any workspace, and
+// read the e-mails Sila sent, since the parties' mailboxes don't exist. Only where SANDBOX=on; elsewhere these answer 404.
+
+export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) {
+  const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
+    app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
+  /** the session of a Sila admin (whichever seat is in use), in a sandbox */
+  const adminOf = async (req: FastifyRequest): Promise<{ s: Session; admin: NonNullable<Awaited<ReturnType<typeof silaAdminSeat>>> }> => {
+    if (!sandboxOn(config)) throw new HttpError(404, "not_found");
+    const s = await readSession(pool, req.cookies[COOKIE]);
+    if (!s) throw new HttpError(401, "signed_out");
+    if (!s.mfaAt) throw new HttpError(401, "second_factor_needed");
+    if (req.method !== "GET" && req.headers["x-sila-csrf"] !== csrfFor(config.APP_SECRET, s.id)) throw new HttpError(403, "csrf");
+    const admin = await silaAdminSeat(pool, s.userId, s.sandboxBy ?? undefined);
+    if (!admin) throw new HttpError(403, "sila_admins_only");
+    return { s, admin };
+  };
+  const strict = (o: Org) => o.kind === "customs" || o.kind === "operator";
+  /** the audit says a Sila admin opened a seat (or came back), with who and where */
+  const log = async (admin: { person: Person; org: Org }, what: { en: string; ar: string }) => {
+    const id = `AU-${randomUUID()}`, at = new Date().toISOString();
+    const entry = { id, at, who: { en: `${admin.person.name.en} (${admin.org.short.en})`, ar: `${admin.person.name.ar} (${admin.org.short.ar})` }, what, ws: "admin", org: admin.org.id };
+    await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, admin.org.id, entry]);
+  };
+
+  /** Every company and body, its people (with whether they have an account), and a link-only party's open links. */
+  route("GET", "/api/sandbox/parties", async (req) => {
+    await adminOf(req);
+    const orgs = (await pool.query<{ data: Org }>("select data from orgs order by id")).rows.map((r) => r.data);
+    const people = (await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where not \"left\" order by id")).rows;
+    const links = (await pool.query<{ data: { token: string; shipment: string; to: string; state: string } }>("select data from requests where state <> 'closed' order by id")).rows.map((r) => r.data);
+    return {
+      orgs: orgs.map((o) => ({
+        id: o.id, name: o.name, short: o.short, kind: o.kind, ws: wsOfKind(o.kind), verified: o.verified ?? null, member: !!o.member, suspended: !!o.suspended,
+        people: people.filter((p) => p.data.org === o.id).map((p) => ({ id: p.data.id, name: p.data.name, role: p.data.role, email: p.data.email, admin: !!p.data.admin, licence: p.data.licence ?? null, post: p.data.post ?? null, account: !!p.user_id })),
+        links: links.filter((l) => l.to === o.id && l.state !== "done").map((l) => ({ shipment: l.shipment, token: l.token })),
+      })),
+    };
+  });
+
+  /** Open someone's seat as Sila's admin: the session works in it until they come back. */
+  route("POST", "/api/sandbox/open", async (req) => {
+    const { s, admin } = await adminOf(req);
+    const b = z.object({ person: z.string().max(120) }).safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid");
+    const row = (await pool.query<{ p: Person; o: Org }>("select p.data as p, o.data as o from people p join orgs o on o.id = p.org where p.id = $1 and not p.\"left\"", [b.data.person])).rows[0];
+    if (!row) throw new HttpError(404, "no_such_seat");
+    const own = row.p.id === admin.person.id;
+    await pool.query("update sessions set person = $2, sandbox_by = $3, idle_seconds = least(idle_seconds, $4) where id = $1",
+      [s.id, row.p.id, own ? null : admin.person.id, idleFor(strict(row.o))]);
+    if (!own) await log(admin, { en: `Opened ${row.p.name.en}'s seat at ${row.o.short.en} in the sandbox`, ar: `فتح مقعد ${row.p.name.ar} في ${row.o.short.ar} في بيئة الاختبار` });
+    return { ok: true, ws: wsOfKind(row.o.kind) };
+  });
+
+  /** Back to the admin's own seat. */
+  route("POST", "/api/sandbox/back", async (req) => {
+    const { s, admin } = await adminOf(req);
+    await pool.query("update sessions set person = $2, sandbox_by = null where id = $1", [s.id, admin.person.id]);
+    return { ok: true, ws: "admin" };
+  });
+
+  /** The e-mails Sila sent, newest first, with the links in them: the parties' mailboxes, in a sandbox. */
+  route("GET", "/api/sandbox/mail", async (req) => {
+    await adminOf(req);
+    const { rows } = await pool.query<{ id: number; status: string; created_at: string; sent_at: string | null; payload: { rendered?: { to: string; subject: string; text: string }; to?: string } }>(
+      "select id, status, created_at, sent_at, payload from outbox where kind in ('account', 'mail') order by id desc limit 500");
+    return {
+      mails: rows.filter((r) => r.payload.rendered).map((r) => {
+        const m = r.payload.rendered!;
+        return { id: r.id, at: r.sent_at ?? r.created_at, to: m.to, subject: m.subject, text: m.text, links: [...new Set(m.text.match(/https?:\/\/\S+/g) ?? [])] };
+      }),
+      queued: rows.filter((r) => !r.payload.rendered && r.status === "pending").length,
+    };
+  });
+}
+

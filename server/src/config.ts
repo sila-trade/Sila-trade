@@ -63,6 +63,9 @@ const Schema = z.object({
   REGULATION_WATCH: z.enum(["off", "on"]).default("off"),
   REGULATION_WATCH_EVERY_HOURS: z.coerce.number().min(1).max(24 * 31).default(168),
   REGULATION_MIRROR: z.string().url().optional(),
+  // a sandbox (ADR 0017): a deployment holding test data only, where Sila's admins can open any party's seat and read
+  // every e-mail Sila sent. Never on a deployment that holds real companies' data.
+  SANDBOX: z.enum(["off", "on"]).default("off"),
   // valuation benchmarks from UN Comtrade's public data, for the products and origins on files
   BENCHMARKS: z.enum(["off", "on"]).default("off"),
   /** Comtrade's address, or a stand-in in tests */

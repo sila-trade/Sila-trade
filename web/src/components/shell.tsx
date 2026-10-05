@@ -9,7 +9,8 @@ import {
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
-import { currentMe, subscribeMe } from "@/lib/live/session";
+import { backToSila, currentMe, subscribeMe } from "@/lib/live/session";
+import { resetLiveState } from "@/lib/live/state";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
@@ -221,6 +222,25 @@ function Account({ me }: { me: Me }) {
   );
 }
 
+/** In a sandbox (docs/adr/0017), a Sila admin working in someone else's seat: whose, and the way back. */
+function SandboxBar() {
+  const live = useSyncExternalStore(subscribeMe, currentMe, () => undefined);
+  const { L, lang } = useT();
+  const router = useRouter();
+  const acting = LIVE ? live?.sandbox?.acting : null;
+  if (!acting) return null;
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-warn/25 bg-warn-soft px-4 py-2 text-[13px] text-fg sm:px-8 print:hidden">
+      <span>{tx("Sandbox · working as", "بيئة الاختبار · تعمل باسم")} <span className="font-semibold">{L(acting.name)}</span> · {L(acting.orgName)}</span>
+      <span className="ms-auto flex gap-3">
+        <Link href="/sandbox/" className="font-medium text-accent-text">{tx("Choose another party", "اختر طرفاً آخر")}</Link>
+        <button onClick={() => void backToSila().then(() => { resetLiveState(); router.push("/admin/"); })} className="font-medium text-accent-text">{tx("Back to Sila admin", "العودة إلى إدارة صلة")}</button>
+      </span>
+    </div>
+  );
+}
+
 export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
   const { L, lang } = useT();
   const path = usePathname().replace(/\/$/, "") || "/";
@@ -296,6 +316,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
       {open && <div className="fixed inset-0 z-30 bg-navy-950/40 lg:hidden" onClick={() => setOpen(false)} />}
 
       <div className="lg:ps-[248px] print:ps-0">
+        <SandboxBar />
         <header className="sticky top-0 z-20 print:hidden border-b border-line bg-white/70 backdrop-blur-xl">
           <div className="mx-auto flex h-[60px] max-w-[1320px] items-center gap-2 px-4 sm:px-8">
             <button className="-ms-2.5 rounded-lg p-2.5 text-muted hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label={lang === "ar" ? "فتح القائمة" : "Open menu"} aria-expanded={open}><Menu className="size-5" /></button>

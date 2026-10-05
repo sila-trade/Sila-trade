@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { MessageSquareReply, Send, ShieldQuestion } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC } from "@/lib/sila/catalog";
+import { DOC, FROM_ABROAD } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { answerQuestion, askQuestion } from "@/lib/sila/store";
 import type { DocType, Shipment } from "@/lib/sila/types";
@@ -22,7 +22,9 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const [type, setType] = useState<DocType | "">("");
   const [reply, setReply] = useState<Record<string, string>>({});
   // the file's documents, and for customs the exporting country's export declaration
-  const types = [...new Set([...s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type), ...(me.ws === "customs" ? ["EXPORTDECL" as DocType] : [])])];
+  // the file's documents, and one from the exporting country it doesn't list yet: customs asks for the export
+  // declaration; an agency for the certificates its checks rest on (an analysis, a health or fumigation certificate)
+  const types = [...new Set([...s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type), ...(me.ws === "customs" ? ["EXPORTDECL" as DocType] : me.ws === "agency" ? FROM_ABROAD.filter((t) => t !== "EXPORTDECL") : [])])];
   const gov = me.ws === "customs" || me.ws === "agency";
   const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();
 

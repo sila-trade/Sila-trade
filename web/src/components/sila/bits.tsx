@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
-import { DAY, hasArrived, isOverdue, progress, stage, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, DAY, hasArrived, isOverdue, progress, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { useSila } from "@/lib/sila/store";
@@ -26,8 +26,8 @@ export function useNow() {
 export const nowMinute = () => nowCache;
 
 /**
- * When a document that can't be sent yet can be: after the report it is made from, when the goods arrive, or once
- * they are loaded. `short` for a line in a list ("once the goods are loaded"), otherwise a sentence start with the date.
+ * When a document that can't be sent yet can be: after the report it is made from, when the goods arrive, as they near
+ * Kuwait (the arrival notice), or once they are loaded. `short` for a line in a list ("once the goods are loaded"), otherwise a sentence start with the date.
  */
 export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs">, lang: Lang, short = false) {
   const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
@@ -38,6 +38,9 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
     return tx(`${short ? "after" : "After"} ${owns(who.en)} ${n.charAt(0).toLowerCase()}${n.slice(1)}`, `بعد ${n} من ${who.ar}`);
   }
   if (it.type === "DO") return short ? tx("when the goods arrive", "عند وصول البضاعة") : tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`);
+  // the arrival notice: as the goods near Kuwait, from the day the agent can send it (as its own link says)
+  const from = availableFrom(it, s);
+  if (it.type === "ARRIVAL" && from) return short ? tx("as the goods near Kuwait", "مع اقتراب البضاعة من الكويت") : tx(`As the goods near Kuwait, from ${fmtDate(from, "en")}`, `مع اقتراب البضاعة من الكويت، من ${fmtDate(from, "ar")}`);
   return short ? tx("once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
 }
 

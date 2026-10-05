@@ -164,6 +164,9 @@ function Seats() {
       </header>
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{lang === "ar" ? "اختر الجهة" : "Choose where to work"}</h1>
+        {me.sandbox && (
+          <p className="mt-3 max-w-2xl text-[14px] text-muted">{lang === "ar" ? "هذه بيئة اختبار. " : "This is a sandbox. "}<Link href="/sandbox/" className="font-medium text-accent-text">{lang === "ar" ? "افتح مقعد أي طرف، أو اقرأ الرسائل التي أرسلتها صلة" : "Open any party's seat, or read the mail Sila sent"}</Link></p>
+        )}
         {me.seats.length === 0 ? (
           <p className="mt-3 max-w-xl text-[14px] text-muted">{lang === "ar" ? "حسابك ليس مرتبطاً بأي شركة بعد. " : "Your account isn't part of a company yet. "}<Link href="/register/" className="font-medium text-accent-text">{lang === "ar" ? "سجّل شركتك" : "Register your company"}</Link></p>
         ) : (

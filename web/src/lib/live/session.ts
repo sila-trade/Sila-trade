@@ -12,6 +12,8 @@ export type Me = {
   user: { id: string; email: string; name: string; lang: string };
   mfa: { enabled: boolean; done: boolean; required: boolean };
   seats: Seat[]; seat: string | null; csrf: string; expiresAt: string;
+  /** a Sila admin in a sandbox (docs/adr/0017): `acting` is the seat in use when it is someone else's */
+  sandbox?: { acting: Seat | null };
 };
 
 let me: Me | null | undefined = undefined;
@@ -56,4 +58,23 @@ export async function signOut() {
   me = null;
   emit();
 }
-export const seatOf = (m: Me | null | undefined) => (m?.seat ? m.seats.find((s) => s.person === m.seat) : undefined);
+export const seatOf = (m: Me | null | undefined) => (m?.seat ? m.seats.find((s) => s.person === m.seat) ?? (m.sandbox?.acting?.person === m.seat ? m.sandbox.acting : undefined) : undefined);
+
+// ---------------------------------------------------------------- a sandbox (docs/adr/0017)
+
+export type SandboxPerson = { id: string; name: Bi; role: Bi; email: string; admin: boolean; licence: string | null; post: string | null; account: boolean };
+export type SandboxOrg = { id: string; name: Bi; short: Bi; kind: string; ws: Ws; verified: string | null; member: boolean; suspended: boolean; people: SandboxPerson[]; links: { shipment: string; token: string }[] };
+export type SandboxMail = { id: number; at: string; to: string; subject: string; text: string; links: string[] };
+export const sandboxParties = () => api<{ orgs: SandboxOrg[] }>("GET", "/api/sandbox/parties");
+export const sandboxMail = () => api<{ mails: SandboxMail[]; queued: number }>("GET", "/api/sandbox/mail");
+/** Open someone's seat as Sila's admin; the workspace it is in. */
+export async function openSeatAs(person: string) {
+  const r = await api<{ ws: Ws }>("POST", "/api/sandbox/open", { person });
+  await refreshMe();
+  return r.ws;
+}
+/** Back to the admin's own seat. */
+export async function backToSila() {
+  await api("POST", "/api/sandbox/back");
+  await refreshMe();
+}

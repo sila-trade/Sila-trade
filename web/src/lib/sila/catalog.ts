@@ -14,6 +14,11 @@ export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG"];
  * brokerage's registration, signatory and membership (its people's licences are checked one by one). */
 export const COMPANY_PAPERS: DocType[] = ["CR", "IL", "SIG", "KCCI"];
 /** The papers a company keeps on Sila: a Kuwaiti company its registration and licences, a foreign one its registry extract. */
+/**
+ * Documents issued in the exporting country about the goods or their shipment. Customs or an agency can ask for one the
+ * file doesn't list yet (a certificate of analysis, a fumigation certificate): the question goes to the exporter.
+ */
+export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE"];
 export const papersFor = (kind: string, country = "KW"): DocType[] => (kind === "broker" ? ["CR", "SIG", "KCCI"] : kind === "trading" ? (country === "KW" ? COMPANY_PAPERS : ["EXTRACT"]) : []);
 
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {

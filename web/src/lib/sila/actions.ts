@@ -1,6 +1,6 @@
 import { kwDay } from "../format";
 import { type Bi, owns } from "../i18n";
-import { DOC, papersFor, POSTS, readField, RULES } from "./catalog";
+import { DOC, FROM_ABROAD, papersFor, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, blComplete, blDraft, buildChecklist, dueAt, hasArrived, isOpen, partiesOf, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
@@ -1128,6 +1128,7 @@ export function claimAccount(st: State, a: Actor, orgId: string, contactName: st
       { label: b("Registry extract", "مستخرج السجل التجاري"), ok: null, note: fabricating() ? b("Uploaded at sign-up; to be checked", "رُفع عند التسجيل؛ للتحقق") : b("Not uploaded yet", "لم يُرفع بعد") },
       { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("To be checked", "للتحقق") },
       { label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: b("Invited through a request link", "دُعي عبر رابط طلب") },
+      NOT_SCREENED(),
     ] });
   }
   notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${o.short.en} finished sign-up from a request link`, `${o.short.ar} أكمل التسجيل من رابط طلب`), "/admin/verifications/");
@@ -1173,6 +1174,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
         ? { label: b("Customs broker licence", "رخصة التخليص الجمركي"), ok: null, note: b(`${r.licence.trim()}: to be checked with customs`, `${r.licence.trim()}: للتحقق لدى الجمارك`) }
         : { label: b("Import licence", "رخصة الاستيراد"), ok: r.licence.trim() ? null : false, note: r.licence.trim() ? b(`${r.licence.trim()}: to be checked`, `${r.licence.trim()}: للتحقق`) : b("Not given yet", "لم تُقدَّم بعد") },
       { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b(`${r.person.name.trim()}, ${r.person.email.trim()}`, `${r.person.name.trim()}، ${r.person.email.trim()}`) },
+      NOT_SCREENED(),
     ] });
     notify(st, "admin", "sila", b("New verification to review", "توثيق جديد للمراجعة"), b(`${r.name.trim()} registered as a ${r.kind === "broker" ? "customs brokerage" : "trading company"}`, `سجّلت ${r.name.trim()} ${r.kind === "broker" ? "كمكتب تخليص" : "كشركة تجارية"}`), "/admin/verifications/");
     // the broker who invited them hears they're on Sila; the appointment waits for their signature
@@ -1308,7 +1310,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   if (!it || !canReturn(st, a, s, it)) return;
   it.state = "needs_correction"; it.reason = reason; it.returnedBy = a.person;
   addEvent(s, now(), b(`${it.label.en} returned for correction`, `أُعيدت ${it.label.ar} للتصحيح`), nameOf(st, a));
-  notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `${DOC[it.type].short.ar} يحتاج تصحيحاً · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id));
+  notify(st, wsOf(st, it.owner), it.owner, b(`${DOC[it.type].short.en} needs correction · ${s.id}`, `تصحيح مطلوب: ${DOC[it.type].short.ar} · ${s.id}`), reason, fileHref(wsOf(st, it.owner), s.id));
 }
 
 export function prepareDeclaration(st: State, a: Actor, shipId: string) {
@@ -1589,9 +1591,9 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
   const who = agency?.short ?? b("Customs", "الجمارك");
   const qid = uid("Q");
   s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, state: "open" });
-  // whoever owes that document on the checklist; the exporting country's declaration comes from the exporter
+  // whoever owes that document on the checklist; one issued in the exporting country, not on it yet, from the exporter
   const base = type ? s.checklist.find((i) => i.type === type) : undefined;
-  const owner = base?.owner ?? (type === "EXPORTDECL" ? s.exporter : undefined) ?? s.broker ?? s.importer;
+  const owner = base?.owner ?? (type && FROM_ABROAD.includes(type) ? s.exporter : undefined) ?? s.broker ?? s.importer;
   const asked = agency ? b(`${agency.short.en} question`, `سؤال ${agency.short.ar}`) : b("customs question", "سؤال الجمارك");
   const item: ChecklistItem = {
     key: `Q-${qid}`, type: type ?? "OTHER", label: type ? b(`${DOC[type].name.en} (${asked.en})`, `${DOC[type].name.ar} (${asked.ar})`) : agency ? b(`Answer to ${agency.short.en}`, `إجابة إلى ${agency.short.ar}`) : b("Answer to customs", "إجابة للجمارك"),
@@ -1787,6 +1789,8 @@ export function changeDetails(st: State, a: Actor, kind: "bank" | "signer", deta
 /** What one screening of a company or its signatory against the sanctions lists found (sent by the server). */
 export type Screened = { person?: string; name: string; matches: SanctionMatch[] };
 const SCREENING = b("Sanctions lists", "قوائم العقوبات");
+/** a new verification's sanctions line until the screening has run, so the reviewer sees it hasn't */
+function NOT_SCREENED() { return { label: SCREENING, ok: null, note: b("Not screened yet", "لم تُفحص بعد") }; }
 
 /**
  * Sanctions screening found possible matches for a company or the person who signs for it, or nothing. A match is only
@@ -1809,6 +1813,7 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
     const line = pending.evidence.find((e) => e.label.en === SCREENING.en);
     if (!line) pending.evidence.push({ label: SCREENING, ok: !top, note: text });
     else if (top) { line.note = line.ok === false ? b(`${line.note.en}. ${text.en}`, `${line.note.ar}. ${text.ar}`) : text; line.ok = false; }
+    else if (line.ok === null) { line.ok = true; line.note = text; }
     if (top) notify(st, "admin", "sila", b(`Possible sanctions match: ${o.short.en}`, `تطابق محتمل في قوائم العقوبات: ${o.short.ar}`), text, "/admin/verifications/");
     return;
   }

@@ -120,6 +120,13 @@
       "when": 1791154572856,
       "tag": "0016_regulation_watch",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1791161601776,
+      "tag": "0017_sandbox",
+      "breakpoints": true
     }
   ]
 }

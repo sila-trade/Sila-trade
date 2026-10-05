@@ -2,10 +2,12 @@ import type { Pool } from "pg";
 import { COMMANDS, type CommandName, Missing } from "@core/actions";
 import type { Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
+import type { Bi } from "../../../web/src/lib/i18n";
 import { Conflict, tx, type Q } from "../db/q";
 import { beginRun } from "@core/env";
 import { withFileRef } from "./env";
 import { diff, write, type Written } from "./persist";
+import { openedBy } from "../auth/sandbox";
 import { useSignature } from "../auth/signing";
 import { appendEvents } from "../ledger/events";
 import { queueMeasure } from "../reader/queue";
@@ -17,7 +19,8 @@ import { Slice } from "./slice";
 
 /** Who is sending: a person in a seat, or a request link acting as its one party on its one file. */
 export type Caller =
-  | { kind: "seat"; userId: string; sessionId: string; ws: Ws; actor: Actor }
+  /** `sandbox`: a Sila admin in this seat in a sandbox (docs/adr/0017), recorded with what they do */
+  | { kind: "seat"; userId: string; sessionId: string; ws: Ws; actor: Actor; sandbox?: { person: string; name: Bi; org: Bi } }
   | { kind: "link"; requestId: string; shipment: string; actor: Actor }
   /** the server itself, for what accounts do through the rules (a company registering) */
   | { kind: "system"; actor: Actor };
@@ -104,12 +107,17 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           pristine = structuredClone(slice.st);
         }
 
+        // a Sila admin in this seat in a sandbox: the audit says who was at the keys (docs/adr/0017)
+        if (caller.kind === "seat" && caller.sandbox) {
+          const had = new Set(pristine.audit.map((x) => x.id));
+          for (const a of work!.audit) if (!had.has(a.id)) a.who = openedBy(a.who, caller.sandbox);
+        }
         const changes = diff(pristine, work!, slice);
         // the signature the act was signed with, used once, here (docs/adr/0011)
         const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null }, cmdId) : undefined;
         const written: Written = await write(q, changes, slice, work!);
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
-        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}) }, changes });
+        if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}), ...(caller.kind === "seat" && caller.sandbox ? { sandbox: caller.sandbox.person } : {}) }, changes });
         await HOOKS[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         // a document a sender stated from an uploaded file: the reader reads the file and is measured against it
         if (caller.kind !== "system") for (const ch of changes) if (ch.table === "docs" && ch.op === "insert" && (ch.row as { file?: { sha256?: string } })?.file?.sha256) await queueMeasure(q, ch.id);

@@ -129,6 +129,9 @@ describe("screening on Sila", () => {
     const reg = (name: string, email: string) => new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr: `CR-${email.length}77`, city: "Kuwait City", email: `info@${email}`, licence: "IL-2026-01" }, person: { name: "Huda Al-Sabah", role: "Owner", email: `owner@${email}` }, password: "a-long-new-password-1" });
     expect((await reg("Al Rasheed Trust Co.", "rasheed.example")).statusCode).toBe(201);
     expect((await reg("Blue Pearl Foodstuff", "bluepearl.example")).statusCode).toBe(201);
+    // until the screening has run, the reviewer sees that it hasn't
+    const before = await admin.state();
+    expect(before.verifications.find((v) => before.orgs[v.org]?.name.en === "Blue Pearl Foodstuff")!.evidence.find((e) => e.label.en === "Sanctions lists")).toMatchObject({ ok: null, note: { en: "Not screened yet" } });
     expect((await screenDue(pool, quiet)).raised).toBe(1);
     const st = await admin.state();
     const line = (name: string) => st.verifications.find((v) => st.orgs[v.org]?.name.en === name)!.evidence.find((e) => e.label.en === "Sanctions lists");
