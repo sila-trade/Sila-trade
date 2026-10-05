@@ -246,7 +246,7 @@ stage("exceptions", async (k) => {
   const pafnRow = adm.locator("li").filter({ hasText: "Procedures manual: what imported food needs" }).first();
   ok(/Read every week/.test(await main(adm)) && /changed/.test(first) && !/Couldn't be read/.test(await pafnRow.innerText()),
     `Sila reads the government sources the rules cite, from their publishers: ${first}${/couldn't be read/.test(first) ? " (customs.gov.kw refuses this network)" : ""}`);
-  const live = await (await fetch("http://127.0.0.1:8099/pafn-procedures")).text();
+  const live = await (await fetch("http://127.0.0.1:8097/pafn-procedures")).text();
   const at = live.indexOf("</tr>", live.lastIndexOf("Bytes "));
   if (at > 0) {
     const guide = "اشتراطات استيراد الألبان ومنتجاتها";

@@ -1,7 +1,7 @@
 // The government sources the regulation watcher reads, served by id to the scenario's server (REGULATION_MIRROR, as
 // a deployment may set it): each page as its publisher serves it now, unless the scenario holds a newer edition of it
 // in out/scenario/sources/<id>.html, which is what the publisher puts up next. Run beside the server:
-// PORT=8099 node sources-mirror.cjs
+// PORT=8097 node sources-mirror.cjs (5b-platforms uses 8098 and 8099)
 const http = require("http");
 const https = require("https");
 const fs = require("fs");
@@ -43,4 +43,4 @@ http.createServer(async (req, res) => {
     // as the publisher's site failed: the watcher notes it and tries again
     res.destroy();
   }
-}).listen(Number(process.env.PORT ?? 8099), "127.0.0.1");
+}).listen(Number(process.env.PORT ?? 8097), "127.0.0.1");

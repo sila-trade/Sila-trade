@@ -73,7 +73,7 @@ rejected, a supplier suspended and reinstated, rules added and turned off, the g
 guide reviewed by Sila, notifications, a look-up, an inspector scanning a document's QR with a phone camera, public
 verification). Stage 7 opens every party's seat from the sandbox (ADR 0017) and checks the rules core's command list
 against the server's command log. Run: `SCENARIO_PW=… node tests/e2e-live/scenario/<stage>.cjs`, stages in order, with
-the server's `REGULATION_MIRROR` on `scenario/sources-mirror.cjs` (the live pages, or the edition a stage stages next).
+the server's `REGULATION_MIRROR` on `scenario/sources-mirror.cjs` on port 8097 (the live pages, or the edition a stage stages next).
 
 A sandbox (ADR 0017, `SANDBOX=on`, test data only) lets Sila's admin open any party's seat from `/sandbox/` and read the
 mail Sila sent; every act is still checked as that seat, the audit names the admin, the signature is the admin's own.
