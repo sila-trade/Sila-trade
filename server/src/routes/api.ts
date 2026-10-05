@@ -11,6 +11,7 @@ import { olderFiles, projection, seesBlob, type Viewer } from "../core/projectio
 import { readBlob, storeBlob } from "../core/blobs";
 import { bankSetPdf } from "../pdf/bank-set";
 import { filingPdf } from "../pdf/filing";
+import { sealFrom } from "../pdf/seal";
 import { reportIdOf } from "@core/filing";
 import { sendError, who, type Who } from "../http/caller";
 import { sniff } from "../lib/sniff";
@@ -24,6 +25,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>, opts: { bodyLimit?: number } = {}) =>
     app.route({ method, url, ...opts, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const uploader = (w: Who) => (w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`);
+  // Sila's seal on the PDFs it makes, when a certificate is set (SEAL_P12); without one they go out unsealed
+  const seal = sealFrom(config);
 
   route("GET", "/api/health", async () => {
     await pool.query("select 1");
@@ -145,7 +148,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!sha) {
       const all = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "system" }, { files: [at.shipment] });
       const set = all.bankSets!.find((x) => x.id === id)!;
-      const made = await bankSetPdf(all, set, (h) => readBlob(pool, h), config.PUBLIC_URL);
+      const made = await bankSetPdf(all, set, (h) => readBlob(pool, h), config.PUBLIC_URL, seal);
       const buf = Buffer.from(made.bytes);
       const h = createHash("sha256").update(buf).digest("hex");
       await storeBlob(pool, h, buf, "application/pdf", "sila");
@@ -176,7 +179,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const report = reportIdOf(s);
     let sha = s.declaration.package?.report === report ? s.declaration.package.sha256 : undefined;
     if (!sha) {
-      const made = await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL);
+      const made = await filingPdf(held, s, held.orgs[s.broker!], (h) => readBlob(pool, h), config.PUBLIC_URL, seal);
       const buf = Buffer.from(made.bytes);
       const h = createHash("sha256").update(buf).digest("hex");
       await storeBlob(pool, h, buf, "application/pdf", "sila");

@@ -98,7 +98,7 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 | DCSA platform code | DCSA registers Sila's platform code; until then PINT runs against partners Sila registers itself | Owner, DCSA |
 | The reader in production | An in-country model gateway (`ANTHROPIC_BASE_URL`), or `READER_ALLOW_ABROAD` on staging | Owner |
 | TradeTrust title mirror (#86) | Who holds custody of title on the mirror | Owner |
-| Sila's PAdES seal on the PDFs it makes (#87) | Choice of signing infrastructure (HSM or a qualified provider) | Owner |
+| Sila's seal on the PDFs it makes (#87) | The server seals each PDF it makes once a certificate is set (`SEAL_P12`, `SEAL_PASSPHRASE`); which certificate (a key in an HSM, or a qualified provider's, with its timestamp service) is still to choose | Owner |
 | Kuwait's tariff straight from KGAC | KGAC's sites don't answer from outside Kuwait, so the tariff comes from hscode-kw.com's copy of it (`npm run ref:tariff`); from a Kuwaiti host, or under an agreement with KGAC, it can come from KGAC itself | Owner, KGAC |
 | A rule Sila changes after a post's head signed it | New rules wait for the head's signature; a changed one (its wording or conditions) applies at once, recorded in the audit. Whether a changed rule should wait for a signature too | Owner, KGAC |
 | Amending a paper bill issued in Sila | The holder of an eBL asks the issuer for an amendment from the file; a paper bill has no such step on the screens (the rule allows it to the importer or the broker). Amending paper means the originals going back to the issuer, which the flow would have to carry | Owner |

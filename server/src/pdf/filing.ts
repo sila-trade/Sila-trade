@@ -4,6 +4,7 @@ import { docOf } from "@core/engine";
 import { filingDocs, reportIdOf, sheetRows } from "@core/filing";
 import type { Org, Shipment, State } from "@core/types";
 import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, WARN, writer } from "./kit";
+import { finish, type Seal } from "./seal";
 
 // The filing package as one PDF, made by Sila on the server (ADR 0020): what the broker attaches to the declaration
 // in MicroClear. The check report (the file, its cross-checks, the attached documents with their fingerprints), the
@@ -76,7 +77,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
 }
 
 /** The whole package as one PDF, for the file's current check report. */
-export async function filingPdf(st: State, s: Shipment, broker: Org, bytes: Bytes, publicUrl: string): Promise<{ bytes: Uint8Array; pages: number; report: string }> {
+export async function filingPdf(st: State, s: Shipment, broker: Org, bytes: Bytes, publicUrl: string, seal: Seal | null = null): Promise<{ bytes: Uint8Array; pages: number; report: string }> {
   const docs = filingDocs(st, s);
   const report = reportIdOf(s);
   const { body, counts } = await documentsPdf(st, docs, bytes);
@@ -91,5 +92,5 @@ export async function filingPdf(st: State, s: Shipment, broker: Org, bytes: Byte
   out.setTitle(`${report} · ${s.id}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
   out.setSubject("Filing package: check report, declaration values and attached documents");
   out.setCreationDate(when); out.setModificationDate(when);
-  return { bytes: await out.save({ useObjectStreams: false }), pages: total, report };
+  return { bytes: await finish(out, seal, when, "Sila made this filing package from the documents on the file"), pages: total, report };
 }

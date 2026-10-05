@@ -4,6 +4,7 @@ import { COUNTRY, DOC, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
 import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, writer } from "./kit";
+import { finish, type Seal } from "./seal";
 
 // A bank document set as one PDF, made by Sila on the server: a schedule (the case, the parties, Sila's check against
 // the terms, the documents with their fingerprints, how to verify), then each document as the company that sent it
@@ -73,7 +74,7 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
 }
 
 /** The whole set as one PDF. The bytes are the same each time for the same set (its dates, not the clock's). */
-export async function bankSetPdf(st: State, set: BankSet, bytes: Bytes, publicUrl: string): Promise<{ bytes: Uint8Array; pages: number }> {
+export async function bankSetPdf(st: State, set: BankSet, bytes: Bytes, publicUrl: string, seal: Seal | null = null): Promise<{ bytes: Uint8Array; pages: number }> {
   const s = st.shipments.find((x) => x.id === set.shipment);
   if (!s) throw new Error(`file ${set.shipment} not in the state`);
   const docs = set.docs.map((id) => st.docs[id]).filter((d): d is Doc => !!d);
@@ -91,5 +92,5 @@ export async function bankSetPdf(st: State, set: BankSet, bytes: Bytes, publicUr
   out.setTitle(`${set.id} · ${s.id}`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
   out.setSubject(s.payment === "lc" ? "Documents presented under a letter of credit" : "Documents for collection");
   out.setCreationDate(when); out.setModificationDate(when);
-  return { bytes: await out.save({ useObjectStreams: false }), pages: total };
+  return { bytes: await finish(out, seal, when, "Sila made this document set from the documents in it"), pages: total };
 }

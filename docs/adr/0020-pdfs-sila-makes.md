@@ -24,10 +24,17 @@ them.
   on the file gives a new report and a new package, and the ledger keeps each.
 - **Verifiable.** `/api/verify` takes the PDF's SHA-256 and answers with the set it is, or, for a package, the check
   report it is and when it was made.
-- **Sila's seal.** The kept PDF is where Sila's PAdES seal goes once there is a certificate to seal with (an HSM or a
-  qualified provider): the owner's choice, still open.
+- **Sila's seal.** With a certificate set (`SEAL_P12`, a PKCS#12 file in base64, and `SEAL_PASSPHRASE`), each PDF is
+  sealed as it is made (`server/src/pdf/seal.ts`): a standard PDF signature (PKCS#7, detached, SHA-256) over every
+  byte but the signature itself, so any PDF reader can check a copy on its own. The seal carries the PDF's own date,
+  so the same PDF seals to the same bytes and the SHA-256 Sila keeps is the sealed file's. A certificate that does not
+  open stops the server at start rather than failing the first download. Without one, the PDFs go out unsealed and
+  are checked against Sila by their SHA-256. Which certificate (a key in an HSM, or a qualified provider's) is the
+  owner's choice, still open; with it come a trusted timestamp and the PAdES baseline profile (`ETSI.CAdES.detached`),
+  which change the signing step only.
 - The demo keeps printing the page.
 
 **Costs.** Documents uploaded as TIFF or WebP appear as a details page, not as the image. The schedule is written in
 the standard PDF fonts, so names are in English. A set's PDF is kept for good once made: a later change to a document
-in it (a correction) makes a new document, and a new set carries it.
+in it (a correction) makes a new document, and a new set carries it. For the same reason a PDF kept before the
+certificate was set stays unsealed.

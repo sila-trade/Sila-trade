@@ -22,6 +22,10 @@ const Schema = z.object({
   /** Brevo's transactional e-mail API (HTTPS, for hosts that block outbound SMTP, such as Render's free plan) */
   BREVO_API_KEY: z.string().optional(),
   BREVO_BASE: z.string().url().default("https://api.brevo.com"),
+  /** Sila's seal on the PDFs it makes: its certificate as a PKCS#12 file in base64, and its passphrase (none: unsealed) */
+  SEAL_P12: z.string().optional(),
+  SEAL_PASSPHRASE: z.string().optional(),
+  SEAL_NAME: z.string().default("Sila"),
   TEST_ROUTES: bool.default(false),
   ROLE: z.enum(["all", "web", "worker"]).default("all"),
   // how a change reaches the viewers: within this instance, or through Postgres for more than one (or a worker apart)
