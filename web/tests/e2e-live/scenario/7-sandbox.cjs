@@ -25,6 +25,7 @@ stage("sandbox", async (k) => {
     resolveReview: "the reader is off here (no model key): no field read with low confidence for its sender to confirm",
     requestItems: "a reminder waits a day after the request; the whole run happens in one day",
     publishRules: "runs when the server starts on a new release of the rules; this database started with the current ones",
+    renewPaper: "the live product renews a paper through addPaper, which replaces the one on record (Al-Sanabel's renewed import licence went in that way)",
   };
   fs.writeFileSync(path.join(DIR, "coverage.json"), JSON.stringify({ commands: all.length, covered, missing, outside: OUTSIDE, counts: Object.fromEntries([...ran].map(([kk, v]) => [kk, v])) }, null, 2));
   const gaps = missing.filter((c) => !OUTSIDE[c]);
@@ -46,8 +47,7 @@ stage("sandbox", async (k) => {
   }
   for (const { o, person } of seats) {
     await go(adm, "/sandbox/", 1500);
-    const card = adm.locator("div").filter({ has: adm.getByRole("heading", { name: o.name.en, exact: true }) }).last();
-    const btn = card.locator("li").filter({ hasText: person.name.en }).getByRole("button", { name: /Open/ });
+    const btn = adm.locator("li").filter({ hasText: person.name.en }).getByRole("button", { name: /^Open/ });
     if (!(await btn.count())) { ok(false, `no way to open ${person.name.en} at ${o.name.en}: ${await seen(adm, 20)}`); continue; }
     await btn.first().click();
     await adm.waitForURL(/\/(trade|broker|customs|agency)\//, { timeout: 15000 }).catch(() => {}); await adm.waitForTimeout(2200);

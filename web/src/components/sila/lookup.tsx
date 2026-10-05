@@ -114,8 +114,8 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
                 <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Submitted by", "قدّمه")}</dt><dd className="inline-flex items-center gap-1.5 font-medium">{L(st.orgs[scanned.submittedBy]?.short ?? { en: "", ar: "" })}{st.orgs[scanned.submittedBy]?.verified === "verified" ? <BadgeCheck className="size-4 text-sea-500" /> : <CircleAlert className="size-4 text-warn" />}</dd></div>
                 <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Signed by", "وقّعه")}</dt><dd>{L(st.people[scanned.person]?.name ?? { en: "", ar: "" })}</dd></div>
                 <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("When", "متى")}</dt><dd>{fmtDate(scanned.at, lang, true)}</dd></div>
-                {scanned.packages !== undefined && <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Packages · gross", "الطرود · القائم")}</dt><dd>{scanned.packages} · {scanned.grossKg} kg</dd></div>}
-                {scanned.total !== undefined && <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Invoice total", "إجمالي الفاتورة")}</dt><dd>{scanned.currency} {scanned.total}</dd></div>}
+                {(!!scanned.packages || !!scanned.grossKg) && <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Packages · gross", "الطرود · القائم")}</dt><dd>{scanned.packages} · {scanned.grossKg} kg</dd></div>}
+                {!!scanned.total && <div className="flex justify-between gap-3 px-5 py-3"><dt className="text-muted">{tx("Invoice total", "إجمالي الفاتورة")}</dt><dd>{scanned.currency} {scanned.total.toLocaleString("en-GB", { maximumFractionDigits: 2 })}</dd></div>}
               </dl>
               <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
                 <button onClick={() => setView(scanned.id)} className={btn.secondary}><FileText className="size-4" />{tx("See the document", "عرض المستند")}</button>
