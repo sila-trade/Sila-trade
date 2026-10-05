@@ -32,8 +32,9 @@ export default function PostSettings() {
   const post = postOf(me);
   const c = st.posts[post] ?? { notice: 3, off: [] };
   const mode = POSTS[post].mode;
-  // the rules that can apply here: every mode-free rule, and those for this post's mode
-  const rules = st.rules.filter((r) => r.active && (!r.when.modes || r.when.modes.includes(mode)));
+  // the customs rules that can apply here: every mode-free rule, and those for this post's mode (the payment's documents
+  // are the parties' contract, not the post's)
+  const rules = st.rules.filter((r) => r.active && r.layer !== "payment" && (!r.when.modes || r.when.modes.includes(mode)));
   const pending = c.approved ? rules.filter((r) => r.layer !== "baseline" && !c.off.includes(r.id) && !c.approved!.rules.includes(r.id)) : [];
   const on = (r: Rule) => r.layer === "baseline" || !c.off.includes(r.id);
   const when = (r: Rule) => L(whenOf(r));

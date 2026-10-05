@@ -20,7 +20,8 @@ import { addDays, DAY, docOf, invoiceCurrency, isOpen, partiesOf } from "@/lib/s
 import { dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
-import { bankStatus } from "@/lib/sila/bank";
+import { BankSpaceCard } from "./bank-space";
+import { creditOf } from "@/lib/sila/bank";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
@@ -146,7 +147,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
   const [copied, setCopied] = useState("");
-  // requests for documents (the bank's link is in the key facts: it examines documents, it doesn't send them)
+  // requests for documents
   const reqs = me.st.requests.filter((r) => r.shipment === s.id && r.state === "open" && me.st.orgs[r.to]?.kind !== "bank" && (r.from === me.org.id || me.ws === "broker" || me.org.id === s.importer));
   if (!reqs.length) return null;
   return (
@@ -205,7 +206,7 @@ function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string
   if (!parties.length) return <Card><Empty icon="inbox" title={tx("No one to message on this file yet", "لا أحد لمراسلته في هذا الملف بعد")} /></Card>;
   const other = parties.some((o) => o.id === with_) ? with_ : first.id;
   const unread = (org: string) => me.st.messages.filter((m) => m.shipment === s.id && m.from === org && m.to === me.org.id && !m.read).length;
-  const role = (id: string) => id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Exporter", "المصدّر") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن") : id === s.agent ? tx("Shipping agent", "الوكيل الملاحي") : tx("Customs broker", "المخلّص الجمركي");
+  const role = (id: string) => id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Exporter", "المصدّر") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن") : id === s.agent ? tx("Shipping agent", "الوكيل الملاحي") : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
   return (
     <Card className="grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[260px_minmax(0,1fr)]">
       <div className="border-line max-lg:border-b lg:border-e">
@@ -246,9 +247,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const fils = (x: number) => fmtFils(x, lang);
   const blItem = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const blDoc = blItem ? me.st.docs[blItem.doc!] : undefined;
-  // the bank's link, for the importer and the broker to see what it sees
-  const bankReq = s.bank && (me.org.id === s.importer || me.org.id === s.broker) ? me.st.requests.find((r) => r.shipment === s.id && r.to === s.bank!.org) : undefined;
-  const bankLink = bankReq ? `/request/?t=${bankReq.token}` : undefined;
+  // the letter of credit, as its copy in the file states it
+  const credit = creditOf(me.st, s);
   // the duty estimate from the supplier's invoice, until MicroClear's figure is in
   const invLines = docOf(me.st, s, "INV")?.lines ?? [];
   const est = invLines.length ? dutyEstimate(invLines, { currency: invoiceCurrency(me.st, s) }) : undefined;
@@ -263,7 +263,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
     [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],
     [tx("Payment", "الدفع"), pay && L(pay.name)],
-    [tx("Bank", "البنك"), s.bank && <>{L(me.st.orgs[s.bank.org]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{s.bank.ref}</span><span className="block text-muted">{L(bankStatus(s))}{bankLink ? <> · <Link href={bankLink} className="text-accent-text hover:underline">{tx("See what the bank sees", "ما يراه البنك")}</Link></> : null}</span></>],
+    [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],
     [tx("Invoice", "الفاتورة"), sent("INV") && mono(s.refs.invoice)],
     [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
@@ -473,7 +473,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             <div className="min-w-0">
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
             </div>
-            <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSetCard s={s} me={me} /></div>
+            <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} /><BankSetCard s={s} me={me} /></div>
           </div>
         )}
         {tab === "goods" && <div className="max-w-[760px]"><GoodsCard s={s} me={me} /></div>}

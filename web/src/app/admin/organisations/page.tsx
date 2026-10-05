@@ -21,7 +21,7 @@ export default function Organisations() {
   const [why, setWhy] = useState("");
   // the directory files choose from, and the first person at a body Sila runs on the platform
   const [adding, setAdding] = useState(false);
-  const [n, setN] = useState({ kind: "bank" as "bank" | "carrier", en: "", ar: "", email: "", country: "KW", city: "" });
+  const [n, setN] = useState({ en: "", ar: "", email: "", country: "KW", city: "" });
   const [at, setAt] = useState<Org | null>(null);
   const [m, setM] = useState({ name: "", email: "", title: "", post: "" });
   if (!me) return null;
@@ -31,21 +31,21 @@ export default function Organisations() {
   const kind = (k: OrgKind) => ({ trading: tx("Trading company", "شركة تجارية"), broker: tx("Customs broker", "مخلّص جمركي"), customs: tx("Customs", "الجمارك"), agency: tx("Government agency", "جهة حكومية"), operator: tx("Operator", "المشغّل"), carrier: tx("Carrier or shipping agent", "ناقل أو وكيل ملاحي"), bank: tx("Bank", "بنك") })[k];
   const emailOk = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
   const people = (id: string) => Object.values(st.people).filter((p) => p.org === id && !p.left).length;
-  const staffed = (o: Org) => o.kind === "customs" || o.kind === "agency" || o.kind === "bank" || o.kind === "carrier";
+  const staffed = (o: Org) => o.kind === "customs" || o.kind === "agency" || o.kind === "carrier";
   const files = (id: string) => st.shipments.filter((s) => s.line === id || partiesOf(s).includes(id)).length;
   return (
     <>
       <PageHeader title={tx("All organisations", "كل الجهات")}
         sub={tx("One account per organisation.", "حساب واحد لكل جهة.")}
-        actions={<button onClick={() => { setN({ kind: tab === "carrier" ? "carrier" : "bank", en: "", ar: "", email: "", country: "KW", city: "" }); setAdding(true); }} className={btn.primary}>{tx("Add a bank or shipping agent", "أضف بنكاً أو وكيلاً ملاحياً")}</button>} />
+        actions={<button onClick={() => { setN({ en: "", ar: "", email: "", country: "KW", city: "" }); setAdding(true); }} className={btn.primary}>{tx("Add a shipping line or agent", "أضف خطاً أو وكيلاً ملاحياً")}</button>} />
       <div className="mb-4"><Tabs value={tab} onChange={setTab} items={[
         { value: "all", label: tx("All", "الكل"), count: orgs.length },
         { value: "trading", label: tx("Trading", "تجارية"), count: orgs.filter((o) => o.kind === "trading").length },
         { value: "broker", label: tx("Brokers", "مخلّصون"), count: orgs.filter((o) => o.kind === "broker").length },
         { value: "customs", label: tx("Customs", "الجمارك"), count: orgs.filter((o) => o.kind === "customs").length },
         { value: "agency", label: tx("Agencies", "الجهات الرقابية"), count: orgs.filter((o) => o.kind === "agency").length },
-        { value: "bank", label: tx("Banks", "البنوك"), count: orgs.filter((o) => o.kind === "bank").length },
         { value: "carrier", label: tx("Shipping lines and agents", "الخطوط والوكلاء الملاحيون"), count: orgs.filter((o) => o.kind === "carrier").length },
+        { value: "bank", label: tx("Banks", "البنوك"), count: orgs.filter((o) => o.kind === "bank").length },
       ]} /></div>
       <Card className="overflow-hidden">
         {/* on a phone, each organisation in two lines; only what isn't in order carries a badge */}
@@ -112,16 +112,12 @@ export default function Organisations() {
         </div>
         <p className="mt-3 text-[12.5px] text-muted">{tx("For fixing a mistake or a renewed number. The change is recorded in the audit log.", "لتصحيح خطأ أو رقم مجدّد، ويُسجَّل التغيير في سجل التدقيق.")}</p>
       </Modal>
-      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a bank or shipping agent", "أضف بنكاً أو وكيلاً ملاحياً")}
-        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!n.en.trim() || !emailOk(n.email)} onClick={() => { addOrg(me.actor, { kind: n.kind, name: { en: n.en, ar: n.ar }, email: n.email.trim(), country: n.country, city: n.city || undefined }); setAdding(false); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
+      <Modal open={adding} onClose={() => setAdding(false)} title={tx("Add a shipping line or agent", "أضف خطاً أو وكيلاً ملاحياً")}
+        footer={<><button onClick={() => setAdding(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!n.en.trim() || !emailOk(n.email)} onClick={() => { addOrg(me.actor, { kind: "carrier", name: { en: n.en, ar: n.ar }, email: n.email.trim(), country: n.country, city: n.city || undefined }); setAdding(false); }} className={btn.primary}>{tx("Add", "إضافة")}</button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2"><label className={label} htmlFor="n-kind">{tx("Type", "النوع")}</label>
-            <select id="n-kind" value={n.kind} onChange={(e) => setN({ ...n, kind: e.target.value as "bank" | "carrier" })} className={field}>
-              <option value="bank">{tx("Bank", "بنك")}</option><option value="carrier">{tx("Shipping line or agent", "خط أو وكيل ملاحي")}</option>
-            </select></div>
           <div><label className={label} htmlFor="n-en">{tx("Name in English", "الاسم بالإنجليزية")}</label><input id="n-en" value={n.en} onChange={(e) => setN({ ...n, en: e.target.value })} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="n-ar">{tx("Name in Arabic", "الاسم بالعربية")}</label><input id="n-ar" dir="rtl" value={n.ar} onChange={(e) => setN({ ...n, ar: e.target.value })} className={field} /></div>
-          <div className="sm:col-span-2"><label className={label} htmlFor="n-email">{n.kind === "bank" ? tx("Trade finance e-mail", "بريد تمويل التجارة") : tx("E-mail for delivery orders", "البريد الإلكتروني لأذونات التسليم")}</label><input id="n-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="n-email">{tx("E-mail for delivery orders", "البريد الإلكتروني لأذونات التسليم")}</label><input id="n-email" type="email" value={n.email} onChange={(e) => setN({ ...n, email: e.target.value })} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="n-country">{tx("Country", "الدولة")}</label>
             <select id="n-country" value={n.country} onChange={(e) => setN({ ...n, country: e.target.value })} className={field}>{countriesBy(L).map(([c, x]) => <option key={c} value={c}>{L(x)}</option>)}</select></div>
           <div><label className={label} htmlFor="n-city">{tx("City", "المدينة")}</label><input id="n-city" value={n.city} onChange={(e) => setN({ ...n, city: e.target.value })} className={field} /></div>

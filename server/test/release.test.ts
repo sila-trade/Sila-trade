@@ -126,13 +126,6 @@ describe("who may release, and to whom", () => {
 });
 
 describe("what the rules of a step give a party without a release", () => {
-  it("the bank sees the documents its credit calls for, as the seller presents them", () => {
-    const s = st.shipments.find((x) => x.bank && x.payment === "lc" && x.checklist.some((i) => i.type === "INV" && i.doc))!;
-    const inv = s.checklist.find((i) => i.type === "INV")!.doc!;
-    s.releases = [];
-    expect(seesDoc(st, s, s.bank!.org, inv)).toBe(true);
-    expect(seesDoc(st, s, s.broker!, inv)).toBe(false);
-  });
   it("the broker sees the importer's company papers and the appointment", () => {
     const s = file();
     const papers = s.checklist.filter((i) => i.doc && st.docs[i.doc].source === "papers").map((i) => i.doc!);

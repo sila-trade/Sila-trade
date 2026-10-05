@@ -1,11 +1,12 @@
 "use client";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { kwDay } from "@/lib/format";
 import type { Entered } from "@/lib/sila/actions";
 import { APPROVED_BODIES } from "@/lib/sila/agency";
-import { countriesBy, DOC_GROUPS, INCOTERMS, incotermOf, originGroup, POSTS } from "@/lib/sila/catalog";
-import { docOf } from "@/lib/sila/engine";
+import { BANK_TYPES } from "@/lib/sila/bank";
+import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, originGroup, POSTS } from "@/lib/sila/catalog";
+import { bankDocsFor, docOf } from "@/lib/sila/engine";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { DocType, Line, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -52,6 +53,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
   if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: day, ter: { number: "", tested: "" }, covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x), qty: fileLines.reduce((n, l) => n + l.qty, 0) || undefined } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
+  // a letter of credit states its own terms: nothing is taken from the file
+  if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", calls: [] });
   return e;
 }
 
@@ -71,6 +74,10 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
+  if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخل عملة الاعتماد ومبلغه.");
+  if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخل تاريخ انتهاء الاعتماد.");
+  if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return tx("The latest shipment date is after the expiry.", "آخر موعد للشحن بعد تاريخ الانتهاء.");
+  if (type === "LC" && !e.calls?.length) return tx("Tick the documents the credit calls for.", "حدّد المستندات التي يطلبها الاعتماد.");
   return null;
 }
 export const entryOk = (type: DocType, e: Entered) => entryProblem(type, e, (x) => x) === null;
@@ -81,7 +88,8 @@ export function entryOut(e: Entered): Entered {
   const iso = (v: string) => new Date(`${v.slice(0, 10)}T09:00:00+03:00`).toISOString();
   for (const [k, v] of Object.entries(e)) {
     if (v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) continue;
-    if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt") (out as Record<string, unknown>)[k] = iso(String(v));
+    if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt" || k === "latestShipment") (out as Record<string, unknown>)[k] = iso(String(v));
+    else if (k === "calls") { if ((v as string[]).length) out.calls = v as Entered["calls"]; }
     else if (k === "lines") out.lines = (v as Line[]).map((l) => ({
       ...l, desc: { en: l.desc.en.trim(), ar: l.desc.ar.trim() || l.desc.en.trim() }, hs: l.hs.replace(/\D/g, ""),
       ...(l.produced ? { produced: iso(l.produced) } : {}), ...(l.expires ? { expires: iso(l.expires) } : {}),
@@ -149,7 +157,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label>
       <input id={`e-${k}`} type="number" min={0} step="any" value={value[k] === undefined ? "" : String(value[k])} onChange={(e) => set({ [k]: e.target.value === "" ? undefined : Number(e.target.value) } as Partial<Entered>)} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
-  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt", lab: string) => (
+  const date = (k: "date" | "validUntil" | "produced" | "inspectedAt" | "latestShipment", lab: string) => (
     <div><label htmlFor={`e-${k}`} className={label}>{lab}</label><input id={`e-${k}`} type="date" value={String(value[k] ?? "").slice(0, 10)} onChange={(e) => set({ [k]: e.target.value })} className={cx(field, "ltr", d(k))} /><Check k={k} /></div>
   );
   const covers = value.covers ?? {};
@@ -209,7 +217,16 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
           {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{tx("Tested on", "تاريخ الاختبار")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={field} /></div>}</>}
         {PAPER.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
+        {type === "LC" && <>
+          {text("issuingBody", tx("Issuing bank", "البنك المصدر"))}
+          {currency(tx("Currency", "العملة"))}
+          {num("total", tx("Amount", "المبلغ"))}
+          {date("latestShipment", tx("Latest shipment date", "آخر موعد للشحن"))}
+          {date("validUntil", tx("Expiry", "تاريخ الانتهاء"))}
+        </>}
       </div>
+
+      {type === "LC" && <Calls value={value.calls ?? []} usual={s ? bankDocsFor(s) : []} onChange={(calls) => set({ calls })} />}
 
       {COVERS_GOODS.includes(type) && (
         <div>
@@ -298,5 +315,26 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
       </ol>
       <button type="button" onClick={() => onChange([...lines, blank(lines[lines.length - 1]?.origin ?? origin)])} className={cx(btn.ghost, "mt-2")}><Plus className="size-4" />{tx("Add a line", "أضف بنداً")}</button>
     </div>
+  );
+}
+
+/** The documents a credit calls for, ticked as it lists them: the usual ones first, the rest on demand. */
+function Calls({ value, usual, onChange }: { value: Entered["calls"] & {}; usual: Entered["calls"] & {}; onChange: (v: NonNullable<Entered["calls"]>) => void }) {
+  const tx = useTx();
+  const [more, setMore] = useState(false);
+  const rest = BANK_TYPES.filter((t) => !usual.includes(t));
+  const shown = [...usual, ...rest.filter((t) => more || value.includes(t))];
+  const box = (t: (typeof BANK_TYPES)[number]) => (
+    <label key={t} className="flex items-center gap-2 text-[13px]">
+      <input type="checkbox" checked={value.includes(t)} onChange={(e) => onChange(e.target.checked ? [...value, t] : value.filter((x) => x !== t))} className="size-4 shrink-0 accent-sea-500" />
+      {tx(DOC[t].name.en, DOC[t].name.ar)}
+    </label>
+  );
+  return (
+    <fieldset>
+      <legend className={label}>{tx("Documents it calls for", "المستندات التي يطلبها")}</legend>
+      <div className="grid gap-1.5 sm:grid-cols-2">{shown.map(box)}</div>
+      {!more && rest.some((t) => !value.includes(t)) && <button type="button" onClick={() => setMore(true)} className="mt-2 text-[12.5px] font-medium text-accent-text">{tx("Other documents", "مستندات أخرى")}</button>}
+    </fieldset>
   );
 }

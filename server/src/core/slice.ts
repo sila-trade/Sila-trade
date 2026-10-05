@@ -126,7 +126,7 @@ export class Slice {
     await this.rows("mandates", "importer = any($1)", [importers]);
     await this.rows("papers", "org = any($1)", [importers]);
     const orgs = files.flatMap((s) => [
-      ...[s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.bank?.org, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee].filter((x): x is string => !!x),
+      ...[s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee].filter((x): x is string => !!x),
       ...Object.keys(s.agencies ?? {}),
     ]);
     const fromDocs = Object.values(this.st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x));

@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -53,8 +53,9 @@ function tariffMatch(r: Rule, kw: KwLine[]) {
  * Whether a rule applies to a file. `kw` is the file's goods lines in Kuwait's tariff, when every one of them is a
  * line of it: then the agencies the tariff names decide the approvals, not the type of goods the importer chose.
  */
-export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { incoterm?: string }, kw?: KwLine[]) {
+export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { incoterm?: string; payment?: Payment }, kw?: KwLine[]) {
   if (!r.active) return false;
+  if (r.when.payments && !(s.payment && r.when.payments.includes(s.payment))) return false;
   if (r.when.incoterms && !r.when.incoterms.some((t) => (s.incoterm ?? "").toUpperCase().startsWith(t))) return false;
   if (r.when.modes && !r.when.modes.includes(s.mode)) return false;
   if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
@@ -88,8 +89,14 @@ export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder
 export function rulesAt(st: Pick<State, "rules" | "posts">, post: string): Rule[] {
   const c = st.posts?.[post];
   if (!c) return st.rules;
-  return st.rules.filter((r) => r.layer === "baseline" || (!c.off.includes(r.id) && (!c.approved || c.approved.rules.includes(r.id))));
+  return st.rules.filter((r) => !postRule(r) || (!c.off.includes(r.id) && (!c.approved || c.approved.rules.includes(r.id))));
 }
+
+/**
+ * A rule a customs post's head may turn off or sign: not the baseline the law requires everywhere, and not the
+ * payment's documents, which are the parties' contract rather than customs'.
+ */
+export const postRule = (r: Pick<Rule, "layer">) => r.layer !== "baseline" && r.layer !== "payment";
 
 /** The checklist for a new shipment: the baseline plus the mode, origin and goods layers (07 §5.2). */
 export function buildChecklist(s: Shipment, rules: Rule[] = RULES): ChecklistItem[] {
@@ -650,6 +657,12 @@ const sumBy = (ls: Line[], k: keyof Line) => ls.reduce((a, l) => a + (l[k] as nu
  * The document Sila reads from a submitted file. In the prototype a "file" is generated from the shipment's goods,
  * carrying the demo flaws until the sender corrects them.
  */
+/** The documents a letter of credit or a collection usually calls for: the commercial set and the transport document. */
+export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin">): DocType[] {
+  const transport: DocType = s.mode === "sea" ? "BL" : s.mode === "air" ? "AWB" : "CMR";
+  return ["INV", "PL", "COO", transport, ...(/^(CIF|CIP)/i.test(s.incoterm) ? ["INSCERT" as DocType] : [])];
+}
+
 export function readDocument(
   s: Shipment, type: DocType, submittedBy: string, person: string, at: string,
   opts: { flaws?: string[]; number?: string; issuer?: string; source?: Doc["source"]; extra?: Partial<Doc> } = {},
@@ -709,6 +722,9 @@ export function readDocument(
         covers: { models: lines.map((l) => l.model).filter(Boolean) as string[], qty: kucasQty }, ter: { number: `TER-${hash(`${s.id}ter`).slice(-6).toUpperCase()}`, tested: addDays(at, -240) }, ...opts.extra };
     }
     case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(s.eta, 10), ...opts.extra };
+    // the importer's copy of its credit: a little over the goods' value, shipment soon after the sailing, expiry after arrival
+    case "LC": return { ...base, issuingBody: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), currency: s.currency, total: Math.ceil((total * 1.05) / 100) * 100,
+      latestShipment: addDays(s.etd, 2), validUntil: addDays(s.eta, 15), calls: bankDocsFor(s), ...opts.extra };
     case "ARRIVAL": {
       const boxes = (s.refs.container ?? "").split(",").filter((x) => x.trim()).length || 1;
       const fils = (parseInt(hash(s.id + "an").slice(0, 4), 16) % 40) * 250; // the agent's figure, to the fils
@@ -806,6 +822,7 @@ export function docNumber(s: Shipment, type: DocType) {
     case "CMR": return s.refs.cmr ?? `CMR-${k}`;
     case "DO": return s.refs.do ?? `DO-${s.post.slice(0, 3).toUpperCase()}-26-${k}`;
     case "PRE": return s.refs.pre ?? `PC-26-${k}`;
+    case "LC": return `LC-26-QB-${hash(s.id + "lc").replace(/\D/g, "").slice(-5).padStart(5, "0")}`;
     default: return `${type}-26-${hash(s.id + type).slice(-6).toUpperCase()}`;
   }
 }

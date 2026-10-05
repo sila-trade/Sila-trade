@@ -6,7 +6,7 @@ import type { ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-export type StepKey = "papers" | "supplier" | "approvals" | "shipping" | "bank" | "arrival" | "declaration" | "payment" | "release" | "collection";
+export type StepKey = "papers" | "credit" | "supplier" | "approvals" | "shipping" | "arrival" | "declaration" | "payment" | "release" | "collection";
 export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
@@ -14,6 +14,8 @@ export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state:
 const PAPERS: DocType[] = ["IL", "CR", "SIG", "MANDATE"];
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
 const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH", "AGENCY"];
+/** the payment's own documents: a letter of credit */
+const CREDIT: DocType[] = ["LC"];
 /** An approval from another agency: applied for, sometimes inspected or sampled, then a certificate. */
 export const isApproval = (t: DocType) => APPROVALS.includes(t);
 /** The agency that grants each approval. */
@@ -79,7 +81,8 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   const firstDue = (its: ChecklistItem[]) => its.map((i) => i.dueAt).sort()[0];
 
   const papers = items(PAPERS);
-  const supplier = items((i) => !PAPERS.includes(i.type) && !TRANSPORT.includes(i.type) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
+  const credit = items(CREDIT);
+  const supplier = items((i) => !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !TRANSPORT.includes(i.type) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
   const approvals = items(APPROVALS);
   const shipping = items(TRANSPORT);
   const arrival = items(ARRIVAL);
@@ -88,14 +91,11 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   // the document steps in the order their dates fall; the customs steps always follow them
   const docs: Step[] = [
     { key: "papers", who: [s.importer], items: papers, state: docState(papers), when: s.createdAt },
+    ...(credit.length ? [{ key: "credit" as const, who: owners(credit), items: credit, state: docState(credit), when: firstDue(credit) }] : []),
     { key: "supplier", who: owners(supplier).length ? owners(supplier) : [s.exporter], items: supplier, state: docState(supplier), when: firstDue(supplier) ?? s.etd },
   ];
   if (approvals.length) docs.push({ key: "approvals", who: owners(approvals), items: approvals, state: docState(approvals), when: firstDue(approvals) });
   docs.push({ key: "shipping", who: owners(shipping).length ? owners(shipping) : [s.forwarder ?? s.exporter], items: shipping, state: docState(shipping), when: s.etd });
-  if (s.bank) {
-    const k = s.bank.state;
-    docs.push({ key: "bank", who: [s.bank.org, s.importer], items: [], state: filed || k === "released" ? "done" : k === "waiting" ? "upcoming" : "now", when: s.bank.releasedAt ?? s.bank.readyAt ?? s.etd });
-  }
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
   const steps = docs.map((x, i) => ({ x, i })).sort((a, b) => (a.x.when ?? "").localeCompare(b.x.when ?? "") || a.i - b.i).map(({ x }) => x);
   steps.push(
@@ -114,6 +114,10 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
     title: b("Company papers and broker appointment", "أوراق الشركة وتفويض المخلّص"),
     detail: b("Your commercial registration, import licence and signature authentication, and your broker appointment, added from your company papers when the file opened.", "سجلك التجاري ورخصة الاستيراد واعتماد التوقيع وتفويض المخلّص، أُضيفت من أوراق شركتك عند فتح الملف."),
   },
+  credit: {
+    title: b("The letter of credit", "الاعتماد المستندي"),
+    detail: b("The importer's copy of the credit, once its bank issues it. The supplier ships against it, and each document is checked against its terms before it goes to the banks.", "نسخة المستورد من الاعتماد بعد أن يصدره بنكه. يشحن المورد بموجبه، ويُطابَق كل مستند مع شروطه قبل أن يذهب إلى البنوك."),
+  },
   supplier: {
     title: b("The supplier's documents", "مستندات المورد"),
     detail: b("The supplier sends the invoice, packing list and certificates before the goods ship. Each is checked against the others as it arrives.", "يرسل المورد الفاتورة وقائمة التعبئة والشهادات قبل الشحن، ويُطابَق كل منها مع البقية فور وصوله."),
@@ -128,10 +132,6 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
     air: b("The flight and the air waybill", "الرحلة وبوليصة الشحن الجوي"),
     land: b("The truck and the road consignment note", "الشاحنة وسند النقل البري"),
     detail: b("When the goods are loaded, the transport document is issued and comes into the file.", "عند تحميل البضاعة يصدر مستند النقل ويصل إلى الملف."),
-  },
-  bank: {
-    title: b("Payment through the bank", "الدفع عبر البنك"),
-    detail: b("Under a letter of credit, the importer's bank examines the documents against the credit; discrepancies can be waived by the importer if the bank accepts. Under a collection, the bank presents the listed documents for payment. Once paid, it releases them to the importer.", "في الاعتماد المستندي يفحص بنك المستورد المستندات مقابل الاعتماد، ويمكن للمستورد التنازل عن الاختلافات إن قبل البنك. وفي التحصيل يقدّم البنك المستندات المذكورة للدفع. وبعد الدفع يفرج عنها للمستورد."),
   },
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),

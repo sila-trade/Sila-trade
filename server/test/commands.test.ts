@@ -82,9 +82,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer moves the dates", seat("trade", "gulf", "p-fatima"), "updateDates", ["SF-26-0412", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"]],
   ["importer shares a file with customs", seat("trade", "sahara", "p-hamad"), "setShared", ["SF-26-0409", true]],
   ["importer opens a new file", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", locode: "CNNBO", post: "shuwaikh", etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], value: 18000, share: true, payment: "open" }]],
-  ["importer opens a file paid through a bank not yet on Sila", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "TR", locode: "TRIZM", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-04T06:00:00.000Z", exporter: "izmir", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["730630000002"], share: false, payment: "cad", bank: { name: "Burgan Bank", email: "tf@burgan.example", country: "KW" } }]],
-  ["the same bank named again is found by its e-mail, not made twice", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "TR", locode: "TRIZM", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-04T06:00:00.000Z", exporter: "izmir", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["720851000003"], share: false, payment: "cad", bank: { name: "Burgan", email: "TF@Burgan.example", country: "KW" } }]],
-  ["a bank already on Sila, named by e-mail, is that bank", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "TR", locode: "TRIZM", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-04T06:00:00.000Z", exporter: "izmir", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["721420900000"], share: false, payment: "lc", bank: { name: "Qibla", email: "tradefinance@qiblabank.com.kw", country: "KW" } }]],
   ["supplier submits its bill of lading, naming the line's agent by e-mail", link("SF-26-0405", "izmir", "p-emre"), "submitDocument", ["SF-26-0405", "BL", { name: "bl.pdf", size: 90_000 }, null, { dates: { etd: "2026-10-03T06:00:00.000Z", eta: "2026-10-24T06:00:00.000Z" }, agent: { name: "Gulf Maritime", email: "DO@gulfmaritime.com.kw", country: "KW" }, containers: "TCLU1234567" }, { number: "IZM-BL-26-0042", vessel: "MSC Aurora", voyage: "AR241E" }]],
   ["importer invites a new supplier", seat("trade", "gulf", "p-fatima"), "inviteOrg", ["Tianjin Lamps Co.", "CN", "sales@tianjin-lamps.example", "exporter"]],
   ["broker confirms the codes", seat("broker", "mirqab", "p-khalid"), "confirmCodes", ["SF-26-0398"]],
@@ -98,7 +95,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["agency plans sampling", seat("agency", "pafn", "p-dana"), "planAgency", ["SF-26-0389", "sample", { on: "2026-10-09T06:00:00.000Z", place: { en: "Nuwaiseeb border post", ar: "منفذ النويصيب" } }]],
   ["agency adds a measure", seat("agency", "pafn", "p-dana"), "addMeasure", [{ ref: "PAFN-M-2026-031", hs: "0910", product: { en: "Turmeric", ar: "كركم" }, country: "IN", action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
   ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-COO", "DE"]],
-  ["bank finds the documents comply", link("SF-26-0415", "qibla", "p-dalal"), "bankDecide", ["SF-26-0415", true]],
   ["Sila verifies a supplier", seat("admin", "sila", "p-mariam"), "decideVerification", ["KYB-0091", true, "Registry extract matches"]],
   ["Sila clears a monitoring alert", seat("admin", "sila", "p-mariam"), "decideAlert", ["levante", "KA-CL-1", true, "Checked with the registry"]],
   ["supplier changes its bank account", seat("trade", "siam", "p-somchai"), "changeDetails", ["bank", "Kasikornbank 123-4-56789-0"]],
@@ -107,7 +103,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer clears its notices", seat("trade", "gulf", "p-fatima"), "markRead", ["trade"]],
   ["admin adds a colleague", seat("trade", "gulf", "p-fatima"), "addMember", [{ name: "Noor Al-Rashed", email: "noor@gulf.example", title: "Logistics", admin: false }]],
   ["importer appoints a second broker", seat("trade", "kap", "p-kap"), "appointBroker", ["mirqab", true]],
-  ["Sila adds a bank to the directory", seat("admin", "sila", "p-mariam"), "addOrg", [{ kind: "bank", name: { en: "Gulf Trade Bank", ar: "بنك الخليج التجاري" }, email: "tradefinance@gulftrade.example", country: "KW", city: "Kuwait City" }]],
   ["Sila adds a shipping agent already named on a file: the same company", seat("admin", "sila", "p-mariam"), "addOrg", [{ kind: "carrier", name: { en: "Gulf Maritime Agencies", ar: "الخليج للوكالات البحرية" }, email: "do@gulfmaritime.com.kw", country: "KW" }]],
   ["importer uploads its chamber membership", seat("trade", "gulf", "p-fatima"), "addPaper", ["KCCI", { name: "kcci.pdf", size: 40_000, sha256: "a".repeat(64) }, { number: "KCCI-77120", validUntil: "2027-03-31T06:00:00.000Z" }]],
   ["importer uploads its renewed import licence", seat("trade", "gulf", "p-fatima"), "addPaper", ["IL", { name: "il.pdf", size: 40_000, sha256: "b".repeat(64) }, { number: "IL-2026-4471", validUntil: "2027-09-30T06:00:00.000Z" }]],
@@ -140,6 +135,11 @@ describe("commands on a slice match the whole state", () => {
     expect(world.shipments.find((x) => x.id === "SF-26-0412")!.checklist.find((i) => i.key === it.key)!.state).toBe("needs_correction");
   });
   it("parties named by e-mail are found, not made twice", async () => {
+    // a bank the importer shares a file with, named by its e-mail twice
+    const s = world.shipments.find((x) => x.id === "SF-26-0412")!;
+    const [cr, il] = ["CR", "IL"].map((t) => s.checklist.find((i) => i.type === t && i.doc)!.doc!);
+    await both(seat("trade", "gulf", "p-fatima"), "shareWithBank", ["SF-26-0412", { name: "Burgan Bank", email: "tf@burgan.example", country: "KW" }, [cr], []]);
+    await both(seat("trade", "gulf", "p-fatima"), "shareWithBank", ["SF-26-0412", { name: "Burgan", email: "TF@burgan.example", country: "KW" }, [il], []]);
     const { rows } = await pool.query<{ n: number }>("select count(*)::int as n from orgs where lower(email) = 'tf@burgan.example'");
     expect(rows[0].n).toBe(1);
     const agent = await pool.query<{ agent: string }>("select data->>'agent' as agent from shipments where id = 'SF-26-0405'");

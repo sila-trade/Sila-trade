@@ -1,0 +1,103 @@
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import MailComposer from "nodemailer/lib/mail-composer";
+import type { Pool, PoolClient } from "pg";
+import type { Config } from "../config";
+
+// Sila's e-mail through a Gmail account, over Gmail's HTTPS API (Render's free plan blocks outbound SMTP). Sila's admin
+// connects the account once, on Google's consent page; the refresh token Google hands back is kept in `settings`,
+// encrypted with the app's secret, and each send trades it for a short-lived access token. Mail goes out from that
+// account under Sila's name; replies go to MAIL_REPLY_TO.
+
+const KEY = "gmail";
+const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.send"];
+type Q = Pool | PoolClient;
+export type GmailLink = { email: string; at: string };
+export type Out = { to: string; subject: string; text: string; html: string };
+
+const cipherKey = (c: Config) => createHash("sha256").update(`gmail|${c.APP_SECRET}`).digest();
+function lock(c: Config, text: string) {
+  const iv = randomBytes(12), x = createCipheriv("aes-256-gcm", cipherKey(c), iv);
+  const data = Buffer.concat([x.update(text, "utf8"), x.final()]);
+  return { iv: iv.toString("base64"), data: data.toString("base64"), tag: x.getAuthTag().toString("base64") };
+}
+function unlock(c: Config, v: { iv: string; data: string; tag: string }) {
+  const x = createDecipheriv("aes-256-gcm", cipherKey(c), Buffer.from(v.iv, "base64"));
+  x.setAuthTag(Buffer.from(v.tag, "base64"));
+  return Buffer.concat([x.update(Buffer.from(v.data, "base64")), x.final()]).toString("utf8");
+}
+
+/** The account Sila sends from, once connected. */
+export async function gmailLink(q: Q): Promise<GmailLink | null> {
+  const r = (await q.query<{ value: { email: string; at: string } }>("select value from settings where key = $1", [KEY])).rows[0];
+  return r ? { email: r.value.email, at: r.value.at } : null;
+}
+async function refreshToken(q: Q, c: Config): Promise<string | null> {
+  const r = (await q.query<{ value: { token: { iv: string; data: string; tag: string } } }>("select value from settings where key = $1", [KEY])).rows[0];
+  return r ? unlock(c, r.value.token) : null;
+}
+
+const redirectUri = (c: Config) => `${c.PUBLIC_URL.replace(/\/$/, "")}/api/admin/gmail/callback`;
+
+/** A state for the consent round trip: who asked and when, signed, so the callback is the same admin's, minutes later. */
+export function consentState(c: Config, user: string, at = Date.now()) {
+  const body = `${user}.${at}`;
+  return `${body}.${createHmac("sha256", c.APP_SECRET).update(`gmail|${body}`).digest("base64url")}`;
+}
+export function stateOk(c: Config, state: string, user: string, now = Date.now()) {
+  const [u, at, sig] = state.split(".");
+  if (!u || !at || !sig || u !== user || now - Number(at) > 15 * 60_000) return false;
+  const want = Buffer.from(consentState(c, u, Number(at)).split(".")[2]), got = Buffer.from(sig);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+/** Google's consent page: offline access (a refresh token), asked every time so one comes back. */
+export function consentUrl(c: Config, state: string) {
+  const p = new URLSearchParams({ client_id: c.GMAIL_CLIENT_ID ?? "", redirect_uri: redirectUri(c), response_type: "code", scope: SCOPES.join(" "), access_type: "offline", prompt: "consent", state });
+  return `${c.GOOGLE_AUTH_BASE.replace(/\/$/, "")}/o/oauth2/v2/auth?${p}`;
+}
+
+/** The code from the consent page, for the account's refresh token; kept encrypted with the address it is for. */
+export async function connectGmail(q: Q, c: Config, code: string): Promise<GmailLink> {
+  const r = await fetch(`${c.GOOGLE_TOKEN_BASE.replace(/\/$/, "")}/token`, {
+    method: "POST", signal: AbortSignal.timeout(20_000), headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ code, client_id: c.GMAIL_CLIENT_ID ?? "", client_secret: c.GMAIL_CLIENT_SECRET ?? "", redirect_uri: redirectUri(c), grant_type: "authorization_code" }),
+  });
+  const t = await r.json() as { refresh_token?: string; id_token?: string; error?: string; error_description?: string };
+  if (!r.ok || !t.refresh_token || !t.id_token) throw new Error(`Google refused the connection: ${t.error_description ?? t.error ?? r.status}`);
+  // the token came straight from Google's token endpoint over TLS: its address is the account's
+  const email = String((JSON.parse(Buffer.from(t.id_token.split(".")[1], "base64url").toString("utf8")) as { email?: string }).email ?? "");
+  if (!email) throw new Error("Google didn't say which account it was");
+  const at = new Date().toISOString();
+  await q.query("insert into settings (key, value, updated_at) values ($1, $2, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [KEY, { email, at, token: lock(c, t.refresh_token) }]);
+  access = null;
+  return { email, at };
+}
+
+let access: { token: string; until: number } | null = null;
+async function accessToken(c: Config, refresh: string) {
+  if (access && access.until > Date.now() + 60_000) return access.token;
+  const r = await fetch(`${c.GOOGLE_TOKEN_BASE.replace(/\/$/, "")}/token`, {
+    method: "POST", signal: AbortSignal.timeout(20_000), headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: c.GMAIL_CLIENT_ID ?? "", client_secret: c.GMAIL_CLIENT_SECRET ?? "", refresh_token: refresh, grant_type: "refresh_token" }),
+  });
+  const t = await r.json() as { access_token?: string; expires_in?: number; error?: string };
+  if (!r.ok || !t.access_token) throw new Error(`Google refused Sila's mailbox: ${t.error ?? r.status}`);
+  access = { token: t.access_token, until: Date.now() + (t.expires_in ?? 3600) * 1000 };
+  return access.token;
+}
+
+/** One message out through the connected account. A refusal is thrown, and the outbox tries again later. */
+export function gmailSender(q: Q, c: Config, name: string) {
+  return async (m: Out) => {
+    const [link, refresh] = [await gmailLink(q), await refreshToken(q, c)];
+    if (!link || !refresh) throw new Error("No Gmail account is connected yet: Sila's admin connects one under Operations");
+    const raw = await new MailComposer({ from: { name, address: link.email }, to: m.to, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), subject: m.subject, text: m.text, html: m.html }).compile().build();
+    const r = await fetch(`${c.GMAIL_API_BASE.replace(/\/$/, "")}/gmail/v1/users/me/messages/send`, {
+      method: "POST", signal: AbortSignal.timeout(30_000),
+      headers: { authorization: `Bearer ${await accessToken(c, refresh)}`, "content-type": "application/json" },
+      body: JSON.stringify({ raw: raw.toString("base64url") }),
+    });
+    if (r.status === 401) access = null;
+    if (!r.ok) throw new Error(`Gmail answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  };
+}

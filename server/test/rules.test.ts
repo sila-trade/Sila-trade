@@ -77,13 +77,15 @@ describe("amounts in dinars", () => {
 });
 
 describe("a credit's amount", () => {
+  // the credit is the importer's copy of it, in the file: its number, amount and currency as stated
   const inv = { id: "D-INV", type: "INV", total: 23520, currency: "USD" };
-  const file = (currency: string) => ({ id: "SF-1", currency, payment: "lc", bank: { org: "burgan", ref: "BB-ILC-1", amount: 23520, docs: ["INV"] },
-    checklist: [{ type: "INV", doc: "D-INV" }], checks: [] }) as never;
+  const lc = { id: "D-LC", type: "LC", number: "BB-ILC-1", total: 23520, currency: "USD" };
+  const file = { id: "SF-1", currency: "USD", payment: "lc", checklist: [{ type: "INV", doc: "D-INV" }, { type: "LC", doc: "D-LC" }], checks: [] } as never;
   it("the invoice is made out in the credit's currency, and within its amount (UCP 600 Art. 18 a)", () => {
-    expect(againstTerms({ docs: { "D-INV": inv } } as never, file("USD")).find((r) => r.label.en === "Amount")).toMatchObject({ ok: true, detail: { en: "Invoice USD 23,520; credit USD 23,520" } });
-    expect(againstTerms({ docs: { "D-INV": { ...inv, currency: "EUR" } } } as never, file("USD")).find((r) => r.label.en === "Amount"))
+    expect(againstTerms({ docs: { "D-INV": inv, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount")).toMatchObject({ ok: true, detail: { en: "Invoice USD 23,520; credit USD 23,520" } });
+    expect(againstTerms({ docs: { "D-INV": { ...inv, currency: "EUR" }, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount"))
       .toMatchObject({ ok: false, detail: { en: "Invoice EUR 23,520; the credit is in USD, the currency an invoice under it is made out in" } });
+    expect(againstTerms({ docs: { "D-INV": { ...inv, total: 24000 }, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount")).toMatchObject({ ok: false });
   });
 });
 

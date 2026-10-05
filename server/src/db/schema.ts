@@ -302,6 +302,13 @@ export const commands = pgTable("commands", {
   at: created(),
 }, (t) => [index("commands_at").on(t.at), index("commands_org").on(t.org, t.at)]);
 
+/** Sila's own settings that change at run time, not in its configuration: the mailbox it sends from, connected by its admin. */
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<Record<string, unknown>>().notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
 export const outbox = pgTable("outbox", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
   kind: text("kind").notNull(),

@@ -14,7 +14,7 @@ const Schema = z.object({
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
   PUBLIC_URL: z.string().url().default("http://localhost:8080"),
   WEB_ROOT: z.string().optional(),
-  MAIL_TRANSPORT: z.enum(["log", "smtp", "brevo"]).default("log"),
+  MAIL_TRANSPORT: z.enum(["log", "smtp", "brevo", "gmail"]).default("log"),
   MAIL_FROM: z.string().default("Sila <no-reply@sila.example>"),
   /** where replies to Sila's e-mail go, when not to MAIL_FROM */
   MAIL_REPLY_TO: z.string().optional(),
@@ -22,6 +22,12 @@ const Schema = z.object({
   /** Brevo's transactional e-mail API (HTTPS, for hosts that block outbound SMTP, such as Render's free plan) */
   BREVO_API_KEY: z.string().optional(),
   BREVO_BASE: z.string().url().default("https://api.brevo.com"),
+  /** a Gmail account's API (HTTPS): the Google OAuth client Sila's admin connects the account through, once */
+  GMAIL_CLIENT_ID: z.string().optional(),
+  GMAIL_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_AUTH_BASE: z.string().url().default("https://accounts.google.com"),
+  GOOGLE_TOKEN_BASE: z.string().url().default("https://oauth2.googleapis.com"),
+  GMAIL_API_BASE: z.string().url().default("https://gmail.googleapis.com"),
   /** Sila's seal on the PDFs it makes: its key and certificate (PEM, or PEM in base64), the key's passphrase (none: unsealed) */
   SEAL_KEY: z.string().optional(),
   SEAL_CERT: z.string().optional(),
@@ -132,6 +138,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.NODE_ENV === "production" && c.TEST_ROUTES) throw new Error("TEST_ROUTES is refused in production");
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");
   if (c.MAIL_TRANSPORT === "brevo" && !c.BREVO_API_KEY) throw new Error("MAIL_TRANSPORT=brevo needs BREVO_API_KEY");
+  if (c.MAIL_TRANSPORT === "gmail" && !(c.GMAIL_CLIENT_ID && c.GMAIL_CLIENT_SECRET)) throw new Error("MAIL_TRANSPORT=gmail needs GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET");
   const anchoring = [c.ANCHOR_RPC_URL, c.ANCHOR_CHAIN_ID, c.ANCHOR_CONTRACT, c.ANCHOR_KEY].filter((x) => x !== undefined).length;
   if (anchoring !== 0 && anchoring !== 4) throw new Error("Anchoring needs ANCHOR_RPC_URL, ANCHOR_CHAIN_ID, ANCHOR_CONTRACT and ANCHOR_KEY together");
   if (c.READER_PROVIDER === "claude" && !c.ANTHROPIC_API_KEY) throw new Error("READER_PROVIDER=claude needs ANTHROPIC_API_KEY");

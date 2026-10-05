@@ -120,7 +120,7 @@ export type DocType = (typeof DOC_TYPES)[number];
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
 export type Goods = "general" | "food" | "meat" | "agri" | "medical" | "regulated" | "radio" | "chemicals";
-export type Layer = "baseline" | "mode" | "origin" | "goods" | "terms";
+export type Layer = "baseline" | "mode" | "origin" | "goods" | "terms" | "payment";
 /** How the importer pays the supplier: decides where the original documents go. */
 export type Payment = "advance" | "open" | "cad" | "lc";
 
@@ -174,7 +174,10 @@ export type Doc = {
   netKg?: number;
   consignee?: string; // org id named as consignee on the transport document
   holder?: string; // licence holder org id (IL)
-  validUntil?: string;
+  validUntil?: string; // a letter of credit: its expiry
+  /** a letter of credit: the latest date the goods may ship, and the documents it calls for */
+  latestShipment?: string;
+  calls?: DocType[];
   vessel?: string;
   voyage?: string;
   flight?: string;
@@ -186,7 +189,7 @@ export type Doc = {
   polCode?: string;
   podCode?: string;
   legalised?: boolean;
-  issuingBody?: Bi; // chamber, ministry, carrier, agent
+  issuingBody?: Bi; // chamber, ministry, carrier, agent, the bank that issued a letter of credit
   note?: Bi;
   lowConfidence?: { field: string; read: string; confidence: number }; // sent to the review queue
   ebl?: Ebl; // electronic bill of lading: title and its history
@@ -340,39 +343,6 @@ export type Declaration = {
 export type Originals = { how: "courier" | "bank" | "telex"; ref?: string; receivedAt?: string };
 
 /**
- * A letter of credit or a documentary collection at the importer's bank, which works on the file from its link
- * (research/16). The bank examines the documents the credit or collection calls for against its terms, records
- * compliance or discrepancies, and releases the documents to the importer once paid. Issuing the credit and moving
- * the money stay in the bank's own systems.
- */
-export type BankCase = {
-  org: string;
-  /** the credit's or the collection's number at the bank */
-  ref: string;
-  /** the credit's amount, or the collection's */
-  amount: number;
-  /** the currency of that amount, when it isn't the file's: a collection taken for the invoice's amount is in the invoice's */
-  currency?: string;
-  /** a letter of credit: the latest date the goods may ship, and the expiry for presenting the documents */
-  latestShipment?: string;
-  expiry?: string;
-  /** the documents it calls for */
-  docs: DocType[];
-  /**
-   * Waiting for the documents; a credit's documents being examined, or its discrepancies found (UCP 600 Art. 14, 16);
-   * payable: a credit's documents comply, or the bank accepted the importer's waiver, or a collection's documents are
-   * presented for payment (URC 522: the bank checks they are as listed, not what they say); released once paid.
-   */
-  state: "waiting" | "examining" | "discrepant" | "payable" | "released";
-  discrepancies?: string;
-  /** the importer's waiver of a credit's discrepancies, for the bank to accept or not */
-  waived?: { by: string; at: string };
-  readyAt?: string;
-  decided?: { by: string; at: string };
-  releasedAt?: string;
-};
-
-/**
  * The port side of an import, from the shipping agent's arrival notice to the empty container going back: what the
  * agent charges and until when the goods and the container are free, and when each step was done.
  */
@@ -448,6 +418,8 @@ export type Request = {
   opened?: string;
   /** The last reminder, which adds to this open request rather than starting another. */
   reminded?: string;
+  /** A bank's exchange space: open until this moment, or until the importer closes it. */
+  until?: string;
 };
 
 /**
@@ -483,8 +455,6 @@ export type Shipment = {
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;
   originals?: Originals;
-  /** paid by letter of credit or against documents: the case at the importer's bank */
-  bank?: BankCase;
   codes?: { by: string; at: string }; // the broker confirmed the HS codes against the tariff
   port?: Port;
   checklist: ChecklistItem[];
@@ -522,7 +492,8 @@ export type WentAhead = { step: string; at: string; org: string; by: string; ope
  * Documents released on a file: the importer's signed act (or its broker's, to customs and the agencies, where the
  * appointment consents), each document at its version, to the parties tagged. `customs` is the file's post.
  */
-export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[] };
+/** `until`: a release into a bank's exchange space lasts while the space is open. */
+export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string };
 
 export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "cancelled";
 
@@ -580,7 +551,7 @@ export type Rule = {
    * (KGAC's numbers for the agencies whose release a line needs), `hs` (codes the lines fall under) and `conformity`
    * (a line on PAI's conformity list). Until then, `goods` (the type of goods the importer chose) stands in for them.
    */
-  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc" | "arab" | "other"; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[] };
+  when: { modes?: Mode[]; origin?: "gcc" | "non_gcc" | "arab" | "other"; goods?: Goods[]; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[] };
   source: Bi;
   note: Bi;
   active: boolean;
@@ -688,8 +659,9 @@ export type RegSource = {
 /**
  * A document set for a bank, made on request from the file: the documents a credit or a collection calls for (or the
  * ones the maker picked), each at the version it had then, under a reference anyone can verify. Sila prepares the
- * set; the bank examines a credit's documents (UCP 600) or presents a collection's as listed (URC 522) in its own
- * systems. `bank` and `ref` name a bank outside the file's case.
+ * set and the maker presents it through its bank, outside Sila: the bank examines a credit's documents (UCP 600) or
+ * presents a collection's as listed (URC 522) in its own systems. `bank` and `ref`: the bank it goes to and the
+ * credit's or the collection's number there, as the maker gives them.
  */
 export type BankSet = {
   id: string;
@@ -698,7 +670,7 @@ export type BankSet = {
   by: string;
   at: string;
   docs: string[];
-  /** Sila's pre-check against the case's terms when the set was made (the bank examines the documents itself) */
+  /** Sila's pre-check against the credit's terms when the set was made (the bank examines the documents itself) */
   terms: { label: Bi; ok: boolean | null; detail: Bi; docs: string[] }[];
   bank?: string;
   ref?: string;

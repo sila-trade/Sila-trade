@@ -39,6 +39,7 @@ const enteredFields = {
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
+  latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(),
 };
 const entered = z.object({ number: text(80).optional(), ...enteredFields }).strict();
 const stated = z.object({ number: z.string().trim().min(1).max(80), ...enteredFields }).strict();
@@ -79,24 +80,27 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     goods: bi.optional(), category: z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"]).optional(), mode: z.enum(["sea", "air", "land"]),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode, post: id, etd: iso, eta: iso, exporter: id, forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
-    value: money.optional(), bank: z.union([id, newParty]).optional(), credit: z.object({ ref: text(40).optional(), amount: money.optional(), latestShipment: iso.optional(), expiry: iso.optional() }).strict().optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
+    value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
   }).strict()), (a, actor) => {
-    const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; bank?: string | object };
+    const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string };
     const importer = d.importer ?? actor.org;
-    return { orgs: [importer, d.exporter, d.forwarder, d.broker, typeof d.bank === "string" ? d.bank : undefined].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [importer], partyEmails: partyEmail(d.bank, "bank") };
+    return { orgs: [importer, d.exporter, d.forwarder, d.broker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [importer] };
   }, { ws: ["trade", "broker"] }),
   correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional() }).strict()),
     (a) => ({ files: [a[0] as string], orgs: [(a[1] as { exporter?: string }).exporter, (a[1] as { forwarder?: string }).forwarder, (a[1] as { broker?: string }).broker].filter((x): x is string => !!x) }), { ws: ["trade", "broker"] }),
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
   setShared: spec(t(id, z.boolean()), onFile, { ws: ["trade", "broker"] }),
   releaseDocuments: spec(t(id, z.array(id).min(1).max(30), z.array(id).min(1).max(300)), onFile, { ws: ["trade", "broker"] }),
+  // the importer's exchange space with its bank, by link: what it shares and what it asks the bank to upload
+  shareWithBank: spec(t(id, z.union([id, newParty]), z.array(id).max(300), z.array(id).max(100)),
+    (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
+  closeBankSpace: spec(t(id, id), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade"] }),
   requestItems: spec(t(id, id, z.array(id).max(100)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   updateDates: spec(t(id, iso, iso), onFile, { link: true }),
   trackApproval: spec(t(id, id, z.union([z.object({ ref: text(80).optional() }).strict(), z.object({ inspectionOn: iso }).strict()])), onFile, { ws: ["trade", "broker"] }),
   recordPort: spec(t(id, z.enum(["duty", "received", "paid", "original", "collected", "returned"])), onFile, { ws: ["trade", "broker"] }),
   answerQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
   askRelease: spec(t(id, id, text(200), text(80)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade"] }),
-  waiveDiscrepancies: spec(t(id), onFile, { ws: ["trade"] }),
   confirmCodes: spec(t(id), onFile, { ws: ["broker"] }),
 
   // ---- documents into the file
@@ -138,10 +142,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   recordAudited: spec(t(id, text(60), bi, iso.optional()), onFile, { ws: ["broker"] }),
   recordReleased: spec(t(id), onFile, { ws: ["broker"] }),
 
-  // ---- the importer's bank, on its link
-  bankDecide: spec(t(id, z.boolean(), text(2000).optional()), onFile, { link: true }),
-  bankRelease: spec(t(id), onFile, { link: true }),
-
   // ---- customs
   viewPack: spec(t(id), onFile, { ws: ["customs"] }),
   assignFile: spec(t(id, id.nullable()), onFile, { ws: ["customs"] }),
@@ -170,7 +170,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
-  addOrg: spec(t(z.object({ kind: z.enum(["bank", "carrier"]), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict()), (a) => ({ partyEmails: [{ email: (a[0] as { email: string }).email, kind: (a[0] as { kind: "bank" | "carrier" }).kind }] }), { ws: ["admin"] }),
+  addOrg: spec(t(z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict()), (a) => ({ partyEmails: [{ email: (a[0] as { email: string }).email, kind: "carrier" as const }] }), { ws: ["admin"] }),
   addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   removeMember: spec(t(id), () => ({})),

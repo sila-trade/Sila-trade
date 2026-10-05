@@ -1,9 +1,10 @@
 import { RELEASED_BY } from "./engine";
+import { clock } from "./env";
 import type { ChecklistItem, Shipment, State } from "./types";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
-// holders, the bank a credit or collection presents it to, the broker for the importer's papers, the broker and customs
+// holders, the broker for the importer's papers, the broker and customs
 // for an agency's release given on the declaration). The server applies
 // `viewFor` to every slice it sends and asks `seesDoc` before it hands over a file; the screens show the same.
 
@@ -16,8 +17,16 @@ type St = Pick<State, "docs" | "orgs" | "mandates">;
 export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: string) =>
   !!s.broker && org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === org && m.state === "active");
 
-/** Released to `org` by the importer (or by the broker, to customs and the agencies). */
-export const released = (s: Shipment, org: string, id: string) => (s.releases ?? []).some((r) => r.docs.includes(id) && r.to.includes(org));
+/**
+ * Released to `org` by the importer (or by the broker, to customs and the agencies). A release into a bank's exchange
+ * space holds while the space is open.
+ */
+export const released = (s: Shipment, org: string, id: string) =>
+  (s.releases ?? []).some((r) => r.docs.includes(id) && r.to.includes(org) && (!r.until || Date.parse(r.until) > clock()));
+
+/** A bank's exchange space on a file: the importer's open link to it, until it closes. */
+export const bankSpace = (st: Pick<State, "requests">, s: Pick<Shipment, "id">, bank: string) =>
+  st.requests.find((r) => r.shipment === s.id && r.to === bank && r.state === "open" && (!r.until || Date.parse(r.until) > clock()));
 
 /** Does `org` see this document on this file? */
 export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
@@ -29,8 +38,6 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (d.ebl && (d.ebl.carrier === org || d.ebl.holder === org || d.ebl.steps.some((x) => x.by === org || x.to === org))) return true;
   // a bill of lading prepared in Sila: its shipper checked the draft
   if (s.bl?.doc === id && s.bl.shipper === org) return true;
-  // the seller presents a credit's or a collection's documents through the banks (UCP 600 Art. 14, URC 522 Art. 12)
-  if (s.bank && s.bank.org === org && s.bank.docs.includes(d.type)) return true;
   // the appointment shares the importer's company papers with its broker
   if (appointedOn(st, s, org) && (d.type === "MANDATE" || (d.source === "papers" && d.submittedBy === s.importer))) return true;
   // an agency's release is its decision on the broker's declaration: the broker who filed it and customs, which releases

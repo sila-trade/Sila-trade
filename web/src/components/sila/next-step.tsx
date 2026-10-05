@@ -12,12 +12,12 @@ import { reachable } from "./messages";
 import { byLink, type PortStep, recordPort, resolveReview } from "@/lib/sila/store";
 import { agencyBlockers, flags, portBlockers, refusals } from "@/lib/sila/procedure";
 import { GoAhead } from "./go-ahead";
-import { SurrenderSign, WaiveSign } from "./surrender";
+import { SurrenderSign } from "./surrender";
 import { partyLabel, ReleaseModal } from "./release";
 import { toRelease } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet } from "@/lib/sila/policy";
-import { bankSetDocs, caseCurrency, notIn } from "@/lib/sila/bank";
+import { bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
 import { type Bi, lowerFirst, owns } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
@@ -33,7 +33,6 @@ type Action =
   | { kind: "sheet"; key: string; label: string }
   | { kind: "surrender"; doc: string; label: string }
   | { kind: "port"; step: PortStep; label: string }
-  | { kind: "waive"; label: string }
   | { kind: "release"; label: string }
   | { kind: "confirm"; review: string; label: string };
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action };
@@ -59,7 +58,6 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
   const plan = { ...raw, primary: allowed(raw.primary), secondary: allowed(raw.secondary) };
   // surrendering title is signed, as everywhere else
   const [surrender, setSurrender] = useState<string | null>(null);
-  const [waive, setWaive] = useState(false);
   const [releasing, setReleasing] = useState(false);
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
@@ -69,7 +67,6 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
     else if (a.kind === "sheet") onOpen?.(a.key);
     else if (a.kind === "surrender") setSurrender(a.doc);
     else if (a.kind === "port") recordPort(me.actor, s.id, a.step);
-    else if (a.kind === "waive") setWaive(true);
     else if (a.kind === "release") setReleasing(true);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
   };
@@ -103,7 +100,6 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
         </div>
       )}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
-      <WaiveSign s={s} me={me} open={waive} onClose={() => setWaive(false)} />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
     </section>
   );
@@ -159,8 +155,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   }
 
   // ---- documents that came in: with the importer until it releases them to the parties (docs/adr/0014); one waiting
-  // for a correction waits for it. A bank's discrepancies come first: the credit's time for the waiver runs
-  if (isImporter && s.bank?.state !== "discrepant") {
+  // for a correction waits for it
+  if (isImporter) {
     const pending = toRelease(st, s).filter((p) => s.checklist.find((i) => i.doc === p.doc)?.state !== "needs_correction");
     if (pending.length) {
       const docs = pending.map((p) => st.docs[p.doc]);
@@ -201,29 +197,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- the importer or broker, when the delivery order is the shipping agent's
   // (after anything that is the viewer's own to send or fix)
   // the importer: the original bills of lading, wherever they travel, before the ship arrives
-  // paid by letter of credit (the bank examines the documents) or against documents (it presents them), then is paid
-  const bankPlan = (): Plan | undefined => {
-    const k = s.bank;
-    if (!k || !(isImporter || isBroker) || d.state !== "not_ready") return undefined;
-    const bank = name(k.org);
-    const req = st.requests.find((r) => r.shipment === s.id && r.to === k.org);
-    const see: Action | undefined = req ? { kind: "link", href: `/request/?t=${req.token}`, label: tx(`See what ${bank} sees`, `ما يراه ${bank}`) } : undefined;
-    const amount = `${caseCurrency(s)} ${k.amount.toLocaleString("en-GB")}`;
-    // the bank may work outside Sila: the importer records the originals it collected, which closes the case
-    const collected: Action | undefined = isImporter && s.originals && !s.originals.receivedAt ? { kind: "port", step: "received", label: tx("Originals collected from the bank", "استُلمت الأصول من البنك") } : undefined;
-    if (k.state === "examining") return { tone: "wait", title: tx(`${bank} is examining the documents`, `يفحص ${bank} المستندات`), body: tx(`Every document ${k.ref} calls for is in. The bank records here whether they comply; then ${isImporter ? "you pay" : `${name(s.importer)} pays`} to release them.`, `اكتملت كل المستندات التي يطلبها ${k.ref}. يسجّل البنك هنا مطابقتها، ثم ${isImporter ? "تدفع أنت" : `تدفع ${name(s.importer)}`} ليُفرج عنها.`), primary: see, secondary: collected };
-    if (k.state === "discrepant" && k.waived) return { tone: "wait", title: tx(`Waiver with ${bank}`, `التنازل لدى ${bank}`), body: tx(`${isImporter ? "You" : name(s.importer)} waived the discrepancies under ${k.ref}. The bank decides whether to accept the documents.`, `تنازل ${isImporter ? "تَ" : name(s.importer)} عن الاختلافات بموجب ${k.ref}، وللبنك أن يقرر قبول المستندات.`), primary: see };
-    if (k.state === "discrepant") return isImporter
-      ? { tone: "fix", title: tx(`${bank} found discrepancies`, `وجد ${bank} اختلافات`), body: tx(`${k.discrepancies ?? ""}. Waive them and ask the bank to accept the documents, or ask ${name(s.exporter)} to correct them.`, `${k.discrepancies ?? ""}. تنازل عنها واطلب من البنك قبول المستندات، أو اطلب من ${name(s.exporter)} تصحيحها.`), primary: { kind: "waive", label: tx("Waive the discrepancies", "تنازل عن الاختلافات") }, secondary: message(s.exporter) ?? see }
-      : { tone: "wait", title: tx(`Discrepancies at ${bank}`, `اختلافات لدى ${bank}`), body: tx(`${k.discrepancies ?? ""}. ${name(s.importer)} waives them, or ${name(s.exporter)} corrects the documents.`, `${k.discrepancies ?? ""}. تتنازل ${name(s.importer)} عنها، أو تصحح ${name(s.exporter)} المستندات.`), primary: message(s.importer) ?? see };
-    if (k.state === "payable") return isImporter
-      ? { tone: "do", title: tx(`Pay ${bank} to release the documents`, `ادفع لـ${bank} ليفرج عن المستندات`), body: tx(`${amount} under ${k.ref}. Pay as you usually do; the bank releases the documents here once it's paid, and ${broker} can then get the delivery order.`, `${amount} بموجب ${k.ref}. ادفع كالمعتاد، ويفرج البنك عن المستندات هنا بعد الدفع، ويحصل ${broker} بعدها على إذن التسليم.`), primary: see, secondary: collected }
-      : { tone: "wait", title: tx(`Waiting for ${name(s.importer)} to pay ${bank}`, `بانتظار دفع ${name(s.importer)} لـ${bank}`), body: tx(`${s.payment !== "lc" ? `Presented for payment under ${k.ref}.` : k.waived ? `The bank accepted the waiver under ${k.ref}.` : `The documents comply with ${k.ref}.`} The bank releases them once paid; you need one original for the delivery order.`, `${s.payment !== "lc" ? `مقدّمة للدفع بموجب ${k.ref}.` : k.waived ? `قبل البنك التنازل بموجب ${k.ref}.` : `المستندات مطابقة لـ${k.ref}.`} يفرج البنك عنها بعد الدفع، وتحتاج أصلاً لإذن التسليم.`), primary: message(s.importer) ?? see };
-    return undefined;
-  };
   const originalsPlan = (): Plan | undefined => {
-  // the importer's bank holds the documents; the broker's own steps (the agent's charges) go on meanwhile
-  if (isImporter) { const k = bankPlan(); if (k) return k; }
   const orig = s.originals;
   if (isImporter && orig && orig.how !== "telex" && !orig.receivedAt && bl && !bl.ebl && d.state === "not_ready") {
     const received: Action = { kind: "port", step: "received", label: tx("Mark received", "سجّل الاستلام") };
@@ -311,8 +285,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   }
 
   // ---- the documents
-  // discrepancies at the bank hold up the documents: the importer decides first, like a correction
-  if (s.bank?.state === "discrepant" && isImporter) { const k = bankPlan(); if (k) return k; }
   if (fix) {
     const theirs = fix.owner !== me.org.id;
     if (!theirs) return { tone: "fix", title: tx(`Fix ${doc(fix)}`, `صحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Send a corrected version; the first one stays on the record.", "أرسل نسخة مصححة، وتبقى الأولى في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send a correction", "أرسل التصحيح") } };
@@ -342,7 +314,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   { const o = originalsPlan(); if (o) return o; }
   // the seller paid through the banks: once every document the credit or the collection calls for is in, it presents
   // them to its own bank (once; the set stays on the file's documents)
-  const bk = s.bank;
+  const bk = creditOf(st, s);
   if (me.org.id === s.exporter && canMakeBankSet(st, s, me.actor) && !notIn(st, s, bankSetDocs(st, s).map((x) => x.id)).length && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === me.org.id)) return {
     tone: "do", title: tx("Present the documents to your bank", "قدّم المستندات إلى بنكك"),
     body: s.payment === "lc"

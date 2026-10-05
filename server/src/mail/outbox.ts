@@ -3,11 +3,13 @@ import nodemailer from "nodemailer";
 import type { Bi } from "../../../web/src/lib/i18n";
 import type { Mail } from "@core/types";
 import type { Config } from "../config";
+import { gmailSender } from "./gmail";
 import { TEMPLATES, type Rendered, type Template } from "./templates";
 
 // The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here
 // with retries. `log` writes the e-mail to the outbox row and the log only (no provider yet); `smtp` sends it through
-// an SMTP account; `brevo` through Brevo's HTTPS API, for hosts that block outbound SMTP.
+// an SMTP account; `brevo` through Brevo's HTTPS API and `gmail` through a Gmail account's, for hosts that block
+// outbound SMTP.
 
 export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void; error: (o: object, m?: string) => void };
 
@@ -27,7 +29,8 @@ export function addressOf(x: string): { name?: string; email: string } {
   return m ? { ...(m[1].trim() ? { name: m[1].trim() } : {}), email: m[2].trim() } : { email: x.trim() };
 }
 
-function transport(c: Config): Send | null {
+function transport(c: Config, q: Pool | PoolClient): Send | null {
+  if (c.MAIL_TRANSPORT === "gmail") return gmailSender(q, c, addressOf(c.MAIL_FROM).name ?? "Sila");
   if (c.MAIL_TRANSPORT === "smtp" && c.SMTP_URL) {
     const smtp = nodemailer.createTransport(c.SMTP_URL);
     return async (m) => { await smtp.sendMail({ from: c.MAIL_FROM, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), ...m }); };
@@ -70,7 +73,7 @@ export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Pr
   try {
     await client.query("BEGIN");
     const { rows } = await client.query<Row>("select id, kind, ref, payload, attempts from outbox where status = 'pending' and kind in ('account', 'mail') and next_at <= now() order by id limit $1 for update skip locked", [max]);
-    const send = transport(c);
+    const send = transport(c, pool);
     for (const r of rows) {
       try {
         const out = await renderRow(client, c, r);

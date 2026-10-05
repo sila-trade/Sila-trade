@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
 import { termsIn } from "@/lib/i18n";
-import { bankCalls, bankKind, bankSetDefault, bankSetDocs, caseCurrency, notIn } from "@/lib/sila/bank";
+import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn } from "@/lib/sila/bank";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
@@ -30,7 +30,7 @@ export function bankSetHref(me: Me, s: Shipment, set?: string, token?: string) {
 export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || onImporterSide(s, org);
 export const setsOn = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, me.org.id)).sort((a, b) => b.at.localeCompare(a.at));
 
-const money = (s: Shipment, n: number, lang: string) => `${caseCurrency(s)} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
+const money = (st: Me["st"], s: Shipment, n: number, lang: string) => `${creditCurrency(st, s)} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
 
 /** On the file, for a shipment paid through the banks: make a document set for the bank, and the sets made so far. */
 export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; token?: string; className?: string }) {
@@ -40,7 +40,7 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
   const sets = setsOn(me, s);
   if (!sets.length && !bankSetDocs(me.st, s).length) return null;
   const lc = s.payment === "lc";
-  const ref = s.bank?.ref;
+  const ref = creditOf(me.st, s)?.ref;
   return (
     <Card className={className}>
       <CardHeader title={tx("Document set for the bank", "مجموعة مستندات للبنك")} count={sets.length || undefined}
@@ -65,7 +65,10 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
   );
 }
 
-/** Picking the documents for a new set: what the case calls for is picked to begin with. */
+/**
+ * Picking the documents for a new set: what the credit calls for (or a collection usually lists) is picked to begin
+ * with. The maker names the bank it presents the set to; under a credit, the credit's own number goes with it.
+ */
 export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; token?: string; back: { href: string; label: string } }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -75,12 +78,12 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
   const [bank, setBank] = useState("");
   const [ref, setRef] = useState("");
   const docs = bankSetDocs(st, s);
-  const k = s.bank;
+  const k = creditOf(st, s);
   const lc = s.payment === "lc";
   const missing = notIn(st, s, docs.map((d) => d.id));
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   const make = async () => {
-    const id = await makeBankSet(me.actor, s.id, picked, { bank, ref });
+    const id = await makeBankSet(me.actor, s.id, picked, { bank, ref: k?.ref ?? ref });
     if (id) router.replace(bankSetHref(me, s, id, token));
   };
   return (
@@ -101,7 +104,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
           <ul className="divide-y divide-line">
             {docs.map((d) => {
               const on = picked.includes(d.id);
-              const called = bankCalls(s).some((t) => t === d.type || (t === "BL" && d.type === "EBL"));
+              const called = bankCalls(st, s).some((t) => t === d.type || (t === "BL" && d.type === "EBL"));
               return (
                 <li key={d.id}>
                   <label className="flex cursor-pointer items-center gap-3 px-5 py-3 hover:bg-surface-2">
@@ -110,7 +113,7 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                       <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
                       <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.date, lang)}</span>
                     </span>
-                    {called && <span className="shrink-0 text-[12px] text-muted">{k ? tx(`Called for by ${k.ref}`, `يطلبه ${k.ref}`) : tx("Usually called for", "يُطلب عادة")}</span>}
+                    {called && <span className="shrink-0 text-[12px] text-muted">{k?.calls ? tx(`Called for by ${k.ref}`, `يطلبه ${k.ref}`) : tx("Usually called for", "يُطلب عادة")}</span>}
                   </label>
                 </li>
               );
@@ -126,21 +129,18 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
         </Card>
 
         <Card className="lg:sticky lg:top-6">
-          <CardHeader title={k ? L(bankKind(s)) : tx("The bank", "البنك")} />
+          <CardHeader title={k ? tx("Letter of credit", "الاعتماد المستندي") : tx("The bank", "البنك")} />
           <div className="space-y-3 px-5 py-4 text-[13px]">
-            {k ? (
+            {k && (
               <dl className="space-y-2 text-[12.5px]">
-                <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Reference", "المرجع")}</dt><dd className="ltr font-mono">{k.ref}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-muted">{lc ? tx("Issuing bank", "البنك المصدر") : tx("Collecting bank", "البنك المحصّل")}</dt><dd className="text-end">{L(st.orgs[k.org]?.short ?? { en: "", ar: "" })}</dd></div>
-                {(k.amount > 0 || !!docOf(st, s, "INV")?.total) && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Amount", "المبلغ")}</dt><dd>{money(s, k.amount || docOf(st, s, "INV")?.total || 0, lang)}</dd></div>}
+                <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Number", "الرقم")}</dt><dd className="ltr font-mono">{k.ref}</dd></div>
+                {k.bank && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Issuing bank", "البنك المصدر")}</dt><dd className="text-end">{L(k.bank)}</dd></div>}
+                {k.amount !== undefined && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Amount", "المبلغ")}</dt><dd>{money(st, s, k.amount, lang)}</dd></div>}
                 {k.expiry && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Expiry", "انتهاء الصلاحية")}</dt><dd>{fmtDate(k.expiry, lang)}</dd></div>}
               </dl>
-            ) : (
-              <>
-                <div><label className={label} htmlFor="bs-bank">{tx("Bank", "البنك")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
-                <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference", "مرجع التحصيل")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
-              </>
             )}
+            <div><label className={label} htmlFor="bs-bank">{tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>
+            {!k && <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference, if you have it", "مرجع التحصيل، إن وُجد")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّ المجموعة")}</button>
             <p className="text-[12px] text-muted">{tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
           </div>
@@ -163,7 +163,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const { L, lang } = useT();
   const tx = useTx();
   const st = me.st;
-  const k = s.bank;
+  const k = creditOf(st, s);
   const lc = s.payment === "lc";
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
   const all = Object.values(st.docs);
@@ -175,16 +175,12 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const facts: [string, React.ReactNode][] = [
-    ...(k ? [
-      [L(bankKind(s)), <span key="r" className="ltr font-mono">{k.ref}</span>],
-      [lc ? tx("Issuing bank", "البنك المصدر") : tx("Collecting bank", "البنك المحصّل"), L(st.orgs[k.org]?.name ?? { en: "", ar: "" })],
-    ] as [string, React.ReactNode][] : [
-      [tx("Bank", "البنك"), set.bank ?? "—"],
-      [lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference", "مرجع التحصيل"), set.ref ? <span key="r" className="ltr font-mono">{set.ref}</span> : "—"],
-    ] as [string, React.ReactNode][]),
+    [lc ? tx("Letter of credit", "الاعتماد المستندي") : tx("Collection reference", "مرجع التحصيل"), (k?.ref ?? set.ref) ? <span key="r" className="ltr font-mono">{k?.ref ?? set.ref}</span> : "—"],
+    ...(k?.bank ? [[tx("Issuing bank", "البنك المصدر"), L(k.bank)] as [string, React.ReactNode]] : []),
+    [tx("Presented to", "يُقدَّم إلى"), set.bank ?? "—"],
     [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],
     [lc ? tx("Beneficiary", "المستفيد") : tx("Drawer", "الساحب"), <OrgLine key="b" org={st.orgs[s.exporter]} />],
-    [tx("Amount", "المبلغ"), k?.amount ? money(s, k.amount, lang) : inv?.total ? money(s, inv.total, lang) : "—"],
+    [tx("Amount", "المبلغ"), k?.amount ? money(st, s, k.amount, lang) : inv?.total ? money(st, s, inv.total, lang) : "—"],
     [tx("Terms of sale", "شروط البيع"), termsIn(s.incoterm, lang)],
     ...(k?.latestShipment ? [[tx("Latest shipment", "آخر موعد للشحن"), fmtDate(k.latestShipment, lang)] as [string, React.ReactNode]] : []),
     ...(k?.expiry ? [[tx("Expiry", "انتهاء الصلاحية"), fmtDate(k.expiry, lang)] as [string, React.ReactNode]] : []),
@@ -231,7 +227,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           </dl>
 
           {set.terms.length > 0 && <>
-            <h3 className="mt-5 text-[14px] font-semibold">{k ? tx("Against the terms", "مقابل الشروط") : tx("Checks", "الفحوصات")}</h3>
+            <h3 className="mt-5 text-[14px] font-semibold">{k ? tx("Against the credit's terms", "مقابل شروط الاعتماد") : tx("Checks", "الفحوصات")}</h3>
             <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px]">
               {set.terms.map((r) => (
                 <li key={r.label.en} className="flex items-start gap-2.5 py-1.5">

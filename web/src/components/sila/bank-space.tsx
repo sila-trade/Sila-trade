@@ -1,0 +1,154 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowUpRight, Landmark, Plus } from "lucide-react";
+import { fmtDate } from "@/lib/format";
+import { DOC, PAPER_TYPES } from "@/lib/sila/catalog";
+import { isOpen } from "@/lib/sila/engine";
+import type { Me } from "@/lib/sila/me";
+import { closeBankSpace, shareWithBank } from "@/lib/sila/store";
+import type { Shipment } from "@/lib/sila/types";
+import { bankSpace, currentDocs, released } from "@/lib/sila/view";
+import { SignDrawer } from "../sign-drawer";
+import { useT } from "../i18n-provider";
+import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
+import { useTx } from "./bits";
+
+const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
+
+/** The banks this importer has shared a file with: picked again by name, without their e-mail. */
+const banksOf = (me: Me) => [...new Set(me.st.requests.filter((r) => r.from === me.org.id && me.st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
+
+/**
+ * The importer's exchange space with its bank on this file: what it shared and what it asked for, until the space
+ * closes. Shown when the file is paid through the banks, or once a space was opened.
+ */
+export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [sharing, setSharing] = useState<string | null>(null);
+  if (me.org.id !== s.importer || s.cancelled) return null;
+  const st = me.st;
+  const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
+  if (!banks.length && s.payment !== "lc" && s.payment !== "cad") return null;
+  return (
+    <Card>
+      <CardHeader title={tx("Your bank", "بنكك")} count={banks.length || undefined}
+        sub={tx("Share documents with your bank and ask it for the letter of credit, through a link. It closes after 30 days.", "شارك المستندات مع بنكك واطلب منه الاعتماد المستندي عبر رابط، ويُغلق بعد 30 يوماً.")}
+        action={<button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Share with your bank", "شارك مع بنكك")}</button>} />
+      {banks.length > 0 && (
+        <ul className="divide-y divide-line">
+          {banks.map((bank) => {
+            const space = bankSpace(st, s, bank);
+            const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((a, b) => b.at.localeCompare(a.at))[0];
+            const shared = currentDocs(st, s).filter((d) => released(s, bank, d));
+            const owed = s.checklist.filter((i) => i.owner === bank && isOpen(i));
+            return (
+              <li key={bank} className="space-y-1 px-5 py-3 text-[12.5px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2 font-medium"><Landmark className="size-4 shrink-0 text-faint" /><span className="truncate">{L(st.orgs[bank]?.short ?? { en: "", ar: "" })}</span></span>
+                  <span className="shrink-0 text-muted">{space?.until ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Closed", "مغلقة")}</span>
+                </div>
+                <div className="text-muted">
+                  {[shared.length ? tx(`${shared.length} shared`, `${shared.length} مشاركة`) : "", owed.length ? tx(`Waiting for ${owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(", ")}`, `بانتظار ${owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join("، ")}`) : ""].filter(Boolean).join(" · ") || tx("Nothing waiting", "لا شيء بالانتظار")}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {space && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Share more", "شارك المزيد")}</button>}
+                  {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
+                  {(space || owed.length > 0) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلق المساحة")}</button>}
+                </div>
+                {!space && last?.until && <div className="text-faint">{tx(`Closed ${fmtDate(last.until, lang)}`, `أُغلقت ${fmtDate(last.until, lang)}`)}</div>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {sharing !== null && <ShareWithBank s={s} me={me} bank={sharing} onClose={() => setSharing(null)} />}
+    </Card>
+  );
+}
+
+/** What to share with the bank and what to ask it for, then the importer's signature (it releases documents). */
+function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; bank: string; onClose: () => void }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const st = me.st;
+  const known = banksOf(me);
+  const [bank, setBank] = useState(given || known[0] || "__new");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const docs = currentDocs(st, s).map((id) => st.docs[id]).filter((d) => d && !(bank !== "__new" && released(s, bank, d.id))).sort((a, b) => b.at.localeCompare(a.at));
+  const askable = s.checklist.filter((i) => i.owner === s.importer && isOpen(i) && !PAPER_TYPES.includes(i.type) && i.type !== "MANDATE");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
+  const [signing, setSigning] = useState(false);
+  const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
+  const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email));
+  const bankName = bank === "__new" ? name.trim() : L(st.orgs[bank]?.short ?? { en: "", ar: "" });
+  const join = (xs: string[]) => (lang === "ar" ? xs.join("، ") : xs.join(", "));
+  const send = () => { shareWithBank(me.actor, s.id, bank === "__new" ? { name: name.trim(), email: email.trim(), country: "KW" } : bank, picked, ask); onClose(); };
+  if (signing) return (
+    <SignDrawer open onClose={() => setSigning(false)} tone="company"
+      title={tx(`Share ${s.id} with ${bankName}`, `مشاركة ${s.id} مع ${bankName}`)}
+      fields={[
+        { label: tx("Bank", "البنك"), value: bank === "__new" ? `${bankName} · ${email.trim()}` : bankName },
+        ...(picked.length ? [{ label: tx("Shared", "المشاركة"), value: join(picked.map((d) => `${L(DOC[st.docs[d].type].name)} ${st.docs[d].number}`)) }] : []),
+        ...(ask.length ? [{ label: tx("Asked for", "المطلوب"), value: join(ask.map((k) => L(s.checklist.find((i) => i.key === k)!.label))) }] : []),
+        { label: tx("Meaning", "المعنى"), value: tx("The bank sees these documents through its link until the space closes, and uploads what you ask for", "يطّلع البنك على هذه المستندات عبر رابطه حتى تُغلق المساحة، ويرفع ما تطلبه") },
+      ]}
+      confirmLabel={tx("Sign and share", "وقّع وشارك")}
+      onSigned={send} />
+  );
+  return (
+    <Modal open wide onClose={onClose} title={tx("Share with your bank", "شارك مع بنكك")}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
+        <button disabled={!bankOk || (!picked.length && !ask.length)} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
+      </>}>
+      <div className="space-y-5">
+        <section className="grid gap-3 sm:grid-cols-2">
+          {known.length > 0 && !given && (
+            <div className="sm:col-span-2"><label className={label} htmlFor="bs-which">{tx("Bank", "البنك")}</label>
+              <select id="bs-which" value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
+                {known.map((o) => <option key={o} value={o}>{L(st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
+                <option value="__new">{tx("Another bank", "بنك آخر")}</option>
+              </select></div>
+          )}
+          {bank === "__new" && <>
+            <div><label className={label} htmlFor="bs-name">{tx("Bank", "البنك")}</label><input id="bs-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
+            <div><label className={label} htmlFor="bs-email">{tx("Your contact's e-mail there", "بريد من تتعامل معه هناك")}</label><input id="bs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
+          </>}
+        </section>
+        {askable.length > 0 && (
+          <section>
+            <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Ask the bank to upload", "اطلب من البنك رفع")}</h3>
+            <ul className="divide-y divide-line rounded-xl border border-line">
+              {askable.map((i) => (
+                <li key={i.key}><label className="flex cursor-pointer items-center gap-3 px-3.5 py-2.5 hover:bg-surface-2">
+                  <input type="checkbox" checked={ask.includes(i.key)} onChange={() => toggle(ask, setAsk, i.key)} className="size-4 shrink-0 accent-sea-500" />
+                  <span className="min-w-0 flex-1 text-[13px] font-medium">{L(i.label)}</span>
+                </label></li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section>
+          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Share from the file", "شارك من الملف")}</h3>
+          {docs.length ? (
+            <ul className="divide-y divide-line rounded-xl border border-line">
+              {docs.map((d) => (
+                <li key={d.id}><label className="flex cursor-pointer items-start gap-3 px-3.5 py-2.5 hover:bg-surface-2">
+                  <input type="checkbox" checked={picked.includes(d.id)} onChange={() => toggle(picked, setPicked, d.id)} className="mt-0.5 size-4 shrink-0 accent-sea-500" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                    <span className="block text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })} · {fmtDate(d.at, lang)}</span>
+                  </span>
+                </label></li>
+              ))}
+            </ul>
+          ) : <p className="text-[12.5px] text-muted">{tx("No documents in the file yet.", "لا مستندات في الملف بعد.")}</p>}
+        </section>
+      </div>
+    </Modal>
+  );
+}

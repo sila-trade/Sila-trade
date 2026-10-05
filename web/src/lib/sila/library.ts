@@ -29,7 +29,7 @@ export type LibraryEntry = {
 const E = (type: DocType, family: Family, handling: Handling, name: Bi, short: Bi, desc: Bi, kuwait?: Bi, later?: Bi): LibraryEntry =>
   ({ type, family, handling, name, short, desc, kuwait, later });
 
-const STAGE3 = b("Coming when banks join the file", "قريباً مع انضمام البنوك إلى الملف");
+const STAGE3 = b("Not carried in the shipment file yet", "لا يُحمَل في ملف الشحنة بعد");
 
 export const LIBRARY: LibraryEntry[] = [
   // transport and title
@@ -182,7 +182,7 @@ export const LIBRARY: LibraryEntry[] = [
   // finance and insurance
   E("LC", "finance", "signed", b("Letter of credit", "الاعتماد المستندي"), b("Letter of credit", "الاعتماد"),
     b("The bank's undertaking to pay against compliant documents (UCP 600, eUCP).", "تعهد البنك بالدفع مقابل مستندات مطابقة (UCP 600 وeUCP)."),
-    undefined, STAGE3),
+    b("When the importer pays by letter of credit: its copy, and the other documents are checked against its terms.", "عندما يدفع المستورد باعتماد مستندي: نسخته، وتُطابَق المستندات الأخرى مع شروطه.")),
   E("BOE", "finance", "title", b("Bill of exchange", "الكمبيالة"), b("Bill of exchange", "الكمبيالة"),
     b("A transferable order to pay a sum on a date.", "أمر دفع قابل للتداول بمبلغ في تاريخ محدد."), undefined, STAGE3),
   E("PN", "finance", "title", b("Promissory note", "السند لأمر"), b("Promissory note", "السند لأمر"),

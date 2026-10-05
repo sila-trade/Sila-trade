@@ -71,7 +71,6 @@ function touched(ch: Change, orgs: Set<string>, shipments: Set<string>) {
     case "shipments": {
       shipments.add(ch.id);
       for (const k of ["importer", "exporter", "forwarder", "agent", "broker", "line"]) add(r[k]);
-      add((r.bank as { org?: string } | undefined)?.org);
       if ((r.customs as { shared?: boolean } | undefined)?.shared) orgs.add("kgac");
       for (const k of Object.keys((r.agencies as object) ?? {})) add(k);
       // whoever a release names (customs is the file's post, added above once shared)

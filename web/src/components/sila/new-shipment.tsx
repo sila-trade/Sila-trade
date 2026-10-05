@@ -10,10 +10,9 @@ import { type PickedPlace, PlacePicker } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import type { Bi } from "@/lib/i18n";
 import { countriesBy, COUNTRY, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
-import { addDays, buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
+import { buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
-import { LIVE } from "@/lib/mode";
 import { kwDay, kwStart } from "@/lib/format";
 import { createShipment, inviteOrg } from "@/lib/sila/store";
 import type { Goods, Layer, Mode, Payment, Shipment } from "@/lib/sila/types";
@@ -47,13 +46,14 @@ const TERMS: Record<Mode, { k: string; hint: Bi }[]> = {
 };
 type Step = "client" | "supplier" | "goods" | "transport" | "broker";
 const STEP_NAME: Record<Step, Bi> = { client: b("Client", "العميل"), supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
+const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
 /**
- * Open a shipment in four short steps, asking only what an importer knows on the day it orders: who is sending it
- * and how it's paid, what the goods are (their lines in Kuwait's tariff, from which the approvals follow), how and
- * roughly when they travel, and who clears them. The invoice number, weights and packages come later, from the
- * supplier's own documents. A broker opens one the same way for a client who appointed it: the client first, and no
- * broker step.
+ * Open a shipment in four short steps, asking only what an importer knows on the day it orders: who is sending it and
+ * how it's paid, what the goods are (their lines in Kuwait's tariff, from which the approvals follow), how and roughly
+ * when they travel, and who clears them. Nothing is assumed: the documents it will need follow each answer as it is
+ * given. The invoice number, weights and packages come later, from the supplier's own documents. A broker opens one
+ * the same way for a client who appointed it: the client first, and no broker step.
  */
 export function NewShipment() {
   const me = useMe();
@@ -66,11 +66,10 @@ export function NewShipment() {
   const [step, setStep] = useState(0);
   const [needs, setNeeds] = useState(false);
   const [f, setF] = useState({
-    exporter: "", newName: "", newEmail: "", newCountry: "CN", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "" as Payment | "",
+    exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "" as Payment | "",
     codes: [] as string[], value: "", currency: "USD",
-    mode: "sea" as Mode, at: null as PickedPlace | null, post: "", etd: kwDay(addDays(new Date().toISOString(), 7)), eta: kwDay(addDays(new Date().toISOString(), 28)), incoterm: "",
-    broker: "", share: true, client: params.get("client") ?? "", bank: "", bankName: "", bankEmail: "",
-    lcRef: "", lcAmount: "", lcLatest: "", lcExpiry: "",
+    mode: "" as Mode | "", at: null as PickedPlace | null, post: "", etd: "", eta: "", incoterm: "",
+    broker: "", share: true, client: params.get("client") ?? "",
   });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   useTariff();
@@ -93,16 +92,8 @@ export function NewShipment() {
   const usual = new Set(st.shipments.filter((s) => s.importer === importer).map((s) => s.exporter));
   const suppliers = [...exporters.filter((o) => usual.has(o.id)), ...exporters.filter((o) => !usual.has(o.id))];
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
-  // paid through the banks: the importer's bank in Kuwait gets its link to the documents
-  const banks = Object.values(st.orgs).filter((o) => o.kind === "bank" && o.country === "KW" && o.verified === "verified");
-  const throughBank = f.payment === "lc" || f.payment === "cad";
-  // a bank not on Sila yet is named by its trade-finance e-mail; Sila sends it the link when the documents are in
-  const bank = f.bank === "__new" || banks.some((o) => o.id === f.bank) ? f.bank : banks[0]?.id ?? "__new";
-  const bankOk = !throughBank || bank !== "__new" || (!!f.bankName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.bankEmail.trim()));
-  // a credit's number, amount and expiry are on the importer's copy of it (UCP 600 Art. 6 d)
-  const creditOk = f.payment !== "lc" || !LIVE || (!!f.lcRef.trim() && Number(f.lcAmount) > 0 && !!f.lcExpiry && (!f.lcLatest || f.lcLatest <= f.lcExpiry));
   // a forwarder not on Sila yet is named by its e-mail: it gets its own request link, like the supplier
-  const fwdOk = f.forwarder !== "__new" || (!!f.fwdName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.fwdEmail.trim()));
+  const fwdOk = f.forwarder !== "__new" || (!!f.fwdName.trim() && isEmail(f.fwdEmail) && !!f.fwdCountry);
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   const broker = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "";
   const mandate = brokers.find((m) => m.broker === broker);
@@ -113,42 +104,51 @@ export function NewShipment() {
   const category: Goods = kw ? goodsOf(kw) : "general";
   const goods: Bi = kw ? goodsName(kw) : { en: "", ar: "" };
   // where the goods are made: the supplier's country unless the importer says otherwise (a trader re-exporting)
-  const supplierCountry = f.exporter === "__new" ? f.newCountry : st.orgs[f.exporter]?.country ?? "CN";
+  const supplierCountry = f.exporter === "__new" ? f.newCountry : st.orgs[f.exporter]?.country ?? "";
   const country = f.origin || supplierCountry;
-  const group = originGroup(country);
-  const posts = Object.entries(POSTS).filter(([, p]) => p.mode === f.mode);
-  const post = POSTS[f.post]?.mode === f.mode ? f.post : posts[0][0];
-  const terms = TERMS[f.mode];
-  const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : f.mode === "sea" ? "CFR" : "CPT";
+  const group = country ? originGroup(country) : undefined;
+  const mode = f.mode || undefined;
+  const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
+  // a mode with one customs post arrives there; by sea the importer says which port
+  const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
+  const terms = mode ? TERMS[mode] : [];
+  const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
   const supplierName = f.exporter === "__new" ? f.newName.trim() : L(st.orgs[f.exporter]?.short ?? { en: "", ar: "" });
-  const leaves = f.at && f.at.code.slice(0, 2) === supplierCountry ? f.at : null;
+  const leaves = f.at && supplierCountry && f.at.code.slice(0, 2) === supplierCountry ? f.at : null;
 
   const draft: Shipment = {
-    id: "draft", goods, category, mode: f.mode, origin: { country, place: { en: leaves?.name ?? "", ar: leaves?.name ?? "" }, locode: leaves?.code }, post,
-    etd: kwStart(f.etd), eta: kwStart(f.eta), importer: importer || "x", exporter: f.exporter || "x", forwarder: f.forwarder || undefined, broker: broker || undefined,
+    id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, origin: { country, place: { en: leaves?.name ?? "", ar: leaves?.name ?? "" }, locode: leaves?.code }, post,
+    etd: kwStart(f.etd || today), eta: kwStart(f.eta || f.etd || today), importer: importer || "x", exporter: f.exporter || "x", forwarder: f.forwarder || undefined, broker: broker || undefined,
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id,
   };
-  const checklist = buildChecklist(draft, rulesAt(st, post));
   const kindKnown = !!kw;
+  // only what the answers so far decide: a layer shows once what it follows is given
+  const known: Record<Layer, boolean> = { baseline: true, origin: !!country, goods: kindKnown, mode: !!mode, terms: !!incoterm, payment: !!f.payment };
+  const checklist = buildChecklist(draft, rulesAt(st, post)).filter((i) => !i.layer || known[i.layer]);
   // the shipping agent isn't known when the file opens: its documents name the role, not a company
   const agentRules = new Set(rulesAt(st, post).filter((r) => r.owner === "agent").map((r) => r.id));
   const sections: { key: Layer; title: string; empty?: string }[] = [
     { key: "baseline", title: tx("Every import", "كل استيراد") },
-    { key: "origin", title: f.exporter || f.origin ? tx(`Made in ${L(COUNTRY[country] ?? { en: country, ar: country })}`, `صُنعت في ${L(COUNTRY[country] ?? { en: country, ar: country })}`) : tx("Where the goods are made", "بلد المنشأ") },
-    { key: "mode", title: f.mode === "sea" ? tx("By sea", "بحراً") : f.mode === "air" ? tx("By air", "جواً") : tx("By road", "براً") },
+    country
+      ? { key: "origin", title: tx(`Made in ${L(COUNTRY[country] ?? { en: country, ar: country })}`, `صُنعت في ${L(COUNTRY[country] ?? { en: country, ar: country })}`) }
+      : { key: "origin", title: tx("Where the goods are made", "بلد المنشأ"), empty: tx("Added when you say where the goods are made.", "تُضاف عند تحديد بلد المنشأ.") },
     { key: "goods", title: kindKnown ? L(GOODS[category].name) : tx("Approvals for the goods", "موافقات البضاعة"),
       empty: kindKnown ? tx("No approval needed for these goods.", "لا تحتاج هذه البضاعة إلى موافقة.") : tx("Added when you pick the goods.", "تُضاف عند اختيار البضاعة.") },
+    mode
+      ? { key: "mode", title: mode === "sea" ? tx("By sea", "بحراً") : mode === "air" ? tx("By air", "جواً") : tx("By road", "براً") }
+      : { key: "mode", title: tx("Transport documents", "مستندات النقل"), empty: tx("Added when you choose how the goods travel.", "تُضاف عند اختيار وسيلة النقل.") },
     { key: "terms", title: tx(`${incoterm} terms`, `شرط ${incoterm}`) },
+    { key: "payment", title: tx("Paid by letter of credit", "الدفع باعتماد مستندي") },
   ];
   const fromPapers = checklist.filter((i) => st.papers.some((p) => p.org === importer && p.type === i.type) || (i.type === "MANDATE" && mandate)).length;
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !(i.type === "BL" || i.type === "CMR" || i.type === "AWB")).length;
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
-    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && f.newEmail.includes("@"))) && !!f.payment && bankOk && creditOk && fwdOk,
+    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !!f.payment && fwdOk,
     goods: codesOk,
-    transport: !!leaves && !!f.etd && !!f.eta && f.eta >= f.etd,
+    transport: !!mode && !!post && !!leaves && !!f.etd && !!f.eta && f.eta >= f.etd && !!incoterm,
     broker: true,
   };
   const valid = keys.map((k) => ok[k]);
@@ -157,16 +157,14 @@ export function NewShipment() {
     // the named place: where the seller hands over (E and F terms) or where it pays the carriage to (C and D terms)
     const named = /^[EF]/.test(incoterm) ? (leaves?.name.split(/[,(/]/)[0].trim() || (COUNTRY[country]?.en ?? country)) : POSTS[post].name.en.split(" ")[0];
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
-    const forwarder = f.forwarder === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry || supplierCountry, f.fwdEmail.trim(), "forwarder") : f.forwarder || undefined;
+    const forwarder = f.forwarder === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : f.forwarder || undefined;
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
-      mode: f.mode, country, from: supplierCountry,
+      mode: mode!, country, from: supplierCountry,
       locode: leaves?.code, post,
       etd: kwStart(f.etd), eta: kwStart(f.eta), exporter, forwarder, broker: broker || undefined,
       currency: f.currency, incoterm: `${incoterm} ${named}`, codes: f.codes, value: Number(f.value) || undefined,
-      share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined, bank: throughBank ? (bank === "__new" ? { name: f.bankName.trim(), email: f.bankEmail.trim(), country: "KW" } : bank) : undefined,
-      credit: throughBank && (f.lcRef.trim() || f.lcAmount || f.lcExpiry) ? { ref: f.lcRef.trim() || undefined, amount: f.payment === "lc" ? Number(f.lcAmount) || undefined : undefined,
-        latestShipment: f.payment === "lc" && f.lcLatest ? new Date(f.lcLatest).toISOString() : undefined, expiry: f.payment === "lc" && f.lcExpiry ? new Date(f.lcExpiry).toISOString() : undefined } : undefined,
+      share: f.share && !!mandate?.shareWithCustoms, payment: (f.payment || undefined) as Payment | undefined,
       importer: forBroker ? importer : undefined,
     });
     if (id) router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -227,16 +225,17 @@ export function NewShipment() {
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
                     <div><label className={label} htmlFor="new-name">{tx("Company name", "اسم الشركة")}</label><input id="new-name" value={f.newName} onChange={(e) => set({ newName: e.target.value })} className={field} /></div>
                     <div><label className={label} htmlFor="new-email">{tx("Their e-mail", "بريدهم")}</label><input id="new-email" value={f.newEmail} onChange={(e) => set({ newEmail: e.target.value })} className={field} placeholder="export@supplier.com" /></div>
-                    <div><label className={label} htmlFor="new-country">{tx("Country", "الدولة")}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}>{countriesBy(L, ["KW"]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                    <div><label className={label} htmlFor="new-country">{tx("Country", "الدولة")}</label><select id="new-country" value={f.newCountry} onChange={(e) => set({ newCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختر")}</option>{countriesBy(L, ["KW"]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                   </div>
                 )}
                 {f.exporter && (
                   <div className="mt-4 grid gap-1.5 sm:max-w-sm">
                     <label className={cx(label, "mb-0")} htmlFor="origin">{tx("Goods made in", "بلد منشأ البضاعة")}</label>
                     <select id="origin" value={country} onChange={(e) => set({ origin: e.target.value === supplierCountry ? "" : e.target.value })} className={field}>
+                      {!country && <option value="" disabled>{tx("Choose", "اختر")}</option>}
                       {countriesBy(L, ["KW"]).map(([k, n]) => <option key={k} value={k}>{L(n)}</option>)}
                     </select>
-                    <p className="text-[12px] text-muted">{group === "gcc" ? tx("GCC origin: duty-free with a GCC certificate of origin.", "منشأ خليجي: معفاة من الرسوم بشهادة منشأ خليجية.") : group === "arab" ? tx("Arab origin: duty-free with an Arab certificate of origin (GAFTA).", "منشأ عربي: معفاة من الرسوم بشهادة منشأ عربية.") : tx("Certificate of origin legalised by the Kuwaiti embassy.", "شهادة منشأ مصدّقة من السفارة الكويتية.")}</p>
+                    {group && <p className="text-[12px] text-muted">{group === "gcc" ? tx("GCC origin: duty-free with a GCC certificate of origin.", "منشأ خليجي: معفاة من الرسوم بشهادة منشأ خليجية.") : group === "arab" ? tx("Arab origin: duty-free with an Arab certificate of origin (GAFTA).", "منشأ عربي: معفاة من الرسوم بشهادة منشأ عربية.") : tx("Certificate of origin legalised by the Kuwaiti embassy.", "شهادة منشأ مصدّقة من السفارة الكويتية.")}</p>}
                   </div>
                 )}
               </div>
@@ -250,23 +249,7 @@ export function NewShipment() {
                     </button>
                   ))}
                 </div>
-                {throughBank && (
-                  <div className="mt-4 max-w-sm">
-                    <label className={label} htmlFor="bank">{forBroker ? tx(`${clientName}'s bank`, `بنك ${clientName}`) : tx("Your bank", "بنكك")}</label>
-                    <select id="bank" value={bank} onChange={(e) => set({ bank: e.target.value })} className={field}>{banks.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{tx("Another bank", "بنك آخر")}</option></select>
-                    {bank === "__new" && <div className="mt-2 grid gap-2">
-                      <div><label className={label} htmlFor="bank-name">{tx("Bank", "البنك")}</label><input id="bank-name" value={f.bankName} onChange={(e) => set({ bankName: e.target.value })} className={field} /></div>
-                      <div><label className={label} htmlFor="bank-email">{tx("Trade finance e-mail", "بريد تمويل التجارة")}</label><input id="bank-email" type="email" value={f.bankEmail} onChange={(e) => set({ bankEmail: e.target.value })} className={cx(field, "ltr")} /></div>
-                    </div>}
-                    {f.payment === "lc" ? <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                      <div><label className={label} htmlFor="lc-ref">{tx("Credit number", "رقم الاعتماد")}</label><input id="lc-ref" value={f.lcRef} onChange={(e) => set({ lcRef: e.target.value })} className={cx(field, "ltr")} /></div>
-                      <div><label className={label} htmlFor="lc-amount">{tx("Amount", "المبلغ")}</label><div className="flex gap-2"><select aria-label={tx("Currency", "العملة")} value={f.currency} onChange={(e) => set({ currency: e.target.value })} className={cx(field, "w-24")}>{currencies().map((c) => <option key={c}>{c}</option>)}</select><input id="lc-amount" value={f.lcAmount} onChange={(e) => set({ lcAmount: e.target.value.replace(/[^\d.]/g, "") })} inputMode="decimal" className={field} /></div></div>
-                      <div><label className={label} htmlFor="lc-latest">{tx("Latest shipment date", "آخر موعد للشحن")}</label><input id="lc-latest" type="date" value={f.lcLatest} onChange={(e) => set({ lcLatest: e.target.value })} className={field} /></div>
-                      <div><label className={label} htmlFor="lc-expiry">{tx("Expiry", "انتهاء الصلاحية")}</label><input id="lc-expiry" type="date" value={f.lcExpiry} onChange={(e) => set({ lcExpiry: e.target.value })} className={field} /></div>
-                    </div> : <div className="mt-2"><label className={label} htmlFor="dc-ref">{tx("The bank's reference, if you have it", "مرجع البنك، إن وُجد")}</label><input id="dc-ref" value={f.lcRef} onChange={(e) => set({ lcRef: e.target.value })} className={cx(field, "ltr")} /></div>}
-                    <p className="mt-1 text-[12px] text-muted">{f.payment === "lc" ? tx("Once every document the letter of credit calls for is in, Sila sends the bank a link to examine them.", "عند اكتمال المستندات التي يطلبها الاعتماد، ترسل صلة إلى البنك رابطاً لفحصها.") : tx("Once every document the collection lists is in, Sila sends the bank a link to present them for payment.", "عند اكتمال المستندات التي يذكرها التحصيل، ترسل صلة إلى البنك رابطاً لتقديمها للدفع.")}</p>
-                  </div>
-                )}
+                {f.payment === "lc" && <p className="mt-2 text-[12px] text-muted">{tx("The letter of credit goes in the file once your bank issues it: upload it, or ask your bank to through a link. The supplier's documents are checked against its terms.", "يُضاف الاعتماد المستندي إلى الملف بعد أن يصدره بنكك: ارفعه بنفسك أو اطلب من بنكك رفعه عبر رابط، وتُطابَق مستندات المورد مع شروطه.")}</p>}
               </div>
               <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{tx("Forwarder, if one is booked", "وكيل الشحن، إن حُجز مع أحد")}</label>
@@ -274,7 +257,7 @@ export function NewShipment() {
                 {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
                   <div><label className={label} htmlFor="fwd-name">{tx("Company name", "اسم الشركة")}</label><input id="fwd-name" value={f.fwdName} onChange={(e) => set({ fwdName: e.target.value })} className={field} /></div>
                   <div><label className={label} htmlFor="fwd-email">{tx("Their e-mail", "بريدهم")}</label><input id="fwd-email" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
-                  <div><label className={label} htmlFor="fwd-country">{tx("Country", "الدولة")}</label><select id="fwd-country" value={f.fwdCountry || supplierCountry} onChange={(e) => set({ fwdCountry: e.target.value })} className={field}>{countriesBy(L, ["KW"]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
+                  <div><label className={label} htmlFor="fwd-country">{tx("Country", "الدولة")}</label><select id="fwd-country" value={f.fwdCountry} onChange={(e) => set({ fwdCountry: e.target.value })} className={field}><option value="" disabled>{tx("Choose", "اختر")}</option>{countriesBy(L, ["KW"]).map(([k, v]) => <option key={k} value={k}>{L(v)}</option>)}</select></div>
                 </div>}
               </div>
             </div>
@@ -301,25 +284,28 @@ export function NewShipment() {
                   ))}
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <PlacePicker id="place" country={supplierCountry} mode={f.mode} value={leaves} onChange={(p) => set({ at: p })} label={tx("Leaves from", "تغادر من")} />
-                <div><label className={label} htmlFor="post">{tx("Arriving at", "الوصول إلى")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
-                <div><label className={label} htmlFor="etd">{tx("Leaves around", "يغادر نحو")}</label><input id="etd" type="date" min={today} value={f.etd} onChange={(e) => set({ etd: e.target.value })} className={field} /></div>
-                <div><label className={label} htmlFor="eta">{tx("Arrives around", "يصل نحو")}</label><input id="eta" type="date" min={f.etd} value={f.eta} onChange={(e) => set({ eta: e.target.value })} className={field} /></div>
-              </div>
-              {f.eta < f.etd
-                ? <p className="-mt-3 text-[12.5px] text-bad">{tx("The arrival date is before the departure date.", "تاريخ الوصول قبل تاريخ المغادرة.")}</p>
-                : <p className="-mt-3 text-[12px] text-faint">{f.mode === "land" ? tx("Rough dates are fine. The supplier updates them when the truck leaves.", "التواريخ التقريبية كافية، ويحدّثها المورد عند انطلاق الشاحنة.") : f.mode === "air" ? tx("Rough dates are fine. The forwarder or airline updates them once the goods are booked.", "التواريخ التقريبية كافية، ويحدّثها وكيل الشحن أو شركة الطيران بعد الحجز.") : tx("Rough dates are fine. The forwarder or shipping line updates them once the goods are booked.", "التواريخ التقريبية كافية، ويحدّثها وكيل الشحن أو الخط الملاحي بعد الحجز.")}</p>}
-              <div>
-                <h3 className="text-[14px] font-semibold">{tx("Who pays the transport?", "من يدفع النقل؟")}</h3>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {terms.map((t) => (
-                    <button key={t.k} onClick={() => set({ incoterm: t.k })} className={choice(incoterm === t.k)}>
-                      <span className="block font-medium text-fg"><span className="ltr">{t.k}</span></span><span className="mt-0.5 block text-[12px] text-muted">{L(t.hint)}</span>
-                    </button>
-                  ))}
+              {/* where from, where to, when and on what terms: once the way it travels is known */}
+              {mode && <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <PlacePicker id="place" country={supplierCountry} mode={mode} value={leaves} onChange={(p) => set({ at: p })} label={tx("Leaves from", "تغادر من")} />
+                  <div><label className={label} htmlFor="post">{tx("Arriving at", "الوصول إلى")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{tx("Choose", "اختر")}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
+                  <div className="min-w-0"><label className={label} htmlFor="etd">{tx("Leaves around", "يغادر نحو")}</label><input id="etd" type="date" min={today} value={f.etd} onChange={(e) => set({ etd: e.target.value })} className={field} /></div>
+                  <div className="min-w-0"><label className={label} htmlFor="eta">{tx("Arrives around", "يصل نحو")}</label><input id="eta" type="date" min={f.etd || today} value={f.eta} onChange={(e) => set({ eta: e.target.value })} className={field} /></div>
                 </div>
-              </div>
+                {f.etd && f.eta && f.eta < f.etd
+                  ? <p className="-mt-3 text-[12.5px] text-bad">{tx("The arrival date is before the departure date.", "تاريخ الوصول قبل تاريخ المغادرة.")}</p>
+                  : <p className="-mt-3 text-[12px] text-faint">{mode === "land" ? tx("Rough dates are fine. The supplier updates them when the truck leaves.", "التواريخ التقريبية كافية، ويحدّثها المورد عند انطلاق الشاحنة.") : mode === "air" ? tx("Rough dates are fine. The forwarder or airline updates them once the goods are booked.", "التواريخ التقريبية كافية، ويحدّثها وكيل الشحن أو شركة الطيران بعد الحجز.") : tx("Rough dates are fine. The forwarder or shipping line updates them once the goods are booked.", "التواريخ التقريبية كافية، ويحدّثها وكيل الشحن أو الخط الملاحي بعد الحجز.")}</p>}
+                <div>
+                  <h3 className="text-[14px] font-semibold">{tx("Who pays the transport?", "من يدفع النقل؟")}</h3>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {terms.map((t) => (
+                      <button key={t.k} onClick={() => set({ incoterm: t.k })} className={choice(incoterm === t.k)}>
+                        <span className="block font-medium text-fg"><span className="ltr">{t.k}</span></span><span className="mt-0.5 block text-[12px] text-muted">{L(t.hint)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>}
             </div>
           )}
 

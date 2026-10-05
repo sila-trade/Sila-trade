@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { bankKind, caseCurrency } from "@core/bank";
+import { creditCurrency, creditOf } from "@core/bank";
 import { COUNTRY, DOC, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
@@ -14,7 +14,7 @@ import { finish, type Seal } from "./seal";
 /** The schedule's pages, given where each document starts in the whole PDF. */
 function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankSet, docs: Doc[], starts: number[], publicUrl: string) {
   const w = writer(pdf, f);
-  const k = s.bank, lc = s.payment === "lc";
+  const k = creditOf(st, s), lc = s.payment === "lc";
   const org = (id?: string) => st.orgs[id ?? ""];
   const short = (id?: string) => org(id)?.short.en ?? "-";
   const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
@@ -26,11 +26,12 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   w.text(set.id, { size: 10, font: f.m, color: MUTED, gap: 4 });
   w.rule();
   const facts: [string, string][] = [
-    ...(k ? [[bankKind(s).en, k.ref], [lc ? "Issuing bank" : "Collecting bank", org(k.org)?.name.en ?? "-"]] as [string, string][]
-      : [["Bank", set.bank ?? "-"], [lc ? "Credit number" : "Collection reference", set.ref ?? "-"]] as [string, string][]),
+    [lc ? "Letter of credit" : "Collection reference", k?.ref ?? set.ref ?? "-"],
+    ...(k?.bank ? [["Issuing bank", k.bank.en]] as [string, string][] : []),
+    ["Presented to", set.bank ?? "-"],
     [lc ? "Applicant" : "Drawee", `${org(s.importer)?.name.en ?? "-"}${org(s.importer)?.city?.en ? `, ${org(s.importer)!.city.en}` : ""}`],
     [lc ? "Beneficiary" : "Drawer", `${org(s.exporter)?.name.en ?? "-"}${org(s.exporter)?.city?.en ? `, ${org(s.exporter)!.city.en}` : ""}`],
-    ["Amount", amount ? `${caseCurrency(s)} ${amount.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "-"],
+    ["Amount", amount ? `${creditCurrency(st, s)} ${amount.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "-"],
     ["Terms of sale", s.incoterm || "-"],
     ...(k?.latestShipment ? [["Latest shipment", day(k.latestShipment)]] as [string, string][] : []),
     ...(k?.expiry ? [["Expiry", day(k.expiry)]] as [string, string][] : []),
@@ -42,7 +43,7 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
 
   if (set.terms.length) {
     w.space(8);
-    w.text(k ? "Against the terms" : "Checks", { size: 12, font: f.b, gap: 2 });
+    w.text(k ? "Against the credit's terms" : "Checks", { size: 12, font: f.b, gap: 2 });
     for (const r of set.terms) {
       const verdict = r.ok === null ? "Not checked" : r.ok ? "Agrees" : "Differs";
       w.row([{ t: r.label.en, x: M, w: 190, font: f.b }, { t: r.detail.en, x: M + 200, w: 230, color: r.ok === false ? BAD : MUTED },

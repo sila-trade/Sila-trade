@@ -35,10 +35,15 @@ services:
         sync: false
       - key: APP_SECRET
         generateValue: true
-      # e-mail: Render's free plan blocks outbound SMTP, so Brevo's HTTPS API (MAIL_TRANSPORT=brevo and BREVO_API_KEY,
-      # set in the dashboard); log until the key exists
+      # e-mail: Render's free plan blocks outbound SMTP, so an HTTPS API: a Gmail account (MAIL_TRANSPORT=gmail with the
+      # Google OAuth client below, the account connected once by Sila's admin on its home page) or Brevo
+      # (MAIL_TRANSPORT=brevo and BREVO_API_KEY); log until one is set up
       - key: MAIL_TRANSPORT
         value: log
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
       - key: MAIL_FROM
         value: Sila <SilaTeam@proton.me>
       - key: MAIL_REPLY_TO

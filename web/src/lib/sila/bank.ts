@@ -1,27 +1,28 @@
 import type { Bi } from "../i18n";
 import { DOC } from "./catalog";
-import { docOf } from "./engine";
-import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
+import { bankDocsFor, docOf } from "./engine";
+import type { Doc, DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
 
-/** The documents a letter of credit or a collection usually calls for: the commercial set and the transport document. */
-export function bankDocsFor(s: Pick<Shipment, "mode" | "incoterm" | "origin">): DocType[] {
-  const transport: DocType = s.mode === "sea" ? "BL" : s.mode === "air" ? "AWB" : "CMR";
-  return ["INV", "PL", "COO", transport, ...(/^(CIF|CIP)/i.test(s.incoterm) ? ["INSCERT" as DocType] : [])];
+export { bankDocsFor };
+
+/**
+ * The letter of credit on the file: the importer's copy, as it was stated when it went in. Its number, amount and
+ * currency, the latest shipment date, the expiry, the documents it calls for and the bank that issued it.
+ */
+export type Credit = { doc: string; ref: string; amount?: number; currency: string; latestShipment?: string; expiry?: string; calls?: DocType[]; bank?: Bi };
+export function creditOf(st: Pick<State, "docs">, s: Shipment): Credit | undefined {
+  if (s.payment !== "lc") return undefined;
+  const d = docOf(st, s, "LC");
+  if (!d) return undefined;
+  return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
+    calls: d.calls?.length ? d.calls : undefined, bank: d.issuingBody };
 }
 
-/** Each document the bank's case calls for, with the checklist item that carries it (an eBL stands for the bill). */
-export function bankItems(s: Shipment): { type: DocType; item?: ChecklistItem }[] {
-  return (s.bank?.docs ?? []).map((type) => ({ type, item: s.checklist.find((i) => i.type === type || (type === "BL" && i.type === "EBL")) }));
-}
-
-/** The currency of the case's amount: the file's, unless the case says otherwise. */
-export const caseCurrency = (s: Pick<Shipment, "bank" | "currency">) => s.bank?.currency ?? s.currency;
-
-/** Every document the case calls for has been presented: it is in the file (the bank examines it, whatever Sila found). */
-export const bankDocsReady = (s: Shipment) => !!s.bank && bankItems(s).every((x) => !!x.item?.doc);
+/** The currency an invoice under the credit is made out in: the credit's, or the file's until the credit is in. */
+export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.currency ?? s.currency;
 
 /**
  * The documents a credit or a collection may call for: the commercial invoice, the transport and insurance documents
@@ -31,46 +32,35 @@ export const bankDocsReady = (s: Shipment) => !!s.bank && bankItems(s).every((x)
 export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM", "INSCERT", "INSPOL", "BOE",
   "INSPECTION", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE"];
 const fits = (t: DocType, d: Pick<Doc, "type">) => d.type === t || (t === "BL" && d.type === "EBL");
-/** What a set for the bank calls for: the credit's or the collection's list, or what one usually lists. */
-export const bankCalls = (s: Shipment) => s.bank?.docs ?? bankDocsFor(s);
+/** What a set for the bank calls for: the credit's list, or what a credit or a collection usually lists. */
+export const bankCalls = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.calls ?? bankDocsFor(s);
 
 /** The documents on the file that can go to a bank, each at its current version, those called for first. */
 export function bankSetDocs(st: Pick<State, "docs">, s: Shipment): Doc[] {
   const all = Object.values(st.docs);
-  const calls = bankCalls(s);
+  const calls = bankCalls(st, s);
   const rank = (d: Doc) => { const i = calls.findIndex((t) => fits(t, d)); return i < 0 ? calls.length + BANK_TYPES.indexOf(d.type) : i; };
   return [...new Set([...s.checklist.map((i) => i.doc), ...s.docs])].map((id) => (id ? st.docs[id] : undefined))
     .filter((d): d is Doc => !!d && BANK_TYPES.includes(d.type) && !all.some((x) => x.supersedes === d.id))
     .sort((x, y) => rank(x) - rank(y) || x.at.localeCompare(y.at));
 }
 /** Picked to begin with: the documents called for. */
-export const bankSetDefault = (st: Pick<State, "docs">, s: Shipment) => bankSetDocs(st, s).filter((d) => bankCalls(s).some((t) => fits(t, d))).map((d) => d.id);
+export const bankSetDefault = (st: Pick<State, "docs">, s: Shipment) => bankSetDocs(st, s).filter((d) => bankCalls(st, s).some((t) => fits(t, d))).map((d) => d.id);
 /** What is called for and not among these documents. */
-export const notIn = (st: Pick<State, "docs">, s: Shipment, ids: string[]) => bankCalls(s).filter((t) => !ids.some((id) => st.docs[id] && fits(t, st.docs[id])));
+export const notIn = (st: Pick<State, "docs">, s: Shipment, ids: string[]) => bankCalls(st, s).filter((t) => !ids.some((id) => st.docs[id] && fits(t, st.docs[id])));
 
 export const bankKind = (s: Pick<Shipment, "payment">) => (s.payment === "lc" ? b("Letter of credit", "اعتماد مستندي") : b("Documentary collection", "تحصيل مستندي"));
 
-/** Where the bank's case stands, in the terms of its rules: a credit's examination, or a collection's presentation. */
-export function bankStatus(s: Pick<Shipment, "payment" | "bank">): Bi {
-  const k = s.bank;
-  if (!k) return b("", "");
-  if (k.state === "waiting") return b("Waiting for the documents", "بانتظار المستندات");
-  if (k.state === "examining") return b("Documents with the bank to examine", "المستندات لدى البنك للفحص");
-  if (k.state === "discrepant") return k.waived ? b("Discrepancies waived by the importer; with the bank to accept", "تنازل المستورد عن الاختلافات؛ للبنك أن يقبل") : b("Discrepancies found", "توجد اختلافات");
-  if (k.state === "payable") return s.payment !== "lc" ? b("Presented for payment", "مقدّمة للدفع")
-    : k.waived ? b("Waiver accepted; waiting for payment", "قُبل التنازل؛ بانتظار الدفع") : b("Documents comply; waiting for payment", "المستندات مطابقة؛ بانتظار الدفع");
-  return b("Paid; documents released", "دُفع وأُفرج عن المستندات");
-}
-
 /**
- * The documents against the case's terms, as a bank examiner reads them: the amount, the shipment and presentation
- * dates (a letter of credit: by the expiry, and within 21 days of shipment, UCP 600 Art. 14 c), the buyer named on the
- * transport document, and whether the documents agree with each other. `ok` is null while a document is missing.
- * Over a set for the bank (`set`), only its documents count, and it is presented on the day it was made.
+ * The documents against the credit's terms, as a bank examiner reads them: the amount, the shipment and presentation
+ * dates (by the expiry, and within 21 days of shipment, UCP 600 Art. 14 c), the buyer named on the transport document,
+ * and whether the documents agree with each other; under a collection, the documents it lists and the last two. `ok`
+ * is null while a document is missing. Over a set for the bank (`set`), only its documents count, and it is presented
+ * on the day it was made. A check for the parties before they present: the bank examines the documents itself.
  */
 export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[] };
 export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
-  const k = s.bank;
+  const k = creditOf(st, s);
   if (!k && !set) return [];
   const fmt = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" });
@@ -80,26 +70,22 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   const tr = TRANSPORT.map(pick).find(Boolean);
   const rows: TermRow[] = [];
   const lc = s.payment === "lc";
-  const presented = set?.at ?? k?.readyAt;
-  const when = (iso: string) => (set ? b(`Set made ${day(iso)}`, `أُعدّت المجموعة في ${dayAr(iso)}`) : b(`Complete on ${day(iso)}`, `اكتملت في ${dayAr(iso)}`));
-  // everything the case calls for is in the set
-  if (set && k) {
-    const gone = notIn(st, s, set.docs);
+  const presented = set?.at;
+  const when = (iso: string) => b(`Set made ${day(iso)}`, `أُعدّت المجموعة في ${dayAr(iso)}`);
+  // everything the credit calls for (or a credit or a collection usually lists) is in the set
+  if (set) {
+    const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
     rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
-      detail: gone.length ? b(`Not in this set: ${gone.map((t) => DOC[t].name.en).join(", ")}`, `ليست في هذه المجموعة: ${gone.map((t) => DOC[t].name.ar).join("، ")}`) : b(`All ${k.docs.length} that ${k.ref} calls for`, `كل المستندات الـ${k.docs.length} التي يطلبها ${k.ref}`), docs: [] });
+      detail: gone.length ? b(`Not in this set: ${gone.map((t) => DOC[t].name.en).join(", ")}`, `ليست في هذه المجموعة: ${gone.map((t) => DOC[t].name.ar).join("، ")}`)
+        : k?.calls ? b(`All ${n} that ${k.ref} calls for`, `كل المستندات الـ${n} التي يطلبها ${k.ref}`) : b(`All ${n} usually called for`, `كل المستندات الـ${n} المطلوبة عادةً`), docs: [] });
   }
-  // the amount: an invoice may not exceed a credit, and is made out in its currency (UCP 600 Art. 18 a); a collection is
-  // for the invoice's amount, in its currency. The credit is in the file's currency, the invoice in its own.
-  const ic = inv?.currency?.trim().toUpperCase() || s.currency, kc = caseCurrency(s);
-  // a collection opened before the invoice was in is for the invoice's amount
-  if (k && inv && !lc && !k.amount) rows.push({ label: b("Amount", "المبلغ"), ok: true, detail: b(`For the invoice's amount, ${ic} ${fmt(inv.total ?? 0)}`, `بمبلغ الفاتورة، ${ic} ${fmt(inv.total ?? 0)}`), docs: [inv.id] });
-  else if (k && inv && ic !== kc) rows.push({ label: b("Amount", "المبلغ"), ok: false,
-    detail: lc ? b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${s.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${s.currency}، وبها تُحرَّر الفاتورة بموجبه`)
-      : b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; collection ${kc} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ التحصيل ${kc} ${fmt(k.amount)}`), docs: [inv.id] });
-  else if (k) rows.push(inv
-    ? { label: b("Amount", "المبلغ"), ok: lc ? (inv.total ?? 0) <= k.amount + 0.005 : Math.abs((inv.total ?? 0) - k.amount) < 0.5,
-      detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; ${lc ? "credit" : "collection"} ${kc} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ ${lc ? "الاعتماد" : "التحصيل"} ${kc} ${fmt(k.amount)}`), docs: [inv.id] }
-    : { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] });
+  // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)
+  const ic = inv?.currency?.trim().toUpperCase() || s.currency;
+  if (k?.amount !== undefined) rows.push(!inv
+    ? { label: b("Amount", "المبلغ"), ok: null, detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] }
+    : ic !== k.currency
+      ? { label: b("Amount", "المبلغ"), ok: false, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; the credit is in ${k.currency}, the currency an invoice under it is made out in`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد بعملة ${k.currency}، وبها تُحرَّر الفاتورة بموجبه`), docs: [inv.id, k.doc] }
+      : { label: b("Amount", "المبلغ"), ok: (inv.total ?? 0) <= k.amount + 0.005, detail: b(`Invoice ${ic} ${fmt(inv.total ?? 0)}; credit ${k.currency} ${fmt(k.amount)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)}؛ الاعتماد ${k.currency} ${fmt(k.amount)}`), docs: [inv.id, k.doc] });
   if (lc && k?.latestShipment) rows.push(tr
     ? { label: b("Shipped in time", "الشحن في موعده"), ok: tr.date <= k.latestShipment, detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; latest shipment ${day(k.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ آخر موعد للشحن ${dayAr(k.latestShipment)}`), docs: [tr.id] }
     : { label: b("Shipped in time", "الشحن في موعده"), ok: null, detail: b(`Latest shipment ${day(k.latestShipment)}; waiting for the transport document`, `آخر موعد للشحن ${dayAr(k.latestShipment)}؛ بانتظار مستند النقل`), docs: [] });

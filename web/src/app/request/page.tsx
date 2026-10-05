@@ -26,12 +26,11 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, askLine, claimAccount, eblReady, endorseEbl, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
-import { BankView } from "@/components/sila/bank";
 import { BankSetCard } from "@/components/sila/bank-set";
 import { SignDrawer } from "@/components/sign-drawer";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
-import { viewFor } from "@/lib/sila/view";
+import { bankSpace, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
 
@@ -83,17 +82,10 @@ function Inner() {
   if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتك معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصل مع صلة لإعادة تفعيله.`)} /></Card>);
   if (s.cancelled) return frame(<Card><Empty icon="inbox" title={tx(`${L(st.orgs[s.importer].short)} cancelled this shipment`, `ألغت ${L(st.orgs[s.importer].short)} هذه الشحنة`)} sub={tx(`${L(s.cancelled.reason)}. Nothing more is needed from you for it.`, `${L(s.cancelled.reason)}. لا شيء مطلوب منك بعد الآن لهذه الشحنة.`)} /></Card>);
   const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
-  // the importer's bank: the documents under its letter of credit or collection, not documents to upload
-  if (org.kind === "bank" && s.bank?.org === org.id) return frame(
-    <>
-      {(session?.ws === "trade" || session?.ws === "broker") && (
-        <Link href={`${HOME[session.ws!]}${session.ws === "trade" ? "shipment" : "file"}/?id=${s.id}`} className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface-solid px-3 py-2 text-[13px] text-muted hover:text-fg">
-          <ArrowLeft className="size-4 rtl:-scale-x-100" />{tx(`This is the page ${L(org.short)} sees. Back to ${s.id}`, `هذه الصفحة التي يراها ${L(org.short)}. العودة إلى ${s.id}`)}
-        </Link>
-      )}
-      <BankView s={s} me={me} />
-    </>
-  );
+  // a bank: the importer's exchange space with it, open until it closes
+  const bank = org.kind === "bank";
+  const space = bank ? bankSpace(st, s, org.id) : undefined;
+  if (bank && !space) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer].short)} can share the file with you again.`, `يمكن لـ${L(st.orgs[s.importer].short)} مشاركة الملف معكم مجدداً.`)} /></Card>);
   // everything this party owes on the file, including what the checklist added after the request went out
   const items = s.checklist.filter((i) => i.owner === org.id);
   const left = items.filter(isOpen).length;
@@ -129,9 +121,10 @@ function Inner() {
           </Link>
         )}
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
-        <h1 className="title text-[24px] text-fg sm:text-[28px]">{issuing ? tx("Arrival notice and delivery order", "إشعار الوصول وإذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
+        <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[s.importer].short)}`) : issuing ? tx("Arrival notice and delivery order", "إشعار الوصول وإذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
-          {issuing ? tx(`When the ship is due, upload your arrival notice; ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} sees your charges and the free days. Once they have paid and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}, upload the delivery order. Both go straight into the shipment file.`, `عند قرب وصول السفينة ارفعوا إشعار الوصول، فيرى ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} رسومكم والأيام المجانية. وبعد الدفع و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"} ارفعوا إذن التسليم. يدخل كلاهما مباشرة إلى ملف الشحنة.`)
+          {bank ? tx(`The documents shared with you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المشاركة معكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)
+            : issuing ? tx(`When the ship is due, upload your arrival notice; ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} sees your charges and the free days. Once they have paid and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}, upload the delivery order. Both go straight into the shipment file.`, `عند قرب وصول السفينة ارفعوا إشعار الوصول، فيرى ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} رسومكم والأيام المجانية. وبعد الدفع و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"} ارفعوا إذن التسليم. يدخل كلاهما مباشرة إلى ملف الشحنة.`)
             : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila reads it, checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length} مستندات. ارفع كل مستند هنا: تقرؤه صلة وتطابقه مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
         </p>
       </div>
@@ -150,8 +143,8 @@ function Inner() {
 
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
       {org.id === s.exporter && <EblHeld s={s} me={me} />}
-      <Card className="mt-6">
-        <CardHeader title={issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+      {(!bank || items.length > 0) && <Card className="mt-6">
+        <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -188,7 +181,7 @@ function Inner() {
             );
           })}
         </ul>
-      </Card>
+      </Card>}
 
 
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
@@ -198,7 +191,7 @@ function Inner() {
       <PartyMessages s={s} me={me} />
       {org.member && <OwnChecks me={me} onLink />}
 
-      {!org.member && <Card className="mt-6 p-6">
+      {!org.member && !bank && <Card className="mt-6 p-6">
         {claimed ? (
           <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتك قيد الإجراء.")}{LIVE && <> <a href={workspace} className="font-medium text-accent-text">{tx("Sign in to your workspace", "ادخل إلى مساحة عملك")}</a></>}</p></div></div>
         ) : (
@@ -296,13 +289,15 @@ function PartyMessages({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const mine = me.st.messages.filter((m) => m.shipment === s.id && (m.to === me.org.id || m.from === me.org.id));
   const wrote = [...mine].reverse().map((m) => (m.from === me.org.id ? m.to : m.from));
-  const parties = [...new Set([s.importer, ...(s.broker ? [s.broker] : []), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
+  // a bank talks with the importer that shared the file with it; the others with the buyer and its broker
+  const bank = me.org.kind === "bank";
+  const parties = [...new Set([s.importer, ...(s.broker && !bank ? [s.broker] : []), ...wrote])].filter((id) => id !== me.org.id && me.st.orgs[id]);
   const latest = [...mine].reverse().find((m) => m.to === me.org.id && !m.read)?.from;
   const [with_, setWith] = useState(latest ?? s.importer);
   const unread = (org: string) => mine.filter((m) => m.from === org && m.to === me.org.id && !m.read).length;
   return (
     <Card className="mt-6">
-      <CardHeader title={tx("Messages", "الرسائل")} sub={tx("About this shipment, with the buyer and its broker. Documents go in through the list above.", "حول هذه الشحنة، مع المشتري ومخلّصه. تُرسل المستندات عبر القائمة أعلاه.")} />
+      <CardHeader title={tx("Messages", "الرسائل")} sub={bank ? tx("About this shipment, with the importer. Documents go in through the list above.", "حول هذه الشحنة، مع المستورد. تُرسل المستندات عبر القائمة أعلاه.") : tx("About this shipment, with the buyer and its broker. Documents go in through the list above.", "حول هذه الشحنة، مع المشتري ومخلّصه. تُرسل المستندات عبر القائمة أعلاه.")} />
       {parties.length > 1 && (
         <div className="scroll-row flex gap-1.5 overflow-x-auto border-b border-line px-4 py-2.5">
           {parties.map((id) => (

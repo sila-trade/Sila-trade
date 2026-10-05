@@ -54,7 +54,7 @@ export const canShare = (st: St, a: Actor, s: Shipment) =>
 export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   if (s.cancelled || !person(st, a)) return [];
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
-  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank?.org, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o]);
+  if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o]);
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
   return [];
 }
@@ -69,7 +69,7 @@ export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
 export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration.duty.amount <= 0 || !!s.declaration.duty.paidAt;
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
 export const canAddPersonAt = (st: St, a: Actor, org: string) => isSila(st, a) && !!st.orgs[org] && st.orgs[org].kind !== "trading" && st.orgs[org].kind !== "broker";
-/** Sila keeps the directory of banks and shipping lines and agents that files name. */
+/** Sila keeps the directory of shipping lines and agents that files name. */
 export const canAddOrg = (st: St, a: Actor) => isSila(st, a);
 /** Sila's reviewer says what a change at a government source means for Sila's own rules (ADR 0016). */
 export const canReviewRegulation = (st: St, a: Actor) => isSila(st, a);

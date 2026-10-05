@@ -24,7 +24,6 @@ export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
   if (org === s.forwarder) return { en: "Forwarder", ar: "وكيل الشحن" };
   if (org === s.agent) return { en: "Shipping agent", ar: "الوكيل الملاحي" };
   if (org === s.line) return { en: "Shipping line", ar: "الخط الملاحي" };
-  if (org === s.bank?.org) return { en: "Bank", ar: "البنك" };
   if (st.orgs[org]?.kind === "agency") return { en: "Approves the goods", ar: "تُفرج عن البضاعة" };
   return { en: "", ar: "" };
 }

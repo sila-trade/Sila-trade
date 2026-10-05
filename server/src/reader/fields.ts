@@ -12,7 +12,7 @@ export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPric
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "pol" | "pod" | "consigneeName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced";
+  | "pol" | "pod" | "consigneeName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -20,7 +20,7 @@ const F: Record<Scalar, Spec> = {
   date: { type: "string", format: "date", about: "the date the document was issued (YYYY-MM-DD)" },
   currency: { type: "string", about: "the ISO 4217 currency code of the amounts (USD, EUR, CNY…)" },
   incoterm: { type: "string", about: "the Incoterm and its place, as printed (e.g. FOB Ningbo)" },
-  total: { type: "number", about: "the total amount of the invoice" },
+  total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount)" },
   packages: { type: "number", about: "the total number of packages" },
   grossKg: { type: "number", about: "the total gross weight in kilograms" },
   netKg: { type: "number", about: "the total net weight in kilograms" },
@@ -32,12 +32,13 @@ const F: Record<Scalar, Spec> = {
   pol: { type: "string", about: "the port or place of loading" },
   pod: { type: "string", about: "the port or place of discharge" },
   consigneeName: { type: "string", about: "the consignee's name as printed, or 'TO ORDER' when the document is to order" },
-  issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority or the body), as printed" },
-  validUntil: { type: "string", format: "date", about: "the date the document is valid until (YYYY-MM-DD)" },
+  issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
+  validUntil: { type: "string", format: "date", about: "the date the document is valid until, or a credit's expiry (YYYY-MM-DD)" },
   issuedIn: { type: "string", about: "the ISO 3166 alpha-2 code of the country where the document was issued" },
   legalised: { type: "boolean", about: "whether the document bears the chamber's and the embassy's legalisation stamps" },
   verifyRef: { type: "string", about: "the reference to verify the certificate with its issuer" },
   produced: { type: "string", format: "date", about: "the latest production date the certificate covers (YYYY-MM-DD)" },
+  latestShipment: { type: "string", format: "date", about: "the latest date the credit allows the goods to ship (YYYY-MM-DD)" },
 };
 const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "issuingBody"],
@@ -46,6 +47,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "pol", "pod", "packages", "grossKg", "consigneeName", "issuingBody"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil"],
 };
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],
@@ -104,7 +106,7 @@ function same(k: string, a: unknown, b: unknown): boolean {
     return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 0.005;
   }
   if (typeof a === "boolean" || typeof b === "boolean") return !!a === !!b;
-  if (["date", "validUntil", "produced"].includes(k)) return day(a) === day(new Date(String(b)).toISOString().slice(0, 10)) || day(a) === day(b);
+  if (["date", "validUntil", "produced", "latestShipment"].includes(k)) return day(a) === day(new Date(String(b)).toISOString().slice(0, 10)) || day(a) === day(b);
   if (k === "hs") return String(a).replace(/\D/g, "") === String(b).replace(/\D/g, "");
   return norm(a) === norm(b);
 }

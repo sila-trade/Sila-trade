@@ -208,6 +208,8 @@ export const cancelShipment = (a: Actor, ...args: Args<"cancelShipment">) => { c
 export const correctDetails = (a: Actor, ...args: Args<"correctDetails">) => { command("correctDetails", a, ...args); };
 export const setShared = (a: Actor, ...args: Args<"setShared">) => { command("setShared", a, ...args); };
 export const releaseDocuments = (a: Actor, ...args: Args<"releaseDocuments">) => { command("releaseDocuments", a, ...args); };
+export const shareWithBank = (a: Actor, ...args: Args<"shareWithBank">) => { command("shareWithBank", a, ...args); };
+export const closeBankSpace = (a: Actor, ...args: Args<"closeBankSpace">) => { command("closeBankSpace", a, ...args); };
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => { command("appointBroker", a, ...args); };
 export const setMandateSharing = (a: Actor, ...args: Args<"setMandateSharing">) => { command("setMandateSharing", a, ...args); };
 export const renewPaper = (a: Actor, ...args: Args<"renewPaper">) => { command("renewPaper", a, ...args); };
@@ -229,9 +231,6 @@ export const approveDeclaration = (a: Actor, ...args: Args<"approveDeclaration">
 export const recordFiled = (a: Actor, ...args: Args<"recordFiled">) => { command("recordFiled", a, ...args); };
 export const recordAudited = (a: Actor, ...args: Args<"recordAudited">) => { command("recordAudited", a, ...args); };
 export const recordPort = (a: Actor, ...args: Args<"recordPort">) => { command("recordPort", a, ...args); };
-export const bankDecide = (a: Actor, ...args: Args<"bankDecide">) => { command("bankDecide", a, ...args); };
-export const waiveDiscrepancies = (a: Actor, ...args: Args<"waiveDiscrepancies">) => { command("waiveDiscrepancies", a, ...args); };
-export const bankRelease = (a: Actor, ...args: Args<"bankRelease">) => { command("bankRelease", a, ...args); };
 export const recordReleased = (a: Actor, ...args: Args<"recordReleased">) => { command("recordReleased", a, ...args); };
 export const answerQuestion = (a: Actor, ...args: Args<"answerQuestion">) => { command("answerQuestion", a, ...args); };
 export const viewPack = (a: Actor, ...args: Args<"viewPack">) => { command("viewPack", a, ...args); };

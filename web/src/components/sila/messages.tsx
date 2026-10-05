@@ -6,6 +6,7 @@ import { fmtTime, fmtWhen, kwDay } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
 import { hash, partiesOf, stage } from "@/lib/sila/engine";
+import { bankSpace } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import { messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
 import type { DocType, Message, Org, Shipment, State } from "@/lib/sila/types";
@@ -49,7 +50,10 @@ export const reachable = (st: State, o: Org, s?: Shipment) => o.member || st.req
 
 /** The other parties on a file this organisation can message about it. */
 export function fileContacts(st: State, s: Shipment, mine: string): Org[] {
-  return [s.importer, s.broker, s.exporter, s.forwarder, s.agent].filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
+  // a bank talks with the importer that shared the file with it, and the importer with the banks it shares it with
+  const banks = st.requests.filter((r) => r.shipment === s.id && st.orgs[r.to]?.kind === "bank" && bankSpace(st, s, r.to)).map((r) => r.to);
+  const who = st.orgs[mine]?.kind === "bank" ? [s.importer] : [s.importer, s.broker, s.exporter, s.forwarder, s.agent, ...(mine === s.importer ? banks : [])];
+  return who.filter((x): x is string => !!x && x !== mine).map((x) => st.orgs[x])
     .filter((o): o is Org => !!o && reachable(st, o, s)).filter((o, i, a) => a.indexOf(o) === i);
 }
 

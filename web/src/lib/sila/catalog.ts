@@ -111,6 +111,7 @@ export const LAYER: Record<Layer, Bi> = {
   origin: b("Origin", "المنشأ"),
   goods: b("Goods type", "نوع البضاعة"),
   terms: b("Terms of sale", "شروط البيع"),
+  payment: b("Payment", "الدفع"),
 };
 
 /** How the importer pays, in plain words, and what it means for the original documents. */
@@ -198,6 +199,9 @@ export const RULES: Rule[] = [
   // terms of sale: the seller insures the goods
   { id: "T-INS", layer: "terms", type: "INSCERT", owner: "exporter", due: "before_shipping", when: { incoterms: ["CIF", "CIP"] }, active: true, source: b("Incoterms 2020, CIF and CIP: the seller insures the goods in transit", "مصطلحات التجارة الدولية 2020، CIF وCIP: يؤمّن البائع البضاعة أثناء النقل"),
     note: b("The seller's cargo insurance, at least 110% of the invoice value", "تأمين البائع على البضاعة، بما لا يقل عن 110% من قيمة الفاتورة") },
+  // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file
+  { id: "P-LC", layer: "payment", type: "LC", owner: "importer", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600)", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) الصادرة عن غرفة التجارة الدولية"),
+    note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
   // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
   { id: "G-FOOD", layer: "goods", type: "FOOD", owner: "broker", due: "before_release", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("PAFN food import and release procedure", "إجراء استيراد وإفراج الأغذية لدى الهيئة") },
@@ -259,7 +263,7 @@ export const DOC_GROUPS = {
   /** certificates that cover the consignment's packages, weight and batches */
   coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],
 } satisfies Record<string, DocType[]>;
-export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "certificate" | "paper";
+export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "certificate" | "paper" | "credit";
 /** How a document type is entered or read; none for a type that states nothing beyond its number and date. */
 export function entryKind(t: DocType): EntryKind | undefined {
   const g = DOC_GROUPS as Record<string, DocType[]>;
@@ -269,5 +273,6 @@ export function entryKind(t: DocType): EntryKind | undefined {
   if (g.sea.includes(t) || g.air.includes(t) || g.road.includes(t)) return "transport";
   if (g.certificate.includes(t)) return "certificate";
   if (g.paper.includes(t)) return "paper";
+  if (t === "LC") return "credit";
   return undefined;
 }

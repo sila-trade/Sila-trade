@@ -2,7 +2,6 @@ import { kwDay } from "../format";
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency } from "./agency";
-import { bankDocsFor, bankDocsReady } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
 import { recordOutcome } from "./actions";
 import { withEnv } from "./env";
@@ -42,9 +41,9 @@ const ORGS: Org[] = [
   // the agencies that approve goods besides customs: food (PAFN) and KUCAS conformity (PAI)
   { id: "pafn", kind: "agency", name: b("Public Authority for Food and Nutrition", "الهيئة العامة للغذاء والتغذية"), short: b("PAFN", "هيئة الغذاء"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ports@pafn.gov.kw", ids: {}, agencies: [2] },
   { id: "pai", kind: "agency", name: b("Public Authority for Industry", "الهيئة العامة للصناعة"), short: b("PAI", "هيئة الصناعة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "kucas@pai.gov.kw", ids: {}, agencies: [5, 51, 52, 53] },
+  // a bank works through the link the importer sends it, like a supplier: it has no workspace
+  { id: "qibla", kind: "bank", name: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), short: b("Qibla Bank", "بنك القبلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "unverified", member: false, email: "d.alajmi@qiblabank.com.kw", ids: {} },
   { id: "sila", kind: "operator", name: b("Sila Operations", "عمليات صلة"), short: b("Sila", "صلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: true, email: "ops@sila.kw", ids: {} },
-  // the importers' bank: works on files paid by letter of credit or against documents from its link
-  { id: "qibla", kind: "bank", name: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), short: b("Qibla Bank", "بنك القبلة"), country: "KW", city: b("Kuwait City", "مدينة الكويت"), verified: "verified", member: false, email: "tradefinance@qiblabank.com.kw", ids: { cr: "CR 118220" } },
 ];
 
 const PEOPLE: Person[] = [
@@ -81,21 +80,19 @@ const PEOPLE: Person[] = [
   { id: "p-faisal", org: "pai", name: b("Faisal Al-Hamad", "فيصل الحمد"), role: b("Conformity engineer", "مهندس مطابقة"), email: "f.alhamad@pai.gov.kw" },
   { id: "p-mariam", org: "sila", name: b("Mariam Al-Ali", "مريم العلي"), role: b("Reviewer", "مراجِعة"), admin: true, email: "mariam@sila.kw" },
   { id: "p-omar", org: "sila", name: b("Omar Haddad", "عمر حداد"), role: b("Rules editor", "محرر القواعد"), email: "omar@sila.kw" },
-  { id: "p-dalal", org: "qibla", name: b("Dalal Al-Ajmi", "دلال العجمي"), role: b("Trade finance, documentary credits", "تمويل التجارة، الاعتمادات المستندية"), admin: true, email: "d.alajmi@qiblabank.com.kw" },
+  { id: "p-dalal", org: "qibla", name: b("Dalal Al-Ajmi", "دلال العجمي"), role: b("Trade finance", "تمويل التجارة"), admin: true, email: "d.alajmi@qiblabank.com.kw" },
 ];
 
 type L = Omit<Line, "value"> & { value?: number };
 const line = (l: L): Line => ({ ...l, value: l.value ?? Math.round(l.qty * l.unitPrice * 100) / 100 });
 
-type Sub = { type: DocType; at: number; by?: string; flaws?: string[]; ebl?: { surrendered?: number }; review?: { field: string; read: string; confidence: number } };
+type Sub = { type: DocType; at: number; by?: string; number?: string; flaws?: string[]; ebl?: { surrendered?: number }; review?: { field: string; read: string; confidence: number } };
 type Def = {
   id: string; goods: Bi; category: Shipment["category"]; mode: Shipment["mode"]; country: string; from?: string; place: Bi; post: string;
   etd: number; eta: number; created: number; importer: string; exporter: string; forwarder?: string; agent?: string; broker: string;
   currency: string; incoterm: string; payment: Payment; lines: Line[]; refs: Shipment["refs"]; submit: Sub[];
   flaws?: string[]; shared?: boolean; decl?: Partial<Shipment["declaration"]> & { at?: number; dutyKwd?: number; dutyPaid?: number }; reviewed?: number;
   port?: { paid?: number; collected?: number; returned?: number }; // days, relative to now
-  /** paid by letter of credit or against documents: the case at the importer's bank (days relative to now) */
-  bank?: { ref: string; amount: number; latest?: number; expiry?: number; ready?: number };
   /** the exporting country's export declaration: sent by the exporter, or asked for by customs; its price when it differs */
   exported?: { at: number; unitPrice?: number; asked?: { at: number; by: string; text: Bi } };
 };
@@ -127,7 +124,7 @@ const DEFS: Def[] = [
       line({ desc: b("IPE 200 beams, S275JR", "جسور IPE 200 من فولاذ S275JR"), hs: "721632100002", qty: 180, unit: "t", unitPrice: 612, netKg: 180000, grossKg: 180400, packages: 90, origin: "TR" }),
       line({ desc: b("UPN 160 channels", "مجاري UPN 160"), hs: "721631100002", qty: 64, unit: "t", unitPrice: 598, netKg: 64000, grossKg: 64150, packages: 32, origin: "TR" }),
     ],
-    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true, bank: { ref: "DC-26-QB-04417", amount: 0 } },
+    refs: { invoice: "ISP-2026-0918", bl: "MEDUIZ612004" }, submit: [], shared: true },
   // problems: the road note disagrees with the packing list
   { id: "SF-26-0389", goods: b("Dates and date molasses", "تمور ودبس تمر"), category: "food", mode: "land", country: "SA", place: b("Riyadh, Saudi Arabia", "الرياض، السعودية"), post: "nuwaiseeb",
     etd: -1, eta: 1, created: -5, importer: "dhow", exporter: "najd", broker: "mirqab", currency: "SAR", incoterm: "DAP Kuwait", payment: "open",
@@ -165,8 +162,8 @@ const DEFS: Def[] = [
     etd: -11, eta: 5, created: -16, importer: "kap", exporter: "siam", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh", payment: "lc",
     lines: [line({ desc: b("Radial tyres 205/55 R16", "إطارات شعاعية 205/55 R16"), hs: "401110100000", qty: 3600, unit: "pcs", unitPrice: 31.5, netKg: 30240, grossKg: 30960, packages: 3600, origin: "TH" })],
     refs: { invoice: "STI-EX-26-3318", bl: "ONEYLCB77120", container: "ONEU 552014-8, ONEU 552030-1" },
-    submit: [{ type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }, { type: "KTIR", at: -13 }], shared: true,
-    bank: { ref: "LC-26-QB-01188", amount: 113400, latest: -9, expiry: 20, ready: -10 }, exported: { at: -11 } },
+    submit: [{ type: "LC", at: -15, by: "qibla", number: "LC-26-QB-01188" }, { type: "INV", at: -12 }, { type: "PL", at: -12 }, { type: "COO", at: -11, review: { field: "legalisation stamp", read: "Embassy of Kuwait, Bangkok", confidence: 58 } }, { type: "BL", at: -10 }, { type: "KTIR", at: -13 }], shared: true,
+    exported: { at: -11 } },
   { id: "SF-26-0353", goods: b("Porcelain floor tiles", "بلاط أرضيات بورسلين"), category: "regulated", mode: "sea", country: "ES", place: b("Valencia, Spain", "فالنسيا، إسبانيا"), post: "shuwaikh",
     etd: -48, eta: -26, created: -55, importer: "sahara", exporter: "levante", broker: "bahar", currency: "EUR", incoterm: "CFR Shuwaikh", payment: "open",
     lines: [line({ desc: b("Porcelain tiles 60×60, matt", "بلاط بورسلين 60×60، مطفي"), hs: "690721000000", qty: 9600, unit: "m²", unitPrice: 8.4, netKg: 207000, grossKg: 209500, packages: 400, origin: "ES" })],
@@ -321,8 +318,18 @@ export function seed(nowIso = new Date().toISOString()): State {
   const owes = (id: string, org: string) => st.shipments.find((x) => x.id === id)!.checklist.filter((i) => i.owner === org && isOpen(i)).map((i) => i.key);
   st.requests.push({ id: "REQ-0412", shipment: "SF-26-0412", from: "gulf", to: "ningbo", keys: owes("SF-26-0412", "ningbo"), at: at(-1, 11), token: "t-0412", via: "sila", state: "open", sent: at(-1, 11), opened: at(-1, 15) });
   st.requests.push({ id: "REQ-0405", shipment: "SF-26-0405", from: "mirqab", to: "izmir", keys: owes("SF-26-0405", "izmir"), at: at(-6, 10), token: "izm-7f3k2", via: "link", state: "open", sent: at(-6, 10), opened: at(-5, 9) });
-  st.requests.push({ id: "REQ-0415-B", shipment: "SF-26-0415", from: "kap", to: "qibla", keys: [], at: at(-10, 14), token: "t-0415-bank", via: "link", state: "open", sent: at(-10, 14), opened: at(-9, 9) });
   st.requests.push({ id: "REQ-0409", shipment: "SF-26-0409", from: "mirqab", to: "wafra", keys: ["AWB"], at: at(-2, 15), token: "t-0409", via: "sila", state: "open", sent: at(-2, 15) });
+  // the importer's exchange space with its bank on the letter of credit's file: the bank sent the credit, and sees
+  // the commercial documents the importer shared, until the space closes
+  const f15 = st.shipments.find((x) => x.id === "SF-26-0415")!;
+  st.requests.push({ id: "REQ-0415-B", shipment: "SF-26-0415", from: "kap", to: "qibla", keys: f15.checklist.filter((i) => i.type === "LC").map((i) => i.key), at: at(-16, 12), token: "t-0415-bank", via: "link", state: "open", sent: at(-16, 12), opened: at(-15, 9), until: at(14, 12) });
+  const shared = f15.checklist.filter((i) => ["INV", "PL", "BL"].includes(i.type) && i.doc).map((i) => i.doc!);
+  f15.releases = [...(f15.releases ?? []), { id: "RL-0415-B", at: at(-9, 10), org: "kap", by: "p-kap", to: ["qibla"], docs: shared, until: at(14, 12) }];
+  addEvent(f15, at(-16, 12), b("Asked Qibla Bank for the letter of credit", "طلب من بنك القبلة الاعتماد المستندي"), st.orgs.kap.short);
+  addEvent(f15, at(-9, 10), b("Shared the commercial invoice, the packing list and the bill of lading with Qibla Bank", "شارك الفاتورة التجارية وقائمة التعبئة وبوليصة الشحن مع بنك القبلة"), st.orgs.kap.short);
+  // and the credit to the supplier, who ships against it
+  const credit = f15.checklist.find((i) => i.type === "LC")!.doc!;
+  f15.releases.push({ id: "RL-0415-S", at: at(-14, 10), org: "kap", by: "p-kap", to: ["siam"], docs: [credit] });
   // the shipping agent on the demo file: its arrival notice when the ship is due, then the delivery order
   st.requests.push({ id: "REQ-0412-A", shipment: "SF-26-0412", from: "gulf", to: "gma", keys: ["ARRIVAL", "DO"], at: at(-1, 11), token: "t-0412-a", via: "sila", state: "open", sent: at(-1, 11) });
   // what Sila e-mailed the parties who work from their links
@@ -333,7 +340,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b(`Gulf Horizon Trading is waiting for ${asked("REQ-0412")} documents · SF-26-0412`, `الأفق الخليجي بانتظار ${asked("REQ-0412")} مستندات · SF-26-0412`), "SF-26-0412", "t-0412");
   mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for 2 documents · SF-26-0412", "الأفق الخليجي بانتظار مستندين · SF-26-0412"), "SF-26-0412", "t-0412-a");
   mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b(`Al-Mirqab Brokerage is waiting for ${asked("REQ-0405")} documents · SF-26-0405`, `المرقاب للتخليص بانتظار ${asked("REQ-0405")} مستندات · SF-26-0405`), "SF-26-0405", "izm-7f3k2");
-  mail("ML-05", "qibla", "d.alajmi@qiblabank.com.kw", -10, 14, b("Documents ready to examine · DC-26-QB-01188 · SF-26-0415", "مستندات جاهزة للفحص · DC-26-QB-01188 · SF-26-0415"), "SF-26-0415", "t-0415-bank");
+  mail("ML-05", "qibla", "d.alajmi@qiblabank.com.kw", -16, 12, b("Kuwait Auto Parts asks you for the letter of credit · SF-26-0415", "الكويت لقطع الغيار تطلب منكم الاعتماد المستندي · SF-26-0415"), "SF-26-0415", "t-0415-bank");
   mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار بوليصة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
   st.mails.sort((x, y) => y.at.localeCompare(x.at));
 
@@ -483,13 +490,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     if (docId) { it.doc = docId; it.state = "checked"; s.docs.push(docId); }
   }
   addEvent(s, s.createdAt, b("Company papers and broker appointment attached", "أُرفقت أوراق الشركة وتفويض المخلّص"), imp.short);
-  if (d.bank) {
-    s.bank = { org: "qibla", ref: d.bank.ref, amount: d.bank.amount, docs: bankDocsFor(s), state: "waiting",
-      ...(d.bank.latest !== undefined ? { latestShipment: at(d.bank.latest, 23) } : {}), ...(d.bank.expiry !== undefined ? { expiry: at(d.bank.expiry, 23) } : {}) };
-    // paper originals, through the banks
-    s.originals = { how: "bank" };
-    addEvent(s, s.createdAt, b(`${d.payment === "lc" ? "Letter of credit" : "Documentary collection"} ${d.bank.ref} with Qibla Bank`, `${d.payment === "lc" ? "اعتماد مستندي" : "تحصيل مستندي"} ${d.bank.ref} لدى بنك القبلة`), imp.short);
-  }
+  // paid through the banks: the paper originals go through them
+  if (d.payment === "lc" || d.payment === "cad") s.originals = { how: "bank" };
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
     addEvent(s, s.createdAt, b(`Shared with customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), imp.short);
@@ -498,8 +500,10 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const it = s.checklist.find((i) => i.type === sub.type);
     if (!it) continue;
     const org = sub.by ?? it.owner;
+    // a document the importer asked its bank for is the bank's to send
+    if (st.orgs[org]?.kind === "bank") it.owner = org;
     const flaws = [...(sub.flaws ?? [])];
-    let doc = readDocument(s, sub.ebl ? "EBL" : sub.type, org, signer(org), at(sub.at, 10 + (s.docs.length % 6)), { flaws, source: "member", ...(sub.ebl ? { issuer: "pearl" } : {}) });
+    let doc = readDocument(s, sub.ebl ? "EBL" : sub.type, org, signer(org), at(sub.at, 10 + (s.docs.length % 6)), { flaws, source: "member", ...(sub.number ? { number: sub.number } : {}), ...(sub.ebl ? { issuer: "pearl" } : {}) });
     if (sub.ebl) {
       // the carrier issued it to the shipper, who endorsed it to the importer; maybe already surrendered for delivery
       doc.issuingBody = st.orgs.pearl.name;
@@ -547,13 +551,6 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
     addEvent(s, last, b(`Released ${on.length} documents to ${to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)).join(", ")}`,
       `أفرج عن ${on.length} مستندات إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
-  }
-  // every document the collection calls for is in: the bank has its link
-  if (s.bank && d.bank?.ready !== undefined && bankDocsReady(s)) {
-    const lc = d.payment === "lc";
-    s.bank.state = lc ? "examining" : "payable"; s.bank.readyAt = at(d.bank.ready, 14);
-    addEvent(s, s.bank.readyAt, lc ? b(`Documents complete for letter of credit ${s.bank.ref}; Qibla Bank can examine them`, `اكتملت المستندات للاعتماد المستندي ${s.bank.ref}، ويمكن لبنك القبلة فحصها`)
-      : b(`Documents complete for documentary collection ${s.bank.ref}; Qibla Bank presents them for payment`, `اكتملت المستندات للتحصيل المستندي ${s.bank.ref}، ويقدّمها بنك القبلة للدفع`), b("Sila", "صلة"));
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

@@ -4,9 +4,11 @@ import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { sendError, who } from "../http/caller";
 import { opsStatus, type Jobs } from "../ops/status";
+import { connectGmail, consentState, consentUrl, gmailLink, stateOk } from "../mail/gmail";
 
 // Is the background work keeping up? An uptime monitor asks `/api/health/jobs` (503 and the names of what is stuck);
-// Sila's admin sees each check in detail at `/api/ops`.
+// Sila's admin sees each check in detail at `/api/ops`, and how Sila's e-mail goes out at `/api/admin/mail`, where it
+// connects the Gmail account Sila sends from (once, on Google's consent page).
 
 export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs: Jobs) {
   const route = (method: "GET", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
@@ -19,9 +21,37 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     return { ok: s.ok, stuck: s.checks.filter((c) => !c.ok).map((c) => c.name) };
   });
 
-  route("GET", "/api/ops", async (req) => {
+  const admin = async (req: FastifyRequest) => {
     const w = await who(pool, config, req, { link: false });
     if (w.viewer.kind !== "seat" || w.viewer.ws !== "admin") throw new HttpError(403, "forbidden");
+    return w.viewer;
+  };
+
+  route("GET", "/api/ops", async (req) => {
+    await admin(req);
     return opsStatus(pool, config, jobs);
+  });
+
+  // how Sila's e-mail goes out: the transport, the account it sends from, where replies go, what is waiting or failing
+  route("GET", "/api/admin/mail", async (req) => {
+    await admin(req);
+    const counts = (await pool.query<{ status: string; n: string }>("select status, count(*) as n from outbox where kind in ('account', 'mail') group by status")).rows;
+    const last = (await pool.query<{ last_error: string | null }>("select last_error from outbox where last_error is not null order by id desc limit 1")).rows[0]?.last_error ?? null;
+    return { transport: config.MAIL_TRANSPORT, gmail: config.MAIL_TRANSPORT === "gmail" ? { ready: !!(config.GMAIL_CLIENT_ID && config.GMAIL_CLIENT_SECRET), account: await gmailLink(pool) } : undefined,
+      replyTo: config.MAIL_REPLY_TO ?? null, counts: Object.fromEntries(counts.map((x) => [x.status, Number(x.n)])), lastError: last };
+  });
+
+  // connecting the Gmail account: to Google's consent page and back
+  route("GET", "/api/admin/gmail/start", async (req, reply) => {
+    const v = await admin(req);
+    if (!config.GMAIL_CLIENT_ID || !config.GMAIL_CLIENT_SECRET) throw new HttpError(409, "gmail_not_configured", "Set GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET first");
+    return reply.redirect(consentUrl(config, consentState(config, v.person)));
+  });
+  route("GET", "/api/admin/gmail/callback", async (req, reply) => {
+    const v = await admin(req);
+    const q = req.query as { code?: string; state?: string; error?: string };
+    if (q.error || !q.code || !q.state || !stateOk(config, q.state, v.person)) return reply.redirect("/admin/?mail=refused");
+    try { await connectGmail(pool, config, q.code); } catch (e) { req.log.warn({ err: (e as Error).message }, "gmail connection failed"); return reply.redirect("/admin/?mail=failed"); }
+    return reply.redirect("/admin/?mail=connected");
   });
 }

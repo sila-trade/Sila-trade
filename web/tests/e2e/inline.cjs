@@ -7,23 +7,11 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m); const errs = [];
   const p = await (await browser.newContext({ viewport: { width: 1360, height: 900 } })).newPage(); p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.removeItem("sila_state"); localStorage.setItem("lang", "en"); localStorage.removeItem("sila_session"); });
+  // the bank's link: a document shared with it opens in place, to read or download
   await p.goto(B + "/request/?t=t-0415-bank", { waitUntil: "networkidle" }); await p.waitForTimeout(700);
-  // a document opens under the line that reads it
-  await p.getByRole("button", { name: /^Invoice$/ }).first().click(); await p.waitForTimeout(400);
-  ok(await p.getByRole("button", { name: "Download" }).first().isVisible(), "the invoice opens under the amount, with Download");
-  await p.screenshot({ path: `${OUT}/inline-terms.png`, fullPage: true });
-  // the documents list opens in place too
-  await p.getByRole("button", { name: /^Open/ }).nth(3).click(); await p.waitForTimeout(400);
-  ok((await p.getByRole("button", { name: "Download" }).count()) >= 1, "a listed document opens in place");
-  // download all: the print sheet holds the cover and every document
-  await p.evaluate(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
-  await p.getByRole("button", { name: /Download all documents/ }).click(); await p.waitForTimeout(600);
-  const pages = await p.evaluate(() => document.querySelectorAll(".print-root .pkg-page").length);
-  ok(pages === 5 && await p.evaluate(() => window.__printed === 1 && document.body.dataset.print === "docs"), `download all: cover and 4 documents ready to print (${pages} pages)`);
-  await p.emulateMedia({ media: "print" });
-  await p.pdf({ path: `${OUT}/download-all.pdf`, format: "A4" });
-  await p.emulateMedia({ media: "screen" });
-  ok(fs.statSync(`${OUT}/download-all.pdf`).size > 20000, "the PDF renders");
+  await p.getByRole("button", { name: /Commercial invoice/ }).first().click(); await p.waitForTimeout(400);
+  ok(await p.getByRole("button", { name: "Download" }).first().isVisible(), "a document shared with the bank opens in place, with Download");
+  await p.screenshot({ path: `${OUT}/inline-shared.png`, fullPage: true });
   // customs: the checks open their documents in place
   await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "customs", org: "kgac", person: "p-fahad", exp: Date.now() + 36e5 })));
   await p.goto(B + "/customs/pack/?id=SF-26-0416#checks", { waitUntil: "networkidle" }); await p.waitForTimeout(700);

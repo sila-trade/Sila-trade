@@ -122,14 +122,15 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   // eBLs received from other platforms that their holder hasn't attached to a file yet
   if (v.kind === "seat" && (v.ws === "trade" || v.ws === "broker")) for (const d of await rows<State["docs"][string]>(q, "docs", "shipment is null and type = 'EBL' and data->'ebl'->>'holder' = $1", [v.org])) st.docs[d.id] = d;
 
-  // the companies: the directory (everyone who isn't a trader), and every trader the viewer deals with
+  // the companies: the directory (everyone who isn't a trader or a bank), and every trader and bank the viewer deals with
+  // (a bank is named by the importer that shared a file with it, its contact with it)
   const traders = new Set<string>([
-    ...files.flatMap((s) => [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bank?.org, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee].filter((x): x is string => !!x)),
+    ...files.flatMap((s) => [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, ...s.checklist.map((i) => i.owner), ...(s.releases ?? []).flatMap((r) => r.to)].filter((x): x is string => !!x)),
     ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...st.messages.flatMap((m) => [m.from, m.to]), ...st.requests.flatMap((r) => [r.from, r.to]),
     ...Object.values(st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
     ...st.verifications.map((x) => x.org), v.org,
   ]);
-  const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "kind <> 'trading' or id = any($1)", [[...traders]]);
+  const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "kind not in ('trading', 'bank') or id = any($1)", [[...traders]]);
   for (const o of orgs) st.orgs[o.id] = admin ? o : withoutMatches(o);
   // an importer's earlier products, for the agencies' first-import rule, without showing them the files
   if (v.kind === "seat" && v.ws === "agency") {

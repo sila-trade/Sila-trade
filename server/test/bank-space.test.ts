@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { itemFor } from "@core/engine";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { bankSpace, seesDoc, viewFor } from "@core/view";
+
+// The importer's bank works through a link, like a supplier: an exchange space the importer opens on one file, with
+// the documents it shares and those it asks the bank to upload (a letter of credit), until the space closes. The bank
+// has no workspace and decides nothing in Sila.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0412";
+const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" };
+const BANK = { name: "Burgan Bank", email: "tf@burgan.example", country: "KW" };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+const bankOrg = () => Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
+const docOfType = (type: string) => file().checklist.find((i) => i.type === type && i.doc)!.doc!;
+const credit = () => file().checklist.find((i) => i.type === "LC")!;
+
+beforeEach(() => {
+  resetEnv(); st = seed(AT);
+  // paid by letter of credit: the importer owes its copy of the credit
+  const s = file();
+  s.payment = "lc";
+  s.checklist.push(itemFor(st.rules.find((r) => r.id === "P-LC")!, s));
+});
+
+describe("the importer's exchange space with its bank", () => {
+  it("shares what the importer picks and asks the bank for the credit, by a link e-mailed to it", () => {
+    const cr = docOfType("CR"), il = docOfType("IL");
+    const token = COMMANDS.shareWithBank(st, imp, FILE, BANK, [cr], [credit().key]);
+    const bank = bankOrg();
+    expect(bank).toMatchObject({ kind: "bank", member: false, verified: "unverified" });
+    const space = bankSpace(st, file(), bank.id)!;
+    expect(space).toMatchObject({ token, to: bank.id, from: "gulf", via: "link", keys: [credit().key] });
+    expect(Date.parse(space.until!) - Date.now()).toBeGreaterThan(29 * 864e5);
+    expect(st.mails[0]).toMatchObject({ to: bank.id, email: BANK.email, token, shipment: FILE });
+    // the bank sees what was shared, and nothing else on the file
+    expect(seesDoc(st, file(), bank.id, cr)).toBe(true);
+    expect(seesDoc(st, file(), bank.id, il)).toBe(false);
+    expect(Object.keys(viewFor(st, bank.id).docs)).toEqual([cr]);
+    // it owes the credit now, and uploads it from its link
+    expect(credit().owner).toBe(bank.id);
+    COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, credit().key, { name: "lc.pdf", size: 1000 }, "link");
+    const lc = credit().doc!;
+    expect(st.docs[lc]).toMatchObject({ type: "LC", submittedBy: bank.id });
+    expect(seesDoc(st, file(), "gulf", lc)).toBe(true);
+    expect(seesDoc(st, file(), "mirqab", lc)).toBe(false);
+    // the same e-mail again is the same bank and the same space
+    expect(COMMANDS.shareWithBank(st, imp, FILE, BANK, [il], [])).toBe(token);
+    expect(Object.values(st.orgs).filter((o) => o.kind === "bank" && o.email === BANK.email)).toHaveLength(1);
+    expect(seesDoc(st, file(), bank.id, il)).toBe(true);
+  });
+
+  it("is the importer's alone, for documents it sees and documents it owes", () => {
+    const cr = docOfType("CR");
+    expect(() => COMMANDS.shareWithBank(st, broker, FILE, BANK, [cr], [])).toThrow(expect.objectContaining({ code: "not_importer" }));
+    const supplierOwes = file().checklist.find((i) => i.owner === "ningbo" && !i.doc)!;
+    expect(() => COMMANDS.shareWithBank(st, imp, FILE, BANK, [], [supplierOwes.key])).toThrow(expect.objectContaining({ code: "not_askable" }));
+    expect(() => COMMANDS.shareWithBank(st, imp, FILE, BANK, [], [])).toThrow(expect.objectContaining({ code: "nothing_shared" }));
+    // a company that isn't a bank can't be named as one
+    expect(() => COMMANDS.shareWithBank(st, imp, FILE, "ningbo", [cr], [])).toThrow(expect.objectContaining({ code: "not_a_bank" }));
+  });
+
+  it("closes: the bank no longer sees what was shared, and what it owed is the importer's again", () => {
+    const cr = docOfType("CR");
+    COMMANDS.shareWithBank(st, imp, FILE, BANK, [cr], [credit().key]);
+    const bank = bankOrg();
+    COMMANDS.closeBankSpace(st, imp, FILE, bank.id);
+    expect(bankSpace(st, file(), bank.id)).toBeUndefined();
+    expect(seesDoc(st, file(), bank.id, cr)).toBe(false);
+    expect(credit().owner).toBe("gulf");
+    expect(() => COMMANDS.closeBankSpace(st, broker, FILE, bank.id)).toThrow(expect.objectContaining({ code: "not_importer" }));
+  });
+
+  it("runs out after its days: nothing to see, nothing to send", () => {
+    const cr = docOfType("CR");
+    COMMANDS.shareWithBank(st, imp, FILE, BANK, [cr], [credit().key]);
+    const bank = bankOrg(), key = credit().key;
+    const later = Date.now() + 31 * 864e5;
+    setEnv({ now: () => later });
+    expect(seesDoc(st, file(), bank.id, cr)).toBe(false);
+    expect(() => COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, FILE, key, { name: "lc.pdf", size: 1000 }, "link"))
+      .toThrow(expect.objectContaining({ code: "space_closed" }));
+  });
+});

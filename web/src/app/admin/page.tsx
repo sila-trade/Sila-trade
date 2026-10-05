@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useTx } from "@/components/sila/bits";
 import { DailyBars, ShareRows } from "@/components/sila/bars";
@@ -8,6 +9,36 @@ import { fmtDate } from "@/lib/format";
 import { stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
+import { btn, cx } from "@/components/ui";
+import { api } from "@/lib/live/api";
+import { LIVE } from "@/lib/mode";
+
+type MailStatus = { transport: string; gmail?: { ready: boolean; account: { email: string; at: string } | null }; replyTo: string | null; counts: Record<string, number>; lastError: string | null };
+
+/** How Sila's e-mail goes out: the account it sends from (connected once, on Google's page), and what is waiting. */
+function MailCard() {
+  const tx = useTx();
+  const { lang } = useT();
+  const [m, setM] = useState<MailStatus | null>(null);
+  useEffect(() => { if (LIVE) api<MailStatus>("GET", "/api/admin/mail").then(setM).catch(() => {}); }, []);
+  if (!LIVE || !m) return null;
+  const account = m.gmail?.account;
+  const waiting = (m.counts.pending ?? 0) + (m.counts.failed ?? 0);
+  return (
+    <Card>
+      <CardHeader title={tx("E-mail", "البريد الإلكتروني")}
+        sub={m.transport === "log" ? tx("Not sent: written to the log only.", "لا يُرسل: يُكتب في السجل فقط.")
+          : account ? tx(`Sent from ${account.email}${m.replyTo ? `; replies to ${m.replyTo}` : ""}.`, `يُرسل من ${account.email}${m.replyTo ? `؛ والردود إلى ${m.replyTo}` : ""}.`)
+          : m.transport === "gmail" ? tx("No Gmail account connected yet.", "لم يُربط حساب Gmail بعد.") : tx(`Sent through ${m.transport}.`, `يُرسل عبر ${m.transport}.`)}
+        action={m.gmail?.ready ? <a href="/api/admin/gmail/start" className={cx(account ? btn.secondary : btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{account ? tx("Connect another", "اربط حساباً آخر") : tx("Connect Gmail", "اربط Gmail")}</a> : undefined} />
+      <div className="px-5 py-3.5 text-[12.5px] text-muted">
+        {tx(`${m.counts.sent ?? 0} sent · ${waiting} waiting`, `${m.counts.sent ?? 0} أُرسلت · ${waiting} بالانتظار`)}
+        {account && <span className="text-faint"> · {tx(`connected ${fmtDate(account.at, "en")}`, `رُبط ${fmtDate(account.at, lang)}`)}</span>}
+        {m.lastError && waiting > 0 && <div className="mt-1 text-bad">{m.lastError}</div>}
+      </div>
+    </Card>
+  );
+}
 
 
 /** Operations overview: trust queues, adoption (is the habit forming?), and the latest activity. */
@@ -55,12 +86,15 @@ export default function AdminHome() {
             <div className="px-5 py-5"><ShareRows rows={byKind.map((k) => ({ key: k.key, label: k.label, share: k.n, value: String(k.n) }))} /></div>
           </Card>
         </div>
+        <div className="space-y-6">
+        <MailCard />
         <Card className="h-fit">
           <CardHeader title={tx("Latest activity", "آخر النشاط")} action={<Link href="/admin/audit/" className="text-[12.5px] font-medium text-accent-text">{tx("Audit log", "سجل التدقيق")}</Link>} />
           <ul className="divide-y divide-line text-[12.5px]">
             {st.audit.slice(0, 10).map((a, i) => <li key={i} className="px-5 py-2.5"><div className="text-fg">{L(a.what)}</div><div className="text-[12px] text-faint">{L(a.who)} · {fmtDate(a.at, lang, true)}</div></li>)}
           </ul>
         </Card>
+        </div>
       </div>
     </>
   );

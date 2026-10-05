@@ -209,10 +209,6 @@ export function portBlockers(st: Pick<State, "orgs" | "docs">, s: Shipment, a: A
       break;
     case "received":
       if (!s.originals || s.originals.how === "telex") out.push(blocker("no_originals", "This bill wasn't issued on paper: there are no originals to receive", "لم تصدر هذه البوليصة ورقياً: لا أصول لاستلامها"));
-      else if (s.bank && s.originals.how === "bank" && s.bank.state !== "released" && s.bank.state !== "payable") {
-        const bank = short(st, s.bank.org, { en: "The bank", ar: "البنك" });
-        out.push(flag("bank_holds", `${bank.en} holds the originals until it releases the documents`, `يحتفظ ${bank.ar} بالأصول حتى يفرج عن المستندات`));
-      }
       break;
     case "paid":
       if (arrival && isOpen(arrival)) out.push(flag("no_arrival_notice", `${agent.en}'s charges come with its arrival notice, which isn't in yet`, `تأتي رسوم ${agent.ar} مع إشعار الوصول، ولم يصل بعد`));
@@ -300,7 +296,6 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     if (p.paidAt && arrival && (isOpen(arrival) || early(p.paidAt, docAt(arrival)))) past(["port:paid"], blocker("paid_before_notice", "The agent's charges paid before its arrival notice", "دُفعت رسوم الوكيل قبل إشعار الوصول"));
     if (p.originalAt && (!s.originals || s.originals.how === "telex")) bad(blocker("handed_in_without_paper", "An original handed in for a bill not issued on paper", "سُلّم أصل لبوليصة لم تصدر ورقياً"));
     else if (p.originalAt && (!s.originals?.receivedAt || early(p.originalAt, s.originals.receivedAt))) past(["port:original"], blocker("handed_in_before_received", "An original handed in before the originals reached the importer", "سُلّم أصل قبل وصول الأصول إلى المستورد"));
-    if (s.originals?.receivedAt && s.originals.how === "bank" && s.bank && s.bank.state !== "released" && s.bank.state !== "payable") past(["port:received", "bank:release"], blocker("originals_from_unreleased_bank", "The originals received while the bank still held them", "استُلمت الأصول والبنك لا يزال يحتفظ بها"));
     const orderDoc = order?.doc ? st.docs[order.doc] : undefined;
     if (orderDoc && s.agent && orderDoc.submittedBy === s.agent && s.mode === "sea") {
       if (!p.paidAt || early(orderDoc.at, p.paidAt)) past(["submit:DO"], blocker("order_before_charges", "The delivery order issued before the charges were paid", "صدر إذن التسليم قبل دفع الرسوم"));

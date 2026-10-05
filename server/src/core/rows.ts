@@ -24,8 +24,8 @@ export type Coll = {
 const agencyOrgsOf = (s: Shipment, ctx: Ctx) =>
   Object.values(ctx.st.orgs).filter((o) => o.kind === "agency" && forAgency(ctx.st, s, o)).map((o) => o.id);
 
-/** Every company on a file, for the index: the parties, the shipping line asked to issue its bill, the bank. */
-export const fileParties = (s: Shipment) => [...new Set([...partiesOf(s), ...(s.line ? [s.line] : []), ...(s.bank ? [s.bank.org] : [])])];
+/** Every company on a file, for the index: the parties, and the shipping line asked to issue its bill. */
+export const fileParties = (s: Shipment) => [...new Set([...partiesOf(s), ...(s.line ? [s.line] : [])])];
 
 const c = <T>(key: keyof State, table: string, shape: Coll["shape"], id: (row: T) => string, cols: (row: T, ctx: Ctx) => Cols, appendOnly?: boolean): Coll =>
   ({ key, table, shape, id: id as Coll["id"], cols: cols as Coll["cols"], appendOnly });
