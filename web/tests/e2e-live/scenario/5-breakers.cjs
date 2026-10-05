@@ -150,7 +150,7 @@ stage("breakers", async (k) => {
     await go(bk, bm.link, 2000);
     await shot(bk, "breakers-bank-collection");
     const terms = await main(bk);
-    ok(/Presented for payment/.test(terms) && /once EUR 35,800 is paid/.test(terms) && !/Invoice EUR [\d,.]+; collection/.test(terms),
+    ok(/Presented for payment/.test(terms) && /once EUR 35,800 is paid/.test(terms) && /Invoice EUR 35,800; collection EUR 35,800/.test(terms),
       `the bank's link: the collection is for the invoice's amount in its currency, presented for payment (${(terms.match(/once [A-Z]{3} [\d,.]+ is paid/) ?? ["no amount"])[0]})`);
     const relB = bk.getByRole("button", { name: /Paid: release the documents/ });
     if (await relB.count()) { await relB.click(); await bk.waitForTimeout(400); await signHere(bk, "Yousef Al-Mutawa"); }

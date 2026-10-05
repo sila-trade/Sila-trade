@@ -67,11 +67,13 @@ road from the GCC (PAFN's precautionary measure, the border post, duty-free orig
 collection (PAI's conformity, the exporter's bank account changed and cleared, customs asking for the export
 declaration), eBLs on other platforms (DCSA PINT: received, pledged to a lender there, returned, surrendered there;
 issued into Sila by a line's own system, switched to paper), a repeat order with parties already on Sila, and the
-exceptions (a cancelled order, a line named by the supplier, a library document, a clerk's licence, a renewed import
-licence, consent withdrawn and given, an appointment ended and renewed, a registration rejected, a supplier suspended
-and reinstated, rules added and turned off, the regulation sources read, notifications, look-ups, public
+exceptions (a cancelled order, a line named by the supplier, the supplier's pro-forma from the library on its link, a
+clerk's licence, a renewed import licence, consent withdrawn and given, an appointment ended and renewed, a registration
+rejected, a supplier suspended and reinstated, rules added and turned off, the government sources read and a new PAFN
+guide reviewed by Sila, notifications, a look-up, an inspector scanning a document's QR with a phone camera, public
 verification). Stage 7 opens every party's seat from the sandbox (ADR 0017) and checks the rules core's command list
-against the server's command log. Run: `SCENARIO_PW=… node tests/e2e-live/scenario/<stage>.cjs`, stages in order.
+against the server's command log. Run: `SCENARIO_PW=… node tests/e2e-live/scenario/<stage>.cjs`, stages in order, with
+the server's `REGULATION_MIRROR` on `scenario/sources-mirror.cjs` (the live pages, or the edition a stage stages next).
 
 A sandbox (ADR 0017, `SANDBOX=on`, test data only) lets Sila's admin open any party's seat from `/sandbox/` and read the
 mail Sila sent; every act is still checked as that seat, the audit names the admin, the signature is the admin's own.
