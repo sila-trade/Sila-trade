@@ -2,6 +2,7 @@
 import type { Bi } from "../i18n";
 import type { Ws } from "../sila/types";
 import { api, ApiError, setCsrf } from "./api";
+import { keepSignInAwake } from "./wake";
 
 // Who is signed in, from the server (/api/auth/me): the user, the seats they have (a person at a company), the seat in
 // use, and whether they have a second factor. People sign in at Keycloak (docs/adr/0015); the rest of the app reads
@@ -33,8 +34,8 @@ export function refreshMe(): Promise<void> {
     .finally(() => { loading = null; emit(); });
   return loading;
 }
-/** Load once (the first screen that asks). */
-export function ensureMe() { if (me === undefined && !loading) void refreshMe(); }
+/** Load once (the first screen that asks), and wake sign-in while Sila is open (wake.ts). */
+export function ensureMe() { keepSignInAwake(); if (me === undefined && !loading) void refreshMe(); }
 
 /**
  * Where the browser goes to sign in: Keycloak's sign-in page, through the server (docs/adr/0015), and back to `to`.

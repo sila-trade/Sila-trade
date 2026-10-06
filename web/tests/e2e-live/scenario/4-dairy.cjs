@@ -58,7 +58,7 @@ stage("dairy", async (k) => {
   // ---------------------------------------------------------------- Sila checks the producer, for the GCC origin
   const kyb = async (check, note, activity) => {
     await go(adm, "/admin/monitoring/", 1500);
-    await adm.getByRole("tab", { name: /Companies/ }).click().catch(() => {}); await adm.waitForTimeout(600);
+    await adm.getByRole("tab", { name: /Parties/ }).click().catch(() => {}); await adm.waitForTimeout(600);
     // the supplier's own card: the nearest block around its name that lists its checks
     const card = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//li][1]");
     const mark = card.locator("li").filter({ hasText: check }).getByRole("button", { name: "Mark checked" });

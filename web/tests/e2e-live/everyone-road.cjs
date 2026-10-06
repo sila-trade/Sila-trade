@@ -38,7 +38,7 @@ let t;
   // Sila's reviewer checks the supplier in its registry (registered to make goods) and with its chamber, signed
   const kyb = async (check, note, activity) => {
     await adm.goto("about:blank"); await adm.goto(`${B}/admin/monitoring/`); await adm.waitForTimeout(1500);
-    await adm.getByRole("tab", { name: /Companies/ }).click().catch(() => adm.getByRole("button", { name: /Companies/ }).click()); await adm.waitForTimeout(600);
+    await adm.getByRole("tab", { name: /Parties/ }).click(); await adm.waitForTimeout(600);
     const card = adm.locator("main > div, main section, main [class*=card]").filter({ hasText: "Al-Jazeera Steel" }).filter({ hasText: check }).last();
     const row = card.locator("li").filter({ hasText: check });
     const mark = row.getByRole("button", { name: "Mark checked" });

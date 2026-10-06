@@ -52,6 +52,7 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (CERTIFICATE.includes(type)) Object.assign(e, { issuingBody: "", validUntil: "" });
   if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: { packages: pl?.packages, netKg: pl?.netKg, batches: (pl?.lines ?? []).map((l) => l.batch).filter((x): x is string => !!x) } });
   if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
+  if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x) } });
   if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: day, ter: { number: "", tested: "" }, covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x), qty: fileLines.reduce((n, l) => n + l.qty, 0) || undefined } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
   // a letter of credit states its own terms: nothing is taken from the file
@@ -213,6 +214,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
               <input id="e-body" list="e-bodies" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value, issuingBody: e.target.value })} className={field} />
               <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></div>
           : text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
+        {type === "GTEC" && text("verifyRef", tx("GCTS number (under its QR code)", "رقم نظام التتبع (أسفل رمز QR)"), { ltr: true })}
         {type === "HEALTH" && <>{text("verifyRef", tx("Reference to verify it with the issuer", "المرجع للتحقق لدى الجهة المصدرة"), { ltr: true })}{date("produced", tx("Latest production date it covers", "آخر تاريخ إنتاج تشمله"))}</>}
         {type === "KTIR" && <>{date("inspectedAt", tx("Inspected on", "تاريخ الفحص"))}
           <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
@@ -238,6 +240,9 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
             <div><label htmlFor="c-batches" className={label}>{tx("Batches", "الدفعات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} /></div>
           </div>
         </div>
+      )}
+      {type === "GTEC" && (
+        <div><label htmlFor="c-models" className={label}>{tx("Models it lists", "الطرازات الواردة فيها")}</label><input id="c-models" value={(covers.models ?? []).join(", ")} onChange={(e) => setCovers({ models: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} className={cx(field, "ltr")} /></div>
       )}
       {type === "KTIR" && (
         <div className="grid gap-3 sm:grid-cols-2">

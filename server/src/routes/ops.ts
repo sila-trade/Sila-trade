@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
-import type { Config } from "../config";
+import { NETWORKS, type Config } from "../config";
+import { chainFrom, recordsFrom } from "../chain/chain";
+import { clients } from "../ledger/anchor";
 import { HttpError } from "../core/execute";
 import { sendError, who } from "../http/caller";
 import { opsStatus, type Jobs } from "../ops/status";
@@ -39,6 +41,29 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
     const last = (await pool.query<{ last_error: string | null }>("select last_error from outbox where last_error is not null order by id desc limit 1")).rows[0]?.last_error ?? null;
     return { transport: config.MAIL_TRANSPORT, gmail: config.MAIL_TRANSPORT === "gmail" ? { ready: !!(config.GMAIL_CLIENT_ID && config.GMAIL_CLIENT_SECRET), account: await gmailLink(pool) } : undefined,
       replyTo: config.MAIL_REPLY_TO ?? null, counts: Object.fromEntries(counts.map((x) => [x.status, Number(x.n)])), lastError: last };
+  });
+
+  // the public chain (docs/adr/0022): the network planned or connected, what is recorded and what is on chain, the
+  // relayer's balance when connected; and the companies and keys there
+  route("GET", "/api/admin/chain", async (req) => {
+    await admin(req);
+    const ch = chainFrom(config), recording = !!recordsFrom(config);
+    const net = config.CHAIN_NETWORK ? { id: config.CHAIN_NETWORK, ...NETWORKS[config.CHAIN_NETWORK] } : null;
+    const acts = (await pool.query<{ kind: string; state: string; n: number }>("select kind, state, count(*)::int as n from chain_acts group by kind, state")).rows;
+    const n = (q: string) => pool.query<{ n: number }>(q).then((r) => r.rows[0].n);
+    let relayer: { address: string; balance: string } | null = null;
+    if (ch) {
+      const bal = await clients(ch.a).pub.getBalance({ address: ch.a.signer.address }).catch(() => null);
+      relayer = { address: ch.a.signer.address, balance: bal === null ? "" : (Number(bal) / 1e18).toFixed(4) };
+    }
+    return {
+      recording, connected: !!ch, network: net, chainId: config.ANCHOR_CHAIN_ID ?? null, explorer: config.ANCHOR_EXPLORER_URL ?? null,
+      contracts: ch ? { anchor: config.ANCHOR_CONTRACT ?? null, documents: ch.documents, titles: ch.titles ?? null } : null, relayer,
+      acts: Object.fromEntries(["delivery", "title"].map((k) => [k, Object.fromEntries(acts.filter((a) => a.kind === k).map((a) => [a.state, a.n]))])),
+      tokens: await n("select count(*)::int as n from chain_tokens"),
+      companies: await n("select count(*)::int as n from chain_companies where state = 'registered'"),
+      keys: { approved: await n("select count(*)::int as n from chain_keys where state = 'approved'"), disabled: await n("select count(*)::int as n from chain_keys where state = 'disabled'") },
+    };
   });
 
   // connecting the Gmail account: to Google's consent page and back. Signed out, the link signs in first and comes back

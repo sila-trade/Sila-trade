@@ -81,10 +81,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id, forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
+    awaitingBroker: id.optional(),
   }).strict()), (a, actor) => {
-    const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string };
+    const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; awaitingBroker?: string };
     const importer = d.importer ?? actor.org;
-    return { orgs: [importer, d.exporter, d.forwarder, d.broker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [importer] };
+    return { orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [importer] };
   }, { ws: ["trade", "broker"] }),
   correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional() }).strict()),
     (a) => ({ files: [a[0] as string], orgs: [(a[1] as { exporter?: string }).exporter, (a[1] as { forwarder?: string }).forwarder, (a[1] as { broker?: string }).broker].filter((x): x is string => !!x) }), { ws: ["trade", "broker"] }),
@@ -162,7 +163,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   liftMeasure: spec(t(id), () => ({}), { ws: ["agency"] }),
 
   // ---- companies, teams and appointments
-  appointBroker: spec(t(id, z.boolean(), id.optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [actor.org], files: a[2] ? [a[2] as string] : [] }), { ws: ["trade"] }),
+  // the files that were waiting for this brokerage to register go to it with the appointment
+  appointBroker: spec(t(id, z.boolean(), id.optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [actor.org], files: a[2] ? [a[2] as string] : [],
+    filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade"] }),
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade", "broker"] }),
   renewPaper: spec(t(docType, file.optional(), entered.optional()), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),

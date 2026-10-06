@@ -5,7 +5,7 @@ import type { Org, Person } from "@core/types";
 import { keycloakOn } from "../auth/accounts";
 import { open, seal, sha256hex } from "../auth/crypto";
 import { kcCredentialList, kcCredentials } from "../auth/kc-admin";
-import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf } from "../auth/oidc";
+import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf, wakeUrlOf } from "../auth/oidc";
 import { COOKIE, createSession, endSession, readSession } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
@@ -43,7 +43,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       // Keycloak still waking up (or down): a page that says so and tries again by itself, not an error
       if (!(e instanceof IdpUnavailable)) throw e;
       reply.log.warn({ err: e.message }, "sign-in waiting for Keycloak");
-      return reply.code(503).header("retry-after", "5").header("cache-control", "no-store").type("text/html; charset=utf-8").send(startingPage(f.arabic ? "ar" : "en", f.again));
+      return reply.code(503).header("retry-after", "5").header("cache-control", "no-store").type("text/html; charset=utf-8").send(startingPage(f.arabic ? "ar" : "en", f.again, wakeUrlOf(config)));
     }
     const state = randomValue(), verifier = randomValue(), nonce = f.nonce ?? randomValue();
     await pool.query("delete from oidc_flows where expires_at < now()");
@@ -57,6 +57,12 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   const langOf = (q: { lang?: string }) => (q.lang === "ar" ? "ar" : q.lang === "en" ? "en" : undefined);
   /** the waiting page's language without ?lang: the browser's first language when it is Arabic */
   const langFrom = (req: FastifyRequest) => (/^ar\b/i.test(String(req.headers["accept-language"] ?? "")) ? "ar" : undefined);
+
+  /** Where the browser wakes Keycloak from (wakeUrlOf): asked by Sila's pages as soon as they open. */
+  route("GET", "/api/auth/oidc/wake", async (_req, reply) => {
+    reply.header("cache-control", "no-store");
+    return { url: keycloakOn(config) ? wakeUrlOf(config) : null };
+  });
 
   /** Sign in: the browser goes to Keycloak and comes back with a session. */
   route("GET", "/api/auth/oidc/start", async (req, reply) => {
@@ -185,9 +191,10 @@ const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/"/g, "&quot;").repl
 
 /**
  * While Keycloak starts: a plain page in Sila's light look that says so and loads the same sign-in address again every
- * few seconds, so the person carries on to Keycloak as soon as it answers.
+ * few seconds, so the person carries on to Keycloak as soon as it answers. The browser asks Keycloak itself too (the
+ * hidden image): on a host that sleeps when idle, that is the request that starts it (wakeUrlOf).
  */
-export function startingPage(lang: "en" | "ar", again: string) {
+export function startingPage(lang: "en" | "ar", again: string, wake?: string) {
   const ar = lang === "ar";
   const t = ar
     ? { title: "تسجيل الدخول إلى صلة", head: "تسجيل الدخول قيد البدء", body: "تتابع هذه الصفحة تلقائياً خلال ثوانٍ، ولا حاجة إلى فعل أي شيء.", back: "العودة إلى صلة", busy: "جارٍ الانتظار" }
@@ -198,5 +205,5 @@ export function startingPage(lang: "en" | "ar", again: string) {
 main{box-sizing:border-box;width:calc(100% - 32px);max-width:28rem;padding:32px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 8px 30px rgb(15 23 42/.06)}
 .wait{width:20px;height:20px;border:2px solid #dbe4ef;border-top-color:#1e4f8a;border-radius:50%;animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}
 h1{margin:20px 0 8px;font-size:20px;font-weight:600}p{margin:0;font-size:15px;line-height:1.6;color:#475569}a{display:inline-block;margin-top:20px;font-size:14px;font-weight:500;color:#1e4f8a}</style></head>
-<body><main><div class="wait" role="status" aria-label="${t.busy}"></div><h1>${t.head}</h1><p>${t.body}</p><a href="/">${t.back}</a></main></body></html>`;
+<body><main><div class="wait" role="status" aria-label="${t.busy}"></div><h1>${t.head}</h1><p>${t.body}</p><a href="/">${t.back}</a></main>${wake ? `<img src="${esc(wake)}" alt="" hidden referrerpolicy="no-referrer">` : ""}</body></html>`;
 }

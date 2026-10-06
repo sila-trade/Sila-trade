@@ -19,13 +19,26 @@ import { DELIVERIES_TYPES, ISSUE_TYPES, MOVE_TYPES, SILA_DOCUMENTS_ABI, SILA_TIT
 // while they are on its team and disabled on chain once they leave it; what Sila does on a company's behalf, with no
 // person acting, is signed by the company's own key. Keys are derived from a seed here; production holds them in the HSM.
 
-export type Chain = { a: Anchoring; documents: Address; titles?: Address; seed: Buffer; perTx: number; files: number };
+/**
+ * Recording, with no chain yet: every delivery and title move is queued as the act it will be on chain, with the
+ * companies' inboxes and the acting person's key worked out from the seed. Publishing (a `Chain`) plugs in later: a
+ * network, a funded key and the contracts, and the whole backlog goes on chain in order (docs/adr/0022).
+ */
+export type Records = { seed: Buffer; files: number };
+export type Chain = Records & { a: Anchoring; documents: Address; titles?: Address; perTx: number };
 type Log = { info: (o: object, m: string) => void; warn: (o: object, m: string) => void; error?: (o: object, m: string) => void };
 
+/** The seed every company's and person's key comes from: 32 bytes in hex, or the SHA-256 of a long random secret. */
+export const seedFrom = (s: string) => (/^0x[0-9a-fA-F]{64}$/.test(s) ? Buffer.from(s.slice(2), "hex") : createHash("sha256").update(`sila:chain-seed:${s}`).digest());
+
+export function recordsFrom(c: Config): Records | null {
+  return c.CHAIN_KEY_SEED ? { seed: seedFrom(c.CHAIN_KEY_SEED), files: 50 } : null;
+}
+
 export function chainFrom(c: Config): Chain | null {
-  const a = anchoringFrom(c);
-  if (!a || !c.CHAIN_DOCUMENTS || !c.CHAIN_KEY_SEED) return null;
-  return { a, documents: c.CHAIN_DOCUMENTS as Address, titles: c.CHAIN_TITLES as Address | undefined, seed: Buffer.from(c.CHAIN_KEY_SEED.slice(2), "hex"), perTx: 60, files: 50 };
+  const a = anchoringFrom(c), r = recordsFrom(c);
+  if (!a || !r || !c.CHAIN_DOCUMENTS) return null;
+  return { ...r, a, documents: c.CHAIN_DOCUMENTS as Address, titles: c.CHAIN_TITLES as Address | undefined, perTx: 60 };
 }
 
 // ------------------------------------------------------------------ keys, ids and digests
@@ -59,6 +72,16 @@ const ZERO32 = `0x${"0".repeat(64)}` as Hex;
 
 // ------------------------------------------------------------------ the round
 
+/** A round with no chain connected: what's new on the files is recorded, to be published once one is. */
+export async function recordRound(pool: Pool, r: Records): Promise<{ queued: number } | null> {
+  const lock: PoolClient = await pool.connect();
+  try {
+    if (!(await lock.query<{ ok: boolean }>("select pg_try_advisory_lock($1) as ok", [LOCK])).rows[0].ok) return null;
+    try { return { queued: await queue(pool, r) }; }
+    finally { await lock.query("select pg_advisory_unlock($1)", [LOCK]); }
+  } finally { lock.release(); }
+}
+
 /** One round: queue what's new, register the companies, send the waiting acts. Skipped while another instance (or
  * anchoring) holds the key. */
 export async function chainRound(pool: Pool, ch: Chain, log?: Log): Promise<{ queued: number; sent: number; failed: number } | null> {
@@ -87,7 +110,7 @@ type TitlePayload = { move: TitleMove; digest?: Hex };
 type Payload = DeliveryPayload | TitlePayload;
 
 /** The files that changed since they were last read: what reached a company, and each eBL step, queued as acts. */
-async function queue(pool: Pool, ch: Chain): Promise<number> {
+async function queue(pool: Pool, ch: Records): Promise<number> {
   const { rows } = await pool.query<{ id: string; v: string }>(`
     select s.id, (s.version + coalesce((select sum(d.version) from docs d where d.shipment = s.id), 0))::bigint as v
     from shipments s left join chain_files f on f.shipment = s.id
@@ -124,7 +147,7 @@ async function queue(pool: Pool, ch: Chain): Promise<number> {
           [tokenOf(ch, x.doc, act.from, x.to), id, x.doc, act.from, x.to, x.digest]);
         n++;
       }
-      if (ch.titles) for (const id of s.docs.filter((x) => st.docs[x]?.ebl)) {
+      for (const id of s.docs.filter((x) => st.docs[x]?.ebl)) {
         for (const m of titleMoves(st, s, id)) {
           const r = await client.query("insert into chain_acts (id, kind, shipment, ref, from_org, by_person, payload) values ($1, 'title', $2, $3, $4, $5, $6) on conflict do nothing",
             [`tt:${m.key}`, s.id, m.key, m.kind === "move" ? m.by : m.kind === "issue" ? m.carrier : "sila", m.kind === "arrive" ? null : m.person ?? null,
@@ -141,7 +164,7 @@ async function queue(pool: Pool, ch: Chain): Promise<number> {
 }
 
 /** The token a delivery makes (SilaDocuments.tokenIdOf), as a decimal string. */
-function tokenOf(ch: Chain, doc: string, from: string, to: string): string {
+function tokenOf(ch: Records, doc: string, from: string, to: string): string {
   const { inbox: f } = companyKeys(ch.seed, from), { inbox: t } = companyKeys(ch.seed, to);
   return BigInt(keccak256(`0x${docId(doc).slice(2)}${f.slice(2).toLowerCase().padStart(64, "0")}${t.slice(2).toLowerCase().padStart(64, "0")}`)).toString();
 }

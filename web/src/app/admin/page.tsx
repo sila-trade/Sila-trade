@@ -49,6 +49,39 @@ function MailCard() {
 }
 
 
+type ChainStatus = {
+  recording: boolean; connected: boolean; network: { id: string; name: string; chainId: number; currency: string } | null; explorer: string | null;
+  relayer: { address: string; balance: string } | null; acts: Record<"delivery" | "title", Record<string, number>>; tokens: number; companies: number;
+  keys: { approved: number; disabled: number };
+};
+
+/** The public chain (docs/adr/0022): recorded now, published once a network is connected; and where it stands. */
+function ChainCard() {
+  const tx = useTx();
+  const [c, setC] = useState<ChainStatus | null>(null);
+  useEffect(() => { if (LIVE) api<ChainStatus>("GET", "/api/admin/chain").then(setC).catch(() => {}); }, []);
+  if (!LIVE || !c) return null;
+  const sum = (k: "delivery" | "title", ...states: string[]) => states.reduce((n, s) => n + (c.acts[k]?.[s] ?? 0), 0);
+  const recorded = sum("delivery", "pending", "sent", "done", "failed") + sum("title", "pending", "sent", "done", "failed");
+  const done = sum("delivery", "done") + sum("title", "done"), failed = sum("delivery", "failed") + sum("title", "failed");
+  const net = c.network?.name ?? tx("no network named", "لم تُحدَّد شبكة");
+  return (
+    <Card>
+      <CardHeader title={tx("Public chain", "السلسلة العامة")}
+        sub={c.connected ? tx(`Connected: ${net}${c.network ? ` (chain ${c.network.chainId})` : ""}.`, `متصلة: ${net}${c.network ? ` (السلسلة ${c.network.chainId})` : ""}.`)
+          : c.recording ? tx(`Recorded, not published: no chain connected yet (${net}).`, `مسجّلة دون نشر: لا سلسلة متصلة بعد (${net}).`)
+            : tx("Off: no key seed set.", "متوقفة: لم يُضبط مصدر المفاتيح.")} />
+      <div className="space-y-1 px-5 py-3.5 text-[12.5px] text-muted">
+        <div>{tx(`${sum("delivery", "pending", "sent", "done", "failed")} deliveries and ${sum("title", "pending", "sent", "done", "failed")} title moves recorded`, `${sum("delivery", "pending", "sent", "done", "failed")} تسليماً و${sum("title", "pending", "sent", "done", "failed")} نقلة ملكية مسجّلة`)}
+          {c.connected && tx(` · ${done} on chain · ${recorded - done - failed} waiting`, ` · ${done} على السلسلة · ${recorded - done - failed} بالانتظار`)}</div>
+        {c.connected && <div>{tx(`${c.tokens} tokens · ${c.companies} companies · ${c.keys.approved} keys approved, ${c.keys.disabled} disabled`, `${c.tokens} رمزاً · ${c.companies} شركة · ${c.keys.approved} مفتاحاً معتمداً، ${c.keys.disabled} معطّلاً`)}</div>}
+        {c.relayer && <div>{tx("Relayer", "المُرحِّل")} <span className="ltr font-mono text-[11.5px]">{c.relayer.address.slice(0, 10)}…</span>{c.relayer.balance && <> · {c.relayer.balance} {c.network?.currency ?? ""}</>}</div>}
+        {failed > 0 && <div className="text-bad">{tx(`${failed} refused by the contract: see the server log`, `${failed} رفضها العقد: راجع سجل الخادم`)}</div>}
+      </div>
+    </Card>
+  );
+}
+
 /** Operations overview: trust queues, adoption (is the habit forming?), and the latest activity. */
 export default function AdminHome() {
   const me = useMe();
@@ -96,6 +129,7 @@ export default function AdminHome() {
         </div>
         <div className="space-y-6">
         <MailCard />
+        <ChainCard />
         <Card className="h-fit">
           <CardHeader title={tx("Latest activity", "آخر النشاط")} action={<Link href="/admin/audit/" className="text-[12.5px] font-medium text-accent-text">{tx("Audit log", "سجل التدقيق")}</Link>} />
           <ul className="divide-y divide-line text-[12.5px]">

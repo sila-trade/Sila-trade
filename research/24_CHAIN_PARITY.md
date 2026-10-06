@@ -94,3 +94,17 @@ what CargoX pays.
 | Mainnet | Base (cheapest, credits), Polygon PoS (CargoX's) | Base |
 | Coinbase developer account for the credits | Sign up (an outside party) or pay gas from day one | Sign up; then the worker sends through the paymaster |
 | What the public security page says reaches the chain | Change it when deliveries go on, or keep type codes off chain | Change it: type codes are what makes a token readable, as CargoX's are |
+
+## 7. Plugging it in
+
+The owner's decision (6 October): deploy as CargoX does, on Polygon PoS, later; build the system now so that it plugs
+in. So the two halves are separate:
+
+- **Recording, now.** Every delivery and eBL title move is recorded as it happens, as the act it will be on chain: the
+  sending and receiving companies' inboxes, the token, the document's fingerprint and type, the person who acted. It
+  needs only the key seed, which Render generates. Nothing is sent and nothing costs anything.
+- **Publishing, when plugged in.** Three settings: `CHAIN_NETWORK=polygon` (the chain id, public node and explorer come
+  with it), a relayer key holding a little POL, and the contracts' addresses from `npm run deploy:polygon`. On the next
+  round the companies are registered, the keys of the people still on their teams approved, and the backlog sent in
+  order, at the costs in §4. Polygon Amoy (`polygon-amoy`) is the same, on the test network.
+

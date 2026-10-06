@@ -1,0 +1,72 @@
+import net from "node:net";
+import { describe, expect, it } from "vitest";
+import { PDFDocument, PDFName, PDFString } from "pdf-lib";
+import { activePdf, clamScan } from "../src/lib/scan";
+
+// What an upload may carry: a PDF that only shows pages passes; one that runs JavaScript, launches a program or carries
+// another file is refused, however its objects are stored. And the antivirus daemon's answer is read as clamd gives it.
+
+const plain = async () => { const d = await PDFDocument.create(); d.addPage().drawText("Commercial invoice INV-1"); return Buffer.from(await d.save()); };
+
+describe("active content in PDFs", () => {
+  it("passes a plain document", async () => {
+    expect(await activePdf(await plain())).toEqual([]);
+  });
+
+  it("finds JavaScript, whether as a named script or an action on opening, stored plainly or in object streams", async () => {
+    const d = await PDFDocument.create();
+    d.addPage();
+    d.addJavaScript("main", "app.alert('hi')");
+    for (const objectStreams of [true, false]) expect(await activePdf(Buffer.from(await d.save({ useObjectStreams: objectStreams })))).toContain("JavaScript");
+    const o = await PDFDocument.create();
+    o.addPage();
+    o.catalog.set(PDFName.of("OpenAction"), o.context.obj({ S: "Launch", F: PDFString.of("calc.exe") }));
+    expect(await activePdf(Buffer.from(await o.save()))).toContain("a launch action");
+  });
+
+  it("finds a file carried inside", async () => {
+    const d = await PDFDocument.create();
+    d.addPage();
+    await d.attach(Buffer.from("MZ not really a program"), "payload.exe", { mimeType: "application/octet-stream" });
+    expect((await activePdf(Buffer.from(await d.save()))).join(" ")).toMatch(/embedded file/);
+  });
+
+  it("reads names written in hex escapes as what they spell", async () => {
+    const d = await PDFDocument.create();
+    d.addPage();
+    const flat = Buffer.from(await d.save({ useObjectStreams: false })).toString("latin1");
+    expect(flat).toMatch(/\/Type \/Catalog/);
+    const raw = flat.replace("/Type /Catalog", "/Type /Catalog /OpenAction << /S /J#61vaScript /J#53 (app.alert(1)) >>");
+    expect(await activePdf(Buffer.from(raw, "latin1"))).toContain("JavaScript");
+  });
+
+  it("judges a PDF it can't parse on its raw bytes", async () => {
+    expect(await activePdf(Buffer.from("%PDF-1.7\n garbage /Launch /F (cmd) ", "latin1"))).toContain("a launch action");
+    expect(await activePdf(Buffer.from("%PDF-1.7\n garbage only", "latin1"))).toEqual([]);
+  });
+});
+
+describe("the antivirus daemon", () => {
+  /** a stand-in clamd: reads the INSTREAM chunks and answers as clamd does */
+  const clamd = (verdict: (bytes: Buffer) => string) => new Promise<net.Server>((resolve) => {
+    const srv = net.createServer((s) => {
+      let buf = Buffer.alloc(0);
+      s.on("data", (d) => {
+        buf = Buffer.concat([buf, d]);
+        const head = buf.indexOf(0) + 1;
+        if (!head) return;
+        let i = head; const parts: Buffer[] = [];
+        while (i + 4 <= buf.length) { const n = buf.readUInt32BE(i); if (n === 0) { s.end(`stream: ${verdict(Buffer.concat(parts))}\0`); return; } if (i + 4 + n > buf.length) return; parts.push(buf.subarray(i + 4, i + 4 + n)); i += 4 + n; }
+      });
+    }).listen(0, () => resolve(srv));
+  });
+
+  it("says clean, or names what it found, and fails when it can't be reached", async () => {
+    const srv = await clamd((b) => (b.includes("EICAR") ? "Eicar-Test-Signature FOUND" : "OK"));
+    const port = (srv.address() as net.AddressInfo).port;
+    expect(await clamScan({ host: "127.0.0.1", port, timeoutMs: 5000 }, Buffer.alloc(200_000, 1))).toEqual({ clean: true });
+    expect(await clamScan({ host: "127.0.0.1", port, timeoutMs: 5000 }, Buffer.from("X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR"))).toEqual({ clean: false, signature: "Eicar-Test-Signature" });
+    srv.close();
+    await expect(clamScan({ host: "127.0.0.1", port, timeoutMs: 2000 }, Buffer.from("x"))).rejects.toThrow();
+  });
+});

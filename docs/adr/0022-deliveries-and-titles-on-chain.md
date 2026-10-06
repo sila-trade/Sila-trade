@@ -51,8 +51,15 @@ and the cost of each chain, is research/24.
   order, signed, to anyone, as CargoX's does; Sila's register decides.
 - **No names, no files on chain.** Companies are addresses; which company holds which is Sila's record. What the chain
   does show, as CargoX's does: which inbox sent how many documents of which type to which, and when.
-- **Off until configured.** `CHAIN_DOCUMENTS`, `CHAIN_TITLES` and `CHAIN_KEY_SEED` with anchoring set up; the local
-  chain script (`contracts/scripts/local-anchor.mjs`) deploys all three contracts and writes them.
+- **Recorded now, published when a chain is plugged in** (6 October, the owner: deploy as CargoX does, later; build
+  the system now). With `CHAIN_KEY_SEED` alone (any long secret; Render generates it), every delivery and title move is
+  recorded as the act it will be on chain, with the companies' inboxes, the tokens and the acting person worked out,
+  and nothing is sent. Plugging in is configuration: `CHAIN_NETWORK` (`polygon`, as CargoX; `base`; their test
+  networks), a funded relayer key (`ANCHOR_KEY`) and the contracts (`npm run deploy:polygon` in `contracts/`). The
+  network brings its chain id, public node and explorer. The worker then registers the companies, approves the keys of
+  the people still on their teams, and sends the backlog in order, as it would have been sent; acts of people who left
+  meanwhile are signed by their company's key. Sila's admin home shows what is recorded and, once connected, what is
+  on chain and the relayer's balance. Held by `server/test/chain-records.test.ts`.
 
 ## Costs
 

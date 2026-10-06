@@ -269,8 +269,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const originalsDue = me.org.id === s.importer && !!s.originals && s.originals.how !== "telex" && !s.originals.receivedAt && !refusals(portBlockers(me.st, s, me.actor, "received")).length
     && !(next?.kind === "port" && next.step === "received");
   const rows: [React.ReactNode, React.ReactNode][] = ([
-    [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
-    [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],
+    [tx("Ships", "الشحن"), s.etd ? fmtDate(s.etd, lang) : tx("With the booking", "مع الحجز")],
+    [tx("Arrives", "الوصول"), `${s.eta ? fmtDate(s.eta, lang) : tx("With the booking", "مع الحجز")} · ${L(POSTS[s.post].name)}`],
     [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
     [<>{tx("Terms", "شرط التسليم")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
@@ -303,14 +303,16 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} /></div>
         {!s.broker && me.org.id === s.importer && canAmend && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
-            <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{tx("Not chosen yet", "لم يُختر بعد")}</span></span>
+            <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{s.awaitingBroker && me.st.orgs[s.awaitingBroker]
+              ? tx(`${me.st.orgs[s.awaitingBroker].short.en}, invited: the file goes to them once they register and you sign their appointment`, `${me.st.orgs[s.awaitingBroker].short.ar}، مدعو: يصله الملف بعد تسجيله وتوقيعك تفويضه`)
+              : tx("Not chosen yet", "لم يُختر بعد")}</span></span>
             <button onClick={() => setFix("broker")} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Choose your broker", "اختر مخلّصك")}</button>
           </div>
         )}
       </Card>
       <Card>
         <CardHeader title={tx("Key facts", "أهم المعلومات")}
-          action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{tx("Change dates", "غيّر المواعيد")}</button>} />
+          action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{s.etd || s.eta ? tx("Change dates", "غيّر المواعيد") : tx("Add dates", "أضف المواعيد")}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">
           {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>

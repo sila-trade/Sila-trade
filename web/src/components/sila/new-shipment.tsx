@@ -1,18 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
-import { type PickedPlace, PlacePicker } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import type { Bi } from "@/lib/i18n";
 import { countriesBy, COUNTRY, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import { buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
-import { kwDay, kwStart } from "@/lib/format";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { appointBroker, createShipment, inviteBroker, inviteOrg } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import type { Goods, Layer, Mode, Payment, Shipment } from "@/lib/sila/types";
@@ -56,34 +55,52 @@ type Step = "client" | "supplier" | "goods" | "deal" | "transport" | "broker";
 const STEP_NAME: Record<Step, Bi> = { client: b("Client", "العميل"), supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 
+/** The form's answers: kept in this browser until the file opens (lib/drafts.ts). */
+type Form = {
+  exporter: string; newName: string; newEmail: string; newCountry: string; origin: string; forwarder: string; fwdName: string; fwdEmail: string; fwdCountry: string; payment: Payment | "";
+  codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
+  // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), a brokerage on Sila to appoint now ("sila"), one to invite ("invite"), or later
+  broker: string; onSila: string; shareNew: boolean; ibName: string; ibEmail: string; share: boolean; client: string;
+};
+const empty = (client: string): Form => ({
+  exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "",
+  codes: [], value: "", currency: "USD", mode: "", post: "", incoterm: "",
+  broker: "", onSila: "", shareNew: true, ibName: "", ibEmail: "", share: true, client,
+});
+
+/** A fresh form for each company (Sila's admin moves between parties), carrying on with that company's draft. */
+export function NewShipment() {
+  const me = useMe();
+  if (!me) return null;
+  return <Wizard key={me.org.id} />;
+}
+
 /**
  * Open a shipment in short steps, asking only what an importer knows on the day it orders: who is sending it, what the
  * goods are (their lines in Kuwait's tariff, from which the approvals follow), the deal as the proforma states it (how
  * the goods travel, the delivery terms, how the supplier is paid), where they arrive, and who clears them. Dates and
- * the place of loading are given if known: a booking or the transport document gives them later. Nothing is assumed:
+ * the place of loading aren't asked: nobody knows them before the goods are booked, and the booking and the transport
+ * document give them. Nothing is assumed:
  * the documents it will need follow each answer as it is given. A broker opens one the same way for a client who
  * appointed it: the client first, and no broker step.
  */
-export function NewShipment() {
+function Wizard() {
   const me = useMe();
   const params = useSearchParams();
   const { L } = useT();
   const tx = useTx();
   const router = useRouter();
-  // the calendar day in Kuwait, as dates are shown, not in UTC
-  const today = kwDay(new Date().toISOString());
-  const [step, setStep] = useState(0);
+  const [saved] = useState(() => (me ? loadDraft<Form>(me.org.id) : null));
+  const [resumed, setResumed] = useState(!!saved);
+  const [step, setStep] = useState(saved?.step ?? 0);
   const [needs, setNeeds] = useState(false);
   const [sign, setSign] = useState(false);
-  const [f, setF] = useState({
-    exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "" as Payment | "",
-    codes: [] as string[], value: "", currency: "USD",
-    mode: "" as Mode | "", at: null as PickedPlace | null, post: "", etd: "", eta: "", incoterm: "",
-    // the broker: one appointed already, a brokerage on Sila to appoint now ("sila"), one to invite ("invite"), or later
-    broker: "", onSila: "", shareNew: true, ibName: "", ibEmail: "", share: true, client: params.get("client") ?? "",
-  });
-  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const [f, setF] = useState<Form>(() => ({ ...empty(params.get("client") ?? ""), ...(saved?.f ?? {}) }));
+  const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
   useTariff();
+  const org = me?.org.id;
+  // kept as it is answered, so leaving the form and coming back carries on
+  useEffect(() => { if (org && (f.exporter || f.codes.length || f.client)) saveDraft(org, { f, step }); }, [org, f, step]);
 
   const st = me?.st;
   if (!me || !st) return null;
@@ -108,10 +125,14 @@ export function NewShipment() {
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   // brokerages on Sila the importer could appoint now
   const onSila = forBroker ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !brokers.some((m) => m.broker === o.id));
+  // brokerages the importer invited that haven't registered yet: a file can wait for one, and goes to it once the
+  // importer signs its appointment
+  const invited = forBroker ? [] : st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && st.orgs[m.broker] && !st.orgs[m.broker].member);
   const pick = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "later";
   const mandate = brokers.find((m) => m.broker === pick);
   const broker = mandate ? pick : "";
-  const brokerOk = forBroker || !!mandate || pick === "later" || (pick === "sila" && !!st.orgs[f.onSila]) || (pick === "invite" && !!f.ibName.trim() && isEmail(f.ibEmail));
+  const awaited = pick.startsWith("wait:") && invited.some((m) => `wait:${m.broker}` === pick) ? pick.slice(5) : "";
+  const brokerOk = forBroker || !!mandate || !!awaited || pick === "later" || (pick === "sila" && !!st.orgs[f.onSila]) || (pick === "invite" && !!f.ibName.trim() && isEmail(f.ibEmail));
   // the goods are their lines in Kuwait's tariff: the tariff decides their kind and the approvals they need
   const kw = tariffLines(f.codes.map((hs) => ({ hs })));
   // goods Kuwait prohibits can't be imported, so no file opens for them
@@ -130,13 +151,10 @@ export function NewShipment() {
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
   const supplierName = f.exporter === "__new" ? f.newName.trim() : L(st.orgs[f.exporter]?.short ?? { en: "", ar: "" });
   const supplier = supplierName || tx("the supplier", "المورد");
-  // where the goods leave from, if the importer knows it: a place in the supplier's country
-  const leaves = f.at && supplierCountry && f.at.code.slice(0, 2) === supplierCountry ? f.at : null;
-  const datesOk = !f.etd || !f.eta || f.eta >= f.etd;
 
   const draft: Shipment = {
-    id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, origin: { country, ...(leaves ? { place: { en: leaves.name, ar: leaves.name }, locode: leaves.code } : {}) }, post,
-    ...(f.etd ? { etd: kwStart(f.etd) } : {}), ...(f.eta ? { eta: kwStart(f.eta) } : {}), importer: importer || "x", exporter: f.exporter || "x", forwarder: f.forwarder || undefined, broker: broker || undefined,
+    id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, origin: { country }, post,
+    importer: importer || "x", exporter: f.exporter || "x", forwarder: f.forwarder || undefined, broker: broker || undefined,
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: me.org.id,
   };
@@ -168,28 +186,30 @@ export function NewShipment() {
     supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country,
     goods: codesOk,
     deal: !!mode && !!incoterm && !!f.payment,
-    transport: !!post && datesOk && fwdOk,
+    transport: !!post && fwdOk,
     broker: brokerOk,
   };
   const valid = keys.map((k) => ok[k]);
 
   const open = async (appointed?: string) => {
     // the named place: where the seller hands over (E and F terms) or where it pays the carriage to (C and D terms)
-    const named = youBook(incoterm) ? (leaves?.name.split(/[,(/]/)[0].trim() || (COUNTRY[country]?.en ?? country)) : POSTS[post].name.en.split(" ")[0];
+    const named = youBook(incoterm) ? (COUNTRY[supplierCountry || country]?.en ?? country) : POSTS[post].name.en.split(" ")[0];
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = f.forwarder === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : f.forwarder || undefined;
-    // the broker invited: Sila e-mails it; the file goes to it once it has registered and the importer appointed it
-    if (pick === "invite") await inviteBroker(me.actor, f.ibName.trim(), f.ibEmail.trim());
+    // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
+    // importer signed its appointment
+    const waiting = pick === "invite" ? ((await inviteBroker(me.actor, f.ibName.trim(), f.ibEmail.trim())) as string | undefined) : awaited || undefined;
     const to = appointed ?? (broker || undefined);
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
-      mode: mode!, country, from: supplierCountry, locode: leaves?.code, post,
-      etd: f.etd ? kwStart(f.etd) : undefined, eta: f.eta ? kwStart(f.eta) : undefined, exporter, forwarder, broker: to,
+      mode: mode!, country, from: supplierCountry, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       currency: f.currency, incoterm: `${incoterm} ${named}`, codes: f.codes, value: Number(f.value) || undefined,
       share: !!to && f.share && (appointed ? f.shareNew : !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       importer: forBroker ? importer : undefined,
     });
-    if (id) router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
+    if (!id) return;
+    clearDraft(me.org.id);
+    router.push(forBroker ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
   };
   // appointing a brokerage on Sila is signed: the appointment first, then the file opens with it
   const submit = () => (pick === "sila" ? setSign(true) : open());
@@ -200,9 +220,21 @@ export function NewShipment() {
       <span className="ltr block font-medium text-fg">{t.k}</span><span className="mt-0.5 block text-[12px] text-muted">{L(t.hint)}</span>
     </button>
   );
-  const sub = tx("Only what you know today. Dates, the port of loading, the invoice number, weights and packages can come later, from the booking and the supplier's own documents.",
-    "بما تعرفه اليوم فقط. المواعيد وميناء الشحن ورقم الفاتورة والأوزان والطرود يمكن أن تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.");
-  const brokerName = pick === "sila" ? L(st.orgs[f.onSila]?.short ?? { en: "", ar: "" }) : pick === "invite" ? f.ibName.trim() : broker ? L(st.orgs[broker]?.short ?? { en: "", ar: "" }) : "";
+  const sub = tx("Only what you know today. Dates, the port of loading, the invoice number, weights and packages come later, from the booking and the supplier's own documents.",
+    "بما تعرفه اليوم فقط. المواعيد وميناء الشحن ورقم الفاتورة والأوزان والطرود تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.");
+  const brokerName = pick === "sila" ? L(st.orgs[f.onSila]?.short ?? { en: "", ar: "" }) : pick === "invite" ? f.ibName.trim() : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
+
+  // each way of paying on this deal: when the supplier is paid and how the original documents reach the importer. Under
+  // EXW the importer's own forwarder issues the transport document, so a bank can't take it from the supplier.
+  const payHint = (k: Payment): string => {
+    const exw = incoterm === "EXW" && (k === "cad" || k === "lc");
+    const h = forBroker ? L(PAYMENTS.find((p) => p.k === k)!.hint)
+      : k === "advance" ? tx(`You pay ${supplier} before the goods ship; ${supplier} then sends you the original documents.`, `تدفع إلى ${supplier} قبل شحن البضاعة، ثم يرسل إليك المستندات الأصلية.`)
+      : k === "open" ? tx(`You pay ${supplier} an agreed time after the goods ship, such as 30 or 60 days; ${supplier} sends you the original documents.`, `تدفع إلى ${supplier} بعد الشحن بمدة متفق عليها، كأن تكون 30 أو 60 يوماً، ويرسل إليك المستندات الأصلية.`)
+      : k === "cad" ? tx(`${supplier}'s bank sends the original documents to your bank; you pay your bank and it hands them to you.`, `يرسل بنك ${supplier} المستندات الأصلية إلى بنكك، فتدفع لبنكك ويسلّمها إليك.`)
+      : tx(`Your bank opens a letter of credit; it pays ${supplier} once the documents match it, then hands them to you.`, `يفتح بنكك اعتماداً مستندياً، فيدفع إلى ${supplier} عندما تطابقه المستندات ثم يسلّمها إليك.`);
+    return exw ? `${h} ${tx("Unusual with EXW: the transport document is issued to your forwarder, not to the supplier.", "غير معتاد مع EXW: يصدر مستند النقل لوكيل شحنك لا للمورد.")}` : h;
+  };
 
   // what this deal means for the file: who books the transport, whether a bank is in it, how the originals travel
   const means: string[] = [];
@@ -219,6 +251,10 @@ export function NewShipment() {
   return (
     <>
       <PageHeader title={forBroker ? tx("New file for a client", "ملف جديد لعميل") : tx("New shipment", "شحنة جديدة")} sub={sub} />
+      {resumed && (
+        <p className="-mt-2 mb-4 text-[13px] text-muted">{tx("Carrying on with the shipment you started.", "متابعة الشحنة التي بدأتها.")}{" "}
+          <button onClick={() => { clearDraft(me.org.id); setF(empty(params.get("client") ?? "")); setStep(0); setResumed(false); }} className="font-medium text-accent-text hover:underline">{tx("Start over", "ابدأ من جديد")}</button></p>
+      )}
 
       <ol className="mb-5 grid grid-cols-5 gap-1.5 sm:gap-2" aria-label={tx("Steps", "الخطوات")}>
         {keys.map((k, i) => (
@@ -315,16 +351,17 @@ export function NewShipment() {
                   <h3 className="mt-4 text-[13px] font-semibold text-muted">{tx("The supplier books the transport", "يحجز المورد النقل")}</h3>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => !youBook(t.k)).map(termButton)}</div>
                 </div>
-                <div>
-                  <h2 className="text-[17px] font-semibold">{forBroker ? tx(`How does ${clientName} pay the supplier?`, `كيف يدفع ${clientName} للمورد؟`) : tx("How do you pay the supplier?", "كيف تدفع للمورد؟")}</h2>
+                {incoterm && <div>
+                  <h2 className="text-[17px] font-semibold">{forBroker ? tx(`How does ${clientName} pay ${supplier}?`, `كيف يدفع ${clientName} إلى ${supplier}؟`) : tx(`How do you pay ${supplier}?`, `كيف تدفع إلى ${supplier}؟`)}</h2>
+                  <p className="mt-1 text-[13px] text-muted">{tx("It decides when the supplier is paid and how the original documents reach you.", "يحدد متى يُدفع للمورد وكيف تصلك المستندات الأصلية.")}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {PAYMENTS.map((p) => (
                       <button key={p.k} onClick={() => set({ payment: p.k })} className={choice(f.payment === p.k)}>
-                        <span className="block font-medium text-fg">{L(p.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(p.hint)}</span>
+                        <span className="block font-medium text-fg">{L(p.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{payHint(p.k)}</span>
                       </button>
                     ))}
                   </div>
-                </div>
+                </div>}
                 {means.length > 0 && (
                   <div className="rounded-xl bg-ice-100/70 px-4 py-4">
                     <h3 className="text-[14px] font-semibold">{tx("What this means for the file", "ما يعنيه ذلك للملف")}</h3>
@@ -338,18 +375,11 @@ export function NewShipment() {
           {at === "transport" && mode && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-[17px] font-semibold">{tx("Where and when", "من أين وإلى أين ومتى")}</h2>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div><label className={label} htmlFor="post">{tx("Arriving at", "الوصول إلى")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{tx("Choose", "اختر")}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
-                  <PlacePicker id="place" country={supplierCountry} mode={mode} value={leaves} onChange={(p) => set({ at: p })} label={tx("Leaves from, if you know it", "تغادر من، إن كنت تعرف")} />
-                  <div className="min-w-0"><label className={label} htmlFor="etd">{tx("Leaves around, if known", "تغادر نحو، إن عُرف")}</label><input id="etd" type="date" min={today} value={f.etd} onChange={(e) => set({ etd: e.target.value })} className={field} /></div>
-                  <div className="min-w-0"><label className={label} htmlFor="eta">{tx("Arrives around, if known", "تصل نحو، إن عُرف")}</label><input id="eta" type="date" min={f.etd || today} value={f.eta} onChange={(e) => set({ eta: e.target.value })} className={field} /></div>
-                </div>
-                {!datesOk
-                  ? <p className="mt-2 text-[12.5px] text-bad">{tx("The arrival date is before the departure date.", "تاريخ الوصول قبل تاريخ المغادرة.")}</p>
-                  : <p className="mt-2 text-[12px] text-faint">{youBook(incoterm)
-                      ? tx("Leave them empty until the goods are booked. Your forwarder, the carrier or you set them later, and the bill of lading confirms the port.", "اتركها فارغة حتى يُحجز الشحن. يحدّدها لاحقاً وكيل شحنك أو الناقل أو أنت، وتؤكد البوليصة الميناء.")
-                      : tx(`Leave them empty until the goods are booked. ${supplier}, its forwarder or you set them later, and the transport document confirms the port.`, `اتركها فارغة حتى يُحجز الشحن. يحدّدها لاحقاً ${supplier} أو وكيل شحنه أو أنت، ويؤكد مستند النقل الميناء.`)}</p>}
+                <h2 className="text-[17px] font-semibold">{tx("Where the goods arrive", "أين تصل البضاعة")}</h2>
+                <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{tx("Arriving at", "الوصول إلى")}</label><select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{tx("Choose", "اختر")}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</select></div>
+                <p className="mt-2 text-[12px] text-faint">{youBook(incoterm)
+                  ? tx(`Dates and where the goods leave from come with the booking: your forwarder adds them to the file, and the ${L(TRANSPORT_DOC[mode])} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها وكيل شحنك إلى الملف، ويؤكدها ${L(TRANSPORT_DOC[mode])}.`)
+                  : tx(`Dates and where the goods leave from come with the booking: ${supplier} or its forwarder adds them to the file, and the ${L(TRANSPORT_DOC[mode])} confirms them.`, `تأتي المواعيد ومكان المغادرة مع الحجز: يضيفها ${supplier} أو وكيل شحنه إلى الملف، ويؤكدها ${L(TRANSPORT_DOC[mode])}.`)}</p>
               </div>
               <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{youBook(incoterm) ? tx("Your forwarder, if you've booked one", "وكيل شحنك، إن حجزت مع أحد") : tx("The supplier's forwarder, if you know it", "وكيل شحن المورد، إن كنت تعرفه")}</label>
@@ -371,6 +401,7 @@ export function NewShipment() {
                 <p className="mt-1 text-[13px] text-muted">{tx("Your customs broker prepares the declaration from the file and files it in MicroClear.", "يُعدّ مخلّصك الجمركي البيان من الملف ويقدّمه في مايكروكلير.")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{tx("Your appointed broker", "مخلّصك المفوَّض")}</span></button>)}
+                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Invited, not on Sila yet: the file goes to them once they register and you sign their appointment", "مدعو ولم يسجّل في صلة بعد: يصله الملف بعد تسجيله وتوقيعك تفويضه")}</span></button>)}
                   {onSila.length > 0 && <button onClick={() => set({ broker: "sila" })} className={choice(pick === "sila")}><span className="block font-medium text-fg">{brokers.length ? tx("Another brokerage on Sila", "مكتب تخليص آخر في صلة") : tx("A brokerage on Sila", "مكتب تخليص في صلة")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("You sign its appointment as you open the file", "توقّع تفويضه عند فتح الملف")}</span></button>}
                   <button onClick={() => set({ broker: "invite" })} className={choice(pick === "invite")}><span className="block font-medium text-fg">{tx("Invite my broker", "ادعُ مخلّصي")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Not on Sila yet: Sila e-mails them an invitation", "غير مسجّل في صلة بعد: ترسل صلة إليه دعوة")}</span></button>
                   <button onClick={() => set({ broker: "later" })} className={choice(pick === "later")}><span className="block font-medium text-fg">{tx("Choose later", "اختر لاحقاً")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("From the file, before the goods arrive", "من الملف، قبل وصول البضاعة")}</span></button>
@@ -411,10 +442,11 @@ export function NewShipment() {
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker
                     ? tx(`${clientName} sees the file and every step; you prepare the declaration from the checked documents.`, `يرى ${clientName} الملف وكل خطوة، وتُعدّ أنت البيان من المستندات المفحوصة.`)
                     : pick === "sila" ? tx(`You sign ${brokerName}'s appointment; they get your company papers and this file.`, `توقّع تفويض ${brokerName}، فتصله أوراق شركتك وهذا الملف.`)
-                    : pick === "invite" ? tx(`Sila e-mails ${brokerName} an invitation. Once they've registered, you appoint them and the file goes to them.`, `ترسل صلة دعوة إلى ${brokerName}. بعد تسجيلهم تفوّضهم ويُسلَّم إليهم الملف.`)
+                    : pick === "invite" ? tx(`Sila e-mails ${brokerName} an invitation. Once they've registered, you sign their appointment and the file goes to them.`, `ترسل صلة دعوة إلى ${brokerName}. بعد تسجيلهم توقّع تفويضهم ويُسلَّم إليهم الملف.`)
+                    : awaited ? tx(`The file waits for ${brokerName}: once they've registered, you sign their appointment and it goes to them.`, `ينتظر الملف ${brokerName}: بعد تسجيلهم توقّع تفويضهم ويُسلَّم إليهم.`)
                     : broker ? tx(`Your broker, ${brokerName}, gets the file and prepares the declaration from the checked documents.`, `يصل الملف إلى مخلّصك ${brokerName}، ويُعدّ البيان من المستندات المفحوصة.`)
                     : tx("No broker yet: choose one from the file before the goods arrive.", "لا مخلّص بعد: اختر مخلّصك من الملف قبل وصول البضاعة.")}</li>
-                  {(!f.etd || !f.eta) && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx("Deadlines that count from the sailing start once its dates are set.", "تبدأ المهل التي تُحسب من موعد الشحن عند تحديد مواعيده.")}</li>}
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx("Deadlines that count from the sailing start once the booking sets its dates.", "تبدأ المهل التي تُحسب من موعد الشحن عندما يحدد الحجز مواعيده.")}</li>
                 </ul>
               </div>
           </div>}

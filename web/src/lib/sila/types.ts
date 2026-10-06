@@ -139,7 +139,7 @@ export const DOC_TYPES = [
   // origin (the GCC and Arab certificates are forms of COO)
   "COO",
   // certificates, permits and approvals
-  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
+  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE",
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA",
   // company papers
@@ -238,6 +238,8 @@ export type Doc = {
   body?: string;
   inspectedAt?: string;
   ter?: { number: string; tested: string; cb?: boolean };
+  /** a Gulf type-examination certificate: the reference of its entry on GSO's conformity tracking system (GCTS) is
+   * `verifyRef`, the models it lists `covers.models`, its expiry `validUntil` */
   /** tyres or vehicles holding a GCC conformity certificate (no technical evaluation needed under KUCAS) */
   gcc?: string;
   /**
@@ -493,6 +495,8 @@ export type Shipment = {
   forwarder?: string;
   agent?: string; // the carrier's agent at the arrival port: issues the delivery order (known once the goods are booked)
   broker?: string;
+  /** a brokerage the importer invited and is waiting for: the file goes to it when the importer signs its appointment */
+  awaitingBroker?: string;
   currency: string;
   incoterm: string;
   lines: Line[]; // the true goods (seed only; documents carry what was read)

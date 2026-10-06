@@ -58,7 +58,10 @@ const Schema = z.object({
    * CHAIN_KEY_SEED here (development and testnet); production holds them in the HSM behind the same interface */
   CHAIN_DOCUMENTS: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
   CHAIN_TITLES: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
-  CHAIN_KEY_SEED: z.string().regex(/^0x[0-9a-fA-F]{64}$/).optional(),
+  CHAIN_KEY_SEED: z.string().min(32, "CHAIN_KEY_SEED is a secret of 32 characters or more (32 random bytes in hex, or any long random string)").optional(),
+  /** the public chain Sila publishes to, by name: its chain id, public node and explorer come with it (CargoX uses
+   * Polygon PoS). Without a funded key and the contracts it is only the network planned: records are kept, not sent */
+  CHAIN_NETWORK: z.enum(["polygon", "polygon-amoy", "base", "base-sepolia", "local"]).optional(),
   CHAIN_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(120),
   /** eBLs between platforms (DCSA PINT): Sila's platform code from DCSA's list and the key it signs with (PKCS #8
    * PEM, or that PEM in base64); both, or none (no interop) */
@@ -107,6 +110,9 @@ const Schema = z.object({
   // a sandbox (ADR 0017): a deployment holding test data only, where Sila's admins can open any party's seat and read
   // every e-mail Sila sent. Never on a deployment that holds real companies' data.
   SANDBOX: z.enum(["off", "on"]).default("off"),
+  /** an antivirus daemon (ClamAV's clamd, host:port) every upload is scanned by before it is kept; unset: PDFs are still
+   * refused when they carry active content (lib/scan.ts) */
+  CLAMAV: z.string().regex(/^[\w.-]+:\d{2,5}$/, "CLAMAV is host:port").optional(),
   // valuation benchmarks from UN Comtrade's public data, for the products and origins on files
   BENCHMARKS: z.enum(["off", "on"]).default("off"),
   /** Comtrade's address, or a stand-in in tests */
@@ -140,6 +146,15 @@ export function databaseUrl(raw: string, name?: string) {
   return u;
 }
 
+/** The public chains Sila can publish to: Polygon PoS as CargoX does, Base, their test networks, a local node. */
+export const NETWORKS: Record<string, { name: string; chainId: number; rpc: string; explorer: string; currency: string }> = {
+  polygon: { name: "Polygon PoS", chainId: 137, rpc: "https://polygon-rpc.com", explorer: "https://polygonscan.com", currency: "POL" },
+  "polygon-amoy": { name: "Polygon Amoy (test)", chainId: 80002, rpc: "https://rpc-amoy.polygon.technology", explorer: "https://amoy.polygonscan.com", currency: "POL" },
+  base: { name: "Base", chainId: 8453, rpc: "https://mainnet.base.org", explorer: "https://basescan.org", currency: "ETH" },
+  "base-sepolia": { name: "Base Sepolia (test)", chainId: 84532, rpc: "https://sepolia.base.org", explorer: "https://sepolia.basescan.org", currency: "ETH" },
+  local: { name: "Local node", chainId: 31337, rpc: "http://127.0.0.1:8545", explorer: "", currency: "ETH" },
+};
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // a variable left empty (as .env.example has them, or a blank field in a host's dashboard) is not set
   env = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v.trim() !== ""));
@@ -156,6 +171,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");
   if (c.MAIL_TRANSPORT === "brevo" && !c.BREVO_API_KEY) throw new Error("MAIL_TRANSPORT=brevo needs BREVO_API_KEY");
   if (c.MAIL_TRANSPORT === "gmail" && !(c.GMAIL_CLIENT_ID && c.GMAIL_CLIENT_SECRET)) throw new Error("MAIL_TRANSPORT=gmail needs GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET");
+  // a named network fills in its chain id, public node and explorer, once there is a key and a contract to use them with
+  const net = c.CHAIN_NETWORK ? NETWORKS[c.CHAIN_NETWORK] : undefined;
+  if (net && c.ANCHOR_KEY && c.ANCHOR_CONTRACT) {
+    c.ANCHOR_CHAIN_ID ??= net.chainId;
+    c.ANCHOR_RPC_URL ??= net.rpc;
+    c.ANCHOR_PUBLIC_RPC_URL ??= net.rpc;
+    c.ANCHOR_EXPLORER_URL ??= net.explorer || undefined;
+  }
+  if (net && c.ANCHOR_CHAIN_ID !== undefined && c.ANCHOR_CHAIN_ID !== net.chainId) throw new Error(`CHAIN_NETWORK ${c.CHAIN_NETWORK} is chain ${net.chainId}, not ANCHOR_CHAIN_ID ${c.ANCHOR_CHAIN_ID}`);
   const anchoring = [c.ANCHOR_RPC_URL, c.ANCHOR_CHAIN_ID, c.ANCHOR_CONTRACT, c.ANCHOR_KEY].filter((x) => x !== undefined).length;
   if (anchoring !== 0 && anchoring !== 4) throw new Error("Anchoring needs ANCHOR_RPC_URL, ANCHOR_CHAIN_ID, ANCHOR_CONTRACT and ANCHOR_KEY together");
   if ((c.CHAIN_DOCUMENTS || c.CHAIN_TITLES) && !(anchoring === 4 && c.CHAIN_DOCUMENTS && c.CHAIN_KEY_SEED))

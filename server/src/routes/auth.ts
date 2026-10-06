@@ -145,6 +145,30 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     };
   });
 
+  /**
+   * Everything Sila holds about the signed-in person, as one file (the right of access and to portability: GDPR Art. 15
+   * and 20, CITRA's data privacy regulation): the account, the seats at each company, the sessions, the signatures they
+   * made, the documents they sent and the messages they wrote. What other parties put on files is theirs, and isn't here.
+   */
+  route("GET", "/api/auth/my-data", async (req, reply) => {
+    const s = await sessionFor(req);
+    const u = (await pool.query("select id, email, username, name, lang, email_verified_at, last_login_at, mfa_on, created_at from users where id = $1", [s.userId])).rows[0];
+    const people = (await pool.query<{ id: string; org: string; data: Person; left: boolean }>("select id, org, data, \"left\" from people where user_id = $1", [s.userId])).rows;
+    const ids = people.map((p) => p.id);
+    const q = async (sql: string, args: unknown[]) => (await pool.query(sql, args)).rows;
+    const out = {
+      exportedAt: new Date().toISOString(),
+      account: u,
+      seats: people.map((p) => ({ person: p.id, company: p.org, name: p.data.name, role: p.data.role, email: p.data.email, admin: !!p.data.admin, left: p.left })),
+      sessions: await q("select created_at, last_seen_at, expires_at, ip, user_agent from sessions where user_id = $1 order by created_at", [s.userId]),
+      signatures: await q("select title, method, state, signed_at, ip, user_agent, digest from signatures where user_id = $1 order by created_at", [s.userId]),
+      documentsSent: await q("select id, data->>'type' as type, data->>'number' as number, shipment, data->>'at' as at from docs where data->>'person' = any($1) order by created_at", [ids]),
+      messagesWritten: await q("select id, data->'text' as text, from_org, to_org, shipment, at from messages where data->>'by' = any($1) order by at", [ids]),
+    };
+    reply.header("cache-control", "no-store").header("content-disposition", `attachment; filename="sila-my-data-${out.exportedAt.slice(0, 10)}.json"`);
+    return out;
+  });
+
   /** How the person signs in, as Keycloak holds it: the account page lists it, and opens Keycloak's steps to change it. */
   route("GET", "/api/auth/credentials", async (req) => {
     const s = await sessionFor(req);

@@ -171,6 +171,8 @@ export type NewShipment = {
   share: boolean; transportRef?: string; payment?: Payment;
   /** A broker opening a file for a client who appointed it. */
   importer?: string;
+  /** a brokerage the importer invited, not on Sila yet: the file goes to it once the importer signs its appointment */
+  awaitingBroker?: string;
 };
 
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
@@ -190,6 +192,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // a file goes to a broker the importer appointed (or to the broker opening it)
   need(!d.broker || st.mandates.some((m) => m.importer === importer && m.broker === d.broker && m.state === "active"), "broker_not_appointed",
     "Appoint the broker before giving it a file", "فوّض المخلّص قبل أن تسلّمه ملفاً");
+  need(!d.awaitingBroker || (!d.broker && st.mandates.some((m) => m.importer === importer && m.broker === d.awaitingBroker && m.state === "pending")), "not_invited",
+    "Invite the brokerage before a file waits for it", "ادعُ مكتب التخليص قبل أن ينتظره ملف");
   need(!d.etd || !d.eta || Date.parse(d.etd) <= Date.parse(d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
   const kw = tariffLines(d.lines ?? (d.codes ?? []).map((hs) => ({ hs })));
@@ -210,7 +214,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const s: Shipment = {
     id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
-    importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, payment: d.payment,
+    importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm, payment: d.payment,
     lines: d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
     refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
@@ -1075,6 +1079,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const it = s.checklist.find((i) => i.type === "MANDATE");
     if (it && mandate?.doc) { it.doc = mandate.doc; it.state = "checked"; if (!s.docs.includes(mandate.doc)) s.docs.push(mandate.doc); }
     s.broker = c.broker;
+    delete s.awaitingBroker;
     notify(st, "broker", c.broker, b(`New file from ${orgName(st, s.importer).en}`, `ملف جديد من ${orgName(st, s.importer).ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/broker/file/?id=${s.id}`, { mail: "new_file" });
     changed.push(b("broker", "المخلّص"));
   }
@@ -1219,8 +1224,10 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   else st.mandates.push({ id, importer: a.org, broker, state: "active", from: now(), until: st.docs[docId].validUntil!, shareWithCustoms, doc: docId });
   notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers shared", "تفويض موقّع؛ أوراق الشركة مشاركة"), `/broker/clients/?id=${a.org}`, { mail: "appointed" });
   audit(st, a, "trade", b(`Appointed ${orgName(st, broker).en} as customs broker`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً`));
-  // appointed from a file with no broker yet: the file is theirs too, in the same signed step
+  // appointed from a file with no broker yet: the file is theirs too, in the same signed step; and the open files that
+  // were waiting for this brokerage to register go to it now
   if (file) correctDetails(st, a, file, { broker });
+  for (const s of st.shipments.filter((x) => x.importer === a.org && x.awaitingBroker === broker && !x.broker && !x.cancelled)) correctDetails(st, a, s.id, { broker });
 }
 
 export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) {

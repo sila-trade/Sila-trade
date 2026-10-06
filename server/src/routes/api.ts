@@ -16,6 +16,7 @@ import { sealFrom } from "../pdf/seal";
 import { reportIdOf } from "@core/filing";
 import { sendError, who, type Who } from "../http/caller";
 import { sniff } from "../lib/sniff";
+import { activePdf, clamScan } from "../lib/scan";
 import type { Bus } from "../http/bus";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
@@ -104,6 +105,17 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!Buffer.isBuffer(buf) || !buf.length) throw new HttpError(422, "empty_file");
     const mime = sniff(buf);
     if (!mime) throw new HttpError(415, "unsupported_file", "PDF, PNG, JPEG, TIFF or WebP");
+    // a document is a page to read: one that runs code, starts a program or carries other files is refused
+    if (mime === "application/pdf") {
+      const active = await activePdf(buf);
+      if (active.length) throw new HttpError(422, "active_content", `The PDF carries ${active.join(", ")}. Save it as a plain PDF (print to PDF) and upload that.`);
+    }
+    if (config.CLAMAV) {
+      const [host, port] = config.CLAMAV.split(":");
+      const v = await clamScan({ host, port: Number(port), timeoutMs: 15_000 }, buf).catch(() => null);
+      if (!v) throw new HttpError(503, "scan_unavailable", "The file can't be scanned right now. Try again in a moment.");
+      if (!v.clean) { req.log.warn({ signature: v.signature, by: uploader(w) }, "upload refused by the antivirus"); throw new HttpError(422, "infected", "The antivirus found something in this file; it wasn't kept."); }
+    }
     const sha = createHash("sha256").update(buf).digest("hex");
     const client = await pool.connect();
     try {

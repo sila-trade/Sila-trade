@@ -43,7 +43,7 @@ stage("breakers", async (k) => {
   await until(fan, (st) => st.orgs[o.sup?.id]?.verified === "verified");
   for (const [check, note] of [["Company registry", `Handelsregister Köln ${f.supplier.reg}: GmbH, active, electrical installation equipment`], ["Signatory", "Katrin Vogel, Prokuristin, entered in the register 2021"], ["Bank account", "Sparkasse KölnBonn confirms DE44 3705 0198 0012 8841 77 is held by Rheinwerk Elektrotechnik GmbH"], ["Chamber of commerce", "IHK Köln member 4471882"]]) {
     await go(adm, "/admin/monitoring/", 1500);
-    await adm.getByRole("tab", { name: /Companies/ }).click().catch(() => {}); await adm.waitForTimeout(600);
+    await adm.getByRole("tab", { name: /Parties/ }).click().catch(() => {}); await adm.waitForTimeout(600);
     // the supplier's own card: the nearest block around its name that lists its checks
     const card = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//li][1]");
     const mark = card.locator("li").filter({ hasText: check }).getByRole("button", { name: "Mark checked" });

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Handshake, Send, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Handshake, Send, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { SupplierLine } from "@/components/sila/kyb";
@@ -11,6 +12,7 @@ import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { partiesOf, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { appointBroker, endMandate, inviteBroker, setMandateSharing } from "@/lib/sila/store";
+import { hasDraft } from "@/lib/drafts";
 
 /** Partners: the broker appointment (client mandate) and the companies you trade with. */
 export default function Partners() {
@@ -22,6 +24,8 @@ export default function Partners() {
   const [sign, setSign] = useState(false);
   // a broker not on Sila yet: invited by e-mail to register
   const [invite, setInvite] = useState<{ name: string; email: string } | null>(null);
+  // a new shipment started and left here (to invite or appoint the broker): back to it, where it was
+  const [draft] = useState(() => !!me && hasDraft(me.org.id));
   if (!me) return null;
   const st = me.st;
   const importer = me.org.profile === "importer";
@@ -36,6 +40,11 @@ export default function Partners() {
       <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
         sub={importer ? tx("Signing the appointment gives your broker your letter of representation and end-user letter, and shares your company papers with them.", "يمنح توقيعُ التفويض مخلّصك خطاب التمثيل وإقرار المستخدم النهائي، ويشارك أوراق شركتك معه.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
+      {importer && draft && (
+        <Link href="/trade/new/" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-sea-300 bg-white px-4 py-3 text-[13.5px] font-medium text-fg hover:border-sea-400">
+          {tx("Carry on with the new shipment you started", "تابع الشحنة الجديدة التي بدأتها")}<ArrowRight className="size-4 shrink-0 text-sea-600 rtl:-scale-x-100" />
+        </Link>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           {importer && (

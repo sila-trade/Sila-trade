@@ -215,6 +215,22 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   ok(!wide, "phone: no sideways scroll on the agency file");
 
+  // proof of conformity: what Kuwait accepts for the goods, what is on the file, and the one thing missing asked for once
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0377#goods");
+  const fridges = await page.locator("[data-show=agency-tests]").innerText();
+  ok(/Proof of conformity/.test(fridges) && /Gulf type-examination certificate/.test(fridges) && /Inspected before shipping/.test(fridges) && !/Missing/.test(fridges), "proof: the fridges' G-mark certificate and inspection report on file, nothing missing");
+  ok(/asked for only with reason to doubt it/.test(fridges), "proof: with the certificate, no tests unless there is reason to doubt it");
+  await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0412#goods");
+  const proof = page.locator("[data-show=agency-tests]");
+  ok(/This consignment/.test(await proof.innerText()) && await proof.getByRole("button", { name: "Ask the broker" }).count() === 1, "proof: the missing inspection report is the consignment's, asked for once");
+  const before = (await ship("SF-26-0412")).customs.questions.length;
+  await proof.getByRole("button", { name: "Ask the broker" }).click(); await page.waitForTimeout(500);
+  const asked = (await ship("SF-26-0412")).customs.questions;
+  ok(asked.length === before + 1 && asked.at(-1).type === "KTIR" && asked.at(-1).org === "pai" && /Asked/.test(await proof.innerText()), "proof: Ask the broker puts the question on the file, and says when it was asked");
+  await proof.getByRole("button", { name: /What a full test covers/ }).first().click(); await page.waitForTimeout(200);
+  ok(/IEC 60598/.test(await proof.innerText()), "proof: the tests open on demand, each with its standard");
+
   console.log(out.join("\n"));
   console.log("errors:", errors.length ? errors.slice(0, 5).join(" | ") : "none");
   await browser.close(); srv.close();

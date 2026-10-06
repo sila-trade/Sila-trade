@@ -2,6 +2,7 @@ import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
 import type { Bi } from "../i18n";
 import { DAY, docOf, landIn, RELEASED_BY } from "./engine";
+import { GMARK_LIST2 } from "./catalog";
 import { lineOf } from "./tariff";
 import type { AgencyPath, AgencySide, ChecklistItem, DocType, Line, Measure, Org, Outcome, Shipment, State } from "./types";
 
@@ -272,6 +273,21 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
         : !r.ter ? { state: "fail" as const, detail: b("No technical evaluation report behind it", "لا يستند إلى تقرير تقييم فني") }
           : valid ? { state: "pass" as const, detail: b(`${r.ter.number}, tested ${de(r.ter.tested)} (valid ${r.ter.cb ? 3 : 2} years)`, `${r.ter.number}، اختُبر ${da(r.ter.tested)} (ساري ${r.ter.cb ? 3 : 2} سنوات)`) }
             : { state: "fail" as const, detail: b(`${r.ter.number}, tested ${de(r.ter.tested)}: expired before arrival`, `${r.ter.number}، اختُبر ${da(r.ter.tested)}: انتهى قبل الوصول`) }) });
+  // List 2 of the Gulf low-voltage regulation: a notified body's type-examination certificate for the models, in force
+  // when the goods land (GSO BD-142004-01 Art. 20, Annex 4; KUCAS: List 2 goods bear the GCC mark)
+  const list2 = lines.filter((l) => GMARK_LIST2.some((p) => l.hs.replace(/\D/g, "").startsWith(p)));
+  if (list2.length) {
+    const g = docOf(st, s, "GTEC");
+    const certName = b("Gulf type-examination certificate", "شهادة فحص النوع الخليجية");
+    const gModels = list2.map((l) => l.model).filter(Boolean) as string[];
+    const gMissing = g?.covers?.models?.length ? gModels.filter((m) => !g.covers!.models!.includes(m)) : [];
+    const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? new Date(clock()).toISOString());
+    out.push({ key: "gmark", doc: "GTEC", rule: b("GSO BD-142004-01, List (2)", "اللائحة الخليجية BD-142004-01، القائمة (2)"), label: b("G-mark: a notified body's certificate for the models, in force on arrival", "علامة G: شهادة جهة مُخطَرة للطرازات، سارية عند الوصول"),
+      ...(!g ? { state: "pending" as const, detail: waiting(certName) }
+        : lapsed ? { state: "fail" as const, detail: b(`${g.number} expired on ${de(g.validUntil)}`, `${g.number} انتهت في ${da(g.validUntil)}`) }
+          : gMissing.length ? { state: "fail" as const, detail: b(`Not on it: ${gMissing.join(", ")}`, `غير مذكور فيها: ${gMissing.join("، ")}`) }
+            : { state: "pass" as const, detail: b(`${g.number}${g.issuingBody ? ` · ${g.issuingBody.en}` : ""}${g.validUntil ? ` · valid to ${de(g.validUntil)}` : ""}`, `${g.number}${g.issuingBody ? ` · ${g.issuingBody.ar}` : ""}${g.validUntil ? ` · سارية حتى ${da(g.validUntil)}` : ""}`) }) });
+  }
   // inspected before the goods left
   out.push({ key: "tir-before", doc: "KTIR", rule: kucas("§1 A.1"), label: b("Inspected before shipping", "فُحصت قبل الشحن"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
@@ -313,6 +329,7 @@ export function suggestPath(st: State, s: Shipment, o: Org): { path: AgencyPath;
     const failed = refusals(st, s.exporter, "pai")[0];
     if (failed) return { path: "sample", why: b(`${st.orgs[s.exporter]?.short.en ?? "The supplier"} had a consignment refused on ${de(failed.at)}: inspection and testing at the port`, `رُفضت شحنة من ${st.orgs[s.exporter]?.short.ar ?? "المورد"} في ${da(failed.at)}: فحص واختبار في المنفذ`) };
     const cls = lines.some((l) => kucasClass(l.hs) === "process") ? "process" : "non_process";
+    if (checks.some((c) => c.key === "gmark" && c.state !== "pass")) return { path: "inspection", why: b("No valid G-mark certificate for List 2 goods: they can't be placed on the market without it", "لا شهادة علامة G سارية لسلع القائمة 2: لا يجوز طرحها في السوق دونها") };
     if (checks.some((c) => c.state === "pending")) return { path: "inspection", why: b("No inspection report yet: local procedure at the port unless one arrives", "لا تقرير فحص بعد: الإجراء المحلي في المنفذ ما لم يصل التقرير") };
     if (checks.some((c) => c.state === "fail")) return { path: "sample", why: b("The inspection report doesn't stand: inspection and testing at the port", "تقرير الفحص لا يُعتد به: فحص واختبار في المنفذ") };
     return cls === "process" ? { path: "sample", why: CLASS.process } : { path: "documents", why: b(`Inspection report in order; ${CLASS.non_process.en.toLowerCase()}`, `تقرير الفحص سليم؛ ${CLASS.non_process.ar}`) };

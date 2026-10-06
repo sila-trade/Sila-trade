@@ -12,7 +12,7 @@ import { authRoutes } from "./routes/auth";
 import { oidcRoutes } from "./routes/oidc";
 import { keycloakOn } from "./auth/accounts";
 import { idpCheck } from "./auth/kc-session";
-import { wakeIdp } from "./auth/oidc";
+import { wakeIdp, wakeUrlOf } from "./auth/oidc";
 import { checkSessionsWith } from "./auth/sessions";
 import { dcsaFrom, type DcsaCtx } from "./dcsa/pint";
 import { dcsaRoutes } from "./routes/dcsa";
@@ -32,10 +32,11 @@ import { testRoutes } from "./routes/test";
 
 // The app server (docs/adr/0005): the API and the live web build from one origin.
 
-// the verify page asks the public chain node directly, so its origin is the one other place the browser may connect to
-const csp = (rpc?: string, secure = false) => [
+// the browser may connect to two other places: the public chain node (the verify page asks it directly) and Keycloak,
+// which the browser wakes on a host that sleeps when idle (auth/oidc wakeUrlOf)
+const csp = (rpc?: string, secure = false, idp?: string) => [
   "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
-  "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
+  "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}${idp ? ` ${new URL(idp).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
   // over HTTPS only (a local server on http://localhost would ask for itself over HTTPS)
   ...(secure ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
@@ -48,7 +49,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     logController: new LogController({ disableRequestLogging: config.NODE_ENV === "test" }),
   });
   await app.register(cookie);
-  const CSP = csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure);
+  const CSP = csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined);
 
   app.addHook("onSend", async (req, reply, payload) => {
     reply.header("x-content-type-options", "nosniff");

@@ -102,7 +102,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // post settings: one count for the rules that apply here
   await as("customs", "kgac", "p-fahad", "/customs/post/");
   const ps = await p.locator("main").innerText();
-  ok(/Rules at this post\s*26/.test(ps) && /: 26 rules\./.test(ps), "post settings: 26 rules apply, 26 signed");
+  ok(/Rules at this post\s*27/.test(ps) && /: 27 rules\./.test(ps), "post settings: 27 rules apply, 27 signed");
   console.log(out.join("\n")); console.log("errors:", errs.length ? [...new Set(errs)].join(" | ") : "none");
   await browser.close(); srv.close();
 })();

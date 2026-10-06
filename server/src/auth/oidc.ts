@@ -32,10 +32,18 @@ export class IdpUnavailable extends Error {}
 
 const discoveryOf = (config: Config) => `${(config.KEYCLOAK_URL ?? "").replace(/\/$/, "")}/realms/${config.KEYCLOAK_REALM}/.well-known/openid-configuration`;
 
+/**
+ * Where a browser wakes Keycloak: its public discovery document. On a host that sleeps when idle (Render's free plan)
+ * only a request from outside the host starts a sleeping service; the app's own requests get a 502 and start nothing,
+ * so the browser asks, from Sila's first page and the sign-in page (web/src/lib/live/wake.ts).
+ */
+export const wakeUrlOf = (config: Config) =>
+  `${(config.KEYCLOAK_PUBLIC_URL ?? config.KEYCLOAK_URL ?? "").replace(/\/$/, "")}/realms/${config.KEYCLOAK_REALM}/.well-known/openid-configuration`;
+
 let woken = 0;
 /**
- * Ask Keycloak for its discovery document without waiting for the answer, at most every few minutes: on a host that
- * sleeps when idle, a request to Sila then starts Keycloak too, before anyone presses "Sign in".
+ * Ask Keycloak for its discovery document without waiting for the answer, at most every few minutes: where Keycloak
+ * runs on a host that wakes on the app's requests, a request to Sila then starts Keycloak too.
  */
 export function wakeIdp(config: Config, every = 240_000) {
   if (!config.KEYCLOAK_URL || Date.now() - woken < every) return;

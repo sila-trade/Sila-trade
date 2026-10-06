@@ -16,7 +16,7 @@ import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
-import { chainFrom, chainRound } from "./chain/chain";
+import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
 import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, watchingEvery } from "./regulation/watch";
@@ -208,18 +208,21 @@ if (config.ROLE !== "web") {
   const anchor = anchoring ? setInterval(() => {
     void anchorPending(pool, anchoring, log).catch((e) => log.error({ err: (e as Error).message }, "ledger anchoring"));
   }, config.ANCHOR_INTERVAL_SECONDS * 1000) : undefined;
-  // and each document's delivery, and each eBL's title, as tokens on the same chain (docs/adr/0022)
-  const chain = chainFrom(config);
+  // and each document's delivery, and each eBL's title, as tokens on the same chain (docs/adr/0022): recorded from now
+  // on, published whenever a chain is connected (the backlog first, in order)
+  const chain = chainFrom(config), records = recordsFrom(config);
   let chaining = false;
-  const chained = chain ? setInterval(() => {
+  const chained = chain || records ? setInterval(() => {
     if (chaining) return;
     chaining = true;
-    void chainRound(pool, chain, log).then((r) => r && (r.queued || r.sent || r.failed) && log.info(r, "chain round"))
+    const round = chain ? chainRound(pool, chain, log) : recordRound(pool, records!);
+    void round.then((r) => r && Object.values(r).some(Boolean) && log.info(r, chain ? "chain round" : "chain records"))
       .catch((e) => log.error({ err: (e as Error).message }, "chain round")).finally(() => { chaining = false; });
   }, config.CHAIN_INTERVAL_SECONDS * 1000) : undefined;
   if (config.SANDBOX === "on") log.warn({}, "sandbox: Sila's admins can open any seat and read every e-mail sent (test data only, ADR 0017)");
   if (anchoring) log.info({ chainId: anchoring.chainId, contract: anchoring.contract, from: anchoring.signer.address }, "ledger anchoring on");
   if (chain) log.info({ documents: chain.documents, titles: chain.titles ?? null, every: `${config.CHAIN_INTERVAL_SECONDS} s` }, "deliveries on chain on");
+  else if (records) log.info({ network: config.CHAIN_NETWORK ?? null, every: `${config.CHAIN_INTERVAL_SECONDS} s` }, "chain records kept, to publish once a chain is connected");
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
   if (reader) log.info({ reader: reader.id, endpoint: new URL(reader.cfg.baseUrl).host }, "reader on");
   if (comtrade) log.info({ from: new URL(comtrade.base).host }, "valuation benchmarks on");

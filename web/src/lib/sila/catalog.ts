@@ -18,7 +18,7 @@ export const COMPANY_PAPERS: DocType[] = ["CR", "IL", "SIG", "KCCI"];
  * Documents issued in the exporting country about the goods or their shipment. Customs or an agency can ask for one the
  * file doesn't list yet (a certificate of analysis, a fumigation certificate): the question goes to the exporter.
  */
-export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE"];
+export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "GTEC", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE"];
 export const papersFor = (kind: string, country = "KW"): DocType[] => (kind === "broker" ? ["CR", "SIG", "KCCI"] : kind === "trading" ? (country === "KW" ? COMPANY_PAPERS : ["EXTRACT"]) : []);
 
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
@@ -162,6 +162,21 @@ const S = {
  * Kuwait's document rules: the source of every checklist (07 §5.2). A baseline for every import, then layers for the
  * transport mode, the origin and the type of goods. Kept by Sila admin; KGAC approves them for its pilot lane.
  */
+/**
+ * The goods on List (2) of the Gulf low-voltage regulation (GSO BD-142004-01, TC143307-01), by the codes they have in
+ * Kuwait's tariff: a Gulf type-examination certificate from a GSO notified body, and the G-mark on the product, before
+ * they are placed on the market. Domestic fans only (not those for vehicles or machinery).
+ */
+export const GMARK_LIST2 = [
+  "841451", "8414591", // domestic electrical fans
+  "84181000", "84182100", "84182900", "84183000", "84184000", // refrigerators and freezers
+  "84211200", "84501100", "84501200", "84501900", // clothes dryers and washing machines
+  "85094000", "85167200", "85163100", "85163200", "85163300", "85162910", // kitchen and hair appliances, toasters, heaters
+  "85165000", "85166000", "85161010", "85164000", // microwaves, ovens and cookers, water heaters, irons
+  "85444221", "85444229", "85366910", "85366920", "85369091", "85044013", // plugs, sockets, adaptors, cord sets, chargers
+  "84151010", "84151020", // air conditioners
+];
+
 export const RULES: Rule[] = [
   // baseline: every import
   { id: "B-INV", layer: "baseline", type: "INV", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,
@@ -219,6 +234,8 @@ export const RULES: Rule[] = [
     note: b("Clearance for medicines, medical devices, tobacco and radiation sources", "تخليص الأدوية والأجهزة الطبية والتبغ والمصادر المشعة") },
   { id: "G-KTIR", layer: "goods", type: "KTIR", owner: "exporter", due: "before_shipping", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى الهيئة"),
     note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة") },
+  { id: "G-GTEC", layer: "goods", type: "GTEC", owner: "exporter", due: "before_shipping", when: { hs: GMARK_LIST2 }, active: true, source: b("GSO Technical Regulation BD-142004-01 on low-voltage equipment, List (2) TC143307-01; KUCAS: List 2 goods bear the GCC mark", "اللائحة الفنية الخليجية BD-142004-01 للأجهزة منخفضة الجهد، القائمة (2) TC143307-01؛ وفق KUCAS تحمل سلع القائمة 2 علامة المطابقة الخليجية"),
+    note: b("From a GSO notified body, for the models on the invoice; the product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") },
   { id: "G-COC", layer: "goods", type: "COC", owner: "importer", due: "before_release", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("PAI's list of goods under conformity, with the ministerial decrees (ksm.pai.gov.kw); KUCAS digital since Dec 2024", "قائمة الهيئة العامة للصناعة للسلع الخاضعة للمطابقة مع القرارات الوزارية؛ KUCAS رقمية منذ ديسمبر 2024"),
     note: b("PAI's certificate, applied for with the exporter's technical inspection report", "شهادة الهيئة، يُتقدَّم لها بتقرير الفحص الفني من المصدّر") },
   { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], agencies: [28] }, active: true, source: S.tariff,
@@ -258,7 +275,7 @@ export const DOC_GROUPS = {
   sea: ["BL", "EBL", "HBL", "FBL", "SWB", "BIMCO"],
   air: ["AWB", "HAWB"],
   road: ["CMR", "TIR"],
-  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "INSCERT"],
+  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "INSCERT"],
   paper: ["IL", "CR", "KCCI", "SIG", "EXTRACT"],
   /** certificates that cover the consignment's packages, weight and batches */
   coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],

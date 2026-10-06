@@ -731,6 +731,11 @@ export function readDocument(
       return { ...base, body, issuingBody: b(`${body} (PAI-approved inspection body)`, `${body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)`), inspectedAt: at,
         covers: { models: lines.map((l) => l.model).filter(Boolean) as string[], qty: kucasQty }, ter: { number: `TER-${hash(`${s.id}ter`).slice(-6).toUpperCase()}`, tested: addDays(at, -240) }, ...opts.extra };
     }
+    case "GTEC": {
+      const body = NOTIFIED_BODY[s.origin.country] ?? "Intertek";
+      return { ...base, issuingBody: b(`${body} (GSO notified body)`, `${body} (جهة مُخطَرة لدى هيئة التقييس الخليجية)`),
+        verifyRef: `GCTS-${hash(`${s.id}gcts`).slice(-10).toUpperCase()}`, validUntil: addDays(at, 365), covers: { models: lines.map((l) => l.model).filter(Boolean) as string[] }, ...opts.extra };
+    }
     case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(eta, 10), ...opts.extra };
     // the importer's copy of its credit: a little over the goods' value, shipment soon after the sailing, expiry after arrival
     case "LC": return { ...base, issuingBody: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), currency: s.currency, total: Math.ceil((total * 1.05) / 100) * 100,
@@ -752,6 +757,8 @@ const FOOD_AUTHORITY: Record<string, Bi> = {
   CN: b("General Administration of Customs of China", "الإدارة العامة للجمارك الصينية"),
   TR: b("Ministry of Agriculture and Forestry, Türkiye", "وزارة الزراعة والغابات التركية"),
 };
+/** The GSO notified body that certified the models, by exporting country (demo). */
+const NOTIFIED_BODY: Record<string, string> = { CN: "SGS", TR: "Intertek", ES: "Bureau Veritas", TH: "Intertek", AE: "Intertek", DE: "TÜV Rheinland" };
 /** The PAI-approved body that usually inspects KUCAS goods before shipment, by exporting country (demo). */
 const INSPECTION_BODY: Record<string, string> = { CN: "SGS", ES: "Bureau Veritas", TH: "Intertek", TR: "TÜV SÜD", AE: "Intertek", DE: "TÜV Rheinland" };
 

@@ -20,6 +20,8 @@ COPY --from=build /opt/keycloak/ /opt/keycloak/
 COPY realm-sila.json /opt/keycloak/data/import/realm-sila.json
 COPY password-blacklists /opt/keycloak/data/password-blacklists
 ENV KC_DB=postgres KC_HEALTH_ENABLED=true KC_METRICS_ENABLED=true KC_HTTP_ENABLED=true KC_PROXY_HEADERS=xforwarded SILA_KC_SSL_REQUIRED=external
+# the realm is imported on a database that doesn't have it yet; a deployment whose database has it sets
+# SILA_KC_IMPORT_REALM=false and starts without reading the file again (about 12 s of each start on a small host)
+ENV SILA_KC_IMPORT_REALM=true
 EXPOSE 8080
-ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
-CMD ["start", "--optimized", "--import-realm"]
+ENTRYPOINT ["/bin/bash", "-c", "exec /opt/keycloak/bin/kc.sh start --optimized $([ \"$SILA_KC_IMPORT_REALM\" = true ] && echo --import-realm)"]

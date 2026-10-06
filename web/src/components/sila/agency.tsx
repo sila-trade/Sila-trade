@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert, Warehouse } from "lucide-react";
-import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
+import { fmtDate, kwDayOf } from "@/lib/format";
 import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
@@ -13,9 +13,9 @@ import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion, askRelease, markAgencyChecked, planAgency, recordOutcome, recordReleaseDecision } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
-import { testsOnFile } from "@/lib/sila/tests";
+import { standingOf, type Proof } from "@/lib/sila/conformity";
 import type { Bi } from "@/lib/i18n";
-import type { AgencyPath, ChecklistItem, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
+import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -291,7 +291,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
           </label>
         ))}
       </fieldset>
-      {path === "sample" && <p className="text-[12.5px]"><a href="#goods" className="font-medium text-accent-text hover:underline">{tx("The tests these goods call for", "الاختبارات المطلوبة لهذه البضائع")}</a></p>}
+      {path === "sample" && <p className="text-[12.5px]"><a href="#goods" className="font-medium text-accent-text hover:underline">{tx("Proof of conformity and the tests", "إثبات المطابقة والاختبارات")}</a></p>}
       {booking && (
         <div className="flex flex-wrap items-end gap-2">
           <div><label htmlFor="ag-day" className={label}>{tx("Expected on", "الموعد المتوقع")}</label><input id="ag-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
@@ -374,42 +374,87 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
 }
 
 /**
- * The tests the regulations call for on these goods, each with the standard behind it, so the inspector doesn't look
- * them up. Reference data from the published rules (tests.ts); what is sampled and tested is the agency's decision.
+ * Proof of conformity, for each kind of regulated goods on the file: what Kuwait accepts in place of testing again, what
+ * of it is on the file and what is missing (asked of the broker in one press), when the agency tests, and, on demand,
+ * what the inspector checks on every consignment, the tests and the rule. The decisions are the agency's.
  */
-export function AgencyTests({ s, me }: { s: Shipment; me: Me }) {
+export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const sets = testsOnFile(me.org.id, agencyLines(me.st, s, me.org));
-  if (!sets.length) return null;
+  const { consignment, groups } = standingOf(me.st, s, me.org);
+  if (!groups.length) return null;
+  const asked = (type?: DocType) => s.customs.questions.find((q) => q.org === me.org.id && q.type === type && q.state === "open");
+  const ask = (p: Proof, goods: Bi) => askQuestion(me.actor, s.id, { en: `Please add the ${p.what.en.charAt(0).toLowerCase()}${p.what.en.slice(1)} for the ${goods.en.toLowerCase()} to the file.`, ar: `يرجى إضافة ${p.what.ar} الخاصة بـ${goods.ar} إلى الملف.` }, p.doc);
+  const b = (en: string, ar: string): Bi => ({ en, ar });
   return (
-    <div data-show="agency-tests"><Card>
-      <CardHeader title={tx("Tests these goods call for", "الاختبارات المطلوبة لهذه البضائع")} count={sets.length > 1 ? sets.length : undefined} sub={tx("From the regulations; you decide what to sample and test", "من اللوائح، والقرار لكم فيما تسحبون عيناته وتختبرونه")} />
+    <div data-show="agency-tests" className="scroll-mt-28"><Card>
+      <CardHeader title={tx("Proof of conformity", "إثبات المطابقة")} count={groups.length > 1 ? groups.length : undefined} sub={tx("What Kuwait accepts for these goods, and what is on the file", "ما تقبله الكويت لهذه البضائع، وما هو في الملف")} />
       <ul className="divide-y divide-line">
-        {sets.map(({ set, lines }) => (
-          <li key={set.id} className="px-5 py-3.5">
+        {consignment && (
+          <li className="px-5 py-3.5 text-[12.5px]">
+            <div className="mb-1.5 text-[13.5px] font-semibold">{tx("This consignment", "هذه الإرسالية")}</div>
+            {consignment.missing ? <MissingProof p={consignment.missing} q={asked(consignment.missing.doc)} onAsk={() => ask(consignment.missing!, b("consignment", "الإرسالية"))} />
+              : consignment.onFile && <OnFileProof p={consignment.onFile} />}
+          </li>
+        )}
+        {groups.map(({ group, lines, missing, onFile, testing, tests }) => (
+          <li key={group.id} className="px-5 py-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className="text-[13.5px] font-semibold">{L(set.goods)}</span>
+              <span className="text-[13.5px] font-semibold">{L(group.goods)}</span>
               <span className="ltr font-mono text-[12px] text-muted">{lines.map((l) => l.hs).join(" · ")}</span>
             </div>
-            <ul className="mt-2 space-y-1.5">
-              {set.tests.map((t, i) => (
-                <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-[12.5px]">
-                  <span className="min-w-0 flex-1 basis-64 text-fg">{L(t.what)}</span>
-                  <span className="ltr shrink-0 text-muted">{t.basis}</span>
-                </li>
-              ))}
+            <ul className="mt-2.5 space-y-2 text-[12.5px]">
+              {/* what comes inside the consignment's missing report is asked for there, once */}
+              {missing.map((p, i) => <li key={`m${i}`}><MissingProof p={p} q={asked(p.doc)} onAsk={consignment?.missing?.doc === p.doc ? undefined : () => ask(p, group.goods)} /></li>)}
+              {onFile.map((p, i) => <li key={`f${i}`}><OnFileProof p={p} /></li>)}
             </ul>
-            <More show={tx("The rule and the sources", "القاعدة والمصادر")} hide={tx("Hide", "إخفاء")} className="mt-2.5">
-              <div className="mt-2.5 space-y-1.5 text-[12.5px] text-muted">
-                {set.note && <p className="leading-relaxed">{L(set.note)}</p>}
-                <ul className="space-y-1">{set.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener" className="ltr text-accent-text hover:underline">{x.name}</a></li>)}</ul>
-              </div>
-            </More>
+            <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">{L(testing)}</p>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+              <More show={tx(`On arrival, the inspector checks (${group.inspect.length})`, `عند الوصول، يتحقق المفتش من (${group.inspect.length})`)} hide={tx("Hide the checks", "إخفاء")}>
+                <ul className="mt-1.5 w-full basis-full list-disc space-y-1 ps-5 text-[12.5px] text-fg">{group.inspect.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
+              </More>
+              <More show={tests === "needed" ? tx(`What a full test covers (${group.tests.length})`, `ما يشمله الاختبار الكامل (${group.tests.length})`) : tx(`If a sample is drawn, the lab checks (${group.tests.length})`, `إن سُحبت عينة، يتحقق المختبر من (${group.tests.length})`)} hide={tx("Hide the tests", "إخفاء")}>
+                <ul className="mt-1.5 w-full basis-full space-y-1.5">
+                  {group.tests.map((t, i) => (
+                    <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-[12.5px]">
+                      <span className="min-w-0 flex-1 basis-64 text-fg">{L(t.what)}</span>
+                      <span className="ltr shrink-0 text-muted">{t.basis}</span>
+                    </li>
+                  ))}
+                </ul>
+              </More>
+              <More show={tx("The rule and the sources", "القاعدة والمصادر")} hide={tx("Hide the sources", "إخفاء")}>
+                <ul className="mt-1.5 w-full basis-full space-y-1 text-[12.5px]">{group.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener" className="ltr text-accent-text hover:underline">{x.name}</a></li>)}</ul>
+              </More>
+            </div>
           </li>
         ))}
       </ul>
     </Card></div>
+  );
+}
+
+/** Proof Kuwait accepts that isn't on the file: what it is, and the question to the broker (or when it was asked). */
+function MissingProof({ p, q, onAsk }: { p: Proof; q?: { at: string }; onAsk?: () => void }) {
+  const { L } = useT();
+  const tx = useTx();
+  return (
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
+      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />
+      <span className="min-w-0 flex-1 basis-56"><span className="font-medium text-fg">{tx("Missing: ", "ناقص: ")}{L(p.what)}</span>{p.detail && <span className="block text-muted">{L(p.detail)}</span>}</span>
+      {onAsk && (q ? <span className="shrink-0 text-muted">{tx(`Asked ${fmtDate(q.at, "en")}`, `طُلب ${fmtDate(q.at, "ar")}`)}</span>
+        : <button type="button" onClick={onAsk} className={cx(btn.secondary, "shrink-0 px-2.5 py-1 text-[12.5px]")}>{tx("Ask the broker", "اطلب من المخلّص")}</button>)}
+    </div>
+  );
+}
+
+function OnFileProof({ p }: { p: Proof }) {
+  const { L } = useT();
+  return (
+    <div className="flex items-start gap-3">
+      <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />
+      <span className="min-w-0"><span className="text-fg">{L(p.what)}</span>{p.detail && <span className="block text-muted">{L(p.detail)}</span>}</span>
+    </div>
   );
 }
 

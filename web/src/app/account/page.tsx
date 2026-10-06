@@ -122,6 +122,13 @@ export default function Account() {
           <a href={step("password")} className={btn.secondary}>{tx("Change it", "غيّرها")}</a>
         </Card>
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <h2 className="text-[15px] font-semibold">{tx("Your data", "بياناتك")}</h2>
+            <p className="mt-1 text-[13px] text-muted">{tx("Everything Sila holds about you, in one file: your account, sessions, signatures, the documents you sent and your messages.", "كل ما تحتفظ به صلة عنك في ملف واحد: حسابك وجلساتك وتوقيعاتك والمستندات التي أرسلتها ورسائلك.")}</p>
+          </div>
+          <a href="/api/auth/my-data" download className={btn.secondary}>{tx("Download", "نزّل")}</a>
+        </Card>
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div className="text-[13.5px]">{tx("Sign out of Sila on this device.", "تسجيل الخروج من صلة على هذا الجهاز.")}</div>
           <button onClick={() => void logout().then(() => router.replace("/login/"))} className={btn.secondary}>{tx("Sign out", "تسجيل الخروج")}</button>
         </Card>

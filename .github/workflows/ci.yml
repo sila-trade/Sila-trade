@@ -32,6 +32,9 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: server/package-lock.json
+      - name: No secrets in the repository (every tracked file)
+        working-directory: ${{ github.workspace }}
+        run: node scripts/secret-scan.mjs
       - run: npm ci
       - run: npm run check:core
       - run: npm run typecheck
@@ -91,7 +94,7 @@ jobs:
         run: |
           (cd contracts && npx hardhat node > ../hardhat-node.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' http://127.0.0.1:8545 && break; sleep 1; done
-          cd server && npm ci && npx vitest run test/anchor.test.ts test/chain.test.ts
+          cd server && npm ci && npx vitest run test/anchor.test.ts test/chain.test.ts test/chain-records.test.ts
         env:
           ANCHOR_TEST_RPC: http://127.0.0.1:8545
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
@@ -198,6 +201,19 @@ jobs:
           export REGULATION_WATCH=on REGULATION_MIRROR=http://127.0.0.1:8096
           WEB_ROOT=../web/out-live npx tsx src/main.ts > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/api/health && break; sleep 1; done
+      - name: OWASP ZAP baseline scan of the running app (passive; the report is kept with the run)
+        working-directory: ${{ github.workspace }}
+        continue-on-error: true
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:8080 -I -r zap-baseline.html -J zap-baseline.json -m 3 || true
+          python3 -c "import json;d=json.load(open('zap/zap-baseline.json'));a=[x for s in d['site'] for x in s['alerts']];print(f\"ZAP baseline: {len(a)} alert types\");[print(f\"  {x['riskdesc']}: {x['name']}\") for x in sorted(a,key=lambda x:-int(x['riskcode']))]" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zap-baseline
+          path: zap/
+          if-no-files-found: ignore
       - name: Live end-to-end (accounts, links, uploads, live updates, the ledger proven to the chain, eBLs between platforms, the reader, sanctions screening, the regulation watcher, a whole import from an empty database, one with every kind of party from start to end, the turns a file takes when something is wrong, and every page as each of them)
         working-directory: web
         env:
