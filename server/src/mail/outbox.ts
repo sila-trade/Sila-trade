@@ -77,10 +77,17 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
 /** Domains reserved for examples and tests (RFC 2606, RFC 6761): no mailbox there can receive mail. */
 export const reserved = (email: string) => /@(?:[^@]*\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)$/i.test(email.trim());
 
+let requeued = false;
+
 /** Send what is due. Returns how many went out. */
 export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Promise<number> {
   // Gmail without an account connected yet: the e-mail waits, untouched, rather than spending its tries
   if (c.MAIL_TRANSPORT === "gmail" && !(await gmailLink(pool))) return 0;
+  // with one connected, e-mail that gave up for want of it (before the outbox learnt to wait) goes out after all
+  if (c.MAIL_TRANSPORT === "gmail" && !requeued) {
+    await pool.query("update outbox set status = 'pending', attempts = 0, next_at = now() where kind in ('account', 'mail') and status = 'failed' and last_error like 'No Gmail account%'");
+    requeued = true;
+  }
   const client = await pool.connect();
   let sent = 0;
   try {
