@@ -96,6 +96,15 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: "Ningbo Seating Co.", exact: true }).first().click(); await p.waitForTimeout(300);
     const prof = await p.getByRole("dialog").innerText();
     ok(/Supplier/.test(prof) && /Not yet: works from the links Sila e-mails/.test(prof) && /Sila e-mails/.test(prof) && /sales@ningboseating\.cn/.test(prof) && /Change e-mail/.test(prof), "the supplier's profile: its role, not on Sila, the address Sila writes to, to correct");
+    // corrected: nothing goes out by itself; asked, the request goes again for this shipment alone
+    const sentBefore = (await st()).mails.filter((m) => m.to === supplier2).length;
+    await p.getByRole("dialog").getByRole("button", { name: "Change e-mail" }).click(); await p.waitForTimeout(200);
+    await p.getByRole("dialog").locator("input[type=email]").fill("orders@ningboseating.cn");
+    await p.getByRole("dialog").getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(500);
+    ok((await st()).mails.filter((m) => m.to === supplier2).length === sentBefore, "a corrected address sends nothing by itself");
+    await p.getByRole("dialog").getByRole("button", { name: "Send the request again" }).click(); await p.waitForTimeout(500);
+    const again = (await st()).mails.filter((m) => m.to === supplier2).slice(0, (await st()).mails.filter((m) => m.to === supplier2).length - sentBefore);
+    ok(again.length === 1 && again[0].shipment === file2 && again[0].email === "orders@ningboseating.cn", `asked, this shipment's request goes again to the new address (${again.map((m) => `${m.shipment} ${m.email}`).join(", ")})`);
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     await p.getByRole("button", { name: "Ahmadi Clearing", exact: true }).first().click(); await p.waitForTimeout(300);
     const bprof = await p.getByRole("dialog").innerText();

@@ -49,7 +49,7 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
             <dd className="mt-1 space-y-1">
               {o.member
                 ? people.map((p) => <div key={p.id} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[13px]">{!p.unnamed && <span className="font-medium text-fg">{L(p.name)}</span>}<span className="ltr break-all text-muted">{p.email}</span></div>)
-                : <EmailLine org={o} me={me} className="text-[13px]" />}
+                : <EmailLine org={o} me={me} s={s} className="text-[13px]" />}
             </dd>
           </div>
         )}

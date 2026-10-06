@@ -14,7 +14,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canKeepPapers, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
+import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canSetContact, canKeepPapers, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
@@ -1418,10 +1418,10 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string, f
 }
 
 /**
- * The e-mail of a company not on Sila yet, corrected by whoever brought it in (canChangeEmail): its contact takes the
- * new address, the links that went to the old one stop working, and what it was sent goes again to the new one (its
- * open requests with new links, an invitation to register). Returns the company when an invitation went again (the
- * server gives it a new one-time link).
+ * The e-mail of a company not on Sila yet, corrected in the workflow simulation by whoever brought it in
+ * (canChangeEmail): its contact takes the new address and the links that went to the old one stop working. Nothing is
+ * sent again by itself: the request on a shipment, or the invitation, goes again when asked for. Returns the company
+ * when it has an invitation pending (its old invitation link is retired with it).
  */
 export function changeEmail(st: State, a: Actor, org: string, email: string): string | undefined {
   const o = st.orgs[org];
@@ -1434,27 +1434,28 @@ export function changeEmail(st: State, a: Actor, org: string, email: string): st
   o.email = e;
   // its people are placeholders until it registers: the contact Sila writes to takes the new address
   for (const p of Object.values(st.people)) if (p.org === org && !p.left) { p.email = e; if (p.unnamed) p.name = { en: e.split("@")[0], ar: e.split("@")[0] }; }
+  // the links that went to the old address stop working; nothing goes out again until it is asked for, on the shipment
+  // it is for (requestItems) or as the invitation again (inviteBroker)
   for (const r of st.requests.filter((x) => x.to === org && x.state === "open")) {
     const s = st.shipments.find((x) => x.id === r.shipment);
     if (!s || s.cancelled) continue;
     r.token = newToken(); delete r.opened; delete r.sent;
-    const owed = s.checklist.filter((i) => i.owner === org && isOpen(i));
-    const names = owed.map((i) => DOC[i.type]?.short ?? i.label);
-    notify(st, wsOf(st, org), org, b(`${orgName(st, r.from).en} needs ${owed.length} document${owed.length === 1 ? "" : "s"}`, `${orgName(st, r.from).ar} تطلب ${owed.length} مستندات`),
-      b(`${s.id} · ${names.map((n) => n.en).join(", ") || s.goods.en}`, `${s.id} · ${names.map((n) => n.ar).join("، ") || s.goods.ar}`), fileHref(wsOf(st, org), s.id), { mail: "documents_asked" });
-    addEvent(s, now(), b(`${o.short.en}'s e-mail corrected to ${e}: the request went again, with a new link`, `صُحّح بريد ${o.short.ar} إلى ${e}: أُرسل الطلب مجدداً برابط جديد`), nameOf(st, a));
+    addEvent(s, now(), b(`${o.short.en}'s e-mail corrected to ${e}`, `صُحّح بريد ${o.short.ar} إلى ${e}`), nameOf(st, a));
   }
-  // an invitation to register, again to the new address
-  let invited: string | undefined;
-  for (const m of st.mandates.filter((x) => x.state === "pending" && (x.broker === org || x.importer === org))) {
-    const broker = m.broker === org;
-    st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: e, href: `/register/?invite=${org}`, kind: broker ? "invite_broker" : "invite_client",
-      subject: broker ? b(`${orgName(st, m.importer).en} invites you to Sila as its customs broker`, `تدعوكم ${orgName(st, m.importer).ar} إلى صلة مخلّصاً جمركياً لها`)
-        : b(`${orgName(st, m.broker).en} invites you to Sila, to appoint them as your customs broker`, `يدعوكم ${orgName(st, m.broker).ar} إلى صلة لتفويضه مخلّصاً جمركياً لكم`) });
-    invited = org;
-  }
+  const invited = st.mandates.some((x) => x.state === "pending" && (x.broker === org || x.importer === org)) ? org : undefined;
   audit(st, a, wsOf(st, a.org), b(`Corrected the e-mail of ${o.short.en} from ${was} to ${e}`, `صحّح بريد ${o.short.ar} من ${was} إلى ${e}`));
   return invited;
+}
+
+/** A company on Sila gives the address it is contacted at: its own, set by one of its admins. */
+export function setContact(st: State, a: Actor, email: string) {
+  need(canSetContact(st, a), "not_admin", "Only an admin of the company sets its contact e-mail", "لا يحدّد بريد التواصل إلا مسؤول الشركة");
+  const e = email.trim();
+  need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e), "bad_email", "Give a valid e-mail address", "أدخل بريداً إلكترونياً صحيحاً");
+  const o = st.orgs[a.org];
+  if (o.email === e) return;
+  o.email = e;
+  audit(st, a, wsOf(st, a.org), b(`Set the company's contact e-mail to ${e}`, `حدّد بريد التواصل للشركة: ${e}`));
 }
 
 /** A supplier who answered a request link finishes the pre-filled sign-up; Sila admin then verifies the company. */
@@ -2572,7 +2573,7 @@ export const COMMANDS = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  inviteClient, inviteBroker, changeEmail, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
+  inviteClient, inviteBroker, changeEmail, setContact, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort,
   makeBankSet, recordSetPdf, recordPackagePdf, recordBrief, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,

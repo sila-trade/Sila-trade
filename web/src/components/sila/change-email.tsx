@@ -4,36 +4,66 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field } from "../ui";
 import { useTx } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { canChangeEmail } from "@/lib/sila/policy";
-import { changeEmail } from "@/lib/sila/store";
-import type { Org } from "@/lib/sila/types";
+import { canChangeEmail, canSetContact } from "@/lib/sila/policy";
+import { changeEmail, inviteBroker, requestItems, setContact } from "@/lib/sila/store";
+import { isOpen } from "@/lib/sila/engine";
+import type { Org, Shipment } from "@/lib/sila/types";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
+/** The address a company on Sila is contacted at: its own to give, set by its admins. */
+export function ContactLine({ me }: { me: Me }) {
+  const tx = useTx();
+  const [v, setV] = useState<string | null>(null);
+  const o = me.org;
+  if (v === null) return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+      <span className="ltr break-all">{o.email || "—"}</span>
+      {canSetContact(me.st, me.actor) && <button type="button" onClick={() => setV(o.email)} className="text-[12.5px] font-medium text-accent-text hover:underline">{tx("Change", "غيّر")}</button>}
+    </span>
+  );
+  const ok = isEmail(v) && v.trim().toLowerCase() !== o.email.trim().toLowerCase();
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={tx("Contact e-mail", "بريد التواصل")} className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
+      <button type="button" disabled={!ok} onClick={async () => { await setContact(me.actor, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Save", "حفظ")}</button>
+      <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
+    </span>
+  );
+}
+
 /**
- * The address Sila writes to, for a company not on Sila yet, and the way to correct it for whoever brought the
- * company in: the new address gets what was sent again, with new links; the old links stop working.
+ * The address Sila writes to, for a company not on Sila yet, and, in the workflow simulation, the way to correct it
+ * for whoever brought the company in: the new address gets what was sent again, with new links; the old links stop
+ * working. A real company's address is its own to give.
  */
-export function EmailLine({ org, me, className }: { org: Org; me: Me; className?: string }) {
+export function EmailLine({ org, me, s, className }: { org: Org; me: Me; s?: Shipment; className?: string }) {
   const { L } = useT();
   const tx = useTx();
   const [v, setV] = useState<string | null>(null);
+  const [saved, setSaved] = useState<"" | "changed" | "sent">("");
   if (org.member || !org.email) return null;
   const may = canChangeEmail(me.st, me.actor, org.id);
+  // once corrected, what went to the old address goes again only when asked: this shipment's request, or the invitation
+  const owed = s ? s.checklist.filter((i) => i.owner === org.id && isOpen(i)).map((i) => i.key) : [];
+  const invite = org.kind === "broker" && me.st.mandates.some((m) => m.state === "pending" && m.broker === org.id && m.importer === me.org.id);
+  const again = s && owed.length ? { label: tx("Send the request again", "أرسل الطلب مجدداً"), go: () => requestItems(me.actor, s.id, org.id, owed) }
+    : invite ? { label: tx("Send the invitation again", "أرسل الدعوة مجدداً"), go: () => inviteBroker(me.actor, L(org.name), org.email) } : undefined;
   if (v === null) return (
     <span className={cx("flex min-w-0 flex-wrap items-baseline gap-x-2 text-[12px] text-muted", className)}>
       <span className="ltr break-all">{org.email}</span>
-      {may && <button type="button" onClick={() => setV(org.email)} className="font-medium text-accent-text hover:underline">{tx("Change e-mail", "غيّر البريد")}</button>}
+      {may && saved !== "changed" && <button type="button" onClick={() => setV(org.email)} className="font-medium text-accent-text hover:underline">{tx("Change e-mail", "غيّر البريد")}</button>}
+      {saved === "changed" && again && <button type="button" onClick={async () => { await again.go(); setSaved("sent"); }} className="font-medium text-accent-text hover:underline">{again.label}</button>}
+      {saved === "sent" && <span>{tx("Sent", "أُرسل")}</span>}
     </span>
   );
-  const resend = me.st.requests.some((r) => r.to === org.id && r.state === "open") || me.st.mandates.some((m) => m.state === "pending" && (m.broker === org.id || m.importer === org.id));
   const ok = isEmail(v) && v.trim().toLowerCase() !== org.email.trim().toLowerCase();
   return (
     <span className={cx("mt-1 flex flex-wrap items-center gap-2", className)}>
       <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoFocus aria-label={tx(`${L(org.short)}'s e-mail`, `بريد ${L(org.short)}`)}
         className={cx(field, "ltr min-w-[220px] flex-1 py-1.5 text-[13px]")} />
-      <button type="button" disabled={!ok} onClick={async () => { await changeEmail(me.actor, org.id, v.trim()); setV(null); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
-        {resend ? tx("Save and send again", "احفظ وأرسل مجدداً") : tx("Save", "حفظ")}
+      <button type="button" disabled={!ok} onClick={async () => { await changeEmail(me.actor, org.id, v.trim()); setV(null); setSaved("changed"); }} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>
+        {tx("Save", "حفظ")}
       </button>
       <button type="button" onClick={() => setV(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Cancel", "إلغاء")}</button>
     </span>

@@ -165,7 +165,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
           <li key={r.id} className="space-y-1 px-5 py-3 text-[12.5px]">
             {/* who, what they still owe, and whether they opened it; sending it yourself on demand */}
             <div className="flex items-center justify-between gap-2"><OrgLine org={me.st.orgs[r.to]} className="font-medium" />{r.opened ? <span className="text-ok">{tx(`Opened ${rel(r.opened, "en")}`, `فُتح ${rel(r.opened, "ar")}`)}</span> : <span className="text-muted">{tx("Not opened yet", "لم يُفتح بعد")}</span>}</div>
-            {me.st.orgs[r.to] && <EmailLine org={me.st.orgs[r.to]} me={me} />}
+            {me.st.orgs[r.to] && <EmailLine org={me.st.orgs[r.to]} me={me} s={s} />}
             <div className="text-muted">{(() => {
               // what the link shows them now: everything they still owe on the file
               const owed = s.checklist.filter((i) => i.owner === r.to && isOpen(i));

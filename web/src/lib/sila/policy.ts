@@ -1,5 +1,6 @@
 import { forAgency } from "./agency";
 import { partiesOf } from "./engine";
+import { fabricating } from "./env";
 import { isLicensed } from "./roles";
 import type { ChecklistItem, Shipment, State } from "./types";
 import { CUSTOMS, seesDoc } from "./view";
@@ -45,10 +46,18 @@ export const agencySees = (st: St, a: Actor, s: Shipment) =>
 export function canChangeEmail(st: Pick<State, "orgs" | "mandates" | "shipments">, a: Actor, org: string) {
   const o = st.orgs[org];
   if (!o || o.member || (o.kind !== "trading" && o.kind !== "broker")) return false;
+  // a real company's address is its own to give: only the workflow simulation's (and the demo's) are corrected for them
+  if (!o.sim && !fabricating()) return false;
   const files = st.shipments.filter((s) => !s.cancelled && isParty(s, org));
   const mandates = st.mandates.filter((m) => m.state !== "ended" && (m.broker === org || m.importer === org));
   return (files.length > 0 || mandates.length > 0) && files.every((s) => onImporterSide(s, a.org) || s.createdBy === a.org)
     && mandates.every((m) => m.importer === a.org || m.broker === a.org);
+}
+
+/** A company on Sila sets the address it is contacted at: an admin of the company, for the company. */
+export function canSetContact(st: Pick<State, "orgs" | "people">, a: Actor) {
+  const o = st.orgs[a.org], p = st.people[a.person];
+  return !!o?.member && !!p && p.org === a.org && !p.left && !!p.admin && (o.kind === "trading" || o.kind === "broker" || o.kind === "carrier" || o.kind === "bank");
 }
 
 /** Adding a document from the library: anyone on the file. */

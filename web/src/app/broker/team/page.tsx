@@ -2,6 +2,7 @@
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { useTx } from "@/components/sila/bits";
 import { TeamCard } from "@/components/sila/team";
+import { ContactLine } from "@/components/sila/change-email";
 import { useMe } from "@/lib/sila/me";
 import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
@@ -21,6 +22,16 @@ export default function Team() {
       <PageHeader title={tx("Team", "الفريق")}
         sub={tx("Anyone on the team prepares declarations; a licensed broker approves them.", "يُعدّ أي عضو في الفريق البيانات، ويعتمدها مخلّص مرخّص.")} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <Card className="h-fit xl:col-span-2">
+          <CardHeader title={L(me.org.name)} />
+          <dl className="divide-y divide-line text-[13px]">
+            {([
+              [tx("Commercial registration", "السجل التجاري"), me.org.ids.cr],
+              [tx("Customs broker licence", "رخصة التخليص الجمركي"), me.org.ids.brokerLicence],
+              [tx("Contact", "التواصل"), <ContactLine key="contact" me={me} />],
+            ] as [string, React.ReactNode][]).filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-3 px-5 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]"><dt className="text-muted">{k}</dt><dd className="break-words font-medium">{v}</dd></div>)}
+          </dl>
+        </Card>
         <TeamCard me={me} />
         <Card className="h-fit">
           <CardHeader title={tx("Declarations by person", "البيانات حسب الشخص")} />

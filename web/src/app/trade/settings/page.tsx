@@ -5,6 +5,7 @@ import { useTx } from "@/components/sila/bits";
 import { OwnChecks } from "@/components/sila/kyb";
 import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
+import { ContactLine } from "@/components/sila/change-email";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -17,7 +18,7 @@ export default function Settings() {
   const platform = useSilaPlatform();
   if (!me) return null;
   const o = me.org;
-  const rows: [string, string][] = [
+  const rows: [string, React.ReactNode][] = [
     [tx("Legal name", "الاسم القانوني"), L(o.name)],
     [tx("Country", "الدولة"), L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })],
     [tx("Address", "العنوان"), L(o.city)],
@@ -25,7 +26,7 @@ export default function Settings() {
     ...(o.ids.cr ? [[tx("Commercial registration", "السجل التجاري"), o.ids.cr] as [string, string]] : []),
     ...(o.ids.importLicence ? [[tx("Import licence", "رخصة الاستيراد"), o.ids.importLicence] as [string, string]] : []),
     ...(o.ids.chamber ? [[tx("Chamber membership", "عضوية الغرفة"), o.ids.chamber] as [string, string]] : []),
-    [tx("Contact", "التواصل"), o.email],
+    [tx("Contact", "التواصل"), <ContactLine key="contact" me={me} />],
     // what a shipper or a bank on another eBL platform sends this company's eBLs to (DCSA PINT)
     ...(platform && o.kind === "trading" && o.verified === "verified" ? [[tx("eBL platform and party code", "منصة البوليصات الإلكترونية ورمز الطرف"), `${platform} · ${o.id}`] as [string, string]] : []),
   ];
