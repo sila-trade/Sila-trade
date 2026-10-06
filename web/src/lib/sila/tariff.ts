@@ -253,6 +253,32 @@ export function lineName(l: KwLine, underHeading = false): Bi {
 }
 
 /**
+ * Lines shown together, each by its name; where two read the same in English ("Rods" under high-speed steel and under
+ * silico-manganese steel), each takes its subheading's words: "Rods of high-speed steel".
+ */
+export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
+  const first = (x?: string) => {
+    const t = x?.split(";")[0].replace(/[.;:,]\s*$/, "").trim();
+    return t && t.length > 60 ? `${t.slice(0, 60).replace(/[\s,]+\S*$/, "")}…` : t;
+  };
+  const lower = (x: string) => `${x.charAt(0).toLowerCase()}${x.slice(1)}`;
+  // "Rods" + "Of high-speed steel" → "Rods of high-speed steel"; "Frozen" + "Turkeys" → "Turkeys: frozen"
+  const qualify = (n: string, ctx: string) => /^(of|in|for|with|containing|not|whether)\b/i.test(ctx) ? `${n}${n.includes(",") ? "," : ""} ${lower(ctx)}` : `${ctx}: ${lower(n)}`;
+  let names = ls.map((l) => lineName(l, underHeading));
+  // the subheading first, then the group above it, and only where those words tell the lines apart
+  for (const level of [(l: KwLine) => l.sub, (l: KwLine) => l.group]) {
+    const ctxs = new Map<string, Set<string>>();
+    names.forEach((n, i) => ctxs.set(n.en, (ctxs.get(n.en) ?? new Set()).add(first(level(ls[i])) ?? "")));
+    names = names.map((n, i) => {
+      const ctx = first(level(ls[i]));
+      const apart = names.filter((m) => m.en === n.en).length > 1 && ctxs.get(n.en)!.size > 1;
+      return apart && ctx && !/^other\b/i.test(ctx) && !n.en.toLowerCase().includes(ctx.toLowerCase().replace(/…$/, "")) ? { ...n, en: qualify(n.en, ctx) } : n;
+    });
+  }
+  return names;
+}
+
+/**
  * What a shipment carries, named from its tariff lines in both languages: one line by its own name, two together,
  * more by the first and how many others. Nothing typed: the tariff's own words.
  */

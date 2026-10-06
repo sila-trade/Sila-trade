@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
-import { agencyName, conformityOf, headingsIn, lineName, lineOf, linesUnder, loadTariff, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
+import { agencyName, conformityOf, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
 import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
@@ -43,7 +43,10 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
   const [browse, setBrowse] = useState<{ ch?: string; h?: string }>({});
   const add = (code: string) => { if (!codes.includes(code)) onChange([...codes, code]); setQ(""); };
   const found = ready && q.trim().length > 1 ? searchTariff(q, 10) : [];
+  const foundNames = namesOf(found);
   const banned = (l: KwLine) => l.prohibited.length > 0;
+  const lines = browse.h ? linesUnder(browse.h, 400) : [];
+  const lineNames = namesOf(lines, true);
   return (
     <div className="min-w-0">
       {codes.length > 0 && (
@@ -71,11 +74,11 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
       </div>
       {found.length > 0 && (
         <ul className="mt-1 max-h-80 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-white text-[13px]" aria-label={tx("Lines in Kuwait's tariff", "بنود في التعرفة الكويتية")}>
-          {found.map((x) => (
+          {found.map((x, i) => (
             <li key={x.code}>
               <button type="button" disabled={banned(x) || codes.includes(x.code)} onClick={() => add(x.code)} className="flex w-full items-start gap-2.5 px-3 py-2 text-start enabled:hover:bg-ice-100/60 disabled:opacity-70">
                 <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
-                <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(lineName(x))}</span>
+                <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(foundNames[i])}</span>
                   <span className="block text-[12px] text-muted">{facts(x)}</span>
                   {banned(x) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")}</span>}</span>
               </button>
@@ -116,11 +119,11 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
             )}
             {browse.h && (
               <ul className="divide-y divide-line text-[13px]" aria-label={tx("Lines in Kuwait's tariff", "بنود في التعرفة الكويتية")}>
-                {linesUnder(browse.h, 400).map((x) => (
+                {lines.map((x, i) => (
                   <li key={x.code}>
                     <button type="button" disabled={banned(x) || codes.includes(x.code)} onClick={() => add(x.code)} className="flex w-full items-start gap-2.5 px-3 py-2 text-start enabled:hover:bg-ice-100/60 disabled:opacity-70">
                       <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
-                      <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(lineName(x, true))}</span>
+                      <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(lineNames[i])}</span>
                         <span className="block text-[12px] text-muted">{facts(x)}</span>
                         {banned(x) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")}</span>}
                         {codes.includes(x.code) && <span className="block text-[12px] text-ok">{tx("Added", "أُضيف")}</span>}</span>
