@@ -30,7 +30,7 @@ if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs i
     ok(!/Suppliers, forwarders/.test(text), "no supplier, forwarder, line, agent or bank before a file names one");
     const people = ["Abdulaziz Al-Roumi", "Hamad Al-Shatti", "Saad Al-Azmi", "Noura Al-Mutairi", "Yousef Al-Hajri", "Hessa Al-Rashidi"];
     for (const n of people) ok(/Open/.test(await adm.locator("li").filter({ hasText: n }).first().innerText().catch(() => "")), `${n}'s seat opens`);
-    ok(await adm.getByRole("button", { name: "Delete the simulation" }).count() === 1, "one button deletes the simulation");
+    ok(await adm.getByRole("button", { name: "Reset the simulation" }).count() === 1, "one button resets the simulation");
 
     // the admin works as the importer and opens a file
     await adm.locator("li").filter({ hasText: "Abdulaziz Al-Roumi" }).getByRole("button", { name: /Open/ }).click();
@@ -61,12 +61,12 @@ if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs i
     ok(types.includes("FOOD") && types.includes("HEALTH"), `rice brings in the food authority's release and a health certificate, from the tariff (${types.join(", ")})`);
     ok((await state(adm)).shipments.length === 1, "the file is there");
 
-    // one button: the simulation is deleted
+    // one button: the simulation is back at its start
     await adm.goto(`${B}/sandbox/`); await adm.waitForTimeout(2000);
-    await adm.getByRole("button", { name: "Delete the simulation" }).click();
-    await adm.getByRole("alertdialog").getByRole("button", { name: "Delete it" }).click();
-    await adm.getByRole("status").filter({ hasText: "The simulation is deleted" }).waitFor({ timeout: 30000 }).catch(() => {});
-    ok(/The simulation is deleted/.test(await main(adm)), "the page says the simulation is deleted");
+    await adm.getByRole("button", { name: "Reset the simulation" }).click();
+    await adm.getByRole("alertdialog").getByRole("button", { name: "Reset it" }).click();
+    await adm.getByRole("status").filter({ hasText: "The simulation is back at its start" }).waitFor({ timeout: 30000 }).catch(() => {});
+    ok(/The simulation is back at its start/.test(await main(adm)), "the page says the simulation is back at its start");
     const me = await (await adm.request.get(`${B}/api/auth/me`)).json();
     ok(me.sandbox && !me.sandbox.acting, "the admin is back in their own seat, still signed in");
     const st = await state(adm);

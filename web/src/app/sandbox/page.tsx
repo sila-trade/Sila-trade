@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ExternalLink, LogOut } from "lucide-react";
+import { ArrowRight, ExternalLink, LogOut, RotateCcw } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
@@ -12,12 +12,12 @@ import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { LIVE } from "@/lib/mode";
 import { POSTS } from "@/lib/sila/catalog";
-import { backToSila, currentMe, deleteSimulation, ensureMe, openSeatAs, sandboxMail, sandboxParties, simulationStart, subscribeMe, type SandboxMail, type SandboxOrg } from "@/lib/live/session";
+import { backToSila, currentMe, ensureMe, openSeatAs, resetSimulation, sandboxMail, sandboxParties, simulationStart, subscribeMe, type SandboxMail, type SandboxOrg } from "@/lib/live/session";
 import { resetLiveState } from "@/lib/live/state";
 
 // The workflow simulation, in a sandbox (docs/adr/0017): Sila's admin opens any imaginary party's seat to work as them,
-// reads the e-mails Sila sent them (their mailboxes don't exist), and deletes the simulation with one button: everything
-// done since its start goes, and the parties are back as they started.
+// reads the e-mails Sila sent them (their mailboxes don't exist), and resets the simulation with one button: everything
+// done since its start is undone, and the parties are back as they started, to go through the workflow again.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** the order parties are listed in, by the workspace they work in, then the link-only ones */
@@ -45,7 +45,7 @@ function Sandbox() {
   const [orgs, setOrgs] = useState<SandboxOrg[] | null>(null);
   const [mail, setMail] = useState<{ mails: SandboxMail[]; queued: number } | null>(null);
   const [start, setStart] = useState<{ at: string } | null | undefined>(undefined);
-  const [deleting, setDeleting] = useState<"asking" | "deleting" | "done" | null>(null);
+  const [resetting, setResetting] = useState<"asking" | "resetting" | "done" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
   useEffect(() => { ensureMe(); }, []);
@@ -69,10 +69,10 @@ function Sandbox() {
     setBusy("back");
     await backToSila(); resetLiveState(); router.push(HOME.admin);
   };
-  const remove = async () => {
-    setDeleting("deleting"); setProblem("");
-    try { await deleteSimulation(); resetLiveState(); setDeleting("done"); setOrgs(null); setMail(null); load(); }
-    catch (e) { setProblem((e as Error).message); setDeleting(null); }
+  const reset = async () => {
+    setResetting("resetting"); setProblem("");
+    try { await resetSimulation(); resetLiveState(); setResetting("done"); setOrgs(null); setMail(null); load(); }
+    catch (e) { setProblem((e as Error).message); setResetting(null); }
   };
 
   return (
@@ -95,18 +95,18 @@ function Sandbox() {
             <h1 className="title text-[24px] sm:text-[28px]">{tx("Workflow simulation", "محاكاة سير العمل")}</h1>
             <p className="mt-2 max-w-2xl text-[14px] text-muted">{tx("Imaginary parties. Open any party's seat to work as them, or read the e-mails Sila sent them.", "أطراف افتراضية. افتح مقعد أي طرف لتعمل باسمه، أو اقرأ الرسائل التي أرسلتها صلة إليه.")}</p>
           </div>
-          {start && deleting !== "asking" && deleting !== "deleting" && <button onClick={() => setDeleting("asking")} className={btn.danger}>{tx("Delete the simulation", "احذف المحاكاة")}</button>}
+          {start && resetting !== "asking" && resetting !== "resetting" && <button onClick={() => setResetting("asking")} className={btn.danger}><RotateCcw className="size-4" />{tx("Reset the simulation", "أعد المحاكاة إلى بدايتها")}</button>}
         </div>
-        {(deleting === "asking" || deleting === "deleting") && start && (
-          <div role="alertdialog" aria-label={tx("Delete the simulation", "احذف المحاكاة")} className="mt-5 space-y-2 rounded-xl bg-bad-soft px-4 py-3 text-[13px] text-bad">
-            <p>{tx("Everything done in the simulation is deleted: files, documents, messages, e-mails and the accounts made since it started. The parties are back as they started.", "يُحذف كل ما جرى في المحاكاة: الملفات والمستندات والرسائل والبريد والحسابات التي أُنشئت منذ بدايتها، وتعود الأطراف كما بدأت.")}</p>
+        {(resetting === "asking" || resetting === "resetting") && start && (
+          <div role="alertdialog" aria-label={tx("Reset the simulation", "أعد المحاكاة إلى بدايتها")} className="mt-5 space-y-2 rounded-xl bg-bad-soft px-4 py-3 text-[13px] text-bad">
+            <p>{tx("Everything done in the simulation since its start is undone: files, documents, messages, e-mails and the accounts made since. The parties stay, back as they started, ready to go through the workflow again.", "يُلغى كل ما جرى في المحاكاة منذ بدايتها: الملفات والمستندات والرسائل والبريد والحسابات التي أُنشئت منذ ذلك الحين. وتبقى الأطراف كما بدأت، جاهزة لسير العمل من جديد.")}</p>
             <div className="flex flex-wrap gap-2">
-              <button disabled={deleting === "deleting"} onClick={() => void remove()} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{deleting === "deleting" ? tx("Deleting…", "جارٍ الحذف…") : tx("Delete it", "احذفها")}</button>
-              <button disabled={deleting === "deleting"} onClick={() => setDeleting(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Not now", "ليس الآن")}</button>
+              <button disabled={resetting === "resetting"} onClick={() => void reset()} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{resetting === "resetting" ? tx("Resetting…", "جارٍ الإعادة…") : tx("Reset it", "أعدها")}</button>
+              <button disabled={resetting === "resetting"} onClick={() => setResetting(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{tx("Not now", "ليس الآن")}</button>
             </div>
           </div>
         )}
-        {deleting === "done" && <p role="status" className="mt-4 text-[13px] text-ok">{tx("The simulation is deleted. The parties are back as they started.", "حُذفت المحاكاة، وعادت الأطراف كما بدأت.")}</p>}
+        {resetting === "done" && <p role="status" className="mt-4 text-[13px] text-ok">{tx("The simulation is back at its start. The parties are as they started.", "عادت المحاكاة إلى بدايتها، والأطراف كما بدأت.")}</p>}
         {acting && (
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-surface-solid/80 px-4 py-3 text-[13.5px]">
             <span>{tx("You're working as", "تعمل باسم")} <span className="font-semibold">{L(acting.name)}</span> · {L(acting.orgName)}</span>

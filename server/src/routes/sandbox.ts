@@ -11,7 +11,7 @@ import { sendError, wsOfKind } from "../http/caller";
 import { getStartingPoint, restoreStartingPoint, SIMULATION } from "../ops/starting-points";
 
 // A sandbox (docs/adr/0017): Sila's admins open any party's seat, the way the demo's chooser opened any workspace, read
-// the e-mails Sila sent, since the parties' mailboxes don't exist, and delete the workflow simulation: everything done
+// the e-mails Sila sent, since the parties' mailboxes don't exist, and reset the workflow simulation: everything done
 // since its start. Only where SANDBOX=on; elsewhere these answer 404.
 
 export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) {
@@ -79,12 +79,12 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     return { start: sp ? { at: sp.at } : null };
   });
 
-  /** Delete the simulation: everything done since its start goes; whoever is signed in stays, in their own seat. */
-  route("POST", "/api/sandbox/simulation/delete", async (req) => {
+  /** Reset the simulation to its start: everything done since is undone; whoever is signed in stays, in their own seat. */
+  route("POST", "/api/sandbox/simulation/reset", async (req) => {
     const { admin } = await adminOf(req);
     const done = await restoreStartingPoint(pool, config, SIMULATION);
     if (!done) throw new HttpError(404, "no_simulation_start");
-    await log(admin, { en: "Deleted the workflow simulation: everything done since its start", ar: "حذف محاكاة سير العمل: كل ما جرى منذ بدايتها" });
+    await log(admin, { en: "Reset the workflow simulation to its start", ar: "أعاد محاكاة سير العمل إلى بدايتها" });
     return { ok: true, start: { at: done.at }, signInsRemoved: done.removed };
   });
 

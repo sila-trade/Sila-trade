@@ -23,8 +23,8 @@ so the invitations, confirmations and request links Sila sends them can't be rea
   pre-arrival desk, PAFN and PAI) through the commands production uses, and nothing else: no files, documents or
   papers. Suppliers, forwarders, lines, agents and banks come in through the files' request links. That state is saved
   as the simulation's start (a copy of Sila's tables in a schema of the same database). The admin page is the workflow
-  simulation: open any seat (an imaginary person has no sign-in of their own), read the mail, and one button deletes
-  the simulation: Sila's tables go back to the start in one transaction, the sign-ins at Keycloak made since are
+  simulation: open any seat (an imaginary person has no sign-in of their own), read the mail, and one button resets
+  the simulation to its start: Sila's tables go back to the start in one transaction, the sign-ins at Keycloak made since are
   removed, and whoever is signed in stays, in their own seat.
 
 **Costs.** A deployment wrongly marked as a sandbox would let Sila's admins act for its companies, and delete them: the

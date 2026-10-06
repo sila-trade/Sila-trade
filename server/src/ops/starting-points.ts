@@ -4,9 +4,9 @@ import { allKcUsers, deleteKcUser } from "../auth/kc-admin";
 import { keycloakOn } from "../auth/accounts";
 
 // The workflow simulation, in a sandbox (docs/adr/0017): its imaginary parties are set up once and that state is saved
-// as the simulation's start; Sila's admin then works as each party, and one button deletes everything done since.
+// as the simulation's start; Sila's admin then works as each party, and one button resets it: everything done since is undone.
 // The start is a copy of every one of Sila's tables in its own schema of the same database (the files' bytes included,
-// since they live in Postgres); deleting the simulation clears Sila's tables and fills them from the copy, in one
+// since they live in Postgres); resetting the simulation clears Sila's tables and fills them from the copy, in one
 // transaction, then removes the sign-ins at Keycloak that no account in the start holds. The tariff's versions are
 // reference data and stay as they are. Signed-in sessions stay too, each back in its own seat.
 

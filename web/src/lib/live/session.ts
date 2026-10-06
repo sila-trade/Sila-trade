@@ -71,9 +71,9 @@ export const sandboxParties = () => api<{ orgs: SandboxOrg[] }>("GET", "/api/san
 export const sandboxMail = () => api<{ mails: SandboxMail[]; queued: number }>("GET", "/api/sandbox/mail");
 /** When the workflow simulation's start was saved, if it was. */
 export const simulationStart = () => api<{ start: { at: string } | null }>("GET", "/api/sandbox/simulation");
-/** Delete the simulation: everything done since its start goes; the admin stays signed in, in their own seat. */
-export async function deleteSimulation() {
-  await api("POST", "/api/sandbox/simulation/delete");
+/** Reset the simulation to its start: everything done since is undone; the admin stays signed in, in their own seat. */
+export async function resetSimulation() {
+  await api("POST", "/api/sandbox/simulation/reset");
   await refreshMe();
 }
 /** Open someone's seat as Sila's admin; the workspace it is in. */

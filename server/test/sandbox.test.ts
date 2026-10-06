@@ -111,11 +111,11 @@ describe("a sandbox", () => {
     expect(m.mails[0]).toMatchObject({ to: "x@y.example", subject: "You're invited", links: ["http://localhost:8080/accept/?token=abc"] });
   });
 
-  it("deletes the workflow simulation with one button: back to its parties, nothing else", async () => {
+  it("resets the workflow simulation with one button: back to its parties, nothing else", async () => {
     const b = new On();
     await b.login("mariam@sila.kw");
     expect((await b.call("GET", "/api/sandbox/simulation")).json()).toEqual({ start: null });
-    expect((await b.call("POST", "/api/sandbox/simulation/delete")).json().error).toBe("no_simulation_start");
+    expect((await b.call("POST", "/api/sandbox/simulation/reset")).json().error).toBe("no_simulation_start");
 
     // the imaginary parties in, through the commands production uses, and the start saved
     const { added } = await startSimulation(pool, { ...config, SANDBOX: "on" });
@@ -132,18 +132,18 @@ describe("a sandbox", () => {
     expect(await count("select count(*) as n from orgs where data->>'email' = 'info@alwaha.example'")).toBe(1);
     await pool.query("delete from shipments where id = (select id from shipments order by id limit 1)");
 
-    const gone = await b.call("POST", "/api/sandbox/simulation/delete");
+    const gone = await b.call("POST", "/api/sandbox/simulation/reset");
     expect(gone.statusCode, gone.body).toBe(200);
     expect(await count("select count(*) as n from shipments")).toBe(files);
     expect(await count("select count(*) as n from people")).toBe(people);
     expect(await count("select count(*) as n from orgs where data->>'email' = 'info@alwaha.example'")).toBe(0);
-    // the admin is still signed in, back in their own seat, and the deletion is in the audit
+    // the admin is still signed in, back in their own seat, and the reset is in the audit
     const me = (await b.me()).json();
     expect([me.seat, me.sandbox.acting]).toEqual(["p-mariam", null]);
     const last = (await pool.query<{ data: AuditEntry }>("select data from audit where org = 'sila' order by at desc limit 1")).rows[0].data;
-    expect(last.what.en).toBe("Deleted the workflow simulation: everything done since its start");
+    expect(last.what.en).toBe("Reset the workflow simulation to its start");
     // not where the deployment isn't a sandbox
     const off = new Off(); await off.login("mariam@sila.kw");
-    expect((await off.call("POST", "/api/sandbox/simulation/delete")).statusCode).toBe(404);
+    expect((await off.call("POST", "/api/sandbox/simulation/reset")).statusCode).toBe(404);
   });
 });
