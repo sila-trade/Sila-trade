@@ -154,9 +154,13 @@ describe("the workflow's e-mails", () => {
     expect(notSila.headers.location).toBe("/admin/?mail=refused");
     const forged = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-admin").replace(/.$/, "x"))}` });
     expect(forged.headers.location).toBe("/admin/?mail=refused");
+    // an e-mail that gave up while no account was connected (the outbox before it learnt to wait)
+    const gaveUp = (await pool.query<{ id: number }>("insert into outbox (kind, payload, status, attempts, last_error) values ('mail', '{}', 'failed', 8, 'No Gmail account is connected yet: Sila''s admin connects one under Operations') returning id")).rows[0].id;
     const back = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-admin"))}` });
     expect(back.headers.location).toBe("/admin/?mail=connected");
     expect((await gmailLink(pool))?.email).toBe("sila.platform@gmail.com");
+    // connecting sends it after all
+    expect((await pool.query("select status, attempts from outbox where id = $1", [gaveUp])).rows[0]).toEqual({ status: "pending", attempts: 0 });
     await app.close();
   });
 });

@@ -70,6 +70,8 @@ export async function connectGmail(q: Q, c: Config, code: string): Promise<Gmail
   const at = new Date().toISOString();
   await q.query("insert into settings (key, value, updated_at) values ($1, $2, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [KEY, { email, at, token: lock(c, t.refresh_token) }]);
   access = null;
+  // e-mail that couldn't go out for want of an account (before the outbox learnt to wait for one) goes out now
+  await q.query("update outbox set status = 'pending', attempts = 0, next_at = now() where kind in ('account', 'mail') and status = 'failed' and last_error like 'No Gmail account%'");
   return { email, at };
 }
 
