@@ -70,8 +70,20 @@ function Inner() {
   const needs: { k: string; name: string }[] = kind === "broker"
     ? [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "LIC", name: tx("Customs broker licence", "رخصة التخليص الجمركي") }]
     : [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "IL", name: tx("Import licence", "رخصة الاستيراد") }];
-  const ok = !!kind && !!f.name.trim() && !!f.cr.trim() && f.email.includes("@") && (kind === "trading" || !!f.licence.trim())
-    && !!f.person.trim() && f.personEmail.includes("@") && (LIVE ? pw.a.length >= 12 && pw.a === pw.b : needs.every((n) => papers[n.k]));
+  // what's still missing, said beside the button rather than a button that does nothing
+  const missing = [
+    !kind && tx("the kind of company", "نوع الشركة"),
+    !f.name.trim() && tx("the company's legal name", "الاسم القانوني للشركة"),
+    !f.cr.trim() && tx("the commercial registration number", "رقم السجل التجاري"),
+    kind === "broker" && !f.licence.trim() && tx("the customs broker licence number", "رقم رخصة التخليص الجمركي"),
+    !f.email.includes("@") && tx("the company e-mail", "بريد الشركة"),
+    !f.person.trim() && tx(kind === "broker" ? "the licensed broker's name" : "the signatory's name", kind === "broker" ? "اسم المخلّص المرخّص" : "اسم المفوض بالتوقيع"),
+    !f.personEmail.includes("@") && tx("their e-mail", "بريده الإلكتروني"),
+    LIVE && pw.a.length < 12 && tx(`a password of at least 12 characters (${pw.a.length} so far)`, `كلمة مرور من 12 حرفاً على الأقل (${pw.a.length} حتى الآن)`),
+    LIVE && pw.a.length >= 12 && pw.a !== pw.b && tx("the same password again", "كلمة المرور نفسها مرة أخرى"),
+    !LIVE && !needs.every((n) => papers[n.k]) && tx("your papers", "أوراقك"),
+  ].filter((x): x is string => !!x);
+  const ok = missing.length === 0;
   const submitLive = async () => {
     setPending(true); setProblem(null);
     try {
@@ -151,7 +163,7 @@ function Inner() {
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 {input("person", tx("Full name", "الاسم الكامل"))}
                 {input("role", tx("Role", "الصفة"), { placeholder: kind === "broker" ? tx("Licensed broker", "مخلّص مرخّص") : tx("General manager", "المدير العام") })}
-                {input("personEmail", tx("Their e-mail", "بريده"), { ltr: true })}
+                {input("personEmail", tx("E-mail", "البريد الإلكتروني"), { ltr: true })}
               </div>
             </section>
             {LIVE && <section>
@@ -183,6 +195,7 @@ function Inner() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
               <p className="text-[12.5px] text-muted">{LIVE ? tx("You upload your commercial registration and licence once you're in; Sila checks them against the registry.", "ترفع سجلك التجاري ورخصتك بعد الدخول، وتراجعها صلة مقابل السجل.") : tx("Your papers are used to verify your company and to fill in your files.", "تُستخدم أوراقك للتحقق من شركتك ولملء ملفاتك.")}</p>
               <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{tx("Register and start", "سجّل وابدأ")}</button>
+              {!ok && <p className="w-full text-[12.5px] text-warn">{tx(`Still needed: ${missing.join(", ")}.`, `ما زال مطلوباً: ${missing.join("، ")}.`)}</p>}
             </div>
           </>}
         </Card>}
