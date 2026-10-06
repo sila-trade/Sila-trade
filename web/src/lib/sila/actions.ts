@@ -1027,7 +1027,8 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
   audit(st, a, wsOf(st, a.org), b(`Cancelled ${s.id}`, `ألغى ${s.id}`));
 }
 
-export type Correction = { codes?: string[]; payment?: Payment; exporter?: string; forwarder?: string | null; broker?: string };
+/** `awaiting`: a brokerage the importer invited, not on Sila yet, that the file is to wait for */
+export type Correction = { codes?: string[]; payment?: Payment; exporter?: string; forwarder?: string | null; broker?: string; awaiting?: string };
 
 /**
  * Correcting a file's details after it was opened. The goods are corrected as their lines in Kuwait's tariff, until the
@@ -1042,6 +1043,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.broker || c.broker === s.broker || st.mandates.some((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active"), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
+  need(!c.awaiting || (!s.broker && !c.broker && !st.orgs[c.awaiting]?.member && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && m.state === "pending")), "not_invited",
+    "A file waits only for a brokerage you invited that isn't on Sila yet, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته ولم يسجّل في صلة بعد، ما دام بلا مخلّص");
   const changed: Bi[] = [];
   const swap = (from: string, to: string) => {
     for (const it of s.checklist) if (it.owner === from) it.owner = to;
@@ -1088,6 +1091,10 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     s.broker = c.broker;
     delete s.awaitingBroker;
     notify(st, "broker", c.broker, b(`New file from ${orgName(st, s.importer).en}`, `ملف جديد من ${orgName(st, s.importer).ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/broker/file/?id=${s.id}`, { mail: "new_file" });
+    changed.push(b("broker", "المخلّص"));
+  }
+  if (c.awaiting && c.awaiting !== s.awaitingBroker) {
+    s.awaitingBroker = c.awaiting;
     changed.push(b("broker", "المخلّص"));
   }
   if (!changed.length) return;

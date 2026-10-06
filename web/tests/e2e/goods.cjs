@@ -33,4 +33,6 @@ async function setDates(p, etd = 3, eta = 20) {
 }
 /** Desks: a line no authority releases, for a file whose goods don't matter to the test */
 const DESKS = "940330100000";
-module.exports = { pickGoods, transport, setDates, dotted, DESKS };
+/** Chairs: another line no authority releases */
+const CHAIRS = "940161000004";
+module.exports = { pickGoods, transport, setDates, dotted, DESKS, CHAIRS };

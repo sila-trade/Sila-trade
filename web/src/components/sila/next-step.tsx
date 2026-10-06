@@ -25,7 +25,6 @@ import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { TermHelp } from "./explain";
-import { AppointButton } from "./appoint";
 import type { Term } from "@/lib/sila/terms";
 
 type Action =
@@ -39,7 +38,7 @@ type Action =
   | { kind: "release"; label: string }
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
-  | { kind: "appoint"; broker: string; label: string };
+
 /** `help`: a term the step turns on, explained on demand beside its title. */
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term };
 
@@ -83,7 +82,6 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
     const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "port" || a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
-    if (a.kind === "appoint") return <AppointButton key={a.label} me={me} broker={a.broker} file={s.id} className={cls} />;
     if (a.kind === "link") return a.external
       ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className={cls}>{a.label}{icon}</a>
       : <Link key={a.label} href={a.href} className={cls}>{a.label}</Link>;
@@ -308,10 +306,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
   const awaited = !s.broker && s.awaitingBroker && s.importer === me.org.id && st.orgs[s.awaitingBroker]?.member
     && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "pending") ? s.awaitingBroker : "";
-  // it says which shipment by name, as it shows apart from the file too (Needs you)
-  if (awaited) return { tone: "do", title: tx(`Your turn: appoint ${name(awaited)} as customs broker for shipment ${s.id}, ${L(s.goods)} from ${name(s.exporter)}`, `دورك: فوّض ${name(awaited)} مخلّصاً جمركياً للشحنة ${s.id}، ${L(s.goods)} من ${name(s.exporter)}`),
-    body: tx("They registered on Sila. The shipment goes to them as you sign.", "سجّلوا في صلة. تصلهم الشحنة عند توقيعك."),
-    primary: { kind: "appoint", broker: awaited, label: tx("Sign the appointment", "وقّع التفويض") } };
+  // the title names the shipment, as it shows apart from the file too (Needs you); the choice is made on the shipment
+  if (awaited) return { tone: "do", title: tx(`Your turn: confirm the broker for shipment ${s.id}`, `دورك: أكّد المخلّص للشحنة ${s.id}`),
+    body: tx(`${name(awaited)} registered on Sila. Sign their appointment and the shipment goes to them.`, `سجّل ${name(awaited)} في صلة. وقّع تفويضه وتُسلَّم إليه الشحنة.`),
+    primary: { kind: "broker", label: tx("Confirm the broker", "أكّد المخلّص") } };
   if (mineNow.length) {
     const i = mineNow[0], more = mineNow.length - 1;
     // the delivery order is held up by the eBL this viewer holds: that is theirs to do next, not the agent's
@@ -324,9 +322,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const approval = isApproval(i.type);
     const meanwhile = waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : "";
     // no broker on the file yet: the appointment comes with choosing one
-    if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx("Your turn: choose your broker", "دورك: اختر مخلّصك"),
+    if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx(`Your turn: choose the broker for shipment ${s.id}`, `دورك: اختر المخلّص للشحنة ${s.id}`),
       body: `${tx("Your broker prepares the declaration from this file. Give it to a broker you appointed, appoint a brokerage on Sila, or invite yours.", "يُعدّ مخلّصك البيان من هذا الملف. سلّمه لمخلّص فوّضته، أو فوّض مكتب تخليص في صلة، أو ادعُ مخلّصك.")}${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${meanwhile}`,
-      primary: { kind: "broker", label: tx("Choose your broker", "اختر مخلّصك") } };
+      primary: { kind: "broker", label: tx("Choose the broker", "اختر المخلّص") } };
     return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
   // an approval this viewer applied for: waiting on the agency, then the certificate

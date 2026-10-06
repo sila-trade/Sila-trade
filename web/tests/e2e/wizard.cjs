@@ -101,9 +101,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(sh && !sh.etd && !sh.eta && !sh.origin.place && !sh.broker, "the file opened without dates, a port of loading or a broker");
   ok(/With the booking/.test(await p.locator("main").innerText()), "the file says the sailing isn't known yet");
   ok(!/due not known yet/.test(await p.locator("main").innerText()), "rows with no deadline yet don't say so one by one");
-  ok(await p.getByRole("heading", { name: "Your turn: choose your broker" }).isVisible(), "no broker: the next step is choosing one");
-  await p.getByRole("button", { name: "Choose your broker" }).first().click(); await p.waitForTimeout(400);
-  ok(await p.getByRole("dialog", { name: "Choose your broker" }).isVisible(), "it opens the broker chooser");
+  ok(await p.getByRole("heading", { name: `Your turn: choose the broker for shipment ${sh.id}` }).isVisible(), "no broker: the next step is choosing one for this shipment");
+  await p.getByRole("button", { name: "Choose the broker" }).first().click(); await p.waitForTimeout(400);
+  ok(await p.getByRole("dialog", { name: `Broker for shipment ${sh.id}` }).isVisible(), "it opens the shipment's broker choice");
   await p.screenshot({ path: `${OUT}/4-egypt-file.png`, fullPage: true });
   console.log(out.join("\n")); console.log("errors:", errs.length ? [...new Set(errs)].join(" | ") : "none"); await browser.close(); srv.close();
 })();

@@ -12,7 +12,6 @@ import { btn, Card, CardHeader, cx } from "../ui";
 import { MODE_ICON, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
 import { planFor, type Words } from "./next-step";
 import { SubmitModal } from "./submit";
-import { AppointButton } from "./appoint";
 
 /** Where a file opens for this workspace. */
 export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -48,15 +47,15 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
             <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href={fileLink(me, s.id)} className="group min-w-0 flex-1 basis-60">
                 <span className="block text-[14px] font-semibold text-fg group-hover:underline">{p.title}</span>
-                {/* an appointment's line already names its shipment: under it, what signing does */}
-                {p.primary?.kind === "appoint"
-                  ? <span className="mt-0.5 block text-[12.5px] text-muted">{p.body}</span>
+                {/* a line that names its shipment says what it carries and from whom instead */}
+                {p.title.includes(s.id)
+                  ? <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</span>
                   : <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} · <span className="ltr font-mono text-[12px]">{s.id}</span></span>}
               </Link>
               {p.primary?.kind === "submit"
                 ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>
-                // the broker this file waits for registered: their appointment is signed here, for this file
-                : p.primary?.kind === "appoint" ? <AppointButton me={me} broker={p.primary.broker} file={s.id} />
+                // the broker is chosen on the shipment itself
+                : p.primary?.kind === "broker" ? <Link href={`${fileLink(me, s.id)}#broker`} className={cx(btn.primary, "px-3 py-1.5")}>{p.primary.label}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
                 : <Link href={fileLink(me, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
             </li>
           ))}

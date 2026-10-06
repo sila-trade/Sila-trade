@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
-import { agencyName, agencyRef, dutyLine, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
+import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -140,6 +140,8 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   const inv = docOf(st, s, "INV");
   const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
   if (!kw) return out;
+  // what the file carries is named from its goods as they stand: the lines chosen, then the invoice's once it lists them
+  s.goods = goodsName(kw);
   s.category = goodsOf(kw);
   const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw));
   for (const r of want) {
