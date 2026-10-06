@@ -4,6 +4,7 @@ import type { Mail, Org, Person, Shipment } from "@core/types";
 import { POSTS } from "@core/catalog";
 import { mailKind } from "@core/mail";
 import type { Config } from "../config";
+import { fmtDate } from "../../../web/src/lib/format";
 import { gmailLink, gmailSender } from "./gmail";
 import { TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
 
@@ -68,7 +69,8 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
     const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${m.href ?? "/"}`;
     const to = person && !person.data.unnamed ? person.data.name : org?.short ?? { en: "there", ar: "" };
     const file = ship ? { id: ship.id, goods: ship.goods, arrives: POSTS[ship.post]?.name,
-      at: ship.eta && new Date(ship.eta).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" }) } : undefined;
+      // the arrival day as the app shows it, in each language (Arabic months, Western digits)
+      at: ship.eta ? { en: fmtDate(ship.eta, "en"), ar: fmtDate(ship.eta, "ar") } : undefined } : undefined;
     return { to: m.email, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file }, lang) };
   }
   return null;

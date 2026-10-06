@@ -132,9 +132,11 @@ describe("the workflow's e-mails", () => {
     expect(m.text.indexOf("مرحباً")).toBeLessThan(m.text.indexOf("Hello"));
     const r = workflowMail({ kind: "documents_asked", subject: { en: "Gulf Star needs 3 documents · SF-26-00412", ar: "تطلب نجمة الخليج 3 مستندات · SF-26-00412" }, body: { en: "SF-26-00412 · LED luminaires", ar: "SF-26-00412 · مصابيح" },
       url: "https://sila.example/request/?t=abc", to: { en: "Ningbo Brightway", ar: "Ningbo Brightway" }, link: true,
-      file: { id: "SF-26-00412", goods: { en: "LED luminaires", ar: "مصابيح LED" }, arrives: { en: "Shuwaikh Port", ar: "ميناء الشويخ" }, at: "19 Oct 2026" } }, "en");
+      file: { id: "SF-26-00412", goods: { en: "LED luminaires", ar: "مصابيح LED" }, arrives: { en: "Shuwaikh Port", ar: "ميناء الشويخ" }, at: { en: "19 Oct 2026", ar: "19 أكتوبر 2026" } } }, "en");
     expect(r.text).toContain("File: SF-26-00412");
     expect(r.text).toContain("Arrives: Shuwaikh Port · 19 Oct 2026");
+    // the Arabic half has its own date, as the app shows it
+    expect(r.text).toContain("الوصول: ميناء الشويخ · 19 أكتوبر 2026");
     expect(r.text).toContain("Send the documents: https://sila.example/request/?t=abc");
     expect(r.html).toContain("This link is for Ningbo Brightway");
   });

@@ -46,7 +46,7 @@ export const TEMPLATES = {
 export type Template = keyof typeof TEMPLATES;
 
 /** What a workflow e-mail is about: the file, as its parties know it. */
-export type FileFacts = { id: string; goods: Bi; arrives?: Bi; at?: string };
+export type FileFacts = { id: string; goods: Bi; arrives?: Bi; at?: Bi };
 
 /**
  * A workflow e-mail (mail.ts): who it is for, what happened (the subject and its line), the file it is about, what the
@@ -66,7 +66,7 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   const facts = (l: "en" | "ar"): [string, string][] => d.file ? [
     [l === "ar" ? "الملف" : "File", d.file.id],
     [l === "ar" ? "البضاعة" : "Goods", d.file.goods[l]],
-    ...(d.file.arrives ? [[l === "ar" ? "الوصول" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at}` : ""}`] as [string, string]] : []),
+    ...(d.file.arrives ? [[l === "ar" ? "الوصول" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
   ] : [];
   const text = order.map((l) => [hello[l], "", d.subject[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...(d.lines ?? []).map((x) => `- ${x[l]}`),
     ...(t.ask ? ["", t.ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");
