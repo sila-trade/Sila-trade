@@ -8,7 +8,8 @@ import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestMessage } from "@/lib/sila/request-message";
-import { appointBroker, cancelShipment, correctDetails, inviteBroker, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, cancelShipment, correctDetails, inviteBroker, recordPort, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { portBlockers, refusals } from "@/lib/sila/procedure";
 import { SignDrawer } from "../sign-drawer";
 import { canAmend as mayAmend, canDate as mayDate, canShare as mayShare } from "@/lib/sila/policy";
 import type { DocType, Payment, Shipment } from "@/lib/sila/types";
@@ -16,7 +17,7 @@ import { LedgerTimeline } from "../ledger";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, TabBar } from "../ui";
-import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useTx } from "./bits";
+import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
 import { addDays, DAY, docOf, invoiceCurrency, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker } from "./tariff-codes";
@@ -29,7 +30,7 @@ import { AddDocument } from "./add-document";
 import { Avatar, fileContacts, Thread } from "./messages";
 import { GoodsCard } from "./goods";
 import { Guide } from "./guide";
-import { NextStep } from "./next-step";
+import { NextStep, planFor } from "./next-step";
 import { RequirementSheet } from "./sheet";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
@@ -258,6 +259,12 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or cancels the file until it is declared
   const canAmend = mayAmend(s, me.actor);
+  // paper originals the importer hasn't received yet, and the procedure lets it record them now
+  // (once on the screen: not here when the file's next step already asks for it)
+  const now = useNow();
+  const next = planFor(s, me, now, { L, lang, tx }).primary;
+  const originalsDue = me.org.id === s.importer && !!s.originals && s.originals.how !== "telex" && !s.originals.receivedAt && !refusals(portBlockers(me.st, s, me.actor, "received")).length
+    && !(next?.kind === "port" && next.step === "received");
   const rows: [React.ReactNode, React.ReactNode][] = ([
     [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
     [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],
@@ -269,7 +276,11 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
-    [tx("Originals", "الأصول"), s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "إفراج برقي: لا حاجة إليها") : `${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.ref ? ` · ${s.originals.ref}` : ""} · ${s.originals.receivedAt ? tx(`received ${fmtDate(s.originals.receivedAt, "en")}`, `استُلمت ${fmtDate(s.originals.receivedAt, "ar")}`) : tx("not received yet", "لم تُستلم بعد")}`)],
+    [tx("Originals", "الأصول"), s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "إفراج برقي: لا حاجة إليها") : <>
+      {`${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.ref ? ` · ${s.originals.ref}` : ""} · ${s.originals.receivedAt ? tx(`received ${fmtDate(s.originals.receivedAt, "en")}`, `استُلمت ${fmtDate(s.originals.receivedAt, "ar")}`) : tx("not received yet", "لم تُستلم بعد")}`}
+      {/* the importer records them whenever they arrive, whatever else the file asks of it first */}
+      {originalsDue && <button onClick={() => recordPort(me.actor, s.id, "received")} className="ms-2 font-medium text-accent-text hover:underline">{tx("Mark received", "سجّل الاستلام")}</button>}
+    </>)],
     [tx("Vessel", "السفينة"), blDoc?.vessel && `${blDoc.vessel}${blDoc.voyage ? ` · ${blDoc.voyage}` : ""}`],
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],

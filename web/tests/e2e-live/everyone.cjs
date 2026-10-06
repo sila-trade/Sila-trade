@@ -139,7 +139,10 @@ let t;
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   const received = col.getByRole("button", { name: /^Mark received$/ });
   if (await received.count()) { await received.first().click(); await col.waitForTimeout(1500); }
-  else ok(false, `the importer can't record the originals: ${(await main(col)).slice(0, 300)}`);
+  else {
+    await col.screenshot({ path: `${t.OUT}/everyone-originals.png`, fullPage: true });
+    ok(false, `the importer can't record the originals: ${(await col.getByRole("region", { name: "Next step" }).innerText().catch(() => "")).replace(/\n+/g, " / ").slice(0, 300)}`);
+  }
   const s3 = (await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.originals?.receivedAt)).shipments.find((x) => x.id === fileId);
   ok(!!s3.originals?.receivedAt, "paid under the credit at its bank: the importer has the originals");
 
