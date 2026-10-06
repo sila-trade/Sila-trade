@@ -28,7 +28,7 @@ import { nowMinute } from "./sila/bits";
 import { isOpenForCustoms, postsOf } from "./sila/customs";
 import { agencyFiles, MEASURES } from "@/lib/sila/agency";
 import { type Words } from "./sila/next-step";
-import { liveFiles, needsYou } from "./sila/overview";
+import { liveFiles, needsYou, papersOwed } from "./sila/overview";
 import { toAppointAlone } from "./sila/appoint";
 import { cx, useFocusTrap } from "./ui";
 
@@ -39,7 +39,7 @@ type Group = { title?: Bi; items: Item[] };
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The home and desk badges count what the "Needs you" list shows, so the two always agree. */
 const needs = (me: Me, w: Words) => needsYou(me, liveFiles(me), nowMinute(), w).length
-  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < 60 * DAY).length + toAppointAlone(me).length : 0);
+  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < 60 * DAY).length + toAppointAlone(me).length + papersOwed(me, liveFiles(me)).length : 0);
 const importer = (me: Me) => me.org.profile === "importer";
 
 const NAV: Record<Ws, Group[]> = {

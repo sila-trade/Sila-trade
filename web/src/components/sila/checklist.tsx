@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -223,7 +224,10 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
       {!readOnly && isOpen(it) && ((surrender && !later) || (mine && onSubmit)) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
-          {mine && onSubmit && (why
+          {mine && onSubmit && it.fromPapers && me.ws === "trade"
+            // a company paper is the company's: added once, on its papers, for every shipment
+            ? <Link href={`/trade/papers/?add=${it.type}`} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add to company papers", "أضف إلى أوراق الشركة")}</Link>
+            : mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>
             : <>
               <button onClick={() => onSubmit(it.key)} className={cx(later || still ? btn.secondary : btn.primary, "px-3 py-1.5")}>

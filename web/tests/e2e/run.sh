@@ -3,7 +3,7 @@
 # (npm run build first). Screenshots land in tests/e2e/out. Needs Playwright with Chromium; the two
 # sign-in tests need SILA_DEMO_PW. One test: bash tests/e2e/run.sh origin
 cd "$(dirname "$0")" && mkdir -p out && cd out
-TESTS=${*:-"ns p1 p2 p3 p4 p5 p6 p7 p8 msg clients decl team fixes bl cust walk4 walk3t tar tar3 tabs bank inline cxnew custlogin wizard adddoc caselogin sheet agency confirm stake origin bankset invite appoint scenes"}
+TESTS=${*:-"ns p1 p2 p3 p4 p5 p6 p7 p8 msg clients decl team fixes bl cust walk4 walk3t tar tar3 tabs bank inline cxnew custlogin wizard adddoc caselogin sheet agency confirm stake origin bankset invite appoint papers scenes"}
 fails=0
 # the two sign-in tests need the demo password; without it (CI with no secret) they are skipped and said so
 if [ -z "$SILA_DEMO_PW" ]; then TESTS=$(echo " $TESTS " | sed 's/ custlogin / /; s/ caselogin / /'); echo "custlogin, caselogin: skipped (no SILA_DEMO_PW)"; fi

@@ -3,7 +3,7 @@ import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
 import { EntryFields, entryOut, entryProblem } from "@/components/sila/entry";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, CircleAlert, Eye, FileUp, RefreshCcw, Sparkles } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, rel, useNow, useTx } from "@/components/sila/bits";
@@ -24,7 +24,12 @@ export default function Papers() {
   const { L, lang } = useT();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
+  // a shipment sends the importer here for a paper it is missing (?add=IL): its upload opens
   const [renew, setRenew] = useState<DocType | null>(null);
+  useEffect(() => {
+    const open = () => { const t = new URLSearchParams(window.location.search).get("add"); if (t && ["CR", "IL", "SIG", "KCCI", "EXTRACT"].includes(t)) setRenew(t as DocType); };
+    open();
+  }, []);
   // the renewed paper itself, chosen before signing: a file, or the example
   const [file, setFile] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
   const [entered, setEntered] = useState<Entered | null>(null);
@@ -32,7 +37,10 @@ export default function Papers() {
   const [failed, setFailed] = useState(false);
   const [sign, setSign] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const done = () => { setRenew(null); setFile(null); setSign(false); setEntered(null); setDoubt(null); setFailed(false); };
+  const done = () => {
+    setRenew(null); setFile(null); setSign(false); setEntered(null); setDoubt(null); setFailed(false);
+    if (window.location.search.includes("add=")) history.replaceState(null, "", window.location.pathname);
+  };
   const now = useNow();
   if (!me) return null;
   const st = me.st;
@@ -129,7 +137,8 @@ export default function Papers() {
         fields={renew ? [{ label: tx("Document", "المستند"), value: L(DOC[renew].name) }, { label: tx("File", "الملف"), value: file?.name ?? "" }, { label: tx("Company", "الشركة"), value: L(me.org.name) }] : []}
         onSigned={() => {
           if (renew && LIVE && file?.sha256 && entered) addPaper(me.actor, renew, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, entryOut(entered));
-          else if (renew) renewPaper(me.actor, renew);
+          else if (renew && papers.some((p) => p.type === renew)) renewPaper(me.actor, renew);
+          else if (renew) addPaper(me.actor, renew);
           done();
         }} />
     </>
