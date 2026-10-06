@@ -36,11 +36,10 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, admin.org.id, entry]);
   };
 
-  /** Every company and body in the simulation, its people (with whether they have an account), and a link-only party's open links. */
+  /** Every company and body, its people (with whether they have an account), and a link-only party's open links. */
   route("GET", "/api/sandbox/parties", async (req) => {
     await adminOf(req);
-    // a real company (it registered itself) isn't one of the simulation's parties: its people sign in themselves
-    const orgs = (await pool.query<{ data: Org }>("select data from orgs where (data->>'real') is distinct from 'true' order by id")).rows.map((r) => r.data);
+    const orgs = (await pool.query<{ data: Org }>("select data from orgs order by id")).rows.map((r) => r.data);
     const people = (await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where not \"left\" order by id")).rows;
     const links = (await pool.query<{ data: { token: string; shipment: string; to: string; state: string } }>("select data from requests where state <> 'closed' order by id")).rows.map((r) => r.data);
     return {
@@ -59,7 +58,6 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     if (!b.success) throw new HttpError(422, "invalid");
     const row = (await pool.query<{ p: Person; o: Org }>("select p.data as p, o.data as o from people p join orgs o on o.id = p.org where p.id = $1 and not p.\"left\"", [b.data.person])).rows[0];
     if (!row) throw new HttpError(404, "no_such_seat");
-    if (row.o.real) throw new HttpError(403, "real_company");
     const own = row.p.id === admin.person.id;
     await pool.query("update sessions set person = $2, sandbox_by = $3, idle_seconds = least(idle_seconds, $4) where id = $1",
       [s.id, row.p.id, own ? null : admin.person.id, idleFor(strict(row.o))]);
@@ -93,14 +91,8 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
   /** The e-mails Sila sent, newest first, with the links in them: the parties' mailboxes, in a sandbox. */
   route("GET", "/api/sandbox/mail", async (req) => {
     await adminOf(req);
-    // a real company's mail is its own: what Sila sent it (and its people's sign-in links) isn't the simulation's to read
     const { rows } = await pool.query<{ id: number; status: string; created_at: string; sent_at: string | null; payload: { rendered?: { to: string; subject: string; text: string }; to?: string } }>(
-      `select o.id, o.status, o.created_at, o.sent_at, o.payload from outbox o
-        where o.kind in ('account', 'mail')
-          and not exists (select 1 from mails m join orgs g on g.id = m.to_org where o.kind = 'mail' and m.id = o.ref and g.data->>'real' = 'true')
-          and not exists (select 1 from people p join orgs g on g.id = p.org where g.data->>'real' = 'true'
-            and lower(p.email) = lower(coalesce(o.payload->'rendered'->>'to', o.payload->>'to')))
-        order by o.id desc limit 500`);
+      "select id, status, created_at, sent_at, payload from outbox where kind in ('account', 'mail') order by id desc limit 500");
     return {
       mails: rows.filter((r) => r.payload.rendered).map((r) => {
         const m = r.payload.rendered!;

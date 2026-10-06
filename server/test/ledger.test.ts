@@ -127,6 +127,16 @@ describe("the ledger in the database", () => {
     expect((await checkLedger(pool)).problems).toEqual([]);
   });
 
+  it("checks a row against its latest event across histories, whichever history sorts first", async () => {
+    // the appointment came in with Sila's import (org:sila); Gulf Horizon changes it later, in its own history (org:gulf)
+    const gulf: Caller = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws: "trade", actor: { org: "gulf", person: "p-fatima" } };
+    const shared = (await pool.query<{ on: boolean }>("select (data->>'shareWithCustoms')::boolean as on from mandates where id = 'MDT-GULF-MIRQAB'")).rows[0].on;
+    await execute(pool, gulf, "setMandateSharing", ["MDT-GULF-MIRQAB", !shared], "ledger-k3");
+    const chains = (await pool.query<{ chain: string }>("select distinct chain from ledger_events e, jsonb_array_elements(e.body->'rows') r where r->>'id' = 'MDT-GULF-MIRQAB'")).rows.map((r) => r.chain).sort();
+    expect(chains).toEqual(["org:gulf", "org:sila"]);
+    expect((await checkLedger(pool)).problems).toEqual([]);
+  });
+
   it("refuses to change or remove an event or a batch, and finds a row changed behind the rules' back", async () => {
     await expect(pool.query("update ledger_events set body = jsonb_set(body, '{cmd}', '\"x\"') where seq = 1")).rejects.toThrow(/append-only/);
     await expect(pool.query("delete from ledger_events where seq = 1")).rejects.toThrow(/append-only/);

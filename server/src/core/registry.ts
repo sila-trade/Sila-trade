@@ -68,11 +68,11 @@ const spec = (args: Spec["args"], need: Spec["need"] = onFile, more: Partial<Spe
 export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- links and sign-up from a link
   openedLink: spec(t(z.string().max(100)), (a) => ({ requestTokenPlain: a[0] as string }), { link: true }),
-  claimAccount: spec(t(id, text(200), z.boolean().optional()), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string] }), { link: true }),
+  claimAccount: spec(t(id, text(200)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string] }), { link: true }),
   registerCompany: spec(t(z.object({
     kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60),
     person: z.object({ name: text(200), role: text(120), email }).strict(),
-  }).strict(), id.optional(), z.boolean().optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string] } : {}), { system: true }),
+  }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string] } : {}), { system: true }),
 
   // ---- the importer's side opens and keeps the file
   createShipment: spec(t(z.object({
