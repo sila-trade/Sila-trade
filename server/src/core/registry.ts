@@ -109,7 +109,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     dates: z.object({ etd: iso, eta: iso }).strict().optional(), agent: z.union([id, newParty]).optional(),
     port: z.object({ charges: money, freeUntil: iso, returnBy: iso }).strict().optional(), containers: text(500).optional(),
     originals: z.object({ how: z.enum(["courier", "bank", "telex"]), ref: text(80).optional() }).strict().optional(),
-  }).strict().optional(), stated), (a) => { const ag = (a[4] as { agent?: unknown } | undefined)?.agent; return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier") }; }, { link: true }),
+  }).strict().optional(), stated), (a, actor) => {
+    const ag = (a[4] as { agent?: unknown } | undefined)?.agent;
+    // a company paper sent on a shipment is kept on the company's papers, and fills its other open shipments
+    const paper = ["CR", "IL", "SIG"].includes(a[1] as string) && actor ? { papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] } : {};
+    return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier"), ...paper };
+  }, { link: true }),
   addDocument: spec(t(id, docType, file.optional(), stated), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),

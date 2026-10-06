@@ -14,7 +14,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canSetContact, canKeepPapers, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
+import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canKeepPapers, canSetContact, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
@@ -228,7 +228,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   s.checklist = buildChecklist(s, rulesAt(st, s.post));
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
   for (const it of s.checklist) {
-    const paper = st.papers.find((p) => p.org === importer && p.type === it.type);
+    // a company paper fills the file while it is valid
+    const paper = st.papers.find((p) => p.org === importer && p.type === it.type && (!p.validUntil || Date.parse(p.validUntil) > clock()));
     const mandate = it.type === "MANDATE" ? st.mandates.find((m) => m.importer === importer && m.broker === d.broker && m.state === "active") : undefined;
     // a company paper counts once its file is uploaded; a number given at registration is not the paper
     const doc = (paper?.doc && (fabricating() || st.docs[paper.doc]?.file) ? paper.doc : undefined) ?? mandate?.doc;
@@ -349,6 +350,9 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space shared with you on this file is closed", "المساحة المشتركة معكم في هذا الملف مغلقة");
   // the real product takes a document only with what it says: at least its own number
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخل رقم المستند كما هو مطبوع عليه");
+  // a company paper (its registration, import licence, signatory) the importer sends on a shipment is kept on its
+  // papers: this shipment and its other open ones take it, and so does every shipment it opens while the paper is valid
+  if (PAPER_TYPES.includes(it.type) && it.owner === a.org && a.org === s.importer && via !== "link" && canKeepPapers(st, a)) return addPaper(st, a, it.type, file, entered);
   const prev = it.doc ? st.docs[it.doc] : undefined;
   const flawFor: Record<string, string> = { INV: "hs", PL: "weight" };
   const flaws = (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
