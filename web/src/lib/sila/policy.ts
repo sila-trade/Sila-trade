@@ -36,6 +36,21 @@ export function customsSees(st: St, a: Actor, s: Shipment) {
 export const agencySees = (st: St, a: Actor, s: Shipment) =>
   kind(st, a) === "agency" && !!person(st, a) && s.customs.shared && !s.cancelled && forAgency(st as State, s, st.orgs[a.org]);
 
+/**
+ * Correcting the e-mail of a company not on Sila yet (a typo, the wrong person): the company that brought it in. The
+ * importer's side for a supplier or forwarder on its files, the importer for the broker it invited, the broker for the
+ * client it invited; and only while every file and appointment the company is on is the corrector's, so one company
+ * never redirects another's requests. Once the company has registered, its address is its own to change.
+ */
+export function canChangeEmail(st: Pick<State, "orgs" | "mandates" | "shipments">, a: Actor, org: string) {
+  const o = st.orgs[org];
+  if (!o || o.member || (o.kind !== "trading" && o.kind !== "broker")) return false;
+  const files = st.shipments.filter((s) => !s.cancelled && isParty(s, org));
+  const mandates = st.mandates.filter((m) => m.state !== "ended" && (m.broker === org || m.importer === org));
+  return (files.length > 0 || mandates.length > 0) && files.every((s) => onImporterSide(s, a.org) || s.createdBy === a.org)
+    && mandates.every((m) => m.importer === a.org || m.broker === a.org);
+}
+
 /** Adding a document from the library: anyone on the file. */
 export const canAddDocument = (s: Shipment, a: Actor) => !s.cancelled && isParty(s, a.org);
 /** Moving the dates: anyone on the file, until the goods are released. */

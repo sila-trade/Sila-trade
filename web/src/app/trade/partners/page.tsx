@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Handshake, Send, ShieldCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useTx } from "@/components/sila/bits";
+import { EmailLine } from "@/components/sila/change-email";
 import { SupplierLine } from "@/components/sila/kyb";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, PageHeader } from "@/components/ui";
@@ -59,6 +60,7 @@ export default function Partners() {
                         <div className="min-w-0 flex-1 basis-56">
                           <OrgLine org={b} className="text-[14px] font-semibold" />
                           {b.member && <div className="mt-0.5 text-[12px] text-muted">{tx("Licence", "رخصة")} <span className="ltr">{b.ids.brokerLicence}</span> · {fmtDate(m.from, lang)} <span className="inline-block rtl:-scale-x-100">→</span> {fmtDate(m.until, lang)}</div>}
+                          {!b.member && m.state === "pending" && <EmailLine org={b} me={me} className="mt-0.5" />}
                           {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "released").length; return tx(`${n} open file${n === 1 ? "" : "s"}`, `${n} ملفات مفتوحة`); })()}</div>}
                         </div>
                         {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Pending", "بانتظار") : tx("Ended", "منتهٍ")}</Badge>}
@@ -80,8 +82,8 @@ export default function Partners() {
               <div className="border-t border-line px-5 py-4">
                 {invite ? (
                   <div className="flex flex-wrap items-end gap-3">
-                    <div className="min-w-[200px] flex-1"><label htmlFor="ib-name" className="mb-1.5 block text-[12.5px] font-medium">{tx("Brokerage", "مكتب التخليص")}</label><input id="ib-name" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
-                    <div className="min-w-[200px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("E-mail", "البريد الإلكتروني")}</label><input id="ib-email" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
+                    <div className="min-w-[200px] flex-1"><label htmlFor="ib-name" className="mb-1.5 block text-[12.5px] font-medium">{tx("Brokerage", "مكتب التخليص")}</label><input id="ib-name" autoComplete="off" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
+                    <div className="min-w-[200px] flex-1"><label htmlFor="ib-email" className="mb-1.5 block text-[12.5px] font-medium">{tx("E-mail", "البريد الإلكتروني")}</label><input id="ib-email" autoComplete="off" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
                     <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={() => { inviteBroker(me.actor, invite.name, invite.email); setInvite(null); }} className={btn.primary}><Send className="size-4" />{tx("Send the invitation", "أرسل الدعوة")}</button>
                     <button onClick={() => setInvite(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
                   </div>
@@ -110,6 +112,7 @@ export default function Partners() {
                     <OrgLine org={o} className="text-[13.5px] font-semibold" />
                     <div className="mt-0.5 text-[12px] text-muted">{[o.kind === "broker" ? tx("Customs broker", "مخلّص جمركي") : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (files.some((s) => s.agent === o.id) ? tx("Shipping agent", "وكيل ملاحي") : tx("Shipping line", "خط ملاحي")) : o.kind === "bank" ? tx("Bank", "بنك") : "", L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })].filter(Boolean).join(" · ")}</div>
                     <SupplierLine o={o} />
+                    <EmailLine org={o} me={me} className="mt-0.5" />
                   </div>
                   <span className="text-[12px] text-muted">{(() => { const n = files.filter((s) => partiesOf(s).includes(o.id)).length; return tx(`${n} file${n === 1 ? "" : "s"}`, n === 1 ? "ملف واحد" : `${n} ملفات`); })()}</span>
                   {!o.member && <Badge tone="warn">{tx("Not on Sila yet", "غير مسجل بعد")}</Badge>}

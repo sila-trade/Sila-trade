@@ -22,6 +22,16 @@ async function companyInvite({ q, st, result }: HookCtx) {
   const token = await createAuthToken(q, "client-invite", { email: mail.email, data: { org } });
   await q.query("update mails set data = jsonb_set(data, '{href}', to_jsonb($2::text)), version = version + 1 where id = $1", [mail.id, `/register/?invite=${encodeURIComponent(token)}`]);
 }
+/**
+ * A company's e-mail corrected before it registered: the invitation it was sent stops working (the new e-mail carries
+ * a new one), and nothing still waiting to go out leaves for the old address.
+ */
+async function emailChanged(c: HookCtx) {
+  const org = c.args[0] as string, email = String(c.args[1]).trim();
+  await c.q.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and used_at is null and data->>'org' = $1", [org]);
+  await c.q.query("update outbox set status = 'expired' where status = 'pending' and kind = 'mail' and ref in (select id from mails where to_org = $1 and lower(data->>'email') <> lower($2))", [org, email]);
+  await companyInvite(c);
+}
 async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
   const id = result as string | undefined;
   const p = id ? st.people[id] : undefined;
@@ -49,4 +59,5 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
   addPersonAt: invitePerson,
   inviteClient: companyInvite,
   inviteBroker: companyInvite,
+  changeEmail: emailChanged,
 };
