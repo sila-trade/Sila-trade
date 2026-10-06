@@ -60,9 +60,9 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(await p.getByText(/E-mailed by Sila/).first().isVisible() && await p.getByText(/Opened /).first().isVisible() && await p.getByText("Not opened yet").first().isVisible(), "requests show Sila's e-mail and opened / not opened");
   await p.screenshot({ path: "fixes/2-requests.png", fullPage: true });
 
-  // W3: the broker's message, sent from the file's Messages tab, reaches the supplier's link
-  await as("broker", "mirqab", "p-mona", "/broker/file/?id=SF-26-0412#messages");
-  await p.locator("[role=tabpanel] button", { hasText: "Ningbo" }).click(); await p.waitForTimeout(300);
+  // W3: the broker's message, sent in the shipment's folder in Messages, reaches the supplier's link
+  await as("broker", "mirqab", "p-mona", "/broker/messages/?file=SF-26-0412");
+  await p.getByRole("tab", { name: /Ningbo/ }).click(); await p.waitForTimeout(500);
   await p.locator("textarea").fill("Please add the HS codes on the invoice.");
   await p.getByRole("button", { name: "Send" }).click(); await p.waitForTimeout(400);
   ok((await st()).messages.some((m) => m.from === "mirqab" && m.to === "ningbo" && m.text.en === "Please add the HS codes on the invoice."), "the broker sends the supplier a message from the file");

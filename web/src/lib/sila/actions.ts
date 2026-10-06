@@ -2532,22 +2532,27 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   else if (!byLink(st, to) && !waiting) {
     const ws = wsOf(st, to);
     mailPeople(st, to, shipment && !subject.en.includes(shipment) ? b(`${subject.en} · ${shipment}`, `${subject.ar} · ${shipment}`) : subject, text,
-      shipment ? `${fileHref(ws, shipment)}#messages` : ws === "broker" ? "/broker/messages/" : ws === "trade" ? "/trade/messages/" : HOME_OF[ws], "message", shipment);
+      // the conversation itself: the shipment's folder in Messages, with the one who wrote
+      ws === "broker" || ws === "trade" ? `/${ws}/messages/?file=${shipment ?? GENERAL}&with=${a.org}` : HOME_OF[ws], "message", shipment);
   }
 }
 
-/** Mark what `other` sent to `org` as read (only on one file when `shipment` is given). */
+/** The messages about no shipment (a broker and its client in general), where a shipment is asked for. */
+export const GENERAL = "general";
+const about = (m: Message, shipment?: string) => !shipment || (shipment === GENERAL ? !m.shipment : m.shipment === shipment);
+
+/** Mark what `other` sent to `org` as read (only on one file when `shipment` is given; `GENERAL`, those on none). */
 export function readMessages(st: State, a: Actor, other: string, shipment?: string) {
-  for (const m of st.messages) if (m.to === a.org && m.from === other && !m.read && (!shipment || m.shipment === shipment)) m.read = true;
+  for (const m of st.messages) if (m.to === a.org && m.from === other && !m.read && about(m, shipment)) m.read = true;
 }
 
-/** Every message between two organisations, oldest first; only one file's when `shipment` is given. */
+/** Every message between two organisations, oldest first; only one file's when `shipment` is given (`GENERAL`, none's). */
 export const messagesBetween = (st: State, org: string, other: string, shipment?: string): Message[] =>
-  st.messages.filter((m) => ((m.from === org && m.to === other) || (m.from === other && m.to === org)) && (!shipment || m.shipment === shipment))
+  st.messages.filter((m) => ((m.from === org && m.to === other) || (m.from === other && m.to === org)) && about(m, shipment))
     .sort((x, y) => x.at.localeCompare(y.at));
 
 export const unreadFor = (st: State, org: string, shipment?: string) =>
-  st.messages.filter((m) => m.to === org && !m.read && (!shipment || m.shipment === shipment)).length;
+  st.messages.filter((m) => m.to === org && !m.read && about(m, shipment)).length;
 
 // ------------------------------------------------------------------ notifications
 

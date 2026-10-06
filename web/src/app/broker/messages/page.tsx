@@ -10,14 +10,15 @@ import { useMe } from "@/lib/sila/me";
 function Messages() {
   const me = useMe();
   const tx = useTx();
-  const other = useSearchParams().get("with") ?? undefined;
+  const params = useSearchParams();
+  const other = params.get("with") ?? undefined, file = params.get("file") ?? undefined;
   if (!me) return null;
   return (
     <>
-      <div className={cx(other && "max-lg:hidden")}>
+      <div className={cx(file && "max-lg:hidden")}>
         <PageHeader title={tx("Messages", "الرسائل")} />
       </div>
-      <Inbox me={me} base="/broker/messages/" other={other} />
+      <Inbox me={me} base="/broker/messages/" file={file} other={other} />
     </>
   );
 }

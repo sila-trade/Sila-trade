@@ -3,7 +3,8 @@ import { AgenciesCard } from "./agency";
 import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -17,7 +18,7 @@ import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, More, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
@@ -30,7 +31,6 @@ import { creditOf } from "@/lib/sila/bank";
 import { Checklist } from "./checklist";
 import { Checks } from "./checks";
 import { AddDocument } from "./add-document";
-import { Avatar, fileContacts, Thread } from "./messages";
 import { GoodsCard } from "./goods";
 import { Guide } from "./guide";
 import { NextStep, planFor } from "./next-step";
@@ -193,55 +193,12 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-type TabId = "overview" | "documents" | "goods" | "checks" | "messages" | "customs" | "history";
-const TAB_IDS: TabId[] = ["overview", "documents", "goods", "checks", "messages", "customs", "history"];
+type TabId = "overview" | "documents" | "goods" | "checks" | "customs" | "history";
+const TAB_IDS: TabId[] = ["overview", "documents", "goods", "checks", "customs", "history"];
 /** older links to a file's tabs */
 const OLD_TAB: Record<string, TabId> = { checklist: "documents", details: "history" };
 const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
 
-/**
- * Messages about this file with one of its other parties at a time: whoever wrote last and is still unread, otherwise
- * the broker's client, otherwise the broker.
- */
-function MessagesTab({ s, me, initial }: { s: Shipment; me: Me; initial?: string }) {
-  const { L } = useT();
-  const tx = useTx();
-  const parties = fileContacts(me.st, s, me.org.id);
-  const waiting = me.st.messages.filter((m) => m.shipment === s.id && m.to === me.org.id && !m.read && parties.some((o) => o.id === m.from)).sort((a, b) => b.at.localeCompare(a.at))[0];
-  const first = (waiting ? parties.find((o) => o.id === waiting.from) : undefined) ?? (me.ws === "broker" ? parties.find((o) => o.id === s.importer) : parties.find((o) => o.id === s.broker)) ?? parties[0];
-  const [with_, setWith] = useState(initial ?? first?.id ?? "");
-  const types = [...new Set(s.checklist.map((i) => i.type))];
-  if (!parties.length) return <Card><Empty icon="inbox" title={tx("No one to message on this file yet", "لا أحد لمراسلته في هذا الملف بعد")} /></Card>;
-  const other = parties.some((o) => o.id === with_) ? with_ : first.id;
-  const unread = (org: string) => me.st.messages.filter((m) => m.shipment === s.id && m.from === org && m.to === me.org.id && !m.read).length;
-  const role = (id: string) => id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Exporter", "المصدّر") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن") : id === s.agent ? tx("Shipping agent", "الوكيل الملاحي") : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
-  return (
-    <Card className="grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[260px_minmax(0,1fr)]">
-      <div className="border-line max-lg:border-b lg:border-e">
-        <div className="scroll-row flex gap-1.5 overflow-x-auto p-2.5 lg:flex-col lg:gap-0.5 lg:p-2">
-          {parties.map((o) => {
-            const n = unread(o.id);
-            return (
-              <button key={o.id} onClick={() => setWith(o.id)}
-                className={cx("flex shrink-0 items-center gap-2.5 rounded-xl text-start transition max-lg:py-1.5 max-lg:pe-3 max-lg:ps-1.5 lg:px-2.5 lg:py-2", o.id === other ? "bg-ice-100" : "hover:bg-surface-2")}>
-                <Avatar id={o.id} name={o.short} className="size-8 text-[12px]" />
-                <span className="min-w-0 lg:flex-1">
-                  <span className={cx("block truncate text-[13.5px] text-fg", n ? "font-semibold" : "font-medium")}>{L(o.short)}</span>
-                  <span className="block text-[12px] text-muted max-lg:hidden">{role(o.id)}</span>
-                </span>
-                {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
-              </button>
-            );
-          })}
-        </div>
-        <p className="px-4 pb-3 text-[12px] text-faint max-lg:hidden">{tx("Each conversation is private to your team and that party.", "كل محادثة خاصة بفريقك وذلك الطرف.")}</p>
-      </div>
-      <div className="flex min-h-0 flex-col">
-        <Thread key={other} me={me} other={other} shipment={s.id} types={types} className="h-[min(620px,calc(100svh-400px))] min-h-[360px]" />
-      </div>
-    </Card>
-  );
-}
 
 /** Who is on the file, the dates that matter and the references: the facts beside the guide. */
 function Facts({ s, me }: { s: Shipment; me: Me }) {
@@ -554,6 +511,14 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     return tabFrom(h) ?? "overview";
   });
   const bar = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  // an old link to the shipment's messages opens its folder in Messages
+  useEffect(() => {
+    const onHash = () => { if (window.location.hash === "#messages") router.replace(`/${me.ws === "broker" ? "broker" : "trade"}/messages/?file=${s.id}`); };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [router, me.ws, s.id]);
   // A link to #documents, #customs… while the file is open switches the tab too.
   useEffect(() => {
     const onHash = () => { const t = tabFrom(window.location.hash.slice(1)); if (t) setTab(t); };
@@ -572,7 +537,6 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     return () => window.removeEventListener("hashchange", onHash);
   }, [choosable]);
   const closeChoosing = () => { setChoosing(false); if (window.location.hash === "#broker") history.replaceState(null, "", window.location.pathname + window.location.search); };
-  const [msgWith, setMsgWith] = useState<string | undefined>();
   // a link to one document on the file (?doc= its id, or the type of the checklist's document) opens it
   const [viewDoc, setViewDoc] = useState<string | null>(() => {
     const d = typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("doc") ?? "";
@@ -595,7 +559,6 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     { id: "documents", label: tx("Documents", "المستندات"), count: open.length || undefined, tone: mine ? "warn" : undefined },
     { id: "goods", label: tx("Goods and duty", "البضاعة والرسوم"), count: badLines || undefined, tone: badLines ? "bad" : undefined },
     { id: "checks", label: tx("Checks", "الفحوصات"), count: fails || undefined, tone: fails ? "bad" : undefined },
-    { id: "messages", label: tx("Messages", "الرسائل"), count: unreadMsgs || undefined },
     { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
     { id: "history", label: tx("History", "السجل") },
   ];
@@ -606,11 +569,17 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     if (reveal || window.scrollY > top) window.scrollTo({ top, behavior: reveal ? "smooth" : "auto" });
   };
   const remind = (owner: string, keys: string[]) => requestItems(me.actor, s.id, owner, keys);
-  const message = (org: string) => { setMsgWith(org); go("messages", true); };
+  // the shipment's conversations are in Messages, in its own folder
+  const folder = (org?: string) => `/${me.ws === "broker" ? "broker" : "trade"}/messages/?file=${s.id}${org ? `&with=${org}` : ""}`;
+  const message = (org: string) => router.push(folder(org));
 
   return (
     <>
-      <FileHeader s={s} back={back} actions={actions} />
+      <FileHeader s={s} back={back} actions={<>
+        {actions}
+        <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{tx("Messages", "الرسائل")}
+          {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
+      </>} />
       <TabBar label={tx("Shipment file", "ملف الشحنة")} value={tab} onChange={go} barRef={bar}
         items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 
@@ -635,7 +604,6 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         )}
         {tab === "goods" && <div className="max-w-[760px]"><GoodsCard s={s} me={me} /></div>}
         {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
-        {tab === "messages" && <MessagesTab key={msgWith ?? "first"} s={s} me={me} initial={msgWith} />}
         {tab === "customs" && (
           <div className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-2">

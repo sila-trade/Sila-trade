@@ -236,8 +236,8 @@ function flows(k) {
   /** a message on the file, from its messages tab */
   async function message(p, url, text, to) {
     await go(p, url);
-    // the conversation with that party: each is private to the two sides
-    if (to) { const who = p.locator("main button").filter({ hasText: to }).first(); if (await who.count()) { await who.click(); await p.waitForTimeout(600); } else ok(false, `no conversation with ${to} at ${url}`); }
+    // the conversation with that party, in the shipment's folder: each is private to the two sides
+    if (to) { const who = p.locator("main [role=tab]").filter({ hasText: to }).first(); if (await who.count()) { await who.click(); await p.waitForTimeout(600); } else ok(false, `no conversation with ${to} at ${url}`); }
     const box = p.locator("main textarea").first();
     if (!(await box.count())) return ok(false, `no message box at ${url}: ${await seen(p)}`);
     await box.fill(text);

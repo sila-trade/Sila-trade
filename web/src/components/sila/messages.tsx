@@ -9,6 +9,7 @@ import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import { bankSpace } from "@/lib/sila/view";
 import type { Me } from "@/lib/sila/me";
 import { messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
+import { GENERAL } from "@/lib/sila/actions";
 import type { DocType, Message, Org, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, Card, cx, Empty } from "../ui";
@@ -164,12 +165,14 @@ function LinkMenu({ files, file, setFile, types, setType, oneFile }: {
 }
 
 /**
- * One conversation with another organisation: on one file when `shipment` is set, otherwise across every file shared
- * with them (each run of messages names its file). Messages are kept with the record; documents go into the file.
+ * One conversation with another organisation: on one file when `shipment` is set (`GENERAL`: about no file), otherwise
+ * across every file shared with them (each run of messages names its file). Messages are kept with the record;
+ * documents go into the file.
  */
 export function Thread({ me, other, shipment, files, types, className }: {
   me: Me; other: string; shipment?: string; files?: Shipment[]; types?: DocType[]; className?: string;
 }) {
+  const general = shipment === GENERAL;
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
@@ -181,7 +184,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
   const msgs = messagesBetween(me.st, me.org.id, other, shipment);
   const unread = msgs.some((m) => m.to === me.org.id && !m.read);
   const o = me.st.orgs[other];
-  const oneFile = !!shipment;
+  const oneFile = !!shipment && !general;
 
   useEffect(() => { if (unread) readMessages(me.org.id, other, shipment); }, [unread, me.org.id, other, shipment]);
   useEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length, other, shipment]);
@@ -190,11 +193,11 @@ export function Thread({ me, other, shipment, files, types, className }: {
   const send = () => {
     const v = text.trim();
     if (!v) return;
-    sendMessage(me.actor, other, { en: v, ar: v }, shipment ?? (file || undefined), type || undefined);
+    sendMessage(me.actor, other, { en: v, ar: v }, (general ? undefined : shipment) ?? (file || undefined), type || undefined);
     setText(""); setType("");
   };
   const openFiles = (files ?? []).filter((s) => stage(s) !== "released");
-  const linked = shipment ?? file;
+  const linked = (general ? undefined : shipment) ?? file;
   const linkedFile = linked ? me.st.shipments.find((s) => s.id === linked) : undefined;
   const docTypes = oneFile ? (types ?? []) : linkedFile ? [...new Set(linkedFile.checklist.map((i) => i.type))] : [];
   const groups = groupsOf(msgs, me.org.id, oneFile);
@@ -280,24 +283,48 @@ export function Thread({ me, other, shipment, files, types, className }: {
 
 // ------------------------------------------------------------------ the inbox
 
-/** A conversation's row: who, the latest message and when, and how many are unread. */
-function ContactRow({ c, me, active, href }: { c: Contact; me: Me; active: boolean; href: string }) {
+/** A folder of conversations: a shipment's, with its parties, or the general one (about no shipment). */
+type Folder = { id: string; s?: Shipment; parties: Org[]; unread: number; last?: Message };
+
+/**
+ * Every shipment this organisation is on that it can message someone about, and the general folder (a broker and its
+ * client, about no shipment), the latest conversation first, then the newest shipments.
+ */
+export function foldersOf(me: Me): Folder[] {
+  const st = me.st, mine = me.org.id;
+  const ours = st.messages.filter((m) => m.from === mine || m.to === mine);
+  const summary = (ms: Message[]) => ({ unread: ms.filter((m) => m.to === mine && !m.read).length, last: [...ms].sort((a, b) => a.at.localeCompare(b.at)).pop() });
+  const files = st.shipments.filter((s) => (partyTo(s, mine) && !s.cancelled) || ours.some((m) => m.shipment === s.id))
+    .map((s) => ({ id: s.id, s, parties: fileContacts(st, s, mine), ...summary(ours.filter((m) => m.shipment === s.id)) }))
+    .filter((f) => f.parties.length || f.last);
+  const loose = ours.filter((m) => !m.shipment);
+  const others = new Set([...loose.map((m) => (m.from === mine ? m.to : m.from)),
+    ...st.mandates.filter((m) => m.state !== "ended" && (m.broker === mine || m.importer === mine)).map((m) => (m.broker === mine ? m.importer : m.broker))]);
+  const general: Folder[] = others.size ? [{ id: GENERAL, parties: [...others].map((id) => st.orgs[id]).filter((o): o is Org => !!o && reachable(st, o)), ...summary(loose) }] : [];
+  return [...files, ...general].filter((f) => f.parties.length || f.last)
+    .sort((a, b) => (b.last?.at ?? "").localeCompare(a.last?.at ?? "") || (b.s?.createdAt ?? "").localeCompare(a.s?.createdAt ?? ""));
+}
+
+/** A folder's row: the shipment (its reference and goods) or "General", the latest message, and how many are unread. */
+function FolderRow({ f, me, active, href }: { f: Folder; me: Me; active: boolean; href: string }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const preview = c.last ? `${c.last.from === me.org.id ? tx("You: ", "أنت: ") : ""}${L(c.last.text)}`
-    : c.files.length ? tx(`${c.files.length} shared file${c.files.length === 1 ? "" : "s"}`, `${c.files.length} ملفات مشتركة`) : tx("No messages yet", "لا رسائل بعد");
+  const who = f.last ? (f.last.from === me.org.id ? tx("You", "أنت") : L(me.st.orgs[f.last.from]?.short ?? { en: "", ar: "" })) : "";
+  const preview = f.last ? `${who}: ${L(f.last.text)}` : f.parties.map((o) => L(o.short)).join(tx(", ", "، "));
   return (
-    <Link href={href} className={cx("flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition", active ? "bg-ice-100" : "hover:bg-surface-2")}>
-      <Avatar id={c.org.id} name={c.org.short} className="size-10 text-[13px]" />
+    <Link href={href} className={cx("flex items-start gap-3 rounded-xl px-2.5 py-2.5 transition", active ? "bg-ice-100" : "hover:bg-surface-2")}>
+      <FileText className="mt-0.5 size-5 shrink-0 text-sea-600" strokeWidth={1.6} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className={cx("truncate text-[14px] text-fg", c.unread ? "font-semibold" : "font-medium")}>{L(c.org.short)}</span>
-          {c.last && <span className={cx("shrink-0 text-[12px]", c.unread ? "font-medium text-sea-600" : "text-faint")}>{fmtWhen(c.last.at, lang, now, false)}</span>}
+          <span className={cx("min-w-0 truncate text-[14px] text-fg", f.unread ? "font-semibold" : "font-medium")}>
+            {f.s ? <><span className="ltr font-mono text-[13px]">{f.s.id}</span> · {L(f.s.goods)}</> : tx("General", "عام")}
+          </span>
+          {f.last && <span className={cx("shrink-0 text-[12px]", f.unread ? "font-medium text-sea-600" : "text-faint")}>{fmtWhen(f.last.at, lang, now, false)}</span>}
         </span>
         <span className="mt-0.5 flex items-center gap-2">
-          <span className={cx("min-w-0 flex-1 truncate text-[13px]", c.unread ? "text-fg" : "text-muted")}>{preview}</span>
-          {c.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{c.unread}</span>}
+          <span className={cx("min-w-0 flex-1 truncate text-[13px]", f.unread ? "text-fg" : "text-muted")}>{preview}</span>
+          {f.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{f.unread}</span>}
         </span>
       </span>
     </Link>
@@ -305,60 +332,79 @@ function ContactRow({ c, me, active, href }: { c: Contact; me: Me; active: boole
 }
 
 /**
- * Messages: every conversation on the left, the open one on the right. On a phone the list and the conversation are
- * separate screens. `base` is this page's path; `with` picks the conversation.
+ * Messages, by folder: each shipment's conversations together (its parties, one at a time), and the general folder.
+ * The folders on the left with what is unread; the open one on the right. On a phone they are separate screens.
+ * `base` is this page's path; `file` picks the folder, `other` the party in it.
  */
-export function Inbox({ me, base, other }: { me: Me; base: string; other?: string }) {
+export function Inbox({ me, base, file, other }: { me: Me; base: string; file?: string; other?: string }) {
   const { L } = useT();
   const tx = useTx();
   const [q, setQ] = useState("");
-  const contacts = contactsOf(me);
-  const sel = contacts.find((c) => c.org.id === other);
-  const shown = contacts.filter((c) => !q.trim() || `${c.org.short.en} ${c.org.short.ar} ${c.org.name.en}`.toLowerCase().includes(q.trim().toLowerCase()));
-  const groups: [string, Contact[]][] = me.ws === "broker"
-    ? [[tx("Clients", "العملاء"), shown.filter((c) => c.client)], [tx("Suppliers and forwarders", "الموردون ووكلاء الشحن"), shown.filter((c) => !c.client)]]
-    : [["", shown]];
-  const profile = me.ws === "broker" && sel?.client ? `/broker/clients/?id=${sel.org.id}` : undefined;
-  const people = sel ? Object.values(me.st.people).filter((p) => p.org === sel.org.id && !p.left).map((p) => L(p.name)).join(", ") : "";
+  const folders = foldersOf(me);
+  const sel = folders.find((f) => f.id === file);
+  const shown = folders.filter((f) => !q.trim() || `${f.id} ${f.s ? `${f.s.goods.en} ${f.s.goods.ar}` : tx("General", "عام")} ${f.parties.map((o) => `${o.short.en} ${o.short.ar}`).join(" ")}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const mine = me.org.id;
+  const unreadFrom = (f: Folder, org: string) => me.st.messages.filter((m) => m.from === org && m.to === mine && !m.read && (f.s ? m.shipment === f.s.id : !m.shipment)).length;
+  // the party open in the folder: the one asked for, else whoever wrote last and is unread, else the broker or its client
+  const party = sel && (sel.parties.find((o) => o.id === other) ?? sel.parties.find((o) => unreadFrom(sel, o.id) > 0)
+    ?? sel.parties.find((o) => o.id === (me.ws === "broker" ? sel.s?.importer : sel.s?.broker)) ?? sel.parties[0]);
+  const role = (s: Shipment | undefined, id: string) => !s ? (me.st.orgs[id]?.kind === "broker" ? tx("Customs broker", "المخلّص الجمركي") : tx("Client", "العميل"))
+    : id === s.importer ? tx("Importer", "المستورد") : id === s.exporter ? tx("Supplier", "المورد") : id === s.forwarder ? tx("Forwarder", "وكيل الشحن")
+    : id === s.agent ? tx("Shipping agent", "الوكيل الملاحي") : me.st.orgs[id]?.kind === "bank" ? tx("Bank", "البنك") : tx("Customs broker", "المخلّص الجمركي");
 
-  if (contacts.length === 0) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={tx("You can message anyone you share a file with.", "يمكنك مراسلة أي طرف تشاركه ملفاً.")} /></Card>;
+  if (folders.length === 0) return <Card><Empty icon="inbox" title={tx("No conversations yet", "لا محادثات بعد")} sub={tx("Each shipment has its own folder here, with its parties.", "لكل شحنة مجلدها هنا مع أطرافها.")} /></Card>;
   return (
-    <Card className={cx("grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100svh-150px)] lg:min-h-[540px] lg:grid-cols-[340px_minmax(0,1fr)]",
+    <Card className={cx("grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:h-[calc(100svh-150px)] lg:min-h-[540px] lg:grid-cols-[360px_minmax(0,1fr)]",
       sel && "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[61px] max-lg:z-10 max-lg:grid-rows-[minmax(0,1fr)] max-lg:rounded-none max-lg:border-x-0 max-lg:border-b-0 max-lg:bg-surface-solid")}>
       <aside className={cx("flex min-h-0 flex-col border-line lg:border-e", sel && "max-lg:hidden")}>
         <div className="p-3">
           <label className="relative block">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search", "بحث")} aria-label={tx("Search conversations", "ابحث في المحادثات")} style={{ outline: "none" }}
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search", "بحث")} aria-label={tx("Search shipments and parties", "ابحث في الشحنات والأطراف")} style={{ outline: "none" }}
               className="w-full rounded-xl bg-surface-2 py-2 pe-3 ps-9 text-[13.5px] text-fg outline-none transition placeholder:text-faint focus:bg-surface-solid focus:ring-2 focus:ring-sea-400/30 max-sm:text-[16px]" />
           </label>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-2">
-          {groups.filter(([, l]) => l.length).map(([title, l]) => (
-            <div key={title || "all"} className="mb-1">
-              {title && <div className="px-3 pb-1 pt-2 text-[12px] font-medium text-muted">{title}</div>}
-              {l.map((c) => <ContactRow key={c.org.id} c={c} me={me} active={c.org.id === other} href={`${base}?with=${c.org.id}`} />)}
-            </div>
-          ))}
+        <nav aria-label={tx("Folders", "المجلدات")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-2">
+          {shown.map((f) => <FolderRow key={f.id} f={f} me={me} active={f.id === file} href={`${base}?file=${f.id}`} />)}
           {shown.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">{tx("No matches", "لا نتائج")}</p>}
-        </div>
+        </nav>
       </aside>
-      {sel ? (
+      {sel && party ? (
         <section className="flex min-h-0 flex-col">
-          <header className="flex items-center gap-3 border-b border-line px-3 py-2.5 sm:px-4">
-            <Link href={base} className="-ms-1 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg lg:hidden" aria-label={tx("All conversations", "كل المحادثات")}><ArrowLeft className="size-5 rtl:-scale-x-100" /></Link>
-            <Avatar id={sel.org.id} name={sel.org.short} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[14.5px] font-semibold text-fg">{L(sel.org.short)}</div>
-              <div className="truncate text-[12px] text-muted">{people || L(sel.org.city ?? sel.org.name)}</div>
+          <header className="border-b border-line px-3 py-2.5 sm:px-4">
+            <div className="flex items-center gap-3">
+              <Link href={base} className="-ms-1 rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg lg:hidden" aria-label={tx("All folders", "كل المجلدات")}><ArrowLeft className="size-5 rtl:-scale-x-100" /></Link>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[14.5px] font-semibold text-fg">{sel.s ? <><span className="ltr font-mono text-[13.5px]">{sel.s.id}</span> · {L(sel.s.goods)}</> : tx("General", "عام")}</div>
+                {sel.s && <div className="truncate text-[12px] text-muted">{L(me.st.orgs[sel.s.exporter]?.short ?? { en: "", ar: "" })} → {L(me.st.orgs[sel.s.importer]?.short ?? { en: "", ar: "" })}</div>}
+              </div>
+              {sel.s && <Link href={fileHref(me, sel.s.id)} className={cx(btn.ghost, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Open the shipment", "افتح الشحنة")}</Link>}
             </div>
-            {profile && <Link href={profile} className={cx(btn.ghost, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{tx("Client profile", "ملف العميل")}</Link>}
+            {/* the parties in this folder, one conversation each */}
+            <div className="scroll-row -mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label={tx("Parties", "الأطراف")}>
+              {sel.parties.map((o) => {
+                const n = unreadFrom(sel, o.id);
+                return (
+                  <Link key={o.id} role="tab" aria-selected={o.id === party.id} href={`${base}?file=${sel.id}&with=${o.id}`}
+                    className={cx("flex shrink-0 items-center gap-2 rounded-xl py-1.5 pe-3 ps-1.5 transition", o.id === party.id ? "bg-ice-100" : "hover:bg-surface-2")}>
+                    <Avatar id={o.id} name={o.short} className="size-7 text-[11px]" />
+                    <span className="min-w-0">
+                      <span className={cx("block truncate text-[13px] text-fg", n ? "font-semibold" : "font-medium")}>{L(o.short)}</span>
+                      <span className="block text-[12px] text-muted">{role(sel.s, o.id)}</span>
+                    </span>
+                    {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>}
+                  </Link>
+                );
+              })}
+            </div>
           </header>
-          <Thread key={sel.org.id} me={me} other={sel.org.id} files={sel.files} className="flex-1" />
+          <Thread key={sel.id + party.id} me={me} other={party.id} shipment={sel.s?.id ?? GENERAL}
+            files={sel.s ? undefined : me.st.shipments.filter((s) => partyTo(s, mine) && partyTo(s, party.id))}
+            types={sel.s ? [...new Set(sel.s.checklist.map((i) => i.type))] : undefined} className="flex-1" />
         </section>
       ) : (
         <div className="grid place-items-center max-lg:hidden">
-          <p className="text-[13px] text-muted">{tx("Choose a conversation", "اختر محادثة")}</p>
+          <p className="text-[13px] text-muted">{tx("Choose a shipment", "اختر شحنة")}</p>
         </div>
       )}
     </Card>
