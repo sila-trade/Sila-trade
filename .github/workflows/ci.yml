@@ -77,17 +77,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Slither (nothing above informational)
+      - name: Slither on every contract (nothing above informational)
         working-directory: contracts
+        # the signatures' deadlines read the block's time, as they must (an hour's deadline can't be moved by the seconds
+        # a block producer controls): that one detector is left out, everything else fails the build
         run: |
           pip install slither-analyzer==0.11.3 solc-select
           solc-select install 0.8.28 && solc-select use 0.8.28
-          slither contracts/SilaAnchor.sol --solc-remaps "@openzeppelin/=node_modules/@openzeppelin/" --solc-args "--optimize --optimize-runs 10000 --evm-version cancun" --filter-paths node_modules --fail-low
-      - name: The ledger anchored on a local chain
+          for c in SilaAnchor SilaDocuments SilaTitles; do
+            slither contracts/$c.sol --solc-remaps "@openzeppelin/=node_modules/@openzeppelin/" --solc-args "--optimize --optimize-runs 10000 --evm-version cancun" --filter-paths node_modules --exclude timestamp --fail-low
+          done
+      - name: The ledger anchored, and every delivery and eBL title move sent, on a local chain
         run: |
           (cd contracts && npx hardhat node > ../hardhat-node.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' http://127.0.0.1:8545 && break; sleep 1; done
-          cd server && npm ci && npx vitest run test/anchor.test.ts
+          cd server && npm ci && npx vitest run test/anchor.test.ts test/chain.test.ts
         env:
           ANCHOR_TEST_RPC: http://127.0.0.1:8545
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
@@ -110,6 +114,7 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_DEMO_HASH: ${{ secrets.DEMO_HASH }}
+      - run: npm audit --omit=dev --audit-level=high
       - name: End-to-end suite (demo)
         run: |
           npm i --no-save playwright@1

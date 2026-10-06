@@ -30,6 +30,8 @@ export const LIMITS = {
   dcsa: (ip: string): Limit => ({ key: `dcsa:${ip}`, max: 600, windowSeconds: 300 }),
   /** the public verifier's look-ups, per address */
   proof: (ip: string): Limit => ({ key: `proof:${ip}`, max: 120, windowSeconds: 300 }),
+  /** look-ups in Kuwait's tariff (public data), per address */
+  tariff: (ip: string): Limit => ({ key: `tariff:${ip}`, max: 300, windowSeconds: 300 }),
 };
 
 /** Where a limit stands, without counting an attempt: true while more are allowed. */

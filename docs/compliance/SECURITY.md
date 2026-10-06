@@ -11,16 +11,18 @@ October 2026. Each control names where it lives in the code and the test that ho
 | Scripts | Every page carries its own policy: its inline scripts pinned by SHA-256, every other script from Sila only, no plugins, no `<base>` elsewhere. The headers add the rest. | `web/scripts/csp.mjs` (part of `npm run build`); `server/src/app.ts`; `infra/render/site-headers.json` | the demo suite runs under it |
 | Framing, sniffing, referrer, features | Pages can be framed only by Sila's own pages, which show real product screens on the site (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`); the API by nothing (`DENY`); no MIME sniffing; the referrer stops at Sila's origin; the camera for Sila's own pages only (scan-to-verify), no microphone, location, payment or USB | same | `server/test/api.test.ts` |
 | The API | Answers are never cached (`no-store`), never read by another site (`Cross-Origin-Resource-Policy: same-origin`); every write carries a CSRF token tied to the session; session cookies are `HttpOnly`, `Secure`, `SameSite=Lax`; sign-in, links, uploads, the reader and the ledger are rate-limited | `server/src/app.ts`, `server/src/http/caller.ts`, `server/src/routes/oidc.ts` | `server/test/api.test.ts` |
-| Sign-in | Keycloak: passwords of 12 characters or more, checked against a list of common passwords; a second factor offered to everyone (authenticator app or passkey, user verification required); ten failures and the account waits, up to 15 minutes; sign-in and admin events kept 90 days | `infra/keycloak/realm-sila.json` | `server/test/api.test.ts` |
+| Sign-in | Keycloak: passwords of 12 characters or more, checked against a list of common passwords; a second factor offered to everyone and required of no one (the owner's decision; authenticator app or passkey, user verification required); ten failures and the account waits, up to 15 minutes; sign-in and admin events kept 90 days | `infra/keycloak/realm-sila.json` | `server/test/api.test.ts` |
 | Consequential acts | Signed: a passkey, a code or the password again, with the evidence kept and in the ledger (ADR 0011) | `server/src/auth/signing.ts` | `server/test/sign.test.ts` |
+| No one signed in | Every route of the API, read from the server itself, asked with no session and no link: only what is public by design answers (health, Verify and the ledger's proofs, Kuwait's tariff, sign-in's own steps, DCSA's signed endpoints), and none fails | `server/src/routes/` | `server/test/unauthenticated.test.ts` |
 | Who sees what | Every action checks who may take it (`web/src/lib/sila/policy.ts`), on the server too; a company sees only its own files and, on each, only what was released to it; customs and the agencies see only what is shared with them | `server/src/core/` | `server/test/isolation.test.ts`, `release.test.ts` |
 | Uploads | Size-capped, type read from the content not the name, fingerprinted (SHA-256) and versioned | `server/src/lib/sniff.ts` | `server/test/api.test.ts` |
-| The record | Append-only, hash-chained per file, batched into Merkle roots and anchored (ADR 0009); each delivery and each eBL title move a token on the same chain, signed by the company's key (ADR 0022); anyone can verify a document | `server/src/ledger/`, `server/src/chain/` | `server/test/ledger.test.ts`, `anchor.test.ts`, `chain.test.ts` |
+| The record | Append-only, hash-chained per file, batched into Merkle roots and anchored (ADR 0009); each delivery and each eBL title move a token on the same chain, signed by the key of the person who acted, disabled on chain when they leave their company (ADR 0022); anyone can verify a document | `server/src/ledger/`, `server/src/chain/` | `server/test/ledger.test.ts`, `anchor.test.ts`, `chain.test.ts` |
+| Contracts | Unit, fuzz and invariant tests; Slither on all three contracts in every build, nothing above informational (only the deadline-against-block-time detector left out); an external audit before mainnet | `contracts/` | CI, the contracts job |
 | Secrets | In the environment only; a scan of every commit for keys and passwords; the Gmail token encrypted at rest | `server/src/mail/gmail.ts` | the pre-commit scan |
 | Logs | Request logs drop cookies, link tokens and CSRF tokens; every action is in the audit log with who and when | `server/src/app.ts` | `server/test/api.test.ts` |
 | Due diligence | Every party screened daily and checked when it comes into play (ADR 0021) | `server/src/screening/`, `server/src/diligence/` | `server/test/screening.test.ts`, `diligence.test.ts` |
 | Disclosure | `/.well-known/security.txt` (RFC 9116) names where to report a problem | `web/public/.well-known/security.txt` | |
-| Dependencies | `npm audit` on what ships: no known advisories (6 October 2026) in the web app, the server or the contracts. The advisories left are in development tools only (ESLint's Next.js config, drizzle-kit, node-forge in one test) | | |
+| Dependencies | `npm audit` on what ships: no known advisories (6 October 2026) in the web app, the server or the contracts, checked in every build (a high one fails it). The advisories left are in development tools only (ESLint's Next.js config, drizzle-kit, node-forge in one test) | | CI, the server and web jobs |
 
 ## What the public site's host still needs
 
@@ -53,10 +55,6 @@ policies, caching for the built files) is in `infra/render/site-headers.json` an
 | GDPR compliance (an EU company) | Notice published | The GDPR line above | Mostly documents |
 
 ## Waiting on the owner
-
-- **A second factor for everyone who decides.** Today it is offered, not required (a deliberate choice, held by a test).
-  For a government-grade product it should be required at least for Sila's staff, customs officers and licensed
-  brokers: a one-line change in the realm and the test, once you agree.
 
 - Apply the public site's headers at the next deploy (`infra/render/apply-site-headers.mjs`).
 - Hosting in Kuwait with a CITRA-licensed provider before real customs data.

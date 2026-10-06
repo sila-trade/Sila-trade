@@ -211,7 +211,11 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
 
   // ---------------------------------------------------------------- reference data
 
+  // Kuwait's tariff is public data: anyone may look a line up, as often as a person typing would
+  const looked = async (req: FastifyRequest) => { if (!(await hit(pool, LIMITS.tariff(req.ip)))) throw new HttpError(429, "too_many_attempts"); };
+
   route("GET", "/api/ref/tariff/:code", async (req) => {
+    await looked(req);
     const code = (req.params as { code: string }).code.replace(/\D/g, "");
     const line = lineOf(code);
     if (!line) throw new HttpError(404, "not_in_the_tariff");
@@ -219,6 +223,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   });
 
   route("GET", "/api/ref/tariff", async (req) => {
+    await looked(req);
     const q = String((req.query as { q?: string }).q ?? "").trim().slice(0, 80);
     if (q.length < 2) return { lines: [] };
     const digits = q.replace(/\D/g, "");
