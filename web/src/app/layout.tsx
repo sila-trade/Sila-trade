@@ -12,7 +12,7 @@ import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name.en} · One system connecting trade and customs`, template: `%s · ${BRAND.name.en}` },
-  description: "One system connecting trade and customs: importers, exporters, forwarders, brokers and customs work from one shared file per shipment, with every document checked as it is submitted.",
+  description: "One file for every shipment, from supplier to customs: importers, exporters, forwarders, customs brokers, banks and customs work from the same file, with every document checked as it is submitted.",
   robots: { index: false, follow: false },
 };
 

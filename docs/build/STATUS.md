@@ -1,6 +1,6 @@
 # Build status
 
-The single resume point for the build (research/23). Updated 5 Oct 2026, evening. How to run, deploy, watch and test
+The single resume point for the build (research/23). Updated 6 Oct 2026, night. How to run, deploy, watch and test
 Sila: `README.md`. What runs on its own, how much it holds and what waits on a decision: `READINESS.md`.
 
 ## Where it stands
@@ -19,8 +19,9 @@ the head of a customs post (who adds an officer), the pre-arrival desk, PAI and 
 clerk) and an importer (manager and colleague) register and are verified; the colleague opens a sea file paid by
 letter of credit with the credit's own number, amount and dates, naming a supplier and a forwarder not on Sila. The
 supplier sends its documents; the forwarder drafts the house bill in Sila, the supplier approves it, and it is issued
-on paper (an eBL is offered only between verified companies); Burgan Bank gets its link, examines the documents
-against the credit, finds they comply and releases them once paid; PAI checks the documents and plans its check
+on paper (an eBL is offered only between verified companies); the importer asks Burgan Bank for the credit through a
+link, the bank uploads it there, and the importer shares the shipping documents with it (the bank decides in its own
+systems); PAI checks the documents and plans its check
 before arrival and records its outcome after; the forwarder moves the arrival date, sends its arrival notice and,
 once its charges are paid and the original handed in, the delivery order; the clerk prepares the declaration and the
 licensed broker approves and files it; customs (officer, desk, head) sees it; the duty is paid, the release recorded,
@@ -286,3 +287,6 @@ warehouse); the port's steps out of turn. A step past a flag is fine when the fi
 3. #26 plain-language sweep; #23 the platform as a guide through the process.
 4. Once `npm run kc:import` has run on every database: a migration dropping what sign-in kept before Keycloak
    (`users.password_hash`, the authenticator columns, recovery codes, sign-in counters, the `passkeys` table).
+5. Website and films (`docs/build/FILMS_AND_SITE.md`): the home page's new opening and party sections are committed,
+   not deployed; the Arabic walkthrough films come from `brand/film/walkthrough.cjs` (the importer's first cut has a
+   draft voice; the published voice is the owner's choice).

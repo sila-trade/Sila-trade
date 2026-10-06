@@ -312,8 +312,9 @@ export function ShareLogPreview({ size = "md" }: { size?: "md" | "lg" }) {
 }
 
 /**
- * A bank on the file: a letter of credit's presentation against its terms (SF-26-0415, tyres from Laem Chabang), a
- * collection presented for payment (SF-26-0405, steel profiles from Izmir), or the document set Sila makes as one PDF.
+ * A bank the importer shared the file with: a letter of credit's documents against its terms (SF-26-0415, tyres from
+ * Laem Chabang), a collection's listed documents (SF-26-0405, steel profiles from Izmir), or the document set Sila makes
+ * as one PDF. The bank examines, pays and releases in its own systems.
  */
 export function BankPreview({ view = "credit", size = "md" }: { view?: "credit" | "collection" | "set"; size?: "md" | "lg" }) {
   const tx = useTx();
@@ -363,8 +364,8 @@ export function BankPreview({ view = "credit", size = "md" }: { view?: "credit" 
   return (
     <Frame size={size} label={lc ? tx("Example letter of credit presentation checked against the credit's terms", "مثال على تقديم مستندات اعتماد مستندي مفحوص مقابل شروطه") : tx("Example documentary collection presented for payment", "مثال على تحصيل مستندي مقدَّم للدفع")}
       title={<>{lc ? tx("Letter of credit", "اعتماد مستندي") : tx("Documentary collection", "تحصيل مستندي")} <span className="ms-1"><Id className="font-normal text-faint">{lc ? "LC-26-QB-01188" : "DC-26-QB-04417"}</Id></span></>}
-      foot={lc ? tx("Sila's check is for reference. Qibla Bank examines the documents and records its decision in the file.", "فحص صلة للاسترشاد. ويفحص بنك القبلة المستندات ويسجّل قراره في الملف.")
-        : tx("A collection's documents are presented as listed, not examined. Qibla Bank releases them in the file once paid.", "تُقدَّم مستندات التحصيل كما هي مسرودة دون فحص، ويُفرج عنها بنك القبلة في الملف بعد الدفع.")}>
+      foot={lc ? tx("Sila's check is for reference. Qibla Bank examines the documents and pays in its own systems.", "فحص صلة للاسترشاد. ويفحص بنك القبلة المستندات ويدفع في أنظمته.")
+        : tx("A collection's documents are presented as listed, not examined. Qibla Bank releases the originals against payment in its own systems.", "تُقدَّم مستندات التحصيل كما هي مسرودة دون فحص، ويُفرج بنك القبلة عن الأصول مقابل الدفع في أنظمته.")}>
       <div className="border-b border-line px-5 py-3 text-micro text-muted">
         {lc ? tx("Qibla Bank · Siam Tyre Industry to Kuwait Auto Parts · USD 113,400", "بنك القبلة · سيام لصناعة الإطارات إلى الكويت لقطع الغيار · 113,400 دولار")
           : tx("Qibla Bank · Izmir Steel Profiles to Sahara Building Materials · documents against payment", "بنك القبلة · إزمير لمقاطع الصلب إلى الصحراء لمواد البناء · المستندات مقابل الدفع")}
@@ -383,7 +384,7 @@ export function BankPreview({ view = "credit", size = "md" }: { view?: "credit" 
       </ul>
       <div className="px-5 pb-4">
         <div className="pointer-events-none mt-1 rounded-lg bg-accent-soft px-4 py-2.5 text-center text-[13px] font-medium text-accent-text">
-          {lc ? tx("With the bank to examine", "لدى البنك للفحص") : tx("Presented for payment", "مقدّمة للدفع")}
+          {tx("Shared with Qibla Bank by the importer", "شاركها المستورد مع بنك القبلة")}
         </div>
       </div>
     </Frame>

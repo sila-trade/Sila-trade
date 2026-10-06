@@ -260,6 +260,11 @@ html[lang="ar"] main p {
     transform: none;
   }
 }
+/* The film's cue to continue: a slow nudge downwards */
+@keyframes nudge {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(4px); }
+}
 .rise {
   animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

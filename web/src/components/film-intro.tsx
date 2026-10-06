@@ -1,134 +1,99 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { FilmProbe, imageFilmUrl, PORTRAIT, pick, SEA_REEL, START_WAIT, type Reel, type Shape, useImageFilm } from "./hero-video";
 import { cx } from "./ui";
 
-/** seconds of film, at its own speed, before the hero comes in by itself */
+/** seconds of film, at its own speed, before the site slides up over it by itself */
 const INTRO = 5.5;
-/** whatever happens, the hero is in by now */
-const CEILING = 11000;
-/** how long the hero takes to come in */
-const ENTER = 900;
-/**
- * After the hero starts coming in, the page stays still at least this long, and until a scroll in progress has died away
- * (no wheel or touch for QUIET), so a flick never carries past the hero; never longer than LOCK_MAX.
- */
-const SETTLE_LOCK = ENTER + 150;
-const QUIET = 220;
-const LOCK_MAX = 3000;
+/** whatever happens, the slide starts by now (a film that never plays, a still) */
+const CEILING = 9000;
+/** how long the site takes to slide up over the film */
+const SLIDE = 1600;
+/** how much of the slide before the header comes in */
+const HEADER_AT = 0.8;
 
-/** intro: the film alone, full screen; leaving: the hero coming in over it; settled: an ordinary page */
-type Phase = "intro" | "leaving" | "settled";
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
- * The home page's opening. On arrival the film fills the whole screen, header included, and plays by itself at its own
- * speed while the page holds still. After INTRO seconds of film the header, the shading and the hero's words come in over
- * it in one movement, the film carries on behind them, and the page scrolls. Nothing needs pressing; a scroll or a swipe
- * during the film just brings the hero in sooner. Every browser gets the <video> first, which loops and pauses off screen.
- * If it is refused (iOS Low Power Mode refuses any <video>), Safari plays the same film as an image at an address of its
- * own, so a refresh starts it again; elsewhere the still stays. With reduced motion or data saver, or a link to a section
- * further down, the hero opens settled.
+ * The home page's opening, as a curtain. The sea film fills the first screen on its own (no header, no words over it)
+ * and stays pinned while the site, a sheet of paper, slides up over it: by itself after INTRO seconds of film, or as
+ * soon as the visitor scrolls, which is the same movement by hand. The film eases larger and darker as it is covered
+ * and pauses once it is; the header comes in when the sheet has nearly arrived. A scroll, a touch or a key during the
+ * slide hands the page back at once. Every browser gets the <video> first; if it is refused (iOS Low Power Mode refuses
+ * any <video>), Safari plays the same film as an image, and elsewhere the still stays. With reduced motion or data saver
+ * nothing moves by itself, and a link to a section further down opens there.
  */
-export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, className }: {
+export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
   reel?: Reel;
   focus: Record<Shape, string>;
-  /** over the film once the header is in (keeps the header legible) */
-  veil?: React.ReactNode;
-  /** over the film once it has settled, behind the hero's words */
-  shade?: React.ReactNode;
+  /** the cue's name for screen readers: where it takes the visitor */
+  label: string;
+  /** the sheet: the page's first section, which slides up over the film */
   children: React.ReactNode;
-  className?: string;
 }) {
-  const [phase, setPhase] = useState<Phase>("intro");
   const [shape, setShape] = useState<Shape | null>(null);
   const [src, setSrc] = useState<string | null>(null);
-  const box = useRef<HTMLElement>(null);
+  const [covered, setCovered] = useState(false);
+  const [cue, setCue] = useState(false);
   const probe = useRef<HTMLImageElement>(null);
   const imageOk = useImageFilm(probe);
-  /** the video was refused; then the film plays as an image if the browser can */
   const [refusedVideo, setRefusedVideo] = useState(false);
   const [image, setImage] = useState<string | null>(null);
-  const still = useRef(false);
+  const film = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
-  const begun = useRef(false);
-  const lastMove = useRef(0);
   const tried = useRef(new Set<string>());
+  /** reduced motion or data saver: nothing moves by itself */
+  const calm = useRef(false);
+  /** the slide ran, or the visitor moved the page first: either way it doesn't start by itself again */
+  const done = useRef(false);
+  const sliding = useRef<number | null>(null);
 
-  /** the hero comes in, then the page is released once any scroll in progress is over */
-  const begin = useCallback(() => {
-    if (begun.current) return;
-    begun.current = true;
-    setPhase("leaving");
-    const t0 = performance.now();
-    const release = () => {
-      const now = performance.now();
-      const wait = Math.max(SETTLE_LOCK - (now - t0), QUIET - (now - lastMove.current));
-      if (wait <= 0 || now - t0 >= LOCK_MAX) setPhase("settled"); else window.setTimeout(release, wait);
-    };
-    window.setTimeout(release, SETTLE_LOCK);
-  }, []);
-  const open = useCallback(() => { begun.current = true; setPhase("settled"); }, []);
   const refused = useCallback(() => { vid.current?.pause(); setSrc(null); setRefusedVideo(true); }, []);
 
-  // the cut follows the screen's shape; reduced motion, data saver and deep links open settled
-  useEffect(() => {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
-      || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-    const s: Shape = matchMedia(PORTRAIT).matches ? "phone" : "desk";
-    const init = () => {
-      setShape(s);
-      still.current = calm;
-      if (calm || location.hash.length > 1) open();
+  /** the site slides up over the film, unless the visitor is already on the move */
+  const slide = useCallback((byHand = false) => {
+    if ((done.current && !byHand) || !sheet.current) return;
+    done.current = true;
+    const from = window.scrollY, to = sheet.current.getBoundingClientRect().top + window.scrollY;
+    if (calm.current || to <= from) { window.scrollTo(0, to); return; }
+    const t0 = performance.now();
+    const stop = () => { if (sliding.current !== null) cancelAnimationFrame(sliding.current); sliding.current = null; off(); };
+    const off = () => { removeEventListener("wheel", stop); removeEventListener("touchstart", stop); removeEventListener("keydown", stop); removeEventListener("mousedown", stop); };
+    addEventListener("wheel", stop, { passive: true }); addEventListener("touchstart", stop, { passive: true }); addEventListener("keydown", stop); addEventListener("mousedown", stop);
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / SLIDE);
+      window.scrollTo(0, from + (to - from) * ease(t));
+      if (t < 1) sliding.current = requestAnimationFrame(step); else stop();
     };
-    init();
-  }, [open]);
+    sliding.current = requestAnimationFrame(step);
+  }, []);
 
-  // the <video> first, everywhere
+  // the cut follows the screen's shape; reduced motion and data saver stay still; a deep link has moved already
   useEffect(() => {
-    if (!shape || still.current) return;
+    calm.current = matchMedia("(prefers-reduced-motion: reduce)").matches
+      || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    if (location.hash.length > 1 || window.scrollY > 0) done.current = true;
+    const s = window.setTimeout(() => setShape(matchMedia(PORTRAIT).matches ? "phone" : "desk"), 0);
+    const c = window.setTimeout(() => setCue(true), 1500);
+    const ceiling = window.setTimeout(() => { if (!calm.current && window.scrollY < 8) slide(); }, CEILING);
+    return () => { clearTimeout(s); clearTimeout(c); clearTimeout(ceiling); };
+  }, [slide]);
+
+  // the <video> first, everywhere (not for a still opening)
+  useEffect(() => {
+    if (!shape || calm.current) return;
     pick(reel[shape]).then(setSrc);
   }, [shape, reel]);
 
-  // refused: the film as an image where the browser can play one (its hero timing starts when it loads), else the still
+  // refused: the film as an image where the browser can play one, else the still
   useEffect(() => {
     if (!refusedVideo || imageOk === null || !shape) return;
-    if (!imageOk) { const t = window.setTimeout(begin, 1200); return () => clearTimeout(t); }
-    // the image shows its first frames before it has fully loaded: time the hero from now, or from the load if sooner
+    if (!imageOk) return;
     const t = window.setTimeout(() => setImage(imageFilmUrl(reel[shape])), 0);
-    const h = window.setTimeout(begin, (INTRO + 1) * 1000);
-    return () => { clearTimeout(t); clearTimeout(h); };
-  }, [refusedVideo, imageOk, shape, reel, begin]);
-
-  // until the hero is in, the page holds still; a scroll or swipe brings it in sooner
-  const held = phase !== "settled";
-  useEffect(() => {
-    // opened settled (a deep link keeps the browser's own scroll to its section)
-    if (!held || begun.current) return;
-    window.scrollTo(0, 0);
-    const b = document.body.style;
-    const prev = { position: b.position, top: b.top, left: b.left, right: b.right, width: b.width, overflow: b.overflow };
-    Object.assign(b, { position: "fixed", top: "0", left: "0", right: "0", width: "100%", overflow: "hidden" });
-
-    const move = (e: Event) => { if (e.cancelable) e.preventDefault(); lastMove.current = performance.now(); begin(); };
-    const key = (e: KeyboardEvent) => {
-      if (![" ", "PageDown", "ArrowDown", "End", "Enter", "Escape"].includes(e.key)) return;
-      e.preventDefault();
-      begin();
-    };
-    const opts = { passive: false } as const;
-    addEventListener("wheel", move, opts);
-    addEventListener("touchmove", move, opts);
-    addEventListener("keydown", key);
-    const ceiling = setTimeout(begin, CEILING);
-    return () => {
-      removeEventListener("wheel", move);
-      removeEventListener("touchmove", move);
-      removeEventListener("keydown", key);
-      clearTimeout(ceiling);
-      Object.assign(b, prev);
-      window.scrollTo(0, 0);
-    };
-  }, [held, begin]);
+    return () => clearTimeout(t);
+  }, [refusedVideo, imageOk, shape, reel]);
 
   // start the chosen file; if it hasn't moved shortly after, autoplay was refused
   useEffect(() => {
@@ -141,54 +106,68 @@ export function FilmHero({ reel = SEA_REEL, focus, veil, shade, children, classN
     return () => clearTimeout(check);
   }, [src, refused]);
 
-  // once the page scrolls, the film plays only while the hero is on screen
+  // the film eases larger and darker as the sheet covers it, and pauses once it is covered; a scroll by the
+  // visitor before the slide means they're on their way: the slide won't start by itself
   useEffect(() => {
-    if (phase !== "settled" || !box.current) return;
-    const io = new IntersectionObserver(([en]) => {
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const p = Math.min(1, Math.max(0, window.scrollY / window.innerHeight));
+      if (window.scrollY > 8 && sliding.current === null) done.current = true;
+      if (film.current && !calm.current) {
+        film.current.style.transform = `scale(${1 + 0.06 * p})`;
+        film.current.style.filter = `brightness(${1 - 0.3 * p})`;
+      }
+      // the sheet's top corners square off as it arrives, so none of the film shows under the header
+      if (sheet.current) sheet.current.style.setProperty("--lift", String(Math.min(1, (1 - p) * 4)));
+      setCovered(p >= HEADER_AT);
       const v = vid.current;
-      if (!v) return;
-      if (en.isIntersecting) v.play().catch(() => {}); else v.pause();
-    });
-    io.observe(box.current);
-    return () => io.disconnect();
-  }, [phase, src]);
+      if (v) { if (p >= 1 && !v.paused) v.pause(); else if (p < 1 && v.paused && v.currentTime > 0) v.play().catch(() => {}); }
+    };
+    const on = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    paint();
+    addEventListener("scroll", on, { passive: true });
+    addEventListener("resize", on);
+    return () => { removeEventListener("scroll", on); removeEventListener("resize", on); if (frame) cancelAnimationFrame(frame); };
+  }, []);
 
   const c = shape ? reel[shape] : reel.desk;
   const pos = shape ? focus[shape] : undefined;
-  const intro = phase === "intro";
-  const ease = { transitionDuration: `${ENTER}ms`, transitionTimingFunction: "cubic-bezier(0.2, 0.7, 0.2, 1)" };
   return (
-    <section ref={box} className={cx("relative isolate overflow-hidden", className)}>
-      {/* the film alone covers the screen: the header waits until the hero comes in */}
-      {intro && <style>{".site-header{opacity:0;transform:translateY(-12px);pointer-events:none}"}</style>}
-
-      <div aria-hidden className={cx("overflow-hidden", intro ? "fixed inset-0 z-0" : "absolute inset-x-0 top-0 -z-10 h-full portrait:h-[100svh]")}>
-        <picture>
-          <source media={PORTRAIT} srcSet={reel.phone.poster} />
-          <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
-        </picture>
-        <FilmProbe imgRef={probe} />
-        {image && <img src={image} alt="" onLoad={() => window.setTimeout(begin, INTRO * 1000)} onError={() => { setImage(null); window.setTimeout(begin, 1200); }} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
-        {src && (
-          <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto" disablePictureInPicture
-            onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= INTRO) begin(); }}
-            onError={() => {
-              const other = src === c.h264 ? c.av1 : c.h264;
-              tried.current.add(src);
-              if (!tried.current.has(other)) setSrc(other); else refused();
-            }}
-            className="film-video absolute inset-0 h-full w-full object-cover"
-            style={{ objectPosition: pos }} />
-        )}
-        <div className={cx("transition-opacity", intro ? "opacity-0" : "opacity-100")} style={ease}>{veil}</div>
+    <div className="relative">
+      {/* the film alone while it fills the screen: the header waits for the sheet */}
+      {!covered && <style>{".site-header{opacity:0;visibility:hidden;transform:translateY(-12px);pointer-events:none}"}</style>}
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[#0d2a4d]">
+        <div ref={film} aria-hidden className="absolute inset-0 origin-[50%_60%] will-change-transform">
+          <picture>
+            <source media={PORTRAIT} srcSet={reel.phone.poster} />
+            <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
+          </picture>
+          <FilmProbe imgRef={probe} />
+          {image && <img src={image} alt="" onError={() => setImage(null)} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
+          {src && (
+            <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto" disablePictureInPicture
+              onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= INTRO && !calm.current && window.scrollY < 8) slide(); }}
+              onError={() => {
+                const other = src === c.h264 ? c.av1 : c.h264;
+                tried.current.add(src);
+                if (!tried.current.has(other)) setSrc(other); else refused();
+              }}
+              className="film-video absolute inset-0 h-full w-full object-cover"
+              style={{ objectPosition: pos }} />
+          )}
+        </div>
+        <button type="button" onClick={() => slide(true)} aria-label={label}
+          className={cx("absolute inset-x-0 bottom-7 mx-auto grid size-11 place-items-center rounded-full border border-white/40 bg-white/15 text-white backdrop-blur-sm transition duration-700 hover:bg-white/25",
+            cue ? "opacity-100" : "translate-y-2 opacity-0")}>
+          <ChevronDown className="size-5 motion-safe:animate-[nudge_2.4s_ease-in-out_infinite]" />
+        </button>
       </div>
-
-      <div aria-hidden className={cx("absolute inset-0 -z-10 transition-opacity", intro ? "opacity-0" : "opacity-100")} style={ease}>{shade}</div>
-      <div className={cx("film-words relative flex flex-1 flex-col transition-[opacity,transform]", intro ? "pointer-events-none translate-y-[14vh] opacity-0" : "translate-y-0 opacity-100")}
-        style={ease}>
+      {/* the sheet: the site, sliding up over the film */}
+      <div ref={sheet} className="relative z-10 rounded-t-[calc(28px*var(--lift,1))] bg-[#f7f9fc] shadow-[0_-30px_60px_-36px_rgb(8_28_56/0.55)] sm:rounded-t-[calc(40px*var(--lift,1))]">
         {children}
       </div>
-      <noscript><style>{".film-words{opacity:1!important;transform:none!important;pointer-events:auto!important}.site-header{opacity:1!important;transform:none!important;pointer-events:auto!important}"}</style></noscript>
-    </section>
+      <noscript><style>{".site-header{opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important}"}</style></noscript>
+    </div>
   );
 }
