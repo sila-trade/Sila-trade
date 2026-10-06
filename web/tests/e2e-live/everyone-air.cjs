@@ -1,6 +1,6 @@
 // Every kind of party, one import by air paid against documents, from an empty database: wireless routers from China
 // to Kuwait International Airport, a documentary collection through Burgan Bank. The forwarder issues the house air
-// waybill from its link; the bank presents the documents as listed and releases them once paid; the broker files and
+// waybill from its link; the importer shares the documents with its bank by link, which presents them outside Sila; the broker files and
 // records the release. BASE=http://localhost:8080 node tests/e2e-live/everyone-air.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
@@ -28,11 +28,11 @@ let t;
   const fileId = new URL(col.url()).searchParams.get("id");
   const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
   const s0 = opened.shipments.find((x) => x.id === fileId);
-  ok(s0?.mode === "air" && s0?.payment === "cad" && s0?.post === "airport" && !!s0?.bank, `the colleague opens the file (${fileId}): by air to the airport, a collection through the bank (${s0?.mode}, ${s0?.payment}, ${s0?.post})`);
-  console.error(JSON.stringify({ checklist: s0.checklist.map((i) => `${i.type}:${i.state}:${opened.orgs[i.owner]?.short.en}`), bank: s0.bank, agent: s0.agent, requests: opened.requests.filter((r) => r.shipment === fileId).map((r) => `${opened.orgs[r.to]?.short.en}:${r.keys}`) }));
+  ok(s0?.mode === "air" && s0?.payment === "cad" && s0?.post === "airport", `the colleague opens the file (${fileId}): by air to the airport, paid cash against documents (${s0?.mode}, ${s0?.payment}, ${s0?.post})`);
+  console.error(JSON.stringify({ checklist: s0.checklist.map((i) => `${i.type}:${i.state}:${opened.orgs[i.owner]?.short.en}`), agent: s0.agent, requests: opened.requests.filter((r) => r.shipment === fileId).map((r) => `${opened.orgs[r.to]?.short.en}:${r.keys}`) }));
   await col.screenshot({ path: `${t.OUT}/air-1-file.png`, fullPage: true });
   const orgNamed = (n) => Object.values(opened.orgs).find((o) => o.name.en.startsWith(n));
-  const sup = orgNamed("Shenzhen Linkwave"), fwd = orgNamed("Pearl River Air"), bank = orgNamed("Burgan Bank");
+  const sup = orgNamed("Shenzhen Linkwave"), fwd = orgNamed("Pearl River Air");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
 
   // ================================================================ the supplier's documents, from its link
@@ -59,7 +59,8 @@ let t;
   const afterInv = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.some((i) => i.type === "INV" && i.state === "checked"));
   const s1 = afterInv.shipments.find((x) => x.id === fileId);
   ok(["KTIR", "COC", "TYPE", "AGENCY"].every((ty) => s1.checklist.some((i) => i.type === ty)), "the routers' tariff line brings in PAI's conformity (inspection report, certificate), CITRA's type approval and the Ministry of Information's approval");
-  ok(s1.bank?.amount === 46200, `the collection is for the invoice's amount (${s1.currency} ${s1.bank?.amount})`);
+  const inv = afterInv.docs[s1.checklist.find((i) => i.type === "INV")?.doc];
+  ok(inv?.total === 46200, `the invoice states the amount the collection is for (${inv?.currency} ${inv?.total})`);
   await docOnLink("Technical inspection report", async () => {
     await sp.fill("#e-number", "SGS-SZ-26-77120"); await sp.fill("#e-body", "SGS-CSTC Standards Technical Services, Shenzhen"); await sp.fill("#e-date", day(0)); await sp.fill("#e-validUntil", day(365));
     if (await sp.locator("#e-inspectedAt").count()) await sp.fill("#e-inspectedAt", day(-1));
@@ -78,19 +79,18 @@ let t;
   const s2 = aw.shipments.find((x) => x.id === fileId);
   ok(s2.checklist.find((i) => i.type === "AWB")?.state === "checked" && s2.checklist.find((i) => i.type === "DO")?.owner === brokerOrg.id, "the air waybill is in; the broker collects the delivery order at the airport cargo terminal");
 
-  // ================================================================ the bank presents the documents for payment; paid, it releases them
+  // ================================================================ the collection: the importer shares the documents with its bank by link
+  // (the bank presents them and hands them over against payment in its own system: Sila carries the documents, not the decision)
+  await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", share: ["Commercial invoice", "Packing list", "Certificate of origin", "Air waybill"] });
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
-  ok(!!bankUrl, "every document the collection lists is in: Sila e-mails the bank its link");
+  ok(!!bankUrl, "Sila e-mails the bank its link to the documents the importer shared");
   const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
   if (bankUrl) {
     await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
     const bt = await main(bk);
-    ok(/Documentary collection|collection/i.test(bt) && !/The documents comply/.test(bt), "a collection: the bank presents the documents as listed, no examination");
-    const release = bk.getByRole("button", { name: /Paid: release the documents/ });
-    if (await release.count()) { await release.click(); await bk.waitForTimeout(400); await signHere(bk, "Noura Al-Fadhli"); }
-    else ok(false, `the bank can't release: ${bt.split("\n").slice(-10).join(" / ")}`);
-    const rel = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.bank?.state === "released");
-    ok(rel.shipments.find((x) => x.id === fileId)?.bank?.state === "released", "the importer pays against the documents; the bank releases them, signed");
+    ok(/Shared with you by/.test(bt) && /LW-INV-26-2210/.test(bt) && /PRA-HAWB-260412/.test(bt), "the bank sees the invoice and the air waybill the importer shared, on its link");
+    ok(!/The documents comply|Record the discrepancies/.test(bt), "a collection: the bank only sees the documents, it examines nothing in Sila");
+    await bk.screenshot({ path: `${t.OUT}/air-bank.png`, fullPage: true });
   }
   const s3 = (await t.state(col)).shipments.find((x) => x.id === fileId);
 

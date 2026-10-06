@@ -1,6 +1,6 @@
 // Stage 1, every party, the way production starts: an empty database (the base scenario) and one Sila staff account.
-// Sila's admin brings in customs (the heads of four posts and the pre-arrival desk), PAFN and PAI, two banks and a
-// shipping agent; each head signs the post's document rules and manages its officers. Two importers and a brokerage
+// Sila's admin brings in customs (the heads of four posts and the pre-arrival desk), PAFN and PAI, and a shipping agent
+// (banks aren't added: each works through the link the importer sends it); each head signs the post's document rules and manages its officers. Two importers and a brokerage
 // register, confirm their e-mail, upload their papers (printed as the ministry and the chamber issue them) and are
 // verified; each importer appoints the brokerage; the broker invites a client, who registers from the invitation.
 // SCENARIO_PW=… BASE=http://localhost:8080 node tests/e2e-live/scenario/1-parties.cjs
@@ -104,17 +104,13 @@ stage("parties", async (k) => {
   await addPerson("PAFN", C.AGENCIES.pafn);
   const pafn = await accept(C.AGENCIES.pafn.email, /\/agency\//);
 
-  // ---------------------------------------------------------------- the directory: banks and a shipping agent
-  for (const d of [...C.DIRECTORY, { kind: "carrier", en: C.DESKS.agent.name, ar: "وكالة الشامية البحرية", email: C.DESKS.agent.email }]) {
-    await go(adm, "/admin/organisations/", 1200);
-    if (d.kind === "carrier") { const tab = adm.getByRole("tab", { name: /Shipping agents|Agents|Carriers/ }); if (await tab.count()) { await tab.first().click(); await adm.waitForTimeout(400); } }
-    await adm.getByRole("button", { name: "Add a bank or shipping agent" }).click(); await adm.waitForTimeout(300);
-    await adm.selectOption("#n-kind", d.kind);
-    await adm.fill("#n-en", d.en); await adm.fill("#n-ar", d.ar); await adm.fill("#n-email", d.email); await adm.fill("#n-city", "Kuwait City");
-    await adm.getByRole("button", { name: /^Add$/ }).click(); await adm.waitForTimeout(1200);
-  }
-  const dir = await until(adm, (st) => ["Dasman Bank", "Sharq Commercial Bank", C.DESKS.agent.name].every((n) => Object.values(st.orgs).some((o) => o.name.en === n)));
-  ok(["Dasman Bank", "Sharq Commercial Bank", C.DESKS.agent.name].every((n) => Object.values(dir.orgs).some((o) => o.name.en === n)), "Sila adds two banks and a shipping agent to the directory");
+  // ---------------------------------------------------------------- the directory: a shipping agent
+  await go(adm, "/admin/organisations/", 1200);
+  await adm.getByRole("button", { name: "Add a shipping line or agent" }).click(); await adm.waitForTimeout(300);
+  await adm.fill("#n-en", C.DESKS.agent.name); await adm.fill("#n-ar", "وكالة الشامية البحرية"); await adm.fill("#n-email", C.DESKS.agent.email); await adm.fill("#n-city", "Kuwait City");
+  await adm.getByRole("button", { name: /^Add$/ }).click(); await adm.waitForTimeout(1200);
+  const dir = await until(adm, (st) => Object.values(st.orgs).some((o) => o.name.en === C.DESKS.agent.name));
+  ok(Object.values(dir.orgs).some((o) => o.name.en === C.DESKS.agent.name && o.kind === "carrier"), "Sila adds a shipping agent to the directory");
 
   // ---------------------------------------------------------------- companies register themselves
   const register = async (co) => {
@@ -213,7 +209,7 @@ stage("parties", async (k) => {
   const v = await until(adm, (st) => [C.BROKER, C.SANABEL, C.RAWABI].every((co) => Object.values(st.orgs).some((o) => o.name.en === co.name && o.verified === "verified")));
   ok([C.BROKER, C.SANABEL, C.RAWABI].every((co) => Object.values(v.orgs).some((o) => o.name.en === co.name && o.verified === "verified")), "Sila verifies the brokerage and both importers against their papers, signed");
   const orgId = (name) => Object.values(v.orgs).find((o) => o.name.en === name)?.id;
-  ctx.orgs = { broker: orgId(C.BROKER.name), sanabel: orgId(C.SANABEL.name), rawabi: orgId(C.RAWABI.name), dasman: orgId("Dasman Bank"), sharq: orgId("Sharq Commercial Bank"), shamiya: orgId(C.DESKS.agent.name) };
+  ctx.orgs = { broker: orgId(C.BROKER.name), sanabel: orgId(C.SANABEL.name), rawabi: orgId(C.RAWABI.name), shamiya: orgId(C.DESKS.agent.name) };
   // the broker's licence: Sila checks the licensed broker's own licence
   const lic = v.verifications.find((x) => x.state === "pending_review");
   if (lic) {

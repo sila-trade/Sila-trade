@@ -1,8 +1,8 @@
 // The turns a file takes when something is wrong, from an empty database, each party on its own screens: the importer
 // releases the supplier's documents to its broker, who sends the invoice back for correction, and the supplier sends a
 // corrected one, which goes to the importer first; the supplier asks the
-// forwarder to change the draft bill before approving it; the bank finds a discrepancy under the credit, the importer
-// waives it (signed) and the bank accepts the waiver; the importer shares the file with customs, whose officer asks the
+// forwarder to change the draft bill before approving it; the bank uploads the credit from its link and the importer
+// closes the bank's space, after which the link shows nothing; the importer shares the file with customs, whose officer asks the
 // broker a question the broker answers; a second file is cancelled, and its supplier's link says so; the importer ends
 // the broker's mandate. BASE=http://localhost:8080 node tests/e2e-live/everyone-exceptions.cjs
 const { start } = require("./lib.cjs");
@@ -36,7 +36,7 @@ let t;
   const orgNamed = (st, n) => Object.values(st.orgs).find((o) => o.name.en.startsWith(n));
   const sup = orgNamed(opened, "Foshan Hongda"), fwd = orgNamed(opened, "Shunde Pearl River");
   const tok = (st, org, file = fileId) => st.requests.find((r) => r.shipment === file && r.to === org?.id)?.token;
-  ok(!!fileId && opened.shipments.find((x) => x.id === fileId)?.bank?.amount === 18000 && !!tok(opened, sup) && !!tok(opened, fwd), `the colleague opens ${fileId} under Burgan Bank's credit for 18,000, with a supplier and a forwarder on links`);
+  ok(!!fileId && opened.shipments.find((x) => x.id === fileId)?.payment === "lc" && !!tok(opened, sup) && !!tok(opened, fwd), `the colleague opens ${fileId}, paid by letter of credit, with a supplier and a forwarder on links`);
   const fileOf = (st) => st.shipments.find((x) => x.id === fileId);
 
   // ================================================================ the invoice, sent back and corrected
@@ -134,33 +134,23 @@ let t;
   const bl = issued.docs[fileOf(issued)?.bl?.doc];
   ok(fileOf(issued)?.bl?.state === "issued" && fileOf(issued)?.bl?.marks === "BAYAN / SHUWAIKH", `the bill of lading is issued with the corrected marks (${bl?.number}: ${fileOf(issued)?.bl?.marks})`);
 
-  // ================================================================ a discrepancy under the credit, waived and accepted
+  // ================================================================ the credit through the bank's link; then the importer closes the space
+  // (the bank examines the documents and pays in its own system: Sila carries the exchange, not the bank's decision)
+  await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", ask: ["Letter of credit"] });
   let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
-  ok(!!bankUrl, "every document the credit calls for is in: the bank gets its link");
-  const bk = await page("bank"); bk.link = new URL(t.local(bankUrl)).searchParams.get("t");
-  await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
-  await bk.fill("#disc", "Packing list not signed by the beneficiary.");
-  await bk.getByRole("button", { name: "Record the discrepancies" }).click(); await bk.waitForTimeout(400);
-  await signHere(bk, "Hamad Al-Ghanim");
-  const discrepant = await until(col, (st) => fileOf(st)?.bank?.state === "discrepant");
-  ok(fileOf(discrepant)?.bank?.state === "discrepant" && /not signed by the beneficiary/.test(fileOf(discrepant)?.bank?.discrepancies ?? ""), "the bank finds a discrepancy, signed");
-  // the importer's manager waives it, signed; it stays with the bank to accept
-  await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}`); await imp.waitForTimeout(2000);
-  ok(/Burgan Bank found discrepancies/.test(await main(imp)), "the importer's next step: the bank's discrepancies, to waive or have corrected");
-  await imp.getByRole("button", { name: "Waive the discrepancies" }).click(); await imp.waitForTimeout(400);
-  await signHere(imp, PW.imp, "Sign the waiver");
-  const waived = await until(col, (st) => !!fileOf(st)?.bank?.waived);
-  ok(!!fileOf(waived)?.bank?.waived && fileOf(waived)?.bank?.state === "discrepant", "the importer waives the discrepancy, signed; the bank decides");
-  await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(1800);
-  await bk.getByRole("button", { name: "Accept the waiver" }).click(); await bk.waitForTimeout(400);
-  await signHere(bk, "Hamad Al-Ghanim");
-  const accepted = await until(col, (st) => fileOf(st)?.bank?.state === "payable");
-  ok(fileOf(accepted)?.bank?.state === "payable" && fileOf(accepted).events.some((e) => /accepted .*waiver/.test(e.action.en)), "the bank accepts the waiver, signed: payable");
-  await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(1800);
-  await bk.getByRole("button", { name: /Paid: release the documents/ }).click(); await bk.waitForTimeout(400);
-  await signHere(bk, "Hamad Al-Ghanim");
-  const released = await until(col, (st) => fileOf(st)?.bank?.state === "released");
-  ok(fileOf(released)?.bank?.state === "released", "paid: the bank releases the documents");
+  ok(!!bankUrl, "Sila e-mails the bank its link");
+  const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
+  if (bk.link) await t.creditOnLink(bk, bk.link, "Hamad Al-Ghanim", { number: "BB-ILC-26-005120", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 18000, latest: day(10), expiry: day(30),
+    calls: ["Commercial invoice", "Packing list", "Bill of lading"] });
+  const credited = await until(col, (st) => !!fileOf(st)?.checklist.find((i) => i.type === "LC")?.doc);
+  ok(credited.docs[fileOf(credited)?.checklist.find((i) => i.type === "LC")?.doc]?.total === 18000, "the bank uploads the credit for USD 18,000 from its link");
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
+  const close = col.getByRole("button", { name: "Close the space" });
+  if (await close.count()) {
+    await close.first().click(); await col.waitForTimeout(1200);
+    await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(1800);
+    ok(/This space is closed/.test(await main(bk)), "the importer closes the bank's space: its link shows nothing of the file");
+  } else ok(false, `the importer can't close the bank's space: ${(await main(col)).slice(0, 300)}`);
 
   // ================================================================ customs asks the broker a question before arrival
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);

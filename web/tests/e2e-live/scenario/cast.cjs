@@ -21,11 +21,11 @@ const AGENCIES = {
   pafn: { org: "PAFN", name: "Yousef Al-Hajri", email: "y.alhajri@pafn.example", title: "Imported food control" },
   pai: { org: "PAI", name: "Hessa Al-Rashidi", email: "h.alrashidi@pai.example", title: "KUCAS conformity" },
 };
-/** The directory: banks and agents Sila adds so traders can name them */
-const DIRECTORY = [
-  { kind: "bank", en: "Dasman Bank", ar: "بنك دسمان", email: "tradefinance@dasmanbank.example" },
-  { kind: "bank", en: "Sharq Commercial Bank", ar: "بنك الشرق التجاري", email: "collections@sharqbank.example" },
-];
+/** The banks the importers work with: each named by its trade finance e-mail when the importer shares a file with it */
+const BANKS = {
+  dasman: { name: "Dasman Bank", email: "tradefinance@dasmanbank.example", officer: "Mona Al-Fadhli" },
+  sharq: { name: "Sharq Commercial Bank", email: "collections@sharqbank.example", officer: "Yousef Al-Mutawa" },
+};
 
 /** The companies that register themselves, each with its people */
 const SANABEL = {
@@ -190,4 +190,4 @@ function kuwaitPaper(co, { title, titleAr, number, date, validUntil, issuer, iss
   };
 }
 
-module.exports = { SILA, CUSTOMS, AGENCIES, DIRECTORY, SANABEL, RAWABI, BROKER, FANAR, RICE, DESKS, DAIRY, BREAKERS, MERIDIAN, PAPER, LINE, CABLE, CANCELLED, invoice, packing, origin, certificate, kuwaitPaper, total };
+module.exports = { SILA, CUSTOMS, AGENCIES, BANKS, SANABEL, RAWABI, BROKER, FANAR, RICE, DESKS, DAIRY, BREAKERS, MERIDIAN, PAPER, LINE, CABLE, CANCELLED, invoice, packing, origin, certificate, kuwaitPaper, total };

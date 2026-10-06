@@ -3,7 +3,7 @@
 // forwarder's house air waybill. The supplier signs up from its link and Sila verifies it; it changes the bank account
 // on its invoices, which holds that check until Sila clears the alert. The airport's officer asks the exporter for its
 // export declaration, which Sila compares with the invoice. PAI checks the conformity documents and plans clearance on
-// the inspection report; the bank presents the documents and releases them once paid; the broker collects the
+// the inspection report; Al-Fanar shares the documents with its bank by link, which presents them outside Sila; the broker collects the
 // delivery order at the cargo terminal, declares, the client pays the duty; PAI gives its certificate on the
 // declaration, customs releases the goods after it, and they are collected.
 const { stage } = require("./kit.cjs");
@@ -27,9 +27,9 @@ stage("breakers", async (k) => {
   ok(!!fanarId, "Al-Fanar is a client of the brokerage, from stage 1");
 
   // ---------------------------------------------------------------- the broker opens the file for its client
-  const o = await F.openFile(brk, f, { forClient: fanarId, payment: /Cash against documents/, bank: "Sharq Commercial Bank", mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers" });
+  const o = await F.openFile(brk, f, { forClient: fanarId, payment: /Cash against documents/, mode: /^Air$/, etd: D.etd, eta: D.eta, incoterm: "FCA", tag: "breakers" });
   const id = o.id; ctx.breakers = { id, sup: o.sup?.id, fwd: o.fwd?.id, supTok: o.supTok, fwdTok: o.fwdTok };
-  ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, a collection through Sharq Commercial Bank`);
+  ok(o.s?.importer === fanarId && o.s?.mode === "air" && o.s?.post === "airport" && o.s?.payment === "cad", `the broker opens ${id} for Al-Fanar: by air to the airport, paid cash against documents`);
   const s0 = F.fileOf(await k.state(fan), id);
   ok(!!s0, "the client sees the file its broker opened");
   ok(!!s0?.checklist.some((i) => i.type === "COC"), `the codes bring in PAI's certificate of conformity: ${s0?.checklist.map((i) => i.type).join(", ")}`);
@@ -144,19 +144,19 @@ stage("breakers", async (k) => {
   await pai.getByRole("button", { name: /Save the plan/ }).click().catch(() => {}); await pai.waitForTimeout(1500);
   const planned = await until(fan, (st) => !!F.fileOf(st, id)?.agencies?.pai?.plan);
   ok(!!F.fileOf(planned, id)?.agencies?.pai?.checked && F.fileOf(planned, id)?.agencies?.pai?.plan?.path === "documents", "PAI checks the documents, signed, and plans clearance on the inspection report");
-  const bm = await mail("collections@sharqbank.example");
-  ok(!!bm?.link, `every document the collection lists is in: Sila e-mails Sharq Commercial Bank its link (${bm?.subject ?? "none"})`);
+  // the collection: Al-Fanar shares the documents with Sharq Commercial Bank by link; the bank presents them and hands
+  // them over against payment in its own system (Sila carries the documents, not the bank's decision)
+  const SB = C.BANKS.sharq;
+  await k.shareWithBank(fan, k.PW, id, { name: SB.name, email: SB.email, share: ["Commercial invoice", "Packing list", "Air waybill"] });
+  const bm = await mail(SB.email);
+  ok(!!bm?.link, `Al-Fanar shares the documents with its bank: Sila e-mails Sharq Commercial Bank its link (${bm?.subject ?? "none"})`);
   if (bm?.link) {
     const bk = await k.page("sharq"); bk.link = new URL(bm.link).searchParams.get("t");
     await go(bk, bm.link, 2000);
     await shot(bk, "breakers-bank-collection");
-    const terms = await main(bk);
-    ok(/Presented for payment/.test(terms) && /once EUR 35,800 is paid/.test(terms) && /Invoice EUR 35,800; collection EUR 35,800/.test(terms),
-      `the bank's link: the collection is for the invoice's amount in its currency, presented for payment (${(terms.match(/once [A-Z]{3} [\d,.]+ is paid/) ?? ["no amount"])[0]})`);
-    const relB = bk.getByRole("button", { name: /Paid: release the documents/ });
-    if (await relB.count()) { await relB.click(); await bk.waitForTimeout(400); await signHere(bk, "Yousef Al-Mutawa"); }
-    const r = await until(fan, (st) => F.fileOf(st, id)?.bank?.state === "released");
-    ok(F.fileOf(r, id)?.bank?.state === "released", "Al-Fanar pays against the documents; the bank releases them, signed");
+    const bt = await main(bk);
+    ok(/Shared with you by/.test(bt) && new RegExp(f.invoiceNo).test(bt) && /HAF-FRA-26-118204/.test(bt), "the bank sees the invoice and the air waybill Al-Fanar shared, on its link");
+    ok(!/Record the discrepancies|Paid: release the documents/.test(bt), "a collection: the bank presents the documents in its own system; nothing to decide in Sila");
   }
   const sig = F.item(await k.state(fan), id, "SIG");
   ok(!sig || sig.state === "checked", `Al-Fanar's signature authentication comes from its company papers (${sig ? sig.state : "not asked per file"})`);
