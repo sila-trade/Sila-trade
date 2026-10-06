@@ -4,7 +4,7 @@
 const C = require("./cast.cjs");
 
 function flows(k) {
-  const { B, ok, PW, ctx, day, until, signHere, main, go, shot, seen, state, pickGoods, pickPlace } = k;
+  const { B, ok, PW, ctx, day, until, signHere, main, go, shot, seen, state, pickGoods, setDates } = k;
   const fileOf = (st, id) => st?.shipments?.find((x) => x.id === id);
   const item = (st, id, type) => fileOf(st, id)?.checklist.find((i) => i.type === type);
 
@@ -29,10 +29,10 @@ function flows(k) {
     await p.getByRole("button", { name: new RegExp(`^${opts.incoterm}`) }).first().click();
     await p.getByRole("button", { name: opts.payment }).click();
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
-    // the transport: where it arrives (by sea, one of two ports), where it leaves and when, and the forwarder
+    // the transport: where it arrives (by sea, one of two ports) and the forwarder; where it leaves and when come with
+    // the booking, set on the file once it is open
     const post = opts.post ?? "shuwaikh";
     if (await p.locator(`#post option[value=${post}]`).count()) await p.selectOption("#post", post);
-    await pickPlace(p, f.place); await p.fill("#etd", opts.etd); await p.fill("#eta", opts.eta);
     if (f.forwarder && opts.knownForwarder) await p.selectOption("#forwarder", { label: f.forwarder.name });
     else if (f.forwarder) {
       await p.selectOption("#forwarder", "__new");
@@ -44,6 +44,7 @@ function flows(k) {
     await shot(p, `${opts.tag}-new-file-review`);
     await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/(trade\/shipment|broker\/file)/, { timeout: 15000 }); await p.waitForTimeout(1500);
     const id = new URL(p.url()).searchParams.get("id");
+    await setDates(p, opts.etd.slice(0, 10), opts.eta.slice(0, 10));
     const st = await until(p, (s) => s.shipments.some((x) => x.id === id) && s.requests.filter((r) => r.shipment === id).length >= (f.forwarder ? 2 : 1));
     const named = (n) => Object.values(st.orgs).find((o) => o.name.en === n);
     const tok = (org) => st.requests.find((r) => r.shipment === id && r.to === org?.id)?.token;

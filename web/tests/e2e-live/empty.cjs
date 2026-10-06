@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { keycloak, signHere: kcSign, signIn, pickGoods, pickPlace } = require("./lib.cjs");
+const { keycloak, signHere: kcSign, signIn, pickGoods, setDates } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
@@ -124,14 +124,13 @@ const out = [];
   await imp.getByRole("button", { name: /Pay later/ }).click();
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
   await imp.selectOption("#post", "shuwaikh");
-  await pickPlace(imp, "Ningbo");
   const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-  // it ships and arrives today, so the whole file can be walked through in one run
-  await imp.fill("#etd", day(0)); await imp.fill("#eta", day(0));
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
   await imp.screenshot({ path: `${OUT}/empty-3-new.png`, fullPage: true });
   await imp.getByRole("button", { name: /^Open the file/ }).click(); await imp.waitForURL(/trade\/shipment/, { timeout: 15000 }); await imp.waitForTimeout(1500);
   const fileId = new URL(imp.url()).searchParams.get("id");
+  // it ships and arrives today, so the whole file can be walked through in one run
+  await setDates(imp, day(0), day(0));
   ok(/^SF-\d{2}-\d{5}$/.test(fileId ?? ""), `the file is opened under the server's number (${fileId})`);
   const opened = await until(imp, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.some((r) => r.shipment === fileId));
   const sup = Object.values(opened.orgs).find((o) => o.name.en.startsWith("Ningbo Brightway"));

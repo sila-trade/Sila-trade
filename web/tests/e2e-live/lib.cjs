@@ -70,6 +70,19 @@ async function pickGoodsImpl(p, codes) {
   }
 }
 
+/**
+ * Once booked, the dates (YYYY-MM-DD), set on the opened file's key facts as the importer does: the new-file form
+ * doesn't ask for them. Done when the file shows them ("Change dates").
+ */
+async function setDatesImpl(p, etd, eta) {
+  const open = p.getByRole("button", { name: /^Add dates$/ }).first();
+  await open.waitFor({ timeout: 20000 }); await open.click(); await p.waitForTimeout(300);
+  const dlg = p.getByRole("dialog");
+  await dlg.locator("input[type=date]").nth(0).fill(etd); await dlg.locator("input[type=date]").nth(1).fill(eta);
+  await dlg.getByRole("button", { name: /^Save the new dates$/ }).click();
+  await p.getByRole("button", { name: /^Change dates$/ }).first().waitFor({ timeout: 20000 });
+}
+
 /** Where the goods leave from, picked as a user does: the place found by its name in UN/LOCODE's list, then chosen. */
 async function pickPlaceImpl(p, name) {
   await p.fill("#place", name.split(/[,(]/)[0].trim());
@@ -188,17 +201,6 @@ async function start() {
     return true;
   };
   /**
-   * The new-file transport step: how it travels, the port (by sea: two to choose from), where it leaves, the dates and
-   * the terms. Nothing here is assumed by the form: each is chosen.
-   */
-  const transport = async (p, { mode = /^Sea$/, post = "shuwaikh", place, etd, eta, incoterm }) => {
-    await p.getByRole("button", { name: mode }).click(); await p.waitForTimeout(300);
-    if (await p.locator(`#post option[value=${post}]`).count() && (await p.locator("#post option").count()) > 1) await p.selectOption("#post", post);
-    await pickPlaceImpl(p, place);
-    await p.fill("#etd", etd); await p.fill("#eta", eta);
-    await p.getByRole("button", { name: new RegExp(`^${incoterm}`) }).first().click(); await p.waitForTimeout(200);
-  };
-  /**
    * The importer shares the file with its bank (docs/ADR: a bank works through its link): on the file's documents,
    * "Share with your bank" (or "Share more" for one already shared with), the bank named by e-mail the first time, what
    * to ask it for and what to share, then the importer's signature.
@@ -242,7 +244,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, transport, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
+  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
 }
 
-module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, dotted };
+module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, setDates: setDatesImpl, dotted };

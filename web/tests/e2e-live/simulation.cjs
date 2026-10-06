@@ -3,7 +3,7 @@
 // opens the importer's seat and opens a file there, then resets the simulation with one button; the file and the
 // supplier it named are gone, the parties are back as they started, and the admin is back in their own seat.
 // SCENARIO_PW=… BASE=http://localhost:8080 node tests/e2e-live/simulation.cjs
-const { start, keycloak, enrol, pickGoods, pickPlace } = require("./lib.cjs");
+const { start, keycloak, enrol, pickGoods, setDates } = require("./lib.cjs");
 
 const PW = process.env.SCENARIO_PW;
 if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs in with"); process.exit(1); }
@@ -47,16 +47,15 @@ if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs i
     await adm.getByRole("button", { name: /^Sea$/ }).click(); await adm.getByRole("button", { name: /^CFR/ }).click(); await adm.getByRole("button", { name: /Pay later/ }).click();
     await adm.getByRole("button", { name: /^Continue/ }).click(); await adm.waitForTimeout(400);
     await adm.selectOption("#post", "shuwaikh");
-    await pickPlace(adm, "Mundra");
     const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-    await adm.fill("#etd", day(3)); await adm.fill("#eta", day(20));
     await adm.getByRole("button", { name: /^Continue/ }).click(); await adm.waitForTimeout(400);
     await adm.getByRole("button", { name: /^Open the file/ }).click(); await adm.waitForURL(/trade\/shipment/, { timeout: 20000 }).catch(() => {}); await adm.waitForTimeout(1500);
     const fileId = new URL(adm.url()).searchParams.get("id");
+    await setDates(adm, day(3), day(20));
     ok(/^SF-\d{2}-\d{5}$/.test(fileId ?? ""), `the importer opens a file (${fileId})`);
     const opened = (await state(adm)).shipments.find((x) => x.id === fileId);
     ok(/rice/i.test(opened?.goods?.en ?? "") && opened?.lines?.[0]?.hs === "100630000000", `its goods are the tariff line picked (${opened?.goods?.en})`);
-    ok(opened?.origin?.locode === "INMUN" && opened?.origin?.place?.en === "Mundra", "it leaves from Mundra, as UN/LOCODE names it");
+    ok(opened?.origin?.country === "IN" && !!opened?.etd && !!opened?.eta, "it comes from India, its dates on the file once booked");
     const types = (opened?.checklist ?? []).map((i) => i.type);
     ok(types.includes("FOOD") && types.includes("HEALTH"), `rice brings in the food authority's release and a health certificate, from the tariff (${types.join(", ")})`);
     ok((await state(adm)).shipments.length === 1, "the file is there");
