@@ -9,8 +9,8 @@ import type { Shipment } from "@/lib/sila/types";
 
 /**
  * A company on a shipment, as the others on it see it: what it does on this shipment, where it is, whether it is on
- * Sila and verified, the registration and licences it holds. A company not on Sila yet shows the address Sila writes
- * to, which whoever brought it in can correct.
+ * Sila and verified, the registration and licences it holds, and who Sila e-mails there: its people on Sila, or the
+ * address of a company not on Sila yet, which whoever brought it in can correct.
  */
 export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me: Me; onClose: () => void }) {
   const { L } = useT();
@@ -22,6 +22,7 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
     [s.line, tx("Shipping line", "الخط الملاحي")], [s.broker ?? s.awaitingBroker, tx("Customs broker", "المخلّص الجمركي")], [s.importer, tx("Importer", "المستورد")],
   ] as [string | undefined, string][]).filter(([x]) => x === id).map(([, r]) => r);
   const status = kybStatus(o);
+  const people = Object.values(me.st.people).filter((p) => p.org === id && !p.left && p.email);
   const city = L(o.city);
   const rows = ([
     [tx("On this shipment", "في هذه الشحنة"), roles.join(tx(", ", "، "))],
@@ -42,10 +43,14 @@ export function PartyModal({ id, s, me, onClose }: { id: string; s: Shipment; me
             <dd className="min-w-0 text-end font-medium text-fg">{v}</dd>
           </div>
         ))}
-        {!o.member && o.email && (
+        {(o.member ? people.length > 0 : !!o.email) && (
           <div className="py-2.5">
-            <dt className="text-muted">{tx("E-mail", "البريد الإلكتروني")}</dt>
-            <dd className="mt-1"><EmailLine org={o} me={me} className="text-[13px]" /></dd>
+            <dt className="text-muted">{tx("Sila e-mails", "تراسل صلة")}</dt>
+            <dd className="mt-1 space-y-1">
+              {o.member
+                ? people.map((p) => <div key={p.id} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[13px]">{!p.unnamed && <span className="font-medium text-fg">{L(p.name)}</span>}<span className="ltr break-all text-muted">{p.email}</span></div>)
+                : <EmailLine org={o} me={me} className="text-[13px]" />}
+            </dd>
           </div>
         )}
       </dl>

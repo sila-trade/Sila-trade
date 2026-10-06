@@ -51,7 +51,13 @@ describe("what each person reads", () => {
       for (const n of st.notices) expect(n.org, `${who}: a notice`).toBe(p.org);
       for (const m of st.messages) expect([m.from, m.to], `${who}: a message`).toContain(p.org);
       if (ws !== "customs") for (const a of st.audit) expect(a.org, `${who}: an audit entry`).toBe(p.org);
-      for (const x of Object.values(st.people)) if (x.org !== p.org) expect(x.email, `${who} reads ${x.id}'s e-mail`).toBe("");
+      // another company's people's addresses only where it works with the viewer: on its shipments, or under an
+      // appointment; never a government body's officers
+      const partners = new Set([...st.shipments.flatMap((s) => [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.awaitingBroker]), ...st.mandates.flatMap((m) => [m.importer, m.broker])]);
+      for (const x of Object.values(st.people)) if (x.org !== p.org && x.email) {
+        expect(partners.has(x.org), `${who} reads ${x.id}'s e-mail`).toBe(true);
+        expect(["customs", "agency", "operator"].includes(st.orgs[x.org]?.kind), `${who} reads officer ${x.id}'s e-mail`).toBe(false);
+      }
       for (const r of st.requests) {
         const s = st.shipments.find((x) => x.id === r.shipment)!;
         if (r.token) expect(r.from === p.org || r.to === p.org || onImporterSide(s, p.org), `${who} holds the link of ${r.id}`).toBe(true);

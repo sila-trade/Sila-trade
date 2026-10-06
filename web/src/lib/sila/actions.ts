@@ -1,6 +1,6 @@
 import { kwDay } from "../format";
 import { type Bi, owns } from "../i18n";
-import { DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, POSTS, readField, RULES } from "./catalog";
+import { DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, RELEASED_BY, partiesOf, postRule, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
@@ -79,18 +79,21 @@ const orgName = (st: State, id?: string) => (id ? st.orgs[id]?.short : undefined
  * e-mail leaves it out. A supplier, forwarder, shipping agent or bank has no workspace: Sila e-mails them, with the
  * link to their request for that file, and keeps a record of the e-mail on the file.
  */
-function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind }) {
-  const shipment = href.match(/[?&]id=([^&]+)/)?.[1];
+function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: string, to?: { post?: string; person?: string; mail?: MailKind; lines?: Bi[] }) {
+  // the shipment it is about, when the link is to one (a link to a client or a company is not)
+  const id = href.match(/[?&]id=([^&]+)/)?.[1];
+  const shipment = id && st.shipments.some((x) => x.id === id) ? id : undefined;
   const subject = shipment && !title.en.includes(shipment) ? b(`${title.en} · ${shipment}`, `${title.ar} · ${shipment}`) : title;
   if (byLink(st, org)) {
     const reqs = st.requests.filter((r) => r.to === org && r.shipment === shipment);
     const req = reqs.find((r) => r.state === "open") ?? reqs[reqs.length - 1];
-    st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: contactOf(st, org), shipment, subject, body, token: req?.token,
+    st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: contactOf(st, org), shipment, subject, body, token: req?.token, ...(to?.lines?.length ? { lines: to.lines } : {}),
       kind: st.orgs[org]?.kind === "bank" ? "bank" : to?.mail && to.mail !== "update" ? to.mail : "request" });
     if (req && !req.sent) req.sent = now();
     return;
   }
-  const n: Notice = { id: uid("N"), ws, org, at: now(), title, body, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}) };
+  const said = to?.lines?.length ? b(`${body.en} ${to.lines.map((x) => x.en).join(". ")}.`.trim(), `${body.ar} ${to.lines.map((x) => x.ar).join(". ")}.`.trim()) : body;
+  const n: Notice = { id: uid("N"), ws, org, at: now(), title, body: said, href, read: false, ...(to?.post ? { post: to.post } : {}), ...(to?.person ? { person: to.person } : {}) };
   st.notices.unshift(n);
   if (to?.mail && mailPeople(st, org, subject, body, href, to.mail, shipment, to)) n.mailed = true;
 }
@@ -98,9 +101,9 @@ function notify(st: State, ws: Ws, org: string, title: Bi, body: Bi, href: strin
  * E-mail the people at a company in Sila: everyone working there, or the one person (an officer assigned a file), or
  * those at the post (customs). Returns whether anyone was e-mailed.
  */
-function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string }) {
+function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }) {
   const people = Object.values(st.people).filter((p) => p.org === org && !p.left && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post));
-  for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind });
+  for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind, ...(to?.lines?.length ? { lines: to.lines } : {}) });
   return people.length > 0;
 }
 /** Works from request links, with no workspace: suppliers, forwarders and shipping agents. */
@@ -1037,7 +1040,7 @@ export type Correction = { codes?: string[]; payment?: Payment; exporter?: strin
  * forwarder can be swapped while they haven't sent anything (the old link stops, the new party gets its own); the
  * broker can change to another appointed broker.
  */
-export function correctDetails(st: State, a: Actor, shipId: string, c: Correction) {
+export function correctDetails(st: State, a: Actor, shipId: string, c: Correction, via?: "appointed") {
   const s = ship(st, shipId);
   needAmend(s, a);
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
@@ -1046,6 +1049,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.awaiting || (!s.broker && !c.broker && !st.orgs[c.awaiting]?.member && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && m.state === "pending")), "not_invited",
     "A file waits only for a brokerage you invited that isn't on Sila yet, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته ولم يسجّل في صلة بعد، ما دام بلا مخلّص");
   const changed: Bi[] = [];
+  // what it was, to say each change from what to what
+  const before = { goods: s.goods, payment: s.payment, exporter: s.exporter, forwarder: s.forwarder, broker: s.broker ?? s.awaitingBroker };
   const swap = (from: string, to: string) => {
     for (const it of s.checklist) if (it.owner === from) it.owner = to;
     for (const r of st.requests) if (r.shipment === s.id && r.to === from) r.state = "done";
@@ -1091,7 +1096,10 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     if (it && mandate?.doc) { it.doc = mandate.doc; it.state = "checked"; if (!s.docs.includes(mandate.doc)) s.docs.push(mandate.doc); }
     s.broker = c.broker;
     delete s.awaitingBroker;
-    notify(st, "broker", c.broker, b(`New file from ${orgName(st, s.importer).en}`, `ملف جديد من ${orgName(st, s.importer).ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/broker/file/?id=${s.id}`, { mail: "new_file" });
+    // the broker hears of the shipment once: with its appointment, when it was signed for it
+    if (via === "appointed") notify(st, "broker", c.broker, b(`${orgName(st, s.importer).en} appointed you for shipment ${s.id}`, `فوّضتكم ${orgName(st, s.importer).ar} للشحنة ${s.id}`),
+      b("Your appointment is signed and their company papers are shared with you.", "تفويضكم موقّع، وأوراق شركتهم مشاركة معكم."), `/broker/file/?id=${s.id}`, { mail: "new_file" });
+    else notify(st, "broker", c.broker, b(`New file from ${orgName(st, s.importer).en}`, `ملف جديد من ${orgName(st, s.importer).ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/broker/file/?id=${s.id}`, { mail: "new_file" });
     changed.push(b("broker", "المخلّص"));
   }
   if (c.awaiting && c.awaiting !== s.awaitingBroker) {
@@ -1102,13 +1110,23 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   recheck(st, s);
   const list = { en: changed.map((x) => x.en).join(", "), ar: changed.map((x) => x.ar).join("، ") };
   addEvent(s, now(), b(`Details corrected: ${list.en}`, `صُحّحت التفاصيل: ${list.ar}`), nameOf(st, a));
-  // each party hears what concerns it: the goods, the terms and the parties go to everyone on the file, the importer's
-  // choice of broker to the brokers alone (the one it goes to hears of the file itself)
-  const title = b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`);
+  // each party hears what concerns it, each change from what to what: the goods, the terms and the parties go to
+  // everyone on the file, the importer's choice of broker to the brokers alone (the one it goes to hears of the file)
+  const none = b("none", "لا أحد"), name = (id?: string) => (id ? orgName(st, id) : none);
+  const pay = (k?: Payment) => PAYMENTS.find((x) => x.k === k)?.name ?? b("not set", "غير محدد");
+  const line = (what: Bi, from: Bi, to: Bi) => b(`${what.en}: ${from.en} → ${to.en}`, `${what.ar}: ${from.ar} ← ${to.ar}`);
+  const lines = (which: "shared" | "all") => [
+    changed.some((x) => x.en === "goods") && line(b("Goods", "البضاعة"), before.goods, s.goods),
+    changed.some((x) => x.en === "payment") && line(b("Payment", "الدفع"), pay(before.payment), pay(s.payment)),
+    changed.some((x) => x.en === "supplier") && line(b("Supplier", "المورد"), name(before.exporter), name(s.exporter)),
+    changed.some((x) => x.en === "forwarder") && line(b("Forwarder", "وكيل الشحن"), name(before.forwarder), name(s.forwarder)),
+    which === "all" && changed.some((x) => x.en === "broker") && line(b("Customs broker", "المخلّص الجمركي"), name(before.broker), name(s.broker ?? s.awaitingBroker)),
+  ].filter((x): x is Bi => !!x);
+  const title = b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`), by = b(`${orgName(st, a.org).en} corrected the shipment's details.`, `صحّحت ${orgName(st, a.org).ar} تفاصيل الشحنة.`);
+  const tell = (org: string, which: "shared" | "all") => notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) });
   const shared = changed.filter((x) => x.en !== "broker"), brokers = [...new Set([was, s.broker].filter((x): x is string => !!x))];
-  const tell = (org: string, what: Bi[]) => notify(st, wsOf(st, org), org, title, { en: what.map((x) => x.en).join(", "), ar: what.map((x) => x.ar).join("، ") }, fileHref(wsOf(st, org), s.id), { mail: "update" });
-  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p)) tell(p, shared);
-  for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, changed);
+  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p)) tell(p, "shared");
+  for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, "all");
   audit(st, a, wsOf(st, a.org), b(`Corrected ${list.en} on ${s.id}`, `صحّح ${list.ar} في ${s.id}`));
 }
 
@@ -1243,12 +1261,13 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   st.docs[docId] = { id: docId, type: "MANDATE", number: id, issuer: a.org, submittedBy: a.org, person: a.person, at: now(), version: 1, fingerprint: digest(docId + now()), source: "papers", date: now(), holder: broker, validUntil: new Date(clock() + 365 * 864e5).toISOString() };
   if (m) Object.assign(m, { state: "active", from: now(), until: st.docs[docId].validUntil, shareWithCustoms, doc: docId });
   else st.mandates.push({ id, importer: a.org, broker, state: "active", from: now(), until: st.docs[docId].validUntil!, shareWithCustoms, doc: docId });
-  notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers shared", "تفويض موقّع؛ أوراق الشركة مشاركة"), `/broker/clients/?id=${a.org}`, { mail: "appointed" });
   audit(st, a, "trade", b(`Appointed ${orgName(st, broker).en} as customs broker`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً`));
   // appointed from a file with no broker yet: the file is theirs too, in the same signed step; and the open files that
-  // were waiting for this brokerage to register go to it now
-  if (file) correctDetails(st, a, file, { broker });
-  for (const s of st.shipments.filter((x) => x.importer === a.org && x.awaitingBroker === broker && !x.broker && !x.cancelled)) correctDetails(st, a, s.id, { broker });
+  // were waiting for this brokerage to register go to it now. The broker hears it once: by each shipment that goes to
+  // it, or by the appointment alone
+  const files = [...new Set([file, ...st.shipments.filter((x) => x.importer === a.org && x.awaitingBroker === broker && !x.broker && !x.cancelled).map((x) => x.id)].filter((x): x is string => !!x))];
+  for (const f of files) correctDetails(st, a, f, { broker }, "appointed");
+  if (!files.length) notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers shared", "تفويض موقّع؛ أوراق الشركة مشاركة"), `/broker/clients/?id=${a.org}`, { mail: "appointed" });
 }
 
 export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) {

@@ -7,7 +7,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { freshDb } from "./db";
 import { dbState } from "./state";
-import { linesUnder, namesOf } from "@core/tariff";
+import { goodsName, linesUnder, namesOf, tariffLines } from "@core/tariff";
 
 // The supplier's invoice decides the approvals: once its codes are all lines of Kuwait's tariff, the file gets the
 // releases they call for and loses the open ones they don't, the supplier's request follows, and the supplier hears of
@@ -124,12 +124,17 @@ describe("the goods are their lines in Kuwait's tariff", () => {
     expect(s.lines.map((l) => l.hs)).toEqual(["200989110000", "080410290000"]);
     expect(types(s)).toContain("PHYTO");
     expect(s.events.map((e) => e.action.en)).toEqual(expect.arrayContaining([expect.stringMatching(/^Details corrected: goods/)]));
+    // the parties are told what changed, from what to what
+    const told = (await pool.query<{ data: { to: string; subject: { en: string }; lines?: { en: string }[] } }>("select data from mails where data->>'shipment' = $1", [id])).rows.map((r) => r.data).filter((m) => /^Details corrected/.test(m.subject.en));
+    expect(told.find((m) => m.to === "najd")?.lines?.map((l) => l.en)).toEqual([`Goods: ${goodsName(tariffLines([{ hs: "200989110000" }])!).en} → ${s.goods.en}`]);
     // the supplier's invoice lists the goods: from then on they are its lines
     const supplier = await supplierOf(id, "najd", "p-qahtani");
     await run(supplier, "submitDocument", [id, s.checklist.find((i) => i.type === "INV")!.key, pdf("inv-molasses"), null, null, {
       number: "NFI-INV-26-4471", date: day(0), currency: "SAR", incoterm: "DAP Kuwait",
       lines: [line("Date molasses, 1 kg jars", "دبس تمر، عبوات 1 كغ", "200989110000", 4000, "kg", 7, 4000, 4900, 400, "SA")] }]);
     await expect(run(IMP, "correctDetails", [id, { codes: ["080410290000"] }])).rejects.toMatchObject({ refused: "invoice_lists_goods" });
+    // and the shipment is named from them
+    expect((await fileOf(id)).goods.en).toBe(goodsName(tariffLines([{ hs: "200989110000" }])!).en);
   });
 });
 

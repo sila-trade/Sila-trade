@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { onImporterSide } from "@core/policy";
+import { partiesOf } from "@core/engine";
 import { seesDoc, viewFor } from "@core/view";
 import { VERSION } from "@core/seed";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
@@ -163,10 +164,14 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   }
 
   const people = admin ? await rows<Person>(q, "people", "true", []) : await rows<Person>(q, "people", "org = any($1)", [Object.keys(st.orgs)]);
+  // the companies the viewer works with: on its shipments, or under an appointment. Their people's work addresses are
+  // the viewer's to see (who Sila writes to there); a government body's officers, and anyone else's, are not
+  const partners = new Set([...files.flatMap((s) => [...partiesOf(s), s.line, s.awaitingBroker]), ...st.mandates.flatMap((m) => [m.importer, m.broker])]
+    .filter((x): x is string => !!x && x !== v.org && !shared(st.orgs[x])));
   for (const p of people) {
     // a government body's officers of the other world stay out of sight
     if (!admin && sim !== null && p.org !== v.org && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator" && !!p.sim !== sim) continue;
-    st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: "", digest: undefined, checking: undefined, invited: undefined };
+    st.people[p.id] = admin || p.org === v.org ? p : { ...p, email: partners.has(p.org) ? p.email : "", digest: undefined, checking: undefined, invited: undefined };
   }
 
   // request links are shown to the company that sent them and the importer's side of the file, and a link to itself
