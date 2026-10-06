@@ -2,6 +2,7 @@
 // appointment, Sila checks the company, the broker opens the client's first file; Sila admin's reading queue; an
 // officer's look-up and scan; the public verify page.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
+const { finishRegistering } = require("./registering.cjs");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "walk4";
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".mp4": "video/mp4" };
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
@@ -35,8 +36,9 @@ let n = 0;
     ok(await p.getByText(/Al-Mirqab Customs Brokerage invited Salmiya Home Furnishings to Sila/).isVisible(), "registration explains the invitation");
     ok(await p.locator("#r-name").inputValue() === "Salmiya Home Furnishings" && await p.locator("#r-email").inputValue() === "info@salmiyahome.com.kw", "company name and e-mail pre-filled");
     await p.fill("#r-cr", "CR 448812"); await p.fill("#r-licence", "IL-2026-188410"); await p.fill("#r-person", "Huda Al-Sabah"); await p.fill("#r-role", "General manager"); await p.fill("#r-personEmail", "huda@salmiyahome.com.kw");
-    for (const b of await p.getByRole("button", { name: "Use an example" }).all()) await p.getByRole("button", { name: "Use an example" }).first().click();
     await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForURL(/trade\/partners/); await p.waitForTimeout(800);
+    // registering's second step: its papers, then the appointment
+    ok(await finishRegistering(p), "the client's papers added and signed");
     s = await st();
     ok(s.orgs[org.id].member && s.orgs[org.id].verified === "pending" && s.people[`p-${org.id.slice(4)}`], "the invited company is completed, not duplicated");
     ok(Object.values(s.orgs).filter((o) => o.email === "info@salmiyahome.com.kw").length === 1, "one company for the invitation");

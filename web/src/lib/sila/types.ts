@@ -150,7 +150,7 @@ export const DOC_TYPES = [
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA",
   // company papers
-  "CR", "IL", "SIG", "MANDATE", "KCCI", "EXTRACT",
+  "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT",
   // customs and port
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
   // general

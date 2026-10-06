@@ -119,7 +119,9 @@ describe("a sandbox", () => {
 
     // the imaginary parties in, through the commands production uses, and the start saved
     const { added } = await startSimulation(pool, { ...config, SANDBOX: "on" });
-    expect(added).toHaveLength(9);
+    // the two companies and the seven officers, and the papers each company registered with (four each), made up for it
+    expect(added.filter((x) => !/: /.test(x))).toHaveLength(9);
+    expect(added.filter((x) => /: /.test(x))).toHaveLength(8);
     expect((await startSimulation(pool, { ...config, SANDBOX: "on" })).added).toEqual([]);
     const count = async (sql: string) => Number((await pool.query<{ n: string }>(sql)).rows[0].n);
     const files = await count("select count(*) as n from shipments"), people = await count("select count(*) as n from people");

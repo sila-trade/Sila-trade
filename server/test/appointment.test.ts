@@ -3,7 +3,8 @@ import type { Pool } from "pg";
 import { COMMANDS } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
-import type { Ws } from "@core/types";
+import type { State, Ws } from "@core/types";
+import { papersFor } from "@core/catalog";
 import { execute, type Caller } from "../src/core/execute";
 import { projection } from "../src/core/projection";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -93,6 +94,13 @@ describe("a broker's appointment, answered by the broker", () => {
   });
 });
 
+/** The papers a company gives registering's second step (catalog: papersFor), each with its file and number. */
+const givePapers = (st: State, a: { org: string; person: string }) => {
+  const o = st.orgs[a.org];
+  for (const t of papersFor(o.kind, o.country, o.profile))
+    COMMANDS.addPaper(st, a, t, { name: `${t}.pdf`, size: 40_000, sha256: t.toLowerCase().padEnd(64, "0").replace(/[^0-9a-f]/g, "a") }, { number: `${t}-${a.org.slice(-4)}`, validUntil: "2027-09-30T00:00:00.000Z" });
+};
+
 describe("a brokerage that invited its client", () => {
   it("asked already: the client's signature puts the appointment in force", () => {
     resetEnv();
@@ -100,6 +108,9 @@ describe("a brokerage that invited its client", () => {
     const client = COMMANDS.inviteClient(st, { org: "bahar", person: "p-ali" }, "Wafra Trading", "ops@wafra-trading.example")!;
     const reg = COMMANDS.registerCompany(st, null, { kind: "trading", name: "Wafra Trading", cr: "CR-55120", city: "Kuwait", email: "ops@wafra-trading.example", licence: "IL-2026-55120",
       person: { name: "Noura Al-Wafra", role: "Director", email: "noura@wafra-trading.example" } }, client);
+    // registering is finished with the company's papers; before them it signs nothing
+    expect(() => COMMANDS.appointBroker(st, { org: client, person: reg.person }, "bahar", true)).toThrow(expect.objectContaining({ code: "papers_missing" }));
+    givePapers(st, { org: client, person: reg.person });
     expect(COMMANDS.appointBroker(st, { org: client, person: reg.person }, "bahar", true)).toBe("active");
     expect(st.mandates.find((m) => m.importer === client && m.broker === "bahar")).toMatchObject({ state: "active" });
   });

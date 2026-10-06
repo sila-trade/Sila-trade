@@ -54,7 +54,7 @@ async function parties(t) {
   // a brokerage: its licensed broker registers it; the broker adds a clerk who prepares declarations
   const brk = await register(/Customs brokerage/, { name: "Al-Waha Customs Clearance", cr: "CR 518804", city: "Shuwaikh", email: "office@alwaha.example", licence: "CB-2026-0417", person: "Khalid Al-Mutairi", role: "Licensed broker", personEmail: "khalid@alwaha.example", pw: PW.broker });
   ok(/\/broker\//.test(brk.url()), "a brokerage registers and confirms its e-mail");
-  ok(await papers(brk, PW.broker, "/broker") >= 1, "it uploads its papers");
+  ok(await papers(brk, PW.broker, "/broker") === 4, "it finishes registering with its four papers");
   await brk.goto(`${B}/broker/team/`); await brk.waitForTimeout(1500);
   await brk.getByRole("button", { name: /Add a (colleague|person|member)|Add someone|Invite/ }).first().click(); await brk.waitForTimeout(300);
   await brk.fill("#tm-name", "Mona Al-Saleh"); await brk.fill("#tm-email", "mona@alwaha.example"); await brk.fill("#tm-title", "Declarations clerk");
@@ -65,7 +65,7 @@ async function parties(t) {
   // an importer: its manager registers it; she adds a colleague in logistics
   const imp = await register(/Trading company/, { name: "Bayan Foods Trading", cr: "CR 412233", city: "Al-Rai", email: "info@bayanfoods.example", licence: "IL-2026-120044", person: "Reem Al-Kandari", role: "General manager", personEmail: "reem@bayanfoods.example", pw: PW.imp });
   ok(/\/trade\//.test(imp.url()), "an importer registers and confirms its e-mail");
-  ok(await papers(imp, PW.imp, "/trade") >= 1, "it uploads its papers");
+  ok(await papers(imp, PW.imp, "/trade") === 4, "it finishes registering with its four papers");
   await imp.goto(`${B}/trade/settings/`); await imp.waitForTimeout(1500);
   await imp.getByRole("button", { name: /Add a (colleague|person|member)|Add someone|Invite/ }).first().click(); await imp.waitForTimeout(300);
   await imp.fill("#tm-name", "Faisal Al-Otaibi"); await imp.fill("#tm-email", "faisal@bayanfoods.example"); await imp.fill("#tm-title", "Logistics");
@@ -87,8 +87,12 @@ async function parties(t) {
   await imp.getByLabel("Licensed brokerage").selectOption(brokerOrg.id);
   await imp.getByRole("button", { name: /^Sign appointment$/ }).click();
   await signHere(imp, PW.imp);
+  const asked = await until(imp, (st) => st.mandates.some((m) => m.broker === brokerOrg.id && m.state === "requested"));
+  ok(asked.mandates.some((m) => m.broker === brokerOrg.id && m.state === "requested"), "the importer appoints the brokerage, signed: it waits for the broker's answer");
+  await brk.goto(`${B}/broker/requests/`); await brk.waitForTimeout(1500);
+  await brk.getByRole("button", { name: /^Accept$/ }).first().click(); await brk.waitForTimeout(1200);
   const appointed = await until(imp, (st) => st.mandates.some((m) => m.broker === brokerOrg.id && m.state === "active"));
-  ok(appointed.mandates.some((m) => m.broker === brokerOrg.id && m.state === "active"), "the importer appoints the brokerage, signed");
+  ok(appointed.mandates.some((m) => m.broker === brokerOrg.id && m.state === "active"), "the brokerage accepts: the appointment is in force");
 
   return { adm, head, desk, officer, pai, pafn, brk, clerk, imp, col, brokerOrg };
 }

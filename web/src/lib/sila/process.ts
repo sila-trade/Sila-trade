@@ -11,7 +11,8 @@ export type StepState = "done" | "now" | "upcoming";
 /** One step of the import, in the order it happens: who acts, which documents belong to it, and where it stands. */
 export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state: StepState; when?: string };
 
-const PAPERS: DocType[] = ["IL", "CR", "SIG", "MANDATE"];
+/** the broker's appointment (the company's own papers are its account's, not a file's) */
+const PAPERS: DocType[] = ["MANDATE"];
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
 const APPROVALS: DocType[] = ["COC", "TYPE", "CHEM", "FOOD", "PAAF", "MOH", "AGENCY"];
 /** the payment's own documents: a letter of credit */
@@ -111,8 +112,8 @@ export function stepsOf(s: Shipment, now: number): Step[] {
 /** Each step in plain words: its name, and what happens in it. `{x}` placeholders are filled by the screen. */
 export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; detail: Bi; detailBy?: Partial<Record<Mode, Bi>>; shared?: { title: Bi; detail: Bi } }> = {
   papers: {
-    title: b("Company papers and broker appointment", "أوراق الشركة وتفويض المخلّص"),
-    detail: b("Your commercial registration, import licence and signature authentication, and your broker appointment, added from your company papers when the file opened.", "سجلك التجاري ورخصة الاستيراد واعتماد التوقيع وتفويض المخلّص، أُضيفت من أوراق شركتك عند فتح الملف."),
+    title: b("Broker appointment", "تفويض المخلّص"),
+    detail: b("Your broker's appointment, signed once and used for every file it covers. Your company's own papers are on your account; customs and your broker use them from there.", "تفويض مخلّصك، يُوقَّع مرة ويُستخدم لكل ملف يشمله. أوراق شركتك في حسابك، وتستخدمها الجمارك ومخلّصك من هناك."),
   },
   credit: {
     title: b("The letter of credit", "الاعتماد المستندي"),

@@ -85,7 +85,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; awaitingBroker?: string };
     const importer = d.importer ?? actor.org;
-    return { orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [importer] };
+    return { orgs: [importer, d.exporter, d.forwarder, d.broker, d.awaitingBroker].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])] };
   }, { ws: ["trade", "broker"] }),
   correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional() }).strict()),
     (a) => ({ files: [a[0] as string], orgs: [(a[1] as { exporter?: string }).exporter, (a[1] as { forwarder?: string }).forwarder, (a[1] as { broker?: string }).broker].filter((x): x is string => !!x) }), { ws: ["trade", "broker"] }),
@@ -111,9 +111,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     originals: z.object({ how: z.enum(["courier", "bank", "telex"]), ref: text(80).optional() }).strict().optional(),
   }).strict().optional(), stated), (a, actor) => {
     const ag = (a[4] as { agent?: unknown } | undefined)?.agent;
-    // a company paper sent on a shipment is kept on the company's papers, and fills its other open shipments
-    const paper = ["CR", "IL", "SIG"].includes(a[1] as string) && actor ? { papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] } : {};
-    return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier"), ...paper };
+    return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier") };
   }, { link: true }),
   addDocument: spec(t(id, docType, file.optional(), stated), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
@@ -169,7 +167,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
 
   // ---- companies, teams and appointments
   // the files that were waiting for this brokerage to register go to it with the appointment
-  appointBroker: spec(t(id, z.boolean(), id.optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [actor.org], files: a[2] ? [a[2] as string] : [],
+  appointBroker: spec(t(id, z.boolean(), id.optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [actor.org], papersOf: [actor.org], files: a[2] ? [a[2] as string] : [],
     filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [actor.org, a[0] as string] }] }), { ws: ["trade"] }),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade"] }),
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string] }), { ws: ["trade", "broker"] }),
@@ -178,10 +176,12 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
   inviteBroker: spec(t(text(200), email, id.optional()), (a) => (a[2] ? { files: [a[2] as string] } : {}), { ws: ["trade"] }),
-  acceptAppointment: spec(t(id), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
+  acceptAppointment: spec(t(id), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], papersOf: [actor.org], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
   declineAppointment: spec(t(id, text(500).optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
+  // the files still being prepared that list the company papers as shipment documents, from before they were the account's
+  papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ('filed', 'audited', 'released') and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict()), (a) => ({ partyEmails: [{ email: (a[0] as { email: string }).email, kind: "carrier" as const }] }), { ws: ["admin"] }),

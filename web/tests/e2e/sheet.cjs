@@ -51,9 +51,10 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     r = await sheet("SF-26-0412", "COC", "coc-steps");
     if (r) { ok(E ? /Your step, after .*: apply to the Public Authority for Industry with the exporter's inspection report/.test(r.t) : /بتقرير الفحص من المصدّر/.test(r.t), `${lang} certificate: you apply with the exporter's report`); await p.keyboard.press("Escape"); await p.waitForTimeout(200); }
     // a checked document
-    r = await sheet("SF-26-0412", "IL", "il-done");
+    // (the broker's appointment: the company's own papers are its account's, not the file's)
+    r = await sheet("SF-26-0412", "MANDATE", "mandate-done");
     if (r) {
-      ok(E ? /Checked.*Nothing to do\./.test(r.t) && /Attached from company papers/.test(r.t) : /تم الفحص/.test(r.t), `${lang} checked: nothing to do, from company papers`);
+      ok(E ? /Checked.*Nothing to do\./.test(r.t) : /تم الفحص/.test(r.t), `${lang} checked: nothing to do`);
       await p.keyboard.press("Escape"); await p.waitForTimeout(200);
     }
     // returned to the exporter, seen by the importer

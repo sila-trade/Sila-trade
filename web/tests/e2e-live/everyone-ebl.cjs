@@ -192,7 +192,6 @@ let t;
     await fill(who);
     return ok(await send(who, pw, name), `${base.startsWith("/broker") ? "the broker" : "the importer"} submits the ${name.toLowerCase()}, signed`);
   };
-  await submitOwn(col, PW.colleague, "/trade/shipment/", "Signature authentication", async (w) => { await w.fill("#e-number", "KCCI-SA-26-55102"); for (const [id, v] of [["#e-issuingBody", "Kuwait Chamber of Commerce and Industry"], ["#e-validUntil", day(365)]]) if (await w.locator(id).count()) await w.fill(id, v); });
   // the releases are decided in PAFN's and PAAF's own systems; the broker puts each on the file with its reference
   await submitOwn(brk, PW.broker, "/broker/file/", "Agriculture permit (PAAF)", async (w) => { await w.fill("#e-number", "PAAF-PR-26-30417"); for (const [id, v] of [["#e-issuingBody", "PAAF, plant resources"], ["#e-validUntil", day(30)], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); });
 

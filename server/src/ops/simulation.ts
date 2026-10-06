@@ -1,10 +1,11 @@
 import type { Pool } from "pg";
 import type { Config } from "../config";
 import { execute, parseArgs, type Caller } from "../core/execute";
+import { furnishSimulation } from "./papers";
 import { saveStartingPoint, SIMULATION } from "./starting-points";
 
 // The workflow simulation, in a sandbox (docs/adr/0017): the imaginary parties that work in a workspace of their own,
-// one person each, and nothing else. No files, documents or papers: Sila's admin opens each party's seat and works the
+// one person each, with the papers they registered with, and nothing else. No files or documents: Sila's admin opens each party's seat and works the
 // files through. Suppliers, forwarders, lines, agents and banks come in through the files' request links, as they do
 // in production. The parties are made through the commands production uses (a company registering, Sila adding the
 // heads at customs and the agencies), marked as the simulation's (core/world.ts); once they are in, the state is saved
@@ -51,6 +52,8 @@ export async function startSimulation(pool: Pool, config: Config) {
     await run(sila, "addPersonAt", [h.org, { name: h.name, email: h.email, title: h.title, ...("post" in h ? { post: h.post } : {}) }, true], h.email);
     added.push(`${h.name} (${h.org})`);
   }
+  // the papers each gave registering: made up for the simulation, and on their accounts from the start
+  added.push(...await furnishSimulation(pool));
   // their invitations go nowhere: the imaginary parties have no mailbox, and Sila's admin opens their seats instead
   const emails = [...COMPANIES.map((c) => c.person.email), ...HEADS.map((h) => h.email)];
   await pool.query("delete from outbox where kind = 'account' and lower(payload->>'to') = any($1)", [emails]);

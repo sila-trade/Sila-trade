@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { DAY, isActionable, isClosed, isOpen, isOverdue, partiesOf, cmpDate } from "@/lib/sila/engine";
+import { DAY, isActionable, isClosed, isOverdue, partiesOf, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -23,11 +23,6 @@ function withRef(text: string, id: string) {
   return <>{text.slice(0, i)}<span className="ltr text-sea-600 underline decoration-sea-300 underline-offset-2">{id}</span>{text.slice(i + id.length)}</>;
 }
 
-/** The company papers its own shipments wait for (the import licence, the registration, the signatory), each once. */
-export const papersOwed = (me: Me, files: Shipment[]) => me.ws !== "trade" ? [] : [...new Set(files.filter((s) => s.importer === me.org.id)
-  .flatMap((s) => s.checklist.filter((i) => i.fromPapers && i.owner === me.org.id && isOpen(i)).map((i) => i.type)))]
-  .map((type) => ({ type, files: files.filter((s) => s.importer === me.org.id && s.checklist.some((i) => i.type === type && i.fromPapers && isOpen(i))) }));
-
 /** The files this organisation is on and that are still moving. */
 export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).includes(me.org.id) && !isClosed(s));
 
@@ -37,8 +32,7 @@ export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).
  */
 /** The files whose next step is this person's to take: the same list the overview shows and the menu counts. */
 export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
-  // (a company paper a shipment waits for is one line for the company: papersOwed)
-  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => (p.tone === "do" && !(p.primary?.kind === "link" && p.primary.href.startsWith("/trade/papers/"))) || (p.tone === "fix" && p.primary?.kind === "submit"))
+  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit"))
     .sort((a, b) => cmpDate(a.s.eta, b.s.eta));
 
 export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]; lead?: React.ReactNode[]; extra?: React.ReactNode[] }) {

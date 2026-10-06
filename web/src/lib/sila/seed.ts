@@ -11,7 +11,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 32;
+export const VERSION = 33;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -199,6 +199,24 @@ const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: numb
   { org: "kap", type: "CR", number: "CR 290144", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "kap", type: "IL", number: "IL-2026-120557", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 180 },
   { org: "kap", type: "SIG", number: "KCCI-SA-2026-39950", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 120 },
+  // the chamber membership the import licence and the signatures rest on, renewed each year
+  { org: "gulf", type: "KCCI", number: "KCCI-M-118204", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
+  { org: "dhow", type: "KCCI", number: "KCCI-M-097755", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
+  { org: "sahara", type: "KCCI", number: "KCCI-M-131477", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
+  { org: "kap", type: "KCCI", number: "KCCI-M-120390", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
+  // the brokerages': their registration, customs' licence to clear, their authenticated signatory and membership
+  { org: "mirqab", type: "CR", number: "CR 301877", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+  { org: "mirqab", type: "CBL", number: "CB-2231", by: b("General Administration of Customs", "الإدارة العامة للجمارك"), valid: 240 },
+  { org: "mirqab", type: "SIG", number: "KCCI-SA-2026-36120", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 200 },
+  { org: "mirqab", type: "KCCI", number: "KCCI-M-301877", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
+  { org: "bahar", type: "CR", number: "CR 288460", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+  { org: "bahar", type: "CBL", number: "CB-1874", by: b("General Administration of Customs", "الإدارة العامة للجمارك"), valid: 150 },
+  { org: "bahar", type: "SIG", number: "KCCI-SA-2026-35018", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 180 },
+  { org: "bahar", type: "KCCI", number: "KCCI-M-288460", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
+  { org: "fanar", type: "CR", number: "CR 501933", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
+  { org: "fanar", type: "CBL", number: "CB-2417", by: b("General Administration of Customs", "الإدارة العامة للجمارك"), valid: 300 },
+  { org: "fanar", type: "SIG", number: "KCCI-SA-2025-30144", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: -30 },
+  { org: "fanar", type: "KCCI", number: "KCCI-M-501933", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
 ];
 
 const MANDATES: { importer: string; broker: string; share: boolean; from: number; until: number }[] = [
@@ -310,11 +328,12 @@ export function seed(nowIso = new Date().toISOString()): State {
     ] };
   }
 
-  // company papers, kept once and reused on every file
+  // company papers, given when each registered and kept on its account
   for (const p of PAPERS) {
     const id = `DOC-${p.org.toUpperCase()}-${p.type}`;
-    const doc: Doc = { id, type: p.type, number: p.number, issuer: p.org, submittedBy: p.org, person: signer(p.org), at: at(-120), version: 1,
-      fingerprint: hash(id + p.number), source: "papers", date: at(-120), holder: p.org, validUntil: p.valid ? at(p.valid) : undefined, issuingBody: p.by };
+    const doc: Doc = { id, type: p.type, number: p.number, issuer: p.org, submittedBy: p.org, person: PEOPLE.some((x) => x.org === p.org) ? signer(p.org) : "", at: at(-120), version: 1,
+      fingerprint: hash(id + p.number), source: "papers", date: at(-120), holder: p.org, validUntil: p.valid ? at(p.valid) : undefined, issuingBody: p.by,
+      file: { name: `${p.type.toLowerCase()}-${p.number.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.pdf`, size: 48_000 } };
     st.docs[id] = doc;
     st.papers.push({ org: p.org, type: p.type, number: p.number, issuedBy: p.by, validUntil: doc.validUntil, doc: id });
   }
@@ -386,7 +405,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   ];
 
   st.notices = [
-    { id: "N2", ws: "trade", org: "gulf", at: at(-1, 11), title: b("Checklist ready: 10 documents", "القائمة جاهزة: 10 مستندات"), body: b("SF-26-0412 · 4 filled from your company papers", "SF-26-0412 · 4 من أوراق الشركة"), href: "/trade/shipment/?id=SF-26-0412", read: true },
+    { id: "N2", ws: "trade", org: "gulf", at: at(-1, 11), title: b("Checklist ready", "القائمة جاهزة"), body: b("SF-26-0412 · the broker appointment filled itself", "SF-26-0412 · اكتمل تفويض المخلّص تلقائياً"), href: "/trade/shipment/?id=SF-26-0412", read: true },
     { id: "N3", ws: "trade", org: "dhow", at: at(-2, 8), title: b("Import licence expires in 24 days", "رخصة الاستيراد تنتهي خلال 24 يوماً"), body: b("IL-2025-097311 · renew with MOCI", "IL-2025-097311 · جدّدها لدى وزارة التجارة"), href: "/trade/papers/", read: false },
     { id: "N4", ws: "broker", org: "mirqab", at: at(0, 8), title: b("Declaration waiting for your approval", "بيان بانتظار اعتمادك"), body: b("SF-26-0398 · prepared by Mona Al-Kandari", "SF-26-0398 · أعدّته منى الكندري"), href: "/broker/declaration/?id=SF-26-0398", read: false },
     { id: "N5", ws: "broker", org: "mirqab", at: at(-1, 14), title: b("Weight mismatch on SF-26-0389", "عدم تطابق الوزن في SF-26-0389"), body: b("The road consignment note disagrees with the packing list", "مستند النقل البري لا يطابق قائمة التعبئة"), href: "/broker/file/?id=SF-26-0389", read: false },
@@ -505,14 +524,12 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   s.checklist = buildChecklist(s, st.rules);
   const imp = st.orgs[d.importer];
   addEvent(s, s.createdAt, b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), imp.short);
-  // company papers and the broker appointment fill themselves
+  // the broker appointment fills itself (the company's papers are its account's, not the file's)
   for (const it of s.checklist) {
-    const paper = st.papers.find((p) => p.org === d.importer && p.type === it.type);
     const mandate = it.type === "MANDATE" ? st.mandates.find((m) => m.importer === d.importer && m.broker === d.broker) : undefined;
-    const docId = paper?.doc ?? mandate?.doc;
-    if (docId) { it.doc = docId; it.state = "checked"; s.docs.push(docId); }
+    if (mandate?.doc) { it.doc = mandate.doc; it.state = "checked"; s.docs.push(mandate.doc); }
   }
-  addEvent(s, s.createdAt, b("Company papers and broker appointment attached", "أُرفقت أوراق الشركة وتفويض المخلّص"), imp.short);
+  if (s.checklist.some((i) => i.type === "MANDATE" && i.doc)) addEvent(s, s.createdAt, b("Broker appointment attached", "أُرفق تفويض المخلّص"), imp.short);
   // paid through the banks: the paper originals go through them
   if (d.payment === "lc" || d.payment === "cad") s.originals = { how: "bank" };
   if (d.shared) {

@@ -11,13 +11,14 @@ import { bankSpace, seesDoc, viewFor } from "@core/view";
 // has no workspace and decides nothing in Sila.
 
 const AT = "2026-10-01T09:00:00.000Z";
-const FILE = "SF-26-0412";
+const FILE = "SF-26-0418";
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" };
 const BANK = { name: "Burgan Bank", email: "tf@burgan.example", country: "KW" };
 let st: State;
 const file = () => st.shipments.find((s) => s.id === FILE)!;
 const bankOrg = () => Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
-const docOfType = (type: string) => file().checklist.find((i) => i.type === type && i.doc)!.doc!;
+/** two of the documents on the file (the company's own papers are its account's, not the file's) */
+const onFile = (n: number) => file().checklist.filter((i) => i.doc && i.type !== "MANDATE")[n].doc!;
 const credit = () => file().checklist.find((i) => i.type === "LC")!;
 
 beforeEach(() => {
@@ -30,7 +31,7 @@ beforeEach(() => {
 
 describe("the importer's exchange space with its bank", () => {
   it("shares what the importer picks and asks the bank for the credit, by a link e-mailed to it", () => {
-    const cr = docOfType("CR"), il = docOfType("IL");
+    const cr = onFile(0), il = onFile(1);
     const token = COMMANDS.shareWithBank(st, imp, FILE, BANK, [cr], [credit().key]);
     const bank = bankOrg();
     expect(bank).toMatchObject({ kind: "bank", member: false, verified: "unverified" });
@@ -56,9 +57,9 @@ describe("the importer's exchange space with its bank", () => {
   });
 
   it("is the importer's alone, for documents it sees and documents it owes", () => {
-    const cr = docOfType("CR");
+    const cr = onFile(0);
     expect(() => COMMANDS.shareWithBank(st, broker, FILE, BANK, [cr], [])).toThrow(expect.objectContaining({ code: "not_importer" }));
-    const supplierOwes = file().checklist.find((i) => i.owner === "ningbo" && !i.doc)!;
+    const supplierOwes = file().checklist.find((i) => i.owner !== "gulf" && !i.doc)!;
     expect(() => COMMANDS.shareWithBank(st, imp, FILE, BANK, [], [supplierOwes.key])).toThrow(expect.objectContaining({ code: "not_askable" }));
     expect(() => COMMANDS.shareWithBank(st, imp, FILE, BANK, [], [])).toThrow(expect.objectContaining({ code: "nothing_shared" }));
     // a company that isn't a bank can't be named as one
@@ -66,7 +67,7 @@ describe("the importer's exchange space with its bank", () => {
   });
 
   it("closes: the bank no longer sees what was shared, and what it owed is the importer's again", () => {
-    const cr = docOfType("CR");
+    const cr = onFile(0);
     COMMANDS.shareWithBank(st, imp, FILE, BANK, [cr], [credit().key]);
     const bank = bankOrg();
     COMMANDS.closeBankSpace(st, imp, FILE, bank.id);
@@ -77,7 +78,7 @@ describe("the importer's exchange space with its bank", () => {
   });
 
   it("runs out after its days: nothing to see, nothing to send", () => {
-    const cr = docOfType("CR");
+    const cr = onFile(0);
     COMMANDS.shareWithBank(st, imp, FILE, BANK, [cr], [credit().key]);
     const bank = bankOrg(), key = credit().key;
     const later = Date.now() + 31 * 864e5;

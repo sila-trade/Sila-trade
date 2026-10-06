@@ -1,10 +1,11 @@
-// A company paper is the company's: a shipment missing the import licence asks for it once, on the home, and sends the
-// importer to the company's papers; added there, it fills the shipment (and every other) by itself.
+// Registering is two steps: the company and who signs for it, then its papers. Until they're in, the workspace asks
+// for them and nothing else; after, no shipment lists them: they are the company's account's.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const { pickGoods, transport, CHAIRS } = require("./goods.cjs");
 const ROOT = process.env.ROOT || path.resolve(__dirname, "../../out"), OUT = path.join(__dirname, "out", "papers");
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json" };
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
+const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   await new Promise((r) => srv.listen(0, r)); const B = `http://127.0.0.1:${srv.address().port}`; const browser = await chromium.launch();
@@ -12,13 +13,41 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   p.on("pageerror", (e) => errs.push(e.message));
   const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
+  const sign = async () => { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: /^Sign/ }).last().click(); await p.waitForTimeout(3300); };
+  const register = async (kind, fields) => {
+    await p.goto(B + `/register/?kind=${kind}`, { waitUntil: "networkidle" });
+    for (const [f, v] of Object.entries(fields)) await p.fill(f, v);
+    await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForTimeout(1200);
+  };
+  const addAll = async () => {
+    for (let i = 0; i < 6 && await p.getByRole("button", { name: /^Add$/ }).count(); i++) {
+      await p.getByRole("button", { name: /^Add$/ }).first().click(); await p.waitForTimeout(300);
+      await p.getByRole("button", { name: "Use an example document" }).click(); await p.waitForTimeout(200);
+      await p.getByRole("button", { name: "Sign and add" }).click(); await p.waitForTimeout(300);
+      await sign();
+    }
+  };
   try {
-    await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("lang", "en"); });
-    await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "gulf", person: "p-fatima", exp: Date.now() + 36e5 })));
-    await p.goto(B + "/trade/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-    // the company's import licence isn't on its papers
-    await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("sila_state")); s.papers = s.papers.filter((x) => !(x.org === "gulf" && x.type === "IL")); localStorage.setItem("sila_state", JSON.stringify(s)); });
-    await p.goto(B + "/trade/new/", { waitUntil: "networkidle" });
+    await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("lang", "en"); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })); });
+    // an importer: the company and its signatory
+    await register("trading", { "#r-name": "Bayan Foods Trading Co.", "#r-cr": "CR 412233", "#r-licence": "IL-2026-120044", "#r-email": "info@bayanfoods.example", "#r-person": "Reem Al-Kandari", "#r-personEmail": "reem@bayanfoods.example" });
+    ok(/\/trade\/?$/.test(new URL(p.url()).pathname), "registered: into the workspace");
+    ok(await p.getByRole("heading", { name: "Finish registering" }).isVisible(), "the workspace asks for the company's papers first");
+    const main = await p.locator("main").innerText();
+    ok(["Commercial registration", "Import licence", "Signature authentication", "Chamber membership"].every((n) => main.includes(n)), "an importer's four papers: registration, import licence, signatory, chamber membership");
+    await p.screenshot({ path: path.join(OUT, "finish.png") });
+    let s = await st();
+    const org = Object.values(s.orgs).find((o) => o.name.en === "Bayan Foods Trading Co.");
+    // straight to a new shipment: the workspace still asks for the papers
+    await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(400);
+    ok(await p.getByRole("heading", { name: "Finish registering" }).isVisible(), "no shipment before the papers are in");
+    await addAll();
+    s = await st();
+    ok(["CR", "IL", "SIG", "KCCI"].every((t) => s.papers.some((x) => x.org === org.id && x.type === t && s.docs[x.doc]?.file)), "each paper is on the company's account, with its file");
+    ok(s.papers.find((x) => x.org === org.id && x.type === "IL")?.number === "IL-2026-120044", "the import licence's number is the one it registered with");
+    ok(!(await p.getByRole("heading", { name: "Finish registering" }).count()), "registered: the workspace opens");
+    // a shipment now: it lists no company papers
+    await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(400);
     const cont = p.getByRole("button", { name: "Continue" });
     await p.getByRole("button", { name: /A new supplier/ }).click();
     await p.fill("#new-name", "Ningbo Seating Co."); await p.fill("#new-email", "sales@ningboseating.cn"); await p.locator("#new-country").selectOption("CN");
@@ -27,24 +56,18 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: /^Choose later/ }).click();
     await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(800);
     const file = new URL(p.url()).searchParams.get("id");
-    let s = await st();
-    ok(!s.shipments.find((x) => x.id === file).checklist.find((i) => i.type === "IL").doc, "the new shipment waits for the import licence");
-    // the home asks for it once, for the company
-    await p.goto(B + "/trade/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-    ok(await p.getByText("Add your import licence to your company papers").count() === 1, "home: one line to add the import licence to the company's papers");
-    const needs = p.locator("div.glass", { has: p.getByRole("heading", { name: /^Needs you/ }) });
-    ok(!(await needs.getByText(/Your turn: add the import licence/).count()), "home: no line per shipment for it");
-    await p.screenshot({ path: path.join(OUT, "home.png") });
-    await p.getByRole("link", { name: "Add your import licence to your company papers" }).click(); await p.waitForURL(/papers\/\?add=IL/); await p.waitForTimeout(600);
-    ok(await p.getByRole("dialog", { name: "Import licence" }).isVisible(), "the company's papers open on adding the import licence");
-    await p.getByRole("button", { name: "Use an example document" }).click(); await p.waitForTimeout(200);
-    await p.getByRole("button", { name: "Sign and add" }).click(); await p.waitForTimeout(300);
-    const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: /^Sign/ }).last().click(); await p.waitForTimeout(3300);
     s = await st();
-    const paper = s.papers.find((x) => x.org === "gulf" && x.type === "IL");
-    ok(!!paper, "the import licence is on the company's papers");
-    ok(s.shipments.find((x) => x.id === file).checklist.find((i) => i.type === "IL").doc === paper?.doc, "and the shipment took it from there");
-  } catch (e) { ok(false, "ERROR " + e.message); }
+    ok(!s.shipments.find((x) => x.id === file).checklist.some((i) => PAPER_TYPES.includes(i.type)), "the new shipment lists no company papers");
+    ok(!/Import licence|Commercial registration|Signature authentication/.test(await p.locator("main").innerText()), "and doesn't ask for them");
+
+    // a brokerage: its own four
+    await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", exp: Date.now() + 36e5 })));
+    await register("broker", { "#r-name": "Jahra Clearing", "#r-cr": "CR 610044", "#r-licence": "CB-2026-0711", "#r-email": "ops@jahra-clearing.example", "#r-person": "Fahad Al-Enezi", "#r-personEmail": "fahad@jahra-clearing.example" });
+    const bmain = await p.locator("main").innerText();
+    ok(await p.getByRole("heading", { name: "Finish registering" }).isVisible() && ["Commercial registration", "Customs broker licence", "Signature authentication", "Chamber membership"].every((n) => bmain.includes(n)), "a brokerage's four: registration, customs broker licence, signatory, chamber membership");
+    await addAll();
+    ok(!(await p.getByRole("heading", { name: "Finish registering" }).count()), "registered: the brokerage's desk opens");
+  } catch (e) { ok(false, "ERROR " + e.message); await p.screenshot({ path: path.join(OUT, "error.png") }).catch(() => {}); }
   console.log(out.join("\n")); console.log(errs.length ? "errors: " + errs.join(" | ") : "errors: none");
   await browser.close(); srv.close();
   process.exit(out.some((l) => l.startsWith("FAIL")) ? 1 : 0);

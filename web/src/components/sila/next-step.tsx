@@ -324,15 +324,6 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // an approval: apply to the agency and note it, or submit the certificate if it's already granted
     const approval = isApproval(i.type);
     const meanwhile = waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : "";
-    // a company paper (the import licence, the registration, the signatory) is the company's: added once to its
-    // papers, it fills this shipment and every other while it is valid
-    if (i.fromPapers && s.importer === me.org.id && me.ws === "trade") {
-      const kept = st.papers.find((p) => p.org === me.org.id && p.type === i.type);
-      const expired = !!kept?.validUntil && Date.parse(kept.validUntil) <= now;
-      return { tone: "do", title: expired ? tx(`Your turn: renew ${doc(i)} in your company papers`, `دورك: جدّد ${doc(i)} في أوراق الشركة`) : tx(`Your turn: add ${doc(i)} to your company papers`, `دورك: أضف ${doc(i)} إلى أوراق الشركة`),
-        body: tx("It is your company's: every shipment takes it from there while it is valid.", "إنها لشركتك: تأخذها كل شحنة من هناك ما دامت سارية."),
-        primary: { kind: "link", href: `/trade/papers/?add=${i.type}`, label: expired ? tx("Renew in company papers", "جدّد في أوراق الشركة") : tx("Add to company papers", "أضف إلى أوراق الشركة") } };
-    }
     // no broker on the file yet: the appointment comes with choosing one
     if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx(`Your turn: choose the broker for shipment ${s.id}`, `دورك: اختر المخلّص للشحنة ${s.id}`),
       body: `${tx("Your broker prepares the declaration from this file. Give it to a broker you appointed, appoint a brokerage on Sila, or invite yours.", "يُعدّ مخلّصك البيان من هذا الملف. سلّمه لمخلّص فوّضته، أو فوّض مكتب تخليص في صلة، أو ادعُ مخلّصك.")}${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${meanwhile}`,

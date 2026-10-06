@@ -131,9 +131,10 @@ stage("parties", async (k) => {
     ok(/\/(trade|broker)\//.test(p.url()), `${co.name} registers, confirms its e-mail from the message Sila sent, and signs in`);
     return p;
   };
-  /** each paper the company's page asks for, printed as its issuer would issue it, uploaded and signed */
+  /** registering's second step: each paper the workspace asks for, printed as its issuer would issue it, uploaded and signed */
   const papers = async (p, co, base) => {
-    await go(p, `${base}/papers/`, 1500);
+    await go(p, `${base}/`, 1500);
+    ok(await p.getByRole("heading", { name: "Finish registering" }).count() > 0, `${co.name}: the workspace asks for its papers before anything else`);
     const PAPERS = {
       "Commercial registration": () => C.kuwaitPaper(co, { title: "Commercial registration certificate", titleAr: "شهادة قيد في السجل التجاري", number: co.cr, date: day(-900), validUntil: day(560), issuer: "Ministry of Commerce and Industry", issuerAr: "وزارة التجارة والصناعة",
         text: `${co.name} is entered in the commercial register under number ${co.cr}, at ${co.city}, Kuwait.`, textAr: `قيدت ${co.nameAr} في السجل التجاري برقم ${co.cr}.` }),
@@ -143,23 +144,17 @@ stage("parties", async (k) => {
         text: `The Chamber authenticates the signature of ${co.person}, ${co.role}, as authorised to sign for ${co.name}.`, textAr: `تعتمد الغرفة توقيع ${co.person} مفوضاً بالتوقيع عن الشركة.` }),
       "Chamber membership (KCCI)": () => C.kuwaitPaper(co, { title: "Chamber membership certificate", titleAr: "شهادة عضوية", number: `KCCI-M-${co.cr.replace(/\D/g, "")}`, date: day(-200), validUntil: day(165), issuer: "Kuwait Chamber of Commerce and Industry", issuerAr: "غرفة تجارة وصناعة الكويت",
         text: `${co.name} is a member in good standing of the Kuwait Chamber of Commerce and Industry.`, textAr: "الشركة عضو في غرفة تجارة وصناعة الكويت." }),
+      "Customs broker licence": () => C.kuwaitPaper(co, { title: "Customs clearance licence", titleAr: "رخصة تخليص جمركي", number: co.licence, date: day(-150), validUntil: day(215), issuer: "General Administration of Customs", issuerAr: "الإدارة العامة للجمارك",
+        text: `${co.name} is licensed to clear goods through Kuwait's customs posts for others, its licensed broker ${co.person}.`, textAr: "مرخّص للمكتب بتخليص البضائع للغير في المنافذ الجمركية الكويتية." }),
     };
     let n = 0;
     for (let i = 0; i < 8; i++) {
-      // a paper registration already named (its number known), or one the company adds from the list
-      const row = p.locator("li").filter({ has: p.getByRole("button", { name: /^Upload$/ }) }).first();
-      const adder = p.getByLabel("Add a paper");
-      let name;
-      if (await row.count()) {
-        name = (await row.innerText()).split("\n")[0].trim();
-        if (!PAPERS[name]) { ok(false, `${co.name}: no printed paper for "${name}"`); break; }
-        await row.getByRole("button", { name: /^Upload$/ }).click(); await p.waitForTimeout(400);
-      } else if (await adder.count()) {
-        const options = (await adder.locator("option").allInnerTexts()).map((x) => x.trim()).filter((x) => PAPERS[x]);
-        if (!options.length) break;
-        name = options[0];
-        await adder.selectOption({ label: name }); await p.waitForTimeout(400);
-      } else break;
+      // the next paper the step asks for
+      const row = p.locator("main li").filter({ has: p.getByRole("button", { name: /^Add$/ }) }).first();
+      if (!(await row.count())) break;
+      const name = (await row.innerText()).split("\n")[0].trim();
+      if (!PAPERS[name]) { ok(false, `${co.name}: no printed paper for "${name}"`); break; }
+      await row.getByRole("button", { name: /^Add$/ }).click(); await p.waitForTimeout(400);
       const spec = PAPERS[name]();
       await p.locator("input[type=file]").first().setInputFiles(await k.pdf(`${co.cr.replace(/\W/g, "")}-${name.replace(/\W+/g, "-")}.pdf`, spec)); await p.waitForTimeout(1500);
       await p.fill("#e-number", spec.meta[0][1]);
@@ -169,7 +164,9 @@ stage("parties", async (k) => {
       await signHere(p, PW); n++;
     }
     const st = await until(p, (s) => s.papers.filter((x) => s.docs[x.doc]?.file).length >= n);
-    ok(n >= 2 && st.papers.filter((x) => st.docs[x.doc]?.file).length >= n, `${co.name} uploads its ${n} papers, each signed`);
+    ok(n === 4 && st.papers.filter((x) => st.docs[x.doc]?.file).length >= n, `${co.name} uploads its ${n} papers, each signed`);
+    await go(p, `${base}/`, 1500);
+    ok(!(await p.getByRole("heading", { name: "Finish registering" }).count()), `${co.name} has finished registering: its workspace opens`);
     await shot(p, `papers-${co.name.split(" ")[0]}`);
   };
   const addColleague = async (p, base, who) => {

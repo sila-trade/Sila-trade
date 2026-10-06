@@ -120,7 +120,6 @@ let t;
     return ok(await send(who, pw, name), `${base.startsWith("/broker") ? "the broker" : "the importer"} submits the ${name.toLowerCase()}, signed`);
   };
   const papersFill = (number, body, valid) => async (w) => { await w.fill("#e-number", number); for (const [id, v] of [["#e-issuingBody", body], ["#e-validUntil", valid], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); };
-  await submitOwn(col, PW.colleague, "/trade/shipment/", "Signature authentication", papersFill("KCCI-SA-26-55107", "Kuwait Chamber of Commerce and Industry", day(365)));
   await submitOwn(col, PW.colleague, "/trade/shipment/", "Type approval", papersFill("CITRA-TA-26-04117", "CITRA", day(700)));
   // PAI's conformity clearance comes on the declaration (core procedure.ts): nothing to upload for it yet
   await submitOwn(brk, PW.broker, "/broker/file/", "Release from the Ministry of Information", papersFill("MOI-ENG-26-3310", "Ministry of Information (engineering)", day(90)));

@@ -14,7 +14,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
+import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
@@ -186,12 +186,42 @@ function notProhibited(kw?: KwLine[]) {
     `تحظر الكويت استيراد ${banned.map((l) => l.code).join("، ")} (${by.map((x) => x.ar).join("، ")})`);
 }
 
+/**
+ * Files opened while a company's papers were a shipment's documents: they come off the files still being prepared,
+ * since they are the company's account's (customs registers a company with them once). A declared file keeps what it
+ * was declared with.
+ */
+export function papersToAccounts(st: State, _a: Actor): number {
+  let n = 0;
+  for (const s of st.shipments) {
+    if (s.cancelled || ["filed", "audited", "released"].includes(s.declaration.state)) continue;
+    const off = s.checklist.filter((i) => PAPER_TYPES.includes(i.type));
+    if (!off.length) continue;
+    const ids = new Set(off.map((i) => i.doc).filter((x): x is string => !!x));
+    s.checklist = s.checklist.filter((i) => !PAPER_TYPES.includes(i.type));
+    s.docs = s.docs.filter((d) => !ids.has(d) || st.docs[d]?.source !== "papers");
+    recheck(st, s);
+    n++;
+  }
+  return n;
+}
+
+/** A company that registers with its papers works once they are on its account (policy: papersMissing). */
+function needPapers(st: State, org: string) {
+  const missing = papersMissing(st, org);
+  need(!missing.length, "papers_missing", `${orgName(st, org).en} hasn't finished registering: ${missing.map((t) => DOC[t].name.en).join(", ")} still to add`,
+    `لم تُكمل ${orgName(st, org).ar} تسجيلها: ما زال مطلوباً ${missing.map((t) => DOC[t].name.ar).join("، ")}`);
+}
+
 export function createShipment(st: State, a: Actor, d: NewShipment): string {
   let id = "";
   // the importer opens its own files; a broker opens one only for a client who appointed it
   const importer = d.importer ?? a.org;
   need(importer === a.org || st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "active"), "not_appointed",
     "A broker opens a file only for a client that appointed it", "لا يفتح المخلّص ملفاً إلا لعميل فوّضه");
+  // registering is finished once the company's papers are on its account: the importer's, and a broker's opening it
+  needPapers(st, importer);
+  if (importer !== a.org) needPapers(st, a.org);
   // a file goes to a broker the importer appointed (or to the broker opening it)
   need(!d.broker || st.mandates.some((m) => m.importer === importer && m.broker === d.broker && m.state === "active"), "broker_not_appointed",
     "Appoint the broker before giving it a file", "فوّض المخلّص قبل أن تسلّمه ملفاً");
@@ -227,13 +257,10 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   if (d.mode === "sea" && d.forwarder) s.agent = d.forwarder;
   s.checklist = buildChecklist(s, rulesAt(st, s.post));
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
+  // the broker's appointment is its paper on the file (the company's own papers are its account's, not the file's)
   for (const it of s.checklist) {
-    // a company paper fills the file while it is valid
-    const paper = st.papers.find((p) => p.org === importer && p.type === it.type && (!p.validUntil || Date.parse(p.validUntil) > clock()));
     const mandate = it.type === "MANDATE" ? st.mandates.find((m) => m.importer === importer && m.broker === d.broker && m.state === "active") : undefined;
-    // a company paper counts once its file is uploaded; a number given at registration is not the paper
-    const doc = (paper?.doc && (fabricating() || st.docs[paper.doc]?.file) ? paper.doc : undefined) ?? mandate?.doc;
-    if (doc) { it.doc = doc; it.state = "checked"; s.docs.push(doc); }
+    if (mandate?.doc) { it.doc = mandate.doc; it.state = "checked"; s.docs.push(mandate.doc); }
   }
   if (d.share && d.broker) {
     s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
@@ -352,7 +379,6 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخل رقم المستند كما هو مطبوع عليه");
   // a company paper (its registration, import licence, signatory) the importer sends on a shipment is kept on its
   // papers: this shipment and its other open ones take it, and so does every shipment it opens while the paper is valid
-  if (PAPER_TYPES.includes(it.type) && it.owner === a.org && a.org === s.importer && via !== "link" && canKeepPapers(st, a)) return addPaper(st, a, it.type, file, entered);
   const prev = it.doc ? st.docs[it.doc] : undefined;
   const flawFor: Record<string, string> = { INV: "hs", PL: "weight" };
   const flaws = (s.demoFlaws ?? []).filter((f) => flawFor[it.type] === f);
@@ -1256,6 +1282,7 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   need(st.orgs[a.org]?.kind === "trading", "not_importer", "Only a trading company appoints a customs broker", "لا يفوّض المخلّص الجمركي إلا شركة تجارية");
   need(st.orgs[broker]?.kind === "broker", "not_a_broker", "That company isn't a customs brokerage", "هذه الشركة ليست مكتب تخليص جمركي");
   need(st.orgs[broker].member, "not_registered", "The brokerage registers on Sila before you sign its appointment", "يسجّل مكتب التخليص في صلة قبل أن توقّع تفويضه");
+  needPapers(st, a.org);
   const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
   // one appointment per importer and broker; its reference made from the two companies in the demo, a new identifier in the real product
   const id = m?.id ?? (fabricating() ? `MDT-${a.org.toUpperCase()}-${broker.toUpperCase()}` : uid("MDT"));
@@ -1295,6 +1322,7 @@ export const askedFiles = (st: State, importer: string, broker: string) =>
 /** The broker accepts an appointment the importer signed: it is the importer's broker, and the shipments it was signed for are its. */
 export function acceptAppointment(st: State, a: Actor, importer: string) {
   need(canAnswerAppointment(st, a, importer), "not_asked", "No appointment from this company waits for your answer", "لا ينتظر ردّكم تفويض من هذه الشركة");
+  needPapers(st, a.org);
   const m = st.mandates.find((x) => x.importer === importer && x.broker === a.org && x.state === "requested")!;
   m.state = "active";
   m.from = now();
@@ -1368,7 +1396,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   p.doc = id; p.validUntil = st.docs[id].validUntil; if (entered?.number) p.number = st.docs[id].number;
   if (st.docs[id].issuingBody) p.issuedBy = st.docs[id].issuingBody!;
   if (file) attachToVerification(st, a.org, type, id);
-  intoOpenFiles(st, a.org, type, id, old?.id);
+  intoOpenFiles(st, a.org);
   audit(st, a, wsOf(st, a.org), b(`Renewed ${DOC[type].name.en}`, `جدّد ${DOC[type].name.ar}`));
 }
 
@@ -1378,7 +1406,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
  */
 export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered) {
   need(canKeepPapers(st, a), "not_your_papers", "Only a trading company's or a brokerage's own people keep its papers", "لا يحفظ أوراق الشركة إلا موظفوها");
-  need(papersFor(st.orgs[a.org].kind, st.orgs[a.org].country).includes(type), "not_a_paper", "That isn't one of the company's papers", "هذه ليست من أوراق الشركة");
+  need(papersFor(st.orgs[a.org].kind, st.orgs[a.org].country, st.orgs[a.org].profile).includes(type), "not_a_paper", "That isn't one of the company's papers", "هذه ليست من أوراق الشركة");
   need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", "Upload the paper and give its number", "ارفع الورقة وأدخل رقمها");
   const cur = st.papers.find((x) => x.org === a.org && x.type === type);
   if (cur) return renewPaper(st, a, type, file, entered);
@@ -1388,7 +1416,7 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
   st.docs[id] = doc;
   st.papers.push({ org: a.org, type, number: doc.number, issuedBy: doc.issuingBody ?? b("", ""), validUntil: doc.validUntil, doc: id });
   if (file) attachToVerification(st, a.org, type, id);
-  intoOpenFiles(st, a.org, type, id);
+  intoOpenFiles(st, a.org);
   audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} ${doc.number}`, `أضاف ${DOC[type].name.ar} ${doc.number}`));
 }
 
@@ -1396,16 +1424,11 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
  * A company paper uploaded or renewed: the files not yet declared that carry the old version, or still wait for the
  * paper, take the new one.
  */
-function intoOpenFiles(st: State, org: string, type: DocType, id: string, old?: string) {
+function intoOpenFiles(st: State, org: string) {
+  // the company's open files read its papers from its account: their checks are read again with the new one
   for (const s of st.shipments) {
     if (s.importer !== org || s.cancelled || stage(s) === "released" || s.declaration.state !== "not_ready") continue;
-    let changed = false;
-    for (const it of s.checklist) {
-      if (it.type !== type || !(it.doc === old && old || (!it.doc && isOpen(it)))) continue;
-      it.doc = id; it.state = "checked"; it.returnedBy = undefined; changed = true;
-      if (!s.docs.includes(id)) s.docs.push(id);
-    }
-    if (changed) recheck(st, s);
+    recheck(st, s);
   }
 }
 
@@ -1413,12 +1436,12 @@ function intoOpenFiles(st: State, org: string, type: DocType, id: string, old?: 
 function attachToVerification(st: State, org: string, type: DocType, doc: string) {
   const v = st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review");
   if (!v) return;
-  const label = { CR: "Commercial registration", IL: "Import licence", SIG: "Authorised signatory", KCCI: DOC.KCCI.name.en, EXTRACT: "Registry extract" }[type as string] ?? DOC[type].name.en;
+  const label = { CR: "Commercial registration", IL: "Import licence", SIG: "Authorised signatory", KCCI: DOC.KCCI.name.en, CBL: "Customs broker licence", EXTRACT: "Registry extract" }[type as string] ?? DOC[type].name.en;
   const d = st.docs[doc];
   const note = b(`${d.number}: uploaded, to be checked against the issuer`, `${d.number}: مرفوعة، للتحقق لدى الجهة المصدرة`);
   const e = v.evidence.find((x) => x.label.en === label);
   if (e) { e.doc = doc; e.ok = null; e.note = note; }
-  else v.evidence.push({ label: type === "SIG" || type === "CR" || type === "IL" ? { en: label, ar: DOC[type].name.ar } : DOC[type].name, ok: null, note, doc });
+  else v.evidence.push({ label: type === "SIG" || type === "CR" || type === "IL" || type === "CBL" ? { en: label, ar: DOC[type].name.ar } : DOC[type].name, ok: null, note, doc });
 }
 
 export function endMandate(st: State, a: Actor, id: string) {
@@ -1598,16 +1621,8 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
       ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() },
     };
     st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
-    // the papers it uploaded: the commercial registration, and the import licence for a trading company
-    const papers: { type: DocType; number: string; by: Bi }[] = [{ type: "CR", number: r.cr.trim(), by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") }];
-    if (r.kind === "trading" && r.licence.trim()) papers.push({ type: "IL", number: r.licence.trim(), by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") });
-    for (const p of papers) {
-      const id = uid("DOC");
-      st.docs[id] = { id, type: p.type, number: p.number, issuer: org, submittedBy: org, person, at: t, version: 1, fingerprint: digest(id + p.number), source: "papers", date: t, holder: org, issuingBody: p.by, validUntil: p.type === "IL" && fabricating() ? new Date(clock() + 365 * 864e5).toISOString() : undefined,
-        // the demo's registration takes its papers on the form; the product's takes only the numbers, the papers come after
-        ...(fabricating() ? { file: { name: `${DOC[p.type].short.en}.pdf`, size: 48_000 } } : {}) };
-      st.papers.push({ org, type: p.type, number: p.number, issuedBy: p.by, validUntil: st.docs[id].validUntil, doc: id });
-    }
+    // the numbers it registers with; the papers themselves are the registration's next step (addPaper), before it
+    // opens a file or takes an appointment (papersMissing)
     st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [
       { label: b("Commercial registration", "السجل التجاري"), ok: null, note: b(`${r.cr.trim()}: to be checked against the registry`, `${r.cr.trim()}: للتحقق مقابل السجل`) },
       r.kind === "broker"
@@ -2670,7 +2685,7 @@ export const COMMANDS = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  inviteClient, inviteBroker, changeEmail, setContact, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
+  papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort,
   makeBankSet, recordSetPdf, recordPackagePdf, recordBrief, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,

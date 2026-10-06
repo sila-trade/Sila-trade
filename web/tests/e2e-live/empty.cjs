@@ -70,23 +70,24 @@ const out = [];
   ok(await register(imp, /Trading company/, { name: "Bayan Foods Trading", cr: "CR 412233", city: "Al-Rai", email: "info@bayanfoods.example", licence: "IL-2026-120044", person: "Reem Al-Kandari", role: "General manager", personEmail: "reem@bayanfoods.example", pw: IMP }), "an importer registers");
   ok(/\/trade\//.test(imp.url()) && /Bayan Foods/.test(await imp.locator("body").innerText()), "it confirms and lands in its workspace");
 
-  // each uploads the papers registering named by number
+  // registering's second step: each uploads its papers
   const papers = async (p, pw, base) => {
-    await p.goto(`${B}${base}/papers/`); await p.waitForTimeout(1500);
+    await p.goto(`${B}${base}/`); await p.waitForTimeout(1500);
     let n = 0;
     for (let i = 0; i < 4; i++) {
-      const up = p.getByRole("button", { name: /^Upload$/ });
+      const up = p.locator("main").getByRole("button", { name: /^Add$/ });
       if (!(await up.count())) break;
       await up.first().click(); await p.waitForTimeout(400);
       await p.locator("input[type=file]").first().setInputFiles(file(`paper-${base.slice(1)}-${i}.pdf`, `${base} paper ${i}`)); await p.waitForTimeout(1500);
+      if (await p.locator("#e-number").inputValue() === "") await p.fill("#e-number", `P-${base.slice(1)}-${i}`);
       if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", "2027-06-30");
       await p.getByRole("button", { name: /^Sign and add$/ }).click(); await p.waitForTimeout(400);
       await signHere(p, pw); await p.waitForTimeout(1500); n++;
     }
     return n;
   };
-  ok(await papers(imp, IMP, "/trade") >= 1, "the importer uploads its commercial registration and import licence");
-  ok(await papers(brk, BRK, "/broker") >= 1, "the brokerage uploads its papers");
+  ok(await papers(imp, IMP, "/trade") === 4, "the importer finishes registering with its four papers");
+  ok(await papers(brk, BRK, "/broker") === 4, "the brokerage finishes registering with its four papers");
   await imp.screenshot({ path: `${OUT}/empty-1-papers.png`, fullPage: true });
 
   // ---- Sila's reviewer verifies both, signed
@@ -109,8 +110,13 @@ const out = [];
   await imp.getByLabel("Licensed brokerage").selectOption(brkOrg.id);
   await imp.getByRole("button", { name: /^Sign appointment$/ }).click();
   await signHere(imp, IMP); await imp.waitForTimeout(1500);
+  const asked = await until(imp, (st) => st.mandates.some((m) => m.broker === brkOrg.id && m.state === "requested"));
+  ok(asked.mandates.some((m) => m.broker === brkOrg.id && m.state === "requested"), "the importer appoints the brokerage: it waits for the broker's answer");
+  // the brokerage accepts it in its requests
+  await brk.goto(`${B}/broker/requests/`); await brk.waitForTimeout(1500);
+  await brk.getByRole("button", { name: /^Accept$/ }).first().click(); await brk.waitForTimeout(1200);
   const appointed = await until(imp, (st) => st.mandates.some((m) => m.broker === brkOrg.id && m.state === "active"));
-  ok(appointed.mandates.some((m) => m.broker === brkOrg.id && m.state === "active"), "the importer appoints the brokerage");
+  ok(appointed.mandates.some((m) => m.broker === brkOrg.id && m.state === "active"), "the brokerage accepts: the appointment is in force");
 
   // ---- the importer opens a file: a supplier in China who isn't on Sila, LED panels by sea to its post
   await imp.goto(`${B}/trade/new/`); await imp.waitForTimeout(1500);
@@ -183,8 +189,8 @@ const out = [];
   await sp.getByRole("button", { name: "Send" }).first().click(); await sp.waitForTimeout(1200);
   const heard = await until(imp, (st) => st.messages.some((m) => /MSC AURORA/.test(m.text.en)));
   ok(heard.messages.some((m) => /MSC AURORA/.test(m.text.en) && m.from === sup.id && m.to === heard.shipments.find((x) => x.id === fileId)?.importer), "the supplier's message from its link reaches the importer");
-  await imp.goto(`${B}/trade/shipment/?id=${fileId}#messages`); await imp.waitForTimeout(1800);
-  ok(/Booked on MSC AURORA/.test(await main(imp)), "it shows on the file's messages");
+  await imp.goto(`${B}/trade/messages/?file=${fileId}&with=${sup.id}`); await imp.waitForTimeout(1800);
+  ok(/Booked on MSC AURORA/.test(await main(imp)), "it shows in the shipment's messages with the supplier");
   const box = imp.locator("main textarea").first();
   if (await box.count()) {
     await box.fill("Thank you. Please send the KUCAS inspection report as soon as it is issued.");
@@ -210,21 +216,13 @@ const out = [];
   await send("the inspection report");
   await sp.screenshot({ path: `${OUT}/empty-6-supplier-done.png`, fullPage: true });
 
-  // ---- the importer's own: its signature authentication and the KUCAS certificate of conformity
-  const submitOwn = async (name, fill) => {
+  // ---- the importer's papers are its account's: the file lists none of them
+  {
     await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
-    const row = imp.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Submit|Send a correction|Upload)$/ });
-    if (!(await row.count())) return ok(false, `${name}: no way to submit it on the file`);
-    await row.first().click(); await imp.waitForTimeout(500);
-    await imp.locator("input[type=file]").first().setInputFiles(file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await imp.waitForTimeout(1500);
-    await fill();
-    const b = imp.getByRole("button", { name: /Sign and (send into the file|add)/ });
-    if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await imp.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
-    await b.click(); await imp.waitForTimeout(400);
-    await signHere(imp, IMP, /^Sign/); await imp.waitForTimeout(1500);
-    ok(true, `the importer submits its ${name.toLowerCase()}`);
-  };
-  await submitOwn("Signature authentication", async () => { await imp.fill("#e-number", "KCCI-SA-26-55102"); for (const [id, v] of [["#e-issuingBody", "Kuwait Chamber of Commerce and Industry"], ["#e-validUntil", day(365)]]) if (await imp.locator(id).count()) await imp.fill(id, v); });
+    const listed = [];
+    for (const name of ["Commercial registration", "Import licence", "Signature authentication", "Chamber membership"]) if (await imp.locator("main li").filter({ hasText: name }).count()) listed.push(name);
+    ok(listed.length === 0, `the file asks for none of the company's papers ${listed.join(", ")}`);
+  }
   // PAI's conformity clearance is given on the declaration (core procedure.ts): its row says so; sending one early is the
   // importer's call
   {

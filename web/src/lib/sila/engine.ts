@@ -226,9 +226,17 @@ export function stage(s: Shipment): Stage {
 const TRANSPORT: DocType[] = ["BL", "AWB", "CMR"];
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
-export function docOf(st: Pick<State, "docs">, s: Shipment, type: DocType): Doc | undefined {
+export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
   const it = s.checklist.find((i) => i.type === type && i.doc);
-  return it?.doc ? st.docs[it.doc] : undefined;
+  if (it?.doc) return st.docs[it.doc];
+  // a company paper isn't the shipment's: the importer's own, on its account
+  return PAPER_TYPES.includes(type) ? paperOf(st, s.importer, type) : undefined;
+}
+
+/** A company's paper of a kind, as its account holds it now. */
+export function paperOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, org: string, type: DocType): Doc | undefined {
+  const p = st.papers?.find((x) => x.org === org && x.type === type);
+  return p ? st.docs[p.doc] : undefined;
 }
 
 /** The currency the invoice's values are in: its own, or the file's until it comes. */
@@ -324,7 +332,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 4. Kuwaiti licence holder named as consignee; licence valid
   {
-    if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: b("Needs the transport document and the import licence", "يلزم مستند النقل ورخصة الاستيراد"), docs: [] });
+    if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });
     else {
       const named = tr.consignee === s.importer && il.holder === s.importer;
       // valid on arrival, or today while the arrival isn't known
@@ -333,7 +341,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
         detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `مستند النقل يذكر مرسلاً إليه غير ${imp?.ar}`)
           : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول") : b(`${imp?.en} on the ${DOC[tr.type].short.en}; licence ${il.number} valid`, `${imp?.ar} في مستند النقل؛ الرخصة ${il.number} سارية`),
-        docs: [tr.id, il.id] });
+        // the licence is the importer's account's, not the file's
+        docs: [tr.id] });
     }
   }
   // 5. the invoice number has not appeared on another file (only a number that is there can be compared)

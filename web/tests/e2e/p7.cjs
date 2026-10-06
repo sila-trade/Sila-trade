@@ -1,5 +1,6 @@
 // Registration, the supplier's page (messages and ship date), and the guide's order.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
+const { finishRegistering } = require("./registering.cjs");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "p7"; fs.mkdirSync(OUT, { recursive: true });
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".mp4": "video/mp4" };
 const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html"); if (!fs.existsSync(f)) f = path.join(ROOT, "404.html"); r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r); });
@@ -41,15 +42,17 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.locator("#r-name").fill("Burgan Office Supplies Co."); await p.locator("#r-cr").fill("CR 501122"); await p.locator("#r-licence").fill("IL-2026-140221");
     await p.locator("#r-city").fill("Al-Rai"); await p.locator("#r-email").fill("info@burganoffice.com.kw");
     await p.locator("#r-person").fill("Noor Al-Sabah"); await p.locator("#r-role").fill("General manager"); await p.locator("#r-personEmail").fill("noor@burganoffice.com.kw");
-    while (await p.getByRole("button", { name: "Use an example" }).count()) { await p.getByRole("button", { name: "Use an example" }).first().click(); await p.waitForTimeout(100); }
     await p.screenshot({ path: `${OUT}/register.png`, fullPage: true });
     await p.getByRole("button", { name: "Register and start" }).click();
     await p.waitForURL(/\/trade\/?$/); await p.waitForLoadState("networkidle");
     const ses = await sess(); s = await st();
     ok(ses.ws === "trade" && s.orgs[ses.org]?.verified === "pending", `signed in as the new company (${s.orgs[ses.org]?.name.en}, pending)`);
+    ok(await p.getByRole("heading", { name: "Finish registering" }).isVisible(), "registering's second step: the company's papers, before anything else");
+    ok(await finishRegistering(p), "its papers added and signed");
+    s = await st();
     ok(/checking your company's papers/.test(await p.locator("main").innerText()), "pending note shown");
     ok(s.verifications.some((v) => v.org === ses.org && v.state === "pending_review"), "in the verification queue");
-    ok(s.papers.filter((pp) => pp.org === ses.org).length === 2, "commercial registration and import licence on file");
+    ok(["CR", "IL", "SIG", "KCCI"].every((t) => s.papers.some((pp) => pp.org === ses.org && pp.type === t)), "registration, import licence, signatory and chamber membership on its account");
     await p.screenshot({ path: `${OUT}/new-home.png`, fullPage: true });
     // Sila approves it
     await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "admin", org: "sila", person: "p-mariam", exp: Date.now() + 36e5 })));
@@ -61,10 +64,10 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: /Customs brokerage/ }).click();
     await p.locator("#r-name").fill("Al-Sour Customs Clearance"); await p.locator("#r-cr").fill("CR 488810"); await p.locator("#r-licence").fill("CB-2590");
     await p.locator("#r-email").fill("desk@alsour.com.kw"); await p.locator("#r-person").fill("Faisal Al-Sour"); await p.locator("#r-personEmail").fill("faisal@alsour.com.kw");
-    while (await p.getByRole("button", { name: "Use an example" }).count()) { await p.getByRole("button", { name: "Use an example" }).first().click(); await p.waitForTimeout(100); }
     await p.getByRole("button", { name: "Register and start" }).click();
     await p.waitForURL(/\/broker\/?$/); await p.waitForLoadState("networkidle");
-    ok((await sess()).ws === "broker", "brokerage lands on its desk");
+    ok((await sess()).ws === "broker", "brokerage lands in its workspace");
+    ok(/Customs broker licence/.test(await p.locator("main").innerText()) && await finishRegistering(p), "its papers, the customs broker licence among them, added: its desk opens");
     await p.screenshot({ path: `${OUT}/new-broker.png`, fullPage: true });
   } catch (e) { console.log("ERROR", e.message.split("\n")[0]); await p.screenshot({ path: `${OUT}/error.png`, fullPage: true }); }
   ok(errs.length === 0, `no page errors ${errs.slice(0, 2).join(" | ")}`);

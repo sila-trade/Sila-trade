@@ -60,7 +60,8 @@ describe("registration", () => {
     const st = (await b.call("GET", "/api/state")).json();
     const org = Object.values(st.state.orgs as Record<string, { name: { en: string }; verified: string; id: string }>).find((o) => o.name.en === "New Co Trading")!;
     expect(org.verified).toBe("pending");
-    expect(st.state.papers.length).toBe(2);
+    // its papers are registering's next step, once signed in: none yet
+    expect(st.state.papers.length).toBe(0);
     // Sila's queue has it
     const admin = new Browser();
     await admin.login("mariam@sila.kw");
@@ -69,7 +70,7 @@ describe("registration", () => {
   });
   it("refuses a weak password and a taken e-mail", async () => {
     const b = new Browser();
-    const base = { kind: "trading", company: { name: "X Co", cr: "1", city: "", email: "x@x.example", licence: "" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
+    const base = { kind: "trading", company: { name: "X Co", cr: "1", city: "", email: "x@x.example", licence: "IL-1" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
     expect((await b.call("POST", "/api/auth/register", { ...base, password: "short" })).json().error).toBe("weak_password");
     expect((await b.call("POST", "/api/auth/register", { ...base, person: { ...base.person, email }, password: "another-long-password" })).json().error).toBe("email_taken");
     // nothing was left at Keycloak for the refused ones

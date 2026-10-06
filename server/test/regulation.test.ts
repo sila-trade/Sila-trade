@@ -131,15 +131,15 @@ describe("watching the sources", () => {
     await expect(execute(pool, admin, "decideRegChange", [c.id, "no_change", " "], "r2")).rejects.toMatchObject({ status: 409, refused: "no_reason" });
     await expect(execute(pool, admin, "decideRegChange", [c.id, "rules_changed", "new circular", ["NOT-A-RULE"]], "r3")).rejects.toMatchObject({ status: 409, refused: "no_rules_named" });
     expect((await changes()).find((x) => x.id === c.id)?.state).toBe("open");
-    await execute(pool, admin, "decideRegChange", [c.id, "rules_changed", "Circular 33 adds the SME fund link; the importer's licence rule now names it", ["B-IL"]], "r4");
+    await execute(pool, admin, "decideRegChange", [c.id, "rules_changed", "Circular 33 changes when the delivery order is due; the rule now names it", ["M-DO"]], "r4");
     const done = (await changes()).find((x) => x.id === c.id)!;
-    expect(done).toMatchObject({ state: "rules_changed", decided: { by: "p-mariam", rules: ["B-IL"], note: expect.stringMatching(/Circular 33/) } });
+    expect(done).toMatchObject({ state: "rules_changed", decided: { by: "p-mariam", rules: ["M-DO"], note: expect.stringMatching(/Circular 33/) } });
     // once decided, it stays as decided
     await expect(execute(pool, admin, "decideRegChange", [c.id, "no_change", "changed my mind"], "r5")).rejects.toMatchObject({ status: 409, refused: "already_decided" });
     expect((await changes()).find((x) => x.id === c.id)?.state).toBe("rules_changed");
     // in the audit, and in the ledger
     const sila = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "p-mariam" }) as State;
-    expect(sila.audit.some((a) => /Reviewed the change to Customs circulars and instructions .*rules B-IL/.test(a.what.en))).toBe(true);
+    expect(sila.audit.some((a) => /Reviewed the change to Customs circulars and instructions .*rules M-DO/.test(a.what.en))).toBe(true);
     expect((await pool.query("select 1 from ledger_events where cmd = 'decideRegChange'")).rowCount).toBe(1);
   });
 });

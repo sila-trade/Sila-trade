@@ -104,7 +104,6 @@ let t;
     return ok(await send(who, pw, name), `${base.startsWith("/broker") ? "the broker" : "the importer"} submits the ${name.toLowerCase()}, signed`);
   };
   const fillIn = (number, body, valid) => async (w) => { await w.fill("#e-number", number); for (const [id, v] of [["#e-issuingBody", body], ["#e-validUntil", valid], ["#e-date", day(0)]]) if (await w.locator(id).count()) await w.fill(id, v); };
-  await submitOwn(col, PW.colleague, "/trade/shipment/", "Signature authentication", fillIn("KCCI-SA-26-55109", "Kuwait Chamber of Commerce and Industry", day(365)));
   await submitOwn(brk, PW.broker, "/broker/file/", "Land pre-clearance", fillIn("PRE-NWS-26-20881", "KGAC, MicroClear", day(30)));
 
   // everything reaches the importer first: released to the broker and customs at Nuwaiseeb, signed

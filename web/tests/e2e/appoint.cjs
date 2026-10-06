@@ -3,6 +3,7 @@
 // broker; it opens the shipment on its broker choice (the client's brokerages listed), and signing hands them that
 // shipment, and only that one.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
+const { finishRegistering } = require("./registering.cjs");
 const { pickGoods, transport, DESKS, CHAIRS } = require("./goods.cjs");
 const ROOT = process.env.ROOT || path.resolve(__dirname, "../../out"), OUT = path.join(__dirname, "out", "appoint");
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json" };
@@ -58,8 +59,9 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const register = async (id, cr, lic, name, email) => {
       await p.goto(B + `/register/?invite=${id}`, { waitUntil: "networkidle" });
       for (const [f, v] of [["#r-cr", cr], ["#r-licence", lic], ["#r-person", name], ["#r-personEmail", email]]) await p.fill(f, v);
-      while (await p.getByRole("button", { name: "Use an example" }).count()) { await p.getByRole("button", { name: "Use an example" }).first().click(); await p.waitForTimeout(100); }
       await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForTimeout(800);
+      // registering's second step: the brokerage's papers
+      await finishRegistering(p);
     };
     await register(broker.id, "CR 771020", "CB-2026-771", "Yousef Al-Ali", "yousef@fahaheel-clearing.example");
     await register(broker2.id, "CR 771021", "CB-2026-772", "Salem Al-Enezi", "salem@ahmadi-clearing.example");

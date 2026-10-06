@@ -51,16 +51,19 @@ export function reviewOf(st: State, v: Verification, today = new Date().toISOStr
   };
   papered("CR", o.ids.cr, "cr");
   if (o.kind === "trading") papered("IL", o.ids.importLicence, "il");
+  if (o.kind === "broker") papered("CBL", o.ids.brokerLicence, "cbl");
   papered("SIG", undefined, "sig");
+  papered("KCCI", undefined, "kcci");
 
-  // a brokerage: its licence is the one its licensed broker holds
+  // a brokerage: its licence is the one its licensed broker holds (the paper itself is the row above)
   if (o.kind === "broker") {
     const lic = o.ids.brokerLicence, holder = Object.values(st.people).find((p) => p.org === o.id && !p.left && !!p.licence);
+    const label = b("Licensed broker", "المخلّص المرخّص");
     out.push(!lic
-      ? { key: "licence", label: b("Customs broker licence", "رخصة التخليص الجمركي"), state: "fail", note: b("No licence number registered", "لم يُسجَّل رقم رخصة") }
+      ? { key: "licence", label, state: "fail", note: b("No licence number registered", "لم يُسجَّل رقم رخصة") }
       : holder && sameNumber(holder.licence, lic)
-        ? { key: "licence", label: b("Customs broker licence", "رخصة التخليص الجمركي"), state: "pass", note: b(`${lic}, held by ${holder.name.en}, the licensed broker who registered`, `${lic}، يحملها ${holder.name.ar}، المخلّص المرخّص الذي سجّل`) }
-        : { key: "licence", label: b("Customs broker licence", "رخصة التخليص الجمركي"), state: "fail", note: b(`${lic} registered, but no one at the brokerage holds it`, `${lic} مسجّلة، ولا يحملها أحد في المكتب`) });
+        ? { key: "licence", label, state: "pass", note: b(`${lic}, held by ${holder.name.en}, the licensed broker who registered`, `${lic}، يحملها ${holder.name.ar}، المخلّص المرخّص الذي سجّل`) }
+        : { key: "licence", label, state: "fail", note: b(`${lic} registered, but no one at the brokerage holds it`, `${lic} مسجّلة، ولا يحملها أحد في المكتب`) });
   }
 
   // the same registration or licence already on Sila, under another company (of its own world: docs/adr/0017)

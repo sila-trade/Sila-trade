@@ -8,7 +8,8 @@ import { COOKIE, csrfFor, idleFor, readSession, type Session } from "../auth/ses
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { sendError, wsOfKind } from "../http/caller";
-import { getStartingPoint, restoreStartingPoint, SIMULATION } from "../ops/starting-points";
+import { furnishSimulation } from "../ops/papers";
+import { getStartingPoint, restoreStartingPoint, saveStartingPoint, SIMULATION } from "../ops/starting-points";
 import { REAL_GOV_PERSON, REAL_ORG } from "../core/world";
 
 // A sandbox (docs/adr/0017): Sila's admins open any party's seat, the way the demo's chooser opened any workspace, read
@@ -89,6 +90,8 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     const { admin } = await adminOf(req);
     const done = await restoreStartingPoint(pool, config, SIMULATION);
     if (!done) throw new HttpError(404, "no_simulation_start");
+    // a start saved before the companies' papers were their accounts': they get them, and the start keeps them from now
+    if ((await furnishSimulation(pool)).length) await saveStartingPoint(pool, SIMULATION, admin.person.name.en);
     await log(admin, { en: "Reset the workflow simulation to its start", ar: "أعاد محاكاة سير العمل إلى بدايتها" });
     return { ok: true, start: { at: done.at }, signInsRemoved: done.removed };
   });

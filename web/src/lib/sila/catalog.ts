@@ -9,17 +9,29 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 /** Names for every document type, from the library (research/08 §3). */
 export const DOC = Object.fromEntries(LIBRARY.map((e) => [e.type, { name: e.name, short: e.short }])) as Record<DocType, { name: Bi; short: Bi }>;
 
-export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG"];
-/** The papers a company keeps on Sila: a trading company's three that every file uses and its chamber membership; a
- * brokerage's registration, signatory and membership (its people's licences are checked one by one). */
-export const COMPANY_PAPERS: DocType[] = ["CR", "IL", "SIG", "KCCI"];
-/** The papers a company keeps on Sila: a Kuwaiti company its registration and licences, a foreign one its registry extract. */
+/**
+ * A company's own papers: kept on its account, never a shipment's documents. Customs registers a company once, in its
+ * own system, with its licence, import licence and authenticated signatures (KGAC's company registration), so a
+ * shipment doesn't carry them; the checks and the declaration sheet read them from the account.
+ */
+export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
 /**
  * Documents issued in the exporting country about the goods or their shipment. Customs or an agency can ask for one the
  * file doesn't list yet (a certificate of analysis, a fumigation certificate): the question goes to the exporter.
  */
 export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "HALAL", "KTIR", "GTEC", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE"];
-export const papersFor = (kind: string, country = "KW"): DocType[] => (kind === "broker" ? ["CR", "SIG", "KCCI"] : kind === "trading" ? (country === "KW" ? COMPANY_PAPERS : ["EXTRACT"]) : []);
+/**
+ * The papers a company gives when it registers, as Kuwait asks them: an importer its commercial registration, import
+ * licence (MOCI), authenticated signatory and chamber membership (KCCI), the papers customs registers a company with; a
+ * brokerage its commercial registration, customs broker licence (KGAC), authenticated signatory and chamber membership.
+ * Another Kuwaiti company (a forwarder, an exporter) keeps its registration, signatory and membership; a foreign one its
+ * registry extract.
+ */
+export const papersFor = (kind: string, country = "KW", profile?: string): DocType[] =>
+  kind === "broker" ? ["CR", "CBL", "SIG", "KCCI"]
+    : kind !== "trading" ? []
+    : country !== "KW" ? ["EXTRACT"]
+    : profile === "importer" ? ["CR", "IL", "SIG", "KCCI"] : ["CR", "SIG", "KCCI"];
 
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {
   before_shipping: { label: b("Before shipping", "قبل الشحن"), hint: b("from the exporter, before the goods leave", "من المصدّر قبل مغادرة البضائع") },
@@ -183,12 +195,7 @@ export const RULES: Rule[] = [
     note: b("Detailed, with 12-digit HS codes, quantities and weights; legalised by a chamber", "مفصّلة برموز النظام المنسق (12 رقماً) والكميات والأوزان؛ مصدّقة من غرفة تجارة") },
   { id: "B-PL", layer: "baseline", type: "PL", owner: "exporter", due: "before_shipping", when: {}, active: true, source: S.trade,
     note: b("Packages and weights per line, stamped", "الطرود والأوزان لكل بند، مختومة") },
-  { id: "B-IL", layer: "baseline", type: "IL", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.reg,
-    note: b("From company papers; valid one year; the holder must be named on the transport document", "من أوراق الشركة؛ صالحة سنة؛ يجب ذكر صاحبها في مستند النقل") },
-  { id: "B-CR", layer: "baseline", type: "CR", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.kgac,
-    note: b("From company papers", "من أوراق الشركة") },
-  { id: "B-SIG", layer: "baseline", type: "SIG", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.kgac,
-    note: b("KCCI signature authentication, from company papers", "اعتماد التوقيع من غرفة التجارة، من أوراق الشركة") },
+  // the importer's commercial registration, import licence and signatory are its account's, given when it registered
   { id: "B-MANDATE", layer: "baseline", type: "MANDATE", owner: "importer", due: "before_declaration", when: {}, active: true, source: S.trade,
     note: b("Letter of representation and end-user letter, signed once in the broker appointment", "كتاب التفويض وإقرار المستخدم النهائي، يوقَّعان مرة واحدة في تفويض المخلّص") },
   // origin
@@ -276,7 +283,7 @@ export const DOC_GROUPS = {
   air: ["AWB", "HAWB"],
   road: ["CMR", "TIR"],
   certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "INSCERT"],
-  paper: ["IL", "CR", "KCCI", "SIG", "EXTRACT"],
+  paper: ["IL", "CR", "KCCI", "SIG", "CBL", "EXTRACT"],
   /** certificates that cover the consignment's packages, weight and batches */
   coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],
 } satisfies Record<string, DocType[]>;

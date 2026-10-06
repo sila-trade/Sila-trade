@@ -1,8 +1,9 @@
 import { forAgency } from "./agency";
+import { papersFor } from "./catalog";
 import { partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { isLicensed } from "./roles";
-import type { ChecklistItem, Shipment, State } from "./types";
+import type { ChecklistItem, DocType, Shipment, State } from "./types";
 import { CUSTOMS, seesDoc } from "./view";
 
 /**
@@ -114,3 +115,20 @@ export const canSendEblAway = (st: St, a: Actor, doc: { ebl?: { state: string; h
   !!doc.ebl && doc.ebl.state === "active" && doc.ebl.holder === a.org && !!person(st, a) && st.orgs[a.org]?.verified === "verified";
 /** A trading company's own people keep its papers. */
 export const canKeepPapers = (st: St, a: Actor) => !!person(st, a) && (st.orgs[a.org]?.kind === "trading" || st.orgs[a.org]?.kind === "broker");
+
+/**
+ * The companies that give their papers when they register: a Kuwaiti importer and a customs brokerage. Their
+ * registration is finished once each is on their account; until then they don't open files or take appointments.
+ */
+export const registersPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" | "country" | "member">) =>
+  !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer" && o.country === "KW"));
+
+/** The papers a company that registers with them hasn't given yet: missing, or only a number without the paper itself. */
+export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: string): DocType[] {
+  const o = st.orgs[org];
+  if (!registersPapers(o)) return [];
+  return papersFor(o.kind, o.country, o.profile).filter((t) => {
+    const p = st.papers.find((x) => x.org === org && x.type === t);
+    return !p || !st.docs[p.doc]?.file;
+  });
+}

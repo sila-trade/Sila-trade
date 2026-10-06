@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
@@ -186,7 +185,6 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
                 : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
             {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
             {doc?.ebl && <span className="font-medium text-sea-600">{doc.ebl.state === "active" ? tx(`eBL · title held by ${doc.ebl.holder === me.org.id ? "you" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`, `بوليصة إلكترونية · الملكية لدى ${doc.ebl.holder === me.org.id ? "كم" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`) : doc.ebl.state === "surrendered" ? tx("eBL · surrendered for delivery", "بوليصة إلكترونية · سُلّمت لاستلام البضاعة") : doc.ebl.state === "transferring" ? tx(`eBL · on its way to ${doc.ebl.dcsa?.to?.platform ?? "another platform"}`, `بوليصة إلكترونية · في طريقها إلى ${doc.ebl.dcsa?.to?.platform ?? "منصة أخرى"}`) : doc.ebl.state === "elsewhere" ? tx(`eBL · held on ${doc.ebl.dcsa?.to?.platform ?? "another platform"}`, `بوليصة إلكترونية · على ${doc.ebl.dcsa?.to?.platform ?? "منصة أخرى"}`) : tx("eBL · switched to paper", "بوليصة إلكترونية · حُوّلت إلى ورقية")}</span>}
-            {it.fromPapers && <span className="text-faint">{tx("from company papers", "من أوراق الشركة")}</span>}
             {doc && me.org.id === s.importer && !isOpen(it) && (() => {
               // who else sees it: the importer releases each document to the parties (docs/adr/0014)
               const has = seenBy(me.st, s, doc.id, me).map((o) => L(partyLabel(me.st, s, o)));
@@ -224,10 +222,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
       {!readOnly && isOpen(it) && ((surrender && !later) || (mine && onSubmit)) && (
         <div className="mt-2 flex flex-wrap gap-2">
           {surrender && !later && <button onClick={() => setSigning(surrender)} className={cx(btn.primary, "px-3 py-1.5")}><ArrowRightLeft className="size-4" />{tx("Surrender the eBL", "سلّم البوليصة")}</button>}
-          {mine && onSubmit && it.fromPapers && me.ws === "trade"
-            // a company paper is the company's: added once, on its papers, for every shipment
-            ? <Link href={`/trade/papers/?add=${it.type}`} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Add to company papers", "أضف إلى أوراق الشركة")}</Link>
-            : mine && onSubmit && (why
+          {mine && onSubmit && (why
             ? <span className="text-[12.5px] text-muted">{L(why)}</span>
             : <>
               <button onClick={() => onSubmit(it.key)} className={cx(later || still ? btn.secondary : btn.primary, "px-3 py-1.5")}>

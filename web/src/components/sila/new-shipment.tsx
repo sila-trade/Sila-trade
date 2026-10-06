@@ -185,7 +185,6 @@ function Wizard() {
     { key: "terms", title: tx(`${incoterm} terms`, `شرط ${incoterm}`) },
     { key: "payment", title: tx("Paid by letter of credit", "الدفع باعتماد مستندي") },
   ];
-  const fromPapers = checklist.filter((i) => st.papers.some((p) => p.org === importer && p.type === i.type) || (i.type === "MANDATE" && mandate)).length;
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !(i.type === "BL" || i.type === "CMR" || i.type === "AWB")).length;
   const fwdName = f.forwarder === "__new" ? f.fwdName.trim() : f.forwarder ? L(st.orgs[f.forwarder]?.short ?? { en: "", ar: "" }) : "";
 
@@ -449,7 +448,7 @@ function Wizard() {
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{supplierName ? tx(`Your supplier, ${supplierName}, gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}${supplierEmail ? ` at ${supplierEmail}` : ""}.`, `يصل مورّدك ${supplierName} طلب واحد بـ${fromSupplier} مستندات${supplierEmail ? ` على ${supplierEmail}` : ""}.`) : tx(`Your supplier gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}.`, `يصل مورّدك طلب واحد بـ${fromSupplier} مستندات.`)}</li>
                   {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`The forwarder, ${fwdName}, gets a request for the ${L(TRANSPORT_DOC[mode])}.`, `يصل وكيل الشحن ${fwdName} طلب ${L(TRANSPORT_DOC[mode])}.`)}</li>}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker ? tx(`${fromPapers} fill themselves from ${clientName}'s company papers and your appointment.`, `${fromPapers} تُملأ من أوراق شركة ${clientName} وتفويضك.`) : tx(`${fromPapers} fill themselves from your company papers${mandate || signing ? " and the broker's appointment" : ""}.`, `${fromPapers} تُملأ من أوراق شركتك${mandate || signing ? " وتفويض المخلّص" : ""}.`)}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker ? tx(`${clientName}'s company papers come from their account; nothing to send for them.`, `أوراق شركة ${clientName} من حسابها، ولا حاجة لإرسالها.`) : tx(`Your company papers come from your account${mandate || signing ? ", and the broker's appointment fills itself" : ""}; nothing to send for them.`, `أوراق شركتك من حسابك${mandate || signing ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`)}</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker
                     ? tx(`${clientName} sees the file and every step; you prepare the declaration from the checked documents.`, `يرى ${clientName} الملف وكل خطوة، وتُعدّ أنت البيان من المستندات المفحوصة.`)
                     : signing ? tx(`You sign ${brokerName}'s appointment; once they accept, they get your company papers and this file.`, `توقّع تفويض ${brokerName}، وعند قبوله تصله أوراق شركتك وهذا الملف.`)
@@ -487,7 +486,7 @@ function Wizard() {
                       {items.map((i) => (
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
                           <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? tx("The carrier's shipping agent", "الوكيل الملاحي للناقل") : i.owner === me.org.id ? tx("You", "أنت") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلك")) : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
-                          {(i.type === "CR" || i.type === "IL" || i.type === "SIG" || (i.type === "MANDATE" && mandate)) && <span className="shrink-0 text-[12px] text-ok">{forBroker ? tx("from their papers", "من أوراقهم") : tx("from your papers", "من أوراقك")}</span>}
+                          {i.type === "MANDATE" && mandate && <span className="shrink-0 text-[12px] text-ok">{tx("the appointment", "التفويض")}</span>}
                         </li>
                       ))}
                     </ul>

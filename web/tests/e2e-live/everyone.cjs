@@ -146,17 +146,13 @@ let t;
   const s3 = (await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.originals?.receivedAt)).shipments.find((x) => x.id === fileId);
   ok(!!s3.originals?.receivedAt, "paid under the credit at its bank: the importer has the originals");
 
-  // ================================================================ Part 5: the importer's own documents, and PAI's desk
-  const submitOwn = async (who, pw, name, fill) => {
-    await who.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await who.waitForTimeout(1800);
-    const row = who.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Submit|Send a correction|Upload)$/ });
-    if (!(await row.count())) return ok(false, `${name}: no way to submit it on the file`);
-    await row.first().click(); await who.waitForTimeout(500);
-    await who.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await who.waitForTimeout(1500);
-    await fill(who);
-    return ok(await send(who, pw, name), `the importer submits its ${name.toLowerCase()}, signed`);
-  };
-  await submitOwn(col, PW.colleague, "Signature authentication", async (w) => { await w.fill("#e-number", "KCCI-SA-26-55102"); for (const [id, v] of [["#e-issuingBody", "Kuwait Chamber of Commerce and Industry"], ["#e-validUntil", day(365)]]) if (await w.locator(id).count()) await w.fill(id, v); });
+  // ================================================================ Part 5: the importer's papers are its account's, and PAI's desk
+  {
+    await col.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await col.waitForTimeout(1800);
+    const listed = [];
+    for (const name of ["Commercial registration", "Import licence", "Signature authentication", "Chamber membership"]) if (await col.locator("main li").filter({ hasText: name }).count()) listed.push(name);
+    ok(listed.length === 0, `the file asks for none of the company's papers ${listed.join(", ")}`);
+  }
   // PAI's officer sees the regulated file at the desk before arrival, checks the documents and plans the check
   await pai.goto(`${B}/agency/`); await pai.waitForTimeout(1800);
   ok((await main(pai)).includes(fileId), `PAI's desk lists the file before arrival (${(await main(pai)).split("\n").slice(0, 8).join(" / ")})`);

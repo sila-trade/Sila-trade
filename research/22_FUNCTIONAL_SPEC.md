@@ -9,7 +9,7 @@ The code it describes: `web/src/lib/sila/`. `store.ts` holds every action, `poli
 | Area | Where it stands |
 |---|---|
 | **Functions** | Stage 1 (documents) is complete, with the parts of stages 2 and 3 listed in §4: customs desk, agency desk, eBL, bank link. Every action works end to end in the browser, in English and Arabic, on phone and desktop. |
-| **Rules** | Fixed and deterministic, about 2,700 lines of TypeScript: 29 checklist rules, 9 file checks, 9 agency checks, customs signals, valuation, origin, export declaration, monitoring. No AI decides anything (21). |
+| **Rules** | Fixed and deterministic, about 2,700 lines of TypeScript: 28 checklist rules, 9 file checks, 9 agency checks, customs signals, valuation, origin, export declaration, monitoring. No AI decides anything (21). |
 | **Permissions** | One table (`policy.ts`, §4), now checked inside every action, not only by the screens. |
 | **Data** | Shaped for a database (ids, references, versions, histories), but held in one browser, with some parts simulated (§7). |
 | **Back end** | Not started. §9 sets out the boundary, the order and the decisions it needs. |
@@ -29,7 +29,7 @@ The code it describes: `web/src/lib/sila/`. `store.ts` holds every action, `poli
 
 Two switches on a person: **admin** (adds and removes people; at customs, the head of the post) and **licensed** (a broker's own licence, checked by Sila, needed to approve a declaration).
 
-Verification has two forms. Kuwaiti companies are checked once on registration: commercial registration, import or broker licence, signatory. Foreign suppliers carry four checks (registry, signatory, bank account, chamber of commerce), each with where it was made, and are monitored all the time: sanctions screening every morning, registry watched daily, a new bank account or signer holds that check, and patterns across files go to Sila's reviewers (20 §2).
+Verification has two forms. Kuwaiti companies are checked once on registration, from the papers they give in its second step: an importer its commercial registration, import licence (Ministry of Commerce and Industry), signature authentication and chamber membership (KCCI); a brokerage its commercial registration, customs broker licence (General Administration of Customs), signature authentication and chamber membership. Until they are on the account the company opens no file and takes no appointment. Foreign suppliers carry four checks (registry, signatory, bank account, chamber of commerce), each with where it was made, and are monitored all the time: sanctions screening every morning, registry watched daily, a new bank account or signer holds that check, and patterns across files go to Sila's reviewers (20 §2).
 
 **Screens.** Trade: home (next steps), shipments, a file (overview, documents, goods and duty, checks, messages, customs, history), a document set for a bank, new shipment, messages, sent and received, company papers, partners and broker, company and team. Broker: desk, client files and the declaration sheet with its filing package, a document set for a bank, clients, messages, government questions, team. Customs: overview, a shared file (review, documents, goods and value, checks, questions, history), arrivals, look up and verify, questions to brokers, the integrity brief, officers, post settings. Agency: overview, a file (before arrival, documents, goods, questions, history), look up and verify, measures, questions. Sila: overview, verifications, monitoring, uncertain reads, organisations, document rules, audit log. Request link: one file's items for a supplier, forwarder, shipping agent, line or bank, with the bill of lading editor for the issuer and the supplier's document set for its bank. Public: verify a document by its QR or number (or a document set by its reference), the eBL page, and the website.
 
@@ -40,7 +40,7 @@ Verification has two forms. Kuwaiti companies are checked once on registration: 
 | Organisation | A company, the customs administration, an agency, Sila | verified, pending, unverified; member or link-only; suspended |
 | Person | Someone at an organisation (or a customs post) | invited, active, left; admin; licensed (checking, confirmed) |
 | Appointment (mandate) | An importer appointing a broker, with consent to share files with customs | pending (invited), requested (signed, waiting for the broker), active, ended (declined when the broker said no) |
-| Company paper | Commercial registration, import licence, signatory list: kept once, reused on every file | valid until; renewed as a new version |
+| Company paper | Commercial registration, import or customs broker licence, signature authentication, chamber membership: given once when the company registers, kept on its account; no file lists them, its checks and declaration sheet read them from the account | valid until; renewed as a new version |
 | Shipment file | One import: parties, route, post, dates, terms, payment, goods lines, references | stage (derived, §5): collecting, problems, ready, declared, released, done, cancelled |
 | Checklist item | A document the file needs, with who owes it and by when, from the rules (or a customs or agency question) | to submit, to confirm, checked, needs correction |
 | Document | A submitted, signed document with what was read from it; corrections make new versions | version chain; fingerprint |
@@ -73,24 +73,24 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 
 | Action | Who | When | What it changes, and who hears |
 |---|---|---|---|
-| Register a company | Anyone | Trading company or brokerage | Company, signatory, papers; Sila's verification queue. An invited client completes the company its broker created |
+| Register a company | Anyone | Trading company or brokerage | Company and signatory, then its papers (registering's second step); Sila's verification queue. An invited client completes the company its broker created |
 | Finish sign-up from a link | The party the link was sent to | Company not yet a member | Member; verification pending; Sila hears |
 | Add, change, remove a person | Admin of the same company (head of post at customs) | Not themselves; customs: own post's officers | Person invited or removed; a broker licence goes to Sila to check |
-| Appoint a broker | Trading company | Broker registered on Sila | Signed appointment, valid a year; the broker hears and answers it in Requests. The shipments it was signed for wait for the answer. A brokerage that invited the importer, or an appointment in force being renewed, takes effect as signed |
-| Accept an appointment | The brokerage it names | Signed, not answered | Active; the shipments it was signed for go to the broker; the importer hears |
+| Appoint a broker | Trading company | Its papers in; broker registered on Sila | Signed appointment, valid a year; the broker hears and answers it in Requests. The shipments it was signed for wait for the answer. A brokerage that invited the importer, or an appointment in force being renewed, takes effect as signed |
+| Accept an appointment | The brokerage it names | Signed, not answered; its papers in | Active; the shipments it was signed for go to the broker; the importer hears |
 | Decline an appointment | The brokerage it names, with an optional reason | Signed, not answered | Ended; the shipments have no broker again; the importer hears, with the reason |
 | Change customs-sharing consent | The importer on the appointment | | Appointment |
 | End an appointment | The importer or the broker on it | | Ended. Files keep their broker until the importer changes it on each |
 | Invite a client | Broker | | Company and a pending appointment; e-mail with a link to register |
 | Invite a supplier | Whoever opens the file (importer or its broker) | Same e-mail invited once | Link-only company |
-| Renew a company paper | The company | | New version used on files not yet declared |
+| Renew a company paper | The company | | New version read by its files not yet declared |
 | Change bank account or signer | The foreign supplier | It has verification | That check held; Sila's reviewers alerted; buyers see it |
 
 ### The file
 
 | Action | Who | When | What it changes, and who hears |
 |---|---|---|---|
-| Open a file | Importer; or a broker for a client who appointed it | | File, checklist from the post's rules, company papers attached, requests to supplier and forwarder, bank case; customs and agencies told if shared |
+| Open a file | Importer; or a broker for a client who appointed it | The importer's papers in (and the broker's) | File, checklist from the post's rules (no company papers), broker appointment attached, requests to supplier and forwarder, bank case; customs and agencies told if shared |
 | Submit a document | The company that owes the item | Item open; file not cancelled | New document or version, seen by the importer only until released (ADR 0014); checks run; importer told; a customs question answered when the asker sees it; bank told when its documents are complete |
 | Release documents (Update parties) | Importer, signed; its broker to customs and the agencies, with the appointment's consent | Documents on the file it sees; parties the file names | Each tagged party sees those documents at their version, and is told; releasing to customs shares the file; questions they answer are answered |
 | Confirm or correct an uncertain read | The company that uploaded the document | Read open | Value applied; checks run |
@@ -181,9 +181,9 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 
 ## 6. Rules
 
-### 6.1 Checklist (29 rules)
+### 6.1 Checklist (28 rules)
 
-Built per file from the post's approved rules, in layers: baseline (invoice, packing list, import licence, commercial registration, signatories, broker appointment), transport (bill of lading, air waybill, road note, land pre-clearance, arrival notice, delivery order), origin (general, GCC or Arab certificate of origin), terms (insurance), and goods. Goods rules read Kuwait's 12-digit tariff once every line is a tariff line: the agencies whose release each line needs, prohibitions, PAI's conformity list; until then the type of goods the importer chose stands in (15).
+Built per file from the post's approved rules, in layers: baseline (invoice, packing list, broker appointment; the importer's papers are its account's), transport (bill of lading, air waybill, road note, land pre-clearance, arrival notice, delivery order), origin (general, GCC or Arab certificate of origin), terms (insurance), and goods. Goods rules read Kuwait's 12-digit tariff once every line is a tariff line: the agencies whose release each line needs, prohibitions, PAI's conformity list; until then the type of goods the importer chose stands in (15).
 
 ### 6.2 File checks (each party sees those on the documents released to it; the importer sees all)
 
@@ -192,7 +192,7 @@ Built per file from the post's approved rules, in layers: baseline (invoice, pac
 | Weights and packages agree | Invoice, packing list, transport document | The document that disagrees |
 | HS codes are in Kuwait's tariff | Each invoice line: 12 digits, a tariff line, not prohibited | Invoice |
 | Invoice adds up | Lines and total | Invoice |
-| Licence holder is the consignee | Transport document, import licence and its validity | Transport document |
+| Licence holder is the consignee | Transport document, the importer's import licence (from its account) and its validity | Transport document |
 | Invoice not used on another file | Invoice number across files | Invoice |
 | Documents match what the file declares | Each line's code and quantity on invoice, packing list, certificate | The documents that differ |
 | Origin agrees and is certified | Country on file, invoice, certificate; a duty-free GCC or Arab origin backed (form, issuing country, producer registered to make goods, chamber confirmed, not out of a free zone); boycott | The documents that differ, or the certificate |

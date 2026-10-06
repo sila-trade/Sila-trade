@@ -28,8 +28,10 @@ import { nowMinute } from "./sila/bits";
 import { isOpenForCustoms, postsOf } from "./sila/customs";
 import { agencyFiles, MEASURES } from "@/lib/sila/agency";
 import { type Words } from "./sila/next-step";
-import { liveFiles, needsYou, papersOwed } from "./sila/overview";
+import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, toAppointAlone } from "./sila/appoint";
+import { FinishRegistering } from "./sila/finish-registering";
+import { papersMissing } from "@/lib/sila/policy";
 import { cx, useFocusTrap } from "./ui";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
@@ -39,7 +41,7 @@ type Group = { title?: Bi; items: Item[] };
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The home and desk badges count what the "Needs you" list shows, so the two always agree. */
 const needs = (me: Me, w: Words) => needsYou(me, liveFiles(me), nowMinute(), w).length
-  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < 60 * DAY).length + toAppointAlone(me).length + papersOwed(me, liveFiles(me)).length : 0);
+  + (me.ws === "trade" ? me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - nowMinute() < 60 * DAY).length + toAppointAlone(me).length : 0);
 const importer = (me: Me) => me.org.profile === "importer";
 
 const NAV: Record<Ws, Group[]> = {
@@ -276,6 +278,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
     : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "KUCAS conformity", me.org.id === "pafn" ? "إفراج الأغذية" : "مطابقة KUCAS")
     : b("Platform operator", "مشغّل المنصة");
 
+  // an importer or a brokerage finishes registering with its papers before anything else (policy: papersMissing)
+  const registering = (me.ws === "trade" || me.ws === "broker") && papersMissing(me.st, me.org.id).length > 0;
   // a product view on the public site: the page itself, without the menus around it (app/show)
   if (SHOWING) return <div className="min-h-screen bg-ice"><main className="mx-auto max-w-[1320px] px-4 pb-10 pt-5 sm:px-6">{children}</main></div>;
 
@@ -339,7 +343,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-7 sm:px-8 print:max-w-none print:p-0">
-          {me.org.verified === "pending" && (me.ws === "trade" || me.ws === "broker") && (
+          {!registering && me.org.verified === "pending" && (me.ws === "trade" || me.ws === "broker") && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-line bg-surface-solid/80 px-4 py-3 text-[13px] text-muted">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sea-600" />
               <span>{lang === "ar" ? "تتحقق صلة من أوراق شركتك. يمكنك العمل في الأثناء، وتظهر شركتك قيد التحقق في المستندات حتى يكتمل." : "Sila is checking your company's papers. You can work meanwhile; your documents show your company as pending until it's verified."}</span>
@@ -351,7 +355,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
               <p className="mt-1 text-fg">{me.org.suspended.reason}</p>
               <p className="mt-1 text-muted">{lang === "ar" ? "تواصل مع صلة لإعادة تفعيله. تبقى ملفاتك محفوظة كما هي." : "Contact Sila to reinstate it. Your files are kept as they are."}</p>
             </div>
-          ) : children}
+          ) : registering ? <FinishRegistering me={me} /> : children}
         </main>
       </div>
     </div>

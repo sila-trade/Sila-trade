@@ -64,7 +64,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       person: z.object({ name: z.string().trim().min(2).max(200), role: z.string().trim().max(120), email }),
       password, invite: z.string().max(100).optional(), lang,
     }), req);
-    if (b.kind === "broker" && !b.company.licence) throw new HttpError(422, "licence_needed");
+    // the licence the company works under: a brokerage's customs broker licence, an importer's import licence
+    if (!b.company.licence) throw new HttpError(422, "licence_needed");
     const problem = passwordProblem(b.password, b.person.email);
     if (problem) throw new HttpError(422, "weak_password", problem);
     if (await userByEmail(b.person.email)) throw new HttpError(409, "email_taken");

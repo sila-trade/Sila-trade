@@ -24,6 +24,8 @@ import { registryFrom, watchRegistry } from "./registries/watch";
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, type Caller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
+import { furnishSimulation, movePapersToAccounts } from "./ops/papers";
+import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
@@ -48,6 +50,11 @@ await installRates(pool);
   const n = r.added.length + r.changed.length + r.retired.length;
   if (n) console.log(`document rules ${r.release.slice(0, 12)} published: ${r.added.length} added, ${r.changed.length} updated, ${r.retired.length} retired`);
 }
+// the company papers are the account's: files still being prepared that listed them as shipment documents lose them
+{
+  const n = await movePapersToAccounts(pool);
+  if (n) console.log(`company papers moved off ${n} file${n === 1 ? "" : "s"} still being prepared`);
+}
 
 const bus = new Bus();
 // eBLs between platforms (DCSA PINT), when Sila has its platform code and signing key
@@ -58,6 +65,11 @@ const reader = readerFrom(config);
 const screening = screeningFrom(config);
 const diligence = diligenceFrom(config);
 const app = await buildApp(config, pool, bus, dcsa, reader, screening, undefined, diligence);
+// in a sandbox, the workflow simulation's companies carry their papers, as they would have given them registering
+if (sandboxOn(config)) {
+  const added = await furnishSimulation(pool);
+  if (added.length) console.log(`the simulation's companies got their papers: ${added.join("; ")}`);
+}
 const log = app.log;
 // changes travel between the instances through Postgres, when there is more than one
 if (config.BUS === "pg") await bus.overPostgres(pool, log);

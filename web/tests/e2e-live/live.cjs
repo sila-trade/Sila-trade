@@ -116,7 +116,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const reg = await page();
   await reg.goto(`${B}/register/`); await reg.waitForTimeout(800);
   await reg.getByRole("button", { name: /Trading company/ }).click();
-  await reg.fill("#r-name", "Bayan Foods Trading"); await reg.fill("#r-cr", "CR 412233"); await reg.fill("#r-city", "Shuwaikh"); await reg.fill("#r-email", "info@bayanfoods.example");
+  await reg.fill("#r-name", "Bayan Foods Trading"); await reg.fill("#r-cr", "CR 412233"); await reg.fill("#r-city", "Shuwaikh"); await reg.fill("#r-email", "info@bayanfoods.example"); await reg.fill("#r-licence", "IL-2026-120044");
   await reg.fill("#r-person", "Reem Al-Kandari"); await reg.fill("#r-role", "General manager"); await reg.fill("#r-personEmail", "reem@bayanfoods.example");
   await reg.fill("#r-pw", "harbour-lights-2026-x"); await reg.fill("#r-pw2", "harbour-lights-2026-x");
   await reg.getByRole("button", { name: /Register and start/ }).click(); await reg.waitForTimeout(1500);
@@ -130,11 +130,11 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(/Bayan Foods/.test(await reg.locator("body").innerText()), "the confirmed company lands in its own workspace");
   await reg.screenshot({ path: `${OUT}/3-registered.png`, fullPage: true });
 
-  // ---- it uploads its commercial registration: registering named it by its number, the paper itself comes next
+  // ---- registering's second step: its papers, the commercial registration first, from the number it registered
   fs.writeFileSync(path.join(OUT, "cr.pdf"), Buffer.concat([PDF, Buffer.from("% cr\n")]));
-  await reg.goto(`${B}/trade/papers/`); await reg.waitForTimeout(1500);
-  ok(/Upload the paper itself/.test(await main(reg)), "a paper registered by its number asks for the paper itself");
-  await reg.getByRole("button", { name: /^Upload$/ }).first().click(); await reg.waitForTimeout(400);
+  await reg.goto(`${B}/trade/`); await reg.waitForTimeout(1500);
+  ok(/Finish registering/.test(await main(reg)), "the workspace asks for the company's papers before anything else");
+  await reg.locator("main li").filter({ hasText: "Commercial registration" }).getByRole("button", { name: /^Add$/ }).click(); await reg.waitForTimeout(400);
   await reg.locator("input[type=file]").first().setInputFiles(path.join(OUT, "cr.pdf")); await reg.waitForTimeout(1500);
   ok(await reg.locator("#e-number").inputValue() === "CR 412233", "the form starts from the number it registered");
   await reg.fill("#e-validUntil", "2027-06-30");
@@ -148,6 +148,9 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   const adm = await page();
   await signIn(adm, "mariam@sila.kw", PW, /\/(admin|workspaces)\//);
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+  // a paper that passes Sila's checks is among the passed ones, opened on demand
+  const passed = adm.locator("div").filter({ hasText: "Bayan Foods" }).filter({ hasText: /Sila's checks/ }).last().getByRole("button", { name: /\d+ passed/ });
+  if (await passed.count()) { await passed.first().click(); await adm.waitForTimeout(300); }
   const card = adm.locator("div").filter({ hasText: "Bayan Foods" }).filter({ hasText: "Commercial registration" }).last();
   ok(await card.getByRole("button", { name: "Open" }).count() > 0, "the case shows the uploaded paper to open");
   ok((await adm.request.get(`${B}/api/blobs/${crSha}`)).status() === 200 && (await imp.request.get(`${B}/api/blobs/${crSha}`)).status() === 404, "the reviewer can open it; another company can't");

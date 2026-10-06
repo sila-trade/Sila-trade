@@ -30,7 +30,7 @@ export const SOURCES: Source[] = [
     publisher: { en: "General Administration of Customs", ar: "الإدارة العامة للجمارك" },
     title: { en: "Customs circulars and instructions", ar: "التعاميم والتعليمات الجمركية" },
     url: "https://www.customs.gov.kw/CustomAnnouncement",
-    rules: ["B-CR", "B-SIG", "B-IL", "M-DO", "M-PRE", "M-AWB", "M-CMR"],
+    rules: ["M-DO", "M-PRE", "M-AWB", "M-CMR"],
     // the table of circulars: its column headings end with the number; the page's side links follow it
     from: /^موضوع المستند الجمركي · النوع · التاريخ · الرقم$/,
     until: /^النظام الجمركي$/,

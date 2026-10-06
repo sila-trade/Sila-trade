@@ -166,8 +166,9 @@ stage("exceptions", async (k) => {
   if (conf?.link) {
     await go(bad, conf.link, 1000); await k.keycloak(bad, "mubarak@gulfstartrading.example", k.PW);
     await bad.waitForURL(/\/trade\//, { timeout: 20000 }).catch(() => {}); await bad.waitForTimeout(1500);
-    await go(bad, "/trade/papers/", 1500);
-    const up = bad.getByRole("button", { name: /^Upload$/ }).first();
+    // registering's second step: the commercial registration first
+    await go(bad, "/trade/", 1500);
+    const up = bad.locator("main li").filter({ hasText: "Commercial registration" }).getByRole("button", { name: /^Add$/ }).first();
     if (await up.count()) {
       await up.click(); await bad.waitForTimeout(400);
       // the certificate it uploads names another company: what Sila's reviewer catches

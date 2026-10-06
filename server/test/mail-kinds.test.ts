@@ -3,6 +3,7 @@ import { COMMANDS } from "@core/actions";
 import { resetEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
+import { papersFor } from "@core/catalog";
 
 // The workflow's e-mails (mail.ts): each event someone has to act on or know at once reaches the people it is for by
 // e-mail, with its own kind (what they are asked to do, the button), and the day's e-mail leaves it out. Parties on a
@@ -14,6 +15,13 @@ let st: State;
 const fresh = (before: number) => st.mails.slice(0, st.mails.length - before);
 
 beforeEach(() => { resetEnv(); st = seed(AT); });
+/** The papers a company gives registering's second step (catalog: papersFor), each with its file and number. */
+const givePapers = (st: State, a: { org: string; person: string }) => {
+  const o = st.orgs[a.org];
+  for (const t of papersFor(o.kind, o.country, o.profile))
+    COMMANDS.addPaper(st, a, t, { name: `${t}.pdf`, size: 40_000, sha256: t.toLowerCase().padEnd(64, "0").replace(/[^0-9a-f]/g, "a") }, { number: `${t}-${a.org.slice(-4)}`, validUntil: "2027-09-30T00:00:00.000Z" });
+};
+
 
 describe("an importer bringing its customs broker to Sila", () => {
   it("invites it by e-mail, hears when it has registered, and appoints it: each step its own e-mail", () => {
@@ -38,6 +46,8 @@ describe("an importer bringing its customs broker to Sila", () => {
     expect(told.every((m) => m.kind === "registered" && m.href === "/trade/partners/" && !!m.person && !!m.email)).toBe(true);
     expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))).toMatchObject({ mailed: true });
 
+    // registering's second step: the brokerage's papers
+    givePapers(st, { org: broker, person: reg.person });
     // the importer signs the appointment: the broker's people are e-mailed at once, to answer it
     const m2 = st.mails.length;
     COMMANDS.appointBroker(st, imp, broker, true);

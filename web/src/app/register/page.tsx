@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, BriefcaseBusiness, Building2, Check, FileUp, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, Building2, type LucideIcon } from "lucide-react";
 import { enterAs, HOME, useSession } from "@/lib/auth";
 import { registerCompany, useSila } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
@@ -17,9 +17,10 @@ import type { Bi } from "@/lib/i18n";
 type Kind = "trading" | "broker";
 
 /**
- * Registration for the companies that work in Sila: a trading company or a customs brokerage registers itself with
- * its commercial registration, licence and signatory, and starts work while Sila checks its papers. Customs officers
- * don't register: the head of their post gives them access.
+ * Registration for the companies that work in Sila, in two steps: the company and the person who signs for it here;
+ * then, signed in, the company's papers (FinishRegistering), given once and kept on its account. A trading company or a
+ * customs brokerage starts work once they are in, while Sila checks them. Customs officers don't register: the head of
+ * their post gives them access.
  */
 export default function Register() {
   return <Suspense fallback={<main className="min-h-screen bg-ice" />}><Inner /></Suspense>;
@@ -58,7 +59,6 @@ function Inner() {
   const fixed: Kind | "" = inv ? (inv.kind === "broker" ? "broker" : "trading") : asked;
   const [kind, setKind] = useState<Kind | "">(fixed);
   const [f, setF] = useState({ name: inv?.name.en ?? "", cr: "", city: "", email: inv?.email ?? "", licence: "", person: "", role: "", personEmail: "" });
-  const [papers, setPapers] = useState<Record<string, string>>({});
   const [pw, setPw] = useState({ a: "", b: "" });
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -67,21 +67,22 @@ function Inner() {
   useEffect(() => { if (!LIVE && s === null) router.replace("/login/"); }, [s, router]);
   if (!LIVE && !s) return <main className="min-h-screen bg-ice" />;
 
-  const needs: { k: string; name: string }[] = kind === "broker"
-    ? [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "LIC", name: tx("Customs broker licence", "رخصة التخليص الجمركي") }]
-    : [{ k: "CR", name: tx("Commercial registration", "السجل التجاري") }, { k: "IL", name: tx("Import licence", "رخصة الاستيراد") }];
+  // the papers the next step asks for, as Kuwait issues them (catalog: papersFor)
+  const needs = kind === "broker"
+    ? [tx("Commercial registration", "السجل التجاري"), tx("Customs broker licence (General Administration of Customs)", "رخصة التخليص الجمركي (الإدارة العامة للجمارك)"), tx("Signature authentication (KCCI)", "اعتماد التوقيع (غرفة التجارة)"), tx("Chamber membership (KCCI)", "عضوية غرفة التجارة")]
+    : [tx("Commercial registration", "السجل التجاري"), tx("Import licence (Ministry of Commerce and Industry)", "رخصة الاستيراد (وزارة التجارة والصناعة)"), tx("Signature authentication (KCCI)", "اعتماد التوقيع (غرفة التجارة)"), tx("Chamber membership (KCCI)", "عضوية غرفة التجارة")];
   // what's still missing, said beside the button rather than a button that does nothing
   const missing = [
     !kind && tx("the kind of company", "نوع الشركة"),
     !f.name.trim() && tx("the company's legal name", "الاسم القانوني للشركة"),
     !f.cr.trim() && tx("the commercial registration number", "رقم السجل التجاري"),
     kind === "broker" && !f.licence.trim() && tx("the customs broker licence number", "رقم رخصة التخليص الجمركي"),
+    kind === "trading" && !f.licence.trim() && tx("the import licence number", "رقم رخصة الاستيراد"),
     !f.email.includes("@") && tx("the company e-mail", "بريد الشركة"),
     !f.person.trim() && tx(kind === "broker" ? "the licensed broker's name" : "the signatory's name", kind === "broker" ? "اسم المخلّص المرخّص" : "اسم المفوض بالتوقيع"),
     !f.personEmail.includes("@") && tx("their e-mail", "بريده الإلكتروني"),
     LIVE && pw.a.length < 12 && tx(`a password of at least 12 characters (${pw.a.length} so far)`, `كلمة مرور من 12 حرفاً على الأقل (${pw.a.length} حتى الآن)`),
     LIVE && pw.a.length >= 12 && pw.a !== pw.b && tx("the same password again", "كلمة المرور نفسها مرة أخرى"),
-    !LIVE && !needs.every((n) => papers[n.k]) && tx("your papers", "أوراقك"),
   ].filter((x): x is string => !!x);
   const ok = missing.length === 0;
   const submitLive = async () => {
@@ -97,7 +98,8 @@ function Inner() {
     const ws = kind === "broker" ? "broker" : "trade";
     if (!r) return;
     enterAs(ws, r.org, r.person);
-    // invited by a broker: straight to signing the appointment
+    // signed in: the company's papers next (the workspace asks for them before anything else), then, invited by a
+    // broker, signing its appointment
     router.push(inv && kind === "trading" ? "/trade/partners/" : HOME[ws]);
   };
   const choice = (k: Kind, Icon: LucideIcon, title: string, desc: string) => (
@@ -121,9 +123,9 @@ function Inner() {
       <div className="mx-auto max-w-[880px] px-4 pb-16 pt-8 sm:px-8">
         <Link href={LIVE ? "/login/" : "/workspaces/"} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{LIVE ? tx("Sign in", "تسجيل الدخول") : tx("Workspaces", "مساحات العمل")}</Link>
         <h1 className="title text-[24px] sm:text-[28px]">{fixed === "broker" ? tx("Register your brokerage", "سجّل مكتب التخليص") : tx("Register your company", "سجّل شركتك")}</h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{fixed === "broker" ? tx("Start straight away while your licence and papers are checked.", "ابدأ فوراً بينما تُراجع رخصتك وأوراقك.")
-          : fixed === "trading" ? tx("Start straight away while your papers are checked.", "ابدأ فوراً بينما تُراجع أوراقك.")
-          : tx("For trading companies and customs brokerages. Start straight away while your papers are checked. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. ابدأ فوراً بينما تُراجع أوراقك. يحصل موظفو الجمارك على الصلاحية من رئيس مركزهم.")}</p>
+        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{fixed === "broker" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق مكتبك بعد ذلك، مرة واحدة. وتبدأ العمل بينما تتحقق منها صلة.")
+          : fixed === "trading" ? tx("Your company's papers come next, once. You start while Sila checks them.", "تأتي أوراق شركتك بعد ذلك، مرة واحدة. وتبدأ العمل بينما تتحقق منها صلة.")
+          : tx("For trading companies and customs brokerages. Your company's papers come next, once; you start while Sila checks them. Customs officers get access from the head of their post.", "للشركات التجارية ومكاتب التخليص. تأتي أوراق شركتك بعد ذلك، مرة واحدة، وتبدأ العمل بينما تتحقق منها صلة. يحصل موظفو الجمارك على الصلاحية من رئيس مركزهم.")}</p>
 
         {inv && by && inv.kind !== "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila, to appoint them as your customs broker. Register here, then sign the appointment.`, `دعت ${L(by.name)} شركة ${L(inv.name)} إلى صلة لتفويضها مخلّصاً جمركياً لكم. سجّلوا هنا، ثم وقّعوا التفويض.`)}</p>}
         {inv && by && inv.kind === "broker" && <p className="mt-4 rounded-xl border border-sea-200 bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx(`${L(by.name)} invited ${L(inv.name)} to Sila as its customs broker. Register your brokerage here; ${L(by.short)} then signs your appointment.`, `دعت ${L(by.name)} ${L(inv.name)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(by.short)} تفويضكم.`)}</p>}
@@ -134,7 +136,7 @@ function Inner() {
           ? tx(`${L(liveInv.by)} invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; ${L(liveInv.by)} then signs your appointment.`, `دعت ${L(liveInv.by)} ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً لها. سجّلوا مكتبكم هنا، ثم توقّع ${L(liveInv.by)} تفويضكم.`)
           : tx(`A client invited ${L(liveInv.orgName)} to Sila as its customs broker. Register your brokerage here; your client then signs your appointment.`, `دعا أحد العملاء ${L(liveInv.orgName)} إلى صلة مخلّصاً جمركياً له. سجّلوا مكتبكم هنا، ثم يوقّع عميلكم تفويضكم.`)}</p>}
         {LIVE && invite && invState === "bad" && <p className="mt-4 rounded-xl border border-line bg-white px-4 py-3 text-[13.5px] leading-relaxed">{tx("This invitation link is no longer valid: it was used, or a newer one was sent. Ask whoever invited you to send it again, or register below.", "رابط الدعوة هذا لم يعد صالحاً: استُخدم، أو أُرسل رابط أحدث. اطلب ممن دعاك إرساله مجدداً، أو سجّل أدناه.")}</p>}
-        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx(`We sent a link to ${f.personEmail}. Open it to confirm the address and start; Sila checks your company's papers meanwhile.`, `أرسلنا رابطاً إلى ${f.personEmail}. افتحه لتأكيد العنوان والبدء، وتراجع صلة أوراق شركتك في الأثناء.`)}</p></Done></Card> :
+        {sent ? <Card className="mt-6 p-5 sm:p-6"><Done title={tx("Check your e-mail", "تحقق من بريدك")}><p className="mt-1 text-muted">{tx(`We sent a link to ${f.personEmail}. Open it to confirm the address and sign in; then add your company's papers to finish registering.`, `أرسلنا رابطاً إلى ${f.personEmail}. افتحه لتأكيد العنوان وتسجيل الدخول، ثم أضف أوراق شركتك لإكمال التسجيل.`)}</p></Done></Card> :
         <Card className="mt-6 space-y-6 p-5 sm:p-6">
           {!fixed && invState !== "loading" && (
             <section>
@@ -152,7 +154,7 @@ function Inner() {
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">{input("name", tx("Legal name, as on the commercial registration", "الاسم القانوني كما في السجل التجاري"))}</div>
                 {input("cr", tx("Commercial registration number", "رقم السجل التجاري"), { ltr: true, placeholder: "CR 000000" })}
-                {input("licence", kind === "broker" ? tx("Customs broker licence number", "رقم رخصة التخليص الجمركي") : tx("Import licence number, if you have it", "رقم رخصة الاستيراد، إن وُجد"), { ltr: true })}
+                {input("licence", kind === "broker" ? tx("Customs broker licence number", "رقم رخصة التخليص الجمركي") : tx("Import licence number", "رقم رخصة الاستيراد"), { ltr: true })}
                 {input("city", tx("Area", "المنطقة"), { placeholder: tx("e.g. Shuwaikh Industrial", "مثال: الشويخ الصناعية") })}
                 {input("email", tx("Company e-mail", "بريد الشركة"), { ltr: true })}
               </div>
@@ -174,26 +176,13 @@ function Inner() {
                 <div><label htmlFor="r-pw2" className={label}>{tx("Again", "مرة أخرى")}</label><PasswordField id="r-pw2" auto="new-password" value={pw.b} onChange={(v) => setPw((x) => ({ ...x, b: v }))} /></div>
               </div>
             </section>}
-            {!LIVE && <section>
-              <h2 className="text-[16px] font-semibold">{tx("Your papers", "أوراقك")}</h2>
-              <p className="mt-1 text-[13px] text-muted">{kind === "broker" ? tx("Checked against the registry and with customs.", "تُراجع مقابل السجل ومع الجمارك.") : tx("Checked against the registry, then attached to every shipment file.", "تُراجع مقابل السجل، ثم تُرفق بكل ملف شحنة.")}</p>
-              <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
-                {needs.map((n) => (
-                  <li key={n.k} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13.5px]">
-                    <span className="font-medium">{n.name}</span>
-                    {papers[n.k]
-                      ? <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ok"><Check className="size-4" />{papers[n.k]}</span>
-                      : <span className="flex gap-2">
-                          <label className={cx(btn.secondary, "cursor-pointer whitespace-nowrap px-3 py-1.5")}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}<input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; if (x) setPapers((p) => ({ ...p, [n.k]: x.name })); }} /></label>
-                          <button onClick={() => setPapers((p) => ({ ...p, [n.k]: tx("example document", "مستند مثال") }))} className={cx(btn.ghost, "whitespace-nowrap px-3 py-1.5")}>{tx("Use an example", "استخدم مثالاً")}</button>
-                        </span>}
-                  </li>
-                ))}
-              </ul>
-            </section>}
+            <section>
+              <h2 className="text-[16px] font-semibold">{tx("Next: your company's papers", "التالي: أوراق شركتك")}</h2>
+              <p className="mt-1 text-[13px] text-muted">{LIVE ? tx("Once you've confirmed your e-mail and signed in, you add them before anything else. They stay on your account, and no shipment asks for them again.", "بعد تأكيد بريدك وتسجيل الدخول تضيفها قبل أي شيء آخر. تبقى في حسابك ولا تطلبها أي شحنة مجدداً.") : tx("Straight after this, before anything else. They stay on your account, and no shipment asks for them again.", "مباشرة بعد هذه الخطوة وقبل أي شيء آخر. تبقى في حسابك ولا تطلبها أي شحنة مجدداً.")}</p>
+              <ul className="mt-3 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul>
+            </section>
             {LIVE && <Problem text={problem} />}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-              <p className="text-[12.5px] text-muted">{LIVE ? tx("You upload your commercial registration and licence once you're in; Sila checks them against the registry.", "ترفع سجلك التجاري ورخصتك بعد الدخول، وتراجعها صلة مقابل السجل.") : tx("Your papers are used to verify your company and to fill in your files.", "تُستخدم أوراقك للتحقق من شركتك ولملء ملفاتك.")}</p>
               <button disabled={!ok || pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{tx("Register and start", "سجّل وابدأ")}</button>
               {!ok && <p className="w-full text-[12.5px] text-warn">{tx(`Still needed: ${missing.join(", ")}.`, `ما زال مطلوباً: ${missing.join("، ")}.`)}</p>}
             </div>

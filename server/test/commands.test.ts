@@ -138,7 +138,7 @@ describe("commands on a slice match the whole state", () => {
   it("parties named by e-mail are found, not made twice", async () => {
     // a bank the importer shares a file with, named by its e-mail twice
     const s = world.shipments.find((x) => x.id === "SF-26-0412")!;
-    const [cr, il] = ["CR", "IL"].map((t) => s.checklist.find((i) => i.type === t && i.doc)!.doc!);
+    const [cr, il] = s.checklist.filter((i) => i.doc && i.type !== "MANDATE").map((i) => i.doc!);
     await both(seat("trade", "gulf", "p-fatima"), "shareWithBank", ["SF-26-0412", { name: "Burgan Bank", email: "tf@burgan.example", country: "KW" }, [cr], []]);
     await both(seat("trade", "gulf", "p-fatima"), "shareWithBank", ["SF-26-0412", { name: "Burgan", email: "TF@burgan.example", country: "KW" }, [il], []]);
     const { rows } = await pool.query<{ n: number }>("select count(*)::int as n from orgs where lower(email) = 'tf@burgan.example'");
