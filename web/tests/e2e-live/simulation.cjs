@@ -1,6 +1,6 @@
 // The workflow simulation (docs/adr/0017), against a sandbox whose start is saved (`npm run simulation -- start` after
 // a base reset and Sila's admin): the admin sees the imaginary parties, one person each in a workspace of their own,
-// opens the importer's seat and opens a file there, then deletes the simulation with one button; the file and the
+// opens the importer's seat and opens a file there, then resets the simulation with one button; the file and the
 // supplier it named are gone, the parties are back as they started, and the admin is back in their own seat.
 // SCENARIO_PW=… BASE=http://localhost:8080 node tests/e2e-live/simulation.cjs
 const { start, keycloak, enrol, pickGoods, pickPlace } = require("./lib.cjs");

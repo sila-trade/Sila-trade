@@ -21,3 +21,9 @@ what was decided and where it stands. Nothing is deployed until the owner says s
 | W7 | "The e-mail invitation didn't arrive." | Sila's Gmail account was never connected (Google's consent wasn't finished), so the hosted app couldn't send; each try counted as a failure. E-mails now wait in the outbox until the account is connected, then go out. Sila's admin connects it at `/api/admin/gmail/start`. | Done, not deployed; consent pending (owner) |
 | W8 | "How will the e-mail I put connect to the already opened brokerage in the simulation?" | It doesn't: an invitation creates a new brokerage record for that e-mail, waiting for it to register. A brokerage already on Sila (like the simulation's) is appointed, not invited: inviting one by its e-mail is refused with "This brokerage is on Sila already: appoint it". Both are now offered side by side, on the broker step and in the file. | Done, not deployed |
 | W9 | "Now that I opened this file, how do I assign it to a broker?" | The file's first card says "Your turn: choose your broker", and its facts show "Broker: not chosen yet · Choose your broker": an appointed broker gets the file at once; a brokerage on Sila is appointed (signed) and gets the file in the same step; one not on Sila is invited. A file only goes to a broker the importer has appointed. | Done, not deployed |
+
+## Sila admin: the workflow simulation (`/sandbox/`)
+
+| # | Finding | Decision | Status |
+|---|---|---|---|
+| W10 | "Your button says delete instead of reset. I need it to reset on request: progress deleted, back to square one." | The button already undid everything done since the simulation's start and kept the parties; it said "Delete the simulation". It now says what it does: "Reset the simulation", confirmed with "Reset it", then "The simulation is back at its start". The audit log reads "Reset the workflow simulation to its start". | Done, not deployed |
