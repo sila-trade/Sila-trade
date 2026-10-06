@@ -20,7 +20,13 @@ function MailCard() {
   const tx = useTx();
   const { lang } = useT();
   const [m, setM] = useState<MailStatus | null>(null);
-  useEffect(() => { if (LIVE) api<MailStatus>("GET", "/api/admin/mail").then(setM).catch(() => {}); }, []);
+  // back from Google's consent page: how connecting the account went
+  const [result, setResult] = useState<string | null>(null);
+  useEffect(() => {
+    if (!LIVE) return;
+    api<MailStatus>("GET", "/api/admin/mail").then(setM).catch(() => {});
+    setResult(new URLSearchParams(location.search).get("mail"));
+  }, []);
   if (!LIVE || !m) return null;
   const account = m.gmail?.account;
   const waiting = (m.counts.pending ?? 0) + (m.counts.failed ?? 0);
@@ -34,7 +40,10 @@ function MailCard() {
       <div className="px-5 py-3.5 text-[12.5px] text-muted">
         {tx(`${m.counts.sent ?? 0} sent · ${waiting} waiting`, `${m.counts.sent ?? 0} أُرسلت · ${waiting} بالانتظار`)}
         {account && <span className="text-faint"> · {tx(`connected ${fmtDate(account.at, "en")}`, `رُبط ${fmtDate(account.at, lang)}`)}</span>}
-        {m.lastError && waiting > 0 && <div className="mt-1 text-bad">{m.lastError}</div>}
+        {m.lastError && waiting > 0 && !account && <div className="mt-1 text-bad">{m.lastError}</div>}
+        {result === "connected" && account && <div role="status" className="mt-1 text-ok">{tx(`Connected: Sila now sends from ${account.email}, starting with the ${waiting} waiting.`, `تم الربط: تُرسل صلة الآن من ${account.email}، بدءاً بالرسائل المنتظرة (${waiting}).`)}</div>}
+        {result === "refused" && <div role="alert" className="mt-1 text-bad">{tx("Google's page wasn't completed, or the link was older than 15 minutes. Connect again.", "لم تكتمل صفحة Google، أو مضى على الرابط أكثر من 15 دقيقة. اربط مجدداً.")}</div>}
+        {result === "failed" && <div role="alert" className="mt-1 text-bad">{tx("Google didn't accept the connection. Connect again.", "لم تقبل Google الربط. اربط مجدداً.")}</div>}
       </div>
     </Card>
   );

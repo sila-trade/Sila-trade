@@ -7,6 +7,7 @@ import { connectGmail, consentState, consentUrl, gmailLink, stateOk } from "../s
 import { drainOutbox, queueMail, reserved } from "../src/mail/outbox";
 import { workflowMail } from "../src/mail/templates";
 import { freshDb } from "./db";
+import { buildApp } from "../src/app";
 
 // Sila's e-mail through a Gmail account, over Gmail's HTTPS API (Render's free plan blocks outbound SMTP). Sila's admin
 // connects the account once; the refresh token Google gives is kept encrypted, and each message goes out as one API
@@ -136,5 +137,26 @@ describe("the workflow's e-mails", () => {
     expect(r.text).toContain("Arrives: Shuwaikh Port · 19 Oct 2026");
     expect(r.text).toContain("Send the documents: https://sila.example/request/?t=abc");
     expect(r.html).toContain("This link is for Ningbo Brightway");
+  });
+  it("connects from any browser: signed out, the link signs in first; Google's answer counts by the state the admin signed", async () => {
+    const c = config();
+    const app = await buildApp({ ...c, LOG_LEVEL: "silent" }, pool);
+    // signed out (another browser, a phone): the connect link signs in first, then comes back to it
+    const start = await app.inject({ method: "GET", url: "/api/admin/gmail/start" });
+    expect(start.statusCode).toBe(302);
+    expect(start.headers.location).toBe(`/api/auth/oidc/start?return=${encodeURIComponent("/api/admin/gmail/start")}`);
+    // back from Google without Sila's session cookie: the state names the admin who asked, and it is one of Sila's admins
+    await pool.query("insert into people (id, data, org, email, \"left\") values ('p-gm-admin', $1, 'sila', 'admin@sila.example', false) on conflict (id) do nothing",
+      [{ id: "p-gm-admin", org: "sila", name: { en: "Admin", ar: "Admin" }, role: { en: "Admin", ar: "Admin" }, admin: true, email: "admin@sila.example" }]);
+    await pool.query("insert into people (id, data, org, email, \"left\") values ('p-gm-other', $1, 'gulf', 'x@gulf.example', false) on conflict (id) do nothing",
+      [{ id: "p-gm-other", org: "gulf", name: { en: "X", ar: "X" }, role: { en: "X", ar: "X" }, admin: true, email: "x@gulf.example" }]);
+    const notSila = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-other"))}` });
+    expect(notSila.headers.location).toBe("/admin/?mail=refused");
+    const forged = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-admin").replace(/.$/, "x"))}` });
+    expect(forged.headers.location).toBe("/admin/?mail=refused");
+    const back = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-admin"))}` });
+    expect(back.headers.location).toBe("/admin/?mail=connected");
+    expect((await gmailLink(pool))?.email).toBe("sila.platform@gmail.com");
+    await app.close();
   });
 });

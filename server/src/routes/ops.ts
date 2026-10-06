@@ -41,16 +41,24 @@ export function opsRoutes(app: FastifyInstance, pool: Pool, config: Config, jobs
       replyTo: config.MAIL_REPLY_TO ?? null, counts: Object.fromEntries(counts.map((x) => [x.status, Number(x.n)])), lastError: last };
   });
 
-  // connecting the Gmail account: to Google's consent page and back
+  // connecting the Gmail account: to Google's consent page and back. Signed out, the link signs in first and comes back
+  // here; the return from Google is the admin's by the state it signed when it left (a browser that drops the session
+  // cookie on the way back, or another browser altogether, still connects it, within the state's fifteen minutes)
   route("GET", "/api/admin/gmail/start", async (req, reply) => {
-    const v = await admin(req);
+    let v;
+    try { v = await admin(req); } catch (e) {
+      if (e instanceof HttpError && e.status === 401) return reply.redirect(`/api/auth/oidc/start?return=${encodeURIComponent("/api/admin/gmail/start")}`);
+      throw e;
+    }
     if (!config.GMAIL_CLIENT_ID || !config.GMAIL_CLIENT_SECRET) throw new HttpError(409, "gmail_not_configured", "Set GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET first");
     return reply.redirect(consentUrl(config, consentState(config, v.person)));
   });
   route("GET", "/api/admin/gmail/callback", async (req, reply) => {
-    const v = await admin(req);
     const q = req.query as { code?: string; state?: string; error?: string };
-    if (q.error || !q.code || !q.state || !stateOk(config, q.state, v.person)) return reply.redirect("/admin/?mail=refused");
+    const person = q.state?.split(".")[0] ?? "";
+    // the state names the admin who asked; it still has to be one of Sila's admins
+    const isAdmin = !!person && (await pool.query("select 1 from people where id = $1 and org = 'sila' and not \"left\" and (data->>'admin')::boolean", [person])).rowCount;
+    if (q.error || !q.code || !q.state || !isAdmin || !stateOk(config, q.state, person)) return reply.redirect("/admin/?mail=refused");
     try { await connectGmail(pool, config, q.code); } catch (e) { req.log.warn({ err: (e as Error).message }, "gmail connection failed"); return reply.redirect("/admin/?mail=failed"); }
     return reply.redirect("/admin/?mail=connected");
   });
