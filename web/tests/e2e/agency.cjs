@@ -230,6 +230,13 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(asked.length === before + 1 && asked.at(-1).type === "KTIR" && asked.at(-1).org === "pai" && /Asked/.test(await proof.innerText()), "proof: Ask the broker puts the question on the file, and says when it was asked");
   await proof.getByRole("button", { name: /What a full test covers/ }).first().click(); await page.waitForTimeout(200);
   ok(/IEC 60598/.test(await proof.innerText()), "proof: the tests open on demand, each with its standard");
+  // what Kuwait accepts in place of testing again: the international and Gulf schemes first, test reports where asked
+  await proof.getByRole("button", { name: /What Kuwait accepts/ }).first().click(); await page.waitForTimeout(200);
+  const acc = await proof.innerText();
+  ok(/Kuwait Quality Mark/.test(acc) && /IECEE CB test certificate/.test(acc) && /ISO\/IEC 17025/.test(acc), "proof: KUCAS goods list the Quality Mark, CB reports and accredited laboratories as accepted");
+  await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0377#goods");
+  await page.locator("[data-show=agency-tests]").getByRole("button", { name: /What Kuwait accepts/ }).first().click(); await page.waitForTimeout(200);
+  ok(/notified body/.test(await page.locator("[data-show=agency-tests]").innerText()), "proof: G-mark goods accept the notified body's certificate");
 
   console.log(out.join("\n"));
   console.log("errors:", errors.length ? errors.slice(0, 5).join(" | ") : "none");

@@ -156,6 +156,40 @@ export const GROUPS: Group[] = [
 ];
 
 const digits = (hs: string) => hs.replace(/\D/g, "");
+/** Meat and the animal-origin ingredients that need a halal certificate. */
+const halalGoods = (hs: string) => /^(02|160[12]|0504|1501|1502|3503)/.test(digits(hs));
+
+/**
+ * The proof Kuwait accepts for each way of showing conformity, in the order an officer weighs it: an international or
+ * Gulf scheme's certificate first, test reports only where the scheme asks for them. What is on the file and what is
+ * missing are judged against these (standingOf).
+ */
+export function acceptedFor(group: Group, lines: Line[]): Bi[] {
+  switch (group.scheme) {
+    case "gmark": return [
+      b("Gulf type-examination certificate from a GSO notified body, with the G-mark and its QR on the product: the proof at import", "شهادة فحص النوع الخليجية من جهة مُخطَرة لدى الهيئة الخليجية، مع علامة G ورمز QR على المنتج: هي الإثبات عند الاستيراد"),
+      b("The maker's declaration of conformity that goes with it", "إقرار المطابقة من الصانع المرافق لها"),
+      b("Test reports: asked for only with reason to doubt the certificate", "تقارير الاختبار: لا تُطلب إلا عند وجود سبب للشك في الشهادة"),
+    ];
+    case "kucas": return [
+      b("Kuwait Quality Mark on the product: exempt from the scheme's tests", "علامة الجودة الكويتية على المنتج: معفاة من اختبارات النظام"),
+      b("IECEE CB test certificate and report: a technical evaluation valid 3 years", "شهادة وتقرير اختبار CB من نظام IECEE: تقييم فني صالح 3 سنوات"),
+      b("Full test report from an ISO/IEC 17025 accredited laboratory, or one PAI recognises: a technical evaluation valid 2 years", "تقرير اختبار كامل من مختبر معتمد وفق ISO/IEC 17025 أو مختبر تعترف به الهيئة: تقييم فني صالح سنتين"),
+      b("Every consignment: a technical inspection report from a PAI-approved body, or PAI inspects it at the port", "كل إرسالية: تقرير فحص فني من جهة معتمدة لدى الهيئة، وإلا فحصتها الهيئة في المنفذ"),
+    ];
+    case "gcc": return [
+      b("GCC conformity certificate: no technical evaluation needed", "شهادة المطابقة الخليجية: لا يلزم تقييم فني"),
+      b("Otherwise a technical evaluation on full tests from an ISO/IEC 17025 accredited laboratory (2 years)", "وإلا فتقييم فني على اختبارات كاملة من مختبر معتمد وفق ISO/IEC 17025 (سنتان)"),
+      b("Every consignment: a technical inspection report from a PAI-approved body", "كل إرسالية: تقرير فحص فني من جهة معتمدة لدى الهيئة"),
+    ];
+    case "food": return [
+      b("Health certificate from the exporting country's competent authority, for every consignment", "شهادة صحية من الجهة المختصة في بلد التصدير لكل إرسالية"),
+      ...(lines.some((l) => halalGoods(l.hs)) ? [b("Halal certificate from an Islamic body Kuwait accredits, for meat and animal-origin ingredients", "شهادة حلال من جهة إسلامية معتمدة في الكويت، للحوم والمكوّنات ذات الأصل الحيواني")] : []),
+      b("Certificate of analysis from an accredited laboratory: supports the file; PAFN still samples by risk", "شهادة تحليل من مختبر معتمد: تدعم الملف، وتبقى العينات وفق المخاطر لدى الهيئة"),
+      b("When a sample is drawn, the result of PAFN's laboratory or one it accredits decides", "عند سحب عينة، تحسم النتيجة مختبرات الهيئة أو المختبرات التي تعتمدها"),
+    ];
+  }
+}
 
 /** The group for one goods line at one agency: the most specific code that matches, else the agency's general rules. */
 export function groupFor(agency: string, hs: string): Group | undefined {
@@ -240,7 +274,7 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
     if (hc) onFile.push({ doc: "HEALTH", what: b(`Health certificate ${hc.number}${hc.issuingBody ? `, ${hc.issuingBody.en}` : ""}`, `الشهادة الصحية ${hc.number}${hc.issuingBody ? `، ${hc.issuingBody.ar}` : ""}`),
       detail: hc.verifyRef ? b(`Verify it with the issuing authority: ${hc.verifyRef}`, `يُتحقق منها لدى الجهة المصدرة: ${hc.verifyRef}`) : undefined });
     else missing.push({ doc: "HEALTH", what: b("Health certificate from the exporting country's competent authority", "الشهادة الصحية من الجهة المختصة في بلد التصدير") });
-    if (lines.some((l) => /^(02|160[12]|0504|1501|1502|3503)/.test(digits(l.hs)))) {
+    if (lines.some((l) => halalGoods(l.hs))) {
       const h = docOf(st, s, "HALAL");
       if (h) onFile.push({ doc: "HALAL", what: b(`Halal certificate ${h.number}`, `شهادة الحلال ${h.number}`) });
       else missing.push({ doc: "HALAL", what: b("Halal certificate from an Islamic body Kuwait accredits", "شهادة حلال من جهة إسلامية معتمدة في الكويت") });

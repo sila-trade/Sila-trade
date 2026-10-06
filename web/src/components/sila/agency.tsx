@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert, Warehouse } from "lucide-react";
+import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert, Warehouse } from "lucide-react";
 import { fmtDate, kwDayOf } from "@/lib/format";
 import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
@@ -13,7 +13,7 @@ import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion, askRelease, markAgencyChecked, planAgency, recordOutcome, recordReleaseDecision } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
-import { standingOf, type Proof } from "@/lib/sila/conformity";
+import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
@@ -378,6 +378,19 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
  * of it is on the file and what is missing (asked of the broker in one press), when the agency tests, and, on demand,
  * what the inspector checks on every consignment, the tests and the rule. The decisions are the agency's.
  */
+/** One list of the conformity card, opened under its own heading. */
+function Opens({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-accent-text hover:underline">
+        {label}<ChevronDown className={cx("size-3.5 transition", open && "rotate-180")} />
+      </button>
+      {open && <div className="mb-2 mt-1.5">{children}</div>}
+    </div>
+  );
+}
+
 export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
@@ -409,12 +422,15 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
               {onFile.map((p, i) => <li key={`f${i}`}><OnFileProof p={p} /></li>)}
             </ul>
             <p className="mt-2.5 text-[12.5px] leading-relaxed text-muted">{L(testing)}</p>
-            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-              <More show={tx(`On arrival, the inspector checks (${group.inspect.length})`, `عند الوصول، يتحقق المفتش من (${group.inspect.length})`)} hide={tx("Hide the checks", "إخفاء")}>
-                <ul className="mt-1.5 w-full basis-full list-disc space-y-1 ps-5 text-[12.5px] text-fg">{group.inspect.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
-              </More>
-              <More show={tests === "needed" ? tx(`What a full test covers (${group.tests.length})`, `ما يشمله الاختبار الكامل (${group.tests.length})`) : tx(`If a sample is drawn, the lab checks (${group.tests.length})`, `إن سُحبت عينة، يتحقق المختبر من (${group.tests.length})`)} hide={tx("Hide the tests", "إخفاء")}>
-                <ul className="mt-1.5 w-full basis-full space-y-1.5">
+            <div className="mt-2 space-y-1">
+              <Opens label={tx(`What Kuwait accepts (${acceptedFor(group, lines).length})`, `ما تقبله الكويت (${acceptedFor(group, lines).length})`)}>
+                <ul className="list-disc space-y-1 ps-5 text-[12.5px] text-fg">{acceptedFor(group, lines).map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
+              </Opens>
+              <Opens label={tx(`On arrival, the inspector checks (${group.inspect.length})`, `عند الوصول، يتحقق المفتش من (${group.inspect.length})`)}>
+                <ul className="list-disc space-y-1 ps-5 text-[12.5px] text-fg">{group.inspect.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
+              </Opens>
+              <Opens label={tests === "needed" ? tx(`What a full test covers (${group.tests.length})`, `ما يشمله الاختبار الكامل (${group.tests.length})`) : tx(`If a sample is drawn, the lab checks (${group.tests.length})`, `إن سُحبت عينة، يتحقق المختبر من (${group.tests.length})`)}>
+                <ul className="space-y-1.5">
                   {group.tests.map((t, i) => (
                     <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-[12.5px]">
                       <span className="min-w-0 flex-1 basis-64 text-fg">{L(t.what)}</span>
@@ -422,10 +438,10 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
                     </li>
                   ))}
                 </ul>
-              </More>
-              <More show={tx("The rule and the sources", "القاعدة والمصادر")} hide={tx("Hide the sources", "إخفاء")}>
-                <ul className="mt-1.5 w-full basis-full space-y-1 text-[12.5px]">{group.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener" className="ltr text-accent-text hover:underline">{x.name}</a></li>)}</ul>
-              </More>
+              </Opens>
+              <Opens label={tx("The rule and the sources", "القاعدة والمصادر")}>
+                <ul className="space-y-1 text-[12.5px]">{group.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener" className="ltr text-accent-text hover:underline">{x.name}</a></li>)}</ul>
+              </Opens>
             </div>
           </li>
         ))}
