@@ -178,6 +178,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
   inviteBroker: spec(t(text(200), email, id.optional()), (a) => (a[2] ? { files: [a[2] as string] } : {}), { ws: ["trade"] }),
+  acceptAppointment: spec(t(id), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
+  declineAppointment: spec(t(id, text(500).optional()), (a, actor) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "importer = $1 and data->>'awaitingBroker' = $2", params: [a[0], actor.org] }] }), { ws: ["broker"] }),
   setContact: spec(t(email), () => ({}), { ws: ["trade", "broker"] }),
   setOwnEmail: spec(t(email), () => ({}), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),

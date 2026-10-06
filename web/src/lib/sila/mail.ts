@@ -7,7 +7,7 @@ import type { Bi } from "../i18n";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type MailKind =
-  | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "new_file" | "documents_asked" | "reminder"
+  | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "appointment_asked" | "appointment_answered" | "new_file" | "documents_asked" | "reminder"
   | "received" | "released" | "correction" | "ready" | "bill_of_lading" | "ebl" | "bank" | "customs_file" | "assigned"
   | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest";
 
@@ -19,6 +19,8 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   invite_broker: { ask: b("Register your brokerage on Sila. Your client then signs your appointment, and its files and company papers reach you in Sila. Sila is free for customs brokers.", "سجّلوا مكتبكم في صلة، ثم يوقّع عميلكم تفويضكم وتصلكم ملفاته وأوراق شركته في صلة. صلة مجانية للمخلّصين الجمركيين."), cta: b("Register your brokerage", "سجّلوا مكتبكم") },
   registered: { cta: b("Sign the appointment", "وقّعوا التفويض") },
   appointed: { ask: b("Your client's company papers are in Sila, and its shipment files reach you there.", "أوراق شركة عميلكم في صلة، وتصلكم ملفات شحناته من خلالها."), cta: b("Open your client", "افتح العميل") },
+  appointment_asked: { ask: b("Accept or decline it in Sila. Your client hears your answer.", "اقبلوه أو اعتذروا عنه في صلة، ويصل ردّكم إلى عميلكم."), cta: b("Answer the request", "أجيبوا عن الطلب") },
+  appointment_answered: { cta: b("Open Sila", "افتح صلة") },
   new_file: { ask: b("Open the file to see its documents and what is still to come.", "افتح الملف لترى مستنداته وما بقي منها."), cta: b("Open the file", "افتح الملف") },
   documents_asked: { ask: b("Upload them to the file in Sila. Sila checks each one as it comes in.", "ارفعوها إلى الملف في صلة، وتفحص صلة كل مستند عند وصوله."), cta: b("Send the documents", "أرسلوا المستندات") },
   reminder: { ask: b("Send them in Sila so the shipment isn't held up.", "أرسلوها في صلة كي لا تتأخر الشحنة."), cta: b("Send the documents", "أرسلوا المستندات") },

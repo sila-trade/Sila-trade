@@ -39,7 +39,7 @@ Verification has two forms. Kuwaiti companies are checked once on registration: 
 |---|---|---|
 | Organisation | A company, the customs administration, an agency, Sila | verified, pending, unverified; member or link-only; suspended |
 | Person | Someone at an organisation (or a customs post) | invited, active, left; admin; licensed (checking, confirmed) |
-| Appointment (mandate) | An importer appointing a broker, with consent to share files with customs | pending, active, ended |
+| Appointment (mandate) | An importer appointing a broker, with consent to share files with customs | pending (invited), requested (signed, waiting for the broker), active, ended (declined when the broker said no) |
 | Company paper | Commercial registration, import licence, signatory list: kept once, reused on every file | valid until; renewed as a new version |
 | Shipment file | One import: parties, route, post, dates, terms, payment, goods lines, references | stage (derived, §5): collecting, problems, ready, declared, released, done, cancelled |
 | Checklist item | A document the file needs, with who owes it and by when, from the rules (or a customs or agency question) | to submit, to confirm, checked, needs correction |
@@ -76,7 +76,9 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Register a company | Anyone | Trading company or brokerage | Company, signatory, papers; Sila's verification queue. An invited client completes the company its broker created |
 | Finish sign-up from a link | The party the link was sent to | Company not yet a member | Member; verification pending; Sila hears |
 | Add, change, remove a person | Admin of the same company (head of post at customs) | Not themselves; customs: own post's officers | Person invited or removed; a broker licence goes to Sila to check |
-| Appoint a broker | Trading company | Broker exists | Signed appointment, valid a year; the broker hears |
+| Appoint a broker | Trading company | Broker registered on Sila | Signed appointment, valid a year; the broker hears and answers it in Requests. The shipments it was signed for wait for the answer. A brokerage that invited the importer, or an appointment in force being renewed, takes effect as signed |
+| Accept an appointment | The brokerage it names | Signed, not answered | Active; the shipments it was signed for go to the broker; the importer hears |
+| Decline an appointment | The brokerage it names, with an optional reason | Signed, not answered | Ended; the shipments have no broker again; the importer hears, with the reason |
 | Change customs-sharing consent | The importer on the appointment | | Appointment |
 | End an appointment | The importer or the broker on it | | Ended. Files keep their broker until the importer changes it on each |
 | Invite a client | Broker | | Company and a pending appointment; e-mail with a link to register |

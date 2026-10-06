@@ -134,6 +134,12 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   } else {
     st.messages = await rows(q, "messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org], "order by at");
   }
+  // a broker's requests: what each shipment an appointment it hasn't answered was signed for is, and from whom
+  if (v.kind === "seat" && v.ws === "broker") {
+    const asking = st.mandates.filter((m) => m.broker === v.org && m.state === "requested").map((m) => m.importer);
+    if (asking.length) st.asked = (await rows<Shipment>(q, "shipments", "importer = any($1) and data->>'awaitingBroker' = $2 and not cancelled", [asking, v.org]))
+      .filter((s) => !s.broker).map((s) => ({ id: s.id, importer: s.importer, exporter: s.exporter, goods: s.goods, mode: s.mode, post: s.post, eta: s.eta }));
+  }
   // the papers the files use, and the viewer's own (a broker sees its clients')
   const clients = st.mandates.filter((m) => m.state === "active" && v.kind === "seat" && m.broker === v.org).map((m) => m.importer);
   const paperOrgs = [...new Set([...files.map((s) => s.importer), ...(v.kind === "seat" ? [v.org] : []), ...clients])];
@@ -150,7 +156,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     ...files.flatMap((s) => [s.importer, s.exporter, s.forwarder, s.agent, s.broker, s.line, s.createdBy, s.bl?.issuer, s.bl?.shipper, s.bl?.consignee, ...s.checklist.map((i) => i.owner), ...(s.releases ?? []).flatMap((r) => r.to)].filter((x): x is string => !!x)),
     ...st.mandates.flatMap((m) => [m.importer, m.broker]), ...st.messages.flatMap((m) => [m.from, m.to]), ...st.requests.flatMap((r) => [r.from, r.to]),
     ...Object.values(st.docs).flatMap((d) => [d.issuer, d.submittedBy, d.holder, d.consignee].filter((x): x is string => !!x)),
-    ...st.verifications.map((x) => x.org), v.org,
+    ...st.verifications.map((x) => x.org), ...(st.asked ?? []).map((x) => x.exporter), v.org,
   ]);
   const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false)) or id = any($1)", [[...traders]]);
   // the directory of the viewer's own world (a government body is in both); those it deals with are its world's anyway

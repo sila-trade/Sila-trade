@@ -60,6 +60,12 @@ export function canSetContact(st: Pick<State, "orgs" | "people">, a: Actor) {
   return !!o?.member && !!p && p.org === a.org && !p.left && (o.kind === "trading" || o.kind === "broker" || o.kind === "carrier" || o.kind === "bank");
 }
 
+/** An appointment the importer signed is answered by the brokerage it names: any of its people. */
+export function canAnswerAppointment(st: Pick<State, "orgs" | "people" | "mandates">, a: Actor, importer: string) {
+  const o = st.orgs[a.org], p = st.people[a.person];
+  return o?.kind === "broker" && !!p && p.org === a.org && !p.left && st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "requested");
+}
+
 /** A person's own e-mail: theirs alone, set from their account once the new address is confirmed. */
 export function canSetOwnEmail(st: Pick<State, "people">, a: Actor) {
   const p = st.people[a.person];

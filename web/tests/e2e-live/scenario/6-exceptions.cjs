@@ -147,8 +147,12 @@ stage("exceptions", async (k) => {
     await raw.getByLabel("Licensed brokerage").selectOption(ctx.orgs.broker);
     await raw.getByRole("button", { name: /^Sign appointment$/ }).click();
     await signHere(raw, k.PW);
+    await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "requested"));
+    await go(brk, "/broker/requests/", 1500);
+    const accept = brk.getByRole("button", { name: /^Accept$/ });
+    if (await accept.count()) { await accept.first().click(); await brk.waitForTimeout(1200); }
     const again = await until(raw, (st) => st.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active"));
-    ok(again.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active"), "and signs a new appointment for the coming year");
+    ok(again.mandates.some((m) => m.importer === ctx.orgs.rawabi && m.state === "active"), "and signs a new appointment for the coming year, which the broker accepts");
   } else ok(false, `no appointment to end: ${await seen(raw, 30)}`);
   await shot(raw, "rawabi-partners");
 

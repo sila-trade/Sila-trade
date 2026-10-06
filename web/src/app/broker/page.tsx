@@ -11,6 +11,7 @@ import { btn, Card, cx, Empty, field, label, Modal, PageHeader, TabBar } from "@
 import { DAY, isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe, type Me } from "@/lib/sila/me";
 import { inviteClient } from "@/lib/sila/store";
+import { requestsOf } from "@/components/sila/appoint";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -18,6 +19,7 @@ import { inviteClient } from "@/lib/sila/store";
  */
 export default function Desk() {
   const me = useMe();
+  const { L } = useT();
   const tx = useTx();
   const now = useNow();
   const [inviting, setInviting] = useState(false);
@@ -52,7 +54,15 @@ export default function Desk() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
-          <NeedsYou me={me} files={live} />
+          <NeedsYou me={me} files={live} lead={requestsOf(me.st, me.org.id).map(({ m, files }) => (
+            <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+              <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
+                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} asks you to be its customs broker`, `تطلب ${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} أن تكونوا مخلّصها الجمركي`)}</span>
+                <span className="mt-0.5 block text-[12.5px] text-muted">{files.length === 1 ? tx(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? tx(`${files.length} shipments`, `${files.length} شحنات`) : tx("No shipment yet", "لا شحنة بعد")}</span>
+              </Link>
+              <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجب")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
+            </li>
+          ))} />
           <div className="xl:hidden">
             <TabBar label={tx("Desk", "المكتب")} value={view} onChange={setView} items={[
               { value: "clients", label: tx("Clients", "العملاء"), count: clients.length },

@@ -554,16 +554,27 @@ export type Stage = "collecting" | "problems" | "ready" | "declared" | "released
 
 export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string };
 
+/**
+ * A customs broker's appointment by an importer: `pending` while the importer invited the brokerage (or the brokerage
+ * the importer) and nothing is signed; `requested` once the importer signed it, until the broker answers; `active` once
+ * the broker accepted; `ended` when either ends it, or the broker declined (`declined`: when).
+ */
 export type Mandate = {
   id: string;
   importer: string;
   broker: string;
-  state: "active" | "pending" | "ended";
+  state: "active" | "pending" | "requested" | "ended";
+  /** the brokerage invited the importer: its invitation is its acceptance, and the importer's signature appoints it */
+  invitedBy?: string;
+  declined?: string;
   from: string;
   until: string;
   shareWithCustoms: boolean; // importer's consent for files on the pilot lane
   doc?: string;
 };
+
+/** A shipment an importer asks a broker to clear, as the broker sees it before answering: what it is, from whom, when. */
+export type Asked = { id: string; importer: string; exporter: string; goods: Bi; mode: Mode; post: string; eta?: string };
 
 export type Verification = {
   id: string;
@@ -665,6 +676,8 @@ export type State = {
   registryWatch?: { orgs: Record<string, string> };
   /** document sets made for banks, on request from a file */
   bankSets?: BankSet[];
+  /** a broker's view (the real product): the shipments an appointment it hasn't answered yet was signed for */
+  asked?: Asked[];
   /** each post's integrity brief for each month, kept by Sila (the post's head and Sila's admins see them) */
   briefs?: Brief[];
   /** the Central Bank of Kuwait's exchange rates in use: dinars per unit of each currency, and the day they are for */

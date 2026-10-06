@@ -87,11 +87,14 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(drawer.includes(file2) && drawer.includes("Ahmadi Clearing") && !drawer.includes(file), "the appointment names this shipment and its broker");
     await sign("Sign appointment");
     s = await st();
-    ok(s.shipments.find((x) => x.id === file2)?.broker === broker2.id, "the second shipment went to its broker");
+    ok(!s.shipments.find((x) => x.id === file2)?.broker && s.shipments.find((x) => x.id === file2)?.awaitingBroker === broker2.id
+      && s.mandates.find((m) => m.importer === "gulf" && m.broker === broker2.id)?.state === "requested", "signed: the second shipment waits for its broker's answer");
     const supplier2 = s.shipments.find((x) => x.id === file2).exporter;
     ok(!s.mails.some((m) => m.to === supplier2 && /Details corrected/.test(m.subject.en)), "the supplier isn't told whom the importer chose as broker");
-    const toBroker = s.mails.filter((m) => m.to === broker2.id && m.shipment === file2 || m.to === broker2.id && /Appointed by|Details corrected/.test(m.subject.en));
-    ok(toBroker.length === 1 && toBroker[0].subject.en.endsWith(`appointed you for shipment ${file2}`), `the broker gets one e-mail for it: appointed for this shipment (${toBroker.map((m) => m.subject.en).join(" | ")})`);
+    const toBroker = s.mails.filter((m) => m.to === broker2.id && /asks you|appointed|Details corrected/i.test(m.subject.en));
+    ok(toBroker.length === 1 && /asks you to be its customs broker/.test(toBroker[0].subject.en) && (toBroker[0].lines ?? []).some((l) => l.en.includes(file2)), `the broker gets one e-mail for it, naming the shipment (${toBroker.map((m) => m.subject.en).join(" | ")})`);
+    await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(600);
+    ok(await p.getByText("Ahmadi Clearing, asked: the file goes to them once they accept").isVisible(), "the shipment: asked, it goes to the broker once they accept");
     // a party on the shipment opens to its profile
     await p.getByRole("button", { name: "Ningbo Seating Co.", exact: true }).first().click(); await p.waitForTimeout(300);
     const prof = await p.getByRole("dialog").innerText();
@@ -106,22 +109,47 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const again = (await st()).mails.filter((m) => m.to === supplier2).slice(0, (await st()).mails.filter((m) => m.to === supplier2).length - sentBefore);
     ok(again.length === 1 && again[0].shipment === file2 && again[0].email === "orders@ningboseating.cn", `asked, this shipment's request goes again to the new address (${again.map((m) => `${m.shipment} ${m.email}`).join(", ")})`);
     await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-    await p.getByRole("button", { name: "Ahmadi Clearing", exact: true }).first().click(); await p.waitForTimeout(300);
-    const bprof = await p.getByRole("dialog").innerText();
-    ok(/Customs broker/.test(bprof) && /Salem Al-Enezi/.test(bprof) && /salem@ahmadi-clearing\.example/.test(bprof), "the broker's profile: who Sila e-mails there");
-    await p.screenshot({ path: path.join(OUT, "party.png") });
-    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     ok(!s.shipments.find((x) => x.id === file)?.broker && s.shipments.find((x) => x.id === file)?.awaitingBroker === broker.id, "the first still waits for its own");
     // and the first, the same way
     await home();
     await row(file).getByRole("link", { name: /Confirm the broker/ }).click(); await p.waitForURL(new RegExp(file)); await p.waitForTimeout(800);
     await p.getByRole("dialog").getByRole("button", { name: "Sign the appointment" }).click(); await p.waitForTimeout(300); await sign("Sign appointment");
     s = await st();
-    ok(s.mandates.filter((m) => m.importer === "gulf" && [broker.id, broker2.id].includes(m.broker) && m.state === "active").length === 2, "signed: both appointments are active");
-    ok(s.shipments.find((x) => x.id === file)?.broker === broker.id, "and each shipment is with its own broker");
+    ok(s.mandates.filter((m) => m.importer === "gulf" && [broker.id, broker2.id].includes(m.broker) && m.state === "requested").length === 2, "signed: both appointments wait for the brokers' answers");
     await home();
     ok(!(await p.getByText(/confirm the broker for shipment/i).count()), "nothing left to confirm");
-  } catch (e) { ok(false, "ERROR " + e.message); }
+    // the brokerages answer in their requests
+    const personOf = (org) => Object.values(s.people).find((x) => x.org === org).id;
+    await as("broker", broker2.id, personOf(broker2.id));
+    await p.goto(B + "/broker/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+    ok(await p.getByText("Gulf Horizon Trading asks you to be its customs broker").first().isVisible(), "the broker's desk: the request to answer");
+    await p.goto(B + "/broker/requests/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+    const req = await p.locator("main").innerText();
+    ok(req.includes(file2) && /Office chairs|chairs/i.test(req) && /Ningbo Seating/.test(req), "requests: the appointment with the shipment it was signed for, what it is and from whom");
+    await p.screenshot({ path: path.join(OUT, "requests.png") });
+    await p.getByRole("button", { name: "Accept" }).click(); await p.waitForTimeout(500);
+    s = await st();
+    ok(s.mandates.find((m) => m.importer === "gulf" && m.broker === broker2.id)?.state === "active" && s.shipments.find((x) => x.id === file2)?.broker === broker2.id, "accepted: the appointment is in force and the shipment is theirs");
+    ok(s.notices.some((n) => n.org === "gulf" && /Ahmadi Clearing accepted your appointment/.test(n.title.en)), "the client is told");
+    await as("broker", broker.id, personOf(broker.id));
+    await p.goto(B + "/broker/requests/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+    await p.getByRole("button", { name: "Decline" }).click(); await p.waitForTimeout(200);
+    await p.getByRole("dialog").locator("textarea").fill("No capacity this month");
+    await p.getByRole("dialog").getByRole("button", { name: "Decline" }).click(); await p.waitForTimeout(500);
+    s = await st();
+    ok(s.mandates.find((m) => m.importer === "gulf" && m.broker === broker.id)?.state === "ended" && !s.shipments.find((x) => x.id === file)?.awaitingBroker, "declined: the appointment ends and the shipment has no broker");
+    const told = s.notices.find((n) => n.org === "gulf" && /Fahaheel Clearing declined your appointment/.test(n.title.en));
+    ok(!!told && told.body.en.includes(file) && told.body.en.includes("No capacity this month"), "the client is told, with the shipment and the reason");
+    await as("trade", "gulf", "p-fatima");
+    await home();
+    ok(await row(file).isVisible() === false && await p.getByText(`Your turn: choose the broker for shipment ${file}`).first().isVisible(), "the client chooses another broker for that shipment");
+    // the accepted broker on its shipment opens to its profile
+    await p.goto(B + `/trade/shipment/?id=${file2}`, { waitUntil: "networkidle" }); await p.waitForTimeout(600);
+    await p.getByRole("button", { name: "Ahmadi Clearing", exact: true }).first().click(); await p.waitForTimeout(300);
+    const bprof = await p.getByRole("dialog").innerText();
+    ok(/Customs broker/.test(bprof) && /Salem Al-Enezi/.test(bprof) && /salem@ahmadi-clearing\.example/.test(bprof), "the broker's profile: who Sila e-mails there");
+    await p.screenshot({ path: path.join(OUT, "party.png") });
+  } catch (e) { ok(false, "ERROR " + e.message); await p.screenshot({ path: path.join(OUT, "error.png") }).catch(() => {}); }
   console.log(out.join("\n")); console.log(errs.length ? "errors: " + errs.join(" | ") : "errors: none");
   await browser.close(); srv.close();
   process.exit(out.some((l) => l.startsWith("FAIL")) ? 1 : 0);

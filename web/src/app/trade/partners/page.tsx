@@ -63,7 +63,8 @@ export default function Partners() {
                           {!b.member && m.state === "pending" && <EmailLine org={b} me={me} className="mt-0.5" />}
                           {m.state === "active" && <div className="mt-0.5 text-[12px] text-faint">{(() => { const n = files.filter((s) => s.broker === m.broker && stage(s) !== "released").length; return tx(`${n} open file${n === 1 ? "" : "s"}`, `${n} ملفات مفتوحة`); })()}</div>}
                         </div>
-                        {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "pending" ? tx("Pending", "بانتظار") : tx("Ended", "منتهٍ")}</Badge>}
+                        {b.member && <Badge tone={m.state === "active" ? "ok" : m.state === "ended" ? "neutral" : "warn"}>{m.state === "active" ? tx("Active", "فعّال") : m.state === "requested" ? tx("Waiting for their answer", "بانتظار ردّه") : m.state === "pending" ? tx("Pending", "بانتظار") : m.declined ? tx("Declined", "اعتذر") : tx("Ended", "منتهٍ")}</Badge>}
+                        {m.state === "requested" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("Withdraw", "اسحب")}</button>}
                         {m.state === "active" && (
                           <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
                             <input type="checkbox" checked={m.shareWithCustoms} onChange={(e) => setMandateSharing(me.actor, m.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />

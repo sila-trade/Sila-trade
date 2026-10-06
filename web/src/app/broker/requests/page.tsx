@@ -1,0 +1,87 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { Check, X } from "lucide-react";
+import { useT } from "@/components/i18n-provider";
+import { MODE_ICON, OrgLine, useTx } from "@/components/sila/bits";
+import { requestsOf } from "@/components/sila/appoint";
+import { btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader } from "@/components/ui";
+import { fmtDate } from "@/lib/format";
+import { POSTS } from "@/lib/sila/catalog";
+import { useMe } from "@/lib/sila/me";
+import { acceptAppointment, declineAppointment } from "@/lib/sila/store";
+
+/**
+ * The appointments importers signed that wait for the brokerage's answer, each with the shipments it was signed for.
+ * Accepted, the client and its shipments are on the desk; declined, the client chooses another broker. Either way the
+ * client is told.
+ */
+export default function Requests() {
+  const me = useMe();
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [declining, setDeclining] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [answered, setAnswered] = useState<{ importer: string; yes: boolean } | null>(null);
+  if (!me) return null;
+  const st = me.st;
+  const list = requestsOf(st, me.org.id);
+  const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
+  const accept = async (importer: string) => { await acceptAppointment(me.actor, importer); setAnswered({ importer, yes: true }); };
+  const decline = async () => {
+    if (!declining) return;
+    await declineAppointment(me.actor, declining, reason.trim() || undefined);
+    setAnswered({ importer: declining, yes: false }); setDeclining(null); setReason("");
+  };
+  return (
+    <>
+      <PageHeader title={tx("Requests", "الطلبات")} />
+      {answered && (
+        <p role="status" className="mb-4 text-[13px] text-muted">
+          {answered.yes
+            ? <>{tx(`You accepted ${name(answered.importer)}'s appointment. `, `قبلتم تفويض ${name(answered.importer)}. `)}<Link href={`/broker/clients/?id=${answered.importer}`} className="font-medium text-accent-text hover:underline">{tx("Open the client", "افتح العميل")}</Link></>
+            : tx(`You declined ${name(answered.importer)}'s appointment. They were told.`, `اعتذرتم عن تفويض ${name(answered.importer)}، وأُبلغوا بذلك.`)}
+        </p>
+      )}
+      {list.length === 0 ? <Card><Empty icon="inbox" title={tx("No requests", "لا طلبات")} sub={tx("An importer's appointment shows here for your answer.", "يظهر هنا تفويض المستورد لتجيبوا عنه.")} /></Card> : (
+        <div className="space-y-4">
+          {list.map(({ m, files }) => (
+            <Card key={m.id}>
+              <CardHeader title={<OrgLine org={st.orgs[m.importer]} />}
+                sub={tx(`Asks you to be its customs broker · signed ${fmtDate(m.from, "en")}`, `تطلب أن تكونوا مخلّصها الجمركي · وُقّع ${fmtDate(m.from, "ar")}`)} />
+              {files.length === 0 ? <p className="px-5 py-3.5 text-[13px] text-muted">{tx("No shipment yet. Their shipments reach you once you accept.", "لا شحنة بعد، وتصلكم شحناتهم عند قبولكم.")}</p> : (
+                <ul className="divide-y divide-line">
+                  {files.map((x) => {
+                    const Icon = MODE_ICON[x.mode];
+                    return (
+                      <li key={x.id} className="flex items-start gap-3 px-5 py-3">
+                        <Icon className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />
+                        <span className="min-w-0 text-[13px]">
+                          <span className="block font-medium text-fg"><span className="ltr">{x.id}</span> · {L(x.goods)}</span>
+                          <span className="block text-[12.5px] text-muted">
+                            {tx(`from ${name(x.exporter)}`, `من ${name(x.exporter)}`)} · {POSTS[x.post] ? L(POSTS[x.post].name) : x.post}{x.eta ? ` · ${tx("arrives", "تصل")} ${fmtDate(x.eta, lang)}` : ""}
+                          </span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
+                <span className="me-auto text-[12.5px] text-muted">{m.shareWithCustoms ? tx("They consent to sharing their files with customs before arrival.", "يوافقون على مشاركة ملفاتهم مع الجمارك قبل الوصول.") : tx("Their files aren't shared with customs before arrival.", "لا تُشارك ملفاتهم مع الجمارك قبل الوصول.")}</span>
+                <button onClick={() => setDeclining(m.importer)} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذر")}</button>
+                <button onClick={() => void accept(m.importer)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبل")}</button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+      <Modal open={!!declining} onClose={() => { setDeclining(null); setReason(""); }} title={declining ? tx(`Decline ${name(declining)}'s appointment`, `الاعتذار عن تفويض ${name(declining)}`) : ""}
+        footer={<><button onClick={() => { setDeclining(null); setReason(""); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button onClick={() => void decline()} className={btn.primary}>{tx("Decline", "اعتذر")}</button></>}>
+        <p className="text-[13px] text-muted">{tx("They are told, and choose another broker for their shipments.", "يُبلَّغون بذلك، ويختارون مخلّصاً آخر لشحناتهم.")}</p>
+        <label className={cx(label, "mt-4")} htmlFor="decline-why">{tx("Reason (optional)", "السبب (اختياري)")}</label>
+        <textarea id="decline-why" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className={field} />
+      </Modal>
+    </>
+  );
+}

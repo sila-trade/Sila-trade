@@ -23,7 +23,8 @@ export function clientsOf(me: Me): Client[] {
   const files = brokerFiles(st, me.org.id);
   const owes = (s: Shipment) => owedNow([s], me.org.id, nowMinute()).length > 0;
   const rank = (s: Shipment) => (owes(s) && stage(s) !== "problems" ? 1 : RANK[stage(s)]);
-  const mandates = st.mandates.filter((m) => m.broker === me.org.id);
+  // an appointment not answered yet is a request, not a client
+  const mandates = st.mandates.filter((m) => m.broker === me.org.id && m.state !== "requested");
   const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
   return ids.map((id) => {
     const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));

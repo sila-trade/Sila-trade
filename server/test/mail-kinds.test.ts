@@ -38,10 +38,16 @@ describe("an importer bringing its customs broker to Sila", () => {
     expect(told.every((m) => m.kind === "registered" && m.href === "/trade/partners/" && !!m.person && !!m.email)).toBe(true);
     expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))).toMatchObject({ mailed: true });
 
-    // the importer signs the appointment: the broker's people are e-mailed at once
+    // the importer signs the appointment: the broker's people are e-mailed at once, to answer it
     const m2 = st.mails.length;
     COMMANDS.appointBroker(st, imp, broker, true);
-    expect(fresh(m2)).toEqual([expect.objectContaining({ to: broker, person: reg.person, email: "yousef@alrayan-brokers.com.kw", kind: "appointed" })]);
+    expect(fresh(m2)).toEqual([expect.objectContaining({ to: broker, person: reg.person, email: "yousef@alrayan-brokers.com.kw", kind: "appointment_asked", href: "/broker/requests/" })]);
+    // the broker accepts: the importer's people hear it
+    const m3 = st.mails.length;
+    COMMANDS.acceptAppointment(st, { org: broker, person: reg.person }, "gulf");
+    const answered = fresh(m3);
+    expect(answered.length).toBeGreaterThan(0);
+    expect(answered.every((m) => m.to === "gulf" && m.kind === "appointment_answered")).toBe(true);
   });
 });
 

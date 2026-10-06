@@ -308,8 +308,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "pending") ? s.awaitingBroker : "";
   // the title names the shipment, as it shows apart from the file too (Needs you); the choice is made on the shipment
   if (awaited) return { tone: "do", title: tx(`Your turn: confirm the broker for shipment ${s.id}`, `دورك: أكّد المخلّص للشحنة ${s.id}`),
-    body: tx(`${name(awaited)} registered on Sila. Sign their appointment and the shipment goes to them.`, `سجّل ${name(awaited)} في صلة. وقّع تفويضه وتُسلَّم إليه الشحنة.`),
+    body: tx(`${name(awaited)} registered on Sila. Sign their appointment; the shipment goes to them once they accept.`, `سجّل ${name(awaited)} في صلة. وقّع تفويضه، وتُسلَّم إليه الشحنة عند قبوله.`),
     primary: { kind: "broker", label: tx("Confirm the broker", "أكّد المخلّص") } };
+  // the appointment is signed and the broker hasn't answered: the shipment goes to them once they accept
+  const asking = !s.broker && s.awaitingBroker && s.importer === me.org.id
+    && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "requested") ? s.awaitingBroker : "";
   if (mineNow.length) {
     const i = mineNow[0], more = mineNow.length - 1;
     // the delivery order is held up by the eBL this viewer holds: that is theirs to do next, not the agent's
@@ -336,6 +339,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       primary: { kind: "broker", label: tx("Choose the broker", "اختر المخلّص") } };
     return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
+  if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept shipment ${s.id}`, `بانتظار قبول ${name(asking)} للشحنة ${s.id}`),
+    body: tx("Your appointment is in their requests. You're told when they answer.", "تفويضك في طلباتهم، ويصلك ردّهم حين يجيبون."), primary: message(asking) };
   // an approval this viewer applied for: waiting on the agency, then the certificate
   // (an agency's release that follows the declaration doesn't hold the declaration up: it waits further on)
   const applied = open.filter((i) => i.owner === me.org.id && i.progress && gateOf(i) === "declaration").sort(byDue)[0];

@@ -125,13 +125,13 @@ function Wizard() {
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   // brokerages this importer has worked with that are on Sila now: one it invited that has since registered (its
   // appointment waits for the importer's signature), or one it appointed before; each is signed anew as the file opens
-  const ownBrokers = forBroker ? [] : [...new Map(st.mandates.filter((m) => m.importer === me.org.id && m.state !== "active" && st.orgs[m.broker]?.member && !st.orgs[m.broker].suspended && !brokers.some((x) => x.broker === m.broker))
+  const ownBrokers = forBroker ? [] : [...new Map(st.mandates.filter((m) => m.importer === me.org.id && (m.state === "pending" || m.state === "ended") && st.orgs[m.broker]?.member && !st.orgs[m.broker].suspended && !brokers.some((x) => x.broker === m.broker))
     .sort((x, y) => (x.state === y.state ? 0 : x.state === "pending" ? 1 : -1)).map((m) => [m.broker, m])).values()];
   // any other brokerage registered on Sila, picked from the list only when asked for (the shortlist is the importer's own)
   const onSila = forBroker ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !brokers.some((m) => m.broker === o.id) && !ownBrokers.some((m) => m.broker === o.id));
-  // brokerages the importer invited that haven't registered yet: a file can wait for one, and goes to it once the
-  // importer signs its appointment
-  const invited = forBroker ? [] : st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && st.orgs[m.broker] && !st.orgs[m.broker].member);
+  // brokerages the importer invited that haven't registered yet, or asked and that haven't answered: a file can wait
+  // for one, and goes to it once it has registered, the importer signed and it accepted
+  const invited = forBroker ? [] : st.mandates.filter((m) => m.importer === me.org.id && st.orgs[m.broker] && ((m.state === "pending" && !st.orgs[m.broker].member) || m.state === "requested"));
   const pick = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "later";
   const mandate = brokers.find((m) => m.broker === pick);
   const broker = mandate ? pick : "";
@@ -199,15 +199,16 @@ function Wizard() {
   };
   const valid = keys.map((k) => ok[k]);
 
-  const open = async (appointed?: string) => {
+  // `appointed`: the brokerage whose appointment was just signed; `inForce`: it took effect (else it waits for their answer)
+  const open = async (appointed?: string, inForce = false) => {
     // the named place: where the seller hands over (E and F terms) or where it pays the carriage to (C and D terms)
     const named = youBook(incoterm) ? (COUNTRY[supplierCountry || country]?.en ?? country) : POSTS[post].name.en.split(" ")[0];
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = f.forwarder === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : f.forwarder || undefined;
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
     // importer signed its appointment
-    const waiting = pick === "invite" ? ((await inviteBroker(me.actor, f.ibName.trim(), f.ibEmail.trim())) as string | undefined) : awaited || undefined;
-    const to = appointed ?? (broker || undefined);
+    const waiting = appointed && !inForce ? appointed : pick === "invite" ? ((await inviteBroker(me.actor, f.ibName.trim(), f.ibEmail.trim())) as string | undefined) : awaited || undefined;
+    const to = appointed ? (inForce ? appointed : undefined) : broker || undefined;
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
       mode: mode!, country, from: supplierCountry, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
@@ -410,9 +411,9 @@ function Wizard() {
                 <p className="mt-1 text-[13px] text-muted">{tx("Your customs broker prepares the declaration from the file and files it in MicroClear.", "يُعدّ مخلّصك الجمركي البيان من الملف ويقدّمه في مايكروكلير.")}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {brokers.map((m) => <button key={m.broker} onClick={() => set({ broker: m.broker })} className={choice(pick === m.broker)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{tx("Your appointed broker", "مخلّصك المفوَّض")}</span></button>)}
-                  {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" ? tx("Registered: you sign their appointment as you open the file", "سجّل في صلة: توقّع تفويضه عند فتح الملف") : tx("Your broker before: you sign a new appointment as you open the file", "مخلّصك سابقاً: توقّع تفويضاً جديداً عند فتح الملف")}</span></button>)}
-                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Invited, not on Sila yet: the file goes to them once they register and you sign their appointment", "مدعو ولم يسجّل في صلة بعد: يصله الملف بعد تسجيله وتوقيعك تفويضه")}</span></button>)}
-                  {onSila.length > 0 && <button onClick={() => set({ broker: "sila" })} className={choice(pick === "sila")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Another brokerage on Sila", "مكتب تخليص آخر في صلة") : tx("A brokerage on Sila", "مكتب تخليص في صلة")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("You sign its appointment as you open the file", "توقّع تفويضه عند فتح الملف")}</span></button>}
+                  {ownBrokers.map((m) => <button key={m.broker} onClick={() => set({ broker: `sign:${m.broker}` })} className={choice(pick === `sign:${m.broker}`)}><OrgLine org={st.orgs[m.broker]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.state === "pending" && m.invitedBy === m.broker ? tx("They invited you: you sign their appointment as you open the file", "دعاك: توقّع تفويضه عند فتح الملف") : m.state === "pending" ? tx("Registered: you sign their appointment as you open the file; it goes to them once they accept", "سجّل في صلة: توقّع تفويضه عند فتح الملف، ويصله عند قبوله") : tx("Your broker before: you sign a new appointment as you open the file; it goes to them once they accept", "مخلّصك سابقاً: توقّع تفويضاً جديداً عند فتح الملف، ويصله عند قبوله")}</span></button>)}
+                  {invited.map((m) => <button key={m.broker} onClick={() => set({ broker: `wait:${m.broker}` })} className={choice(pick === `wait:${m.broker}`)}><span className="block font-medium text-fg">{L(st.orgs[m.broker].short)}</span><span className="mt-0.5 block text-[12px] text-muted">{m.state === "requested" ? tx("Asked: the file goes to them once they accept", "طُلب: يصله الملف عند قبوله") : tx("Invited, not on Sila yet: the file waits for them", "مدعو ولم يسجّل في صلة بعد: ينتظره الملف")}</span></button>)}
+                  {onSila.length > 0 && <button onClick={() => set({ broker: "sila" })} className={choice(pick === "sila")}><span className="block font-medium text-fg">{brokers.length || ownBrokers.length || invited.length ? tx("Another brokerage on Sila", "مكتب تخليص آخر في صلة") : tx("A brokerage on Sila", "مكتب تخليص في صلة")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("You sign its appointment as you open the file; it goes to them once they accept", "توقّع تفويضه عند فتح الملف، ويصله عند قبوله")}</span></button>}
                   <button onClick={() => set({ broker: "invite" })} className={choice(pick === "invite")}><span className="block font-medium text-fg">{tx("Invite my broker", "ادعُ مخلّصي")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("Not on Sila yet: Sila e-mails them an invitation", "غير مسجّل في صلة بعد: ترسل صلة إليه دعوة")}</span></button>
                   <button onClick={() => set({ broker: "later" })} className={choice(pick === "later")}><span className="block font-medium text-fg">{tx("Choose later", "اختر لاحقاً")}</span><span className="mt-0.5 block text-[12px] text-muted">{tx("From the file, before the goods arrive", "من الملف، قبل وصول البضاعة")}</span></button>
                 </div>
@@ -451,9 +452,9 @@ function Wizard() {
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker ? tx(`${fromPapers} fill themselves from ${clientName}'s company papers and your appointment.`, `${fromPapers} تُملأ من أوراق شركة ${clientName} وتفويضك.`) : tx(`${fromPapers} fill themselves from your company papers${mandate || signing ? " and the broker's appointment" : ""}.`, `${fromPapers} تُملأ من أوراق شركتك${mandate || signing ? " وتفويض المخلّص" : ""}.`)}</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker
                     ? tx(`${clientName} sees the file and every step; you prepare the declaration from the checked documents.`, `يرى ${clientName} الملف وكل خطوة، وتُعدّ أنت البيان من المستندات المفحوصة.`)
-                    : signing ? tx(`You sign ${brokerName}'s appointment; they get your company papers and this file.`, `توقّع تفويض ${brokerName}، فتصله أوراق شركتك وهذا الملف.`)
-                    : pick === "invite" ? tx(`Sila e-mails ${brokerName} an invitation. Once they've registered, you sign their appointment and the file goes to them.`, `ترسل صلة دعوة إلى ${brokerName}. بعد تسجيلهم توقّع تفويضهم ويُسلَّم إليهم الملف.`)
-                    : awaited ? tx(`The file waits for ${brokerName}: once they've registered, you sign their appointment and it goes to them.`, `ينتظر الملف ${brokerName}: بعد تسجيلهم توقّع تفويضهم ويُسلَّم إليهم.`)
+                    : signing ? tx(`You sign ${brokerName}'s appointment; once they accept, they get your company papers and this file.`, `توقّع تفويض ${brokerName}، وعند قبوله تصله أوراق شركتك وهذا الملف.`)
+                    : pick === "invite" ? tx(`Sila e-mails ${brokerName} an invitation, and the file waits for them.`, `ترسل صلة دعوة إلى ${brokerName}، وينتظرهم الملف.`)
+                    : awaited ? tx(`The file waits for ${brokerName}.`, `ينتظر الملف ${brokerName}.`)
                     : broker ? tx(`Your broker, ${brokerName}, gets the file and prepares the declaration from the checked documents.`, `يصل الملف إلى مخلّصك ${brokerName}، ويُعدّ البيان من المستندات المفحوصة.`)
                     : tx("No broker yet: choose one from the file before the goods arrive.", "لا مخلّص بعد: اختر مخلّصك من الملف قبل وصول البضاعة.")}</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx("Deadlines that count from the sailing start once the booking sets its dates.", "تبدأ المهل التي تُحسب من موعد الشحن عندما يحدد الحجز مواعيده.")}</li>
@@ -500,7 +501,7 @@ function Wizard() {
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Broker", "المخلّص"), value: signing ? L(st.orgs[signing]?.name ?? { en: "", ar: "" }) : "" }, { label: tx("Licence", "الرخصة"), value: st.orgs[signing]?.ids.brokerLicence ?? "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Share with customs", "المشاركة مع الجمارك"), value: f.shareNew ? tx("Yes", "نعم") : tx("No", "لا") }]}
-        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => { await appointBroker(me.actor, signing, f.shareNew); await open(signing); }} />
+        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => { const state = await appointBroker(me.actor, signing, f.shareNew); await open(signing, state === "active"); }} />
     </>
   );
 }

@@ -226,11 +226,20 @@ stage("parties", async (k) => {
     if (await share.count() && !(await share.first().isChecked())) await share.first().check();
     await p.getByRole("button", { name: /^Sign appointment$/ }).click();
     await signHere(p, PW);
-    const st = await until(p, (s) => s.mandates.some((m) => m.broker === ctx.orgs.broker && m.state === "active"));
-    ok(st.mandates.some((m) => m.broker === ctx.orgs.broker && m.state === "active"), `${who} appoints ${C.BROKER.name}, signed`);
+    const st = await until(p, (s) => s.mandates.some((m) => m.broker === ctx.orgs.broker && m.state === "requested"));
+    ok(st.mandates.some((m) => m.broker === ctx.orgs.broker && m.state === "requested"), `${who} appoints ${C.BROKER.name}, signed: it waits for the broker's answer`);
   };
   await appoint(san, C.SANABEL.name);
   await appoint(raw, C.RAWABI.name);
+  // the brokerage answers each in its requests: accepted, the appointment is in force and the client hears it
+  await go(brk, "/broker/requests/", 1500);
+  ok(/Al-Sanabel/.test(await main(brk)) && /Rawabi/.test(await main(brk)), "the broker's requests: both appointments to answer");
+  await shot(brk, "broker-requests");
+  for (let i = 0; i < 2; i++) { await brk.getByRole("button", { name: /^Accept$/ }).first().click(); await brk.waitForTimeout(1200); }
+  const acc = await until(brk, (s) => [ctx.orgs.sanabel, ctx.orgs.rawabi].every((o) => s.mandates.some((m) => m.importer === o && m.broker === ctx.orgs.broker && m.state === "active")));
+  ok([ctx.orgs.sanabel, ctx.orgs.rawabi].every((o) => acc.mandates.some((m) => m.importer === o && m.state === "active")), "the broker accepts both: the appointments are in force");
+  const heard = await until(san, (s) => s.notices.some((n) => /accepted your appointment/.test(n.title.en)));
+  ok(heard.notices.some((n) => /accepted your appointment/.test(n.title.en)), "Al-Sanabel is told the broker accepted");
   await go(brk, "/broker/clients/", 1500);
   ok([C.SANABEL.name, C.RAWABI.name].every((n) => (async () => true)()) && /Al-Sanabel/.test(await main(brk)) && /Rawabi/.test(await main(brk)), "the broker sees both clients");
   await shot(brk, "broker-clients");

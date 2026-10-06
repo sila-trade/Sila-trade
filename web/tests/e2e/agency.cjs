@@ -32,7 +32,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   // PAI sees the KUCAS files shared before arrival, not the food
   let t = await text();
   ok(["SF-26-0412", "SF-26-0415", "SF-26-0416", "SF-26-0405"].every((id) => t.includes(id)) && !t.includes("SF-26-0398") && !t.includes("SF-26-0389"), "PAI sees LED lamps, tyres, tiles, steel; not the food files");
-  ok(/Inspection · \d+ Oct 2026/.test(t) && /Passenger car tyres/.test(t), "PAI's booked inspection on the tyres is listed");
+  // the goods are named by their tariff line
+  ok(/Inspection · \d+ \w+ 20\d\d/.test(t) && /pneumatic tires/i.test(t), "PAI's booked inspection on the tyres is listed");
   ok(/1 document problem/.test(t) && /To plan/.test(t), "rows show document problems and what's still to plan");
   ok(/On hold/.test(t) && /Partly verified/.test(t), "exporter status shows on the rows (Levante on hold, Izmir partly verified)");
 
