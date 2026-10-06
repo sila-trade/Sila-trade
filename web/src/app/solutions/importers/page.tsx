@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { Anchor, ArrowRight, BadgeCheck, BellRing, Calculator, FolderLock, Landmark, LayoutList, ShieldCheck, TimerReset } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
-import { ShipmentsPreview } from "@/components/site/previews";
 import { Card, CtaBand, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
+import { ProductShot } from "@/components/site/product-shot";
 
 /** Solutions: importers. What changes for the business; the mechanics live on the Platform pages. */
 export default function Importers() {
@@ -19,7 +19,7 @@ export default function Importers() {
           <Link href="/contact/#importers" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/platform/shipment-files/" className={btnLg.secondary}>{tx("How shipment files work", "كيف تعمل ملفات الشحنات")}</Link>
         </>}
-        visual={<ShipmentsPreview size="lg" />} />
+        visual={<ProductShot scene="shipments" />} />
 
       <Section tone="white" title={tx("How it works", "كيف تعمل")}>
         <Stepper items={[

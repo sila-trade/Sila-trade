@@ -25,6 +25,7 @@ import type { Doc } from "@/lib/sila/types";
 import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { useFileById } from "@/lib/live/state";
+import { TermHelp } from "@/components/sila/explain";
 
 function CopyBtn({ value }: { value: string }) {
   const [done, setDone] = useState(false);
@@ -219,7 +220,7 @@ function Inner() {
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={tx("Filing package", "ملف التقديم")} sub={tx(`One PDF to attach in MicroClear: the check report, the values and the ${attached.length} signed documents. Officers scan the QR to see the documents.`, `ملف PDF واحد يُرفق في مايكروكلير: تقرير الفحص والقيم و${attached.length} مستندات موقّعة. يمسح الموظفون الرمز لرؤية المستندات.`)} />
+            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in MicroClear: the check report, the values and the ${attached.length} signed documents. Officers scan the QR to see the documents.`, `ملف PDF واحد يُرفق في مايكروكلير: تقرير الفحص والقيم و${attached.length} مستندات موقّعة. يمسح الموظفون الرمز لرؤية المستندات.`)} />
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="shrink-0 text-center"><HashGlyph value={reportId} className="size-24" /><div className="ltr mt-1 font-mono text-[11px] text-muted">{reportId}</div></div>
               <ul className="space-y-1.5 text-[12px]">

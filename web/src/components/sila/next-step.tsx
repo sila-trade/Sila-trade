@@ -24,6 +24,8 @@ import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
+import { TermHelp } from "./explain";
+import type { Term } from "@/lib/sila/terms";
 
 type Action =
   | { kind: "submit"; key: string; label: string }
@@ -36,7 +38,8 @@ type Action =
   | { kind: "release"; label: string }
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string };
-export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action };
+/** `help`: a term the step turns on, explained on demand beside its title. */
+export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term };
 
 // the earliest deadline first; one not known yet (its dates aren't) last
 const byDue = (a: ChecklistItem, b: ChecklistItem) => (a.dueAt ?? "~").localeCompare(b.dueAt ?? "~");
@@ -94,7 +97,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
           <Icon className="size-[18px]" strokeWidth={2} />
         </span>
         <div className="min-w-0">
-          <h2 className="text-[15.5px] font-semibold leading-snug text-fg">{plan.title}</h2>
+          <h2 className="text-[15.5px] font-semibold leading-snug text-fg">{plan.title}{plan.help && <TermHelp term={plan.help} className="ms-1" />}</h2>
           <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{plan.body}</p>
         </div>
       </div>
@@ -175,7 +178,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       return {
         tone: "do", title: docs.length === 1 ? tx(`Release the ${lowerFirst(L(DOC[docs[0].type].name))}`, `أفرج عن ${L(DOC[docs[0].type].name)}`) : tx(`Release ${docs.length} documents`, `أفرج عن ${docs.length} مستندات`),
         body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${tx(`${names(to.map((o) => L(partyLabel(st, s, o))))} ${to.length > 1 ? "see" : "sees"} ${them} once you release ${them}.`, `يطّلع عليها ${names(to.map((o) => L(partyLabel(st, s, o))))} بعد أن تفرج عنها.`)}`,
-        primary: { kind: "release", label: tx("Update parties", "تحديث الأطراف") }, secondary: { kind: "link", href: "#documents", label: tx("Check the documents", "راجع المستندات") },
+        primary: { kind: "release", label: tx("Update parties", "تحديث الأطراف") }, secondary: { kind: "link", href: "#documents", label: tx("Check the documents", "راجع المستندات") }, help: "release",
       };
     }
   }

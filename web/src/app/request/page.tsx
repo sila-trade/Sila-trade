@@ -33,6 +33,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { bankSpace, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
+import { DocHelp, TermHelp } from "@/components/sila/explain";
 
 /**
  * The request link: a supplier who is not on Sila yet opens the one request they were sent and submits inside Sila.
@@ -123,7 +124,7 @@ function Inner() {
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[s.importer].short)}`) : issuing ? tx("Arrival notice and delivery order", "إشعار الوصول وإذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
-          {bank ? tx(`The documents shared with you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المشاركة معكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)
+          {bank ? <>{tx(`The documents shared with you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المشاركة معكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? tx(`When the ship is due, upload your arrival notice; ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} sees your charges and the free days. Once they have paid and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}, upload the delivery order. Both go straight into the shipment file.`, `عند قرب وصول السفينة ارفعوا إشعار الوصول، فيرى ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} رسومكم والأيام المجانية. وبعد الدفع و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"} ارفعوا إذن التسليم. يدخل كلاهما مباشرة إلى ملف الشحنة.`)
             : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila reads it, checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length} مستندات. ارفع كل مستند هنا: تقرؤه صلة وتطابقه مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
         </p>
@@ -151,7 +152,7 @@ function Inner() {
             return (
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
-                  <div className="text-[14px] font-semibold">{L(it.label)}</div>
+                  <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} /></div>
                   <div className="mt-0.5 text-[12px] text-muted">{L(MILESTONE[it.due].label)} · {fmtDate(it.dueAt, lang)} ({rel(it.dueAt, lang)})</div>
                   {/* what the document must show and how to get it, on demand */}
                   {isOpen(it) && (rule || SHEET[it.type]) && (

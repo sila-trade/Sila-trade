@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { Archive, ArrowRight, ClipboardList, FileOutput, History, Inbox, MessageSquareText, PenLine, Undo2, Users } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
-import { DeclarationPreview, DeskPreview } from "@/components/site/previews";
 import { Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
+import { ProductShot } from "@/components/site/product-shot";
 
 /** Solutions: customs brokers. Leads with the value: faster declarations from documents checked before filing. */
 export default function Brokers() {
@@ -19,7 +19,7 @@ export default function Brokers() {
           <Link href="/contact/#brokers" className={btnLg.primary}>{tx("Register your brokerage", "سجّل مكتب التخليص")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <a href="#sheet" className={btnLg.secondary}>{tx("See the declaration sheet", "اطّلع على ورقة البيان")}</a>
         </>}
-        visual={<DeskPreview size="lg" />} />
+        visual={<ProductShot scene="desk" />} />
 
       <Section tone="white" title={tx("The broker desk", "مكتب المخلّص")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -36,7 +36,7 @@ export default function Brokers() {
       </Section>
 
       <Section>
-        <Split id="sheet" as="h2" title={tx("Every value checked before you key it", "كل قيمة مفحوصة قبل إدخالها")} visual={<DeclarationPreview size="lg" />}>
+        <Split id="sheet" as="h2" title={tx("Every value checked before you key it", "كل قيمة مفحوصة قبل إدخالها")} visual={<ProductShot scene="declaration" />}>
           <p>{tx("By the time a file is ready to declare, its documents have been read, cross-checked and corrected by whoever provided them. What's left is keying values you can trust into the customs system.", "حين يصبح الملف جاهزاً للبيان تكون مستنداته قد قُرئت وطوبقت وصُحّحت ممن قدّمها. ويبقى إدخال قيم تثق بها في نظام الجمارك.")}</p>
           <Ticks items={[
             tx("Weights and packages agree across the invoice, packing list and transport document", "الأوزان والطرود متطابقة بين الفاتورة وقائمة التعبئة ومستند النقل"),

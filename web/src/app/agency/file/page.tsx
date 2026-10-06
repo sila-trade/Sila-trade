@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
-import { AgencyGoods, AgencyItems, AgencySteps, AgencyViews, SupplierRecord } from "@/components/sila/agency";
+import { AgencyGoods, AgencyItems, AgencySteps, AgencyTests, AgencyViews, SupplierRecord } from "@/components/sila/agency";
 import { Parties, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { FileHeader } from "@/components/sila/file-view";
@@ -67,7 +67,7 @@ function Inner() {
           </div>
         )}
         {tab === "documents" && <div className="max-w-4xl"><Checklist s={s} me={me} onView={setView} readOnly /></div>}
-        {tab === "goods" && <div className="max-w-[760px]"><AgencyGoods s={s} me={me} /></div>}
+        {tab === "goods" && <div className="max-w-[760px] space-y-6"><AgencyGoods s={s} me={me} /><AgencyTests s={s} me={me} /></div>}
         {tab === "questions" && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
         {tab === "history" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">

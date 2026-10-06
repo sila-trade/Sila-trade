@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, CircleCheck, CircleDashed, CircleX, FileText, MessageSquareText, TriangleAlert, ChevronDown } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
 import { CHECK_STATE, DOC, STAGE } from "@/lib/sila/catalog";
@@ -38,6 +38,11 @@ export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView
   const passed = s.checks.filter((c) => c.state === "pass").length;
   // the documents a check compared open in place, under it
   const [open, setOpen] = useState<string | null>(null);
+  // what needs attention first (failed, to note, waiting); the checks that passed open on demand
+  const [showPassed, setShowPassed] = useState(false);
+  const RANK = { fail: 0, warn: 1, pending: 2, pass: 3 } as const;
+  const ordered = [...s.checks].sort((a, b) => RANK[a.state] - RANK[b.state]);
+  const shown = showPassed ? ordered : ordered.filter((c) => c.state !== "pass");
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
@@ -49,7 +54,7 @@ export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView
         </p>
       </div>
       <ul className="divide-y divide-line">
-        {s.checks.map((c) => {
+        {shown.map((c) => {
           const Icon = ICON[c.state];
           const flagged = c.state === "fail" || c.state === "warn";
           return (
@@ -74,6 +79,14 @@ export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView
             </li>
           );
         })}
+        {passed > 0 && (
+          <li>
+            <button onClick={() => setShowPassed(!showPassed)} aria-expanded={showPassed} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
+              <ChevronDown className={cx("size-4 transition", showPassed && "rotate-180")} />
+              {showPassed ? tx("Hide the checks that passed", "إخفاء الفحوصات الناجحة") : tx(`Show the ${passed} that passed`, `عرض ${passed} ${passed === 1 ? "فحص ناجح" : "فحوصات ناجحة"}`)}
+            </button>
+          </li>
+        )}
       </ul>
     </Card>
   );

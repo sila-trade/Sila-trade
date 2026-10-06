@@ -7,7 +7,7 @@ import { seed, VERSION } from "./seed";
 import { loadTariff, setRates } from "./tariff";
 import type { Notice, State, Ws } from "./types";
 import type { Actor } from "./policy";
-import { LIVE } from "../mode";
+import { LIVE, SHOWING } from "../mode";
 import { setEnv } from "./env";
 
 // The browser's side of the state. In the demo it is the whole world, kept in this browser. In live mode it is the
@@ -40,6 +40,8 @@ export const isLive = () => !!transport;
 
 function load(): State {
   if (state) return state;
+  // a product view on the site: the example scenario, in this frame only (showScene sets it before anything renders)
+  if (SHOWING) return (state = seed());
   if (transport) return (state = transport.initial());
   if (LIVE) return EMPTY;
   try {
@@ -55,7 +57,7 @@ function load(): State {
 }
 
 function persist() {
-  if (transport) return;
+  if (transport || SHOWING) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
 }
 
@@ -127,6 +129,18 @@ function applyTariffEverywhere() {
   if (tariffApplied || typeof window === "undefined") return;
   tariffApplied = true;
   update((st) => { for (const s of st.shipments) { applyTariff(st, s); recheck(st, s); } });
+}
+
+/** A product view on the site: the example scenario as the view needs it (docs/build/FILMS_AND_SITE.md). */
+export async function showScene(prep?: (st: State) => void) {
+  if (!SHOWING) return;
+  await loadTariff();
+  const st = seed();
+  for (const s of st.shipments) { applyTariff(st, s); recheck(st, s); }
+  prep?.(st);
+  state = st;
+  tariffApplied = true;
+  emit();
 }
 
 export function resetDemo() {

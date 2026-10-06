@@ -8,6 +8,7 @@ import { fmtDate, short } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { useSila } from "@/lib/sila/store";
 import type { BankSet, Doc } from "@/lib/sila/types";
+import { TermHelp } from "@/components/sila/explain";
 
 async function sha256(file: File) {
   const buf = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -69,7 +70,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
         <p className="mt-4 text-[12px] text-faint">{tx("Use the number printed on the document, such as ", "استخدم الرقم المطبوع على المستند، مثل ")}<span className="ltr whitespace-nowrap">IL-2026-118834</span>{tx(", a bill of lading number, or the reference on a document set for a bank.", "، أو رقم بوليصة الشحن، أو مرجع مجموعة مستندات لبنك.")}</p>
       </div>
 
-      <div className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
+      <div data-show="verify-result" className={cx("rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6", phase === "idle" && "max-lg:hidden")}>
         {phase === "idle" && (
           <div className="flex h-full flex-col items-center justify-center gap-3 py-10 text-center text-muted">
             <ShieldCheck className="size-10 text-sea-400" strokeWidth={1.3} />
@@ -109,7 +110,7 @@ export function VerifyBox({ initial = "" }: { initial?: string }) {
             </dl>
             <div className="mt-5 flex items-center gap-4">
               <HashGlyph value={hit.fingerprint} className="size-20 shrink-0" />
-              <p className="text-start text-[12px] text-muted"><span className="block font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}</span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
+              <p className="text-start text-[12px] text-muted"><span className="flex items-center gap-1 font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}<TermHelp term="fingerprint" /></span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
             </div>
             <p className="mt-4 text-[12px] text-faint">{byPrint ? tx("Your file is exactly the one this company signed. This confirms who sent it, not that everything it says is correct.", "ملفك هو نفسه الذي وقّعته هذه الشركة. ويؤكد هذا من أرسله، لا صحة كل ما فيه.") : tx("A document with this number was sent through Sila by this company. To check your copy hasn't been changed, choose the PDF.", "أُرسل مستند بهذا الرقم عبر صلة من هذه الشركة. وللتأكد من أن نسختك لم تتغير اختر ملف PDF.")}</p>
           </div>

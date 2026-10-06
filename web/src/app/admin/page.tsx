@@ -21,11 +21,10 @@ function MailCard() {
   const { lang } = useT();
   const [m, setM] = useState<MailStatus | null>(null);
   // back from Google's consent page: how connecting the account went
-  const [result, setResult] = useState<string | null>(null);
+  const [result] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(location.search).get("mail")));
   useEffect(() => {
     if (!LIVE) return;
     api<MailStatus>("GET", "/api/admin/mail").then(setM).catch(() => {});
-    setResult(new URLSearchParams(location.search).get("mail"));
   }, []);
   if (!LIVE || !m) return null;
   const account = m.gmail?.account;

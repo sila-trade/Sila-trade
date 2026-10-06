@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { ArrowRight, Plane, Ship, Truck } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
-import { EblPreview, ShipmentsPreview } from "@/components/site/previews";
 import { CtaBand, More, PageHero, Panel, Related, Section, SitePage, SiteTabs, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
+import { ProductShot } from "@/components/site/product-shot";
 
 /** Solutions: forwarders, shipping agents and carriers. Transport documents in the shipment file, by mode. */
 export default function Logistics() {
@@ -51,7 +51,7 @@ export default function Logistics() {
           <Link href="/contact/#logistics" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/platform/ebl/" className={btnLg.secondary}>{tx("How eBLs work in Sila", "كيف تعمل البوالص الإلكترونية في صلة")}</Link>
         </>}
-        visual={<ShipmentsPreview view="forwarder" size="lg" />} />
+        visual={<ProductShot scene="shipments-forwarder" />} />
 
       <Section tone="white" title={tx("For each role in the chain", "لكل دور في السلسلة")}>
         <SiteTabs label={tx("Roles", "الأدوار")} items={roles.map((r) => ({
@@ -66,7 +66,7 @@ export default function Logistics() {
       </Section>
 
       <Section>
-        <Split as="h2" title={tx("Bill of lading in, delivery order out", "البوليصة إليك، وإذن التسليم منك")} visual={<EblPreview state="surrendered" size="lg" />}>
+        <Split as="h2" title={tx("Bill of lading in, delivery order out", "البوليصة إليك، وإذن التسليم منك")} visual={<ProductShot scene="ebl" />}>
           <p>{tx("Today the delivery order means a visit to the agent's counter with the original bill of lading. With the eBL in the file, the importer hands it to you there, and your delivery order sits in the same file as the declaration sheet.", "يعني إذن التسليم اليوم مراجعة مكتب الوكيل بأصل البوليصة. ومع البوليصة الإلكترونية في الملف يسلّمها المستورد إليك هناك، ويكون إذن التسليم في ملف ورقة البيان نفسه.")}</p>
           <Stepper vertical items={[
             { title: tx("The importer hands you the eBL", "يسلّمك المستورد البوليصة"), body: tx("You are the shipping line's agent in Kuwait; it happens in the file.", "بصفتك وكيل الخط الملاحي في الكويت، من داخل الملف.") },

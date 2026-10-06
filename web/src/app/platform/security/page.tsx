@@ -1,7 +1,7 @@
 "use client";
 import { Archive, BadgeCheck, Eye, KeyRound, Radar, Server, ShieldCheck, UserCog, Users } from "lucide-react";
-import { AuditPreview, ShareLogPreview } from "@/components/site/previews";
 import { Callout, CtaBand, PageHero, Panel, Related, Section, SitePage, Split, Stepper, useTx } from "@/components/site/shell";
+import { ProductShot } from "@/components/site/product-shot";
 
 type Item = [typeof KeyRound, string, string];
 
@@ -36,7 +36,7 @@ export default function Security() {
         title={tx("Trade records no one can rewrite", "سجلات تجارية لا يمكن لأحد إعادة كتابتها")}
         sub={tx("Every document is fingerprinted when it is signed, every action is chained to the one before it, and the chain is anchored to a public blockchain. Anyone can prove a record is exactly as it was, and no one, Sila included, can change it unseen.",
           "يحصل كل مستند على بصمة رقمية عند توقيعه، ويُربط كل إجراء بالإجراء الذي قبله، وتُثبَّت السلسلة على سلسلة كتل عامة. فيستطيع أي شخص إثبات أن السجل كما كان تماماً، ولا يستطيع أحد، ولا صلة نفسها، تغييره دون أن يظهر ذلك.")}
-        visual={<AuditPreview size="lg" />} />
+        visual={<ProductShot scene="history" />} />
 
       <Section tone="white" title={tx("How the record stays unchangeable", "كيف يبقى السجل غير قابل للتغيير")}>
         <Stepper items={[
@@ -70,7 +70,7 @@ export default function Security() {
       </Section>
 
       <Section tone="white">
-        <Split as="h2" title={tx("You see when customs looks", "ترى متى تطّلع الجمارك")} visual={<ShareLogPreview size="lg" />}>
+        <Split as="h2" title={tx("You see when customs looks", "ترى متى تطّلع الجمارك")} visual={<ProductShot scene="customs-log" />}>
           <p>{tx("When a customs officer opens a shared file, the importer sees who opened it and when, in the file itself.", "حين يفتح موظف الجمارك ملفاً مشاركاً يرى المستورد من فتحه ومتى، في الملف نفسه.")}</p>
           <p>{tx("Heads of customs posts see totals only. They never see the details of files that were not shared with them.", "ولا يرى رؤساء المنافذ الجمركية إلا الأرقام المجمّعة، ولا يرون أبداً تفاصيل ملفات لم تُشارك معهم.")}</p>
         </Split>

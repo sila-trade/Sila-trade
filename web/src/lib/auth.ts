@@ -1,7 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import type { Ws } from "./sila/types";
-import { LIVE } from "./mode";
+import { LIVE, SHOWING } from "./mode";
 import { chooseSeat, currentMe, ensureMe, seatOf, signOut, subscribeMe, type Me } from "./live/session";
 import { resetLiveState } from "./live/state";
 
@@ -49,6 +49,7 @@ function snapshot(): Session | null {
 }
 
 function write(s: Session | null) {
+  if (SHOWING) return;
   try {
     if (s) localStorage.setItem(KEY, JSON.stringify(s));
     else localStorage.removeItem(KEY);
@@ -67,7 +68,17 @@ function subscribe(cb: () => void) {
 
 /** undefined while not yet known (server render / first paint), then Session | null */
 export function useSession(): Session | null | undefined {
-  return useSyncExternalStore(LIVE ? liveSubscribe : subscribe, LIVE ? liveSnapshot : snapshot, () => undefined);
+  return useSyncExternalStore(SHOWING ? showSubscribe : LIVE ? liveSubscribe : subscribe, SHOWING ? () => shown : LIVE ? liveSnapshot : snapshot, () => undefined);
+}
+
+// a product view on the site: the person the view belongs to, in this frame only (never the visitor's own session)
+let shown: Session | null = null;
+const showing = new Set<() => void>();
+function showSubscribe(cb: () => void) { showing.add(cb); return () => { showing.delete(cb); }; }
+export function showAs(s: Omit<Session, "exp" | "user">) {
+  if (!SHOWING) return;
+  shown = { ...s, user: "example", exp: Date.now() + MAX_AGE_MS };
+  showing.forEach((cb) => cb());
 }
 
 // Live mode: the session is the server's (/api/auth/me): the signed-in user and the seat in use.

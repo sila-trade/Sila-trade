@@ -1,7 +1,7 @@
 "use client";
 import { BellRing, Calculator, FolderOpen, History, KeyRound, Link2, ListChecks, ScrollText, ShieldCheck } from "lucide-react";
-import { FilePreview } from "@/components/site/previews";
 import { Card, CtaBand, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
+import { ProductShot } from "@/components/site/product-shot";
 
 /** Platform: the shipment file and its import checklist. The rules themselves are on the import requirements page. */
 export default function ShipmentFiles() {
@@ -11,7 +11,7 @@ export default function ShipmentFiles() {
       <PageHero
         title={tx("Document collection, without the chasing", "جمع المستندات دون عناء الملاحقة")}
         sub={tx("Open a shipment and Sila lists every document it requires, who provides each one and by when. Requests and reminders go out from the file, every party submits into it, and you can always see what is still missing.", "افتح شحنة فتعرض صلة كل مستند تتطلبه، ومن يقدّمه، وموعده. وتخرج الطلبات والتذكيرات من الملف، ويقدّم كل طرف مستنداته فيه، فترى دائماً ما ينقص.")}
-        visual={<FilePreview size="lg" />} />
+        visual={<ProductShot scene="file" />} />
 
       <Section tone="white" title={tx("What's in a shipment file", "محتويات ملف الشحنة")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

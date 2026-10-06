@@ -28,6 +28,7 @@ import { fmtFils } from "@/lib/format";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { useFileById } from "@/lib/live/state";
+import { TermHelp } from "@/components/sila/explain";
 
 type Tab = "review" | "documents" | "goods" | "checks" | "questions" | "history";
 const TABS: Tab[] = ["review", "documents", "goods", "checks", "questions", "history"];
@@ -117,7 +118,7 @@ function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
   const before = ["collecting", "problems", "ready"].includes(stage(s));
   return (
     <Card>
-      <CardHeader title={tx("Pre-arrival review", "المراجعة قبل الوصول")} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
+      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Pre-arrival review", "المراجعة قبل الوصول")}<TermHelp term="preArrival" /></span>} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
         <Assign s={s} me={me} />
         {s.customs.reviewed ? (
@@ -188,7 +189,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
           : undefined;
   return (
     <Card>
-      <CardHeader title={tx("Signals", "المؤشرات")} count={sig.length}
+      <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Signals", "المؤشرات")}<TermHelp term="signals" /></span>} count={sig.length}
         action={dutyAtStake(sig) > 0 ? <span className="text-[12.5px] font-medium text-warn">{tx(`Duty at stake: about KWD ${dutyAtStake(sig).toLocaleString("en-GB")}`, `الرسوم المعرّضة للخطر: نحو ${dutyAtStake(sig).toLocaleString("en-GB")} د.ك`)}</span> : undefined} />
       {sig.length ? (
         <ul className="divide-y divide-line">

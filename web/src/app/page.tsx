@@ -4,12 +4,11 @@ import { ArrowRight, KeyRound, Landmark, ScanSearch, ShieldCheck } from "lucide-
 import { FilmCurtain } from "@/components/film-intro";
 import { ReelStill } from "@/components/hero-video";
 import { useT } from "@/components/i18n-provider";
-import { Photo } from "@/components/site/photo";
-import { BankPreview, CustomsPreview, DeclarationPreview, FilePreview, RequestPreview, ShipmentsPreview } from "@/components/site/previews";
 import { ArrowLink } from "@/components/site/use-case";
 import { SignInLink, SitePage, SiteTabs, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
 import { ROLE, type Role } from "@/lib/use-cases";
+import { ProductShot } from "@/components/site/product-shot";
 
 /**
  * The public home page, built like a website rather than an app. The sea film fills the first screen on its own and the
@@ -19,12 +18,12 @@ import { ROLE, type Role } from "@/lib/use-cases";
  * The home page names no country: Kuwait appears on the pages where it is product fact.
  */
 export default function Home() {
-  const { lang, L } = useT();
+  const { L } = useT();
   const tx = useTx();
 
   /** what Sila does for each party: the value in a line, then three things it does, and the product as that party sees it */
   const parties: { role: Role; hint: string; lead: string; ticks: string[]; view: React.ReactNode }[] = [
-    { role: "importers", view: <FilePreview size="lg" />,
+    { role: "importers", view: <ProductShot scene="file" />,
       hint: tx("Every document in and checked before the goods arrive", "كل مستند مكتمل ومفحوص قبل وصول البضاعة"),
       lead: tx("Pick the goods from the tariff, and Sila lists every document the shipment needs, asks each supplier and forwarder for its own, and checks each one as it arrives.",
         "اختر البضاعة من التعرفة، فتحدد صلة كل مستند تحتاجه الشحنة، وتطلب من كل مورد ووكيل شحن ما عليه، وتفحص كل مستند فور وصوله."),
@@ -33,7 +32,7 @@ export default function Home() {
         tx("A reminder every morning to whoever owes a document, so nobody has to chase", "تذكير كل صباح لمن عليه مستند، فلا حاجة إلى الملاحقة"),
         tx("Documents reach you first; you release each one to your broker, your bank or customs", "تصلك المستندات أولاً، وتُفرج عن كل منها لمخلّصك أو بنكك أو الجمارك"),
       ] },
-    { role: "exporters", view: <RequestPreview size="lg" />,
+    { role: "exporters", view: <ProductShot scene="request" />,
       hint: tx("One request with everything the destination requires", "طلب واحد بكل ما يتطلبه بلد الوصول"),
       lead: tx("Each buyer's request sets out what the destination requires for that shipment. Submit through a secure link, with no account needed, and each document is checked as you send it.",
         "يحدد طلب كل مشترٍ ما يتطلبه بلد الوصول لتلك الشحنة. قدّم عبر رابط آمن دون حاجة إلى حساب، ويُفحص كل مستند فور إرساله."),
@@ -42,7 +41,7 @@ export default function Home() {
         tx("Mismatches flagged before the goods sail, not after they arrive", "التنبيه إلى التعارضات قبل إبحار البضاعة، لا بعد وصولها"),
         tx("Your company verified once; every document you sign carries its verified name", "توثَّق شركتك مرة واحدة، ويحمل كل مستند توقّعه اسمها الموثّق"),
       ] },
-    { role: "logistics", view: <ShipmentsPreview view="forwarder" size="lg" />,
+    { role: "logistics", view: <ProductShot scene="shipments-forwarder" />,
       hint: tx("Transport documents submitted once, for every party", "مستندات النقل تُقدَّم مرة واحدة لكل الأطراف"),
       lead: tx("Submit bills of lading, air waybills and road consignment notes into each client's file. Who holds the eBL, each handover, the arrival notice and the delivery order are kept there too.",
         "قدّم بوالص الشحن والبوالص الجوية وسندات النقل البري في ملف كل عميل. ويُحفظ فيه أيضاً من يحمل البوليصة الإلكترونية وكل انتقال لها وإشعار الوصول وإذن التسليم."),
@@ -51,7 +50,7 @@ export default function Home() {
         tx("Bills of lading issued as an eBL, a sea waybill or paper, and passed on by signature", "بوالص شحن تصدر إلكترونية أو بحرية غير قابلة للتداول أو ورقية، وتنتقل بالتوقيع"),
         tx("eBLs exchanged with other platforms over the DCSA standard", "تبادل البوالص الإلكترونية مع المنصات الأخرى وفق معيار DCSA"),
       ] },
-    { role: "brokers", view: <DeclarationPreview size="lg" />,
+    { role: "brokers", view: <ProductShot scene="declaration" />,
       hint: tx("Declarations prepared from checked documents", "بيانات جمركية تُعدّ من مستندات مفحوصة"),
       lead: tx("Every client's files in one desk, free for customs brokers. When the documents are in and checked, the declaration sheet is ready, and you file it in the customs system as you do today.",
         "ملفات كل عملائك في مكتب واحد، ومجاناً للمخلّصين الجمركيين. وحين تكتمل المستندات وتُفحص تكون ورقة البيان جاهزة، فتقدّمها في النظام الجمركي كما تفعل اليوم."),
@@ -60,7 +59,7 @@ export default function Home() {
         tx("Declaration values from checked documents, approved by the licensed broker", "قيم البيان من مستندات مفحوصة باعتماد المخلّص المرخّص"),
         tx("Every document in one PDF to attach to the declaration", "كل المستندات في ملف PDF واحد لإرفاقه بالبيان"),
       ] },
-    { role: "banks", view: <BankPreview view="set" size="lg" />,
+    { role: "banks", view: <ProductShot scene="bankset" />,
       hint: tx("Documents shared by the importer, signed at the source", "مستندات يشاركها المستورد، موقّعة من مصدرها"),
       lead: tx("When an importer pays by letter of credit or against documents, it shares the documents with its bank through a secure link, and asks the bank for what it issues, such as the credit. The bank examines and pays in its own systems.",
         "حين يدفع المستورد باعتماد مستندي أو مقابل المستندات، يشارك المستندات مع بنكه عبر رابط آمن، ويطلب من البنك ما يصدره، كالاعتماد نفسه. ويفحص البنك ويدفع في أنظمته."),
@@ -69,7 +68,7 @@ export default function Home() {
         tx("Each document signed by its sender and verifiable by its fingerprint", "كل مستند موقّع من مرسله، ويمكن التحقق منه ببصمته"),
         tx("Suppliers verified, and screened against sanctions lists every day", "موردون موثّقون يُفحصون يومياً مقابل قوائم العقوبات"),
       ] },
-    { role: "customs", view: <CustomsPreview size="lg" />,
+    { role: "customs", view: <ProductShot scene="customs" />,
       hint: tx("Verified files before arrival, with nothing to integrate", "ملفات موثّقة قبل الوصول، دون أي ربط تقني"),
       lead: tx("When an importer shares a file with the customs post, customs sees it before the goods arrive: each document signed by the company that sent it, and what to look at first. Every decision stays in the customs system.",
         "حين يشارك المستورد ملفاً مع المنفذ الجمركي تراه الجمارك قبل وصول البضاعة: كل مستند موقّع من الشركة التي أرسلته، وما يُنظر فيه أولاً. ويبقى كل قرار في النظام الجمركي."),
@@ -98,11 +97,11 @@ export default function Home() {
         {/* What Sila is, and the product */}
         <section className="mx-auto max-w-[1240px] px-5 pb-20 pt-24 sm:px-8 sm:pt-32 lg:pb-28">
           <div className="grid grid-cols-1 gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
-            <h1 className="hx-display max-w-[44rem] text-fg">{tx("One file for every shipment, from supplier to customs", "ملف واحد لكل شحنة، من المورد إلى الجمارك")}</h1>
+            <h1 className="hx-display max-w-[44rem] text-fg">{tx("Trade and customs on one platform", "التجارة والجمارك على منصة واحدة")}</h1>
             <div className="lg:pb-2">
               <p className="text-[18px] leading-relaxed text-fg/75 sm:text-[19px]">
-                {tx("Importers, exporters, forwarders, customs brokers, banks and customs work from the same file. Each document is requested from the company that issues it, submitted once and checked against the rest, so the declaration is right before the goods arrive.",
-                  "يعمل المستوردون والمصدّرون ووكلاء الشحن والمخلّصون الجمركيون والبنوك والجمارك من الملف نفسه. يُطلب كل مستند من الشركة التي تصدره، ويُقدَّم مرة واحدة ويُطابَق مع بقية المستندات، فيكون البيان صحيحاً قبل وصول البضاعة.")}
+                {tx("Importers, exporters, forwarders, customs brokers, banks, customs and the agencies that approve goods work from the same shipment file. Each document comes from the company that issues it and is checked as it arrives, the declaration is prepared from checked documents, and customs and the agencies see the file before the goods do.",
+                  "يعمل المستوردون والمصدّرون ووكلاء الشحن والمخلّصون الجمركيون والبنوك والجمارك والجهات التي تُجيز البضائع من ملف الشحنة نفسه. يأتي كل مستند من الشركة التي تصدره ويُفحص فور وصوله، ويُعدّ البيان من مستندات مفحوصة، وترى الجمارك والجهات الملف قبل وصول البضاعة.")}
               </p>
               <div className="mt-8 grid gap-3 sm:flex">
                 <Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
@@ -112,10 +111,7 @@ export default function Home() {
           </div>
           <figure className="mt-14 sm:mt-16">
             <div className="rounded-[18px] bg-[linear-gradient(155deg,#16406f_0%,#0d2a4d_55%,#0a1f3b_100%)] p-2.5 shadow-float sm:p-4">
-              <Photo name={lang === "ar" ? "app-file-ar" : "app-file"} sizes="(min-width: 1240px) 1100px, (min-width: 640px) 92vw, 200vw" eager
-                alt={tx("A shipment file in Sila: the documents the shipment requires, who owes each one and by when, and reminders to the parties that owe them",
-                  "ملف شحنة في صلة: المستندات التي تتطلبها الشحنة، ومن عليه كل مستند ومتى، والتذكيرات للأطراف المسؤولة")}
-                className="block aspect-[4/5] overflow-hidden rounded-[10px] sm:aspect-auto" imgClassName="object-[28%_0%] rtl:object-[72%_0%] sm:h-auto" />
+              <ProductShot scene="hero" bare className="rounded-[10px]" />
             </div>
           </figure>
         </section>

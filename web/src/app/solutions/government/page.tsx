@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, BarChart3, BellRing, Braces, ClipboardCheck, FileSearch, ListOrdered, ScanSearch, Search, Truck } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
-import { CustomsPreview, VerifyPreview } from "@/components/site/previews";
 import { Callout, Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
+import { ProductShot } from "@/components/site/product-shot";
 
 /** Solutions: customs and the border agencies. Sila for Customs today; the decision stays in customs' own system. */
 export default function Government() {
@@ -19,7 +19,7 @@ export default function Government() {
           <Link href="/contact/#government" className={btnLg.primary}>{tx("Arrange a briefing", "اطلب إحاطة تعريفية")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/verify/" className={btnLg.secondary}>{tx("Verify a document", "تحقق من مستند")}</Link>
         </>}
-        visual={<CustomsPreview size="lg" />} />
+        visual={<ProductShot scene="customs" />} />
 
       <Section tone="white" title={tx("Sila for Customs: tools for officers", "صلة للجمارك: أدوات لموظفي الجمارك")} sub={tx("Tools that work from the first day, with no integration and no change to your clearance system. All it takes is your agreement to use them.", "أدوات تعمل من اليوم الأول دون ربط تقني ودون أي تغيير في نظام التخليص لديكم، ولا تحتاج إلا موافقتكم على استخدامها.")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
@@ -41,7 +41,7 @@ export default function Government() {
       </Section>
 
       <Section>
-        <Split as="h2" title={tx("Documents officers can trust", "مستندات يثق بها موظفو الجمارك")} visual={<VerifyPreview size="lg" />}>
+        <Split as="h2" title={tx("Documents officers can trust", "مستندات يثق بها موظفو الجمارك")} visual={<ProductShot scene="verify" />}>
           <p>{tx("Today supporting documents reach customs as scans at declaration time, and can't be verified. On Sila each one is signed by the sending company's authorised signatory, shows whether Sila has verified that company (a sender still being verified is flagged), is fingerprinted and is cross-checked against the rest of the file.", "تصل المستندات المؤيدة إلى الجمارك اليوم صوراً عند البيان، ولا يمكن التحقق منها. وفي صلة يوقّع كل مستند المفوضُ بالتوقيع لدى الشركة المرسلة، ويُظهر هل وثّقتها صلة (ويُعلَّم المرسل قيد التوثيق)، ويُمنح بصمة رقمية ويُطابق مع بقية الملف.")}</p>
           <p>{tx("An altered document no longer matches its fingerprint, an invoice already used on another file is flagged, and officers can set the exporter's own signed invoice beside what was declared. Problems surface before the declaration, not after release.", "المستند المعدّل لا يطابق بصمته الرقمية، والفاتورة المستخدمة في ملف آخر يُنبَّه إليها، ويستطيع موظفو الجمارك مقارنة فاتورة المصدّر الموقّعة بما صُرّح به في البيان. فتظهر المشكلات قبل البيان، لا بعد الإفراج.")}</p>
         </Split>

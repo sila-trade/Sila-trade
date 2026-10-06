@@ -13,6 +13,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
 import { PortPicker } from "./place-picker";
+import { TermHelp } from "./explain";
 
 // Live mode: the sender states what the document says (docs/adr/0007). The form starts from what the file already
 // states (the goods, the parties, the ports); the document's own number and date are always the sender's. A reader
@@ -285,7 +286,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className="sm:col-span-2"><label htmlFor={`l${i}-desc`} className={label}>{tx("Description", "الوصف")}</label>
                   <input id={`l${i}-desc`} value={l.desc.en} onChange={(e) => put(i, { desc: { en: e.target.value, ar: e.target.value } })} className={cx(field, doubt.includes(`lines.${i}.desc`) && doubtful)} /><Check k={`lines.${i}.desc`} /></div>
-                <div><label htmlFor={`l${i}-hs`} className={label}>{tx("HS code", "رمز النظام المنسق")}</label>
+                <div><label htmlFor={`l${i}-hs`} className={cx(label, "inline-flex items-center gap-1")}>{tx("HS code", "رمز النظام المنسق")}<TermHelp term="hs" /></label>
                   <input id={`l${i}-hs`} inputMode="numeric" value={l.hs} onChange={(e) => put(i, { hs: e.target.value.replace(/\D/g, "").slice(0, 12) })} className={cx(field, "ltr font-mono", doubt.includes(`lines.${i}.hs`) && doubtful)} /><Check k={`lines.${i}.hs`} /></div>
                 <div><label htmlFor={`l${i}-origin`} className={label}>{tx("Origin", "المنشأ")}</label>
                   <select id={`l${i}-origin`} value={l.origin} onChange={(e) => put(i, { origin: e.target.value })} className={field}>

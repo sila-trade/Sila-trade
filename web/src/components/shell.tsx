@@ -10,7 +10,7 @@ import {
   SlidersHorizontal, UserCog, Users, UsersRound, Workflow, X,
 } from "lucide-react";
 import { chooseWorkspace, enterAs, logout, PERSONAS, useSession } from "@/lib/auth";
-import { LIVE } from "@/lib/mode";
+import { LIVE, SHOWING } from "@/lib/mode";
 import { backToSila, currentMe, subscribeMe } from "@/lib/live/session";
 import { resetLiveState } from "@/lib/live/state";
 import { fmtDate } from "@/lib/format";
@@ -273,6 +273,9 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
     : me.ws === "customs" ? (postsOf(me).length > 1 ? b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المنافذ") : b(`${POSTS[postsOf(me)[0]].name.en} customs`, `جمارك ${POSTS[postsOf(me)[0]].name.ar}`))
     : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "KUCAS conformity", me.org.id === "pafn" ? "إفراج الأغذية" : "مطابقة KUCAS")
     : b("Platform operator", "مشغّل المنصة");
+
+  // a product view on the public site: the page itself, without the menus around it (app/show)
+  if (SHOWING) return <div className="min-h-screen bg-ice"><main className="mx-auto max-w-[1320px] px-4 pb-10 pt-5 sm:px-6">{children}</main></div>;
 
   return (
     <div className="min-h-screen bg-ice print:bg-white">

@@ -19,6 +19,7 @@ import { useTx } from "./bits";
 import { Qr, verifyUrl } from "../qr";
 import { OpenFile } from "../live/file";
 import { SendElsewhere, usePlatforms } from "./send-elsewhere";
+import { TermHelp } from "./explain";
 
 /** The printed verification code: a QR leading to the public verify page for this fingerprint or reference. */
 export function HashGlyph({ value, className }: { value: string; className?: string }) {
@@ -235,9 +236,9 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
   /** the carrier's agent in Kuwait who takes a surrender in Sila and issues the delivery order */
   const agent = ship?.agent ?? (LIVE ? undefined : AGENT);
   return (
-    <div className="mt-4 rounded-xl border border-line bg-surface-solid">
+    <div data-show="ebl-title" className="mt-4 rounded-xl border border-line bg-surface-solid">
       <div className="border-b border-line px-4 py-3">
-        <div className="text-[13.5px] font-semibold">{tx("Title", "الملكية")}</div>
+        <div className="flex items-center gap-1 text-[13.5px] font-semibold">{tx("Title", "الملكية")}<TermHelp term="ebl" /></div>
         <div className="mt-0.5 text-[12.5px] text-muted">
           {e.state === "active" ? tx(`Held by ${name(e.holder)}`, `لدى ${name(e.holder)}`) : e.state === "surrendered" ? tx(`Surrendered for delivery to ${name(e.holder)}`, `سُلّمت البوليصة إلى ${name(e.holder)} لاستلام البضاعة`)
             : e.state === "surrendering" ? (e.dcsa?.asked === "paper" ? tx(`Paper originals asked of ${name(e.carrier)}; waiting for its answer`, `طُلبت أصول ورقية من ${name(e.carrier)}؛ بانتظار ردّه`) : tx(`Surrender asked of ${name(e.carrier)}; waiting for its answer`, `طُلب من ${name(e.carrier)} تسلّم البوليصة؛ بانتظار ردّه`))

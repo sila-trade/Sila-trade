@@ -460,10 +460,10 @@ describe("what every response tells the browser (docs/compliance/SECURITY.md)", 
     expect(r.headers).toMatchObject({ "cache-control": "no-store", "x-frame-options": "DENY", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "referrer-policy": "strict-origin-when-cross-origin" });
     expect(String(r.headers["permissions-policy"])).toMatch(/camera=\(self\), microphone=\(\), geolocation=\(\), payment=\(\)/);
   });
-  it("a page: scripts only from Sila, never framed, no plugins; over HTTPS, HSTS and every request upgraded", async () => {
+  it("a page: scripts only from Sila, framed by Sila's own pages only, no plugins; over HTTPS, HSTS and every request upgraded", async () => {
     const r = await app.inject({ method: "GET", url: "/trade/" });
     const csp = String(r.headers["content-security-policy"]);
-    for (const d of ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) expect(csp).toContain(d);
+    for (const d of ["default-src 'self'", "frame-ancestors 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) expect(csp).toContain(d);
     expect(csp).not.toContain("upgrade-insecure-requests");
     const https = await buildApp({ ...config, secure: true }, pool);
     try {

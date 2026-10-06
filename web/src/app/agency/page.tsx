@@ -11,6 +11,7 @@ import { agencyChecks, agencyFiles, BOOKING, checkSummary, MEASURES } from "@/li
 import { DAY, cmpDate } from "@/lib/sila/engine";
 import { fmtDate } from "@/lib/format";
 import { useMe } from "@/lib/sila/me";
+import { ToDo, type ToDoRow } from "@/components/sila/to-do";
 
 /** Look up any number from the overview, or go straight to the QR scanner. */
 function QuickLookup() {
@@ -50,6 +51,17 @@ export default function AgencyHome() {
   const releases = open.filter((s) => side(s.id)?.release && !side(s.id)!.release!.answer);
   const week = open.filter((s) => !!s.eta && new Date(s.eta).getTime() - now < 7 * DAY).length;
   const questions = files.flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").map((q) => ({ s, q })));
+  // what waits on this desk, file by file in arrival order: a decision to record, a plan to make, documents to correct
+  const todo: ToDoRow[] = open.flatMap((s) => {
+    const base = { key: s.id, href: `/agency/file/?id=${s.id}`, sub: <>{L(s.goods)} · {L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono text-[12px]">{s.id}</span></> };
+    const fails = checkSummary(agencyChecks(st, s, me.org)).fail;
+    if (side(s.id)?.release && !side(s.id)!.release!.answer) return [{ ...base, title: tx("Record your decision on the warehouse request", "سجّل قرارك في طلب الانتظار في المستودع") }];
+    if (toPlan.includes(s)) return [{ ...base, title: !s.eta ? tx("Plan the release before arrival", "خطّط للإفراج قبل الوصول")
+      : Date.parse(s.eta) <= now ? tx(`Plan the release: arrived ${fmtDate(s.eta, "en")}`, `خطّط للإفراج: وصلت في ${fmtDate(s.eta, "ar")}`)
+      : tx(`Plan the release before it arrives on ${fmtDate(s.eta, "en")}`, `خطّط للإفراج قبل وصولها في ${fmtDate(s.eta, "ar")}`) }];
+    if (fails) return [{ ...base, title: tx(`Documents to correct: ${fails} problem${fails === 1 ? "" : "s"}`, `مستندات للتصحيح: ${fails} ${fails === 1 ? "مشكلة" : "مشكلات"}`) }];
+    return [];
+  });
   const measures = (st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).sort((a, b) => b.since.localeCompare(a.since));
   return (
     <>
@@ -61,12 +73,14 @@ export default function AgencyHome() {
         <Stat label={tx("Planned", "مخططة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse request to decide`, `${releases.length} طلب مستودع للبت`) : undefined} />
       </div>
 
+      <div className="mt-6"><ToDo rows={todo.slice(0, 4)} more={{ n: todo.length - 4, href: "#arriving" }} /></div>
+
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-6">
-          <Card>
+          <div id="arriving" className="scroll-mt-20"><Card>
             <CardHeader title={tx("Arriving next", "القادمة تالياً")} count={open.length} />
             {open.length ? <div className="divide-y divide-line">{open.map((s) => <AgencyRow key={s.id} s={s} st={st} />)}</div> : <Empty icon="filings" title={tx("Nothing due", "لا شيء قادم")} />}
-          </Card>
+          </Card></div>
           {past.length > 0 && (
             <Card>
               <CardHeader title={tx("Arrived", "وصلت")} count={past.length} />

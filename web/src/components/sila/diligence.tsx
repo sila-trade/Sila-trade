@@ -9,6 +9,7 @@ import type { DdCheck, DdKey, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, cx } from "../ui";
 import { useTx } from "./bits";
+import { TermHelp } from "./explain";
 
 /** A check's mark: nothing found, something to review, nothing held there, or the source couldn't be read. */
 function Mark({ c }: { c: DdCheck }) {
@@ -60,7 +61,7 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
   return (
     <div className="border-t border-line px-5 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="text-[13px] font-semibold">{tx("Due diligence", "العناية الواجبة")}</span>
+        <span className="inline-flex items-center gap-1 text-[13px] font-semibold">{tx("Due diligence", "العناية الواجبة")}<TermHelp term="screening" /></span>
         <Badge tone={riskTone(r.risk)}>{L(RISK_NAME[r.risk])}</Badge>
         <span className="text-[12px] text-muted">{L(LEVEL_NAME[r.level])}{o.dd ? ` · ${tx("checked", "فُحصت")} ${fmtDate(o.dd.at, lang)}` : ` · ${tx("not checked yet", "لم تُفحص بعد")}`}</span>
         {LIVE && <button onClick={again} disabled={busy} className={cx(btn.ghost, "ms-auto px-2 py-1 text-[12px]")}>{asked ?? tx("Check again", "افحص مجدداً")}</button>}

@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { Anchor, ArrowRight, BadgeCheck, BellRing, FileSearch, FileStack, Link2, ListChecks, Mail, MessageSquareText, Stamp } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
-import { RequestPreview, VerifyPreview } from "@/components/site/previews";
 import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
+import { ProductShot } from "@/components/site/product-shot";
 
 /** Solutions: exporters and suppliers. Answering a buyer's request right the first time (buyers in Kuwait today). */
 export default function Exporters() {
@@ -19,7 +19,7 @@ export default function Exporters() {
           <Link href="/contact/#exporters" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/use-cases/export-document-submission/" className={btnLg.secondary}>{tx("How requests work", "كيف تعمل الطلبات")}</Link>
         </>}
-        visual={<RequestPreview size="lg" />}>
+        visual={<ProductShot scene="request" />}>
         <div className="mt-8"><Callout icon={Mail} title={tx("Responding to a request", "الرد على طلب")}>{tx("Open the secure link in the e-mail and submit your documents. No account is needed.", "افتح الرابط الآمن في البريد وقدّم مستنداتك، دون حاجة إلى حساب.")}</Callout></div>
       </PageHero>
 
@@ -53,7 +53,7 @@ export default function Exporters() {
       </Section>
 
       <Section tone="white">
-        <Split as="h2" flip title={tx("Fewer discrepancies at payment", "اختلافات أقل عند الدفع")} visual={<VerifyPreview size="lg" />}>
+        <Split as="h2" flip title={tx("Fewer discrepancies at payment", "اختلافات أقل عند الدفع")} visual={<ProductShot scene="verify" />}>
           <p>{tx("Rejected documents mean delayed release, storage and container charges, and buyers who pay late. When the file is complete and checked before the ship sails, your buyer clears faster and the conversation is about the next order.", "المستندات المرفوضة تعني تأخر الإفراج ورسوم الأرضيات وغرامات تأخير الحاويات ومشترين يتأخرون في الدفع. وحين يكتمل الملف ويُفحص قبل الإبحار، يخلّص مشتريك أسرع ويكون الحديث عن الطلب التالي.")}</p>
           <Ticks items={[
             tx("All modes: sea, air and land", "كل وسائل النقل: البحر والجو والبر"),

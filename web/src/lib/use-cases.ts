@@ -3,13 +3,13 @@ import {
   type LucideIcon, PackageCheck, ScanSearch, Send,
 } from "lucide-react";
 import type { Bi } from "./i18n";
+import type { SceneId } from "./scenes";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export type Role = "importers" | "exporters" | "logistics" | "brokers" | "banks" | "customs";
-/** The product views a use case can show, from components/site/previews. */
-export type PreviewKey = "file" | "checks" | "request" | "shipments-forwarder" | "desk" | "declaration" | "customs" | "brief" | "verify"
-  | "release" | "package" | "credit" | "collection" | "bankset" | "ebl" | "agency";
+/** The product view a use case shows (lib/scenes.ts): a real screen of Sila. */
+export type PreviewKey = SceneId;
 
 export type UseCase = {
   slug: string;

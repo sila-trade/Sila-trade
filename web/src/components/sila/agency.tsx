@@ -13,6 +13,7 @@ import { KYB_STATUS, kybStatus, kybTone } from "@/lib/sila/kyb";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion, askRelease, markAgencyChecked, planAgency, recordOutcome, recordReleaseDecision } from "@/lib/sila/store";
 import { agencyName, lineOf } from "@/lib/sila/tariff";
+import { testsOnFile } from "@/lib/sila/tests";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
@@ -290,6 +291,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
           </label>
         ))}
       </fieldset>
+      {path === "sample" && <p className="text-[12.5px]"><a href="#goods" className="font-medium text-accent-text hover:underline">{tx("The tests these goods call for", "الاختبارات المطلوبة لهذه البضائع")}</a></p>}
       {booking && (
         <div className="flex flex-wrap items-end gap-2">
           <div><label htmlFor="ag-day" className={label}>{tx("Expected on", "الموعد المتوقع")}</label><input id="ag-day" type="date" value={day} onChange={(e) => setDay(e.target.value)} className={cx(field, "w-auto py-2")} /></div>
@@ -368,6 +370,46 @@ export function AgencyGoods({ s, me }: { s: Shipment; me: Me }) {
         </ul>
       ) : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("Waiting for the supplier's invoice.", "بانتظار فاتورة المورد.")}</p>}
     </Card>
+  );
+}
+
+/**
+ * The tests the regulations call for on these goods, each with the standard behind it, so the inspector doesn't look
+ * them up. Reference data from the published rules (tests.ts); what is sampled and tested is the agency's decision.
+ */
+export function AgencyTests({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const sets = testsOnFile(me.org.id, agencyLines(me.st, s, me.org));
+  if (!sets.length) return null;
+  return (
+    <div data-show="agency-tests"><Card>
+      <CardHeader title={tx("Tests these goods call for", "الاختبارات المطلوبة لهذه البضائع")} count={sets.length > 1 ? sets.length : undefined} sub={tx("From the regulations; you decide what to sample and test", "من اللوائح، والقرار لكم فيما تسحبون عيناته وتختبرونه")} />
+      <ul className="divide-y divide-line">
+        {sets.map(({ set, lines }) => (
+          <li key={set.id} className="px-5 py-3.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span className="text-[13.5px] font-semibold">{L(set.goods)}</span>
+              <span className="ltr font-mono text-[12px] text-muted">{lines.map((l) => l.hs).join(" · ")}</span>
+            </div>
+            <ul className="mt-2 space-y-1.5">
+              {set.tests.map((t, i) => (
+                <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-[12.5px]">
+                  <span className="min-w-0 flex-1 basis-64 text-fg">{L(t.what)}</span>
+                  <span className="ltr shrink-0 text-muted">{t.basis}</span>
+                </li>
+              ))}
+            </ul>
+            <More show={tx("The rule and the sources", "القاعدة والمصادر")} hide={tx("Hide", "إخفاء")} className="mt-2.5">
+              <div className="mt-2.5 space-y-1.5 text-[12.5px] text-muted">
+                {set.note && <p className="leading-relaxed">{L(set.note)}</p>}
+                <ul className="space-y-1">{set.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener" className="ltr text-accent-text hover:underline">{x.name}</a></li>)}</ul>
+              </div>
+            </More>
+          </li>
+        ))}
+      </ul>
+    </Card></div>
   );
 }
 

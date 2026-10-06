@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, Info, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
+import { ArrowRightLeft, BellRing, Check, ChevronDown, Eye, FileUp, RotateCcw, ScanText, ShieldQuestion, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC, GOODS, LAYER, readField } from "@/lib/sila/catalog";
+import { DOC, GOODS, readField } from "@/lib/sila/catalog";
 import { isActionable, isDueSoon, isLater, isOpen, isOverdue, justAsked, remindedToday, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { resolveReview } from "@/lib/sila/store";
@@ -13,6 +13,8 @@ import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { ItemBadge, laterText, OrgLine, Progress, questionTag, rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { AgencyNote } from "./agency";
+import { Explain } from "./explain";
+import { docHelp } from "@/lib/sila/terms";
 import { partyLabel, seenBy } from "./release";
 
 type Props = {
@@ -162,7 +164,6 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
   const still = submitOpen(me.st, s, me.actor, it)[0];
   const overdue = isOverdue(it, useNow());
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
-  const layer = it.layer === "goods" ? L(GOODS[s.category].name) : it.layer ? L(LAYER[it.layer]) : "";
   const [signing, setSigning] = useState<string | null>(null);
   return (
     <li className={cx("px-5 py-3", mine && isOpen(it) && "bg-sea-300/[0.07]")}>
@@ -173,7 +174,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
               ? <button onClick={() => onOpen(it.key)} className="-my-1 py-1 text-start text-[13.5px] font-semibold text-fg underline decoration-line-strong decoration-1 underline-offset-[3px] hover:decoration-fg">{L(it.label)}</button>
               : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
             {it.addedBy === "customs" && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
-            {rule && !onOpen && <span title={`${layer ? `${tx("Rule", "القاعدة")}: ${layer}\n` : ""}${L(rule.note)}\n${L(rule.source)}`} className="text-faint"><Info className="size-3.5" /></span>}
+            {/* what the document is, and the rule that asks for it on this file */}
+            <Explain title={it.label} body={[...(docHelp(it.type)?.body ?? []), ...(rule ? [rule.note] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}

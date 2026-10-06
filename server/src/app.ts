@@ -35,7 +35,7 @@ import { testRoutes } from "./routes/test";
 // the verify page asks the public chain node directly, so its origin is the one other place the browser may connect to
 const csp = (rpc?: string, secure = false) => [
   "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
-  "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
+  "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
   // over HTTPS only (a local server on http://localhost would ask for itself over HTTPS)
   ...(secure ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
@@ -63,6 +63,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
       // Sila's pages keep the signing window they open able to answer them (Keycloak's sign-in, docs/adr/0015). The
       // API's redirects carry no opener policy: one on the way back from Keycloak would cut the window off
       reply.header("cross-origin-opener-policy", "same-origin-allow-popups");
+      // Sila's own pages may frame its pages (the site shows real product screens, app/show); no other site may
+      reply.header("x-frame-options", "SAMEORIGIN");
     } else {
       reply.header("x-frame-options", "DENY");
       // what the API answers is someone's trade data: never kept by a browser or a proxy, never read by another site

@@ -1,6 +1,6 @@
 "use client";
 import { Compass, Globe2, Handshake, Languages, Puzzle, ShieldCheck, Sprout } from "lucide-react";
-import { FlowPreview } from "@/components/site/previews";
+import { FlowDiagram } from "@/components/site/flow";
 import { Callout, Card, CtaBand, More, PageHero, Related, Section, SitePage, useTx } from "@/components/site/shell";
 
 /** Company: about Sila. Why we're building it, and the principles behind every decision. */
@@ -10,15 +10,15 @@ export default function About() {
     <SitePage>
       <PageHero
         title={tx("The connection trade has been missing", "الصلة التي كانت تنقص التجارة")}
-        sub={tx("Sila (صلة) means connection. We connect the companies, agents, brokers and agencies around each shipment to one file they can all trust, so goods clear on signed, checked documents, not on values retyped from scans.", "اسمنا من الصلة: نربط الشركات والوكلاء والمخلّصين والجهات حول كل شحنة بملف واحد يثقون به جميعاً، لتُخلَّص البضائع بناءً على مستندات موقّعة ومفحوصة، لا على بيانات أُعيد إدخالها من الصور.")} />
+        sub={tx("Sila (صلة) means connection. We connect the companies, brokers, banks, customs and the agencies around each shipment on one platform they can all trust, so goods clear on signed, checked documents, not on values retyped from scans.", "اسمنا من الصلة: نربط الشركات والمخلّصين والبنوك والجمارك والجهات حول كل شحنة على منصة واحدة يثقون بها جميعاً، لتُخلَّص البضائع بناءً على مستندات موقّعة ومفحوصة، لا على بيانات أُعيد إدخالها من الصور.")} />
 
       <Section tone="white" title={tx("Why we started", "لماذا بدأنا")}>
         <div className="grid grid-cols-1 gap-6 text-body text-muted lg:grid-cols-2 lg:gap-12">
           <p>{tx("Every shipment passes through many hands before it clears. Its documents travel as e-mail attachments and phone photos, get retyped at every step, and reach customs as scans at the last moment. When something is wrong, it is found at the port.", "تمر كل شحنة بأيدٍ كثيرة قبل تخليصها. تنتقل مستنداتها مرفقات بريد وصوراً من الهاتف، وتُعاد كتابتها في كل خطوة، وتصل إلى الجمارك صوراً في اللحظة الأخيرة. وحين يكون فيها خطأ يُكتشف في الميناء.")}</p>
-          <p>{tx("Customs authorities have systems for declarations, but nothing holds the documents between companies, checks them and keeps the record. Sila is that layer, for every mode, every origin and every destination.", "للجهات الجمركية أنظمتها للبيانات، لكن لا شيء يحفظ المستندات بين الشركات ويفحصها ويحتفظ بسجلها. وصلة هي هذه الطبقة، لكل وسيلة نقل ولكل منشأ ولكل وجهة.")}</p>
+          <p>{tx("Customs authorities have systems for declarations, but nothing holds the documents between companies, checks them, brings customs and the agencies in before arrival and keeps the record. Sila is that platform, for every mode, every origin and every destination.", "للجهات الجمركية أنظمتها للبيانات، لكن لا شيء يحفظ المستندات بين الشركات ويفحصها ويُطلع الجمارك والجهات عليها قبل الوصول ويحتفظ بسجلها. وصلة هي هذه المنصة، لكل وسيلة نقل ولكل منشأ ولكل وجهة.")}</p>
         </div>
         <div className="mt-8"><More href="/platform/shipment-files/">{tx("How a shipment file works", "كيف يعمل ملف الشحنة")}</More></div>
-        <div className="mt-12"><FlowPreview /></div>
+        <div className="mt-12"><FlowDiagram /></div>
       </Section>
 
       <Section title={tx("What we hold ourselves to", "ما نلتزم به")}>

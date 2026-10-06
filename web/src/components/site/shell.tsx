@@ -10,6 +10,7 @@ import { useT } from "../i18n-provider";
 import { LangToggle } from "../lang-toggle";
 import { Logo } from "../logo";
 import { btn, btnLg, cx } from "../ui";
+import { SHOWING } from "@/lib/mode";
 
 /** English or Arabic, for the public site's inline copy. */
 export function useTx() {
@@ -222,6 +223,8 @@ export function SiteFooter() {
 
 /** A public page: header, content, footer. `overlay` lets the first section sit under a transparent header. */
 export function SitePage({ children, overlay = false }: { children: React.ReactNode; overlay?: boolean }) {
+  // a product view framed on another page of the site (app/show): the page without the site's menus around it
+  if (SHOWING) return <div className="min-h-screen bg-ice text-fg"><main>{children}</main></div>;
   return (
     <div className="min-h-screen bg-ice text-fg">
       <SiteHeader overlay={overlay} />

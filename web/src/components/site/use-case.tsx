@@ -3,35 +3,14 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { Photo } from "@/components/site/photo";
-import {
-  AgencyPreview, BankPreview, BriefPreview, ChecksPreview, CustomsPreview, DeclarationPreview, DeskPreview, EblPreview, FilePreview, PackagePreview,
-  ReleasePreview, RequestPreview, ShipmentsPreview, VerifyPreview,
-} from "@/components/site/previews";
 import { Card, Crumb, CtaBand, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx } from "@/components/ui";
-import { caseBySlug, caseHref, casesFor, ROLE, ROLES, type PreviewKey, type Role, type UseCase } from "@/lib/use-cases";
+import { caseBySlug, caseHref, casesFor, ROLE, ROLES, type Role, type UseCase } from "@/lib/use-cases";
+import { ProductShot } from "@/components/site/product-shot";
 
 /** The reading surface of the website pages: a shade lighter than the app's ice, like paper. */
 const PAPER = "bg-[#f7f9fc]";
 
-const PREVIEW: Record<PreviewKey, () => React.ReactNode> = {
-  file: () => <FilePreview size="lg" />,
-  checks: () => <ChecksPreview size="lg" />,
-  request: () => <RequestPreview size="lg" />,
-  "shipments-forwarder": () => <ShipmentsPreview view="forwarder" size="lg" />,
-  desk: () => <DeskPreview size="lg" />,
-  declaration: () => <DeclarationPreview size="lg" />,
-  customs: () => <CustomsPreview size="lg" />,
-  brief: () => <BriefPreview size="lg" />,
-  verify: () => <VerifyPreview size="lg" />,
-  release: () => <ReleasePreview size="lg" />,
-  package: () => <PackagePreview size="lg" />,
-  credit: () => <BankPreview view="credit" size="lg" />,
-  collection: () => <BankPreview view="collection" size="lg" />,
-  bankset: () => <BankPreview view="set" size="lg" />,
-  ebl: () => <EblPreview state="surrendered" size="lg" />,
-  agency: () => <AgencyPreview size="lg" />,
-};
 
 /** The contact topic for a user: the last part of its solutions page. */
 const contactFor = (r: Role) => `/contact/#${ROLE[r].href.split("/").filter(Boolean).pop()}`;
@@ -124,7 +103,7 @@ export function UseCaseView({ slug }: { slug: string }) {
                 </div>
               )}
             </div>
-            <div className="rise min-w-0 [animation-delay:120ms]">{PREVIEW[u.preview]()}</div>
+            <div className="rise min-w-0 [animation-delay:120ms]"><ProductShot scene={u.preview} /></div>
           </div>
         </section>
 

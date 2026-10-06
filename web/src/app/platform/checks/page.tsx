@@ -1,7 +1,7 @@
 "use client";
 import { BadgeCheck, Calculator, Copy, Cpu, FileDiff, FileOutput, Globe2, Hash, Scale, UserCheck } from "lucide-react";
-import { ChecksPreview } from "@/components/site/previews";
 import { Callout, Card, CtaBand, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
+import { ProductShot } from "@/components/site/product-shot";
 
 /**
  * Platform: the nine checks on every shipment file (research/22 §6.2). They compare the file's documents with each other
@@ -15,7 +15,7 @@ export default function Checks() {
       <PageHero
         title={tx("Fix document errors before they hold up a shipment", "صحّح أخطاء المستندات قبل أن تؤخّر الشحنة")}
         sub={tx("When a document is added to a file, Sila compares it with the others and flags what doesn't match: a weight that differs, a total that doesn't add up, an invoice number already used. Whoever provided it can correct it while there is still time. The broker stays responsible for the declaration, and customs for the decision.", "عند إضافة مستند إلى الملف تقارنه صلة بالمستندات الأخرى وتنبّه إلى ما لا يتطابق: وزن مختلف، أو مجموع غير صحيح، أو رقم فاتورة استُخدم من قبل. ويستطيع من قدّمه تصحيحه ما دام في الوقت متسع. ويبقى المخلّص مسؤولاً عن البيان، والجمارك عن القرار.")}
-        visual={<ChecksPreview size="lg" />} />
+        visual={<ProductShot scene="checks" />} />
 
       <Section tone="white" title={tx("What Sila flags", "ما تنبّه إليه صلة")} sub={tx("Nine checks on every file.", "تسعة فحوصات على كل ملف.")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { Anchor, ArrowRight, BadgeCheck, FileSignature, Link2, ListChecks, MessageSquareText } from "lucide-react";
 import { FaqList } from "@/components/site/faq";
-import { BankPreview } from "@/components/site/previews";
 import { Card, CtaBand, PageHero, Related, Section, SitePage, Split, Stepper, Ticks, useTx } from "@/components/site/shell";
 import { RoleCases } from "@/components/site/use-case";
 import { btnLg } from "@/components/ui";
 import { FAQ } from "@/lib/faq";
+import { ProductShot } from "@/components/site/product-shot";
 
 /**
  * Solutions: banks. A bank has no workspace in Sila: the importer shares the file with it through a link, open for 30
@@ -25,7 +25,7 @@ export default function Banks() {
           <Link href="/contact/#banks" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/verify/" className={btnLg.secondary}>{tx("Verify a document", "تحقق من مستند")}</Link>
         </>}
-        visual={<BankPreview view="credit" size="lg" />} />
+        visual={<ProductShot scene="credit" />} />
 
       <Section tone="white" title={tx("How it works", "كيف تعمل")}>
         <Stepper items={[
@@ -48,7 +48,7 @@ export default function Banks() {
       </Section>
 
       <Section tone="white">
-        <Split id="set" as="h2" title={tx("One PDF any bank can verify", "ملف PDF واحد يتحقق منه أي بنك")} visual={<BankPreview view="set" size="lg" />}>
+        <Split id="set" as="h2" title={tx("One PDF any bank can verify", "ملف PDF واحد يتحقق منه أي بنك")} visual={<ProductShot scene="bankset" />}>
           <p>{tx("The seller, the buyer or the buyer's broker can also make a document set from the file. Sila makes it once, as one PDF, and keeps its fingerprint.",
             "ويستطيع البائع أو المشتري أو مخلّص المشتري أيضاً إعداد مجموعة مستندات من الملف. وتُعدّها صلة مرة واحدة في ملف PDF واحد وتحفظ بصمته.")}</p>
           <Ticks items={[

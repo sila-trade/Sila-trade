@@ -11,6 +11,7 @@ import { downloadBundle, proveFile, type Proven } from "@/lib/live/ledger";
 import { monthName } from "@/lib/sila/brief";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import type { DocType } from "@/lib/sila/types";
+import { TermHelp } from "@/components/sila/explain";
 
 // Sila Verify in the real product: the server's public look-up, and the ledger proof checked here in the browser, with
 // the chain asked directly. By the file, everything; by the number, only that it came through Sila and from whom.
@@ -129,7 +130,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
             {hit.fingerprint && (
               <div className="mt-5 flex items-center gap-4">
                 <HashGlyph value={hit.fingerprint} className="size-20 shrink-0" />
-                <p className="text-start text-[12px] text-muted"><span className="block font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}</span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
+                <p className="text-start text-[12px] text-muted"><span className="flex items-center gap-1 font-medium text-fg">{tx("Digital fingerprint", "البصمة الرقمية")}<TermHelp term="fingerprint" /></span><span className="ltr mt-0.5 block break-all font-mono text-[10.5px]">{hit.fingerprint}</span></p>
               </div>
             )}
             {byFile && proof && <LedgerProof proof={proof} name={`sila-proof-${hit.number || "document"}.json`} />}

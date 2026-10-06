@@ -1,7 +1,7 @@
 "use client";
 import { ArrowLeftRight, Clock, FolderOpen, KeyRound, Ship } from "lucide-react";
-import { EblPreview } from "@/components/site/previews";
 import { Card, CtaBand, Faq, PageHero, Related, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
+import { ProductShot } from "@/components/site/product-shot";
 
 /** Platform: bills of lading issued in Sila by the line or forwarder, checked by the supplier, handed over in the file. */
 export default function Ebl() {
@@ -11,7 +11,7 @@ export default function Ebl() {
       <PageHero
         title={tx("Bills of lading, issued and handed over in the file", "بوالص الشحن تصدر وتنتقل داخل الملف")}
         sub={tx("The shipping line or forwarder issues the bill of lading in Sila, pre-filled from the shipment file. The supplier checks the draft, title passes to the buyer with a signature, and the delivery order comes back to the same file.", "يصدر الخط الملاحي أو وكيل الشحن بوليصة الشحن في صلة معبّأة من ملف الشحنة. يراجع المورد المسودة، وتنتقل الملكية إلى المشتري بتوقيع، ويعود إذن التسليم إلى الملف نفسه.")}
-        visual={<EblPreview size="lg" />} />
+        visual={<ProductShot scene="ebl" />} />
 
       <Section tone="white" title={tx("How it works", "كيف تعمل")}>
         <Stepper items={[

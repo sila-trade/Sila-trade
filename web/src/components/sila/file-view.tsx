@@ -36,6 +36,8 @@ import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
 import { ReleaseCard } from "./release";
+import { Explain, IncotermHelp, TermHelp } from "./explain";
+import { TERM } from "@/lib/sila/terms";
 
 /** The file's identity: back link, number, goods, stage and route, then the stage tracker. Kept short so the tabs sit high. */
 export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
@@ -269,14 +271,14 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Ships", "الشحن"), fmtDate(s.etd, lang)],
     [tx("Arrives", "الوصول"), `${fmtDate(s.eta, lang)} · ${L(POSTS[s.post].name)}`],
     [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
-    [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],
-    [tx("Payment", "الدفع"), pay && L(pay.name)],
+    [<>{tx("Terms", "شرط التسليم")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
+    [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],
     [tx("Invoice", "الفاتورة"), sent("INV") && mono(s.refs.invoice)],
     [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
-    [tx("Originals", "الأصول"), s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "إفراج برقي: لا حاجة إليها") : <>
+    [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "إفراج برقي: لا حاجة إليها") : <>
       {`${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.ref ? ` · ${s.originals.ref}` : ""} · ${s.originals.receivedAt ? tx(`received ${fmtDate(s.originals.receivedAt, "en")}`, `استُلمت ${fmtDate(s.originals.receivedAt, "ar")}`) : tx("not received yet", "لم تُستلم بعد")}`}
       {/* the importer records them whenever they arrive, whatever else the file asks of it first */}
       {originalsDue && <button onClick={() => recordPort(me.actor, s.id, "received")} className="ms-2 font-medium text-accent-text hover:underline">{tx("Mark received", "سجّل الاستلام")}</button>}
@@ -285,9 +287,9 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Containers", "الحاويات"), sent("BL", "EBL") && mono(s.refs.container)],
     [tx("Truck plate", "لوحة الشاحنة"), sent("CMR") && mono(s.refs.plate)],
     [tx("Shipping agent's charges", "رسوم الوكيل الملاحي"), port.charges !== undefined && `${fils(port.charges)}${port.paidAt ? tx(" · paid", " · مدفوعة") : ""}`],
-    [tx("Free at the port until", "مجاني في الميناء حتى"), port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
-    [tx("Delivery order", "إذن التسليم"), sent("DO") && mono(s.refs.do)],
-    [tx("Duty", "الرسوم الجمركية"), d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est?.rated && <a href="#goods" className="text-accent-text hover:underline">{tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`)}</a>],
+    [<>{tx("Free at the port until", "مجاني في الميناء حتى")}<TermHelp term="freeTime" className="ms-1" /></>, port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
+    [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
+    [<>{tx("Duty", "الرسوم الجمركية")}{!d.duty && est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est?.rated && <a href="#goods" className="text-accent-text hover:underline">{tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`)}</a>],
     [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
     [tx("Collected", "الاستلام"), port.collectedAt && fmtDate(port.collectedAt, lang)],
     [tx("Container back by", "إعادة الحاوية قبل"), s.refs.container && port.returnBy && port.collectedAt && !port.returnedAt && fmtDate(port.returnBy, lang)],
@@ -309,7 +311,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <CardHeader title={tx("Key facts", "أهم المعلومات")}
           action={canDate && <button onClick={() => setDates(true)} className={cx(btn.ghost, "-my-1 px-2 py-1 text-[12.5px]")}><CalendarClock className="size-4" />{tx("Change dates", "غيّر المواعيد")}</button>} />
         <dl className="divide-y divide-line text-[12.5px]">
-          {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
+          {rows.map(([k, v], i) => <div key={i} className="flex justify-between gap-4 px-5 py-2.5"><dt className="inline-flex shrink-0 items-center text-muted">{k}</dt><dd className="min-w-0 text-end">{v}</dd></div>)}
         </dl>
         {canAmend && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
@@ -501,7 +503,11 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [msgWith, setMsgWith] = useState<string | undefined>();
-  const [viewDoc, setViewDoc] = useState<string | null>(null);
+  // a link to one document on the file (?doc= its id, or the type of the checklist's document) opens it
+  const [viewDoc, setViewDoc] = useState<string | null>(() => {
+    const d = typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("doc") ?? "";
+    return !d ? null : me.st.docs[d] ? d : [...s.docs, ...s.checklist.map((i) => i.doc)].find((x) => x && me.st.docs[x]?.type === d) ?? null;
+  });
   const [returnKey, setReturnKey] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const returning = s.checklist.find((i) => i.key === returnKey);

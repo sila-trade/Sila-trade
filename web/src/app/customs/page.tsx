@@ -11,6 +11,9 @@ import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat, TabBar, useH
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY, cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { TermHelp } from "@/components/sila/explain";
+import { ToDo, type ToDoRow } from "@/components/sila/to-do";
+import { fmtDate } from "@/lib/format";
 
 /** The files listed on the overview; the rest are one tap away in Arrivals. */
 const NEXT = 6;
@@ -56,6 +59,17 @@ export default function CustomsHome() {
   const staked = flagged.map((x) => dutyAtStake(x.sig)).filter((n) => n > 0);
   const stake = staked.reduce((a, b) => a + b, 0);
   const arriving7 = open.filter((s) => !!s.eta && new Date(s.eta).getTime() - now < 7 * DAY).length;
+  // what waits on this desk: the files not reviewed yet, the most serious first, each with the review to do
+  const due = [...toReview].sort(byAttention(st, now));
+  const todo: ToDoRow[] = due.slice(0, 4).map((s) => {
+    const sig = signalsOf(st, s, now)[0];
+    const landed = !!s.eta && Date.parse(s.eta) <= now;
+    return {
+      key: s.id, href: `/customs/pack/?id=${s.id}`,
+      title: !s.eta ? tx("Review before arrival", "راجعه قبل الوصول") : landed ? tx(`Review: arrived ${fmtDate(s.eta, "en")}`, `راجعه: وصل في ${fmtDate(s.eta, "ar")}`) : tx(`Review before it arrives on ${fmtDate(s.eta, "en")}`, `راجعه قبل وصوله في ${fmtDate(s.eta, "ar")}`),
+      sub: <>{L(s.goods)} · <span className="ltr font-mono text-[12px]">{s.id}</span>{sig && sig.level !== "low" ? ` · ${L(sig.text)}` : ""}</>,
+    };
+  });
   const more = (n: number, href: string) => n > 0 && (
     <Link href={href} className="flex items-center justify-between gap-2 border-t border-line px-5 py-2.5 text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
       {tx(`${n} more`, `${n} أخرى`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
@@ -77,9 +91,11 @@ export default function CustomsHome() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
-        <Stat label={tx("Duty at stake", "الرسوم المعرّضة للخطر")} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={staked.length ? tx(`on ${staked.length} file${staked.length === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${staked.length} ملف، من قيم منخفضة ومنشأ معفى غير مُثبت`) : tx("no low values or unbacked origins", "لا قيم منخفضة ولا منشأ غير مُثبت")} tone={stake ? "warn" : "ok"} />
+        <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={staked.length ? tx(`on ${staked.length} file${staked.length === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${staked.length} ملف، من قيم منخفضة ومنشأ معفى غير مُثبت`) : tx("no low values or unbacked origins", "لا قيم منخفضة ولا منشأ غير مُثبت")} tone={stake ? "warn" : "ok"} />
         <Stat label={tx("To look at closely", "تستحق التدقيق")} value={close} hint={flagged.length - close ? tx(`${flagged.length - close} more worth a check`, `${flagged.length - close} أخرى تستحق المراجعة`) : tx("nothing else flagged", "لا ملفات أخرى")} tone={close ? "bad" : "ok"} />
       </div>
+
+      <div className="mt-6"><ToDo rows={todo} more={{ n: due.length - todo.length, href: "/customs/arrivals/" }} /></div>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>

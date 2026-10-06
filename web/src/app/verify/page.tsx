@@ -26,7 +26,7 @@ function Inner() {
         title={tx("Know a document is genuine before you act on it", "تأكّد أن المستند أصلي قبل أن تعتمد عليه")}
         sub={tx("Anyone a Sila document reaches, from a bank to a customs officer, can confirm who issued it and that their copy is exactly what was signed. By its number, its QR code or the file itself, in seconds, with no account.", "يستطيع كل من يصله مستند من صلة، من البنك إلى موظف الجمارك، أن يتأكد من مُصدره ومن أن نسخته هي ما وُقّع تماماً، برقمه أو رمز QR أو بالملف نفسه، في ثوانٍ ودون حساب.")} />
 
-      <section className="mx-auto -mt-4 max-w-[1240px] px-5 pb-12 sm:px-8 sm:pb-16 lg:pb-20">
+      <section data-show="verify" className="mx-auto -mt-4 max-w-[1240px] px-5 pb-12 sm:px-8 sm:pb-16 lg:pb-20">
         {LIVE ? <LiveVerifyBox initial={q} /> : <VerifyBox initial={q} />}
       </section>
 
