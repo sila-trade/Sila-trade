@@ -314,5 +314,15 @@ stage("exceptions", async (k) => {
   await go(pub, "/verify/", 1500);
   const pv = pub.locator("main input").first();
   if (await pv.count()) { await pv.fill("SAA/EXP/26-27/0418"); await pub.keyboard.press("Enter"); await pub.waitForTimeout(2000); await shot(pub, "public-verify"); ok(/0418|verified|Sila|ledger|found/i.test(await main(pub)), "anyone can verify a document by its number on the public page"); }
+  // ---------------------------------------------------------------- an importer invites a brokerage that isn't on Sila
+  await go(san, "/trade/partners/", 1800);
+  const inviteBk = san.getByRole("button", { name: /Your broker isn't on Sila\? Invite them/ });
+  if (await inviteBk.count()) {
+    await inviteBk.click(); await san.waitForTimeout(300);
+    await san.fill("#ib-name", "Al-Rayan Customs Brokerage"); await san.fill("#ib-email", "ops@alrayan-brokers.example");
+    await san.getByRole("button", { name: "Send the invitation" }).click(); await san.waitForTimeout(1200);
+    const inv = await mail("ops@alrayan-brokers.example");
+    ok(!!inv?.link && /\/register\/\?invite=/.test(inv.link) && /waiting for them to register/.test(await main(san)), `Al-Sanabel invites a brokerage not on Sila: Sila e-mails it the invitation (${inv?.subject ?? "none"}), and the appointment waits for it to register`);
+  } else ok(false, `Al-Sanabel can't invite a broker: ${await seen(san, 30)}`);
   void B;
 });
