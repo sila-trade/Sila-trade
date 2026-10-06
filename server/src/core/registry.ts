@@ -172,7 +172,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   addPaper: spec(t(docType, file, stated), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] }), { ws: ["trade", "broker"] }),
   inviteOrg: spec(t(text(200), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string }), { ws: ["trade", "broker"] }),
   inviteClient: spec(t(text(200), email), () => ({}), { ws: ["broker"] }),
-  inviteBroker: spec(t(text(200), email), () => ({}), { ws: ["trade"] }),
+  inviteBroker: spec(t(text(200), email, id.optional()), (a) => (a[2] ? { files: [a[2] as string] } : {}), { ws: ["trade"] }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict()), (a) => ({ partyEmails: [{ email: (a[0] as { email: string }).email, kind: "carrier" as const }] }), { ws: ["admin"] }),

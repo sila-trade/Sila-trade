@@ -12,6 +12,7 @@ import { btn, Card, CardHeader, cx } from "../ui";
 import { MODE_ICON, PartiesLine, rel, StageBadge, useNow, useTx } from "./bits";
 import { planFor, type Words } from "./next-step";
 import { SubmitModal } from "./submit";
+import { AppointButton } from "./appoint";
 
 /** Where a file opens for this workspace. */
 export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
@@ -25,8 +26,7 @@ export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).
  */
 /** The files whose next step is this person's to take: the same list the overview shows and the menu counts. */
 export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
-  // (a broker's appointment to sign is one line for all the files waiting for them: AppointRow)
-  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => (p.tone === "do" && p.primary?.kind !== "appoint") || (p.tone === "fix" && p.primary?.kind === "submit"))
+  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit"))
     .sort((a, b) => cmpDate(a.s.eta, b.s.eta));
 
 export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]; lead?: React.ReactNode[]; extra?: React.ReactNode[] }) {
@@ -52,6 +52,8 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
               </Link>
               {p.primary?.kind === "submit"
                 ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>
+                // the broker this file waits for registered: their appointment is signed here, for this file
+                : p.primary?.kind === "appoint" ? <AppointButton me={me} broker={p.primary.broker} file={s.id} />
                 : <Link href={fileLink(me, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>}
             </li>
           ))}
@@ -98,7 +100,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                     <span className="block truncate text-[14px] font-semibold text-fg">{L(s.goods)}</span>
                     <PartiesLine s={s} st={me.st} self={me.org.id} className="mt-0.5" />
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate">{whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
-                    <span className={cx("mt-0.5 block truncate text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{p.title}</span>
+                    <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{p.title}</span>
                   </span>
                   {/* a narrow list (a phone, the desk's side column) puts the stage under the text, so the names keep their room */}
                   <span className="flex shrink-0 items-center gap-2 @max-md:basis-full @max-md:ps-[4.5rem] @md:flex-col @md:items-end @md:gap-1.5"><StageBadge s={s} /><span className="text-[12px] text-faint">{rel(s.eta, lang)}</span></span>

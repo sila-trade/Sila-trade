@@ -1,5 +1,6 @@
-// The importer invites its broker while opening a file: the file waits for them. Once they register, the importer's
-// home and the file say so, with the appointment to sign; signing it hands them the file.
+// The importer invites its broker while opening a file, and another one from a second file: each file waits for its
+// own. Once they register, each file's line on the importer's home and the file say so, with the appointment to sign;
+// signing it hands them their file, and only theirs.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const { pickGoods, transport, DESKS } = require("./goods.cjs");
 const ROOT = process.env.ROOT || path.resolve(__dirname, "../../out"), OUT = path.join(__dirname, "out", "appoint");
@@ -18,42 +19,70 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.goto(B + "/login/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("lang", "en"); });
     await as("trade", "gulf", "p-fatima");
     // a file opened with the broker invited on the way
-    await p.goto(B + "/trade/new/", { waitUntil: "networkidle" });
-    const cont = p.getByRole("button", { name: "Continue" });
-    await p.getByRole("button", { name: /A new supplier/ }).click();
-    await p.fill("#new-name", "Foshan Office Furniture Co."); await p.fill("#new-email", "sales@foshanoffice.cn"); await p.locator("#new-country").selectOption("CN");
-    await cont.click(); await pickGoods(p, [DESKS]); await cont.click();
-    await transport(p, "Foshan", { term: /^FOB/, payment: /Pay later/ }); await cont.click();
-    await p.getByRole("button", { name: /^Invite my broker/ }).click();
-    await p.fill("#ib-name", "Fahaheel Clearing"); await p.fill("#ib-email", "ops@fahaheel-clearing.example");
-    await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(800);
-    const file = new URL(p.url()).searchParams.get("id");
+    const open = async (supplier, email, broker) => {
+      await p.goto(B + "/trade/new/", { waitUntil: "networkidle" });
+      const cont = p.getByRole("button", { name: "Continue" });
+      await p.getByRole("button", { name: /A new supplier/ }).click();
+      await p.fill("#new-name", supplier); await p.fill("#new-email", email); await p.locator("#new-country").selectOption("CN");
+      await cont.click(); await pickGoods(p, [DESKS]); await cont.click();
+      await transport(p, "Foshan", { term: /^FOB/, payment: /Pay later/ }); await cont.click();
+      await broker();
+      await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(800);
+      return new URL(p.url()).searchParams.get("id");
+    };
+    const file = await open("Foshan Office Furniture Co.", "sales@foshanoffice.cn", async () => {
+      await p.getByRole("button", { name: /^Invite my broker/ }).click();
+      await p.fill("#ib-name", "Fahaheel Clearing"); await p.fill("#ib-email", "ops@fahaheel-clearing.example");
+    });
     let s = await st();
     const broker = Object.values(s.orgs).find((o) => o.name.en === "Fahaheel Clearing");
     ok(s.shipments.find((x) => x.id === file)?.awaitingBroker === broker?.id, "the file waits for the invited broker");
-    ok(!/Sign Fahaheel/.test(await p.locator("main").innerText()), "nothing to sign before they register");
-    // the brokerage registers from its invitation
-    await p.goto(B + `/register/?invite=${broker.id}`, { waitUntil: "networkidle" });
-    for (const [id, v] of [["#r-cr", "CR 771020"], ["#r-licence", "CB-2026-771"], ["#r-person", "Yousef Al-Ali"], ["#r-personEmail", "yousef@fahaheel-clearing.example"]]) await p.fill(id, v);
-    while (await p.getByRole("button", { name: "Use an example" }).count()) { await p.getByRole("button", { name: "Use an example" }).first().click(); await p.waitForTimeout(100); }
-    await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForTimeout(800);
-    // the importer's home says what to do, first
+    ok(!/appoint Fahaheel/i.test(await p.locator("main").innerText()), "nothing to sign before they register");
+    // a second file, its broker chosen later, from the file: another brokerage, invited for that file
+    const file2 = await open("Ningbo Seating Co.", "sales@ningboseating.cn", () => p.getByRole("button", { name: /^Choose later/ }).click());
+    await p.getByRole("button", { name: "Choose your broker" }).first().click(); await p.waitForTimeout(300);
+    await p.fill("#bm-name", "Ahmadi Clearing"); await p.fill("#bm-email", "desk@ahmadi-clearing.example");
+    await p.getByRole("button", { name: "Send the invitation" }).click(); await p.waitForTimeout(500);
+    s = await st();
+    const broker2 = Object.values(s.orgs).find((o) => o.name.en === "Ahmadi Clearing");
+    ok(s.shipments.find((x) => x.id === file2)?.awaitingBroker === broker2?.id, "invited from the second file: that file waits for them");
+    ok(s.shipments.find((x) => x.id === file)?.awaitingBroker === broker.id, "and the first still waits for its own");
+    // both brokerages register from their invitations
+    const register = async (id, cr, lic, name, email) => {
+      await p.goto(B + `/register/?invite=${id}`, { waitUntil: "networkidle" });
+      for (const [f, v] of [["#r-cr", cr], ["#r-licence", lic], ["#r-person", name], ["#r-personEmail", email]]) await p.fill(f, v);
+      while (await p.getByRole("button", { name: "Use an example" }).count()) { await p.getByRole("button", { name: "Use an example" }).first().click(); await p.waitForTimeout(100); }
+      await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForTimeout(800);
+    };
+    await register(broker.id, "CR 771020", "CB-2026-771", "Yousef Al-Ali", "yousef@fahaheel-clearing.example");
+    await register(broker2.id, "CR 771021", "CB-2026-772", "Salem Al-Enezi", "salem@ahmadi-clearing.example");
+    // the importer's home: each file's line is signing its own broker's appointment
     await as("trade", "gulf", "p-fatima");
     await p.goto(B + "/trade/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-    const needs = p.locator("ul").filter({ hasText: "Sign Fahaheel Clearing's appointment" }).first();
-    ok(await needs.isVisible(), "home: sign the registered broker's appointment, in Needs you");
-    ok(/1 file goes to them as you sign/.test(await needs.innerText()), "home: and the file waiting goes to them");
-    ok(!(await p.getByText("Your turn: choose your broker").count()), "home: the file doesn't ask to choose a broker again");
+    const row = p.locator("li").filter({ hasText: "Your turn: appoint Fahaheel Clearing as customs broker for this shipment" }).filter({ hasText: file }).first();
+    const row2 = p.locator("li").filter({ hasText: "Your turn: appoint Ahmadi Clearing as customs broker for this shipment" }).filter({ hasText: file2 }).first();
+    ok(await row.isVisible() && await row2.isVisible(), "home: each file's line in Needs you signs its own broker's appointment");
+    ok(!(await p.getByText("as your customs broker").count()), "home: no line for a broker apart from its file");
+    ok(!(await p.getByText("Your turn: choose your broker").count()), "home: no file asks to choose a broker again");
     await p.screenshot({ path: path.join(OUT, "home.png") });
     // and the file, at the top
     await p.goto(B + `/trade/shipment/?id=${file}`, { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-    ok(await p.getByRole("heading", { name: "Your turn: sign Fahaheel Clearing's appointment" }).isVisible(), "file: the appointment to sign is its next step");
+    ok(await p.getByRole("heading", { name: "Your turn: appoint Fahaheel Clearing as customs broker for this shipment" }).isVisible(), "file: the appointment to sign is its next step");
     await p.screenshot({ path: path.join(OUT, "file.png") });
-    await p.getByRole("button", { name: "Sign the appointment" }).first().click(); await sign("Sign appointment");
+    // signed from the second file's line at home: the signature names that file, which goes to its broker alone
+    await p.goto(B + "/trade/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+    await row2.getByRole("button", { name: "Sign the appointment" }).click(); await p.waitForTimeout(300);
+    const drawer = await p.getByLabel("Review and sign").innerText();
+    ok(drawer.includes(file2) && !drawer.includes(file), "the appointment names the file that goes to them, not the other");
+    await sign("Sign appointment");
     s = await st();
-    ok(s.mandates.some((m) => m.importer === "gulf" && m.broker === broker.id && m.state === "active"), "signed: the appointment is active");
-    ok(s.shipments.find((x) => x.id === file)?.broker === broker.id, "and the file went to them");
-    ok(!(await p.getByText(/sign Fahaheel Clearing's appointment/i).count()), "nothing left to sign");
+    ok(s.shipments.find((x) => x.id === file2)?.broker === broker2.id, "the second file went to its broker");
+    ok(!s.shipments.find((x) => x.id === file)?.broker && s.shipments.find((x) => x.id === file)?.awaitingBroker === broker.id, "the first still waits for its own");
+    await row.getByRole("button", { name: "Sign the appointment" }).click(); await p.waitForTimeout(300); await sign("Sign appointment");
+    s = await st();
+    ok(s.mandates.filter((m) => m.importer === "gulf" && [broker.id, broker2.id].includes(m.broker) && m.state === "active").length === 2, "signed: both appointments are active");
+    ok(s.shipments.find((x) => x.id === file)?.broker === broker.id, "and each file is with its own broker");
+    ok(!(await p.getByText(/appoint (Fahaheel|Ahmadi) Clearing as/i).count()), "nothing left to sign");
   } catch (e) { ok(false, "ERROR " + e.message); }
   console.log(out.join("\n")); console.log(errs.length ? "errors: " + errs.join(" | ") : "errors: none");
   await browser.close(); srv.close();

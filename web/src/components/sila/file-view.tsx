@@ -312,7 +312,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
                 : tx(`${me.st.orgs[s.awaitingBroker].short.en}, invited: the file goes to them once they register and you sign their appointment`, `${me.st.orgs[s.awaitingBroker].short.ar}، مدعو: يصله الملف بعد تسجيله وتوقيعك تفويضه`)
               : tx("Not chosen yet", "لم يُختر بعد")}</span></span>
             {s.awaitingBroker && me.st.orgs[s.awaitingBroker]?.member && toAppoint(me).some((m) => m.broker === s.awaitingBroker)
-              ? <AppointButton me={me} broker={s.awaitingBroker} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")} />
+              ? <AppointButton me={me} broker={s.awaitingBroker} file={s.id} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")} />
               : <button onClick={() => setFix("broker")} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Choose your broker", "اختر مخلّصك")}</button>}
           </div>
         )}
@@ -407,17 +407,17 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         )}
         <section>
           <h3 className="text-[14px] font-semibold">{tx("Your broker isn't on Sila?", "مخلّصك غير مسجّل في صلة؟")}</h3>
-          {invited ? <p className="mt-1 text-[12.5px] text-muted">{tx(`Sila e-mailed ${invited} an invitation. Once they've registered, appoint them here and this file goes to them.`, `أرسلت صلة دعوة إلى ${invited}. بعد تسجيلهم فوّضهم من هنا ويُسلَّم إليهم هذا الملف.`)}</p> : <>
+          {invited ? <p className="mt-1 text-[12.5px] text-muted">{tx(`Sila e-mailed ${invited} an invitation. This file goes to them once they register and you sign their appointment.`, `أرسلت صلة دعوة إلى ${invited}. يُسلَّم إليهم هذا الملف بعد تسجيلهم وتوقيعك تفويضهم.`)}</p> : <>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <div><label className={label} htmlFor="bm-name">{tx("Brokerage", "مكتب التخليص")}</label><input id="bm-name" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} className={field} /></div>
               <div><label className={label} htmlFor="bm-email">{tx("E-mail", "البريد الإلكتروني")}</label><input id="bm-email" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className={cx(field, "ltr")} /></div>
             </div>
-            <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={() => { inviteBroker(me.actor, invite.name, invite.email); setInvited(invite.name.trim()); }} className={cx(btn.secondary, "mt-3")}><Mail className="size-4" />{tx("Send the invitation", "أرسل الدعوة")}</button>
+            <button disabled={!invite.name.trim() || !invite.email.includes("@")} onClick={() => { inviteBroker(me.actor, invite.name, invite.email, s.id); setInvited(invite.name.trim()); }} className={cx(btn.secondary, "mt-3")}><Mail className="size-4" />{tx("Send the invitation", "أرسل الدعوة")}</button>
           </>}
         </section>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Broker", "المخلّص"), value: other ? L(st.orgs[other].name) : "" }, { label: tx("Licence", "الرخصة"), value: other ? st.orgs[other].ids.brokerLicence ?? "" : "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("File", "الملف"), value: s.id }, { label: tx("Share with customs", "المشاركة مع الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+      <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
+        fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: other ? L(st.orgs[other].name) : "" }, { label: tx("Licence", "الرخصة"), value: other ? st.orgs[other].ids.brokerLicence ?? "" : "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("File", "الملف"), value: s.id }, { label: tx("Share with customs", "المشاركة مع الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, other, share, s.id); onClose(); }} />
     </Modal>
   );

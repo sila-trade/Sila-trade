@@ -83,7 +83,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
     const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "port" || a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
-    if (a.kind === "appoint") return <AppointButton key={a.label} me={me} broker={a.broker} className={cls} />;
+    if (a.kind === "appoint") return <AppointButton key={a.label} me={me} broker={a.broker} file={s.id} className={cls} />;
     if (a.kind === "link") return a.external
       ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className={cls}>{a.label}{icon}</a>
       : <Link key={a.label} href={a.href} className={cls}>{a.label}</Link>;
@@ -308,7 +308,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
   const awaited = !s.broker && s.awaitingBroker && s.importer === me.org.id && st.orgs[s.awaitingBroker]?.member
     && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "pending") ? s.awaitingBroker : "";
-  if (awaited) return { tone: "do", title: tx(`Your turn: sign ${name(awaited)}'s appointment`, `دورك: وقّع تفويض ${name(awaited)}`),
+  if (awaited) return { tone: "do", title: tx(`Your turn: appoint ${name(awaited)} as customs broker for this shipment`, `دورك: فوّض ${name(awaited)} مخلّصاً جمركياً لهذه الشحنة`),
     body: tx("They registered on Sila. The file goes to them as you sign, and they prepare the declaration from it.", "سجّلوا في صلة. يصلهم الملف عند توقيعك، ويُعدّون البيان منه."),
     primary: { kind: "appoint", broker: awaited, label: tx("Sign the appointment", "وقّع التفويض") } };
   if (mineNow.length) {

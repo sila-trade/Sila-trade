@@ -1358,12 +1358,14 @@ export function inviteClient(st: State, a: Actor, name: string, email: string): 
 
 /**
  * An importer inviting its customs broker, not on Sila yet: Sila e-mails the brokerage a link to register. Once it has,
- * the importer hears so and signs the appointment (appointBroker).
+ * the importer hears so and signs the appointment (appointBroker). `file`: invited for that file, which waits for them.
  */
-export function inviteBroker(st: State, a: Actor, name: string, email: string): string | undefined {
+export function inviteBroker(st: State, a: Actor, name: string, email: string, file?: string): string | undefined {
   const me = st.orgs[a.org];
   need(me?.kind === "trading" && me.profile === "importer", "not_importer", "Only an importer invites its customs broker", "لا يدعو المخلّصَ الجمركي إلا المستورد");
   need(name.trim() && email.includes("@"), "no_broker", "Give the brokerage's name and e-mail", "اذكر اسم مكتب التخليص وبريده الإلكتروني");
+  const s = file ? ship(st, file) : undefined;
+  need(!s || (s.importer === a.org && !s.broker && !s.cancelled), "has_broker", "Only your own file with no broker yet waits for a broker you invite", "لا ينتظر المخلّصَ المدعو إلا ملفك الذي لا مخلّص له بعد");
   // the same brokerage, by its e-mail, is one record; one on Sila already is appointed, not invited
   const sim = simOf(st, a);
   const known = Object.values(st.orgs).find((o) => o.kind === "broker" && o.email.trim().toLowerCase() === email.trim().toLowerCase() && inWorld(o, sim));
@@ -1375,6 +1377,10 @@ export function inviteBroker(st: State, a: Actor, name: string, email: string): 
     st.mandates.push({ id: uid("MDT"), importer: a.org, broker: id, state: "pending", from: now(), until: new Date(clock() + 365 * 864e5).toISOString(), shareWithCustoms: false });
   st.mails.unshift({ id: uid("ML"), at: now(), to: id, email: email.trim(), subject: b(`${orgName(st, a.org).en} invites you to Sila as its customs broker`, `تدعوكم ${orgName(st, a.org).ar} إلى صلة مخلّصاً جمركياً لها`), href: `/register/?invite=${id}`, kind: "invite_broker" });
   audit(st, a, "trade", b(`Invited ${n.en} (${email.trim()}) as customs broker`, `دعا ${n.ar} (${email.trim()}) مخلّصاً جمركياً`));
+  if (s) {
+    s.awaitingBroker = id;
+    addEvent(s, now(), b(`Waiting for ${n.en}, invited as customs broker`, `بانتظار ${n.ar}، المدعو مخلّصاً جمركياً`), nameOf(st, a));
+  }
   return id;
 }
 
