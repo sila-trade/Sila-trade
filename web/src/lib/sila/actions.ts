@@ -1460,7 +1460,9 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     if (r.kind === "trading" && r.licence.trim()) papers.push({ type: "IL", number: r.licence.trim(), by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") });
     for (const p of papers) {
       const id = uid("DOC");
-      st.docs[id] = { id, type: p.type, number: p.number, issuer: org, submittedBy: org, person, at: t, version: 1, fingerprint: digest(id + p.number), source: "papers", date: t, holder: org, issuingBody: p.by, validUntil: p.type === "IL" && fabricating() ? new Date(clock() + 365 * 864e5).toISOString() : undefined };
+      st.docs[id] = { id, type: p.type, number: p.number, issuer: org, submittedBy: org, person, at: t, version: 1, fingerprint: digest(id + p.number), source: "papers", date: t, holder: org, issuingBody: p.by, validUntil: p.type === "IL" && fabricating() ? new Date(clock() + 365 * 864e5).toISOString() : undefined,
+        // the demo's registration takes its papers on the form; the product's takes only the numbers, the papers come after
+        ...(fabricating() ? { file: { name: `${DOC[p.type].short.en}.pdf`, size: 48_000 } } : {}) };
       st.papers.push({ org, type: p.type, number: p.number, issuedBy: p.by, validUntil: st.docs[id].validUntil, doc: id });
     }
     st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [

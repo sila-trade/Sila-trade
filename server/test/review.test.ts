@@ -1,0 +1,50 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { addPaper, registerCompany, screened } from "@core/actions";
+import { resetEnv } from "@core/env";
+import { reviewOf, reviewSummary } from "@core/review";
+import type { State } from "@core/types";
+import { installServerEnv } from "../src/core/env";
+import { scenarioState } from "../src/core/fixtures";
+
+// Sila reviews a Kuwaiti company's registration itself, by fixed rules: the papers against what it registered, the same
+// numbers under another company, the screening and the due diligence. The reviewer reads the results and decides.
+
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
+let st: State;
+const brokerage = { kind: "broker" as const, name: "Fahaheel Clearing", cr: "CR 771020", city: "Fahaheel", email: "office@fahaheel.example", licence: "CB-2026-771", person: { name: "Yousef Al-Ali", role: "Licensed broker", email: "yousef@fahaheel.example" } };
+const states = (s: State, org: string) => Object.fromEntries(reviewOf(s, s.verifications.find((v) => v.org === org && !v.person)!, "2026-10-06T08:00:00.000Z").map((c) => [c.key, c.state]));
+
+beforeAll(() => { resetEnv(); installServerEnv(); st = scenarioState("base"); });
+
+describe("Sila's review of a brokerage's registration", () => {
+  it("checks its papers against what it registered, as they come in", () => {
+    const { org, person } = registerCompany(st, null, brokerage);
+    const a = { org, person };
+    expect(states(st, org)).toMatchObject({ cr: "waiting", sig: "waiting", licence: "pass", unique: "pass", sanctions: "waiting", dd: "waiting" });
+    // the registration paper with another number, then expired, then right
+    addPaper(st, a, "CR", pdf("cr1"), { number: "CR 771021", validUntil: "2027-01-01T00:00:00.000Z" });
+    expect(states(st, org).cr).toBe("fail");
+    addPaper(st, a, "CR", pdf("cr2"), { number: "CR-771020", validUntil: "2026-09-30T00:00:00.000Z" });
+    expect(states(st, org).cr).toBe("fail");
+    addPaper(st, a, "CR", pdf("cr3"), { number: "cr771020", validUntil: "2027-09-30T00:00:00.000Z" });
+    expect(states(st, org).cr).toBe("pass");
+  });
+
+  it("says when another company on Sila holds the same registration or licence", () => {
+    const { org } = registerCompany(st, null, { ...brokerage, name: "Fahaheel Clearing Again", email: "x@fahaheel2.example", person: { ...brokerage.person, email: "y@fahaheel2.example" } });
+    expect(states(st, org).unique).toBe("fail");
+  });
+
+  it("passes the screening once it found nothing, and asks for a look at a possible match", () => {
+    const org = Object.values(st.orgs).find((o) => o.name.en === "Fahaheel Clearing")!.id;
+    screened(st, null, org, { name: "Fahaheel Clearing", matches: [] });
+    expect(states(st, org).sanctions).toBe("pass");
+    // the only failure left is the second registration with its numbers
+    const v = st.verifications.find((x) => x.org === org && !x.person)!;
+    expect(reviewOf(st, v, "2026-10-06T08:00:00.000Z").filter((c) => c.state === "fail").map((c) => c.key)).toEqual(["unique"]);
+    expect(reviewSummary(reviewOf(st, v, "2026-10-06T08:00:00.000Z")).fail).toBe(1);
+    const twin = Object.values(st.orgs).find((o) => o.name.en === "Fahaheel Clearing Again")!.id;
+    screened(st, null, twin, { name: "Fahaheel Clearing Again", matches: [{ list: "ofac", ref: "SDN-1", listed: "FAHAHEEL CLEARING AGAIN", score: 0.97 }] as never });
+    expect(states(st, twin).sanctions).toBe("look");
+  });
+});
