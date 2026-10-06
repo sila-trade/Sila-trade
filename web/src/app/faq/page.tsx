@@ -1,6 +1,6 @@
 "use client";
 import { FaqList } from "@/components/site/faq";
-import { CtaBand, PageHero, Related, Section, SitePage, SiteTabs, useTx } from "@/components/site/shell";
+import { CtaBand, PageHero, Section, SitePage, SiteTabs, useTx } from "@/components/site/shell";
 import { type Audience, FAQ } from "@/lib/faq";
 
 /** Resources: questions and answers, tabbed by audience. */
@@ -28,7 +28,6 @@ export default function FaqPage() {
         })} />
       </Section>
 
-      <Related />
       <CtaBand title={tx("Didn't find your question?", "لم تجد سؤالك؟")} sub={tx("Ask us directly. We reply in Arabic or English.", "اسألنا مباشرة، ونرد بالعربية أو الإنجليزية.")} />
     </SitePage>
   );

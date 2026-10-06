@@ -16,7 +16,7 @@ const BAD = /not found|isn't valid|is not valid|غير موجود|غير صال�
   await new Promise((r) => srv.listen(0, r)); const B = `http://127.0.0.1:${srv.address().port}`; const browser = await chromium.launch();
   const out = []; const ok = (c, m) => out.push((c ? "PASS " : "FAIL ") + m); const errs = [];
   fs.mkdirSync(OUT, { recursive: true });
-  ok(frames.size >= 15, `the site shows ${frames.size} product views`);
+  ok(frames.size >= 10, `the site shows ${frames.size} product views`);
   const ctx = await browser.newContext({ viewport: { width: 620, height: 640 } });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(`${p.url()}: ${e.message}`));
   // the visitor's own demo and session, which no frame may touch

@@ -4,8 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
-import { CONTACT_EMAIL, navItem, RELATED, SITE_NAV, type NavMenu } from "@/lib/site";
-import { ROLE, ROLES } from "@/lib/use-cases";
+import { CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
 import { useT } from "../i18n-provider";
 import { LangToggle } from "../lang-toggle";
 import { Logo } from "../logo";
@@ -23,48 +22,23 @@ const at = (path: string | null, href: string) => !!path?.startsWith(href.replac
 const onPage = (path: string | null, items: NavMenu["items"], href: string) =>
   at(path, href) && !items.some((o) => o.href.length > href.length && o.href.startsWith(href) && at(path, o.href));
 
-/** Mega-menu body: one or two columns, grouped when the menu has groups (Platform). */
+/** A menu's panel: each page with a line, in one or two columns. */
 function MenuBody({ m, path }: { m: NavMenu; path: string | null }) {
   const { L } = useT();
-  const groups = m.items.some((it) => it.group)
-    ? [...new Set(m.items.map((it) => L(it.group!)))].map((g) => ({ g, items: m.items.filter((it) => L(it.group!) === g) }))
-    : null;
-  const item = (it: NavMenu["items"][number]) => m.compact ? (
-    <Link key={it.href} href={it.href} aria-current={onPage(path, m.items, it.href) ? "page" : undefined}
-      className={cx("flex items-center gap-2.5 rounded-lg px-3 py-2 text-small font-medium text-fg transition hover:bg-ice-50", onPage(path, m.items, it.href) && "bg-ice-50")}>
-      <it.icon className="size-4 shrink-0 text-sea-600" strokeWidth={1.75} />{L(it.title)}
-    </Link>
-  ) : (
-    <Link key={it.href} href={it.href} aria-current={onPage(path, m.items, it.href) ? "page" : undefined}
-      className={cx("group flex items-start gap-3 rounded-xl p-3 transition hover:bg-ice-50", onPage(path, m.items, it.href) && "bg-ice-50")}>
-      <IconTile icon={it.icon} size="sm" />
-      <span className="min-w-0">
-        <span className="block text-small font-semibold text-fg">{L(it.title)}</span>
-        <span className="block text-caption text-muted">{L(it.desc)}</span>
-      </span>
-    </Link>
+  return (
+    <div className={cx("grid gap-x-2", m.items.length > 3 ? "grid-cols-2" : "grid-cols-1")}>
+      {m.items.map((it) => (
+        <Link key={it.href} href={it.href} aria-current={onPage(path, m.items, it.href) ? "page" : undefined}
+          className={cx("group flex items-start gap-3 rounded-xl p-3 transition hover:bg-ice-50", onPage(path, m.items, it.href) && "bg-ice-50")}>
+          <IconTile icon={it.icon} size="sm" />
+          <span className="min-w-0">
+            <span className="block text-small font-semibold text-fg">{L(it.title)}</span>
+            <span className="block text-caption text-muted">{L(it.desc)}</span>
+          </span>
+        </Link>
+      ))}
+    </div>
   );
-  const more = m.more && (
-    <Link href={m.more.href} className="mt-1 flex items-center justify-between gap-3 rounded-xl border-t border-line px-3 pb-1.5 pt-3 text-small font-medium text-accent-text hover:text-navy-800">
-      {L(m.more.title)}<ArrowRight className="size-4 rtl:-scale-x-100" />
-    </Link>
-  );
-  if (groups) {
-    return (
-      <>
-        <div className={cx("grid gap-x-2", m.compact ? "grid-cols-3 gap-y-2" : "grid-cols-2")}>
-          {groups.map(({ g, items }) => (
-            <div key={g}>
-              <div className="px-3 pb-1 pt-2 text-caption font-semibold text-faint">{g}</div>
-              {items.map(item)}
-            </div>
-          ))}
-        </div>
-        {more}
-      </>
-    );
-  }
-  return <div className={cx("grid gap-x-2", m.items.length > 3 ? "grid-cols-2" : "grid-cols-1")}>{m.items.map(item)}</div>;
 }
 
 /** The public site's header: four menus, Verify, language, and Talk to us (or the workspace when signed in). */
@@ -117,7 +91,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
               </button>
               {open === m.key && (
                 <div className="absolute start-0 top-full pt-2">
-                  <div className={cx("rise rounded-2xl border border-line bg-white p-2 shadow-float", m.compact ? "w-[660px]" : m.items.length > 3 ? "w-[640px]" : "w-[360px]")}>
+                  <div className={cx("rise rounded-2xl border border-line bg-white p-2 shadow-float", m.items.length > 3 ? "w-[640px]" : "w-[360px]")}>
                     <MenuBody m={m} path={path} />
                   </div>
                 </div>
@@ -157,9 +131,6 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
                           </Link>
                         </li>
                       ))}
-                      {m.more && (
-                        <li><Link href={m.more.href} className="flex min-h-12 items-center gap-3 rounded-lg px-2 text-[15px] font-medium text-accent-text">{L(m.more.title)}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></li>
-                      )}
                     </ul>
                   )}
                 </div>
@@ -188,10 +159,10 @@ export function SiteFooter() {
   const tx = useTx();
   return (
     <footer className="border-t border-line bg-white">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_repeat(5,minmax(0,1fr))]">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_repeat(3,minmax(0,1fr))]">
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
-          <p className="mt-4 text-small text-muted">{tx("The shared file for every shipment: required documents, mismatch flags, declaration data, documents for banks and review by customs before arrival.", "الملف المشترك لكل شحنة: المستندات المطلوبة، والتنبيه إلى التعارضات، وبيانات البيان، والمستندات للبنوك، والمراجعة الجمركية قبل الوصول.")}</p>
+          <p className="mt-4 text-small text-muted">{tx("Trade and customs on one platform.", "التجارة والجمارك على منصة واحدة.")}</p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
           <div className="mt-4"><LangToggle className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
         </div>
@@ -199,9 +170,7 @@ export function SiteFooter() {
           <div key={m.key}>
             <div className="text-small font-semibold text-fg">{L(m.title)}</div>
             <ul className="mt-3 space-y-0.5">
-              {/* use cases by user here; each user's own use cases are on the menu and the use cases page */}
-              {(m.key === "use-cases" ? ROLES.map((r) => ({ href: `/use-cases/#${r}`, title: ROLE[r].name })) : m.items).map((it) => <li key={it.href}><Link href={it.href} className="block py-1.5 text-small text-muted hover:text-fg">{L(it.title)}</Link></li>)}
-              {m.more && <li><Link href={m.more.href} className="block py-1.5 text-small font-medium text-fg hover:text-accent-text">{L(m.more.title)}</Link></li>}
+              {m.items.map((it) => <li key={it.href}><Link href={it.href} className="block py-1.5 text-small text-muted hover:text-fg">{L(it.title)}</Link></li>)}
             </ul>
           </div>
         ))}
@@ -541,22 +510,11 @@ export function CtaBand({ title, sub, primary, secondary, links }: { title: Reac
   );
 }
 
-/** Two or three related pages, from RELATED in site.ts. */
-export function Related() {
-  const { L } = useT();
-  const tx = useTx();
-  const path = usePathname();
-  const key = Object.keys(RELATED).find((k) => at(path, k));
-  const items = (key ? RELATED[key] : []).map(navItem).filter((x) => !!x);
-  if (!items.length) return null;
+/** A text link with an arrow, underlined (the home page's "Learn more"). */
+export function ArrowLink({ href, children, className, label }: { href: string; children: React.ReactNode; className?: string; label?: string }) {
   return (
-    <section className="border-t border-line">
-      <div className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8 sm:pt-16">
-        <h2 className="text-title font-semibold text-fg">{tx("Related", "صفحات ذات صلة")}</h2>
-        <div className={cx("mt-5 grid gap-4", items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
-          {items.map((it) => <Card key={it.href} href={it.href} icon={it.icon} title={L(it.title)}>{L(it.desc)}</Card>)}
-        </div>
-      </div>
-    </section>
+    <Link href={href} aria-label={label} className={cx("group inline-flex items-center gap-1.5 self-start border-b border-fg/25 pb-0.5 text-small font-medium text-fg transition hover:border-fg", className)}>
+      {children}<ArrowRight className="size-3.5 transition group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
+    </Link>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { FileCheck2, Landmark, ScanSearch, ShieldCheck, Users } from "lucide-react";
-import { Card, CtaBand, PageHero, Related, Section, SitePage, useTx } from "@/components/site/shell";
+import { FileCheck2, ShieldCheck } from "lucide-react";
+import { Card, CtaBand, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { LIVE } from "@/lib/mode";
 import { LiveVerifyBox } from "./live-verify";
 import { VerifyBox } from "./verify-box";
@@ -24,7 +24,7 @@ function Inner() {
     <SitePage>
       <PageHero
         title={tx("Know a document is genuine before you act on it", "تأكّد أن المستند أصلي قبل أن تعتمد عليه")}
-        sub={tx("Anyone a Sila document reaches, from a bank to a customs officer, can confirm who issued it and that their copy is exactly what was signed. By its number, its QR code or the file itself, in seconds, with no account.", "يستطيع كل من يصله مستند من صلة، من البنك إلى موظف الجمارك، أن يتأكد من مُصدره ومن أن نسخته هي ما وُقّع تماماً، برقمه أو رمز QR أو بالملف نفسه، في ثوانٍ ودون حساب.")} />
+        sub={tx("Anyone a Sila document reaches, from a bank to a customs officer, can confirm who issued it and that their copy is exactly what was signed. By its number, its QR code or the file itself, with no account.", "يستطيع كل من يصله مستند من صلة، من البنك إلى موظف الجمارك، أن يتأكد من مُصدره ومن أن نسخته هي ما وُقّع تماماً، برقمه أو رمز QR أو بالملف نفسه، دون حساب.")} />
 
       <section data-show="verify" className="mx-auto -mt-4 max-w-[1240px] px-5 pb-12 sm:px-8 sm:pb-16 lg:pb-20">
         {LIVE ? <LiveVerifyBox initial={q} /> : <VerifyBox initial={q} />}
@@ -38,16 +38,7 @@ function Inner() {
         <p className="mt-6 max-w-3xl text-small text-muted">{tx("Verification shows who sent a document and that it hasn't changed. It doesn't prove that what the document says is correct.", "يُظهر التحقق من أرسل المستند وأنه لم يتغير، ولا يثبت أن ما يقوله المستند صحيح.")}</p>
       </Section>
 
-      <Section title={tx("Who uses it", "من يستخدمه")}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Card icon={Landmark} title={tx("Banks", "البنوك")}>{tx("Before paying against an invoice or a bill of lading, or to check a document set it received.", "قبل الدفع مقابل فاتورة أو بوليصة شحن، أو للتحقق من مجموعة مستندات تسلّمتها.")}</Card>
-          <Card icon={ScanSearch} title={tx("Customs officers", "موظفو الجمارك")}>{tx("At the counter, for a certificate or an invoice in a declaration.", "عند الشباك، لشهادة أو فاتورة في بيان.")}</Card>
-          <Card icon={Users} title={tx("Buyers and partners", "المشترون والشركاء")}>{tx("To check what a supplier or a forwarder sent.", "للتحقق مما أرسله مورد أو وكيل شحن.")}</Card>
-        </div>
-      </Section>
-
-      <Related />
-      <CtaBand title={tx("Verifying documents for a bank or an agency?", "تتحقق من المستندات لبنك أو جهة حكومية؟")} sub={tx("Tell us how you check trade documents today, and we'll show you where Sila Verify fits.", "أخبرنا كيف تتحقق من المستندات التجارية اليوم، ونريك كيف تخدمك صفحة التحقق في صلة.")} />
+      <CtaBand title={tx("Verifying documents for a bank or an agency?", "تتحقق من المستندات لبنك أو جهة حكومية؟")} sub={tx("We show you how it fits the way you check documents today.", "نريك كيف تخدم طريقتك في التحقق من المستندات اليوم.")} />
     </SitePage>
   );
 }

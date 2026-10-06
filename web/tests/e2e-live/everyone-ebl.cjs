@@ -52,7 +52,7 @@ let t;
     await t.keycloak(p, null, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
     // its papers: a foreign company's registry extract, from its own workspace
     await p.goto(`${B}/trade/papers/`); await p.waitForTimeout(1500);
-    await p.getByLabel("Add a paper").selectOption({ label: "Trade-registry extract (foreign)" }); await p.waitForTimeout(400);
+    await p.locator("main li").filter({ hasText: "Trade-registry extract" }).getByRole("button", { name: /^Add$/ }).click(); await p.waitForTimeout(400);
     await p.locator("input[type=file]").first().setInputFiles(t.file(`extract-${name.split(" ")[0]}.pdf`)); await p.waitForTimeout(1500);
     await p.fill("#e-number", `REG-${name.split(" ")[0].toUpperCase()}-2019-4471`);
     if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", day(300));

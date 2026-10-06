@@ -63,7 +63,7 @@ function flows(k) {
     await p.getByRole("link", { name: "Sign in to your workspace" }).click();
     await k.keycloak(p, null, PW); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
     await go(p, "/trade/papers/", 1500);
-    await p.getByLabel("Add a paper").selectOption({ label: "Trade-registry extract (foreign)" }); await p.waitForTimeout(400);
+    await p.locator("main li").filter({ hasText: "Trade-registry extract" }).getByRole("button", { name: /^Add$/ }).click(); await p.waitForTimeout(400);
     const spec = C.certificate(null, { title: extract.title, number: extract.number, date: extract.date, issuer: extract.issuer, issuerColor: "#334155",
       lines: [extract.place], text: `${who.name}, ${who.addr.join(", ")}, is registered under number ${extract.number}${extract.activity ? `, for ${extract.activity}` : ""}. Directors: ${who.contact}.`,
       table: { cols: [["Registered name", "l"], ["Number", "l"], ["Status", "l"]], rows: [[who.name, extract.number, "Active"]] } });

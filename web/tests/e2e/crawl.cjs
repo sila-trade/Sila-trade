@@ -33,9 +33,7 @@ const BAD = /\bundefined\b|\bNaN\b|\[object Object\]|Invalid Date|\bnull\b|Infin
   };
   const as = async (s) => { await p.evaluate((x) => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ...x, exp: Date.now() + 36e5 })), s); };
   // public pages
-  for (const u of ["/", "/about/", "/faq/", "/contact/", "/verify/", "/register/", "/platform/checks/", "/platform/ebl/", "/platform/security/", "/platform/shipment-files/", "/solutions/brokers/", "/solutions/exporters/", "/solutions/government/", "/solutions/importers/", "/solutions/logistics/", "/use-cases/"]) await visit("public", u, 500);
-  const uc = await p.$$eval("a[href^='/use-cases/']", (as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
-  for (const u of uc.slice(0, 40)) await visit("public", u, 300);
+  for (const u of ["/", "/about/", "/faq/", "/contact/", "/verify/", "/register/", "/platform/checks/", "/platform/ebl/", "/platform/security/", "/platform/shipment-files/", "/solutions/brokers/", "/solutions/exporters/", "/solutions/government/", "/solutions/importers/", "/solutions/logistics/", "/solutions/banks/"]) await visit("public", u, 500);
   const personas = [
     { ws: "trade", org: "gulf", person: "p-fatima" }, { ws: "trade", org: "dhow", person: "p-saud" }, { ws: "trade", org: "sahara", person: "p-hamad" }, { ws: "trade", org: "kap", person: "p-kap" },
     { ws: "trade", org: "ningbo", person: "p-chen" }, { ws: "trade", org: "levante", person: "p-elena" }, { ws: "trade", org: "jebel", person: "p-rashid" }, { ws: "trade", org: "wafra", person: "p-bader" },
