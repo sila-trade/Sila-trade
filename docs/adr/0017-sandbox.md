@@ -6,10 +6,10 @@ do that: each person works only in the seats their own account holds. The scenar
 so the invitations, confirmations and request links Sila sends them can't be read anywhere.
 
 **Decision.**
-- **A deployment says it is a sandbox.** `SANDBOX=on` marks a deployment that holds test data only (staging). It is
-  off by default and never set where real companies work. The server warns at start when it is on.
-- **Sila's admins open any seat there.** A person with Sila's admin switch sees every company and body, its people and
-  a link-only party's open links (`/sandbox/`), and opens any person's seat. The session works in that seat, through
+- **A deployment says it runs the workflow simulation.** `SANDBOX=on` turns on the simulation inside the deployment.
+  It is off by default. The server warns at start when it is on.
+- **Sila's admins open any seat there.** A person with Sila's admin switch sees every company and body of the
+  simulation, its people and a link-only party's open links (`/sandbox/`), and opens any of those people's seats. The session works in that seat, through
   the same rules as its owner, until the admin comes back to their own; a bar on every screen says whose seat it is.
   Nobody else sees the sandbox, and an admin who loses the switch loses the seat with it.
 - **What they do there is theirs.** The command log keeps the admin's account; the audit entry reads "Fatima Al-Sabah
@@ -27,6 +27,16 @@ so the invitations, confirmations and request links Sila sends them can't be rea
   the simulation to its start: Sila's tables go back to the start in one transaction, the sign-ins at Keycloak made since are
   removed, and whoever is signed in stays, in their own seat.
 
-**Costs.** A deployment wrongly marked as a sandbox would let Sila's admins act for its companies, and delete them: the
-setting belongs only to deployments that hold test data, and the audit shows every seat opened. Signatures made in a sandbox are the
+- **Two worlds, one deployment** (`server/src/core/world.ts`). The simulation is detached from the real world beside
+  it. Its world: every company there when the rule came in (`sila_simulation.real_since`, kept outside the reset), the
+  parties its setup adds, and whatever its parties bring in (a company or officer takes the world of whoever made it,
+  so a brokerage a simulated importer invites, and registers from that invitation, is the simulation's). Everything
+  else is real: a company registering itself, and what real companies bring in. Customs, the agencies and Sila are in
+  both; their officers are one or the other. Each world sees only its own companies and officers; a command that would
+  tie the two together is refused (`other_world`). The admin page lists, opens and reads the mail of the simulation's
+  parties only, and its reset keeps the real world as it is: its rows, its ledger histories, accounts, links, keys,
+  files and mail still to go come back after the tables are restored.
+
+**Costs.** Sila's admins act for the simulation's companies and reset them: what decides a company's world is the
+rule above, kept on the server, and the audit shows every seat opened. Signatures made in a sandbox are the
 admin's, not the person's: they prove the flow, not the person's consent.

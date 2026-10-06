@@ -72,7 +72,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   registerCompany: spec(t(z.object({
     kind: z.enum(["trading", "broker"]), name: text(200), cr: text(60), city: text(80), email, licence: text(60),
     person: z.object({ name: text(200), role: text(120), email }).strict(),
-  }).strict(), id.optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string] } : {}), { system: true }),
+  }).strict(), id.optional(), z.boolean().optional()), (a) => (a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string] } : {}), { system: true }),
 
   // ---- the importer's side opens and keeps the file
   createShipment: spec(t(z.object({
@@ -176,7 +176,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] }), { ws: ["trade", "broker"] }),
   addMember: spec(t(z.object({ name: text(200), email, title: text(120).optional(), admin: z.boolean().optional(), licence: text(60).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.object({ kind: z.literal("carrier"), name: z.object({ en: text(200), ar: text(200) }).strict(), email, country: z.string().length(2), city: text(120).optional() }).strict()), (a) => ({ partyEmails: [{ email: (a[0] as { email: string }).email, kind: "carrier" as const }] }), { ws: ["admin"] }),
-  addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+  addPersonAt: spec(t(id, z.object({ name: text(200), email, title: text(120).optional(), post: id.optional() }).strict(), z.boolean().optional()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   removeMember: spec(t(id), () => ({})),
   joined: spec(t(), () => ({})),

@@ -7,7 +7,8 @@ import { saveStartingPoint, SIMULATION } from "./starting-points";
 // one person each, and nothing else. No files, documents or papers: Sila's admin opens each party's seat and works the
 // files through. Suppliers, forwarders, lines, agents and banks come in through the files' request links, as they do
 // in production. The parties are made through the commands production uses (a company registering, Sila adding the
-// heads at customs and the agencies); once they are in, the state is saved as the simulation's start.
+// heads at customs and the agencies), marked as the simulation's (core/world.ts); once they are in, the state is saved
+// as the simulation's start.
 
 const COMPANIES = [
   { kind: "trading", name: "Al-Sanabel Foodstuff Co.", cr: "CR 445120", city: "Shuwaikh Industrial", email: "info@alsanabel.example", licence: "IL-2026-310455",
@@ -40,14 +41,14 @@ export async function startSimulation(pool: Pool, config: Config) {
   const system: Caller = { kind: "system", actor: { org: "sila", person: "system" } };
   for (const c of COMPANIES) {
     if (here.has(c.person.email)) continue;
-    await run(system, "registerCompany", [{ kind: c.kind, name: c.name, cr: c.cr, city: c.city, email: c.email, licence: c.licence, person: { ...c.person } }], c.person.email);
+    await run(system, "registerCompany", [{ kind: c.kind, name: c.name, cr: c.cr, city: c.city, email: c.email, licence: c.licence, person: { ...c.person } }, undefined, true], c.person.email);
     added.push(`${c.person.name} (${c.name})`);
   }
   // Sila adds the heads at customs and the agencies, as its admin does from Organisations
   const sila: Caller = { kind: "system", actor: { org: "sila", person: admin.id } };
   for (const h of HEADS) {
     if (here.has(h.email)) continue;
-    await run(sila, "addPersonAt", [h.org, { name: h.name, email: h.email, title: h.title, ...("post" in h ? { post: h.post } : {}) }], h.email);
+    await run(sila, "addPersonAt", [h.org, { name: h.name, email: h.email, title: h.title, ...("post" in h ? { post: h.post } : {}) }, true], h.email);
     added.push(`${h.name} (${h.org})`);
   }
   // their invitations go nowhere: the imaginary parties have no mailbox, and Sila's admin opens their seats instead

@@ -146,4 +146,65 @@ describe("a sandbox", () => {
     const off = new Off(); await off.login("mariam@sila.kw");
     expect((await off.call("POST", "/api/sandbox/simulation/reset")).statusCode).toBe(404);
   });
+
+  it("keeps the real world apart from the workflow simulation, and through its reset", async () => {
+    const admin = new On();
+    await admin.login("mariam@sila.kw");
+    const count = async (sql: string, p: unknown[] = []) => Number((await pool.query<{ n: string }>(sql, p)).rows[0].n);
+    const signUp = async (b: InstanceType<typeof On>, reg: object, email: string, pw: string) => {
+      const r = await b.call("POST", "/api/auth/register", { ...reg, password: pw });
+      expect(r.statusCode, r.body).toBe(201);
+      const verify = (await pool.query<{ url: string }>("select payload->'data'->>'url' as url from outbox where lower(payload->>'to') = $1 order by id desc limit 1", [email])).rows[0].url;
+      expect((await b.call("POST", "/api/auth/verify", { token: decodeURIComponent(new URL(verify).searchParams.get("token")!) })).statusCode).toBe(200);
+      expect((await b.login(email, pw)).ok).toBe(true);
+    };
+
+    // a brokerage registers itself on the site: a real company
+    const email = "yousef@real-clearing.example", pw = "real-clearing-2026-x";
+    const real = new On();
+    await signUp(real, { kind: "broker", company: { name: "Real Clearing Co.", cr: "CR-771020", city: "Shuwaikh", email: "office@real-clearing.example", licence: "CB-2026-771" }, person: { name: "Yousef Al-Ali", role: "Licensed broker", email } }, email, pw);
+    const org = (await pool.query<{ id: string; data: { sim?: boolean } }>("select id, data from orgs where data->>'email' = 'office@real-clearing.example'")).rows[0];
+    expect(org.data.sim).toBeUndefined();
+    const person = (await pool.query<{ id: string }>("select id from people where org = $1", [org.id])).rows[0].id;
+
+    // not one of the simulation's parties: not listed, its seat not opened, its mail not read
+    expect(((await admin.call("GET", "/api/sandbox/parties")).json().orgs as { id: string }[]).some((o) => o.id === org.id)).toBe(false);
+    expect((await admin.call("POST", "/api/sandbox/open", { person })).json().error).toBe("real_company");
+    expect(((await admin.call("GET", "/api/sandbox/mail")).json().mails as { to: string }[]).some((m) => m.to === email)).toBe(false);
+
+    // the worlds don't see each other: the real brokerage sees customs, not the simulation's brokerages
+    const seen = (await real.call("GET", "/api/state")).json().state as { orgs: Record<string, { kind: string }>; people: Record<string, { org: string }> };
+    expect(seen.orgs.kgac).toBeDefined();
+    expect(Object.values(seen.orgs).filter((o) => o.kind === "broker").map((o) => (o as { id?: string }).id)).toEqual([org.id]);
+    expect(Object.values(seen.people).some((p) => p.org === "kgac")).toBe(false);
+    // and a simulated importer can't appoint it
+    expect((await admin.call("POST", "/api/sandbox/open", { person: "p-fatima" })).json().ok).toBe(true);
+    const refused = await admin.cmd("appointBroker", [org.id, true]);
+    expect([refused.statusCode, refused.json().refused]).toEqual([409, "other_world"]);
+
+    // what a simulated importer brings in is the simulation's: the brokerage it invites registers into it
+    const sim = (await admin.cmd("inviteBroker", ["Sim Clearing", "desk@sim-clearing.example"])).json().result as string;
+    expect(await count("select count(*) as n from orgs where id = $1 and data->>'sim' = 'true'", [sim])).toBe(1);
+    const href = (await pool.query<{ href: string }>("select data->>'href' as href from mails where to_org = $1 and data->>'kind' = 'invite_broker' order by at desc limit 1", [sim])).rows[0].href;
+    await signUp(new On(), { kind: "broker", company: { name: "Sim Clearing", cr: "CR-771021", city: "Shuwaikh", email: "desk@sim-clearing.example", licence: "CB-2026-772" },
+      person: { name: "Salem Al-Enezi", role: "Licensed broker", email: "salem@sim-clearing.example" }, invite: decodeURIComponent(href.replace("/register/?invite=", "")) }, "salem@sim-clearing.example", "sim-clearing-2026-x");
+    expect(await count("select count(*) as n from orgs where id = $1 and data->>'sim' = 'true' and (data->>'member')::boolean", [sim])).toBe(1);
+    await admin.call("POST", "/api/sandbox/back");
+    expect(((await admin.call("GET", "/api/sandbox/parties")).json().orgs as { id: string }[]).some((o) => o.id === sim)).toBe(true);
+
+    // the real brokerage works on its own: a colleague, a client it invites
+    expect((await real.cmd("addMember", [{ name: "Huda Al-Ali", email: "huda@real-clearing.example", title: "Clearance", admin: false }])).statusCode).toBe(200);
+    const client = (await real.cmd("inviteClient", ["Real Trading Co.", "info@real-trading.example"])).json().result as string;
+    expect(await count("select count(*) as n from orgs where id = $1 and data->>'sim' is null", [client])).toBe(1);
+
+    // the reset puts the simulation back and leaves the real world as it is
+    const reset = await admin.call("POST", "/api/sandbox/simulation/reset");
+    expect(reset.statusCode, reset.body).toBe(200);
+    expect(await count("select count(*) as n from orgs where id = any($1)", [[org.id, client]])).toBe(2);
+    expect(await count("select count(*) as n from people where org = $1", [org.id])).toBe(2);
+    expect(await count("select count(*) as n from mandates where broker = $1 and importer = $2", [org.id, client])).toBe(1);
+    expect(await count("select count(*) as n from orgs where id = $1", [sim])).toBe(0);
+    expect((await new On().login(email, pw)).ok).toBe(true);
+    expect((await admin.call("GET", "/api/ledger/check")).json().problems).toEqual([]);
+  });
 });

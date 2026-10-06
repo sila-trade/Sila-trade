@@ -14,6 +14,7 @@ import { queueMeasure } from "../reader/queue";
 import { HOOKS, PREPARE } from "./hooks";
 import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
+import { checkWorlds } from "./world";
 
 // A command, end to end (docs/architecture/ARCHITECTURE.md §3).
 
@@ -58,6 +59,8 @@ export function parseArgs(name: string, raw: unknown, caller: Caller): { name: C
   const args = [...parsed.data];
   // how a document came in is the server's to say, not the sender's
   if (name === "submitDocument") { while (args.length < 4) args.push(undefined); args[3] = caller.kind === "link" ? "link" : "member"; }
+  // a head in the workflow simulation is the simulation's setup's to add (ops/simulation.ts)
+  if (name === "addPersonAt" && caller.kind !== "system") args.length = Math.min(args.length, 2);
   return { name: name as CommandName, args };
 }
 
@@ -125,6 +128,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         }
         await PREPARE[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         const changes = diff(pristine, work!, slice);
+        // the workflow simulation and the real world never deal with each other (core/world.ts)
+        if (!(await checkWorlds(q, work!, changes))) throw new Refused("other_world", { en: "The workflow simulation and real companies don't deal with each other", ar: "لا تتعامل محاكاة سير العمل والشركات الحقيقية مع بعضها" });
         // the signature the act was signed with, used once, here (docs/adr/0011)
         const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null }, cmdId) : undefined;
         const written: Written = await write(q, changes, slice, work!);

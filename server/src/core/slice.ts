@@ -1,8 +1,9 @@
 import { docOf } from "@core/engine";
-import type { Shipment, State } from "@core/types";
+import type { Org, Person, Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
 import { sha256 } from "./env";
 import { COLL, emptyState, type Coll } from "./rows";
+import { annotate } from "./world";
 
 // A slice: the part of the database a command reads, loaded into the State shape the rules work on, with the version of
 // every row so the write can check nobody changed it meanwhile (docs/adr/0003).
@@ -48,7 +49,7 @@ export type Need = {
   partyEmails?: { email: string; kind: "carrier" | "bank" }[];
 };
 
-type Row = { id: string; data: unknown; version: number };
+type Row = { id: string; data: unknown; version: number; created_at?: Date };
 
 export class Slice {
   st: State = emptyState();
@@ -68,6 +69,9 @@ export class Slice {
       if (this.versions.has(k)) continue;
       this.versions.set(k, r.version);
       if (ro) this.readonly.add(k);
+      // a company or officer of the workflow simulation, as the rules see it (core/world.ts)
+      if (coll.table === "orgs" || coll.table === "people")
+        r.data = annotate(coll.table, r.data as Org, r.created_at, coll.table === "people" ? this.st.orgs[(r.data as Person).org]?.kind : undefined);
       if (coll.shape === "record") (this.st[coll.key] as Record<string, unknown>)[r.id] = r.data;
       else ((this.st[coll.key] ??= [] as never) as unknown[]).push(r.data);
     }
@@ -75,7 +79,7 @@ export class Slice {
 
   async rows(key: keyof State, where: string, params: unknown[], ro = false) {
     const coll = COLL[key];
-    const { rows } = await this.q.query<Row>(`select id, data, version from ${coll.table} where ${where}`, params);
+    const { rows } = await this.q.query<Row>(`select id, data, version${coll.table === "orgs" || coll.table === "people" ? ", created_at" : ""} from ${coll.table} where ${where}`, params);
     this.put(coll, rows, ro);
     return rows;
   }

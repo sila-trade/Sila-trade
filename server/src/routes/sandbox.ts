@@ -9,6 +9,7 @@ import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { sendError, wsOfKind } from "../http/caller";
 import { getStartingPoint, restoreStartingPoint, SIMULATION } from "../ops/starting-points";
+import { REAL_GOV_PERSON, REAL_ORG } from "../core/world";
 
 // A sandbox (docs/adr/0017): Sila's admins open any party's seat, the way the demo's chooser opened any workspace, read
 // the e-mails Sila sent, since the parties' mailboxes don't exist, and reset the workflow simulation: everything done
@@ -36,11 +37,12 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     await pool.query("insert into audit (id, at, org, ws, post, data) values ($1, $2, $3, 'admin', null, $4)", [id, at, admin.org.id, entry]);
   };
 
-  /** Every company and body, its people (with whether they have an account), and a link-only party's open links. */
+  /** Every company and body in the simulation, its people (with whether they have an account), and a link-only party's open links. */
   route("GET", "/api/sandbox/parties", async (req) => {
     await adminOf(req);
-    const orgs = (await pool.query<{ data: Org }>("select data from orgs order by id")).rows.map((r) => r.data);
-    const people = (await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where not \"left\" order by id")).rows;
+    // the simulation's parties only (core/world.ts): a real company's people, and real officers, sign in themselves
+    const orgs = (await pool.query<{ data: Org }>(`select o.data from orgs o where not ${REAL_ORG("o.")} order by o.id`)).rows.map((r) => r.data);
+    const people = (await pool.query<{ data: Person; user_id: string | null }>(`select p.data, p.user_id from people p where not p."left" and not ${REAL_GOV_PERSON("p.")} order by p.id`)).rows;
     const links = (await pool.query<{ data: { token: string; shipment: string; to: string; state: string } }>("select data from requests where state <> 'closed' order by id")).rows.map((r) => r.data);
     return {
       orgs: orgs.map((o) => ({
@@ -56,8 +58,11 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
     const { s, admin } = await adminOf(req);
     const b = z.object({ person: z.string().max(120) }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid");
-    const row = (await pool.query<{ p: Person; o: Org }>("select p.data as p, o.data as o from people p join orgs o on o.id = p.org where p.id = $1 and not p.\"left\"", [b.data.person])).rows[0];
+    const row = (await pool.query<{ p: Person; o: Org; real: boolean }>(
+      `select p.data as p, o.data as o, (${REAL_ORG("o.")} or ${REAL_GOV_PERSON("p.")}) as real from people p join orgs o on o.id = p.org where p.id = $1 and not p."left"`, [b.data.person])).rows[0];
     if (!row) throw new HttpError(404, "no_such_seat");
+    // a real company's or officer's seat is theirs alone
+    if (row.real) throw new HttpError(403, "real_company");
     const own = row.p.id === admin.person.id;
     await pool.query("update sessions set person = $2, sandbox_by = $3, idle_seconds = least(idle_seconds, $4) where id = $1",
       [s.id, row.p.id, own ? null : admin.person.id, idleFor(strict(row.o))]);
@@ -91,8 +96,14 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
   /** The e-mails Sila sent, newest first, with the links in them: the parties' mailboxes, in a sandbox. */
   route("GET", "/api/sandbox/mail", async (req) => {
     await adminOf(req);
+    // a real company's mail is its own: what Sila sent it (and its people's sign-in links) isn't the simulation's to read
     const { rows } = await pool.query<{ id: number; status: string; created_at: string; sent_at: string | null; payload: { rendered?: { to: string; subject: string; text: string }; to?: string } }>(
-      "select id, status, created_at, sent_at, payload from outbox where kind in ('account', 'mail') order by id desc limit 500");
+      `select o.id, o.status, o.created_at, o.sent_at, o.payload from outbox o
+        where o.kind in ('account', 'mail')
+          and not exists (select 1 from mails m join orgs g on g.id = m.to_org where o.kind = 'mail' and m.id = o.ref and ${REAL_ORG("g.")})
+          and not exists (select 1 from people p join orgs g on g.id = p.org where (${REAL_ORG("g.")} or ${REAL_GOV_PERSON("p.")})
+            and lower(p.email) = lower(coalesce(o.payload->'rendered'->>'to', o.payload->>'to')))
+        order by o.id desc limit 500`);
     return {
       mails: rows.filter((r) => r.payload.rendered).map((r) => {
         const m = r.payload.rendered!;

@@ -2,6 +2,8 @@ import type { Pool, PoolClient } from "pg";
 import type { Config } from "../config";
 import { allKcUsers, deleteKcUser } from "../auth/kc-admin";
 import { keycloakOn } from "../auth/accounts";
+import { COLLS } from "../core/rows";
+import { REAL_GOV_PERSON, REAL_ORG } from "../core/world";
 
 // The workflow simulation, in a sandbox (docs/adr/0017): its imaginary parties are set up once and that state is saved
 // as the simulation's start; Sila's admin then works as each party, and one button resets it: everything done since is undone.
@@ -20,7 +22,7 @@ export type StartingPoint = { id: string; name: string; at: string; by: string; 
 /** Sila's own tables: the public schema, but for the tariff's versions, the sessions and the starting points' list. */
 export async function silaTables(q: Pool | PoolClient, schema = "public") {
   const { rows } = await q.query<{ tablename: string }>(
-    "select tablename from pg_tables where schemaname = $1 and tablename not like 'ref\\_tariff\\_%' and tablename not in ('sila_starting_points', 'sessions', '_sequences') order by tablename", [schema]);
+    "select tablename from pg_tables where schemaname = $1 and tablename not like 'ref\\_tariff\\_%' and tablename not in ('sila_starting_points', 'sila_simulation', 'sessions', '_sequences') order by tablename", [schema]);
   return rows.map((r) => r.tablename);
 }
 
@@ -67,6 +69,97 @@ export async function saveStartingPoint(pool: Pool, name: string, by: string): P
 }
 
 /**
+ * What a reset keeps: the real world's part of the state (core/world.ts) is no part of the simulation. Their own histories in the evidence ledger (each real company's, and each file a real importer
+ * opened), every row those histories record, as it is now, and what the ledger doesn't hold: their accounts and
+ * passkeys, sign-in and invitation links, signatures, keys on the chain, the files' bytes, screening and registry
+ * checks, and e-mail still to go out. Copied aside before the tables are cleared; `putBack` returns them after.
+ */
+const KEPT = "keep__";
+async function keepReal(c: PoolClient): Promise<string[]> {
+  // no real world before the rule came in: then the whole state is the simulation's
+  if (!(await c.query("select 1 from pg_tables where schemaname = 'public' and tablename = 'sila_simulation'")).rowCount) return [];
+  await c.query(`create temp table real_orgs on commit drop as select id from orgs where ${REAL_ORG()}`);
+  // real officers at customs and the agencies, and Sila's people added since the start
+  await c.query(`create temp table real_people on commit drop as select id from people where ${REAL_GOV_PERSON()}
+    or (org in (select id from orgs where kind = 'operator') and created_at >= (select real_since from sila_simulation where id = 1))`);
+  if (!(await c.query("select 1 from real_orgs union all select 1 from real_people limit 1")).rowCount) return [];
+  await c.query("create temp table real_files on commit drop as select id from shipments where importer in (select id from real_orgs)");
+  await c.query("create temp table real_chains on commit drop as select 'org:' || id as chain from real_orgs union select 'file:' || id from real_files");
+  // every row the real histories record, by its last word on it
+  await c.query(`create temp table real_rows on commit drop as
+    select distinct on (r->>'t', r->>'id') r->>'t' as t, r->>'id' as id, r->>'op' as op
+      from ledger_events e, jsonb_array_elements(e.body->'rows') r where e.chain in (select chain from real_chains) order by r->>'t', r->>'id', e.seq desc`);
+  const kept: string[] = [];
+  const keep = async (table: string, where: string) => {
+    await c.query(`create temp table ${KEPT}${table} on commit drop as select * from public.${ident(table)} where ${where}`);
+    kept.push(table);
+  };
+  const recorded = (t: string) => `id in (select id from real_rows where t = '${t}' and op <> 'delete')`;
+  // what the ledger holds: the real histories, and the rows they record or that are the real companies' own
+  await keep("ledger_events", "chain in (select chain from real_chains)");
+  await keep("ledger_heads", "chain in (select chain from real_chains)");
+  const own: Record<string, string> = {
+    orgs: "id in (select id from real_orgs)",
+    people: "org in (select id from real_orgs) or id in (select id from real_people)",
+    shipments: "id in (select id from real_files)",
+    docs: "shipment in (select id from real_files) or (shipment is null and (submitted_by in (select id from real_orgs) or data->>'issuer' in (select id from real_orgs) or data->>'holder' in (select id from real_orgs)))",
+    papers: "org in (select id from real_orgs)",
+    mandates: "importer in (select id from real_orgs) and broker in (select id from real_orgs)",
+    requests: "shipment in (select id from real_files)",
+    verifications: "org in (select id from real_orgs)",
+    reviews: "shipment in (select id from real_files)",
+    bank_sets: "shipment in (select id from real_files)",
+    notices: "org in (select id from real_orgs)",
+    messages: "shipment in (select id from real_files) or (from_org in (select id from real_orgs) and to_org in (select id from real_orgs))",
+    mails: "shipment in (select id from real_files) or (shipment is null and to_org in (select id from real_orgs))",
+    audit: "org in (select id from real_orgs)",
+  };
+  for (const coll of COLLS) await keep(coll.table, [own[coll.table], recorded(coll.table)].filter(Boolean).map((w) => `(${w})`).join(" or "));
+  // what the ledger doesn't hold
+  await keep("users", "id in (select user_id from keep__people where user_id is not null)");
+  await keep("passkeys", "user_id in (select id from keep__users)");
+  await keep("auth_tokens", "user_id in (select id from keep__users) or person in (select id from keep__people) or data->>'org' in (select id from real_orgs)");
+  await keep("signatures", "user_id in (select id from keep__users) or org in (select id from real_orgs)");
+  await keep("commands", "org in (select id from real_orgs)");
+  await keep("chain_companies", "org in (select id from real_orgs)");
+  await keep("chain_keys", "org in (select id from real_orgs)");
+  await keep("chain_acts", "from_org in (select id from real_orgs) or shipment in (select id from real_files)");
+  await keep("chain_tokens", "from_org in (select id from real_orgs) or to_org in (select id from real_orgs)");
+  await keep("chain_files", "shipment in (select id from real_files)");
+  for (const t of ["diligence_runs", "registry_watch", "screened", "sanction_hits"]) await keep(t, "org in (select id from real_orgs)");
+  await keep("readings", "doc in (select id from keep__docs)");
+  await keep("blobs", "sha256 in (select blob from keep__docs where blob is not null) or sha256 in (select data->'file'->>'sha256' from keep__docs) or created_by in (select id from real_orgs) or created_by in (select id from keep__people)");
+  await keep("blob_chunks", "sha256 in (select sha256 from keep__blobs)");
+  await keep("outbox", "(kind = 'mail' and ref in (select id from keep__mails)) or (kind = 'account' and lower(payload->>'to') in (select lower(email) from keep__people where email is not null))");
+  return kept;
+}
+
+/** The real companies' rows, back over what the start holds of them; their histories re-batched where their batch went. */
+async function putBack(c: PoolClient, kept: string[]) {
+  for (const table of kept) {
+    const pk = (await c.query<{ col: string }>(
+      `select a.attname as col from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
+        where i.indrelid = $1::regclass and i.indisprimary`, [`public.${table}`])).rows.map((r) => ident(r.col));
+    if (pk.length) {
+      if (table === "audit") await c.query("alter table audit disable trigger audit_append_only");
+      await c.query(`delete from public.${ident(table)} p using ${KEPT}${table} k where ${pk.map((k) => `p.${k} = k.${k}`).join(" and ")}`);
+      if (table === "audit") await c.query("alter table audit enable trigger audit_append_only");
+    }
+    await c.query(`insert into public.${ident(table)} select * from ${KEPT}${table}`);
+  }
+  if (!kept.length) return;
+  // a batch built since the start is gone: its real events wait for the next batch
+  await c.query("update ledger_events set batch = null, leaf = null where batch is not null and batch not in (select n from ledger_batches)");
+  // the counters move past the rows that came back
+  for (const s of (await c.query<{ t: string; col: string; seq: string }>(
+    `select table_name as t, column_name as col, pg_get_serial_sequence('public.' || quote_ident(table_name), column_name) as seq
+       from information_schema.columns where table_schema = 'public' and column_default like 'nextval%'`)).rows) {
+    if (!s.seq || !kept.includes(s.t)) continue;
+    await c.query(`select setval($1, m) from (select max(${ident(s.col)}) as m from public.${ident(s.t)}) x where m is not null and m > (select last_value from ${s.seq})`, [s.seq]);
+  }
+}
+
+/**
  * Go back to a starting point: Sila's tables as they were saved (a table added since starts empty; a column added since
  * takes its default), the sequences where they stood, and Keycloak holding only the sign-ins of the restored accounts.
  * Sessions whose account no longer exists end; every session goes back to its own seat.
@@ -80,6 +173,7 @@ export async function restoreStartingPoint(pool: Pool, config: Config, id: strin
     await c.query("BEGIN");
     const tables = await silaTables(c);
     const saved = new Set(await silaTables(c, SCHEMA(sp.id)));
+    const kept = await keepReal(c);
     // the audit refuses being emptied any other way: its guard is lifted for this one statement
     const plain = tables.filter((t) => t !== "audit");
     if (plain.length) await c.query(`truncate ${plain.map((t) => `public.${ident(t)}`).join(", ")} restart identity`);
@@ -100,6 +194,7 @@ export async function restoreStartingPoint(pool: Pool, config: Config, id: strin
       if (s.last_value === null) await c.query(`select setval('public.${ident(s.name)}', (select start_value from pg_sequences where schemaname = 'public' and sequencename = $1), false)`, [s.name]);
       else await c.query(`select setval('public.${ident(s.name)}', $1, true)`, [s.last_value]);
     }
+    await putBack(c, kept);
     // sessions: an account gone takes its sessions with it; the rest go back to their own seat
     await c.query("delete from sessions where user_id not in (select id from users)");
     await c.query("update sessions set sandbox_by = null, person = (select p.id from people p where p.user_id = sessions.user_id and not p.\"left\" order by p.id limit 1)");

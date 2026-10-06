@@ -63,8 +63,8 @@ export function reviewOf(st: State, v: Verification, today = new Date().toISOStr
         : { key: "licence", label: b("Customs broker licence", "رخصة التخليص الجمركي"), state: "fail", note: b(`${lic} registered, but no one at the brokerage holds it`, `${lic} مسجّلة، ولا يحملها أحد في المكتب`) });
   }
 
-  // the same registration or licence already on Sila, under another company
-  const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member);
+  // the same registration or licence already on Sila, under another company (of its own world: docs/adr/0017)
+  const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !!x.sim === !!o.sim);
   const twin = (pick: (x: Org) => string | undefined, mine?: string) => (mine ? others.find((x) => sameNumber(pick(x), mine)) : undefined);
   const dupCr = twin((x) => x.ids.cr, o.ids.cr), dupLic = o.kind === "broker" ? twin((x) => x.ids.brokerLicence, o.ids.brokerLicence) : undefined;
   out.push(dupCr || dupLic

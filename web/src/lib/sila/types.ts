@@ -45,6 +45,11 @@ export type Org = {
   carrier?: { code: string; provider: "SMDG" | "NMFTA"; terms?: string };
   /** A supplier licensed in a free zone: goods coming out of one count as foreign goods (GCC Common Customs Law Art. 85, 88). */
   freeZone?: Bi;
+  /**
+   * One of the workflow simulation's parties (docs/adr/0017), or brought in by one: a world of its own inside Sila,
+   * worked by Sila's admins from each party's seat. A real company never deals with one. Absent outside a sandbox.
+   */
+  sim?: true;
   /** A foreign supplier: consignments an agency refused, as recorded from the agency's system (its record of failures). */
   refused?: { org: string; at: string; ref: string; outcome: Outcome; goods: Bi; file?: string }[];
 };
@@ -108,6 +113,8 @@ export type Diligence = { at: string; checks: DdCheck[] };
  * `invited`: added by a colleague and not signed in yet. `left`: access removed; kept so the history still names them.
  */
 export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; post?: string; invited?: string; checking?: string; left?: string;
+  /** a government body's officer in the workflow simulation (Org.sim): customs and the agencies have people in both worlds */
+  sim?: true;
   /** customs: the post's arrivals in the day's e-mail (counts and a link only) */
   digest?: boolean;
   /** the day's e-mail of what is new in their workspace: on unless false */
