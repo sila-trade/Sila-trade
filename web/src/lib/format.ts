@@ -4,8 +4,9 @@ import type { Lang } from "./i18n";
 const loc = (lang: Lang) => (lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB");
 
 /** A date as Kuwait has it, wherever the viewer is: a day stored as the start of Kuwait's day (`kwStart`) stays that day. */
-export function fmtDate(iso: string, lang: Lang, withTime = false) {
-  if (!iso) return "—";
+/** A date as people read it; a date not known yet (a shipment's, before it is booked) says so. */
+export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
+  if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
   const d = new Date(iso);
   return new Intl.DateTimeFormat(loc(lang), {
     day: "numeric",
@@ -34,6 +35,8 @@ export function fmtTime(iso: string, lang: Lang) {
 
 /** The calendar day in Kuwait, "2026-10-01", for grouping by day. */
 export const kwDay = (t: string | number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(t));
+/** The Kuwait day of a date that may not be known yet: "" when it isn't (an empty date field). */
+export const kwDayOf = (t?: string) => (t ? kwDay(t) : "");
 /** A day picked in a date field (YYYY-MM-DD), as the moment it starts in Kuwait: dates on Sila are Kuwait's. */
 export const kwStart = (day: string) => new Date(`${day}T00:00:00+03:00`).toISOString();
 

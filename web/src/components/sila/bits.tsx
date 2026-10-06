@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
 import { type Bi, type Lang, owns } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
-import { availableFrom, DAY, gateOf, hasArrived, isFiled, isOverdue, progress, RELEASED_BY, stage, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, DAY, gateOf, hasArrived, isFiled, isOverdue, leavesFrom, progress, RELEASED_BY, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
 import { KYB_STATUS, kybStatus } from "@/lib/sila/kyb";
 import { flags, refusals, submitBlockers } from "@/lib/sila/procedure";
@@ -67,7 +67,8 @@ export const submitOpen = (st: State, s: Shipment, actor: Actor, it: ChecklistIt
 export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land: Truck };
 
 /** "in 3 days", "2 days ago", "today" */
-export function rel(iso: string, lang: Lang, now = nowCache) {
+export function rel(iso: string | undefined, lang: Lang, now = nowCache) {
+  if (!iso) return lang === "ar" ? "لم يُعرف بعد" : "not known yet";
   // calendar days in Kuwait, as dates are shown: a date due this morning is "today" all day, not "yesterday" by noon
   const d = Math.round((Date.parse(kwDay(iso)) - Date.parse(kwDay(now))) / DAY);
   if (lang === "ar") {
@@ -99,7 +100,7 @@ export function Journey({ s }: { s: Shipment }) {
   const st = useSila();
   const d = s.declaration;
   const day = (iso?: string) => (iso ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
-  const past = (iso: string) => new Date(iso).getTime() <= now;
+  const past = (iso?: string) => !!iso && new Date(iso).getTime() <= now;
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
   const declared = d.state === "filed" || d.state === "audited" || d.state === "released";
   const shipped = declared || (transport ? !!transport.doc || !isOpenItem(transport) : past(s.etd));
@@ -149,7 +150,7 @@ export function RouteLine({ s, compact }: { s: Shipment; compact?: boolean }) {
   return (
     <div className={cx("flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted", compact ? "text-[12.5px]" : "text-[13.5px]")}>
       <Icon className="size-4 shrink-0 text-faint" strokeWidth={1.75} />
-      <span className="truncate">{L(s.origin.place)}</span>
+      <span className="truncate">{L(leavesFrom(s))}</span>
       <span className="inline-block text-faint rtl:-scale-x-100">→</span>
       <span className="truncate">{L(POSTS[s.post].name)}</span>
       {!compact && <span className="text-faint">· {L(MODE[s.mode])} · {lang === "ar" ? "الوصول" : "arrives"} {fmtDate(s.eta, lang)} ({rel(s.eta, lang)})</span>}
@@ -209,7 +210,7 @@ export function ShipSide({ s, st, side, self, extra }: { s: Shipment; st: Pick<S
       <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words">{partyName(o, self, L, lang)}</span>{o?.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>
       <div className="mt-0.5 flex min-w-0 items-start gap-1.5 text-muted">
         {side === "from" ? <Flag cc={s.origin.from ?? s.origin.country} /> : <Icon className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} />}
-        <span className="min-w-0 break-words">{side === "from" ? L(s.origin.place) : L(POSTS[s.post].name)}</span>
+        <span className="min-w-0 break-words">{side === "from" ? L(leavesFrom(s)) : L(POSTS[s.post].name)}</span>
       </div>
       {extra}
     </div>

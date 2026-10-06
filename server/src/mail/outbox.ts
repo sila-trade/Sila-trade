@@ -4,7 +4,7 @@ import type { Mail, Org, Person, Shipment } from "@core/types";
 import { POSTS } from "@core/catalog";
 import { mailKind } from "@core/mail";
 import type { Config } from "../config";
-import { gmailSender } from "./gmail";
+import { gmailLink, gmailSender } from "./gmail";
 import { TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
 
 // The outbox: every e-mail is a row written in the same transaction as the change that caused it, then sent here
@@ -68,7 +68,7 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
     const url = m.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(m.token)}` : `${c.PUBLIC_URL}${m.href ?? "/"}`;
     const to = person && !person.data.unnamed ? person.data.name : org?.short ?? { en: "there", ar: "" };
     const file = ship ? { id: ship.id, goods: ship.goods, arrives: POSTS[ship.post]?.name,
-      at: new Date(ship.eta).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" }) } : undefined;
+      at: ship.eta && new Date(ship.eta).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuwait" }) } : undefined;
     return { to: m.email, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file }, lang) };
   }
   return null;
@@ -79,6 +79,8 @@ export const reserved = (email: string) => /@(?:[^@]*\.)?(?:example\.(?:com|net|
 
 /** Send what is due. Returns how many went out. */
 export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Promise<number> {
+  // Gmail without an account connected yet: the e-mail waits, untouched, rather than spending its tries
+  if (c.MAIL_TRANSPORT === "gmail" && !(await gmailLink(pool))) return 0;
   const client = await pool.connect();
   let sent = 0;
   try {

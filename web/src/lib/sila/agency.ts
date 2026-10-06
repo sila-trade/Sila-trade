@@ -212,12 +212,12 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
         : { state: "fail" as const, detail: b("No reference number or QR code to check it", "لا رقم مرجعي ولا رمز QR للتحقق منها") }) });
   // issued after the goods were made and before they shipped
   const made = hc?.produced ?? food.map((l) => l.produced).filter(Boolean).sort().pop();
-  const early = hc && made && hc.date < made, late = hc && kwDay(hc.date) > kwDay(s.etd);
+  const early = hc && made && hc.date < made, late = hc && !!s.etd && kwDay(hc.date) > kwDay(s.etd);
   out.push({ key: "hc-dates", doc: "HEALTH", rule: res("19.3, 54.4–5"), label: b("Health certificate issued after production and before shipping", "الشهادة الصحية صادرة بعد الإنتاج وقبل الشحن"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
       : early ? { state: "fail" as const, detail: b(`Issued ${de(hc.date)}, before production on ${de(made)}`, `صدرت ${da(hc.date)} قبل الإنتاج في ${da(made)}`) }
-        : late ? { state: "fail" as const, detail: b(`Issued ${de(hc.date)}, after shipping on ${de(s.etd)}`, `صدرت ${da(hc.date)} بعد الشحن في ${da(s.etd)}`) }
-          : { state: "pass" as const, detail: b(`Issued ${de(hc.date)}; produced by ${de(made)}; shipped ${de(s.etd)}`, `صدرت ${da(hc.date)}؛ الإنتاج حتى ${da(made)}؛ الشحن ${da(s.etd)}`) }) });
+        : late ? { state: "fail" as const, detail: b(`Issued ${de(hc.date)}, after shipping on ${de(s.etd)}`, `صدرت ${da(hc.date)} بعد الشحن في ${da(s.etd!)}`) }
+          : { state: "pass" as const, detail: b(`Issued ${de(hc.date)}; produced by ${de(made)}; shipped ${de(s.etd)}`, `صدرت ${da(hc.date)}؛ الإنتاج حتى ${da(made)}؛ الشحن ${da(s.etd!)}`) }) });
   // meat, poultry and animal-origin ingredients: a halal certificate
   if (food.some((l) => /^(02|160[12]|0504|1501|1502|3503)/.test(l.hs.replace(/\D/g, "")))) {
     const halal = docOf(st, s, "HALAL");
@@ -227,7 +227,8 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
   // shelf life left when the goods land
   const dated = food.filter((l) => l.expires);
   if (pl && dated.length) {
-    const short = dated.map((l) => ({ l, left: days(l.expires!, s.eta) })).sort((a, c) => a.left - c.left)[0];
+    // on arrival, or from today while the arrival date isn't known
+    const short = dated.map((l) => ({ l, left: days(l.expires!, s.eta ?? new Date(clock()).toISOString()) })).sort((a, c) => a.left - c.left)[0];
     out.push({ key: "shelf", doc: "PL", fixed: false, rule: res("16, 31.8"), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
       state: short.left <= 0 ? "fail" : short.left < 30 ? "warn" : "pass",
       detail: short.left <= 0 ? b(`${short.l.desc.en} expires before it arrives (${de(short.l.expires)})`, `${short.l.desc.ar} تنتهي صلاحيته قبل الوصول (${da(short.l.expires)})`)
@@ -264,7 +265,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
           : r.covers?.qty !== undefined && r.covers.qty < qty ? { state: "fail" as const, detail: b(`Covers ${r.covers.qty.toLocaleString("en")}; the invoice has ${qty.toLocaleString("en")}`, `يشمل ${r.covers.qty.toLocaleString("en")} والفاتورة ${qty.toLocaleString("en")}`) }
             : { state: "pass" as const, detail: b(`${models.length ? models.join(", ") : "All lines"} · ${qty.toLocaleString("en")} ${lines[0]?.unit ?? ""}`, `${models.length ? models.join("، ") : "كل البنود"} · ${qty.toLocaleString("en")}`) }) });
   // the technical evaluation behind it, or an exemption
-  const valid = r?.ter ? days(s.eta, r.ter.tested) <= (r.ter.cb ? 3 : 2) * 365 : false;
+  const valid = r?.ter ? days(s.eta ?? new Date(clock()).toISOString(), r.ter.tested) <= (r.ter.cb ? 3 : 2) * 365 : false;
   out.push({ key: "ter", doc: "KTIR", rule: kucas(r?.gcc ? "§D" : "§2a"), label: b("Technical evaluation valid on arrival", "التقييم الفني ساري عند الوصول"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : r.gcc ? { state: "pass" as const, detail: b(`GCC conformity certificate ${r.gcc}: no technical evaluation needed`, `شهادة مطابقة خليجية ${r.gcc}: لا يلزم تقييم فني`) }
@@ -274,8 +275,9 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   // inspected before the goods left
   out.push({ key: "tir-before", doc: "KTIR", rule: kucas("§1 A.1"), label: b("Inspected before shipping", "فُحصت قبل الشحن"),
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
-      : r.inspectedAt && kwDay(r.inspectedAt) <= kwDay(s.etd) ? { state: "pass" as const, detail: b(`Inspected ${de(r.inspectedAt)}; shipped ${de(s.etd)}`, `فُحصت ${da(r.inspectedAt)}؛ الشحن ${da(s.etd)}`) }
-        : { state: "warn" as const, detail: b(r.inspectedAt ? `Inspected ${de(r.inspectedAt)}, after shipping on ${de(s.etd)}` : "No inspection date on the report", r.inspectedAt ? `فُحصت ${da(r.inspectedAt)} بعد الشحن في ${da(s.etd)}` : "لا تاريخ فحص في التقرير") }) });
+      : r.inspectedAt && !s.etd ? { state: "pending" as const, detail: b(`Inspected ${de(r.inspectedAt)}; the shipping date isn't known yet`, `فُحصت ${da(r.inspectedAt)}؛ لم يُعرف موعد الشحن بعد`) }
+      : r.inspectedAt && kwDay(r.inspectedAt) <= kwDay(s.etd!) ? { state: "pass" as const, detail: b(`Inspected ${de(r.inspectedAt)}; shipped ${de(s.etd!)}`, `فُحصت ${da(r.inspectedAt)}؛ الشحن ${da(s.etd!)}`) }
+        : { state: "warn" as const, detail: b(r.inspectedAt ? `Inspected ${de(r.inspectedAt)}, after shipping on ${de(s.etd!)}` : "No inspection date on the report", r.inspectedAt ? `فُحصت ${da(r.inspectedAt)} بعد الشحن في ${da(s.etd!)}` : "لا تاريخ فحص في التقرير") }) });
   return out;
 }
 

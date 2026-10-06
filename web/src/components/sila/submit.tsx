@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
-import { fmtNum, kwDay } from "@/lib/format";
+import { fmtNum, kwDay, kwDayOf } from "@/lib/format";
 import { readDocument } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { submitDocument } from "@/lib/sila/store";
@@ -36,7 +36,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const [uploadProblem, setUploadProblem] = useState<string | null>(null);
   const [phase, setPhase] = useState<"choose" | "reading" | "read">("choose");
   const [sign, setSign] = useState(false);
-  const [sail, setSail] = useState<SailingValue>({ etd: kwDay(s.etd), eta: kwDay(s.eta), containers: readContainers(s) });
+  const [sail, setSail] = useState<SailingValue>({ etd: kwDayOf(s.etd), eta: kwDayOf(s.eta), containers: readContainers(s) });
   const [notice, setNotice] = useState<Partial<NoticeValue>>({});
   const [originals, setOriginals] = useState<OriginalsValue>({ how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier", ref: "" });
   const input = useRef<HTMLInputElement>(null);

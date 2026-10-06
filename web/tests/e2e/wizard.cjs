@@ -35,11 +35,6 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: /Izmir Steel/ }).click(); await p.waitForTimeout(300); t = await need();
     ok(/Made in Türkiye/.test(t) && /Izmir Steel/.test(t), `${tag} another supplier: made in Türkiye, the documents now theirs`);
     await p.getByRole("button", { name: /Siam Tyre Industry/ }).click();
-    // paid by letter of credit: the credit joins the checklist, the importer's
-    await p.getByRole("button", { name: /Letter of credit/ }).click(); await p.waitForTimeout(300); t = await need();
-    ok(/Paid by letter of credit Letter of credit Before shipping · You/.test(t), `${tag} letter of credit: the credit, owed by the importer`);
-    await p.getByRole("button", { name: /Pay later/ }).click(); await p.waitForTimeout(300); t = await need();
-    ok(!/Paid by letter of credit/.test(t), `${tag} pay later: no credit`);
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the goods decide the approvals
     // passenger car tyres, from Kuwait's tariff
@@ -61,6 +56,17 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
     await p.getByRole("button", { name: /^CIF/ }).click(); await p.waitForTimeout(300); t = await need();
     ok(/CIF terms .*Insurance certificate/.test(t) && /Arrival notice Before declaration · The carrier.s shipping agent/.test(t), `${tag} CIF: insurance certificate`);
+    // the deal: the terms grouped by who books the transport, then the payment; what they mean together, in lines
+    const main = async () => p.locator("main").innerText();
+    ok(/You book the transport[\s\S]*EXW[\s\S]*FOB[\s\S]*The supplier books the transport[\s\S]*CFR[\s\S]*CIF/.test(await main()), `${tag} terms grouped by who books the transport`);
+    // paid by letter of credit: the credit joins the checklist, the importer's
+    await p.getByRole("button", { name: /Letter of credit/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(/Paid by letter of credit Letter of credit Before shipping · You/.test(t), `${tag} letter of credit: the credit, owed by the importer`);
+    ok(/Siam Tyre Industry books and pays the transport to Kuwait and insures the goods/.test(await main()) && /bank examines the supplier's documents/.test(await main()), `${tag} what CIF and a credit mean for the file`);
+    await p.getByRole("button", { name: /Pay later/ }).click(); await p.waitForTimeout(300); t = await need();
+    ok(!/Paid by letter of credit/.test(t) && /No bank handles the documents/.test(await main()), `${tag} pay later: no credit, no bank`);
+    await p.getByRole("button", { name: /^FOB/ }).click(); await p.waitForTimeout(200);
+    ok(/You book and pay the main transport/.test(await main()), `${tag} FOB: the importer books the transport`);
     if (vpn === "desk") await p.screenshot({ path: `${OUT}/3-transport.png`, fullPage: true });
     if (vpn === "phone") await p.screenshot({ path: `${OUT}/phone-transport.png`, fullPage: true });
     ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${tag} nothing sideways`);
@@ -71,21 +77,33 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.goto(B + "/verify/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("lang", "en"); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "trade", org: "sahara", person: "p-hamad", exp: Date.now() + 36e5 })); });
   await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(700);
   await p.getByRole("button", { name: /Siam Tyre Industry/ }).click(); await p.locator("#origin").selectOption("EG");
-  await p.getByRole("button", { name: /Pay later/ }).click(); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
   await pickGoods(p, ["690721000000"]); // ceramic tiles
   await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
-  // the transport: chosen, not assumed (the way, the port, the dates and the terms)
-  ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "transport: nothing chosen yet, nothing to continue with");
+  // the deal: chosen, not assumed (the way, the terms, the payment)
+  ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "deal: nothing chosen yet, nothing to continue with");
   await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
-  await p.locator("#post").selectOption("shuwaikh");
-  const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-  await p.fill("#etd", d(5)); await p.fill("#eta", d(25));
   await p.getByRole("button", { name: /^CFR/ }).click();
-  await pickPlace(p, "Laem Chabang"); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "deal: the payment still to say");
+  await p.getByRole("button", { name: /Pay later/ }).click(); await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  // the transport: the port it arrives at; no dates and no port of loading yet (not booked)
+  ok(await p.getByRole("button", { name: /^Continue/ }).isDisabled(), "transport: the arrival port still to choose");
+  await p.locator("#post").selectOption("shuwaikh");
+  ok(!(await p.getByRole("button", { name: /^Continue/ }).isDisabled()), "transport: no dates and no port of loading needed");
+  ok(await p.getByLabel("The supplier's forwarder, if you know it").count() === 1, "CFR: the forwarder asked is the supplier's");
+  await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
+  ok(/Deadlines that count from the sailing start once its dates are set/.test(await p.locator("main").innerText()), "the last step: deadlines start once the dates are set");
+  await p.getByRole("button", { name: /^Choose later/ }).click();
   await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(900);
   const s = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); return st.shipments[st.shipments.length - 1] ?? st.shipments[0]; });
   const sh = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); const id = new URLSearchParams(location.search).get("id"); return st.shipments.find((x) => x.id === id); });
   ok(sh && sh.origin.country === "EG" && sh.checklist.some((i) => i.rule === "O-COO-ARAB" && /Arab certificate of origin/.test(i.label.en)), `the file: made in Egypt, Arab certificate of origin on the checklist (${sh && sh.origin.country})`);
+  ok(sh && !sh.etd && !sh.eta && !sh.origin.place && !sh.broker, "the file opened without dates, a port of loading or a broker");
+  ok(/Not booked yet|not known yet/i.test(await p.locator("main").innerText()), "the file says the sailing isn't known yet");
+  ok(!/due not known yet/.test(await p.locator("main").innerText()), "rows with no deadline yet don't say so one by one");
+  ok(await p.getByRole("heading", { name: "Your turn: choose your broker" }).isVisible(), "no broker: the next step is choosing one");
+  await p.getByRole("button", { name: "Choose your broker" }).first().click(); await p.waitForTimeout(400);
+  ok(await p.getByRole("dialog", { name: "Choose your broker" }).isVisible(), "it opens the broker chooser");
   await p.screenshot({ path: `${OUT}/4-egypt-file.png`, fullPage: true });
   console.log(out.join("\n")); console.log("errors:", errs.length ? [...new Set(errs)].join(" | ") : "none"); await browser.close(); srv.close();
 })();

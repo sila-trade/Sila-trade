@@ -119,23 +119,114 @@ export function codeName(prefix: string): Bi | null | undefined {
   return sub ? { en: sub, ar: h[1] } : { en: h[0], ar: h[1] };
 }
 
-/** Search by code (any number of digits) or by words in English or Arabic. */
+/**
+ * Names traders use that the tariff words differently: the line or heading each means. Only names whose line is
+ * unambiguous (basmati is milled rice, 1006.30; a smartphone is 8517.13).
+ */
+const TRADE_NAMES: Record<string, string[]> = {
+  basmati: ["100630"], sella: ["100630"], jasmine: ["100630"], parboiled: ["100630"],
+  smartphone: ["851713"], smartphones: ["851713"], mobile: ["851713"], iphone: ["851713"],
+  laptop: ["847130"], laptops: ["847130"], notebook: ["847130"],
+  tyre: ["4011"], tyres: ["4011"], tire: ["4011"], tires: ["4011"],
+  ghee: ["040590"], fridge: ["8418"], refrigerator: ["8418"], conditioner: ["8415"], conditioners: ["8415"],
+  solar: ["854143"], chicken: ["0207", "0105"], chickens: ["0207", "0105"],
+};
+
+const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
+/** Within one edit of each other (two for long words): a typing slip, not a different word. */
+function near(a: string, b: string): boolean {
+  const max = Math.min(a.length, b.length) >= 8 ? 2 : 1;
+  if (Math.abs(a.length - b.length) > max || a.length < 4 || b.length < 4) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return false;
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+
+/** Each line's own words and the words of the levels above it (heading, subheading, group), once per tariff. */
+type Hay = { own: Set<string>; ctx: Set<string> };
+let hay: { of: Source; lines: Hay[]; words: string[] } | null = null;
+function hays(src: Source) {
+  if (hay?.of === src) return hay;
+  const all = new Set<string>();
+  const lines = src.d.lines.map(([code, en, ar]) => {
+    const h = src.d.headings[code.slice(0, 4)] ?? ["", ""];
+    const own = new Set(tokens(`${en} ${ar}`));
+    const ctx = new Set(tokens(`${h[0]} ${h[1]} ${src.d.subheadings[code.slice(0, 6)] ?? ""} ${src.d.groups[code.slice(0, 5)] ?? ""}`));
+    for (const w of own) all.add(w);
+    for (const w of ctx) all.add(w);
+    return { own, ctx };
+  });
+  hay = { of: src, lines, words: [...all] };
+  return hay;
+}
+
+/**
+ * Search by code (any number of digits) or by words in English or Arabic. The lines whose own words match come first,
+ * then those whose heading does; a typing slip ("basmatti") still finds the word, and a trade name the tariff words
+ * differently finds its line. Most words matched first.
+ */
 export function searchTariff(q: string, limit = 8): KwLine[] {
   if (!full) return [];
   const s = q.trim();
   if (!s) return [];
   if (/^[\d .]+$/.test(s)) return linesUnder(s, limit);
-  const words = s.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+  const words = tokens(s);
   if (!words.length) return [];
-  const { d } = full;
-  const out: KwLine[] = [];
-  for (let i = 0; i < d.lines.length && out.length < limit; i++) {
-    const [code, en, ar] = d.lines[i];
-    const h = d.headings[code.slice(0, 4)] ?? ["", ""];
-    const hay = `${en} ${ar} ${h[0]} ${h[1]} ${d.subheadings[code.slice(0, 6)] ?? ""}`.toLowerCase();
-    if (words.every((w) => hay.includes(w))) out.push(lineAt(full, i));
+  const h = hays(full);
+  // each word of the query: the tariff's words it means (itself, a word starting with it, or one a slip away)
+  const means = words.map((w) => {
+    const exact = new Set<string>(), fuzzy = new Set<string>();
+    // a word the tariff has is meant as written; only one it hasn't is taken for a slip ("basmatti")
+    const real = h.words.includes(w);
+    for (const t of h.words) {
+      if (t === w || (w.length >= 3 && t.startsWith(w))) exact.add(t);
+      else if (!real && near(w, t)) fuzzy.add(t);
+    }
+    const named = Object.entries(TRADE_NAMES).filter(([n]) => n === w || near(n, w)).flatMap(([, codes]) => codes);
+    return { exact, fuzzy, named };
+  });
+  // a word that means nothing in the tariff (no word like it, no trade name) doesn't count against a line
+  const known = means.filter((m) => m.exact.size || m.fuzzy.size || m.named.length);
+  if (!known.length) return [];
+  const scored: { i: number; score: number; matched: number }[] = [];
+  for (let i = 0; i < full.d.lines.length; i++) {
+    const code = full.d.lines[i][0], { own, ctx } = h.lines[i];
+    let score = 0, matched = 0;
+    for (const m of known) {
+      let best = 0;
+      if (m.named.some((c) => code.startsWith(c))) best = 8;
+      for (const t of m.exact) { if (own.has(t)) best = Math.max(best, 6); else if (ctx.has(t)) best = Math.max(best, 3); }
+      if (best < 6) for (const t of m.fuzzy) { if (own.has(t)) best = Math.max(best, 4); else if (ctx.has(t)) best = Math.max(best, 2); }
+      if (best) matched++;
+      score += best;
+    }
+    if (matched) scored.push({ i, score, matched });
   }
-  return out;
+  // the lines matching every word; when none does, those matching the most
+  const most = Math.max(0, ...scored.map((x) => x.matched));
+  const keep = scored.filter((x) => x.matched === most);
+  keep.sort((a, b) => b.score - a.score || full!.d.lines[a.i][0].localeCompare(full!.d.lines[b.i][0]));
+  return keep.slice(0, limit).map((x) => lineAt(full!, x.i));
+}
+
+/** The headings of a chapter (two digits) that have lines in Kuwait's tariff, with their names. */
+export function headingsIn(chapter: string): { code: string; name: Bi; lines: number }[] {
+  if (!full) return [];
+  const count = new Map<string, number>();
+  for (const l of full.d.lines) if (l[0].startsWith(chapter)) count.set(l[0].slice(0, 4), (count.get(l[0].slice(0, 4)) ?? 0) + 1);
+  return [...count.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([code, lines]) => {
+    const h = full!.d.headings[code] ?? ["", ""];
+    return { code, name: { en: h[0].replace(/[.:;]\s*$/, ""), ar: h[1].replace(/[.:؛]\s*$/, "") }, lines };
+  });
 }
 
 /**

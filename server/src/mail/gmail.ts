@@ -90,7 +90,7 @@ async function accessToken(c: Config, refresh: string) {
 export function gmailSender(q: Q, c: Config, name: string) {
   return async (m: Out) => {
     const [link, refresh] = [await gmailLink(q), await refreshToken(q, c)];
-    if (!link || !refresh) throw new Error("No Gmail account is connected yet: Sila's admin connects one under Operations");
+    if (!link || !refresh) throw new Error("No Gmail account is connected yet: Sila's admin connects one on the admin home page (E-mail)");
     const raw = await new MailComposer({ from: { name, address: link.email }, to: m.to, ...(c.MAIL_REPLY_TO ? { replyTo: c.MAIL_REPLY_TO } : {}), subject: m.subject, text: m.text, html: m.html }).compile().build();
     const r = await fetch(`${c.GMAIL_API_BASE.replace(/\/$/, "")}/gmail/v1/users/me/messages/send`, {
       method: "POST", signal: AbortSignal.timeout(30_000),

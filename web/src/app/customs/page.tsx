@@ -9,7 +9,7 @@ import { Attention, byAttention, isOpenForCustoms, PackLine, postsOf, sharedAt }
 import { dutyAtStake, signalsOf } from "@/lib/sila/signals";
 import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat, TabBar, useHashTab } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
-import { DAY } from "@/lib/sila/engine";
+import { DAY, cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 
 /** The files listed on the overview; the rest are one tap away in Arrivals. */
@@ -46,7 +46,7 @@ export default function CustomsHome() {
   const many = covered.length > 1;
   const post = many ? sel : covered[0];
   const files = sharedAt(st, post === "all" ? covered : post);
-  const open = files.filter(isOpenForCustoms).sort((a, b) => a.eta.localeCompare(b.eta));
+  const open = files.filter(isOpenForCustoms).sort((a, b) => cmpDate(a.eta, b.eta));
   const toReview = open.filter((s) => !s.customs.reviewed);
   // the files to look at first: their signals, most serious first
   const flagged = open.map((s) => ({ s, sig: signalsOf(st, s, now) })).filter((x) => x.sig[0] && x.sig[0].level !== "low").sort((a, c) => byAttention(st, now)(a.s, c.s));
@@ -55,7 +55,7 @@ export default function CustomsHome() {
   // the duty a value well under Kuwait's imports of the same goods would carry, on the files arriving
   const staked = flagged.map((x) => dutyAtStake(x.sig)).filter((n) => n > 0);
   const stake = staked.reduce((a, b) => a + b, 0);
-  const arriving7 = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
+  const arriving7 = open.filter((s) => !!s.eta && new Date(s.eta).getTime() - now < 7 * DAY).length;
   const more = (n: number, href: string) => n > 0 && (
     <Link href={href} className="flex items-center justify-between gap-2 border-t border-line px-5 py-2.5 text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
       {tx(`${n} more`, `${n} أخرى`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" />

@@ -142,7 +142,7 @@ export function releaseBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   const at = beforeState(s, "audited");
   if (at > 0) return [...out, blocker("already_released", "The release is already recorded", "الإفراج مسجّل بالفعل")];
   if (at < 0) out.push(blocker("not_checked", "Customs hasn't checked the declaration yet: record MicroClear's result first", "لم تفحص الجمارك البيان بعد: سجّل نتيجة مايكروكلير أولاً"));
-  if (!hasArrived(s)) { const d = day(s.eta); out.push(flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`)); }
+  if (!hasArrived(s)) { const d = s.eta ? day(s.eta) : undefined; out.push(d ? flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`) : flag("not_arrived", "The goods aren't here yet: their arrival date isn't known", "لم تصل البضاعة بعد: موعد وصولها غير معروف")); }
   if (!dutySettled(s)) out.push(flag("duty_unpaid", "The duty isn't paid yet", "لم تُدفع الرسوم بعد"));
   return [...out, ...agencyBlockers(st, s)];
 }
@@ -170,7 +170,7 @@ export function agencyDecides(s: Shipment, org?: string) {
 export function outcomeBlockers(st: Pick<State, "orgs">, s: Shipment, org: string, ref: string): Blocker[] {
   const out = cancelled(s);
   if (!isFiled(s)) out.push(flag("not_declared", "The agency decides on the declaration: it is filed in MicroClear first", "تبتّ الجهة في البيان الجمركي: يُقدَّم في مايكروكلير أولاً"));
-  if (!hasArrived(s)) { const d = day(s.eta); out.push(flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`)); }
+  if (!hasArrived(s)) { const d = s.eta ? day(s.eta) : undefined; out.push(d ? flag("not_arrived", `The goods aren't here yet: they arrive on ${d.en}`, `لم تصل البضاعة بعد: تصل في ${d.ar}`) : flag("not_arrived", "The goods aren't here yet: their arrival date isn't known", "لم تصل البضاعة بعد: موعد وصولها غير معروف")); }
   const o = s.agencies?.[org]?.outcome;
   if (o && o.kind !== "retest") out.push(blocker("already_decided", `The outcome is already recorded: ${outcomeName(org, o.kind).en} (ref ${o.ref})`, `النتيجة مسجّلة بالفعل: ${outcomeName(org, o.kind).ar} (المرجع ${o.ref})`));
   if (!ref.trim()) out.push(blocker("no_reference", "Give the reference the decision has in the agency's own system", "أدخل مرجع القرار في نظام الجهة"));
@@ -258,9 +258,9 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     /** the goods were here at `when`: their delivery order was in, their arrival date had come, or they were released */
     const hereAt = (when: string) => {
       const w = Date.parse(when), o = t(docAt(order));
-      return (o !== undefined && o <= w) || Date.parse(s.eta) <= w || (t(d.releasedAt) ?? Infinity) <= w;
+      return (o !== undefined && o <= w) || (!!s.eta && Date.parse(s.eta) <= w) || (t(d.releasedAt) ?? Infinity) <= w;
     };
-    if (Date.parse(s.etd) > Date.parse(s.eta)) bad(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
+    if (s.etd && s.eta && Date.parse(s.etd) > Date.parse(s.eta)) bad(blocker("dates_order", "The goods arrive before they leave", "تصل البضاعة قبل مغادرتها"));
 
     // the declaration: prepared (past what was open, at the broker's call), approved by a licensed broker, filed with
     // MicroClear's number, checked with the declaration number, released, in turn

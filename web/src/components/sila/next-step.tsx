@@ -34,19 +34,23 @@ type Action =
   | { kind: "surrender"; doc: string; label: string }
   | { kind: "port"; step: PortStep; label: string }
   | { kind: "release"; label: string }
-  | { kind: "confirm"; review: string; label: string };
+  | { kind: "confirm"; review: string; label: string }
+  | { kind: "broker"; label: string };
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action };
 
-const byDue = (a: ChecklistItem, b: ChecklistItem) => a.dueAt.localeCompare(b.dueAt);
+// the earliest deadline first; one not known yet (its dates aren't) last
+const byDue = (a: ChecklistItem, b: ChecklistItem) => (a.dueAt ?? "~").localeCompare(b.dueAt ?? "~");
 
 /**
  * What to do now on this file, for the person looking at it: where it stands, the one thing to do (or that there is
  * nothing to do yet), and who acts next. Worked out from the checklist, the dates and the declaration; it changes as
  * soon as anything in the file does.
  */
-export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
+export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroker }: {
   s: Shipment; me: Me;
   onSubmit: (key: string) => void; onRemind: (owner: string, keys: string[]) => void; onMessage: (org: string) => void; onOpen?: (key: string) => void;
+  /** a file with no broker yet: choose one (an appointed broker, one on Sila to appoint, or one to invite) */
+  onBroker?: () => void;
 }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -69,6 +73,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen }: {
     else if (a.kind === "port") recordPort(me.actor, s.id, a.step);
     else if (a.kind === "release") setReleasing(true);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
+    else if (a.kind === "broker") onBroker?.();
   };
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
@@ -119,7 +124,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (lang === "ar") return names.join("، ");
     return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   };
-  const due = (iso: string, start = false) => new Date(iso).getTime() < now
+  const due = (iso: string | undefined, start = false) => !iso
+    ? tx(`${start ? "Due" : "due"} once the dates are known`, "الموعد بعد معرفة المواعيد")
+    : new Date(iso).getTime() < now
     ? tx(`${start ? "Overdue" : "overdue"} since ${fmtDate(iso, "en")}`, `متأخر منذ ${fmtDate(iso, "ar")}`)
     : tx(`${start ? "Due" : "due"} ${fmtDate(iso, "en")} (${rel(iso, "en")})`, `الموعد ${fmtDate(iso, "ar")} (${rel(iso, "ar")})`);
   /** a reason or note as the start of a sentence, with exactly one full stop */
@@ -141,7 +148,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const later = open.filter((i) => isLater(i, s, now)).sort(byDue);
 
   const port = s.port ?? {};
-  const day = (iso: string, l: "en" | "ar") => fmtDate(iso, l);
+  const day = (iso: string | undefined, l: "en" | "ar") => fmtDate(iso, l);
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
   const agentName = s.agent ? name(s.agent) : tx("the shipping agent", "الوكيل الملاحي");
 
@@ -300,6 +307,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     const how = sheetFor(i.type, s.mode)?.who;
     // an approval: apply to the agency and note it, or submit the certificate if it's already granted
     const approval = isApproval(i.type);
+    const meanwhile = waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : "";
+    // no broker on the file yet: the appointment comes with choosing one
+    if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx("Your turn: choose your broker", "دورك: اختر مخلّصك"),
+      body: `${tx("Your broker prepares the declaration from this file. Give it to a broker you appointed, appoint a brokerage on Sila, or invite yours.", "يُعدّ مخلّصك البيان من هذا الملف. سلّمه لمخلّص فوّضته، أو فوّض مكتب تخليص في صلة، أو ادعُ مخلّصك.")}${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${meanwhile}`,
+      primary: { kind: "broker", label: tx("Choose your broker", "اختر مخلّصك") } };
     return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
   }
   // an approval this viewer applied for: waiting on the agency, then the certificate
@@ -366,7 +378,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
-      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
+      body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => !!i.dueAt && new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
     };
   }
@@ -409,5 +421,5 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // every document in, not yet declared
   return isBroker
     ? { tone: "do", title: tx("Prepare the declaration", "أعدّ البيان"), body: tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Prepare the declaration", "أعدّ البيان") } }
-    : { tone: "done", title: tx("Every document is in", "كل المستندات مقدّمة"), body: d.state === "approved" ? tx(`${broker} has approved the declaration and is filing it in the customs system.`, `اعتمد ${broker} البيان ويقدّمه في النظام الجمركي.`) : tx(`${broker} declares it in the customs system${new Date(s.eta).getTime() > now ? ` when the goods arrive on ${fmtDate(s.eta, "en")}` : ""}.`, `يقدّم ${broker} البيان في النظام الجمركي${new Date(s.eta).getTime() > now ? ` عند وصول البضاعة في ${fmtDate(s.eta, "ar")}` : ""}.`), primary: message(s.broker) };
+    : { tone: "done", title: tx("Every document is in", "كل المستندات مقدّمة"), body: d.state === "approved" ? tx(`${broker} has approved the declaration and is filing it in the customs system.`, `اعتمد ${broker} البيان ويقدّمه في النظام الجمركي.`) : tx(`${broker} declares it in the customs system${s.eta && new Date(s.eta).getTime() > now ? ` when the goods arrive on ${fmtDate(s.eta, "en")}` : ""}.`, `يقدّم ${broker} البيان في النظام الجمركي${s.eta && new Date(s.eta).getTime() > now ? ` عند وصول البضاعة في ${fmtDate(s.eta, "ar")}` : ""}.`), primary: message(s.broker) };
 }

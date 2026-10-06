@@ -119,7 +119,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   },
   MANDATE: {
     what: b("Your appointment of the broker. It replaces the paper letter of representation and the end-user letter.", "تفويضك للمخلّص، ويحل محل كتاب التفويض الورقي وإقرار المستخدم النهائي."),
-    who: b("You sign it once, in Partners.", "توقّعه مرة واحدة من صفحة الشركاء."),
+    who: b("You sign it once, when you appoint your broker.", "توقّعه مرة واحدة عند تفويض مخلّصك."),
     when: b("Covers every file until you end it.", "يغطي كل ملف حتى تنهيه."),
   },
   KTIR: {
@@ -176,22 +176,22 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
   },
   AGENCY: {
     what: b("A release Kuwait's tariff requires from another agency for these goods, such as Kuwait Petroleum Corporation for fuels or the Ministry of Information for recorded media.", "إفراج تشترطه التعرفة الكويتية من جهة أخرى لهذه البضاعة، مثل مؤسسة البترول الكويتية للوقود أو وزارة الإعلام للمصنفات."),
-    who: b("Requested by the broker from the agency the item names.", "يطلبه المخلّص من الجهة المذكورة في البند."),
+    who: b("Applied for by the importer or its broker at the agency the item names.", "يتقدم بطلبه المستورد أو مخلّصه لدى الجهة المذكورة في البند."),
     when: b("Before the declaration.", "قبل البيان."),
   },
   FOOD: {
     what: b("The Public Authority for Food and Nutrition's release for food. Samples may be taken for testing before release.", "إفراج الهيئة العامة للغذاء والتغذية عن الأغذية، وقد تُسحب عينات للفحص قبل الإفراج."),
-    who: b("Requested by the broker from the Public Authority for Food and Nutrition.", "يطلبه المخلّص من الهيئة العامة للغذاء والتغذية."),
+    who: b("Applied for by the importer or its broker at the Public Authority for Food and Nutrition.", "يتقدم بطلبه المستورد أو مخلّصه لدى الهيئة العامة للغذاء والتغذية."),
     when: b("Before the declaration is released.", "قبل الإفراج عن البيان."),
   },
   PAAF: {
     what: b("The release from the Public Authority for Agriculture Affairs and Fish Resources: its plant resources sector for plants and produce, its animal health department for animals and animal products.", "إفراج الهيئة العامة لشؤون الزراعة والثروة السمكية: قطاع الثروة النباتية للنباتات والمنتجات الزراعية، وإدارة الصحة الحيوانية للحيوانات ومنتجاتها."),
-    who: b("Requested by the broker from the Public Authority for Agriculture Affairs and Fish Resources.", "يطلبه المخلّص من الهيئة العامة لشؤون الزراعة والثروة السمكية."),
+    who: b("Applied for by the importer or its broker at the Public Authority for Agriculture Affairs and Fish Resources.", "يتقدم بطلبه المستورد أو مخلّصه لدى الهيئة العامة لشؤون الزراعة والثروة السمكية."),
     when: b("Before the goods arrive.", "قبل وصول البضاعة."),
   },
   MOH: {
     what: b("The Ministry of Health's clearance: medicines and herbal products, medical devices, tobacco, pest control products and radiation sources, as Kuwait's tariff lists them.", "تخليص وزارة الصحة: الأدوية والمنتجات العشبية والأجهزة الطبية والتبغ ومبيدات القوارض والمصادر المشعة، كما تدرجها التعرفة الكويتية."),
-    who: b("Requested by the broker through the Ministry of Health's clearance e-service.", "يطلبه المخلّص عبر خدمة التخليص الإلكترونية لوزارة الصحة."),
+    who: b("Applied for by the importer or its broker through the Ministry of Health's clearance e-service.", "يتقدم بطلبه المستورد أو مخلّصه عبر خدمة التخليص الإلكترونية لوزارة الصحة."),
     when: b("Before the declaration.", "قبل البيان."),
   },
 };

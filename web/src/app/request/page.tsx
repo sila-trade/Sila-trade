@@ -17,7 +17,7 @@ import { canDate } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
-import { fmtDate, kwDay } from "@/lib/format";
+import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { MILESTONE, MODE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
@@ -256,11 +256,11 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
 function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boolean; arrive: boolean }) {
   const { lang } = useT();
   const tx = useTx();
-  const [etd, setEtd] = useState(kwDay(s.etd));
-  const [eta, setEta] = useState(kwDay(s.eta));
+  const [etd, setEtd] = useState(kwDayOf(s.etd));
+  const [eta, setEta] = useState(kwDayOf(s.eta));
   const [saved, setSaved] = useState(false);
-  const changed = etd !== kwDay(s.etd) || eta !== kwDay(s.eta);
-  const title = ship && arrive ? tx("The dates changed?", "تغيّرت المواعيد؟") : ship ? tx("The ship date changed?", "تغيّر موعد الشحن؟") : tx("The arrival date changed?", "تغيّر موعد الوصول؟");
+  const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
+  const title = !s.etd && !s.eta ? tx("When does it ship and arrive?", "متى تُشحن وتصل؟") : ship && arrive ? tx("The dates changed?", "تغيّرت المواعيد؟") : ship ? tx("The ship date changed?", "تغيّر موعد الشحن؟") : tx("The arrival date changed?", "تغيّر موعد الوصول؟");
   const now = ship && arrive ? tx(`Ships ${fmtDate(s.etd, lang)}, arrives ${fmtDate(s.eta, lang)}.`, `الشحن ${fmtDate(s.etd, lang)}، الوصول ${fmtDate(s.eta, lang)}.`) : ship ? tx(`Ships ${fmtDate(s.etd, lang)}.`, `الشحن ${fmtDate(s.etd, lang)}.`) : tx(`Arrives ${fmtDate(s.eta, lang)}.`, `الوصول ${fmtDate(s.eta, lang)}.`);
   return (
     <div className="-mx-5 mt-4 border-t border-line px-5 pt-3.5">
@@ -271,10 +271,10 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
         </div>
         {ship && <div className="w-44"><input type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
         {arrive && <div className="w-44"><input type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>}
-        <button disabled={!changed || eta < etd} onClick={() => {
+        <button disabled={!changed || (!!eta && !!etd && eta < etd)} onClick={() => {
           // a later sailing pushes the arrival back by the same days unless the arrival was changed too
-          const shift = eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;
-          const newEtd = onDay(s.etd, etd), newEta = shift ? new Date(new Date(s.eta).getTime() + shift * 86_400_000).toISOString() : onDay(s.eta, eta);
+          const shift = s.etd && s.eta && etd && eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;
+          const newEtd = etd ? onDay(s.etd, etd) : undefined, newEta = shift ? new Date(new Date(s.eta!).getTime() + shift * 86_400_000).toISOString() : eta ? onDay(s.eta, eta) : undefined;
           updateDates(me.actor, s.id, newEtd, newEta); setSaved(true);
         }} className={btn.secondary}>{tx("Update", "حدّث")}</button>
       </div>

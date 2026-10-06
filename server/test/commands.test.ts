@@ -82,6 +82,7 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["importer moves the dates", seat("trade", "gulf", "p-fatima"), "updateDates", ["SF-26-0412", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"]],
   ["importer shares a file with customs", seat("trade", "sahara", "p-hamad"), "setShared", ["SF-26-0409", true]],
   ["importer opens a new file", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", locode: "CNNBO", post: "shuwaikh", etd: "2026-10-10T06:00:00.000Z", eta: "2026-11-02T06:00:00.000Z", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], value: 18000, share: true, payment: "open" }]],
+  ["importer opens a file before the goods are booked: no dates, no port of loading", seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", broker: "mirqab", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], share: false, payment: "open" }]],
   ["supplier submits its bill of lading, naming the line's agent by e-mail", link("SF-26-0405", "izmir", "p-emre"), "submitDocument", ["SF-26-0405", "BL", { name: "bl.pdf", size: 90_000 }, null, { dates: { etd: "2026-10-03T06:00:00.000Z", eta: "2026-10-24T06:00:00.000Z" }, agent: { name: "Gulf Maritime", email: "DO@gulfmaritime.com.kw", country: "KW" }, containers: "TCLU1234567" }, { number: "IZM-BL-26-0042", vessel: "MSC Aurora", voyage: "AR241E" }]],
   ["importer invites a new supplier", seat("trade", "gulf", "p-fatima"), "inviteOrg", ["Tianjin Lamps Co.", "CN", "sales@tianjin-lamps.example", "exporter"]],
   ["broker confirms the codes", seat("broker", "mirqab", "p-khalid"), "confirmCodes", ["SF-26-0398"]],
@@ -148,6 +149,17 @@ describe("commands on a slice match the whole state", () => {
 
   it("a link can't reach another file", async () => {
     await expect(execute(pool, link("SF-26-0412", "ningbo", "p-chen"), "updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"], "scope")).rejects.toMatchObject({ code: "outside_the_link" });
+  });
+  it("a file opened without dates waits for them, and goes only to a broker the importer appointed", async () => {
+    const opened = (await dbState(pool)).shipments.find((x) => x.importer === "gulf" && x.incoterm === "CFR Shuwaikh" && !x.etd);
+    expect(opened).toMatchObject({ origin: { country: "CN" } });
+    expect(opened!.eta).toBeUndefined();
+    expect(opened!.origin.place).toBeUndefined();
+    expect(opened!.checklist.filter((i) => i.due === "before_shipping").every((i) => i.dueAt === undefined)).toBe(true);
+    const { rows } = await pool.query<{ eta: string | null }>("select eta from shipments where id = $1", [opened!.id]);
+    expect(rows[0].eta).toBeNull();
+    await expect(execute(pool, seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", broker: "bahar", currency: "USD", incoterm: "CFR Shuwaikh", codes: ["940330100000"], share: false }], "not-appointed"))
+      .rejects.toMatchObject({ code: "refused", message: expect.stringMatching(/Appoint the broker before giving it a file/) });
   });
   it("a workspace can't send another's commands", () => {
     expect(() => parseArgs("approveDeclaration", ["SF-26-0398"], seat("trade", "gulf", "p-fatima"))).toThrow(/not_for_this_workspace/);

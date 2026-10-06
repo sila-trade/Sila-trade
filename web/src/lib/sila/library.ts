@@ -315,13 +315,13 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   const d = s.declaration;
   if (t === "DECL" || t === "DUTY") return !!d.tempNo;
   if (t === "RELEASE" || t === "GATE") return !!(d.releasedAt || d.finalNo);
-  if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return new Date(s.eta).getTime() <= now;
+  if (t === "DMG" || t === "SURVEY" || t === "CLAIM") return !!s.eta && new Date(s.eta).getTime() <= now;
   // who insures: the buyer, unless the seller does under CIF or CIP
   const sellerInsures = /^(CIF|CIP)/.test(s.incoterm);
   if (t === "INSPOL" || t === "INSCERT") return role === "importer" ? !sellerInsures : sellerInsures;
   if (t === "REMIT") return s.payment === "advance";
   // an indemnity to the carrier stands in for an original bill of lading that hasn't reached Kuwait by arrival
-  if (t === "LOI") return new Date(s.eta).getTime() - now <= 7 * 86_400_000;
+  if (t === "LOI") return !!s.eta && new Date(s.eta).getTime() - now <= 7 * 86_400_000;
   if (t === "PAYREQ") return s.payment === "advance" || s.payment === "open";
   return true;
 }

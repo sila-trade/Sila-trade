@@ -16,16 +16,21 @@ async function pickPlace(p, name) {
   await row.click(); await p.waitForTimeout(150);
 }
 /**
- * The new file's transport, chosen as a user does (the form assumes none of it): by sea to Shuwaikh unless asked
- * otherwise, the dates, the terms (none: the test picks them), then where it leaves from.
+ * The new file's deal and transport, chosen as a user does (the form assumes none of it). The deal step: by sea unless
+ * asked otherwise, the terms, how the supplier is paid. Then the transport step: Shuwaikh unless asked otherwise, the
+ * dates (null: left empty), where it leaves from (none: left empty) and the forwarder. It ends on the transport step.
  */
-async function transport(p, place, { mode = /^Sea$/, post = "shuwaikh", etd = 3, eta = 20, term = /^FOB/ } = {}) {
+async function transport(p, place, { mode = /^Sea$/, post = "shuwaikh", etd = 3, eta = 20, term = /^FOB/, payment = /Pay later/, forwarder } = {}) {
   await p.getByRole("button", { name: mode }).click(); await p.waitForTimeout(200);
+  if (term) await p.getByRole("button", { name: term }).first().click();
+  if (payment) await p.getByRole("button", { name: payment }).click();
+  await p.getByRole("button", { name: /^(Continue|متابعة)$/ }).click(); await p.waitForTimeout(300);
   if (await p.locator(`#post option[value=${post}]`).count()) await p.locator("#post").selectOption(post);
   const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-  await p.fill("#etd", d(etd)); await p.fill("#eta", d(eta));
-  if (term) await p.getByRole("button", { name: term }).first().click();
-  await pickPlace(p, place);
+  if (etd !== null) await p.fill("#etd", d(etd));
+  if (eta !== null) await p.fill("#eta", d(eta));
+  if (place) await pickPlace(p, place);
+  if (forwarder) await p.locator("#forwarder").selectOption({ label: forwarder });
 }
 /** Desks: a line no authority releases, for a file whose goods don't matter to the test */
 const DESKS = "940330100000";

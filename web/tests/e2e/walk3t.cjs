@@ -46,14 +46,15 @@ let n = 0;
   const newFile = async ({ supplier, payment, codes, mode, place, term, eta }) => {
     await as("trade", "gulf", "p-fatima"); await go("/trade/new/");
     await p.getByRole("button", { name: supplier }).first().click();
-    await p.getByRole("button", { name: payment }).click();
     await p.getByRole("button", { name: "Continue" }).click();
     await pickGoods(p, codes);
     await p.getByRole("button", { name: "Continue" }).click();
     await p.getByRole("button", { name: mode, exact: true }).click();
+    if (term) await p.getByRole("button", { name: term }).first().click();
+    await p.getByRole("button", { name: payment }).click();
+    await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
     await pickPlace(p, place);
     if (eta) { await p.locator("input[type=date]").nth(0).fill(new Date(Date.now() + 864e5).toISOString().slice(0, 10)); await p.locator("input[type=date]").nth(1).fill(eta); }
-    if (term) await p.getByRole("button", { name: term }).first().click();
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
     await shot("new-last-step");
     log("NEW FILE SUMMARY:", (await p.locator("main").innerText()).slice(0, 900).replace(/\n+/g, " | "));

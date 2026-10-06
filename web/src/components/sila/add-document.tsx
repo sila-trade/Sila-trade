@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
-import { isOpen, partiesOf } from "@/lib/sila/engine";
+import { isOpen, partiesOf, cmpDate } from "@/lib/sila/engine";
 import { extrasFor, type FileRole, GENERAL, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
 import { addDocument } from "@/lib/sila/store";
@@ -38,7 +38,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
   const tx = useTx();
   const now = useNow();
   const role = roleOn(s, me);
-  const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => a.dueAt.localeCompare(c.dueAt));
+  const owed = s.checklist.filter((i) => i.owner === me.org.id && isOpen(i)).sort((a, c) => cmpDate(a.dueAt, c.dueAt));
   const extras = role ? extrasFor(s, role, now) : [];
   const general = LIBRARY.filter((e) => GENERAL.includes(e.type));
   const [type, setType] = useState<DocType | "">("");

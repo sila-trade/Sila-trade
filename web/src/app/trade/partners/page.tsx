@@ -26,7 +26,8 @@ export default function Partners() {
   const st = me.st;
   const importer = me.org.profile === "importer";
   const mandates = st.mandates.filter((m) => m.importer === me.org.id);
-  const brokers = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.verified === "verified" && !mandates.some((m) => m.broker === o.id && m.state === "active"));
+  // brokerages on Sila, verified or with their papers being checked (their documents show them as pending meanwhile)
+  const brokers = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !mandates.some((m) => m.broker === o.id && m.state === "active"));
   const files = st.shipments.filter((s) => partiesOf(s).includes(me.org.id));
   const others = [...new Set(files.flatMap((s) => partiesOf(s).filter((x) => x !== me.org.id && x !== s.broker)))].map((id) => st.orgs[id]).filter(Boolean);
 
@@ -83,7 +84,7 @@ export default function Partners() {
                 <div className="flex flex-wrap items-end gap-3 border-t border-line px-5 py-4">
                   <div className="min-w-[220px] flex-1">
                     <div className="mb-2 text-[13px] font-semibold">{tx("Appoint a broker", "تفويض مخلّص")}</div>
-                    <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={tx("Licensed brokerage", "مكتب التخليص المرخّص")} className={field}><option value="">{tx("Choose a licensed brokerage", "اختر مكتب تخليص مرخّصاً")}</option>{brokers.map((o) => <option key={o.id} value={o.id}>{L(o.short)} · {o.ids.brokerLicence}</option>)}</select>
+                    <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={tx("Licensed brokerage", "مكتب التخليص المرخّص")} className={field}><option value="">{tx("Choose a licensed brokerage", "اختر مكتب تخليص مرخّصاً")}</option>{brokers.map((o) => <option key={o.id} value={o.id}>{L(o.short)} · {o.ids.brokerLicence}{o.verified === "verified" ? "" : tx(" (papers being checked)", " (أوراقه قيد التحقق)")}</option>)}</select>
                   </div>
                   <label className="flex items-center gap-2 pb-2.5 text-[12px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Share files with customs", "مشاركة الملفات مع الجمارك")}</label>
                   <button disabled={!pick} onClick={() => setSign(true)} className={btn.primary}><Handshake className="size-4" />{tx("Sign appointment", "توقيع التفويض")}</button>

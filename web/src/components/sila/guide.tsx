@@ -81,7 +81,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                                 <span className="block text-[13px] font-medium leading-snug text-fg">{L(it.label)}</span>
                                 <span className="block truncate text-[12px] text-muted">
                                   {it.owner === me.org.id ? tx("From you", "منك") : L(me.st.orgs[it.owner]?.short ?? { en: "", ar: "" })}
-                                  {isOpen(it) && <> · {wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)}</>}
+                                  {isOpen(it) && (wait || it.dueAt) && <> · {wait && from ? tx(`from ${fmtDate(from, "en")}`, `من ${fmtDate(from, "ar")}`) : wait ? laterText(it, s, me.st, lang, true) : tx(`due ${fmtDate(it.dueAt, "en")}`, `الموعد ${fmtDate(it.dueAt, "ar")}`)}</>}
                                 </span>
                               </span>
                               {wait ? <span className="shrink-0 text-[12px] text-faint">{tx("Later", "لاحقاً")}</span> : <ItemBadge it={it} />}

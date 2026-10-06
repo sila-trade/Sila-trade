@@ -43,7 +43,7 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
     Object.assign(e, { lines: fileLines.length ? fileLines.map((l) => ({ ...l })) : [blank(where)], issuedIn: where, form: g === "other" ? "general" : g, issuingBody: "", legalised: true });
   }
   if (TRANSPORT.includes(type)) Object.assign(e, {
-    consignee: s.importer, container: s.refs.container ?? "", pol: s.origin.place.en, pod: POSTS[s.post]?.name.en ?? "",
+    consignee: s.importer, container: s.refs.container ?? "", pol: s.origin.place?.en ?? "", pod: POSTS[s.post]?.name.en ?? "",
     ...(s.origin.locode ? { polCode: s.origin.locode } : {}), ...(POSTS[s.post]?.locode ? { podCode: POSTS[s.post].locode } : {}),
     packages: pl?.packages, grossKg: pl?.grossKg,
     ...(SEA.includes(type) ? { vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "" } : {}), ...(AIR.includes(type) ? { flight: s.refs.flight ?? "" } : {}), ...(ROAD.includes(type) ? { plate: s.refs.plate ?? "" } : {}),

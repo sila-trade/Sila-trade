@@ -19,7 +19,6 @@ fs.mkdirSync("cust", { recursive: true });
   const newFile = async () => {
     await as("trade", "gulf", "p-fatima", "/trade/new/");
     await p.getByRole("button", { name: /Ningbo Everbright/ }).first().click();
-    await p.getByRole("button", { name: /Pay later/ }).click();
     await p.getByRole("button", { name: "Continue" }).click();
     await pickGoods(p, [DESKS]);
     await p.getByRole("button", { name: "Continue" }).click();

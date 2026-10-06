@@ -210,7 +210,7 @@ export const setShared = (a: Actor, ...args: Args<"setShared">) => { command("se
 export const releaseDocuments = (a: Actor, ...args: Args<"releaseDocuments">) => { command("releaseDocuments", a, ...args); };
 export const shareWithBank = (a: Actor, ...args: Args<"shareWithBank">) => { command("shareWithBank", a, ...args); };
 export const closeBankSpace = (a: Actor, ...args: Args<"closeBankSpace">) => { command("closeBankSpace", a, ...args); };
-export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => { command("appointBroker", a, ...args); };
+export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => command("appointBroker", a, ...args);
 export const setMandateSharing = (a: Actor, ...args: Args<"setMandateSharing">) => { command("setMandateSharing", a, ...args); };
 export const renewPaper = (a: Actor, ...args: Args<"renewPaper">) => { command("renewPaper", a, ...args); };
 export const addPaper = (a: Actor, ...args: Args<"addPaper">) => { command("addPaper", a, ...args); };
@@ -222,7 +222,7 @@ export const addOrg = (a: Actor, ...args: Args<"addOrg">) => { command("addOrg",
 export const addPersonAt = (a: Actor, ...args: Args<"addPersonAt">) => { command("addPersonAt", a, ...args); };
 export const endMandate = (a: Actor, ...args: Args<"endMandate">) => { command("endMandate", a, ...args); };
 export const inviteClient = (a: Actor, ...args: Args<"inviteClient">) => { command("inviteClient", a, ...args); };
-export const inviteBroker = (a: Actor, ...args: Args<"inviteBroker">) => { command("inviteBroker", a, ...args); };
+export const inviteBroker = (a: Actor, ...args: Args<"inviteBroker">) => command("inviteBroker", a, ...args);
 export const addMember = (a: Actor, ...args: Args<"addMember">) => { command("addMember", a, ...args); };
 export const setAccess = (a: Actor, ...args: Args<"setAccess">) => { command("setAccess", a, ...args); };
 export const removeMember = (a: Actor, ...args: Args<"removeMember">) => { command("removeMember", a, ...args); };

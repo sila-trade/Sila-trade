@@ -29,7 +29,7 @@ export default function Desk() {
   const clients = clientsOf(me);
   const count = (k: ReturnType<typeof stage>) => live.filter((s) => stage(s) === k).length;
   const myItems = owedNow(live, me.org.id, now).length;
-  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && new Date(i.dueAt).getTime() - now < 14 * DAY)).length;
+  const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < 14 * DAY)).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
     [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, "مستندات عليك"), "text-warn"],

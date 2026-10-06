@@ -116,10 +116,10 @@ export const LAYER: Record<Layer, Bi> = {
 
 /** How the importer pays, in plain words, and what it means for the original documents. */
 export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
-  { k: "advance", name: b("Paid in advance", "دفع مقدّم"), hint: b("The supplier sends the originals to you once paid.", "يرسل المورد الأصول إليك بعد الدفع.") },
-  { k: "open", name: b("Pay later (open account)", "الدفع لاحقاً (حساب مفتوح)"), hint: b("The supplier sends the originals to you with the goods.", "يرسل المورد الأصول إليك مع البضاعة.") },
-  { k: "cad", name: b("Cash against documents", "الدفع مقابل المستندات"), hint: b("The originals go through the banks; you pay your bank to collect them.", "تمر الأصول عبر البنوك، وتدفع لبنكك لاستلامها.") },
-  { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays against the documents; they reach you through the bank.", "يدفع بنكك مقابل المستندات، وتصلك عبره.") },
+  { k: "advance", name: b("Paid in advance", "دفع مقدّم"), hint: b("You pay the supplier before the goods ship.", "تدفع للمورد قبل شحن البضاعة.") },
+  { k: "open", name: b("Pay later (open account)", "الدفع لاحقاً (حساب مفتوح)"), hint: b("You pay on agreed terms after the goods ship, such as 30 or 60 days.", "تدفع بشروط متفق عليها بعد الشحن، كأن تكون بعد 30 أو 60 يوماً.") },
+  { k: "cad", name: b("Cash against documents", "الدفع مقابل المستندات"), hint: b("You pay your bank, which then hands you the shipping documents.", "تدفع لبنكك فيسلّمك مستندات الشحن.") },
+  { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنكك للمورد عندما تطابق مستنداته شروط الاعتماد.") },
 ];
 
 /**

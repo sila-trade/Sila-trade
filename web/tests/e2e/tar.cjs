@@ -18,9 +18,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   await p.screenshot({ path: `${OUT}/0398.png`, fullPage: true });
   // the goods step
   await p.goto(B + "/trade/new/", { waitUntil: "networkidle" });
-  await p.getByRole("button", { name: /Someone new/ }).click();
+  await p.getByRole("button", { name: /A new supplier/ }).click();
   await p.locator("input").nth(0).fill("Al Rajhi Dates Co."); await p.locator("input").nth(1).fill("sales@rajhidates.sa"); await p.locator("#new-country").selectOption("SA");
-  await p.getByRole("button", { name: /Paid in advance/ }).click();
   await p.getByRole("button", { name: "Continue" }).click();
   ok(await p.getByRole("button", { name: "Continue" }).isDisabled(), "continue disabled until the goods are picked from the tariff");
   await p.fill("#goods-search", "080410"); await p.waitForTimeout(500);

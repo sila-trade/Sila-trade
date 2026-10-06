@@ -5,7 +5,7 @@ import { byAttention, isOpenForCustoms, PackRow, postsOf, sharedAt } from "@/com
 import { Card, cx, Empty, field, PageHeader, TabBar, useHashTab } from "@/components/ui";
 import { useT } from "@/components/i18n-provider";
 import { POSTS } from "@/lib/sila/catalog";
-import { DAY } from "@/lib/sila/engine";
+import { DAY, cmpDate } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { setDigest } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
@@ -32,7 +32,7 @@ export default function Arrivals() {
   const covered = postsOf(me);
   const many = covered.length > 1;
   const post = many ? sel : covered[0];
-  const all = sharedAt(st, post === "all" ? covered : post).sort((a, b) => a.eta.localeCompare(b.eta));
+  const all = sharedAt(st, post === "all" ? covered : post).sort((a, b) => cmpDate(a.eta, b.eta));
   const open = all.filter(isOpenForCustoms);
   const groups = {
     todo: open.filter((s) => !s.customs.reviewed),
@@ -43,11 +43,12 @@ export default function Arrivals() {
   const rows = groups[tab];
   // by day of arrival, the ones to look at closely first within each day
   const days: { key: string; title: string; files: Shipment[] }[] = tab === "arrived" ? [{ key: "all", title: "", files: rows }] : [
-    { key: "past", title: tx("Due already", "مستحقة بالفعل"), files: rows.filter((s) => dayOffset(s.eta, now) < 0) },
-    { key: "today", title: tx("Today", "اليوم"), files: rows.filter((s) => dayOffset(s.eta, now) === 0) },
-    { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((s) => dayOffset(s.eta, now) === 1) },
-    { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((s) => dayOffset(s.eta, now) > 1 && dayOffset(s.eta, now) <= 7) },
-    { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((s) => dayOffset(s.eta, now) > 7) },
+    { key: "past", title: tx("Due already", "مستحقة بالفعل"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) < 0) },
+    { key: "today", title: tx("Today", "اليوم"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) === 0) },
+    { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) === 1) },
+    { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) > 1 && dayOffset(s.eta, now) <= 7) },
+    { key: "later", title: tx("Later", "لاحقاً"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) > 7) },
+    { key: "unknown", title: tx("Arrival date not known yet", "لم يُعرف موعد الوصول بعد"), files: rows.filter((s) => !s.eta) },
   ].map((d) => ({ ...d, files: d.files.sort(byAttention(st, now)) })).filter((d) => d.files.length);
 
   return (

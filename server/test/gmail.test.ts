@@ -68,6 +68,15 @@ describe("e-mail through a Gmail account", () => {
     expect(stateOk(c, `${state.slice(0, -2)}xx`, "p-mariam")).toBe(false);
   });
 
+  it("lets e-mail wait, untouched, until an account is connected", async () => {
+    await queueMail(pool, "early@bayanfoods.com.kw", "verify", { url: "https://sila.example/verify-email/?t=early", name: "Early" });
+    expect(await drainOutbox(pool, config(), quiet)).toBe(0);
+    const row = (await pool.query<{ status: string; attempts: number }>("select status, attempts from outbox order by id desc limit 1")).rows[0];
+    expect(row).toMatchObject({ status: "pending", attempts: 0 });
+    expect(sent).toHaveLength(0);
+    await pool.query("delete from outbox");
+  });
+
   it("keeps the account's refresh token encrypted, and sends each message from the account under Sila's name", async () => {
     const c = config();
     expect(await connectGmail(pool, c, "code-1")).toMatchObject({ email: "sila.platform@gmail.com" });

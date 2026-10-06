@@ -18,10 +18,12 @@ export const addDays = (iso: string, days: number) => new Date(new Date(iso).get
 
 // ------------------------------------------------------------------ checklist
 
-export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">) {
+export function dueAt(m: Milestone, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
   if (m === "before_shipping") return s.etd;
+  // counting from the arrival, which isn't known yet
+  if (!s.eta) return undefined;
   // never before the goods leave: on a short flight or drive, "two days before arrival" is before departure
-  if (m === "before_arrival") { const t = addDays(s.eta, s.mode === "land" ? -1 : -2); return new Date(t) < new Date(s.etd) ? s.etd : t; }
+  if (m === "before_arrival") { const t = addDays(s.eta, s.mode === "land" ? -1 : -2); return s.etd && new Date(t) < new Date(s.etd) ? s.etd : t; }
   // an agency's release follows its check of the goods, after they arrive
   if (m === "before_release") return addDays(s.eta, 3);
   return addDays(s.eta, 1);
@@ -158,7 +160,9 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   return out;
 }
 
-export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && new Date(it.dueAt).getTime() < now;
+/** Dates in order, earliest first; one not known yet (a file not booked yet) last. */
+export const cmpDate = (a?: string, b?: string) => (a ?? "~").localeCompare(b ?? "~");
+export const isOverdue = (it: ChecklistItem, now: number) => (it.state === "to_submit" || it.state === "needs_correction") && !!it.dueAt && new Date(it.dueAt).getTime() < now;
 export const isOpen = (it: ChecklistItem) => it.state === "to_submit" || it.state === "needs_correction";
 export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.state === "checked").length, total: s.checklist.length });
 
@@ -169,9 +173,10 @@ export const progress = (s: Shipment) => ({ done: s.checklist.filter((i) => i.st
 export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta" | "mode">): string | undefined {
   // from the start of that day in Kuwait, so nothing is due on a day it can't yet be sent
   const day = (iso: string) => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso))}T00:00:00+03:00`).toISOString();
-  if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return day(addDays(s.etd, -1));
-  if (it.type === "ARRIVAL") return day(addDays(s.eta, -5));
-  if (it.type === "DO") return day(addDays(s.eta, s.mode === "air" ? -1 : -3));
+  // with the dates not known yet, the carrier's or agent's own document is the evidence it can be sent
+  if (it.type === "BL" || it.type === "AWB" || it.type === "CMR" || it.type === "EBL") return s.etd ? day(addDays(s.etd, -1)) : undefined;
+  if (it.type === "ARRIVAL") return s.eta ? day(addDays(s.eta, -5)) : undefined;
+  if (it.type === "DO") return s.eta ? day(addDays(s.eta, s.mode === "air" ? -1 : -3)) : undefined;
   return undefined;
 }
 /** Documents made from another one on the file: the KUCAS certificate is applied for with the exporter's inspection report. */
@@ -196,7 +201,7 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
 /** Open, but its time hasn't come (the bill of lading before loading, the delivery order before arrival, a certificate before the report it is made from). */
 export const isLater = (it: ChecklistItem, s: When, now: number) => isOpen(it) && !isActionable(it, s, now);
 /** Due within a week, or overdue: worth a reminder. */
-export const isDueSoon = (it: ChecklistItem, now: number) => new Date(it.dueAt).getTime() - now < 7 * DAY;
+export const isDueSoon = (it: ChecklistItem, now: number) => !!it.dueAt && new Date(it.dueAt).getTime() - now < 7 * DAY;
 /** Everything this organisation can act on now, across every file. */
 export const owedNow = (shipments: Shipment[], org: string, now: number) =>
   shipments.flatMap((s) => s.checklist.filter((i) => i.owner === org && isActionable(i, s, now)).map((it) => ({ s, it })));
@@ -320,7 +325,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: b("Needs the transport document and the import licence", "يلزم مستند النقل ورخصة الاستيراد"), docs: [] });
     else {
       const named = tr.consignee === s.importer && il.holder === s.importer;
-      const valid = !il.validUntil || new Date(il.validUntil).getTime() > new Date(s.eta).getTime();
+      // valid on arrival, or today while the arrival isn't known
+      const valid = !il.validUntil || new Date(il.validUntil).getTime() > (s.eta ? new Date(s.eta).getTime() : clock());
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
         detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `مستند النقل يذكر مرسلاً إليه غير ${imp?.ar}`)
@@ -386,6 +392,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
 
 /** A country by name, in both languages (its code when Sila doesn't name it). */
 export const land = (cc: string): Bi => COUNTRY[cc] ?? b(cc, cc);
+/** Where the goods leave from: the place, or the country they leave until the place is known. */
+export const leavesFrom = (s: Shipment): Bi => s.origin.place ?? land(s.origin.from ?? s.origin.country);
 /** A country inside a sentence: "the United Arab Emirates", "Spain". */
 export const landIn = (cc: string): Bi => (["AE", "GB", "US"].includes(cc) ? b(`the ${land(cc).en}`, land(cc).ar) : land(cc));
 /** Goods of Israeli origin may not enter Kuwait (Law 21 of 1964 on the boycott of Israel). */
@@ -621,7 +629,7 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   return {
     issuer, house, source, state: "draft", number: fabricating() ? `${initials}${house ? "H" : ""}${s.id.slice(-4)}26` : "",
     shipper: s.exporter, consignee: s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
-    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place.en, ...(s.origin.locode ? { polCode: s.origin.locode } : {}), pod: s.post, onBoard: s.etd,
+    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en ?? "", ...(s.origin.locode ? { polCode: s.origin.locode } : {}), pod: s.post, onBoard: s.etd ?? "",
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)
     shared: boxes.length ? false : fabricating() ? true : undefined,
@@ -646,7 +654,7 @@ export const remindedToday = (requests: Request[], s: Shipment, org: string, now
 /** The goods are in: the delivery order is out, the arrival date has passed, or customs already released them. */
 export function hasArrived(s: Shipment, now = clock()) {
   const order = s.checklist.find((i) => i.type === "DO");
-  return (!!order && (order.state === "checked" || order.state === "in_review")) || new Date(s.eta).getTime() <= now || s.declaration.state === "released";
+  return (!!order && (order.state === "checked" || order.state === "in_review")) || (!!s.eta && new Date(s.eta).getTime() <= now) || s.declaration.state === "released";
 }
 
 export const uid = (p: string) => newId(p);
@@ -667,6 +675,8 @@ export function readDocument(
   s: Shipment, type: DocType, submittedBy: string, person: string, at: string,
   opts: { flaws?: string[]; number?: string; issuer?: string; source?: Doc["source"]; extra?: Partial<Doc> } = {},
 ): Doc {
+  // the demo's made-up documents date themselves from the file's dates, or from today while they aren't known
+  const etd = s.etd ?? new Date(clock()).toISOString(), eta = s.eta ?? addDays(etd, 21);
   // the real product: the document holds what its sender stated, and nothing made up
   if (!fabricating()) {
     const rid = uid("DOC");
@@ -689,7 +699,7 @@ export function readDocument(
   };
   // food: the packing list gives each item's batch, production and expiry dates; the health certificate covers them
   const food = lines.map((l, i) => ((lineOf(l.hs)?.agencies ?? []).includes(2) && !l.batch
-    ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(s.etd, -30 - i * 7), expires: addDays(s.etd, 365 - i * 60) } : l));
+    ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(etd, -30 - i * 7), expires: addDays(etd, 365 - i * 60) } : l));
   const kucasQty = lines.reduce((n, l) => n + l.qty, 0);
   switch (type) {
     case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, legalised: true, ...opts.extra };
@@ -712,23 +722,23 @@ export function readDocument(
       const eu = ["ES", "DE", "IT", "FR", "NL", "BE", "PL", "PT"].includes(cc);
       const ref = hash(`${s.id}ex`).slice(-12).toUpperCase();
       return { ...base, number: eu ? `26${cc}${ref.slice(0, 4)}E${ref.slice(4)}7` : `EX-${cc}-26-${ref.slice(-8)}`, issuingBody: EXPORT_CUSTOMS[cc] ?? b(`Customs of ${land(cc).en}`, `جمارك ${land(cc).ar}`),
-        currency: s.currency, lines: out, total: sumBy(out, "value"), packages, grossKg: gross, netKg: net, date: addDays(s.etd, -2), ...opts.extra };
+        currency: s.currency, lines: out, total: sumBy(out, "value"), packages, grossKg: gross, netKg: net, date: addDays(etd, -2), ...opts.extra };
     }
     case "BL": case "EBL": case "AWB": case "CMR":
-      return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: s.origin.place, container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
+      return { ...base, packages, grossKg: gross, consignee: flaws.includes("consignee") ? s.forwarder ?? s.exporter : s.importer, pol: leavesFrom(s), container: s.refs.container, plate: s.refs.plate, vessel: type === "BL" || type === "EBL" ? s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length] : undefined, voyage: type === "BL" || type === "EBL" ? s.refs.voyage : undefined, flight: type === "AWB" ? s.refs.flight ?? "KU 382" : undefined, ...opts.extra };
     case "KTIR": {
       const body = INSPECTION_BODY[s.origin.country] ?? "SGS";
       return { ...base, body, issuingBody: b(`${body} (PAI-approved inspection body)`, `${body} (جهة فحص معتمدة لدى الهيئة العامة للصناعة)`), inspectedAt: at,
         covers: { models: lines.map((l) => l.model).filter(Boolean) as string[], qty: kucasQty }, ter: { number: `TER-${hash(`${s.id}ter`).slice(-6).toUpperCase()}`, tested: addDays(at, -240) }, ...opts.extra };
     }
-    case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(s.eta, 10), ...opts.extra };
+    case "DO": return { ...base, issuingBody: b("Gulf Maritime Agencies (shipping agent)", "الخليج للوكالات البحرية (وكيل ملاحي)"), validUntil: addDays(eta, 10), ...opts.extra };
     // the importer's copy of its credit: a little over the goods' value, shipment soon after the sailing, expiry after arrival
     case "LC": return { ...base, issuingBody: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), currency: s.currency, total: Math.ceil((total * 1.05) / 100) * 100,
-      latestShipment: addDays(s.etd, 2), validUntil: addDays(s.eta, 15), calls: bankDocsFor(s), ...opts.extra };
+      latestShipment: addDays(etd, 2), validUntil: addDays(eta, 15), calls: bankDocsFor(s), ...opts.extra };
     case "ARRIVAL": {
       const boxes = (s.refs.container ?? "").split(",").filter((x) => x.trim()).length || 1;
       const fils = (parseInt(hash(s.id + "an").slice(0, 4), 16) % 40) * 250; // the agent's figure, to the fils
-      return { ...base, vessel: s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length], charges: 145 + boxes * 95 + fils / 1000, freeUntil: addDays(s.eta, 5), returnBy: addDays(s.eta, 14), ...opts.extra };
+      return { ...base, vessel: s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length], charges: 145 + boxes * 95 + fils / 1000, freeUntil: addDays(eta, 5), returnBy: addDays(eta, 14), ...opts.extra };
     }
     default: return { ...base, ...opts.extra };
   }

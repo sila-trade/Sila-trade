@@ -1,5 +1,5 @@
 "use client";
-import { kwDay } from "@/lib/format";
+import { kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { addDays, DAY } from "@/lib/sila/engine";
 export { readContainers } from "@/lib/sila/engine";
 import type { NewParty } from "@/lib/sila/actions";
@@ -10,7 +10,8 @@ import { cx, field, label } from "../ui";
 import { useTx } from "./bits";
 
 /** Move a timestamp to another day in Kuwait, keeping its time of day. */
-export const onDay = (iso: string, day: string) => addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY));
+/** A day picked for a date, keeping its time of day; a date not known before starts that day in Kuwait. */
+export const onDay = (iso: string | undefined, day: string) => (iso ? addDays(iso, Math.round((new Date(day).getTime() - new Date(kwDay(iso)).getTime()) / DAY)) : kwStart(day));
 
 export type SailingValue = { etd: string; eta: string; agent?: string | NewParty; containers?: string };
 
@@ -79,8 +80,8 @@ export function NoticeFields({ s, value, onChange }: { s: Shipment; value: Notic
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <div><label className={label} htmlFor="n-charges">{tx("Charges (KWD)", "الرسوم (د.ك)")}</label><input id="n-charges" inputMode="decimal" value={value.charges} onChange={(e) => onChange({ ...value, charges: e.target.value })} className={cx(field, "ltr tabular-nums")} /></div>
-      <div><label className={label} htmlFor="n-free">{tx("Free at the port until", "مجاني في الميناء حتى")}</label><input id="n-free" type="date" min={kwDay(s.eta)} value={value.freeUntil} onChange={(e) => onChange({ ...value, freeUntil: e.target.value })} className={field} /></div>
-      {s.refs.container && <div><label className={label} htmlFor="n-return">{tx("Container back by", "إعادة الحاوية قبل")}</label><input id="n-return" type="date" min={kwDay(s.eta)} value={value.returnBy} onChange={(e) => onChange({ ...value, returnBy: e.target.value })} className={field} /></div>}
+      <div><label className={label} htmlFor="n-free">{tx("Free at the port until", "مجاني في الميناء حتى")}</label><input id="n-free" type="date" min={kwDayOf(s.eta)} value={value.freeUntil} onChange={(e) => onChange({ ...value, freeUntil: e.target.value })} className={field} /></div>
+      {s.refs.container && <div><label className={label} htmlFor="n-return">{tx("Container back by", "إعادة الحاوية قبل")}</label><input id="n-return" type="date" min={kwDayOf(s.eta)} value={value.returnBy} onChange={(e) => onChange({ ...value, returnBy: e.target.value })} className={field} /></div>}
     </div>
   );
 }

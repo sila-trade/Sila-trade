@@ -8,7 +8,7 @@ import { AgencyRow, isOpenForAgency, MeasureRow, releaseOf } from "@/components/
 import { useNow, useTx } from "@/components/sila/bits";
 import { btn, Card, CardHeader, cx, Empty, field, PageHeader, Stat } from "@/components/ui";
 import { agencyChecks, agencyFiles, BOOKING, checkSummary, MEASURES } from "@/lib/sila/agency";
-import { DAY } from "@/lib/sila/engine";
+import { DAY, cmpDate } from "@/lib/sila/engine";
 import { fmtDate } from "@/lib/format";
 import { useMe } from "@/lib/sila/me";
 
@@ -41,14 +41,14 @@ export default function AgencyHome() {
   if (!me) return null;
   const st = me.st;
   const files = agencyFiles(st, me.org);
-  const open = files.filter((s) => isOpenForAgency(s, me.org.id)).sort((a, b) => a.eta.localeCompare(b.eta));
-  const past = files.filter((s) => !isOpenForAgency(s, me.org.id)).sort((a, b) => b.eta.localeCompare(a.eta));
+  const open = files.filter((s) => isOpenForAgency(s, me.org.id)).sort((a, b) => cmpDate(a.eta, b.eta));
+  const past = files.filter((s) => !isOpenForAgency(s, me.org.id)).sort((a, b) => cmpDate(b.eta, a.eta));
   const side = (id: string) => files.find((s) => s.id === id)?.agencies?.[me.org.id];
   const problems = open.filter((s) => checkSummary(agencyChecks(st, s, me.org)).fail > 0).length;
   const toPlan = open.filter((s) => !side(s.id)?.plan && !releaseOf(s, me.org));
   const booked = open.filter((s) => side(s.id)?.booked).sort((a, b) => side(a.id)!.booked!.on.localeCompare(side(b.id)!.booked!.on));
   const releases = open.filter((s) => side(s.id)?.release && !side(s.id)!.release!.answer);
-  const week = open.filter((s) => new Date(s.eta).getTime() - now < 7 * DAY).length;
+  const week = open.filter((s) => !!s.eta && new Date(s.eta).getTime() - now < 7 * DAY).length;
   const questions = files.flatMap((s) => s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").map((q) => ({ s, q })));
   const measures = (st.measures ?? []).filter((m) => m.org === me.org.id && !m.lifted).sort((a, b) => b.since.localeCompare(a.since));
   return (

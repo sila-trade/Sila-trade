@@ -22,13 +22,12 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await p.getByRole("button", { name: /Gulf Horizon Trading/ }).click();
   await p.getByRole("button", { name: "Continue" }).click();
   await p.getByRole("button", { name: /Ningbo Everbright/ }).first().click();
-  ok(await p.getByRole("heading", { name: "How is Gulf Horizon Trading paying them?" }).isVisible(), "the form speaks about the client");
-  await p.getByRole("button", { name: /Pay later/ }).click();
-  await p.locator("#forwarder").selectOption({ label: "Al-Wafra Logistics" });
   await p.getByRole("button", { name: "Continue" }).click();
   await pickGoods(p, [DESKS]);
   await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
-  await transport(p, "Ningbo");
+  await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
+  ok(await p.getByRole("heading", { name: "How does Gulf Horizon Trading pay the supplier?" }).isVisible(), "the form speaks about the client");
+  await transport(p, "Ningbo", { forwarder: "Al-Wafra Logistics" });
   ok(await p.getByText("What happens when you open it").isVisible(), "the last step says what happens");
   await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/broker\/file/); await p.waitForTimeout(800);
   let s = await st();

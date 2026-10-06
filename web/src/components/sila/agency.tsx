@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert, Warehouse } from "lucide-react";
-import { fmtDate, kwDay } from "@/lib/format";
+import { fmtDate, kwDay, kwDayOf } from "@/lib/format";
 import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
@@ -90,7 +90,7 @@ function ItemLine({ it, me, onView, own }: { it: ChecklistItem; me: Me; onView: 
         <div className="text-[13.5px] font-medium">{L(it.label)}</div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
           <OrgLine org={me.st.orgs[it.owner]} />
-          {doc ? <span>· <span className="ltr font-mono">{doc.number}</span>{doc.issuingBody ? ` · ${L(doc.issuingBody)}` : ""}</span> : <span>· {tx("due", "الموعد")} {fmtDate(it.dueAt, lang)}</span>}
+          {doc ? <span>· <span className="ltr font-mono">{doc.number}</span>{doc.issuingBody ? ` · ${L(doc.issuingBody)}` : ""}</span> : it.dueAt && <span>· {tx("due", "الموعد")} {fmtDate(it.dueAt, lang)}</span>}
           {it.progress && isOpen(it) && <span className="text-sea-600">· {tx(`applied ${fmtDate(it.progress.appliedAt, "en")}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}`)}{it.progress.ref ? ` · ${it.progress.ref}` : ""}</span>}
         </div>
       </div>
@@ -274,7 +274,7 @@ function PlanForm({ s, me, onDone, onCancel }: { s: Shipment; me: Me; onDone: ()
   const paths = AGENCY[me.org.id]?.paths ?? [];
   const places = placesFor(s);
   const [path, setPath] = useState<AgencyPath>(side?.plan?.path ?? hint?.path ?? paths[0]);
-  const [day, setDay] = useState(() => kwDay(side?.booked?.on ?? s.eta));
+  const [day, setDay] = useState(() => kwDayOf(side?.booked?.on ?? s.eta));
   const [place, setPlace] = useState(() => Math.max(0, places.findIndex((p) => p.en === side?.booked?.place.en)));
   const booking = needsBooking(me.org.id, path);
   const save = () => { planAgency(me.actor, s.id, path, booking ? { on: new Date(`${day}T09:00:00+03:00`).toISOString(), place: places[place] } : undefined); onDone(); };

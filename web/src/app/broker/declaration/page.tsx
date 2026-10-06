@@ -83,7 +83,7 @@ function Inner() {
   // the duty for the payment request is MicroClear's figure, typed by the broker; Sila's estimate is shown beside it
   const est = dutyEstimate(lines, { currency: inv?.currency?.trim().toUpperCase() || s.currency });
   const dutyKwd = duty ?? "";
-  const inspectOn = inspect ?? kwDay(Math.max(now, new Date(s.eta).getTime()) + 86_400_000);
+  const inspectOn = inspect ?? kwDay(Math.max(now, s.eta ? new Date(s.eta).getTime() : now) + 86_400_000);
   const finalNo = final ?? (fabricating() ? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}` : "");
   const reportId = reportIdOf(s);
   const pkg = `/broker/package/?id=${s.id}`;

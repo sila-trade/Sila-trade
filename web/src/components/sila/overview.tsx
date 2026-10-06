@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
-import { DAY, isActionable, isClosed, isOverdue, partiesOf } from "@/lib/sila/engine";
+import { DAY, isActionable, isClosed, isOverdue, partiesOf, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -26,7 +26,7 @@ export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).
 /** The files whose next step is this person's to take: the same list the overview shows and the menu counts. */
 export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
   files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit"))
-    .sort((a, b) => a.s.eta.localeCompare(b.s.eta));
+    .sort((a, b) => cmpDate(a.s.eta, b.s.eta));
 
 export function NeedsYou({ me, files, extra }: { me: Me; files: Shipment[]; extra?: React.ReactNode[] }) {
   const { L, lang } = useT();
@@ -64,9 +64,10 @@ export function NeedsYou({ me, files, extra }: { me: Me; files: Shipment[]; extr
 /** Where the goods are: the journey step a file is at, in a word or two. */
 function whereNow(s: Shipment, now: number, tx: (en: string, ar: string) => string) {
   const transport = s.checklist.find((i) => i.type === "BL" || i.type === "AWB" || i.type === "CMR");
-  const shipped = transport ? !!transport.doc : new Date(s.etd).getTime() <= now;
-  if (new Date(s.eta).getTime() <= now) return tx("Arrived", "وصلت");
+  const shipped = transport ? !!transport.doc : !!s.etd && new Date(s.etd).getTime() <= now;
+  if (s.eta && new Date(s.eta).getTime() <= now) return tx("Arrived", "وصلت");
   if (shipped) return s.mode === "sea" ? tx("At sea", "في البحر") : s.mode === "air" ? tx("In the air", "في الجو") : tx("On the road", "على الطريق");
+  if (!s.etd) return tx("Not booked yet", "لم تُحجز بعد");
   return new Date(s.etd).getTime() < now ? tx("Due to have shipped", "كان يُفترض أن تُشحن") : tx(`Ships ${fmtDate(s.etd, "en")}`, `تُشحن ${fmtDate(s.etd, "ar")}`);
 }
 
@@ -75,7 +76,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const sorted = [...files].sort((a, b) => a.eta.localeCompare(b.eta));
+  const sorted = [...files].sort((a, b) => cmpDate(a.eta, b.eta));
   return (
     <Card>
       <CardHeader title={title ?? tx("Arriving", "الوصول")} count={sorted.length || undefined} />
@@ -88,8 +89,8 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
               <li key={s.id}>
                 <Link href={fileLink(me, s.id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-surface-2">
                   <span className="w-14 shrink-0 text-center">
-                    <span className="block text-[17px] font-semibold leading-none tabular-nums text-fg">{new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(s.eta))}</span>
-                    <span className="mt-1 block text-[12px] text-muted">{new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { month: "short", timeZone: "Asia/Kuwait" }).format(new Date(s.eta))}</span>
+                    <span className="block text-[17px] font-semibold leading-none tabular-nums text-fg">{s.eta ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(s.eta)) : "—"}</span>
+                    <span className="mt-1 block text-[12px] text-muted">{s.eta ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { month: "short", timeZone: "Asia/Kuwait" }).format(new Date(s.eta)) : tx("no date", "بلا موعد")}</span>
                   </span>
                   <span className="min-w-0 flex-1 basis-0">
                     <span className="block truncate text-[14px] font-semibold text-fg">{L(s.goods)}</span>
@@ -117,8 +118,8 @@ export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
-  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && new Date(i.dueAt).getTime() - now < 14 * DAY).map((i) => ({ s, i })))
-    .sort((a, b) => a.i.dueAt.localeCompare(b.i.dueAt));
+  const rows: { s: Shipment; i: ChecklistItem }[] = files.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < 14 * DAY).map((i) => ({ s, i })))
+    .sort((a, b) => cmpDate(a.i.dueAt, b.i.dueAt));
   const groups: { s: Shipment; owner: string; items: ChecklistItem[] }[] = [];
   for (const { s, i } of rows) {
     const g = groups.find((x) => x.s.id === s.id && x.owner === i.owner);

@@ -272,6 +272,8 @@ export function seed(nowIso = new Date().toISOString()): State {
   const at = (days: number, hour = 9) => {
     const d = new Date(now + days * 86_400_000);
     d.setUTCHours(hour - 3, (days * 37) % 60, 0, 0); // Kuwait time
+    // what happened today hasn't happened later than now: early in the morning, today's events are moments ago, in order
+    if (days <= 0 && d.getTime() > now) return new Date(now - (24 - hour) * 120_000).toISOString();
     return d.toISOString();
   };
   const st: State = {
@@ -424,7 +426,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   // declaration, which waits for the licensed broker; PAFN asked the broker one question on the dates and molasses,
   // still to plan; PAI opened the tiles
   const side = (id: string, org: string, f: (s: Shipment) => void) => { const x = st.shipments.find((y) => y.id === id); if (x) { x.agencies = { ...x.agencies, [org]: x.agencies?.[org] ?? { views: [] } }; f(x); } };
-  const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
+  const after = (s: Shipment, days: number) => { const d = new Date(new Date(s.eta!).getTime() + days * 86_400_000); d.setUTCHours(6, 0, 0, 0); return d.toISOString(); };
   const yard = (x: Shipment) => b(`Inspection yard, ${POSTS[x.post].name.en}`, `ساحة المعاينة، ${POSTS[x.post].name.ar}`);
   side("SF-26-0415", "pai", (x) => {
     const a = x.agencies!.pai;

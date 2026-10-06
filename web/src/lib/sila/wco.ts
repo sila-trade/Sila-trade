@@ -1,6 +1,6 @@
 import { DOC, originGroup, POSTS } from "./catalog";
 import { nowIso } from "./env";
-import { docOf, exportDeclOf, linesOf } from "./engine";
+import { docOf, exportDeclOf, leavesFrom, linesOf } from "./engine";
 import type { Doc, DocType, Shipment, State } from "./types";
 
 /**
@@ -53,7 +53,7 @@ export function wcoDataset(st: State, s: Shipment) {
         Invoice: inv ? { ID: inv.number, IssueDateTime: inv.date } : undefined,
         Consignment: {
           ArrivalTransportMeans: { ModeCode: MODE[s.mode] },
-          LoadingLocation: { Name: s.origin.place.en },
+          LoadingLocation: { Name: leavesFrom(s).en },
           TransportContractDocument: tr ? { ID: tr.number, TypeCode: DOC_CODE[tr.type] } : undefined,
           TransportEquipment: (s.refs.container ?? "").split(/,\s*/).filter(Boolean).map((id, i) => ({ SequenceNumeric: i + 1, ID: id.replace(/\s/g, "") })),
           GrossMassMeasure: { value: tr?.grossKg ?? pl?.grossKg, unitCode: "KGM" },

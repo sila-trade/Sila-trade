@@ -297,7 +297,8 @@ export type ChecklistItem = {
   label: Bi;
   owner: string; // org id responsible
   due: Milestone;
-  dueAt: string;
+  /** unset until the dates it counts from are known */
+  dueAt?: string;
   state: ItemState;
   doc?: string;
   rule?: string; // rule id it came from
@@ -445,10 +446,14 @@ export type Shipment = {
   /** `country`: where the goods are made (it decides the origin rules and the duty); `from`: the country the place is in, when the goods ship from somewhere else (re-exported from Jebel Ali) */
   /** where the goods are made (`country`), and where they leave from: `from` (when another country) and `place`, named
    * as UN/LOCODE names it (`locode`, its five-character code) */
-  origin: { country: string; place: Bi; from?: string; locode?: string };
+  /** where the goods leave from: the place once known (the importer may not know it when it opens the file; the
+   * transport document's port of loading fills it in) */
+  origin: { country: string; place?: Bi; from?: string; locode?: string };
   post: string; // arrival post id
-  etd: string;
-  eta: string;
+  /** when the goods leave and arrive, once known: rough from the proforma or a booking, then the carrier's; not needed
+   * to open the file, and deadlines that count from them start once they are set */
+  etd?: string;
+  eta?: string;
   importer: string;
   exporter: string;
   forwarder?: string;

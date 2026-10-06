@@ -48,7 +48,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const after = later && (waitsFor(it, s) || !from) ? laterText(it, s, me.st, lang, true) : undefined;
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
   const canChase = !mine && open && !later && (me.ws === "broker" || me.org.id === s.importer);
-  const day = (iso: string) => fmtDate(iso, lang);
+  const day = (iso: string | undefined) => fmtDate(iso, lang);
   const broker = me.st.orgs[s.broker ?? ""];
   const brokerName = L(broker?.short ?? { en: "the broker", ar: "المخلّص" });
 
@@ -109,7 +109,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   const steps: { text: string; when?: string; state: StepState }[] = byAgency ? agencySteps : [
     {
       text: it.fromPapers ? tx("Attached from company papers", "أُرفقت من أوراق الشركة") : mine ? tx(`You ${how.you} and submit it here`, `${how.you} ثم قدّم المستند هنا`) : tx(`${ownerName} ${how.they} and submits it here`, `${ownerName} ${how.they} ثم يقدّم المستند هنا`),
-      when: doc ? day(doc.at) : later && after ? after : later && from ? tx(`from ${day(from)}`, `من ${day(from)}`) : tx(`by ${day(it.dueAt)}`, `بحلول ${day(it.dueAt)}`),
+      when: doc ? day(doc.at) : later && after ? after : later && from ? tx(`from ${day(from)}`, `من ${day(from)}`) : it.dueAt ? tx(`by ${day(it.dueAt)}`, `بحلول ${day(it.dueAt)}`) : undefined,
       state: doc ? "done" : later ? "next" : "now",
     },
     {
@@ -119,6 +119,8 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     { text: use, state: s.declaration.state === "released" || (s.declaration.tempNo && it.type !== "DO") ? "done" : "next" },
   ];
 
+  // the deadline, once the file's dates give it one
+  const by = it.dueAt ? { en: ` by ${day(it.dueAt)}`, ar: ` بحلول ${day(it.dueAt)}` } : { en: "", ar: "" };
   // what happens now, for the person reading
   const nowText = byAgency && open && it.state !== "needs_correction"
     ? mine && !it.progress
@@ -128,13 +130,13 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     ? tx(`${it.state === "in_review" ? "Sent, a field to confirm by the sender" : "Checked"}${doc ? ` · sent ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " Nothing to do."}`, `${it.state === "in_review" ? "أُرسل، وبانتظار تأكيد المرسل لحقل فيه" : "تم الفحص"}${doc ? ` · أُرسل ${day(doc.at)}` : ""}.${it.state === "in_review" ? "" : " لا شيء مطلوب."}`)
     : mine
       ? it.state === "needs_correction" ? tx("Returned to you. Send a corrected version.", "أُعيد إليك. أرسل نسخة مصحّحة.")
-        : later && after ? tx(`Your step, ${after}: ${how.you} and submit it by ${day(it.dueAt)}.`, `خطوتك، ${after}: ${how.you} ثم قدّم المستند بحلول ${day(it.dueAt)}.`)
+        : later && after ? tx(`Your step, ${after}: ${how.you} and submit it${by.en}.`, `خطوتك، ${after}: ${how.you} ثم قدّم المستند${by.ar}.`)
         : later ? tx(`Your step, from ${from ? day(from) : day(it.dueAt)}: ${how.you} and submit it.`, `خطوتك، من ${from ? day(from) : day(it.dueAt)}: ${how.you} ثم قدّم المستند.`)
-          : tx(`Your step: ${how.you} and submit it by ${day(it.dueAt)}.`, `خطوتك: ${how.you} ثم قدّم المستند بحلول ${day(it.dueAt)}.`)
+          : tx(`Your step: ${how.you} and submit it${by.en}.`, `خطوتك: ${how.you} ثم قدّم المستند${by.ar}.`)
       : it.state === "needs_correction" ? tx(`Returned to ${ownerName} for correction. Nothing for you to do.`, `أُعيد إلى ${ownerName} للتصحيح. لا شيء مطلوب منك.`)
-        : later ? tx(`Nothing for you to do yet. ${ownerName} submits it ${after ?? (from ? `from ${day(from)}` : `by ${day(it.dueAt)}`)}.`, `لا شيء مطلوب منك الآن. يقدّم ${ownerName} المستند ${after ?? (from ? `من ${day(from)}` : `بحلول ${day(it.dueAt)}`)}.`)
+        : later ? tx(`Nothing for you to do yet. ${ownerName} submits it ${after ?? (from ? `from ${day(from)}` : by.en.trim() || "once the dates are known")}.`, `لا شيء مطلوب منك الآن. يقدّم ${ownerName} المستند ${after ?? (from ? `من ${day(from)}` : by.ar.trim() || "عند تحديد المواعيد")}.`)
           : isOverdue(it, now) ? tx(`Overdue from ${ownerName} since ${day(it.dueAt)}. Remind them.`, `متأخر من ${ownerName} منذ ${day(it.dueAt)}. ذكّرهم.`)
-            : tx(`Waiting on ${ownerName}, due ${day(it.dueAt)}. Nothing for you to do.`, `بانتظار ${ownerName}، الموعد ${day(it.dueAt)}. لا شيء مطلوب منك.`);
+            : tx(`Waiting on ${ownerName}${it.dueAt ? `, due ${day(it.dueAt)}` : ""}. Nothing for you to do.`, `بانتظار ${ownerName}${it.dueAt ? `، الموعد ${day(it.dueAt)}` : ""}. لا شيء مطلوب منك.`);
   const tone = !open ? "border-ok/25 bg-ok-soft/60" : mine && !later ? "border-sea-300 bg-ice-100" : it.state === "needs_correction" || isOverdue(it, now) ? "border-warn/30 bg-warn-soft/60" : "border-line bg-surface-2";
 
   return (

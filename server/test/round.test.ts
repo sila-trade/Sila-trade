@@ -27,7 +27,7 @@ describe("the daily round", () => {
   it("reminds whoever owes a document due within two days or overdue, once a day", async () => {
     const before = await dbState(pool);
     const due = (st: typeof before) => st.shipments.filter((s) => !s.cancelled && s.declaration.state !== "released")
-      .flatMap((s) => s.checklist.filter((i) => (i.state === "to_submit" || i.state === "needs_correction") && Date.parse(i.dueAt) - Date.now() < 2 * 86_400_000).map((i) => ({ s, i })));
+      .flatMap((s) => s.checklist.filter((i) => (i.state === "to_submit" || i.state === "needs_correction") && !!i.dueAt && Date.parse(i.dueAt) - Date.now() < 2 * 86_400_000).map((i) => ({ s, i })));
     expect(due(before).length).toBeGreaterThan(0);
     await run("remindDue", "round:remindDue:day-1");
     const st = await dbState(pool);

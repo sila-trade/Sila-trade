@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CircleAlert, FileSearch, FileText, Scale, ShieldAlert, ShieldCheck } from "lucide-react";
 import { fmtDate, fmtNum } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
-import { docOf, exportGaps, invoiceCurrency, land, landIn, originClaim, stage } from "@/lib/sila/engine";
+import { docOf, exportGaps, invoiceCurrency, land, landIn, leavesFrom, originClaim, stage, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { askQuestion } from "@/lib/sila/store";
 import { ATTENTION_RANK, attentionOf, signalsOf } from "@/lib/sila/signals";
@@ -29,7 +29,7 @@ export const isOpenForCustoms = (s: Shipment) => ["collecting", "problems", "rea
 
 /** Files in the order an officer should look at them: most signals first, then the soonest arrival. */
 export const byAttention = (st: State, now: number) => (a: Shipment, c: Shipment) =>
-  ATTENTION_RANK(attentionOf(signalsOf(st, a, now))) - ATTENTION_RANK(attentionOf(signalsOf(st, c, now))) || a.eta.localeCompare(c.eta);
+  ATTENTION_RANK(attentionOf(signalsOf(st, a, now))) - ATTENTION_RANK(attentionOf(signalsOf(st, c, now))) || cmpDate(a.eta, c.eta);
 
 /** How a file's signals read in a list: the level as a status, and the first signal. */
 export function Attention({ s, st, brief }: { s: Shipment; st: State; brief?: boolean }) {
@@ -88,7 +88,7 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
             <span className="truncate text-[13.5px] font-semibold">{L(s.goods)}</span>
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
-            <Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(s.origin.place)}</span>
+            <Flag cc={s.origin.from ?? s.origin.country} /><span className="truncate">{L(leavesFrom(s))}</span>
             {post && <><span className="inline-block text-faint rtl:-scale-x-100">→</span><span className="truncate">{L(POSTS[s.post].name)}</span></>}
           </div>
           <PartiesLine s={s} st={st} className="mt-0.5 text-[12px]" />
@@ -224,7 +224,7 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
       <dl className="divide-y divide-line border-t border-line text-[12.5px]">
         {coo && <Fact k={tx("Certificate", "الشهادة")}>{form} · <span className="ltr whitespace-nowrap">{coo.number}</span><span className="block text-[12px] text-faint">{L(coo.issuingBody ?? { en: "", ar: "" })}</span></Fact>}
         {producer && <Fact k={tx("Producer named", "المنتِج المذكور")}>{L(producer.short)}<span className="block text-[12px] text-faint">{producer.activity === "maker" ? tx("Registered to make goods", "مسجّلة للتصنيع") : tx("Registered to trade goods", "مسجّلة للتجارة")}{producer.freeZone ? tx(` in the ${producer.freeZone.en}`, ` في ${producer.freeZone.ar}`) : ""}{producer.kyb?.checks.registry.ref ? <> · <span className="ltr whitespace-nowrap">{producer.kyb.checks.registry.ref}</span></> : ""}</span></Fact>}
-        {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)} · {L(s.origin.place)}</Fact>}
+        {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
         {claim && (
           <Fact k={tx("Duty-free entry", "الإعفاء من الرسوم")}>
             {claim.state === "warn" ? <span className="font-medium text-warn">{known ? tx(`Claimed · worth a check · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب · يستحق المراجعة · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`) : tx("Claimed · worth a check", "مطلوب · يستحق المراجعة")}</span>

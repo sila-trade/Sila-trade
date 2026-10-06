@@ -5,7 +5,7 @@ import { ChevronDown, FileUp, Wrench } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { btn, cx } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
-import { isLater, isOpen, isOverdue, owedNow, stage } from "@/lib/sila/engine";
+import { isLater, isOpen, isOverdue, leavesFrom, owedNow, stage, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Mandate, Shipment } from "@/lib/sila/types";
 import { laterText, MODE_ICON, nowMinute, rel, StageBadge, submitWhy, useNow, useTx } from "./bits";
@@ -26,7 +26,7 @@ export function clientsOf(me: Me): Client[] {
   const mandates = st.mandates.filter((m) => m.broker === me.org.id);
   const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
   return ids.map((id) => {
-    const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || a.eta.localeCompare(b.eta));
+    const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));
     return { id, files: mine, open: mine.filter((s) => stage(s) !== "released"), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
   }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.open.length - a.open.length);
 }
@@ -74,7 +74,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
           <div className="text-[14px] font-semibold leading-snug text-fg group-hover:underline">{L(s.goods)}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted">
             <span className="ltr font-mono text-[12px]">{s.id}</span><span className="text-faint">·</span>
-            <Icon className="size-3.5 text-faint" /><span>{L(s.origin.place)} <span className="inline-block text-faint rtl:-scale-x-100">→</span> {L(POSTS[s.post].name)}</span>
+            <Icon className="size-3.5 text-faint" /><span>{L(leavesFrom(s))} <span className="inline-block text-faint rtl:-scale-x-100">→</span> {L(POSTS[s.post].name)}</span>
             <span className="text-faint max-sm:hidden">·</span><span className="max-sm:basis-full">{tx("arrives", "الوصول")} {rel(s.eta, lang)}</span>
           </div>
         </Link>
@@ -96,7 +96,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
                         <li key={it.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="min-w-0 text-fg">{L(it.label)}</span>
                           {fix && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{tx("To correct", "للتصحيح")}</span>}
-                          <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterText(it, s, st, lang, true) : late ? tx("overdue", "متأخر") : tx(`due ${rel(it.dueAt, lang)}`, `الموعد ${rel(it.dueAt, lang)}`)}</span>
+                          {(wait || late || it.dueAt) && <span className={cx(late ? "font-medium text-warn" : "text-faint")}>{wait ? laterText(it, s, st, lang, true) : late ? tx("overdue", "متأخر") : tx(`due ${rel(it.dueAt, lang)}`, `الموعد ${rel(it.dueAt, lang)}`)}</span>}
                           {mine && !wait && !submitWhy(st, s, me.actor, it) && <button onClick={() => onSubmit(s.id, it.key)} className={cx(btn.primary, "ms-auto px-2.5 py-1 text-[12px]")}><FileUp className="size-3.5" />{fix ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}</button>}
                           {fix && it.reason && <span className="basis-full text-[12px] text-bad">{L(it.reason)}</span>}
                         </li>

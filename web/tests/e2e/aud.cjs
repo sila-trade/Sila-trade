@@ -30,15 +30,12 @@ let n = 0;
     // 1. the importer opens the shipment
     await imp(); await go("/trade/");
     await go("/trade/new/");
-    await p.getByRole("button", { name: /Someone new/ }).click();
+    await p.getByRole("button", { name: /A new supplier/ }).click();
     await p.locator("input").nth(0).fill("Foshan Office Furniture Co."); await p.locator("input").nth(1).fill("sales@foshanoffice.cn");
-    await p.getByRole("button", { name: /Cash against documents/ }).click();
-    await p.locator("select", { has: p.locator("option", { hasText: "Al-Wafra" }) }).selectOption({ label: "Al-Wafra Logistics" });
     await p.getByRole("button", { name: "Continue" }).click();
     await pickGoods(p, [DESKS]);
     await p.getByRole("button", { name: "Continue" }).click();
-    await transport(p, "Foshan", { term: null });
-    await p.getByRole("button", { name: /CIF/ }).click();
+    await transport(p, "Foshan", { term: /CIF/, payment: /Cash against documents/, forwarder: "Al-Wafra Logistics" });
     await p.getByRole("button", { name: "Continue" }).click();
     await shot("imp-new-step4");
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/shipment/); await p.waitForLoadState("networkidle");

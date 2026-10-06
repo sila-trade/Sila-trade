@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FileUp, Wrench } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
-import { isOverdue, owedNow } from "@/lib/sila/engine";
+import { isOverdue, owedNow, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { questionTag, rel, useNow, useTx } from "./bits";
@@ -17,7 +17,7 @@ export function Owed({ me, limit }: { me: Me; limit?: number }) {
   const [sel, setSel] = useState<{ s: Shipment; key: string } | null>(null);
   const now = useNow();
   const rows: { s: Shipment; it: ChecklistItem }[] = owedNow(me.st.shipments, me.org.id, now);
-  rows.sort((a, b) => Number(isOverdue(b.it, now)) - Number(isOverdue(a.it, now)) || Number(b.it.state === "needs_correction") - Number(a.it.state === "needs_correction") || a.it.dueAt.localeCompare(b.it.dueAt));
+  rows.sort((a, b) => Number(isOverdue(b.it, now)) - Number(isOverdue(a.it, now)) || Number(b.it.state === "needs_correction") - Number(a.it.state === "needs_correction") || cmpDate(a.it.dueAt, b.it.dueAt));
   const shown = limit ? rows.slice(0, limit) : rows;
   return (
     <Card>
@@ -39,7 +39,7 @@ export function Owed({ me, limit }: { me: Me; limit?: number }) {
                   </div>
                   {it.reason && it.state === "needs_correction" && <div className="mt-1 text-[12px] text-bad">{L(it.reason)}</div>}
                 </div>
-                <span className={cx("text-[12px]", overdue ? "font-semibold text-warn" : "text-muted")}>{overdue ? tx("Overdue", "متأخر") + " · " : ""}{tx("due", "الموعد")} {rel(it.dueAt, lang)}</span>
+                {it.dueAt && <span className={cx("text-[12px]", overdue ? "font-semibold text-warn" : "text-muted")}>{overdue ? tx("Overdue", "متأخر") + " · " : ""}{tx("due", "الموعد")} {rel(it.dueAt, lang)}</span>}
                 <button onClick={() => setSel({ s, key: it.key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{it.state === "needs_correction" ? tx("Fix", "تصحيح") : tx("Submit", "تقديم")}</button>
               </li>
             );

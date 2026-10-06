@@ -88,7 +88,7 @@ export function transportDocument(st: State, s: Shipment, doc: Doc, platform?: s
       ...(notify ? { notifyParties: [party(notify, false)] } : {}),
     },
     transports: {
-      plannedDepartureDate: day(s.etd), plannedArrivalDate: day(s.eta),
+      ...(s.etd ? { plannedDepartureDate: day(s.etd) } : {}), ...(s.eta ? { plannedArrivalDate: day(s.eta) } : {}),
       portOfLoading: bl.polCode ? { UNLocationCode: bl.polCode } : { locationName: clip(bl.pol, 100) },
       portOfDischarge: post?.locode ? { UNLocationCode: post.locode } : { locationName: clip(post?.name.en ?? bl.pod, 100) },
       vesselVoyages: [{ vesselName: clip(bl.vessel, 50), carrierExportVoyageNumber: clip(bl.voyage, 50) }],

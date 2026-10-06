@@ -53,7 +53,7 @@ export const shipments = pgTable("shipments", {
   cancelled: boolean("cancelled").notNull().default(false),
   declState: text("decl_state").notNull(),
   stage: text("stage").notNull(),
-  eta: ts("eta").notNull(),
+  eta: ts("eta"),
   openedAt: ts("opened_at").notNull(),
 }, (t) => [
   index("shipments_parties").using("gin", t.parties),

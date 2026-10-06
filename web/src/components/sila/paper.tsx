@@ -8,6 +8,7 @@ import type { Bi } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS, readField } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { refusal } from "@/lib/sila/actions";
+import { leavesFrom } from "@/lib/sila/engine";
 import { LIVE } from "@/lib/mode";
 import { AGENT, askAmendment, askSurrender, eblToPaper, surrenderElsewhere, surrenderEbl } from "@/lib/sila/store";
 import type { Doc, EblElsewhere, EblStep, State } from "@/lib/sila/types";
@@ -87,7 +88,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
         {isGoods && <>
           <Box label={tx("Exporter / seller", "المصدّر / البائع")}>{L(st.orgs[ship?.exporter ?? doc.issuer]?.name ?? { en: "—", ar: "—" })}</Box>
           <Box label={tx("Consignee / buyer", "المرسل إليه / المشتري")}>{L(imp?.name ?? { en: "—", ar: "—" })}{imp?.ids.importLicence && <div className="text-[11.5px] text-muted">{tx("Import licence", "رخصة الاستيراد")} {imp.ids.importLicence}</div>}</Box>
-          {doc.type === "INV" && <><Box label={tx("Terms", "الشروط")}>{doc.incoterm} · {doc.currency}</Box><Box label={tx("Transport", "النقل")}>{ship ? <>{L(ship.origin.place)} <span className="inline-block rtl:-scale-x-100">→</span> {L(POSTS[ship.post].name)}</> : "—"}</Box></>}
+          {doc.type === "INV" && <><Box label={tx("Terms", "الشروط")}>{doc.incoterm} · {doc.currency}</Box><Box label={tx("Transport", "النقل")}>{ship ? <>{L(leavesFrom(ship))} <span className="inline-block rtl:-scale-x-100">→</span> {L(POSTS[ship.post].name)}</> : "—"}</Box></>}
           {doc.type === "COO" && <><Box label={tx("Country of origin", "بلد المنشأ")}>{ship ? L(COUNTRY[ship.origin.country] ?? { en: ship.origin.country, ar: ship.origin.country }) : "—"}</Box>
             <Box label={tx("Legalisation", "التصديق")}>{doc.legalised ? tx("Chamber and Kuwaiti embassy stamps present", "أختام الغرفة والسفارة الكويتية موجودة") : <span className="text-bad">{tx("Embassy legalisation stamp missing", "ختم تصديق السفارة غير موجود")}</span>}</Box></>}
           {doc.type === "PL" && <><Box label={tx("Invoice reference", "مرجع الفاتورة")}><span className="ltr font-mono">{ship?.refs.invoice}</span></Box><Box label={tx("Packages · gross", "الطرود · القائم")}>{n(doc.packages ?? 0)} · {n(doc.grossKg ?? 0)} kg</Box></>}

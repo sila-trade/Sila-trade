@@ -156,11 +156,14 @@ function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi
 // ------------------------------------------------------------------ trading company
 
 export type NewShipment = {
-  /** where the goods leave from, as its UN/LOCODE: the place's name comes from it */
+  /** where the goods leave from, as its UN/LOCODE (the place's name comes from it), if the importer knows it yet: the
+   * transport document's port of loading fills it in */
   locode?: string;
   /** the goods are their lines in Kuwait's tariff (`codes`, or `lines`): their name and kind come from it; these two
    * only stand in where the tariff isn't loaded (the browser's demo, for a moment) */
-  goods?: Bi; category?: Goods; mode: Mode; country: string; from?: string; place?: Bi; post: string; etd: string; eta: string;
+  goods?: Bi; category?: Goods; mode: Mode; country: string; from?: string; place?: Bi; post: string;
+  /** when the goods ship and arrive, if the importer knows them yet: a booking or the transport document gives them later */
+  etd?: string; eta?: string;
   exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
   /** the goods' 12-digit lines in Kuwait's tariff, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
@@ -183,16 +186,19 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const importer = d.importer ?? a.org;
   need(importer === a.org || st.mandates.some((m) => m.importer === importer && m.broker === a.org && m.state === "active"), "not_appointed",
     "A broker opens a file only for a client that appointed it", "لا يفتح المخلّص ملفاً إلا لعميل فوّضه");
-  need(Date.parse(d.etd) <= Date.parse(d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
+  // a file goes to a broker the importer appointed (or to the broker opening it)
+  need(!d.broker || st.mandates.some((m) => m.importer === importer && m.broker === d.broker && m.state === "active"), "broker_not_appointed",
+    "Appoint the broker before giving it a file", "فوّض المخلّص قبل أن تسلّمه ملفاً");
+  need(!d.etd || !d.eta || Date.parse(d.etd) <= Date.parse(d.eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
   const kw = tariffLines(d.lines ?? (d.codes ?? []).map((hs) => ({ hs })));
   need(!!kw || !tariffReady(), "goods_from_tariff", "Pick the goods from Kuwait's customs tariff, line by line", "اختر البضاعة من التعرفة الجمركية الكويتية، بنداً بنداً");
   notProhibited(kw);
   const goods = kw ? goodsName(kw) : d.goods ?? { en: "", ar: "" };
   // where the goods leave from is a place of UN/LOCODE's, in the country they leave
-  const at = placeOf(d.locode);
-  need(!!at, "place_from_list", "Pick where the goods leave from in UN/LOCODE's list of places", "اختر مكان مغادرة البضاعة من قائمة الأماكن الدولية (UN/LOCODE)");
-  need(d.locode!.slice(0, 2) === (d.from ?? d.country), "place_country", "That place isn't in the country the goods leave from", "هذا المكان ليس في البلد الذي تغادر منه البضاعة");
+  const at = d.locode ? placeOf(d.locode) : undefined;
+  need(!d.locode || !!at, "place_from_list", "Pick where the goods leave from in UN/LOCODE's list of places", "اختر مكان مغادرة البضاعة من قائمة الأماكن الدولية (UN/LOCODE)");
+  need(!d.locode || d.locode.slice(0, 2) === (d.from ?? d.country), "place_country", "That place isn't in the country the goods leave from", "هذا المكان ليس في البلد الذي تغادر منه البضاعة");
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
   if (!id) {
@@ -201,7 +207,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
   }
   const s: Shipment = {
-    id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, place: { en: at!.name, ar: at!.name }, locode: at!.code, ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post, etd: d.etd, eta: d.eta,
+    id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post,
+    ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
     importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, currency: d.currency, incoterm: d.incoterm, payment: d.payment,
     lines: d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
     refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
@@ -317,6 +324,14 @@ function setAgent(st: State, s: Shipment, agent: string, from: string) {
   askAgent(st, s, from);
 }
 
+/** The transport document's port of loading is where the goods leave from, where the file didn't know it yet. */
+function loadedAt(s: Shipment, pol?: Bi, code?: string) {
+  if (s.origin.place || !pol?.en.trim()) return;
+  s.origin.place = pol;
+  if (code) s.origin.locode = code;
+  addEvent(s, now(), b(`Leaves from ${pol.en}, as the transport document says`, `تغادر من ${pol.ar} كما في مستند النقل`), b("Sila", "صلة"));
+}
+
 export function submitDocument(st: State, a: Actor, shipId: string, key: string, file?: DocFile, via: "member" | "link" = "member", confirmed?: Confirmed, entered?: Entered) {
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
@@ -345,6 +360,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const number = (type === "INV" || type === "PL") && !s.refs.invoice && s.exporter.startsWith("org-") ? `${initials}-${type}-26-${s.id.slice(-4)}` : undefined;
   const doc = readDocument(s, type, a.org, a.person, now(), { flaws, source: via, number });
   applyEntered(doc, entered);
+  if (["BL", "EBL", "SWB", "AWB", "CMR"].includes(type)) loadedAt(s, doc.pol, doc.polCode);
   if (prev && prev.source !== "papers") { doc.version = prev.version + 1; doc.supersedes = prev.id; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   st.docs[doc.id] = doc;
@@ -816,6 +832,12 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
+  loadedAt(s, bl.pol.trim() ? { en: bl.pol.trim(), ar: bl.pol.trim() } : undefined, bl.polCode);
+  // shipped on board: the file leaves on the bill's date, and the deadlines that count from it follow
+  if (bl.onBoard && bl.onBoard !== s.etd) {
+    s.etd = bl.onBoard;
+    for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
+  }
   // paper travels as originals, by courier or through the banks; an eBL or a sea waybill needs none
   s.originals = kind === "paper" ? { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" } : undefined;
   // the forwarder issues the delivery order for its house bill; for the line's bill, the agent the line names at the
@@ -946,22 +968,25 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
  * New dates for the goods (the supplier confirmed the sailing, the carrier moved the arrival): every deadline that
  * hangs off them moves too, and everyone on the file hears about it.
  */
-export function updateDates(st: State, a: Actor, shipId: string, etd: string, eta: string) {
+/** The dates the goods ship and arrive: set once known, or moved. A date left out stays as it is. */
+export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string, setEta?: string) {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file move its dates", "لا يغيّر مواعيد الملف إلا أطرافه");
   need(s.declaration.state !== "released", "released", "The goods are released: the dates stand as they were", "أُفرج عن البضاعة: تبقى المواعيد كما كانت");
-  need(Date.parse(etd) <= Date.parse(eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
+  const etd = setEtd ?? s.etd, eta = setEta ?? s.eta;
+  need(!!etd || !!eta, "no_dates", "Give the date the goods ship or arrive", "حدّد موعد الشحن أو الوصول");
+  need(!etd || !eta || Date.parse(etd) <= Date.parse(eta), "dates_order", "The goods arrive after they leave: the arrival date is after the departure", "تصل البضاعة بعد مغادرتها: تاريخ الوصول بعد تاريخ المغادرة");
   if (s.etd === etd && s.eta === eta) return;
   const was = { etd: s.etd, eta: s.eta };
   s.etd = etd; s.eta = eta;
   for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
   const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" }).format(new Date(iso));
   const what = b(
-    [was.etd !== etd && `ships ${day(etd, "en")}`, was.eta !== eta && `arrives ${day(eta, "en")}`].filter(Boolean).join(", "),
-    [was.etd !== etd && `الشحن ${day(etd, "ar")}`, was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean).join("، "),
+    [etd && was.etd !== etd && `ships ${day(etd, "en")}`, eta && was.eta !== eta && `arrives ${day(eta, "en")}`].filter(Boolean).join(", "),
+    [etd && was.etd !== etd && `الشحن ${day(etd, "ar")}`, eta && was.eta !== eta && `الوصول ${day(eta, "ar")}`].filter(Boolean).join("، "),
   );
-  addEvent(s, now(), b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`), nameOf(st, a));
+  addEvent(s, now(), was.etd || was.eta ? b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`) : b(`Dates set: ${what.en}`, `حُدّدت المواعيد: ${what.ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`New dates · ${s.id}`, `مواعيد جديدة · ${s.id}`), what, "update");
   audit(st, a, wsOf(st, a.org), b(`Changed the dates on ${s.id}`, `غيّر المواعيد في ${s.id}`));
 }
@@ -1181,7 +1206,7 @@ export function closeBankSpace(st: State, a: Actor, shipId: string, bank: string
   audit(st, a, "trade", b(`Closed ${orgName(st, bank).en}'s space on ${s.id}`, `أغلق مساحة ${orgName(st, bank).ar} في ${s.id}`));
 }
 
-export function appointBroker(st: State, a: Actor, broker: string, shareWithCustoms: boolean) {
+export function appointBroker(st: State, a: Actor, broker: string, shareWithCustoms: boolean, file?: string) {
   need(st.orgs[a.org]?.kind === "trading", "not_importer", "Only a trading company appoints a customs broker", "لا يفوّض المخلّص الجمركي إلا شركة تجارية");
   need(st.orgs[broker]?.kind === "broker", "not_a_broker", "That company isn't a customs brokerage", "هذه الشركة ليست مكتب تخليص جمركي");
   const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
@@ -1193,6 +1218,8 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   else st.mandates.push({ id, importer: a.org, broker, state: "active", from: now(), until: st.docs[docId].validUntil!, shareWithCustoms, doc: docId });
   notify(st, "broker", broker, b(`Appointed by ${orgName(st, a.org).en}`, `فوّضتكم ${orgName(st, a.org).ar}`), b("Client mandate signed; company papers shared", "تفويض موقّع؛ أوراق الشركة مشاركة"), `/broker/clients/?id=${a.org}`, { mail: "appointed" });
   audit(st, a, "trade", b(`Appointed ${orgName(st, broker).en} as customs broker`, `فوّض ${orgName(st, broker).ar} مخلّصاً جمركياً`));
+  // appointed from a file with no broker yet: the file is theirs too, in the same signed step
+  if (file) correctDetails(st, a, file, { broker });
 }
 
 export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) {
@@ -1757,7 +1784,7 @@ export function assignFile(st: State, a: Actor, shipId: string, officer: string 
   need(s.customs.shared && s.post === by.post, "not_at_post", "The file isn't shared with your post", "الملف غير مشارك مع مركزك");
   need(!officer || (p && !p.left && p.post === by.post), "not_here", "That officer doesn't work at your post", "هذا الموظف لا يعمل في مركزك");
   s.customs.assignee = officer ?? undefined;
-  if (p) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), b(`${s.goods.en}, arriving ${kwDay(s.eta)}. From ${by.name.en}.`, `${s.goods.ar}، يصل ${kwDay(s.eta)}. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id, mail: "assigned" });
+  if (p) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), s.eta ? b(`${s.goods.en}, arriving ${kwDay(s.eta)}. From ${by.name.en}.`, `${s.goods.ar}، يصل ${kwDay(s.eta)}. من ${by.name.ar}.`) : b(`${s.goods.en}, arrival date not known yet. From ${by.name.en}.`, `${s.goods.ar}، لم يُعرف موعد وصولها بعد. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id, mail: "assigned" });
   audit(st, a, "customs", officer && p ? b(`Assigned ${s.id} to ${p.name.en}`, `أسند ${s.id} إلى ${p.name.ar}`) : b(`Took back ${s.id}`, `استعاد ${s.id}`), s.post);
 }
 
@@ -1779,7 +1806,7 @@ export function remindDue(st: State, _a: Actor) {
     }
     for (const [org, items] of owed) {
       const names = items.map((i) => DOC[i.type]?.short ?? i.label);
-      const late = items.filter((i) => Date.parse(i.dueAt) < at).length;
+      const late = items.filter((i) => !!i.dueAt && Date.parse(i.dueAt) < at).length;
       if (byLink(st, org)) {
         // the open request carries them, so the link shows what is due
         const open = st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open");
@@ -1810,7 +1837,7 @@ export function sendDigests(st: State, _a: Actor) {
     if (fresh.length > 12) lines.push(b(`and ${fresh.length - 12} more`, `و${fresh.length - 12} أخرى`));
     if (ws === "customs" && p.digest && p.post) {
       const notice = (st.posts[p.post]?.notice ?? 3) * DAY;
-      const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && s.customs.shared && Date.parse(s.eta) >= day - DAY && Date.parse(s.eta) - day <= notice).length;
+      const coming = st.shipments.filter((s) => s.post === p.post && !s.cancelled && s.customs.shared && !!s.eta && Date.parse(s.eta) >= day - DAY && Date.parse(s.eta) - day <= notice).length;
       if (coming) lines.unshift(b(`${coming} file${coming > 1 ? "s" : ""} arriving at ${POSTS[p.post]?.name.en ?? p.post} in the next ${notice / DAY} days`, `${coming} ملف تصل إلى ${POSTS[p.post]?.name.ar ?? p.post} خلال ${notice / DAY} أيام`));
     }
     if (!lines.length) continue;

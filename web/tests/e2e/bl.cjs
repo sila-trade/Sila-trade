@@ -20,12 +20,10 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const newFile = async (payment, forwarder) => {
     await as("trade", "gulf", "p-fatima", "/trade/new/");
     await p.getByRole("button", { name: /Ningbo Everbright/ }).first().click();
-    await p.getByRole("button", { name: payment }).click();
-    if (forwarder) await p.locator("#forwarder").selectOption({ label: forwarder });
     await p.getByRole("button", { name: "Continue" }).click();
     await pickGoods(p, [DESKS]);
     await p.getByRole("button", { name: "Continue" }).click();
-    await transport(p, "Ningbo");
+    await transport(p, "Ningbo", { payment, forwarder });
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(700);
     const s = await st(); return s.shipments[0];

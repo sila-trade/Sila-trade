@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Plus, Search, X } from "lucide-react";
-import { agencyName, conformityOf, lineName, lineOf, loadTariff, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
+import { ChevronRight, ListTree, Plus, Search, X } from "lucide-react";
+import { agencyName, conformityOf, headingsIn, lineName, lineOf, linesUnder, loadTariff, searchTariff, subscribeTariff, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
+import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import { useT } from "../i18n-provider";
 import { cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -38,6 +39,8 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
   const ready = useTariff();
   const facts = useLineFacts();
   const [q, setQ] = useState("");
+  // browsing the tariff by its categories: a chapter, then one of its headings
+  const [browse, setBrowse] = useState<{ ch?: string; h?: string } | null>(null);
   const add = (code: string) => { if (!codes.includes(code)) onChange([...codes, code]); setQ(""); };
   const found = ready && q.trim().length > 1 ? searchTariff(q, 10) : [];
   const banned = (l: KwLine) => l.prohibited.length > 0;
@@ -81,7 +84,58 @@ export function GoodsPicker({ codes, onChange, label: lab }: { codes: string[]; 
         </ul>
       )}
       {found.length === 10 && <p className="mt-1 text-[12px] text-faint">{tx("The first 10 lines. More words or digits narrow it.", "أول 10 بنود. كلمات أو أرقام أكثر تضيّق البحث.")}</p>}
-      {ready && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx("No line of Kuwait's tariff matches that.", "لا يطابق ذلك أي بند في التعرفة الكويتية.")}</p>}
+      {ready && q.trim().length > 1 && !found.length && <p className="mt-1 text-[12px] text-faint">{tx("No line of Kuwait's tariff matches that. Try other words, or browse the tariff by category.", "لا يطابق ذلك أي بند في التعرفة الكويتية. جرّب كلمات أخرى، أو تصفّح التعرفة حسب الفئة.")}</p>}
+      {ready && !q.trim() && !browse && (
+        <button type="button" onClick={() => setBrowse({})} className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"><ListTree className="size-4" />{tx("Browse the tariff by category", "تصفّح التعرفة حسب الفئة")}</button>
+      )}
+      {ready && !q.trim() && browse && (
+        <div className="mt-2 rounded-xl border border-line bg-white">
+          <nav aria-label={tx("Where you are in the tariff", "موقعك في التعرفة")} className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2 text-[12.5px]">
+            <button type="button" onClick={() => setBrowse({})} className={cx("hover:underline", browse.ch ? "text-accent-text" : "font-medium text-fg")}>{tx("All categories", "كل الفئات")}</button>
+            {browse.ch && <><ChevronRight className="size-3.5 text-faint rtl:-scale-x-100" /><button type="button" onClick={() => setBrowse({ ch: browse.ch })} className={cx("hover:underline", browse.h ? "text-accent-text" : "font-medium text-fg")}>{browse.ch} · {L(HS_CHAPTERS[browse.ch])}</button></>}
+            {browse.h && <><ChevronRight className="size-3.5 text-faint rtl:-scale-x-100" /><span className="font-medium text-fg"><span className="ltr">{dotted(browse.h)}</span></span></>}
+            <button type="button" onClick={() => setBrowse(null)} className="ms-auto rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={tx("Close", "إغلاق")}><X className="size-4" /></button>
+          </nav>
+          <div className="max-h-96 overflow-y-auto">
+            {!browse.ch && HS_SECTIONS.map((sec) => (
+              <div key={sec.id}>
+                <div className="bg-surface-2/60 px-3 py-1.5 text-[12px] font-semibold text-muted">{L(sec.name)}</div>
+                <ul className="divide-y divide-line">
+                  {sec.chapters.map((ch) => (
+                    <li key={ch}><button type="button" onClick={() => setBrowse({ ch })} className="flex w-full items-center gap-2.5 px-3 py-2 text-start text-[13px] hover:bg-ice-100/60">
+                      <span className="ltr w-6 shrink-0 font-mono text-[12.5px] text-faint">{ch}</span><span className="min-w-0 flex-1">{L(HS_CHAPTERS[ch])}</span><ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
+                    </button></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {browse.ch && !browse.h && (
+              <ul className="divide-y divide-line">
+                {headingsIn(browse.ch).map((h) => (
+                  <li key={h.code}><button type="button" onClick={() => setBrowse({ ch: browse.ch, h: h.code })} className="flex w-full items-start gap-2.5 px-3 py-2 text-start text-[13px] hover:bg-ice-100/60">
+                    <span className="ltr shrink-0 font-mono text-[12.5px] text-faint">{dotted(h.code)}</span><span className="min-w-0 flex-1">{L(h.name)}</span><span className="shrink-0 text-[12px] text-faint">{h.lines}</span><ChevronRight className="mt-0.5 size-4 shrink-0 text-faint rtl:-scale-x-100" />
+                  </button></li>
+                ))}
+              </ul>
+            )}
+            {browse.h && (
+              <ul className="divide-y divide-line text-[13px]" aria-label={tx("Lines in Kuwait's tariff", "بنود في التعرفة الكويتية")}>
+                {linesUnder(browse.h, 400).map((x) => (
+                  <li key={x.code}>
+                    <button type="button" disabled={banned(x) || codes.includes(x.code)} onClick={() => add(x.code)} className="flex w-full items-start gap-2.5 px-3 py-2 text-start enabled:hover:bg-ice-100/60 disabled:opacity-70">
+                      <Plus className="mt-0.5 size-4 shrink-0 text-sea-600" />
+                      <span className="min-w-0"><span className="ltr font-mono text-[12.5px] text-fg">{dotted(x.code)}</span> <span>{L(lineName(x, true))}</span>
+                        <span className="block text-[12px] text-muted">{facts(x)}</span>
+                        {banned(x) && <span className="block text-[12px] font-medium text-bad">{tx("Import prohibited", "الاستيراد ممنوع")}</span>}
+                        {codes.includes(x.code) && <span className="block text-[12px] text-ok">{tx("Added", "أُضيف")}</span>}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
