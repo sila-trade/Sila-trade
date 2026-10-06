@@ -1,7 +1,7 @@
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import type { Q } from "../db/q";
-import { argon2Credential, confirmKcEmail, createKcUser, deleteKcUser, findKcUser, KcError, setKcPassword, signOutKcUser, totpCredential } from "./kc-admin";
+import { argon2Credential, confirmKcEmail, createKcUser, deleteKcUser, findKcUser, KcError, setKcEmail, setKcPassword, signOutKcUser, totpCredential } from "./kc-admin";
 
 // A person's account: Sila's user (who they are at which companies, through their seats) and their sign-in at
 // Keycloak (docs/adr/0015). Every way an account is made goes through here, so the two stay one.
@@ -87,6 +87,13 @@ export async function giveSignIn(q: Q, c: Config, userId: string, a: NewAccount)
 export async function confirmEmail(q: Q, c: Config, userId: string) {
   const u = (await q.query<{ kc_id: string | null }>("update users set email_verified_at = coalesce(email_verified_at, now()) where id = $1 returning kc_id", [userId])).rows[0];
   if (u?.kc_id && keycloakOn(c)) await confirmKcEmail(c, u.kc_id).catch(asHttp);
+}
+
+/** The person's new address, opened from the link sent to it: at Keycloak (they sign in with it), then here. */
+export async function moveEmail(q: Q, c: Config, userId: string, email: string) {
+  const u = (await q.query<{ kc_id: string | null }>("select kc_id from users where id = $1", [userId])).rows[0];
+  if (u?.kc_id && keycloakOn(c)) await setKcEmail(c, u.kc_id, email).catch(asHttp);
+  await q.query("update users set email = $2, email_verified_at = now() where id = $1", [userId, email.trim().toLowerCase()]);
 }
 
 /** A new password, set at Keycloak; every session ends, there and here. */

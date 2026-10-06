@@ -11,7 +11,7 @@ import type { Org, Shipment } from "@/lib/sila/types";
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
-/** The address a company on Sila is contacted at: its own to give, set by its admins. */
+/** The address a company on Sila is contacted at: its own to give, set by its people. */
 export function ContactLine({ me }: { me: Me }) {
   const tx = useTx();
   const [v, setV] = useState<string | null>(null);

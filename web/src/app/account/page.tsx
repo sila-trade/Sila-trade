@@ -2,17 +2,17 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Fingerprint, KeyRound, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
+import { ArrowLeft, Fingerprint, KeyRound, Mail, ShieldCheck, Smartphone, Trash2 } from "lucide-react";
 import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
-import { api } from "@/lib/live/api";
+import { api, ApiError } from "@/lib/live/api";
 import { fmtDate } from "@/lib/format";
 import { accountStepUrl, currentMe, ensureMe, refreshMe, seatOf, subscribeMe } from "@/lib/live/session";
 import { Done, Problem, problemText, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
-import { Badge, btn, Card, cx } from "@/components/ui";
+import { Badge, btn, Card, cx, field } from "@/components/ui";
 
 type Credential = { id: string; name: string; createdAt: string | null };
 type Credentials = { password: boolean; codes: Credential[]; recovery: boolean; passkeys: Credential[] };
@@ -56,6 +56,8 @@ export default function Account() {
         </div>
         {back === "1" && <Done title={tx("Saved", "تم الحفظ")} />}
         <Problem text={problem} />
+
+        <EmailCard current={me.user.email} />
 
         <Card className="p-5">
           <div className="flex flex-wrap items-center gap-2">
@@ -134,5 +136,43 @@ export default function Account() {
         </Card>
       </div>
     </main>
+  );
+}
+
+/** The person's own address: theirs to change, from here only. A link goes to the new one; nothing changes until it's opened. */
+function EmailCard({ current }: { current: string }) {
+  const tx = useTx();
+  const [v, setV] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const ok = !!v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) && v.trim().toLowerCase() !== current.toLowerCase();
+  const send = async () => {
+    if (!v) return;
+    setProblem(null);
+    try { await api("POST", "/api/auth/email", { email: v.trim() }); setSent(v.trim()); setV(null); }
+    catch (e) { setProblem(e instanceof ApiError && e.code === "email_taken" ? tx("Another Sila account uses this address.", "يستخدم حساب آخر في صلة هذا العنوان.") : problemText(e, tx)); }
+  };
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Mail className="size-4 text-sea-600" />
+        <h2 className="text-[15px] font-semibold">{tx("E-mail", "البريد الإلكتروني")}</h2>
+      </div>
+      <p className="mt-1 text-[13px] text-muted">{tx("You sign in with it, and Sila writes to you there at every company you work for.", "تسجّل الدخول به، وتراسلك صلة عليه في كل شركة تعمل لها.")}</p>
+      {v === null ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <span className="ltr text-[13.5px] font-medium">{current}</span>
+          <button type="button" onClick={() => { setV(""); setSent(null); }} className={btn.secondary}>{tx("Change it", "غيّره")}</button>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <input type="email" value={v} onChange={(e) => setV(e.target.value)} autoComplete="email" autoFocus aria-label={tx("New e-mail", "البريد الجديد")} className={cx(field, "ltr min-w-[240px] flex-1")} />
+          <button type="button" disabled={!ok} onClick={() => void send()} className={btn.primary}>{tx("Send the link", "أرسل الرابط")}</button>
+          <button type="button" onClick={() => { setV(null); setProblem(null); }} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+        </div>
+      )}
+      {sent && <div className="mt-3"><Done title={tx(`Open the link sent to ${sent}`, `افتح الرابط المرسل إلى ${sent}`)}><p className="mt-0.5 text-muted">{tx(`Until then Sila writes to ${current}.`, `حتى ذلك الحين تراسلك صلة على ${current}.`)}</p></Done></div>}
+      {problem && <div className="mt-3"><Problem text={problem} /></div>}
+    </Card>
   );
 }

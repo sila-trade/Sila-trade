@@ -71,6 +71,8 @@ export const findKcUser = async (c: Config, by: { email?: string; username?: str
 
 export const setKcPassword = (c: Config, id: string, password: string) => call(c, "PUT", `/users/${id}/reset-password`, { type: "password", value: password, temporary: false });
 export const confirmKcEmail = (c: Config, id: string) => call(c, "PUT", `/users/${id}`, { emailVerified: true });
+/** A person's new address, confirmed: they sign in with it (the realm signs in by e-mail; the username stays). */
+export const setKcEmail = (c: Config, id: string, email: string) => call(c, "PUT", `/users/${id}`, { email: email.toLowerCase(), emailVerified: true });
 /** A person's name, a password (held as a hash) or the steps they're asked for, set again; the username stays. */
 export const updateKcUser = (c: Config, id: string, u: { name?: string; credentials?: unknown[]; requiredActions?: string[] }) =>
   call(c, "PUT", `/users/${id}`, { ...(u.name ? { firstName: u.name } : {}), ...(u.credentials ? { credentials: u.credentials } : {}), ...(u.requiredActions ? { requiredActions: u.requiredActions } : {}) });

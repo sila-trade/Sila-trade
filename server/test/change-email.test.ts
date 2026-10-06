@@ -113,12 +113,18 @@ describe("correcting the e-mail of a company not on Sila yet", () => {
     } finally { setRealSince(new Date(Date.now() + 365 * 864e5)); }
   });
 
-  it("a company on Sila sets its own contact e-mail: an admin does, nobody else", async () => {
+  it("a company on Sila sets its own contact e-mail: any of its people, nobody else", async () => {
     await run(gulf, "setContact", ["trade@gulfhorizon.example"]);
     expect((await dbState(pool)).orgs.gulf.email).toBe("trade@gulfhorizon.example");
     await expect(run(gulf, "setContact", ["not-an-address"])).rejects.toMatchObject({ refused: "bad_email" });
     const st = await dbState(pool);
     const colleague = Object.values(st.people).find((p) => p.org === "gulf" && !p.admin && !p.left);
-    if (colleague) await expect(run(seat("trade", "gulf", colleague.id), "setContact", ["x@gulf.example"])).rejects.toMatchObject({ refused: "not_admin" });
+    if (colleague) {
+      await run(seat("trade", "gulf", colleague.id), "setContact", ["desk@gulfhorizon.example"]);
+      expect((await dbState(pool)).orgs.gulf.email).toBe("desk@gulfhorizon.example");
+    }
+    // someone of another company has no seat at this one to set it from
+    const outsider = Object.values(st.people).find((p) => p.org !== "gulf" && !p.left);
+    if (outsider) await expect(run(seat("trade", "gulf", outsider.id), "setContact", ["x@gulf.example"])).rejects.toThrow();
   });
 });

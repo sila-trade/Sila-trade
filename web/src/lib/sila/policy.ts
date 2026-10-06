@@ -54,10 +54,16 @@ export function canChangeEmail(st: Pick<State, "orgs" | "mandates" | "shipments"
     && mandates.every((m) => m.importer === a.org || m.broker === a.org);
 }
 
-/** A company on Sila sets the address it is contacted at: an admin of the company, for the company. */
+/** A company on Sila sets the address it is contacted at: any of its own people. */
 export function canSetContact(st: Pick<State, "orgs" | "people">, a: Actor) {
   const o = st.orgs[a.org], p = st.people[a.person];
-  return !!o?.member && !!p && p.org === a.org && !p.left && !!p.admin && (o.kind === "trading" || o.kind === "broker" || o.kind === "carrier" || o.kind === "bank");
+  return !!o?.member && !!p && p.org === a.org && !p.left && (o.kind === "trading" || o.kind === "broker" || o.kind === "carrier" || o.kind === "bank");
+}
+
+/** A person's own e-mail: theirs alone, set from their account once the new address is confirmed. */
+export function canSetOwnEmail(st: Pick<State, "people">, a: Actor) {
+  const p = st.people[a.person];
+  return !!p && p.org === a.org && !p.left;
 }
 
 /** Adding a document from the library: anyone on the file. */

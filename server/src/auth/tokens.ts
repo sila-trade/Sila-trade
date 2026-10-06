@@ -1,12 +1,12 @@
 import type { Q } from "../db/q";
 import { randomToken, sha256hex } from "./crypto";
 
-// One-time links for e-mail: confirming an address, resetting a password, accepting an invitation, a client's
-// invitation to register; and a passkey's registration challenge. Stored hashed; each works once and expires.
+// One-time links for e-mail: confirming an address, a person's new address, resetting a password, accepting an
+// invitation, a client's invitation to register; and a passkey's registration challenge. Stored hashed; each works once and expires.
 
-export type Purpose = "verify" | "reset" | "invite" | "client-invite" | "passkey";
+export type Purpose = "verify" | "email" | "reset" | "invite" | "client-invite" | "passkey";
 /** a passkey's registration challenge lives five minutes */
-const TTL_HOURS: Record<Purpose, number> = { verify: 24, reset: 1, invite: 24 * 7, "client-invite": 24 * 30, passkey: 1 / 12 };
+const TTL_HOURS: Record<Purpose, number> = { verify: 24, email: 24, reset: 1, invite: 24 * 7, "client-invite": 24 * 30, passkey: 1 / 12 };
 
 export async function createAuthToken(q: Q, purpose: Purpose, about: { userId?: string; email?: string; person?: string; data?: Record<string, unknown> }) {
   const token = randomToken(32);

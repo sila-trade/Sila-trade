@@ -14,7 +14,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canKeepPapers, canSetContact, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
+import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
@@ -1451,15 +1451,30 @@ export function changeEmail(st: State, a: Actor, org: string, email: string): st
   return invited;
 }
 
-/** A company on Sila gives the address it is contacted at: its own, set by one of its admins. */
+/** A company on Sila gives the address it is contacted at: its own, set by its people. */
 export function setContact(st: State, a: Actor, email: string) {
-  need(canSetContact(st, a), "not_admin", "Only an admin of the company sets its contact e-mail", "لا يحدّد بريد التواصل إلا مسؤول الشركة");
+  need(canSetContact(st, a), "not_yours", "Only the company's own people set its contact e-mail", "لا يحدّد بريد التواصل إلا موظفو الشركة");
   const e = email.trim();
   need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e), "bad_email", "Give a valid e-mail address", "أدخل بريداً إلكترونياً صحيحاً");
   const o = st.orgs[a.org];
   if (o.email === e) return;
   o.email = e;
   audit(st, a, wsOf(st, a.org), b(`Set the company's contact e-mail to ${e}`, `حدّد بريد التواصل للشركة: ${e}`));
+}
+
+/**
+ * A person's own address, once they opened the link Sila sent to it (routes/auth.ts): what Sila writes to them at, at
+ * each company they work for. Nobody sets it for them.
+ */
+export function setOwnEmail(st: State, a: Actor, email: string) {
+  need(canSetOwnEmail(st, a), "not_yours", "Only the person sets their own e-mail", "لا يحدّد البريد إلا صاحبه");
+  const e = email.trim().toLowerCase();
+  need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e), "bad_email", "Give a valid e-mail address", "أدخل بريداً إلكترونياً صحيحاً");
+  const p = st.people[a.person];
+  if (p.email.toLowerCase() === e) return;
+  const was = p.email;
+  p.email = e;
+  audit(st, a, wsOf(st, a.org), b(`Changed their e-mail from ${was} to ${e}`, `غيّر بريده من ${was} إلى ${e}`));
 }
 
 /** A supplier who answered a request link finishes the pre-filled sign-up; Sila admin then verifies the company. */
@@ -2582,7 +2597,7 @@ export const COMMANDS = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  inviteClient, inviteBroker, changeEmail, setContact, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
+  inviteClient, inviteBroker, changeEmail, setContact, setOwnEmail, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort,
   makeBankSet, recordSetPdf, recordPackagePdf, recordBrief, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,

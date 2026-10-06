@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Org, Person } from "@core/types";
-import { confirmEmail, createAccount, keycloakOn, setPassword } from "../auth/accounts";
+import { confirmEmail, createAccount, keycloakOn, moveEmail, setPassword } from "../auth/accounts";
 import { open, sha256hex } from "../auth/crypto";
 import { kcCredentialList } from "../auth/kc-admin";
 import { endAtIdp, idpOf } from "../auth/oidc";
@@ -194,6 +194,40 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (!seat) throw new HttpError(403, "not_your_seat");
     await pool.query("update sessions set person = $2, sandbox_by = null, idle_seconds = least(idle_seconds, $3) where id = $1", [s.id, seat.person.id, idleFor(strictSeat(seat.org))]);
     return { ok: true, seat: seatView(seat) };
+  });
+
+  // ---------------------------------------------------------------- the person's own e-mail
+
+  /** A new address for the signed-in person, theirs alone to give: a link goes to it, and nothing changes until it's opened. */
+  route("POST", "/api/auth/email", async (req) => {
+    const s = await sessionFor(req);
+    const b = body(z.object({ email }), req);
+    await limited(LIMITS.mail(b.email));
+    const u = await userById(s.userId);
+    if (u.email.toLowerCase() === b.email) throw new HttpError(422, "same_email");
+    if (await userByEmail(b.email)) throw new HttpError(409, "email_taken");
+    const token = await createAuthToken(pool, "email", { userId: u.id, email: b.email });
+    await queueMail(pool, b.email, "emailChange", { url: `${config.PUBLIC_URL}/verify-email/?change=${encodeURIComponent(token)}`, name: u.name }, u.lang as "en" | "ar");
+    return { ok: true };
+  });
+
+  /** The link opened: the address is the person's, at Keycloak, on the account, and at every company they work for. */
+  route("POST", "/api/auth/email/confirm", async (req) => {
+    const b = body(z.object({ token: z.string().max(100) }), req);
+    const t = await peekAuthToken(pool, "email", b.token);
+    if (!t?.user_id || !t.email) throw new HttpError(410, "link_expired");
+    const u = await userById(t.user_id);
+    if (!u || u.disabled_at) throw new HttpError(410, "link_expired");
+    const other = await userByEmail(t.email);
+    if (other && other.id !== u.id) throw new HttpError(409, "email_taken");
+    if (!(await useAuthToken(pool, "email", b.token))) throw new HttpError(410, "link_expired");
+    await moveEmail(pool as never, config, u.id, t.email);
+    for (const seat of await seatsOf(u.id)) {
+      await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "setOwnEmail", [t.email], `own-email:${t.id}:${seat.person.id}`, { publicUrl: config.PUBLIC_URL });
+    }
+    // the old address hears of it, in case it wasn't them
+    await queueMail(pool, u.email, "emailChanged", { to: t.email }, u.lang as "en" | "ar");
+    return { ok: true, email: t.email };
   });
 
   // ---------------------------------------------------------------- passwords
