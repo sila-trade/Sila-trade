@@ -1,5 +1,5 @@
 // Every kind of party on Sila, from an empty database: Sila's staff brings in customs (the head of Shuwaikh Port, who
-// signs the post's document rules and adds an officer; the pre-arrival desk), PAI and PAFN, and a bank for the directory; a brokerage (a licensed broker
+// signs the post's document rules and adds an officer; the pre-arrival desk), PAI and PAFN; a brokerage (a licensed broker
 // who adds a clerk) and an importer (a manager who adds a colleague) register, upload their papers and are verified;
 // the importer appoints the brokerage. Shared by the runs that take one import from start to end (everyone*.cjs).
 
@@ -50,11 +50,6 @@ async function parties(t) {
   await addPerson("PAFN", "Yousef Al-Hajri", "y.hajri@pafn.example", "Imported food control");
   const pafn = await accept("y.hajri@pafn.example", PW.pafn, /\/agency\//);
   ok(/\/agency\//.test(pafn.url()), "and PAFN's officer for imported food");
-  // the directory: the importer's bank
-  await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);
-  await adm.getByRole("button", { name: "Add a bank or shipping agent" }).click(); await adm.waitForTimeout(300);
-  await adm.fill("#n-en", "Burgan Bank"); await adm.fill("#n-ar", "بنك برقان"); await adm.fill("#n-email", "tradefinance@burgan.example");
-  await adm.getByRole("button", { name: /^Add$/ }).click(); await adm.waitForTimeout(1200);
 
   // a brokerage: its licensed broker registers it; the broker adds a clerk who prepares declarations
   const brk = await register(/Customs brokerage/, { name: "Al-Waha Customs Clearance", cr: "CR 518804", city: "Shuwaikh", email: "office@alwaha.example", licence: "CB-2026-0417", person: "Khalid Al-Mutairi", role: "Licensed broker", personEmail: "khalid@alwaha.example", pw: PW.broker });

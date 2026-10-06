@@ -39,13 +39,14 @@ if (!PW) { console.log("ERROR set SCENARIO_PW: the password Sila's admin signs i
     // the file is opened as the importer opens one: a supplier new to Sila, the goods picked from Kuwait's tariff, the
     // place they leave from from UN/LOCODE's list; what the file asks for follows from those on the server
     await adm.goto(`${B}/trade/new/`); await adm.waitForTimeout(1500);
-    await adm.getByRole("button", { name: /Someone new/ }).click();
+    await adm.getByRole("button", { name: /A new supplier/ }).click();
     await adm.fill("#new-name", "Shree Annapurna Agro Exports Pvt. Ltd."); await adm.fill("#new-email", "export@annapurnaagro.example"); await adm.selectOption("#new-country", "IN");
-    await adm.getByRole("button", { name: /Pay later/ }).click();
     await adm.getByRole("button", { name: /^Continue/ }).click(); await adm.waitForTimeout(400);
     await pickGoods(adm, ["100630000000"]); // milled rice
     await adm.getByRole("button", { name: /^Continue/ }).click(); await adm.waitForTimeout(400);
-    await adm.getByRole("button", { name: /^Sea$/ }).click();
+    await adm.getByRole("button", { name: /^Sea$/ }).click(); await adm.getByRole("button", { name: /^CFR/ }).click(); await adm.getByRole("button", { name: /Pay later/ }).click();
+    await adm.getByRole("button", { name: /^Continue/ }).click(); await adm.waitForTimeout(400);
+    await adm.selectOption("#post", "shuwaikh");
     await pickPlace(adm, "Mundra");
     const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
     await adm.fill("#etd", day(3)); await adm.fill("#eta", day(20));

@@ -152,13 +152,14 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer 
   ok(await card.getByRole("button", { name: "Open" }).count() > 0, "the case shows the uploaded paper to open");
   ok((await adm.request.get(`${B}/api/blobs/${crSha}`)).status() === 200 && (await imp.request.get(`${B}/api/blobs/${crSha}`)).status() === 404, "the reviewer can open it; another company can't");
 
-  // ---- the directory: a bank Sila adds is there for every importer to choose
+  // ---- the directory: a shipping agent Sila adds is there for every importer to name (a bank is never added: it
+  // works through the link an importer sends it)
   await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1200);
-  await adm.getByRole("button", { name: "Add a bank or shipping agent" }).click(); await adm.waitForTimeout(300);
-  await adm.fill("#n-en", "Burgan Bank"); await adm.fill("#n-ar", "بنك برقان"); await adm.fill("#n-email", "tradefinance@burgan.example");
+  await adm.getByRole("button", { name: "Add a shipping line or agent" }).click(); await adm.waitForTimeout(300);
+  await adm.fill("#n-en", "Al-Wazzan Shipping Agency"); await adm.fill("#n-ar", "الوزان للوكالات الملاحية"); await adm.fill("#n-email", "do@alwazzan.example");
   await adm.getByRole("button", { name: /^Add$/ }).click();
-  const st5 = await until(reg, (st) => Object.values(st.orgs).some((o) => o.name.en === "Burgan Bank"));
-  ok(Object.values(st5.orgs).some((o) => o.name.en === "Burgan Bank" && o.kind === "bank" && o.verified === "verified"), "a bank Sila adds is in every importer's directory, verified");
+  const st5 = await until(reg, (st) => Object.values(st.orgs).some((o) => o.name.en === "Al-Wazzan Shipping Agency"));
+  ok(Object.values(st5.orgs).some((o) => o.name.en === "Al-Wazzan Shipping Agency" && o.kind === "carrier" && o.verified === "verified"), "a shipping agent Sila adds is in every importer's directory, verified");
 
   // ---- Sila adds the head of a customs post, who accepts the invitation and works in customs
   await adm.goto(`${B}/admin/organisations/`); await adm.waitForTimeout(1000);

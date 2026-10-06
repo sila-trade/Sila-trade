@@ -108,7 +108,7 @@ export function NewShipment() {
   const brokers = forBroker ? clients.filter((m) => m.importer === importer) : st.mandates.filter((m) => m.importer === me.org.id && m.state === "active");
   // brokerages on Sila the importer could appoint now
   const onSila = forBroker ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !brokers.some((m) => m.broker === o.id));
-  const pick = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "";
+  const pick = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "later";
   const mandate = brokers.find((m) => m.broker === pick);
   const broker = mandate ? pick : "";
   const brokerOk = forBroker || !!mandate || pick === "later" || (pick === "sila" && !!st.orgs[f.onSila]) || (pick === "invite" && !!f.ibName.trim() && isEmail(f.ibEmail));

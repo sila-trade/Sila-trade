@@ -1,8 +1,9 @@
 // Every kind of party, one import from start to end, from an empty database (parties.cjs brings everyone in). The
 // importer's colleague opens a sea file paid by letter of credit, with a supplier and a forwarder abroad, neither on
 // Sila. The supplier sends its documents; the forwarder drafts the house bill in Sila, the supplier approves it, and it
-// is issued on paper (a credit's bill travels through the banks); the bank examines the documents against the credit
-// and releases them once paid; PAI checks and plans before arrival; the forwarder, as the agent at Shuwaikh, sends its
+// is issued on paper (a credit's bill travels through the banks); the importer asks its bank for the credit through a
+// link, the bank uploads it there, and the importer shares the shipping documents with it; PAI checks and plans before
+// arrival; the forwarder, as the agent at Shuwaikh, sends its
 // arrival notice and the delivery order; the clerk prepares and the licensed broker approves and files the
 // declaration; customs sees it; the duty is paid, the goods released and collected. Each party works on its own screens.
 // BASE=http://localhost:8080 node tests/e2e-live/everyone.cjs
@@ -22,31 +23,43 @@ let t;
   // the colleague opens it: LED panels from China by sea, paid by letter of credit, with a forwarder booked
   const { openOnLink, send } = t;
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
-  await col.getByRole("button", { name: /Someone new/ }).click();
+  await col.getByRole("button", { name: /A new supplier/ }).click();
   await col.fill("#new-name", "Ningbo Brightway Lighting Co., Ltd."); await col.fill("#new-email", "export@brightway.example"); await col.selectOption("#new-country", "CN");
-  await col.getByRole("button", { name: /Letter of credit/ }).click();
-  await col.selectOption("#bank", { label: "Burgan Bank" });
-  // the credit as Burgan Bank issued it: its number, amount, latest shipment date and expiry
-  await col.fill("#lc-ref", "BB-ILC-26-004417"); await col.fill("#lc-amount", "23520"); await col.fill("#lc-latest", day(10)); await col.fill("#lc-expiry", day(30));
-  await col.selectOption("#forwarder", "__new");
-  await col.fill("#fwd-name", "Ningbo Ocean Link Logistics"); await col.fill("#fwd-email", "ops@oceanlink.example"); await col.selectOption("#fwd-country", "CN");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await t.pickGoods(col, ["940542000000"]); // LED luminaires
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Sea$/ }).click();
-  await t.pickPlace(col, "Ningbo"); await col.fill("#etd", day(0)); await col.fill("#eta", day(14));
   await col.getByRole("button", { name: /^FOB/ }).click().catch(() => {});
+  await col.getByRole("button", { name: /Letter of credit/ }).click();
+  await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+  await col.selectOption("#post", "shuwaikh");
+  await t.pickPlace(col, "Ningbo"); await col.fill("#etd", day(0)); await col.fill("#eta", day(14));
+  await col.selectOption("#forwarder", "__new");
+  await col.fill("#fwd-name", "Ningbo Ocean Link Logistics"); await col.fill("#fwd-email", "ops@oceanlink.example"); await col.selectOption("#fwd-country", "CN");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
   const opened = await until(col, (st) => st.shipments.some((x) => x.id === fileId) && st.requests.filter((r) => r.shipment === fileId).length >= 2);
   const s0 = opened.shipments.find((x) => x.id === fileId);
   const orgNamed = (n) => Object.values(opened.orgs).find((o) => o.name.en.startsWith(n));
-  const sup = orgNamed("Ningbo Brightway"), fwd = orgNamed("Ningbo Ocean Link"), bank = orgNamed("Burgan Bank");
+  const sup = orgNamed("Ningbo Brightway"), fwd = orgNamed("Ningbo Ocean Link");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
-  ok(/^SF-\d{2}-\d{5}$/.test(fileId ?? "") && s0?.payment === "lc" && s0?.bank?.org === bank?.id && s0?.bank?.ref === "BB-ILC-26-004417" && s0?.bank?.amount === 23520 && !!s0?.bank?.expiry && s0?.forwarder === fwd?.id, `the colleague opens the file (${fileId}): Burgan Bank's credit ${s0?.bank?.ref} for ${s0?.currency} ${s0?.bank?.amount}, the forwarder named`);
+  ok(/^SF-\d{2}-\d{5}$/.test(fileId ?? "") && s0?.payment === "lc" && s0?.checklist.some((i) => i.type === "LC" && i.owner === s0.importer) && s0?.forwarder === fwd?.id, `the colleague opens the file (${fileId}): paid by letter of credit, the credit on the importer's checklist, the forwarder named`);
   ok(!!tok(sup) && !!tok(fwd), "the supplier and the forwarder each get their own request link");
   await col.screenshot({ path: `${t.OUT}/everyone-2-file.png`, fullPage: true });
+
+  // the importer asks its bank for the credit, through a link: Sila e-mails Burgan Bank, which uploads it there
+  await t.shareWithBank(col, PW.colleague, fileId, { name: "Burgan Bank", email: "tradefinance@burgan.example", ask: ["Letter of credit"] });
+  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
+  ok(!!bankUrl, "Sila e-mails the bank its link");
+  const bk = await page("bank"); bk.link = bankUrl ? new URL(t.local(bankUrl)).searchParams.get("t") : undefined;
+  if (bk.link) await t.creditOnLink(bk, bk.link, "Hamad Al-Ghanim", { number: "BB-ILC-26-004417", date: day(-2), bank: "Burgan Bank K.P.S.C.", currency: "USD", amount: 23520, latest: day(10), expiry: day(30),
+    calls: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });
+  const credited = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "LC")?.doc);
+  const lcDoc = credited.docs[credited.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "LC")?.doc];
+  const bank = Object.values(credited.orgs).find((o) => o.kind === "bank" && o.email === "tradefinance@burgan.example");
+  ok(lcDoc?.number === "BB-ILC-26-004417" && lcDoc?.total === 23520 && !!lcDoc?.validUntil && lcDoc?.calls?.length === 4 && lcDoc?.submittedBy === bank?.id, `the bank uploads the credit from its link: ${lcDoc?.number} for ${lcDoc?.currency} ${lcDoc?.total}, the four documents it calls for`);
+  await bk.screenshot({ path: `${t.OUT}/everyone-2b-bank.png`, fullPage: true });
 
   // the supplier's documents, from its link, signed with its name
   const sp = await page("supplier"); sp.link = tok(sup);
@@ -116,28 +129,19 @@ let t;
   ok(s2.bl?.kind === "paper" && bl?.number === "OLKNB2604417" && s2.originals?.how === "bank" && s2.checklist.find((i) => i.type === "BL")?.state === "checked", `the bill of lading is issued on paper, its originals through the banks (${s2.bl?.kind}, ${bl?.number}, ${s2.originals?.how}, ${s2.checklist.find((i) => i.type === "BL")?.state})`);
   await fw.screenshot({ path: `${t.OUT}/everyone-4-bl.png`, fullPage: true });
 
-  // ================================================================ Part 4: the bank examines the documents under the credit
-  // every document the credit calls for is in: Sila e-mails Burgan Bank its link to the file
-  let bankUrl; for (let i = 0; i < 20 && !bankUrl; i++) { bankUrl = await t.mailTo("tradefinance@burgan.example"); if (!bankUrl) await col.waitForTimeout(500); }
-  ok(!!bankUrl, "every document the credit calls for is in: Sila e-mails the bank its link");
-  const bk = await page("bank"); bk.link = new URL(t.local(bankUrl)).searchParams.get("t");
-  await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
+  // ================================================================ Part 4: the bank sees the shipping documents the importer shares
+  await t.shareWithBank(col, PW.colleague, fileId, { again: true, share: ["Commercial invoice", "Packing list", "Certificate of origin", "Bill of lading"] });
+  await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(2000);
   const bkText = await main(bk);
-  ok(/BB-ILC-26-004417/.test(bkText) && /23,520/.test(bkText) && /Against the terms/.test(bkText), "the bank sees the credit's terms and the documents read against them");
+  ok(/Shared with you by/.test(bkText) && /BW-INV-26-0117/.test(bkText) && /OLKNB2604417/.test(bkText), "the bank sees the documents the importer shared, on its link");
   await bk.screenshot({ path: `${t.OUT}/everyone-5-bank.png`, fullPage: true });
-  const comply = bk.getByRole("button", { name: "The documents comply" });
-  if (await comply.count()) { await comply.click(); await bk.waitForTimeout(400); await signHere(bk, "Hamad Al-Ghanim"); }
-  else ok(false, `the bank can't decide: ${bkText.split("\n").slice(-8).join(" / ")}`);
-  const examined = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.bank?.state === "payable");
-  ok(examined.shipments.find((x) => x.id === fileId)?.bank?.state === "payable", "the bank examines them and finds they comply, signed");
-  // the importer pays under the credit; the bank releases the documents (and the paper originals) to it
-  await bk.goto("about:blank"); await bk.goto(t.local(bankUrl)); await bk.waitForTimeout(1800);
-  const bankRelease = bk.getByRole("button", { name: /Paid: release the documents/ });
-  if (await bankRelease.count()) { await bankRelease.click(); await bk.waitForTimeout(400); await signHere(bk, "Hamad Al-Ghanim"); }
-  else ok(false, `the bank can't release: ${(await main(bk)).split("\n").slice(-8).join(" / ")}`);
-  const released = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.bank?.state === "released");
-  const s3 = released.shipments.find((x) => x.id === fileId);
-  ok(s3.bank?.state === "released" && !!s3.originals?.receivedAt, "paid under the credit: the bank releases the documents, and the originals are with the importer");
+  // the importer pays its bank under the credit outside Sila and collects the paper originals; it records them received
+  await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
+  const received = col.getByRole("button", { name: /^Mark received$/ });
+  if (await received.count()) { await received.first().click(); await col.waitForTimeout(1500); }
+  else ok(false, `the importer can't record the originals: ${(await main(col)).slice(0, 300)}`);
+  const s3 = (await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.originals?.receivedAt)).shipments.find((x) => x.id === fileId);
+  ok(!!s3.originals?.receivedAt, "paid under the credit at its bank: the importer has the originals");
 
   // ================================================================ Part 5: the importer's own documents, and PAI's desk
   const submitOwn = async (who, pw, name, fill) => {
@@ -198,7 +202,7 @@ let t;
   ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(2), "the forwarder updates the arrival date as the vessel's ETA firms up");
   await fwdDoc("Arrival notice", "OLK-AN-26-0417", async () => { await fw.fill("#n-charges", "142.75"); await fw.fill("#n-free", day(5)); if (await fw.locator("#n-return").count()) await fw.fill("#n-return", day(10)); });
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "ARRIVAL")?.state === "checked");
-  // the broker's next step: pay the agent's charges, then hand in the original bill the bank released
+  // the broker's next step: pay the agent's charges, then hand in the original bill the importer collected
   await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
   const brkNext = await main(brk);
   ok(/Pay Ningbo Ocean Link Logistics.{0,3}charges: KWD.142\.750/.test(brkNext), "the broker's next step: pay the agent's charges from its arrival notice");
@@ -207,7 +211,7 @@ let t;
   await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
   await brk.screenshot({ path: `${t.OUT}/everyone-6-broker-port.png`, fullPage: true });
   const handIn = brk.getByRole("button", { name: /^Mark handed in/ });
-  ok(await handIn.count() > 0, "then hand in the original bill of lading the bank released, to the agent");
+  ok(await handIn.count() > 0, "then hand in the original bill of lading the importer collected, to the agent");
   if (await handIn.count()) { await handIn.first().click(); await brk.waitForTimeout(1500); }
   const port = await until(brk, (st) => { const x = st.shipments.find((y) => y.id === fileId); return !!x?.port?.paidAt && !!x?.port?.originalAt; });
   ok(!!port.shipments.find((x) => x.id === fileId)?.port?.originalAt, "the charges are paid and the original handed in");

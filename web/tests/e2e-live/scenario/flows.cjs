@@ -16,27 +16,28 @@ function flows(k) {
     // a supplier already on Sila is chosen by name; anyone else is new, with a link
     if (opts.knownSupplier) await p.getByRole("button", { name: new RegExp(f.supplier.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
     else {
-      await p.getByRole("button", { name: /Someone new/ }).click();
+      await p.getByRole("button", { name: /A new supplier/ }).click();
       await p.fill("#new-name", f.supplier.name); await p.fill("#new-email", f.supplier.email); await p.selectOption("#new-country", f.supplier.country);
-    }
-    await p.getByRole("button", { name: opts.payment }).click();
-    if (opts.bank) {
-      await p.selectOption("#bank", { label: opts.bank });
-      if (opts.lc) { await p.fill("#lc-ref", opts.lc.ref); await p.fill("#lc-amount", String(opts.lc.amount)); await p.fill("#lc-latest", opts.lc.latest); await p.fill("#lc-expiry", opts.lc.expiry); }
-      if (opts.dcRef && (await p.locator("#dc-ref").count())) await p.fill("#dc-ref", opts.dcRef);
-    }
-    if (f.forwarder && opts.knownForwarder) await p.selectOption("#forwarder", { label: f.forwarder.name });
-    else if (f.forwarder) {
-      await p.selectOption("#forwarder", "__new");
-      await p.fill("#fwd-name", f.forwarder.name); await p.fill("#fwd-email", f.forwarder.email); await p.selectOption("#fwd-country", f.forwarder.country);
     }
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
     // the goods: their lines in Kuwait's tariff, as on the supplier's pro forma (or as the importer knows them)
     await pickGoods(p, opts.codes ?? f.lines.map((l) => l.hs));
     await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
+    // the deal, as on the pro forma: how the goods travel, the terms, how the supplier is paid (a bank works through the
+    // link the importer sends it from the file)
     await p.getByRole("button", { name: opts.mode }).click();
+    await p.getByRole("button", { name: new RegExp(`^${opts.incoterm}`) }).first().click();
+    await p.getByRole("button", { name: opts.payment }).click();
+    await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(400);
+    // the transport: where it arrives (by sea, one of two ports), where it leaves and when, and the forwarder
+    const post = opts.post ?? "shuwaikh";
+    if (await p.locator(`#post option[value=${post}]`).count()) await p.selectOption("#post", post);
     await pickPlace(p, f.place); await p.fill("#etd", opts.etd); await p.fill("#eta", opts.eta);
-    await p.getByRole("button", { name: new RegExp(`^${opts.incoterm}`) }).first().click().catch(() => {});
+    if (f.forwarder && opts.knownForwarder) await p.selectOption("#forwarder", { label: f.forwarder.name });
+    else if (f.forwarder) {
+      await p.selectOption("#forwarder", "__new");
+      await p.fill("#fwd-name", f.forwarder.name); await p.fill("#fwd-email", f.forwarder.email); await p.selectOption("#fwd-country", f.forwarder.country);
+    }
     // an importer has one more step (its broker); a broker opening for its client opens the file from here
     const more = p.getByRole("button", { name: /^Continue/ });
     if (await more.count()) { await more.click(); await p.waitForTimeout(400); }

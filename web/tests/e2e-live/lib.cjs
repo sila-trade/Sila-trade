@@ -187,6 +187,54 @@ async function start() {
     await signHere(p, pw, /Sign and release/);
     return true;
   };
+  /**
+   * The new-file transport step: how it travels, the port (by sea: two to choose from), where it leaves, the dates and
+   * the terms. Nothing here is assumed by the form: each is chosen.
+   */
+  const transport = async (p, { mode = /^Sea$/, post = "shuwaikh", place, etd, eta, incoterm }) => {
+    await p.getByRole("button", { name: mode }).click(); await p.waitForTimeout(300);
+    if (await p.locator(`#post option[value=${post}]`).count() && (await p.locator("#post option").count()) > 1) await p.selectOption("#post", post);
+    await pickPlaceImpl(p, place);
+    await p.fill("#etd", etd); await p.fill("#eta", eta);
+    await p.getByRole("button", { name: new RegExp(`^${incoterm}`) }).first().click(); await p.waitForTimeout(200);
+  };
+  /**
+   * The importer shares the file with its bank (docs/ADR: a bank works through its link): on the file's documents,
+   * "Share with your bank" (or "Share more" for one already shared with), the bank named by e-mail the first time, what
+   * to ask it for and what to share, then the importer's signature.
+   */
+  const shareWithBank = async (p, pw, fileId, { name, email, ask = [], share = [], again = false }) => {
+    await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
+    const open = p.getByRole("button", { name: again ? /^Share more$/ : /^Share with your bank$/ }).first();
+    if (!(await open.count())) return ok(false, `share with the bank on ${fileId}: no way to (${(await main(p)).slice(0, 200)})`);
+    await open.click(); await p.waitForTimeout(500);
+    const dlg = p.getByRole("dialog");
+    if (!again) {
+      if (await dlg.locator("#bs-which").count()) await dlg.locator("#bs-which").selectOption("__new");
+      await dlg.locator("#bs-name").fill(name); await dlg.locator("#bs-email").fill(email);
+    }
+    for (const box of await dlg.locator("input[type=checkbox]").all()) {
+      const text = (await box.locator("xpath=ancestor::label[1]").innerText()).trim();
+      const want = ask.some((x) => text.startsWith(x)) || share.some((x) => text.startsWith(x));
+      if (want !== (await box.isChecked())) await box.setChecked(want);
+    }
+    const next = dlg.getByRole("button", { name: /^Review and sign$/ });
+    if (await next.isDisabled()) return ok(false, `share with the bank on ${fileId}: nothing to sign (${(await dlg.innerText()).split("\n").slice(0, 12).join(" / ")})`);
+    await next.click(); await p.waitForTimeout(400);
+    await signHereImpl(p, pw, /Sign and share/);
+    return true;
+  };
+  /** the bank uploads the letter of credit from its link, stating what the credit says */
+  const creditOnLink = async (p, token, signer, c) => {
+    if (!(await openOnLink(p, token, "Letter of credit"))) return ok(false, "the bank's link asks for no letter of credit");
+    await p.fill("#e-number", c.number); await p.fill("#e-date", c.date);
+    await p.fill("#e-issuingBody", c.bank);
+    await p.selectOption("#e-currency", c.currency);
+    await p.fill("#e-total", String(c.amount));
+    await p.fill("#e-latestShipment", c.latest); await p.fill("#e-validUntil", c.expiry);
+    for (const name of c.calls) await p.locator("fieldset label", { hasText: name }).first().locator("input").check();
+    return send(p, signer, "the letter of credit");
+  };
   /** a calendar day in Kuwait, n days from today (dates on Sila are Kuwait's) */
   const day = (n) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(Date.now() + n * 864e5));
   const finish = async () => {
@@ -194,7 +242,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
+  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, transport, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
 }
 
 module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, dotted };

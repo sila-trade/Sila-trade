@@ -114,13 +114,16 @@ const out = [];
 
   // ---- the importer opens a file: a supplier in China who isn't on Sila, LED panels by sea to its post
   await imp.goto(`${B}/trade/new/`); await imp.waitForTimeout(1500);
-  await imp.getByRole("button", { name: /Someone new/ }).click();
+  await imp.getByRole("button", { name: /A new supplier/ }).click();
   await imp.fill("#new-name", "Ningbo Brightway Lighting Co., Ltd."); await imp.fill("#new-email", "export@brightway.example"); await imp.selectOption("#new-country", "CN");
-  await imp.getByRole("button", { name: /Pay later/ }).click();
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
   await pickGoods(imp, ["940542000000"]); // LED luminaires
   await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
   await imp.getByRole("button", { name: /^Sea$/ }).click();
+  await imp.getByRole("button", { name: /^CFR/ }).click();
+  await imp.getByRole("button", { name: /Pay later/ }).click();
+  await imp.getByRole("button", { name: /^Continue/ }).click(); await imp.waitForTimeout(400);
+  await imp.selectOption("#post", "shuwaikh");
   await pickPlace(imp, "Ningbo");
   const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   // it ships and arrives today, so the whole file can be walked through in one run

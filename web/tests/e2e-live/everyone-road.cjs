@@ -12,17 +12,18 @@ let t;
   const { adm, brk, clerk, imp, col, desk, brokerOrg } = await parties(t);
 
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
-  await col.getByRole("button", { name: /Someone new/ }).click();
+  await col.getByRole("button", { name: /A new supplier/ }).click();
   await col.fill("#new-name", "Al-Jazeera Steel Furniture Factory"); await col.fill("#new-email", "sales@jazeerasteel.example"); await col.selectOption("#new-country", "SA");
-  await col.getByRole("button", { name: /Paid in advance/ }).click();
-  await col.selectOption("#forwarder", "__new");
-  await col.fill("#fwd-name", "Dammam Overland Transport"); await col.fill("#fwd-email", "ops@dammamoverland.example"); await col.selectOption("#fwd-country", "SA");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await t.pickGoods(col, ["940310100000"]); // metal office desks
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^(Land|Road)/ }).click();
-  await t.pickPlace(col, "Dammam"); await col.fill("#etd", day(0)); await col.fill("#eta", day(0));
   await col.getByRole("button", { name: /^DAP|^EXW|^FCA/ }).first().click().catch(() => {});
+  await col.getByRole("button", { name: /Paid in advance/ }).click();
+  await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
+  await t.pickPlace(col, "Dammam"); await col.fill("#etd", day(0)); await col.fill("#eta", day(0));
+  await col.selectOption("#forwarder", "__new");
+  await col.fill("#fwd-name", "Dammam Overland Transport"); await col.fill("#fwd-email", "ops@dammamoverland.example"); await col.selectOption("#fwd-country", "SA");
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await col.getByRole("button", { name: /^Open the file/ }).click(); await col.waitForURL(/trade\/shipment/, { timeout: 15000 }); await col.waitForTimeout(1500);
   const fileId = new URL(col.url()).searchParams.get("id");
