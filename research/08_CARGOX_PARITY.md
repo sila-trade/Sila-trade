@@ -52,7 +52,7 @@ Where Sila is ahead, and should say so loudly:
 | Co-authoring, change tracking, in-platform messaging (01 §4.4 #6–7) | Questions inside the file (customs ↔ broker) | **Stage 2:** comments on any document, for every party on the file |
 | Archive 10 years (01 §4.2) | Every version kept | **Now:** state 10-year retention in the trust page |
 | Maker/checker, supervisors seal (01 §4.4 #4–5) | Clerk prepares, licensed broker signs | **Now** (brokers); **Stage 2** for trading companies (preparer/signatory already in the role model, 07 §3) |
-| Per-user blockchain keys, gasless relay, ERC-721 tokens, IPFS (01 §4.3) | Signatures by passkey or PACI Mobile ID; hash-chained file ledger with qualified timestamps | **Not doing** public blockchain. Kuwait hosting and government-grade audit are the point; control of title documents is recorded in Sila's register (§2.2) |
+| Per-user blockchain keys, gasless relay, ERC-721 tokens, IPFS (01 §4.3) | Signatures by passkey or PACI Mobile ID; hash-chained file ledger anchored on chain; a token per document per recipient and per eBL, signed by the company's key and relayed (ADR 0022) | **Done (6 October 2026):** the same tokens, inboxes, keys and gasless relay as CargoX, with readable EIP-712 signatures and no CXO; files stay in Sila, in Kuwait (research/24) |
 | REST API, webhooks, OAuth client creation, affiliate model (01 §4.3, §12) | None | **Stage 2:** public API and webhooks (create shipment, submit document, read checklist, events). The site's API page says what is coming |
 | 12 UI languages (01 §4.1) | Arabic and English | **Not doing** more for now. Kuwait's trade speaks Arabic and English; exporters get English |
 

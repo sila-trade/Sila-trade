@@ -1,3 +1,4 @@
+import { diligenceFrom, type DiligenceCtx } from "./diligence/diligence";
 import fs from "node:fs";
 import path from "node:path";
 import Fastify, { type FastifyInstance, LogController } from "fastify";
@@ -32,12 +33,14 @@ import { testRoutes } from "./routes/test";
 // The app server (docs/adr/0005): the API and the live web build from one origin.
 
 // the verify page asks the public chain node directly, so its origin is the one other place the browser may connect to
-const csp = (rpc?: string) => [
+const csp = (rpc?: string, secure = false) => [
   "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
   "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
+  // over HTTPS only (a local server on http://localhost would ask for itself over HTTPS)
+  ...(secure ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
-export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null, reader?: ReaderCtx | null, screening?: ScreeningCtx | null, regulation?: RegulationCtx | null): Promise<FastifyInstance> {
+export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa?: DcsaCtx | null, reader?: ReaderCtx | null, screening?: ScreeningCtx | null, regulation?: RegulationCtx | null, diligence?: DiligenceCtx | null): Promise<FastifyInstance> {
   const app = Fastify({
     logger: config.LOG_LEVEL === "silent" ? false : { level: config.LOG_LEVEL, redact: ["req.headers.cookie", "req.headers[\"x-sila-link\"]", "req.headers[\"x-sila-csrf\"]"] },
     bodyLimit: 1024 * 1024,
@@ -45,20 +48,27 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     logController: new LogController({ disableRequestLogging: config.NODE_ENV === "test" }),
   });
   await app.register(cookie);
-  const CSP = csp(config.ANCHOR_PUBLIC_RPC_URL);
+  const CSP = csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure);
 
   app.addHook("onSend", async (req, reply, payload) => {
     reply.header("x-content-type-options", "nosniff");
     reply.header("referrer-policy", "strict-origin-when-cross-origin");
     // the camera for Sila's own pages only (customs scans a document's QR code), never for anything they embed
-    reply.header("permissions-policy", "camera=(self), microphone=(), geolocation=(), payment=()");
+    reply.header("permissions-policy", "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()");
     if (config.secure) reply.header("strict-transport-security", "max-age=31536000; includeSubDomains");
     if (!req.url.startsWith("/api/")) {
+      // each page also carries its own script policy, its inline scripts pinned by hash (web/scripts/csp.mjs); the
+      // browser enforces both, so this one's 'unsafe-inline' for scripts doesn't loosen it
       reply.header("content-security-policy", CSP);
       // Sila's pages keep the signing window they open able to answer them (Keycloak's sign-in, docs/adr/0015). The
       // API's redirects carry no opener policy: one on the way back from Keycloak would cut the window off
       reply.header("cross-origin-opener-policy", "same-origin-allow-popups");
-    } else reply.header("x-frame-options", "DENY");
+    } else {
+      reply.header("x-frame-options", "DENY");
+      // what the API answers is someone's trade data: never kept by a browser or a proxy, never read by another site
+      if (!reply.hasHeader("cache-control")) reply.header("cache-control", "no-store");
+      if (!reply.hasHeader("cross-origin-resource-policy")) reply.header("cross-origin-resource-policy", "same-origin");
+    }
     return payload;
   });
 
@@ -78,7 +88,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   ledgerRoutes(app, pool, config);
   signRoutes(app, pool, config);
   readerRoutes(app, pool, config, reader === undefined ? readerFrom(config) : reader);
-  screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening);
+  screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening, diligence === undefined ? diligenceFrom(config) : diligence);
   registryRoutes(app, pool, config, screening?.get);
   regulationRoutes(app, pool, config, bus, regulation === undefined ? regulationFrom(config) : regulation);
   sandboxRoutes(app, pool, config);

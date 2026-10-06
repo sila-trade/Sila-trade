@@ -250,6 +250,7 @@ export const recordOutcome = (a: Actor, ...args: Args<"recordOutcome">) => { com
 export const addMeasure = (a: Actor, ...args: Args<"addMeasure">) => { command("addMeasure", a, ...args); };
 export const liftMeasure = (a: Actor, ...args: Args<"liftMeasure">) => { command("liftMeasure", a, ...args); };
 export const decideAlert = (a: Actor, ...args: Args<"decideAlert">) => { command("decideAlert", a, ...args); };
+export const reviewFinding = (a: Actor, ...args: Args<"reviewFinding">) => { command("reviewFinding", a, ...args); };
 export const makeCheck = (a: Actor, ...args: Args<"makeCheck">) => { command("makeCheck", a, ...args); };
 export const changeDetails = (a: Actor, ...args: Args<"changeDetails">) => { command("changeDetails", a, ...args); };
 export const decideVerification = (a: Actor, ...args: Args<"decideVerification">) => { command("decideVerification", a, ...args); };

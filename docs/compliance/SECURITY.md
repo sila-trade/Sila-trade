@@ -1,0 +1,65 @@
+# Security and compliance
+
+Where Sila stands on security, which regulations apply to it, and what CargoX holds that Sila doesn't yet. Written 6
+October 2026. Each control names where it lives in the code and the test that holds it there.
+
+## What protects the site and the product
+
+| Area | What Sila does | Where | Held by |
+|---|---|---|---|
+| Transport | HTTPS only; HSTS (the public site's host sends a ten-year preload policy, the app server one year); every request upgraded to HTTPS on pages served over HTTPS | `server/src/app.ts`; Render | `server/test/api.test.ts` |
+| Scripts | Every page carries its own policy: its inline scripts pinned by SHA-256, every other script from Sila only, no plugins, no `<base>` elsewhere. The headers add the rest. | `web/scripts/csp.mjs` (part of `npm run build`); `server/src/app.ts`; `infra/render/site-headers.json` | the demo suite runs under it |
+| Framing, sniffing, referrer, features | Pages can't be framed (`frame-ancestors 'none'`, `X-Frame-Options: DENY`); no MIME sniffing; the referrer stops at Sila's origin; the camera for Sila's own pages only (scan-to-verify), no microphone, location, payment or USB | same | `server/test/api.test.ts` |
+| The API | Answers are never cached (`no-store`), never read by another site (`Cross-Origin-Resource-Policy: same-origin`); every write carries a CSRF token tied to the session; session cookies are `HttpOnly`, `Secure`, `SameSite=Lax`; sign-in, links, uploads, the reader and the ledger are rate-limited | `server/src/app.ts`, `server/src/http/caller.ts`, `server/src/routes/oidc.ts` | `server/test/api.test.ts` |
+| Sign-in | Keycloak: passwords of 12 characters or more, checked against a list of common passwords; a second factor offered to everyone (authenticator app or passkey, user verification required); ten failures and the account waits, up to 15 minutes; sign-in and admin events kept 90 days | `infra/keycloak/realm-sila.json` | `server/test/api.test.ts` |
+| Consequential acts | Signed: a passkey, a code or the password again, with the evidence kept and in the ledger (ADR 0011) | `server/src/auth/signing.ts` | `server/test/sign.test.ts` |
+| Who sees what | Every action checks who may take it (`web/src/lib/sila/policy.ts`), on the server too; a company sees only its own files and, on each, only what was released to it; customs and the agencies see only what is shared with them | `server/src/core/` | `server/test/isolation.test.ts`, `release.test.ts` |
+| Uploads | Size-capped, type read from the content not the name, fingerprinted (SHA-256) and versioned | `server/src/lib/sniff.ts` | `server/test/api.test.ts` |
+| The record | Append-only, hash-chained per file, batched into Merkle roots and anchored (ADR 0009); each delivery and each eBL title move a token on the same chain, signed by the company's key (ADR 0022); anyone can verify a document | `server/src/ledger/`, `server/src/chain/` | `server/test/ledger.test.ts`, `anchor.test.ts`, `chain.test.ts` |
+| Secrets | In the environment only; a scan of every commit for keys and passwords; the Gmail token encrypted at rest | `server/src/mail/gmail.ts` | the pre-commit scan |
+| Logs | Request logs drop cookies, link tokens and CSRF tokens; every action is in the audit log with who and when | `server/src/app.ts` | `server/test/api.test.ts` |
+| Due diligence | Every party screened daily and checked when it comes into play (ADR 0021) | `server/src/screening/`, `server/src/diligence/` | `server/test/screening.test.ts`, `diligence.test.ts` |
+| Disclosure | `/.well-known/security.txt` (RFC 9116) names where to report a problem | `web/public/.well-known/security.txt` | |
+| Dependencies | `npm audit` on what ships: no known advisories (6 October 2026) in the web app, the server or the contracts. The advisories left are in development tools only (ESLint's Next.js config, drizzle-kit, node-forge in one test) | | |
+
+## What the public site's host still needs
+
+The public site is a static site on Render; its host sends only HSTS and `nosniff` today. The full set (content
+security policy with `frame-ancestors`, `X-Frame-Options`, referrer and permissions policies, opener and resource
+policies, caching for the built files) is in `infra/render/site-headers.json` and goes on with
+`node infra/render/apply-site-headers.mjs` at the next deploy of the site.
+
+## The regulations that apply
+
+| Regulation | Why it applies | What it asks | Where Sila stands |
+|---|---|---|---|
+| CITRA Data Privacy Protection Regulation No. 26 of 2024 (in force 1 January 2025) | Sila processes personal data in Kuwait (the people at each party, their e-mails and signatures) | Notice and purpose, consent where relied on, data subjects' rights, security, and a data breach reported to CITRA within 24 hours | Privacy notice published (`/privacy/`); data kept to what each file needs. Missing: the breach procedure written down with its 24-hour clock, and a record of processing |
+| CITRA Cloud Computing Regulatory Framework (Resolution No. 112 of 2021) | Customs' and the agencies' data is government data | Data classified by level; levels 3 and 4 (government) stay in Kuwait with a CITRA-licensed provider | The sandbox holds test data only (Render, Frankfurt). Real customs data needs hosting in Kuwait: the owner's decision of provider |
+| NCSC Decision No. 2 of 2026: National Basic Cybersecurity Controls (mandatory for government bodies and critical private-sector institutions; compliance within 18 months, about October 2027) | KGAC will hold its suppliers to it | Six functions (govern, identify, protect, detect, respond, recover), in line with NIST CSF and the CIS Controls: asset inventory, incident response plan, accountable leadership, training | The protect and detect controls above are in place. Missing: the governance documents (asset inventory, incident response plan, named owner, training record) |
+| Law No. 20 of 2014 on Electronic Transactions | Sila's records and signatures have to hold as evidence | Electronic records and signatures have legal effect when their integrity and the signer can be shown | Every document fingerprinted and versioned, every signature with its evidence and in the ledger |
+| Law No. 63 of 2015 on Combating Information Technology Crimes | Unauthorised access to Sila is a crime under it | | A disclosure policy can promise no civil action by Sila against a researcher acting in good faith; it can't waive the law |
+| Law No. 106 of 2013 on Anti-Money Laundering and Combating the Financing of Terrorism | The method Sila uses on every party | Customer due diligence, risk-based, sanctions screening | ADR 0021 |
+| EU GDPR and UK GDPR | People at EU and UK suppliers use Sila | A lawful basis, notice, rights, records of processing, safeguards for transfers out of the EU and UK | Notice published; missing: standard contractual clauses for transfers, an EU representative if Sila serves EU suppliers at scale, a data protection impact assessment for the screening |
+
+## What CargoX holds, and Sila's path to each
+
+| CargoX | Sila today | What it takes | Cost |
+|---|---|---|---|
+| ISO/IEC 27001:2022 certificate (since January 2024) | The technical controls above, in code and tested | An information security management system: scope, risk register, statement of applicability, policies, internal audit, management review; then a certification audit by an accredited body | The audit is paid (quotes needed); the documents can be written now |
+| An annual third-party security assessment (2025) | Automated checks (headers, dependencies, the test suites) | A penetration test of the app server, the sign-in and the API by a recognised firm | Paid |
+| A bug bounty (up to EUR 1,500 a finding) | `security.txt` | A disclosure policy page (safe harbour, scope); rewards optional | Free without rewards |
+| ICC DSI / Digital Governance Council statement of assurance for MLETR (eBLs) | eBLs in the file: one holder at a time, every handover signed and on the record, surrender ends it; DCSA interop | The DGC's assessment against MLETR's reliability criteria | Paid |
+| International Group of P&I Clubs approval (eBL system) | As above | An application with the eBL rulebook, the legal framework and insurance, once carriers issue eBLs in Sila | Application and insurance |
+| GDPR compliance (an EU company) | Notice published | The GDPR line above | Mostly documents |
+
+## Waiting on the owner
+
+- **A second factor for everyone who decides.** Today it is offered, not required (a deliberate choice, held by a test).
+  For a government-grade product it should be required at least for Sila's staff, customs officers and licensed
+  brokers: a one-line change in the realm and the test, once you agree.
+
+- Apply the public site's headers at the next deploy (`infra/render/apply-site-headers.mjs`).
+- Hosting in Kuwait with a CITRA-licensed provider before real customs data.
+- Whether to start the ISO 27001 management system now (the documents first, the audit when there is a customer to
+  show it to), and a penetration test before the first government pilot.
+- The disclosure policy's text (legal text), and whether to pay rewards.

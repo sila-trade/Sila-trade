@@ -33,6 +33,8 @@ export type Org = {
   kyb?: Kyb;
   /** What sanctions screening found on a company that isn't verified as a foreign company (its own checks hold its alerts). */
   alerts?: KybAlert[];
+  /** Sila's due diligence on the party (docs/adr/0021): what the automatic checks found, for Sila's reviewers only. */
+  dd?: Diligence;
   /** An importer: the products (6-digit HS codes) it has brought in before, from its earlier declarations. */
   imported?: string[];
   /** A foreign supplier: whether its registration is for making goods or for trading them. */
@@ -65,9 +67,39 @@ export type KybAlert = {
   matches?: SanctionMatch[];
 };
 /** A name on a sanctions list that screening found close to a company's name or its signatory's. */
-export type SanctionMatch = { list: "un" | "eu" | "ofac"; ref: string; listed: string; score: number; countries?: string[]; programs?: string[] };
+/** the lists Sila screens against (docs/adr/0021) */
+export type SanctionList = "un" | "eu" | "ofac" | "uk" | "us";
+export type SanctionMatch = { list: SanctionList; ref: string; listed: string; score: number; countries?: string[]; programs?: string[] };
 /** `since`: verified and monitored since. */
 export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[] };
+
+/**
+ * The checks Sila's due diligence makes on every party automatically (docs/adr/0021), beside the sanctions screening:
+ * politically exposed people among those who act for it, its record at the Global LEI register, who owns it, adverse
+ * media, and its contact domain. Country risk and the bank account are read from what Sila already holds.
+ */
+export type DdKey = "pep" | "registry" | "ownership" | "media" | "domain";
+/** One thing a check found, for the reviewer to compare: a name, what it says, and where to see it. */
+export type DdItem = { label: string; detail?: string; url?: string };
+export type DdCheck = {
+  key: DdKey;
+  /** clear: nothing found; found: something for Sila's reviewer; none: the source holds nothing on the party; failed: the source couldn't be read */
+  state: "clear" | "found" | "none" | "failed";
+  at: string;
+  /** where the check was made */
+  source: Bi;
+  note: Bi;
+  items?: DdItem[];
+  /** registry: the record's LEI, entity status (ACTIVE, INACTIVE) and LEI status (ISSUED, LAPSED, …) */
+  lei?: string; entity?: string; registration?: string;
+  /** ownership: the parents' countries (ISO codes) */
+  countries?: string[];
+  /** domain: the address is on a free mail service; how many days ago the domain was registered */
+  freeMail?: boolean; ageDays?: number;
+  /** Sila's reviewer on what was found: relevant (the same person, a real concern) or not */
+  review?: { relevant: boolean; by: string; at: string; note: string };
+};
+export type Diligence = { at: string; checks: DdCheck[] };
 
 /**
  * Someone at a company (or a customs post). `role`: their job title. `admin`: adds and removes people (for customs, the
@@ -615,7 +647,7 @@ export type State = {
   /** UN Comtrade's benchmarks for the products and origins on the files in view, by `hs6-CC` (the real product) */
   benchmarks?: Record<string, { usdKg: number; usdUnit?: number; unit?: "item" | "m2"; years: string }>;
   /** the sanctions lists as last checked, and when each company the viewer sees was last screened against them */
-  screening?: { lists: { id: "un" | "eu" | "ofac"; published: string; checked?: string }[]; orgs: Record<string, string> };
+  screening?: { lists: { id: SanctionList; published: string; checked?: string }[]; orgs: Record<string, string> };
   /** the registry watch: when each company in view was last read again at the Global LEI register (only those it watches) */
   registryWatch?: { orgs: Record<string, string> };
   /** document sets made for banks, on request from a file */

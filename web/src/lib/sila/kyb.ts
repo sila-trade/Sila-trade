@@ -25,13 +25,15 @@ export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {
 };
 
 /** The lists every company is screened against each morning. */
-export const LISTS = b("UN, Kuwait, US and EU sanctions lists", "قوائم العقوبات للأمم المتحدة والكويت والولايات المتحدة والاتحاد الأوروبي");
+export const LISTS = b("UN, EU, US and UK sanctions and restricted-party lists", "قوائم العقوبات والجهات المقيّدة للأمم المتحدة والاتحاد الأوروبي والولايات المتحدة والمملكة المتحدة");
 
 /** Each sanctions list Sila screens against, by name. */
 export const SANCTION_LIST: Record<SanctionMatch["list"], Bi> = {
   un: b("UN Security Council list", "قائمة مجلس الأمن"),
   eu: b("EU sanctions list", "قائمة عقوبات الاتحاد الأوروبي"),
   ofac: b("US SDN list", "قائمة SDN الأمريكية"),
+  uk: b("UK Sanctions List", "قائمة العقوبات البريطانية"),
+  us: b("US Consolidated Screening List", "القائمة الأمريكية الموحدة للفحص"),
 };
 
 /**

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
+import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Stat, Tabs } from "@/components/ui";
@@ -10,14 +11,17 @@ import { fmtDate, fmtTime } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, monitored, SANCTION_LIST } from "@/lib/sila/kyb";
+import { checked as ddChecked, DD_NAME, openFindings, riskOf } from "@/lib/sila/diligence";
+import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
-import { decideAlert, makeCheck } from "@/lib/sila/store";
-import type { KybKey } from "@/lib/sila/types";
+import { decideAlert, makeCheck, reviewFinding } from "@/lib/sila/store";
+import type { DdKey, KybKey, SanctionList } from "@/lib/sila/types";
 
 /**
- * Foreign companies, watched all the time: what monitoring found (a registry change, a new bank account or signer, a
- * possible sanctions match, a pattern across files), for a reviewer to clear or confirm; and each company's four checks.
+ * Every party Sila deals with, watched all the time (docs/adr/0021): what monitoring and due diligence found (a registry
+ * change, a new bank account or signer, a possible sanctions match, a pattern across files, a possible politically
+ * exposed person, adverse media), for a reviewer to decide; and each party's risk, its checks and, for a foreign
+ * company, the four checks made from its papers.
  */
 export default function MonitoringPage() {
   const me = useMe();
@@ -27,6 +31,7 @@ export default function MonitoringPage() {
   const [tab, setTab] = useState<"alerts" | "companies" | "lists" | "system">("alerts");
   const [decide, setDecide] = useState<{ org: string; alert: string; clear: boolean } | null>(null);
   const [check, setCheck] = useState<{ org: string; key: KybKey } | null>(null);
+  const [review, setReview] = useState<{ org: string; key: DdKey; relevant: boolean } | null>(null);
   const [note, setNote] = useState("");
   const [ref, setRef] = useState("");
   // what the registry says the company is registered to do
@@ -34,32 +39,51 @@ export default function MonitoringPage() {
   const [sign, setSign] = useState(false);
   if (!me) return null;
   const st = me.st;
-  const orgs = Object.values(st.orgs).filter(monitored).sort((a, b) => L(a.short).localeCompare(L(b.short)));
+  // every party Sila checks, the riskiest first
+  const rank = { high: 0, medium: 1, low: 2 } as const;
+  const orgs = Object.values(st.orgs).filter(ddChecked).sort((a, b) => rank[riskOf(a)!.risk] - rank[riskOf(b)!.risk] || L(a.short).localeCompare(L(b.short)));
+  // due diligence's findings waiting for a reviewer
+  const findings = orgs.flatMap((o) => openFindings(o).map((c) => ({ o, c })));
   // what monitoring found on any company: on a foreign company's checks, or (sanctions screening) on the company itself
   const alerts = Object.values(st.orgs).flatMap((o) => alertsOf(o).map((a) => ({ o, a }))).sort((x, y) => Number(y.a.state === "open") - Number(x.a.state === "open") || y.a.at.localeCompare(x.a.at));
   // the last screening: when the server last checked the lists (the real product), or this morning's run (the demo)
   const checked = st.screening ? st.screening.lists.map((l) => l.checked ?? "").sort().pop() || undefined : lastScreening(now);
-  const open = alerts.filter((x) => x.a.state === "open").length;
+  const open = alerts.filter((x) => x.a.state === "open").length + findings.length;
   const target = decide ? alerts.find((x) => x.a.id === decide.alert) : undefined;
   const checkOrg = check ? st.orgs[check.org] : undefined;
-  const close = () => { setDecide(null); setCheck(null); setSign(false); setNote(""); setRef(""); setActivity(""); };
+  const reviewOrg = review ? st.orgs[review.org] : undefined;
+  const close = () => { setDecide(null); setCheck(null); setReview(null); setSign(false); setNote(""); setRef(""); setActivity(""); };
   return (
     <>
-      <PageHeader title={tx("Monitoring", "المراقبة")} sub={tx("Foreign companies, screened every day and watched for changes.", "الشركات الأجنبية، تُفحص يومياً وتُراقب تغيّراتها.")} />
+      <PageHeader title={tx("Monitoring", "المراقبة")} sub={tx("Every party: screened every day, checked when it comes into play and every month, watched for changes.", "كل طرف: فحص يومي، وتحقق عند دخوله وكل شهر، ومراقبة تغيّراته.")} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-        <Stat label={tx("Companies monitored", "الشركات المراقبة")} value={orgs.length} hint={tx(`${orgs.filter((o) => kybStatus(o) === "verified").length} verified`, `${orgs.filter((o) => kybStatus(o) === "verified").length} موثّقة`)} />
+        <Stat label={tx("Parties checked", "الأطراف المفحوصة")} value={orgs.length} hint={tx(`${orgs.filter((o) => riskOf(o)!.risk === "high").length} high risk`, `${orgs.filter((o) => riskOf(o)!.risk === "high").length} عالية المخاطر`)} />
         <Stat label={tx("Open alerts", "تنبيهات مفتوحة")} value={open} hint={tx("to clear or confirm", "للإغلاق أو التأكيد")} tone={open ? "warn" : "ok"} />
         <Stat label={tx("Last screening", "آخر فحص")} value={checked ? fmtTime(checked, lang) : "–"} hint={checked ? fmtDate(checked, lang) : tx("Not yet", "لم يتم بعد")} />
       </div>
-      <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Monitoring", "المراقبة")} items={[{ value: "alerts", label: tx("Alerts", "التنبيهات"), count: open }, { value: "companies", label: tx("Companies", "الشركات"), count: orgs.length }, ...(LIVE ? [{ value: "lists" as const, label: tx("Sanctions lists", "قوائم العقوبات") }, { value: "system" as const, label: tx("System", "النظام") }] : [])]} /></div>
+      <div className="mb-4"><Tabs value={tab} onChange={setTab} label={tx("Monitoring", "المراقبة")} items={[{ value: "alerts", label: tx("Alerts", "التنبيهات"), count: open }, { value: "companies", label: tx("Parties", "الأطراف"), count: orgs.length }, ...(LIVE ? [{ value: "lists" as const, label: tx("Sanctions lists", "قوائم العقوبات") }, { value: "system" as const, label: tx("System", "النظام") }] : [])]} /></div>
 
       {tab === "lists" && <Lists />}
       {tab === "system" && <System />}
 
       {tab === "alerts" && (
         <Card>
-          {alerts.length === 0 ? <Empty icon="verify" title={tx("Nothing found", "لا شيء")} /> : (
+          {alerts.length === 0 && findings.length === 0 ? <Empty icon="verify" title={tx("Nothing found", "لا شيء")} /> : (
             <ul className="divide-y divide-line">
+              {findings.map(({ o, c }) => (
+                <li key={`${o.id}:${c.key}`} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
+                  <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" />
+                  <div className="min-w-0 flex-1 basis-72">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {L(DD_NAME[c.key])} · {fmtDate(c.at, lang, true)}</span></div>
+                    <p className="mt-1 text-[13px]">{L(c.note)}</p>
+                    {c.items?.length ? <ul className="mt-1 space-y-0.5 text-[12px]">{c.items.slice(0, 5).map((i) => <li key={i.label}>{i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">{i.label}</a> : i.label}{i.detail && <span className="text-muted"> · {i.detail}</span>}</li>)}</ul> : null}
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Not relevant", "ليست ذات صلة")}</button>
+                    <button onClick={() => { setNote(""); setReview({ org: o.id, key: c.key, relevant: true }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{tx("Relevant", "ذات صلة")}</button>
+                  </div>
+                </li>
+              ))}
               {alerts.map(({ o, a }) => (
                 <li key={a.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
                   {a.state === "open" ? <CircleAlert className={cx("mt-0.5 size-4 shrink-0", a.kind === "pattern" ? "text-warn" : "text-bad")} /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />}
@@ -88,9 +112,10 @@ export default function MonitoringPage() {
             const status = kybStatus(o);
             return (
               <Card key={o.id}>
-                <CardHeader title={<OrgLine org={o} />} sub={`${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}${o.kyb!.since ? ` · ${tx("verified since", "موثّقة منذ")} ${fmtDate(o.kyb!.since, lang)}` : ""}`} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
+                <CardHeader title={<OrgLine org={o} />} sub={`${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}${o.kyb?.since ? ` · ${tx("verified since", "موثّقة منذ")} ${fmtDate(o.kyb.since, lang)}` : ""}`} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
                 <OpenAlerts o={o} />
-                <ul className="divide-y divide-line py-1.5">
+                <Diligence o={o} onReview={(key, relevant) => { setNote(""); setReview({ org: o.id, key, relevant }); }} />
+                {o.kyb && <ul className="divide-y divide-line border-t border-line py-1.5">
                   {KYB_KEYS.map((k) => {
                     const c = o.kyb!.checks[k];
                     return (
@@ -104,7 +129,7 @@ export default function MonitoringPage() {
                       </li>
                     );
                   })}
-                </ul>
+                </ul>}
                 <Screened o={o} className="border-t border-line px-5 py-3" />
               </Card>
             );
@@ -112,10 +137,10 @@ export default function MonitoringPage() {
         </div>
       )}
 
-      <Modal open={(!!decide || !!check) && !sign} onClose={close}
-        title={check ? tx(`${KYB_NAME[check.key].en}: ${checkOrg ? checkOrg.short.en : ""}`, `${KYB_NAME[check.key].ar}: ${checkOrg ? checkOrg.short.ar : ""}`) : decide?.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx("Suspend the company", "تعليق الشركة")}
+      <Modal open={(!!decide || !!check || !!review) && !sign} onClose={close}
+        title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : check ? tx(`${KYB_NAME[check.key].en}: ${checkOrg ? checkOrg.short.en : ""}`, `${KYB_NAME[check.key].ar}: ${checkOrg ? checkOrg.short.ar : ""}`) : decide?.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx("Suspend the company", "تعليق الشركة")}
         footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={() => setSign(true)} className={decide && !decide.clear ? btn.danger : btn.primary}>{tx("Continue to sign", "متابعة للتوقيع")}</button></>}>
-        <p className="mb-3 text-[12.5px] text-muted">{check ? tx("Record where the check was made. It shows on every file the company is on.", "سجّل أين تم الفحص. يظهر في كل ملف للشركة.") : decide?.clear ? tx("The check it held stands again, and the files it is on show it.", "يعود الفحص المعلّق سارياً وتظهر ذلك ملفاتها.") : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
+        <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Relevant: it counts in the party's risk, and enhanced diligence applies.", "ذات صلة: تُحتسب في مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not relevant: it no longer counts in the party's risk while the finding stays the same.", "ليست ذات صلة: لا تُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : check ? tx("Record where the check was made. It shows on every file the company is on.", "سجّل أين تم الفحص. يظهر في كل ملف للشركة.") : decide?.clear ? tx("The check it held stands again, and the files it is on show it.", "يعود الفحص المعلّق سارياً وتظهر ذلك ملفاتها.") : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
         {LIVE && check?.key === "registry" && checkOrg && <LeiLookup name={checkOrg.name.en} onUse={(n, r) => { setNote(n); setRef(r); }} />}
         {check?.key === "registry" && <div className="mb-3"><label htmlFor="kyb-activity" className={label}>{tx("Registered to", "مسجّلة لـ")}</label>
           <select id="kyb-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
@@ -124,23 +149,23 @@ export default function MonitoringPage() {
             <option value="trader">{tx("Trade goods", "تجارة البضائع")}</option>
           </select></div>}
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={tx("Note", "ملاحظة")} className={field}
-          placeholder={check ? tx("e.g. Bank letter: account in the company's name", "مثال: خطاب بنكي: حساب باسم الشركة") : decide?.clear ? tx("e.g. Bank letter for the new account checked", "مثال: تم التحقق من خطاب البنك للحساب الجديد") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
+          placeholder={review ? tx("e.g. A different person: date of birth and civil ID don't match", "مثال: شخص آخر: تاريخ الميلاد والرقم المدني لا يتطابقان") : check ? tx("e.g. Bank letter: account in the company's name", "مثال: خطاب بنكي: حساب باسم الشركة") : decide?.clear ? tx("e.g. Bank letter for the new account checked", "مثال: تم التحقق من خطاب البنك للحساب الجديد") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
       </Modal>
-      <SignDrawer open={sign} onClose={close} tone={decide && !decide.clear ? "danger" : "admin"}
-        title={check ? tx(`Check made: ${KYB_NAME[check.key].en.toLowerCase()}`, `تم الفحص: ${KYB_NAME[check.key].ar}`) : decide?.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx(`Suspend ${target ? target.o.short.en : ""}`, `تعليق ${target ? target.o.short.ar : ""}`)}
+      <SignDrawer open={sign} onClose={close} tone={(decide && !decide.clear) || review?.relevant ? "danger" : "admin"}
+        title={review ? tx(`${review.relevant ? "Relevant" : "Not relevant"}: ${DD_NAME[review.key].en.toLowerCase()}`, `${review.relevant ? "ذات صلة" : "ليست ذات صلة"}: ${DD_NAME[review.key].ar}`) : check ? tx(`Check made: ${KYB_NAME[check.key].en.toLowerCase()}`, `تم الفحص: ${KYB_NAME[check.key].ar}`) : decide?.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx(`Suspend ${target ? target.o.short.en : ""}`, `تعليق ${target ? target.o.short.ar : ""}`)}
         fields={[
-          { label: tx("Company", "الشركة"), value: L((checkOrg ?? target?.o)?.name ?? { en: "", ar: "" }) },
+          { label: tx("Company", "الشركة"), value: L((reviewOrg ?? checkOrg ?? target?.o)?.name ?? { en: "", ar: "" }) },
           ...(target ? [{ label: tx("Alert", "التنبيه"), value: L(target.a.text) }] : []),
           { label: tx("Note", "ملاحظة"), value: note },
           ...(ref ? [{ label: tx("Reference", "المرجع"), value: ref }] : []),
         ]}
-        onSigned={() => { if (check) makeCheck(me.actor, check.org, check.key, note.trim(), ref || undefined, check.key === "registry" && activity ? activity : undefined); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); }} />
+        onSigned={() => { if (review) reviewFinding(me.actor, review.org, review.key, review.relevant, note.trim()); else if (check) makeCheck(me.actor, check.org, check.key, note.trim(), ref || undefined, check.key === "registry" && activity ? activity : undefined); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); }} />
     </>
   );
 }
 
 type ListsStatus = { on: boolean; screened: number; matched: number; hits: number;
-  lists: { id: "un" | "eu" | "ofac"; published: string; entries: number; fetched_at: string | null; checked_at: string | null; error: string | null }[] };
+  lists: { id: SanctionList; published: string; entries: number; fetched_at: string | null; checked_at: string | null; error: string | null }[] };
 
 /** The sanctions lists as Sila last fetched them, when each was published and checked, and screening again now. */
 function Lists() {

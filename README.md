@@ -58,7 +58,7 @@ Needs Node 22, PostgreSQL 16 and Docker (for Keycloak).
    - anchoring on a local chain: in `contracts/`, `npm ci && npx hardhat node`, then
      `node scripts/local-anchor.mjs http://127.0.0.1:8545 ../anchor.env` and copy its four lines into `server/.env`;
    - eBLs with other platforms: `npm run dcsa -- new-key ../dcsa.pem`, then `DCSA_PLATFORM` and `DCSA_SIGNING_KEY`;
-   - the outside feeds: `SCREENING`, `BENCHMARKS`, `FX_RATES`, `REGULATION_WATCH`, `REGISTRY_WATCH` set to `on`.
+   - the outside feeds: `SCREENING`, `DILIGENCE`, `BENCHMARKS`, `FX_RATES`, `REGULATION_WATCH`, `REGISTRY_WATCH` set to `on`.
 
 **The demo** needs none of this: in `web/`, `npm run dev`. Its sign-in takes `NEXT_PUBLIC_DEMO_HASH`, the SHA-256 (hex)
 of `username:password`, at build time.
@@ -73,7 +73,9 @@ What reaches outside Sila, and what happens when it can't be reached:
 
 | Setting | What it reads or calls | How often | When it can't be reached |
 |---|---|---|---|
-| `SCREENING=on` | The UN, EU and US (SDN) sanctions lists from each body, or `SANCTIONS_MIRROR` | Lists daily (`SCREENING_EVERY_HOURS`); companies and signatories when new, renamed or the lists changed | The last lists stay in use; the job monitor shows the failed list |
+| `SCREENING=on` | The UN, EU, US (SDN) and UK sanctions lists and the US Consolidated Screening List from each body, or `SANCTIONS_MIRROR` | Lists daily (`SCREENING_EVERY_HOURS`); companies and everyone who acts for them when new, renamed or the lists changed | The last lists stay in use; the job monitor shows the failed list |
+| `DILIGENCE=on` | Wikidata (public office holders), GLEIF (the record and its parents), GDELT (news), RDAP (domain age) (`WIKIDATA_SPARQL`, `GLEIF_BASE`, `GDELT_DOC`, `RDAP_BASE`); docs/adr/0021 | Each party when it comes into play or changes, and every `DILIGENCE_EVERY_DAYS` (30); four parties every two minutes | A source that can't be read is said on the party's check and tried again after `DILIGENCE_RETRY_HOURS` (6) |
+| `CHAIN_DOCUMENTS`, `CHAIN_TITLES`, `CHAIN_KEY_SEED` (with anchoring) | The same chain as the anchors: each delivery of a document and each eBL's title move, signed by the company's key and sent by Sila's relayer; docs/adr/0022 | Every `CHAIN_INTERVAL_SECONDS` (120) | Waits for the next round; an act the contract refuses waits with its reason in `chain_acts` |
 | `BENCHMARKS=on` | UN Comtrade's public data (`COMTRADE_BASE`) for the products and origins on files | Every 10 minutes, a few at a time; each refreshed twice a year | Tried again later; the valuation check has no benchmark for that line |
 | `FX_RATES=on` | The Central Bank of Kuwait's daily table, through `FX_BASE` | Checked hourly, fetched daily | The last table stays in use (before the first, round figures); a currency the table lacks gets no estimate |
 | `REGULATION_WATCH=on` | The government pages the document rules rest on (`server/src/regulation/sources.ts`), or `REGULATION_MIRROR` | Each weekly (`REGULATION_WATCH_EVERY_HOURS`) | Shown unreachable; a change goes to Sila's admin to review, never straight into the rules |

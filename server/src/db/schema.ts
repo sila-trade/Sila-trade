@@ -547,6 +547,70 @@ export const registryWatch = pgTable("registry_watch", {
   errorAt: ts("error_at"),
 });
 
+/**
+ * Due diligence on each party (docs/adr/0021): what the last run was made on (the names, the e-mail, the LEI), when,
+ * and how it went. A party is due again when what it ran on changes, every DILIGENCE_EVERY_DAYS, or, when a source
+ * couldn't be read, a few hours later. What the checks found is on the party itself (orgs.data.dd).
+ */
+export const diligenceRuns = pgTable("diligence_runs", {
+  org: text("org").primaryKey(),
+  input: text("input").notNull(),
+  at: ts("at").notNull().defaultNow(),
+  failed: text("failed"),
+});
+
+/**
+ * Deliveries and eBL titles on the public chain (docs/adr/0022). Each company's inbox and key there; each act sent (a
+ * company's signed act of sending, or one move of an eBL's title), with what it signed, the transaction and its state;
+ * each token it made, by document; and how far each file has been looked at.
+ */
+export const chainCompanies = pgTable("chain_companies", {
+  org: text("org").primaryKey(),
+  inbox: text("inbox").notNull(),
+  signer: text("signer").notNull(),
+  /** "new" until the company is registered and its key approved on chain */
+  state: text("state").notNull().default("new"),
+  tx: text("tx"),
+  at: ts("at").notNull().defaultNow(),
+});
+
+export const chainActs = pgTable("chain_acts", {
+  id: text("id").primaryKey(),
+  /** "delivery" (SilaDocuments) or "title" (SilaTitles) */
+  kind: text("kind").notNull(),
+  shipment: text("shipment").notNull(),
+  /** Sila's act: a release, a document sent (`sent:<doc>`), an eBL step (`<doc>:<step>`) */
+  ref: text("ref").notNull(),
+  fromOrg: text("from_org").notNull(),
+  byPerson: text("by_person"),
+  /** what goes on chain: the deliveries, or the title move */
+  payload: jsonb("payload").notNull(),
+  seq: bigserial("seq", { mode: "number" }).notNull(),
+  /** pending, sent, done or failed (with the contract's reason) */
+  state: text("state").notNull().default("pending"),
+  signer: text("signer"),
+  signature: text("signature"),
+  tx: text("tx"),
+  block: bigint("block", { mode: "number" }),
+  error: text("error"),
+  createdAt: created(),
+  doneAt: ts("done_at"),
+}, (t) => [index("chain_acts_state").on(t.state, t.kind, t.seq), index("chain_acts_shipment").on(t.shipment), uniqueIndex("chain_acts_ref").on(t.kind, t.ref)]);
+
+export const chainTokens = pgTable("chain_tokens", {
+  token: text("token").primaryKey(),
+  act: text("act").notNull(),
+  doc: text("doc").notNull(),
+  fromOrg: text("from_org").notNull(),
+  toOrg: text("to_org").notNull(),
+  digest: text("digest").notNull(),
+}, (t) => [index("chain_tokens_doc").on(t.doc), index("chain_tokens_digest").on(t.digest), index("chain_tokens_act").on(t.act)]);
+
+export const chainFiles = pgTable("chain_files", {
+  shipment: text("shipment").primaryKey(),
+  seen: bigint("seen", { mode: "number" }).notNull(),
+});
+
 /** Who a list names: every name it lists them under, their countries and the programmes they are listed under. */
 export const sanctionEntries = pgTable("sanction_entries", {
   id: bigserial("id", { mode: "number" }).primaryKey(),

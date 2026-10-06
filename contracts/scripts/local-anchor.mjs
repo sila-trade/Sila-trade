@@ -1,5 +1,6 @@
-// A local chain ready for the anchoring service: a fresh anchoring key funded by the node's first (unlocked) account,
-// and SilaAnchor deployed with that key as its anchorer. Writes the server's settings as KEY=value lines to the file
+// A local chain ready for the anchoring service and the deliveries on chain (docs/adr/0022): a fresh anchoring key funded
+// by the node's first (unlocked) account, SilaAnchor deployed with that key as its anchorer, and SilaDocuments and
+// SilaTitles with it as their registrar and relayer, with a fresh seed for the companies' keys. Writes the server's settings as KEY=value lines to the file
 // named (a CI env file, say), never to the log. Local nodes only: the key is made here and thrown away.
 //   node scripts/local-anchor.mjs http://127.0.0.1:8545 anchor.env
 import fs from "node:fs";
@@ -16,8 +17,13 @@ const pub = createPublicClient({ chain, transport: http(rpc) });
 const wallet = createWalletClient({ account: deployer, chain, transport: http(rpc) });
 const key = generatePrivateKey(), anchorer = privateKeyToAccount(key);
 await pub.waitForTransactionReceipt({ hash: await wallet.sendTransaction({ to: anchorer.address, value: parseEther("10") }) });
-const art = JSON.parse(fs.readFileSync(new URL("../artifacts/contracts/SilaAnchor.sol/SilaAnchor.json", import.meta.url), "utf8"));
-const tx = await wallet.deployContract({ abi: art.abi, bytecode: art.bytecode, args: ["Sila evidence ledger (local)", deployer, anchorer.address] });
-const contract = (await pub.waitForTransactionReceipt({ hash: tx })).contractAddress;
-fs.writeFileSync(out, [`ANCHOR_RPC_URL=${rpc}`, `ANCHOR_CHAIN_ID=${chainId}`, `ANCHOR_CONTRACT=${contract}`, `ANCHOR_KEY=${key}`, "ANCHOR_CONFIRMATIONS=1", `ANCHOR_PUBLIC_RPC_URL=${rpc}`, ""].join("\n"), { mode: 0o600, flag: "a" });
-console.log(`SilaAnchor ${contract} on chain ${chainId}, anchorer ${anchorer.address}`);
+const deploy = async (name, args) => {
+  const a = JSON.parse(fs.readFileSync(new URL(`../artifacts/contracts/${name}.sol/${name}.json`, import.meta.url), "utf8"));
+  return (await pub.waitForTransactionReceipt({ hash: await wallet.deployContract({ abi: a.abi, bytecode: a.bytecode, args }) })).contractAddress;
+};
+const contract = await deploy("SilaAnchor", ["Sila evidence ledger (local)", deployer, anchorer.address]);
+const documents = await deploy("SilaDocuments", [deployer, anchorer.address, anchorer.address]);
+const titles = await deploy("SilaTitles", [deployer, documents, anchorer.address, anchorer.address]);
+fs.writeFileSync(out, [`ANCHOR_RPC_URL=${rpc}`, `ANCHOR_CHAIN_ID=${chainId}`, `ANCHOR_CONTRACT=${contract}`, `ANCHOR_KEY=${key}`, "ANCHOR_CONFIRMATIONS=1", `ANCHOR_PUBLIC_RPC_URL=${rpc}`,
+  `CHAIN_DOCUMENTS=${documents}`, `CHAIN_TITLES=${titles}`, `CHAIN_KEY_SEED=${generatePrivateKey()}`, ""].join("\n"), { mode: 0o600, flag: "a" });
+console.log(`SilaAnchor ${contract}, SilaDocuments ${documents}, SilaTitles ${titles} on chain ${chainId}, anchorer and relayer ${anchorer.address}`);

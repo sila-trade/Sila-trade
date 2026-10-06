@@ -29,6 +29,7 @@ Research date: 2026-09-30. Subject: CargoX (cargox.io / cargox.digital), studied
 | 21 | [AI scope](21_AI_SCOPE.md) | AI only reads uploads into fields; every check is a rule; only the sender confirms what Sila was unsure of |
 | 22 | [Functional spec and backend readiness](22_FUNCTIONAL_SPEC.md) | Everything Sila does, consolidated: who uses it, what it holds, every action with who may take it, the rules, what the prototype simulates, and how to build the back end |
 | 23 | [Build plan](23_BUILD_PLAN.md) | How the shell becomes a working product: gates, decisions, milestones and every step (server, documents, reading, checks, evidence and smart contracts, signatures, title, monitoring, production in Kuwait, docs), each with its "done when" |
+| 24 | [The chain, as CargoX has it](24_CHAIN_PARITY.md) | What CargoX puts on chain, what Sila now does the same way, what each delivery and eBL move costs on Polygon and Base (measured), and the ways to pay nothing |
 
 ## Summary in eight points
 

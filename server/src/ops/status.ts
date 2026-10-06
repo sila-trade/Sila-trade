@@ -43,7 +43,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   // the sanctions lists: each checked within twice its interval, without an error
   if (jobs.screening) {
     const lists = (await pool.query<{ id: string; checked_at: string | null; error: string | null }>("select id, checked_at, error from sanction_lists order by id")).rows;
-    for (const id of ["un", "eu", "ofac"]) {
+    for (const id of ["un", "eu", "ofac", "uk", "us"]) {
       const l = lists.find((x) => x.id === id);
       const m = ago(l?.checked_at);
       checks.push({ name: `sanctions:${id}`, ok: m !== null && m < 2 * 60 * jobs.screeningHours && !l?.error, detail: `checked ${mins(m)}${l?.error ? `; last fetch failed: ${l.error}` : ""}` });

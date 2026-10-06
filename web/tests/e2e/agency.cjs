@@ -181,10 +181,23 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(/Ningbo Everbright Lighting changed the bank account on its invoices/.test(await text()), "customs: signal on the LED lamps");
   await as("admin", "sila", "p-mariam", "/admin/monitoring/");
   const badgeCount = await page.locator("nav a", { hasText: "Monitoring" }).innerText();
-  ok(/2/.test(badgeCount), `admin: Monitoring counts the open alerts (${badgeCount.replace(/\s+/g, " ")})`);
+  // what waits for a reviewer: open alerts (on a foreign company's checks or on the company) and due diligence's findings
+  const waiting = Object.values((await state()).orgs).reduce((n, o) => n + [...(o.kyb?.alerts ?? []), ...(o.alerts ?? [])].filter((a) => a.state === "open").length + (o.dd?.checks ?? []).filter((c) => c.state === "found" && !c.review).length, 0);
+  ok(waiting === 3 && new RegExp(`\\b${waiting}\\b`).test(badgeCount), `admin: Monitoring counts what waits for a reviewer (${badgeCount.replace(/\s+/g, " ")}; ${waiting})`);
+  // due diligence on every party: Jebel Ali's domain, registered last month, waits for the reviewer
+  t = await text();
+  ok(/Due diligence found|Contact domain/.test(t) && /jadist\.ae, registered 41 days ago/.test(t), "admin: due diligence's finding is listed with what it found");
+  await page.locator("li", { hasText: "jadist.ae, registered 41 days ago" }).getByRole("button", { name: "Not relevant" }).click(); await page.waitForTimeout(300);
+  await page.getByRole("dialog").locator("textarea").fill("Domain moved from jebelalidist.com in August; the trade licence and bank letter name the new one");
+  await page.getByRole("dialog").getByRole("button", { name: "Continue to sign" }).click(); await page.waitForTimeout(500);
+  await sign();
+  const jebel = (await state()).orgs.jebel;
+  ok(jebel.dd.checks.find((c) => c.key === "domain").review?.relevant === false, "admin reviews it: not relevant, signed, with the reason");
 
   // a check still to make
-  await page.getByRole("tab", { name: /Companies/ }).click(); await page.waitForTimeout(300);
+  await page.getByRole("tab", { name: /Parties/ }).click(); await page.waitForTimeout(300);
+  t = await text();
+  ok(/Due diligence/.test(t) && /Low risk/.test(t) && /Standard diligence/.test(t), "admin: every party's due diligence, its risk and level");
   const izmir = page.locator("div", { has: page.getByText("Izmir Steel Profiles", { exact: true }) }).filter({ has: page.getByRole("button", { name: "Mark checked" }) }).last();
   await izmir.getByRole("button", { name: "Mark checked" }).first().click(); await page.waitForTimeout(300);
   await page.getByRole("dialog").locator("textarea").fill("Signature circular checked against MERSIS");

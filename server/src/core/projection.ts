@@ -174,6 +174,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
  */
 const POSSIBLE = { en: "Possible match with a name on a sanctions list", ar: "تطابق محتمل مع اسم في قائمة عقوبات" };
 function withoutMatches(o: Org): Org {
+  // due diligence's findings and the risk they make are for Sila's reviewers only (docs/adr/0021)
+  if (o.dd) { o = { ...o }; delete o.dd; }
   const trim = (a: KybAlert): KybAlert => (a.kind === "sanctions" ? { ...a, text: POSSIBLE, matches: undefined, ...(a.decided ? { decided: { ...a.decided, note: "" } } : {}) } : a);
   if (!o.kyb?.alerts.some((a) => a.kind === "sanctions") && !o.alerts?.length) return o;
   return { ...o, ...(o.kyb ? { kyb: { ...o.kyb, alerts: o.kyb.alerts.map(trim) } } : {}), ...(o.alerts ? { alerts: o.alerts.map(trim) } : {}) };

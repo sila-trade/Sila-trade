@@ -8,6 +8,7 @@ import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
+import { checked as ddChecked, DD_NAME, findingKey } from "./diligence";
 import { againstTerms, bankSetDocs } from "./bank";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
@@ -16,7 +17,7 @@ import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, canAddOrg, canAddPersonAt, canKeepPapers, canMakeBankSet, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
 import type { MailKind } from "./mail";
-import type { AgencyPath, BlForm, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
+import type { AgencyPath, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -2186,6 +2187,44 @@ export function registryChanged(st: State, _a: Actor | null, org: string, r: Reg
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
+/** What one run of Sila's due diligence checks found on a party (sent by the server, docs/adr/0021). */
+export type Diligenced = { checks: Omit<DdCheck, "review">[] };
+
+/**
+ * Sila's due diligence ran on a party: what each check found replaces what it found before. A finding exactly like one
+ * Sila's reviewer already looked at keeps the reviewer's call; anything new goes to the reviewers, once.
+ */
+export function diligenced(st: State, _a: Actor | null, org: string, r: Diligenced) {
+  const o = st.orgs[org];
+  if (!o || !ddChecked(o)) return;
+  const was = new Map((o.dd?.checks ?? []).map((c) => [c.key, c]));
+  const checks: DdCheck[] = r.checks.map((c) => {
+    const before = was.get(c.key);
+    return before?.review && findingKey(before) === findingKey(c) ? { ...c, review: before.review } : { ...c };
+  });
+  const fresh = checks.filter((c) => c.state === "found" && !c.review && findingKey(c) !== (was.get(c.key) ? findingKey(was.get(c.key)!) : ""));
+  o.dd = { at: now(), checks };
+  if (fresh.length) {
+    const list = (lang: "en" | "ar") => fresh.map((c) => DD_NAME[c.key][lang].toLowerCase()).join(lang === "ar" ? "، " : ", ");
+    notify(st, "admin", "sila", b(`Due diligence found something: ${o.short.en}`, `وجدت العناية الواجبة أمراً: ${o.short.ar}`), b(`To review: ${list("en")}`, `للمراجعة: ${list("ar")}`), "/admin/monitoring/");
+  }
+}
+
+/**
+ * Sila's reviewer looks at what a due diligence check found on a party: relevant (the same person, a real concern) or
+ * not, with why. The party's risk follows from what is left (diligence.ts).
+ */
+export function reviewFinding(st: State, a: Actor, org: string, key: DdKey, relevant: boolean, note: string) {
+  need(isSila(st, a), "not_sila", "Only Sila's staff review what due diligence found", "لا يراجع نتائج العناية الواجبة إلا موظفو صلة");
+  const c = st.orgs[org]?.dd?.checks.find((x) => x.key === key);
+  need(c && c.state === "found", "no_finding", "There is nothing found to review", "لا توجد نتيجة للمراجعة");
+  need(!c.review, "already_reviewed", "This finding is already reviewed", "روجعت هذه النتيجة بالفعل");
+  need(note.trim(), "no_reason", "Say why", "اذكر السبب");
+  c.review = { relevant, by: a.person, at: now(), note: note.trim() };
+  const o = st.orgs[org];
+  audit(st, a, "admin", b(`${DD_NAME[key].en} on ${o.short.en}: ${relevant ? "relevant" : "not relevant"} (${note.trim()})`, `${DD_NAME[key].ar} لـ${o.short.ar}: ${relevant ? "ذات صلة" : "ليست ذات صلة"} (${note.trim()})`));
+}
+
 // ------------------------------------------------------------------ Sila admin
 
 export function decideVerification(st: State, a: Actor, id: string, approve: boolean, note = "") {
@@ -2435,7 +2474,7 @@ export const COMMANDS = {
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort,
   makeBankSet, recordSetPdf, recordPackagePdf, recordBrief, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
-  recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, changeDetails,
+  recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, diligenced, reviewFinding, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, registryChanged,
 } as const;

@@ -8,7 +8,8 @@ import type { Config } from "../config";
 // (the contract refuses anything else). A batch whose receipt was lost is found again from the contract's own state
 // and its event, so a restart never anchors twice and never skips. One instance anchors at a time.
 
-const LOCK = 7_317_003;
+/** One instance sends from the anchoring key at a time: anchoring and the chain worker (chain/chain.ts) share it. */
+export const LOCK = 7_317_003;
 const ZERO = `0x${"0".repeat(64)}` as Hex;
 
 export type Anchoring = { rpcUrl: string; chainId: number; contract: Hex; signer: LocalAccount; confirmations: number; maxFeeGwei?: number };

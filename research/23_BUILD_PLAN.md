@@ -367,6 +367,11 @@ Size: **S** small, **M** medium, **L** large, relative to each other.
 
 ### 8.3 Why not more on chain
 
+Superseded on 6 October 2026 by ADR 0022: each delivery and each eBL's title go on chain as CargoX records them, at
+about a tenth of a cent each (research/24). The points below still hold for what the chain carries: no data, and the
+register is the legal record.
+
+
 These were decided in 03 §2 and are restated here so the plan doesn't drift:
 - **Law:** Kuwait gives legal effect to electronic registers (DL 148/2025), not to tokens.
 - **Residency:** the NCSC framework keeps data in Kuwait, and roots carry none.

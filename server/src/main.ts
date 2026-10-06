@@ -16,10 +16,12 @@ import { drainOutbox } from "./mail/outbox";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
 import { anchoringFrom, anchorPending } from "./ledger/anchor";
+import { chainFrom, chainRound } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
 import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, watchingEvery } from "./regulation/watch";
 import { registryFrom, watchRegistry } from "./registries/watch";
+import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, type Caller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
 import { sealFrom } from "./pdf/seal";
@@ -54,7 +56,8 @@ const dcsa = await dcsaFrom(config, (c) => bus.publish(c));
 const reader = readerFrom(config);
 // sanctions screening, when it is on: the lists fetched daily, everyone screened against them
 const screening = screeningFrom(config);
-const app = await buildApp(config, pool, bus, dcsa, reader, screening);
+const diligence = diligenceFrom(config);
+const app = await buildApp(config, pool, bus, dcsa, reader, screening, undefined, diligence);
 const log = app.log;
 // changes travel between the instances through Postgres, when there is more than one
 if (config.BUS === "pg") await bus.overPostgres(pool, log);
@@ -104,6 +107,16 @@ if (config.ROLE !== "web") {
     finally { screeningNow = false; }
   };
   const screens = screening ? setInterval(() => { void screen(); }, 120_000) : undefined;
+  // due diligence on every party (docs/adr/0021): those due (new, changed, or a month on), a few at a time
+  let diligent = false;
+  const diligenceRun = async () => {
+    if (!diligence || diligent) return;
+    diligent = true;
+    try { await diligenceDue(pool, diligence, log, (c) => bus.publish(c)); }
+    catch (e) { log.error({ err: (e as Error).message }, "due diligence"); }
+    finally { diligent = false; }
+  };
+  const diligences = diligence ? setInterval(() => { void diligenceRun(); }, 120_000) : undefined;
   // valuation benchmarks for the products and origins on files, a few at a time (Comtrade's public rate limit)
   const comtrade = config.BENCHMARKS === "on" ? benchmarksFrom(config.COMTRADE_BASE) : null;
   let valuing = false;
@@ -195,8 +208,18 @@ if (config.ROLE !== "web") {
   const anchor = anchoring ? setInterval(() => {
     void anchorPending(pool, anchoring, log).catch((e) => log.error({ err: (e as Error).message }, "ledger anchoring"));
   }, config.ANCHOR_INTERVAL_SECONDS * 1000) : undefined;
+  // and each document's delivery, and each eBL's title, as tokens on the same chain (docs/adr/0022)
+  const chain = chainFrom(config);
+  let chaining = false;
+  const chained = chain ? setInterval(() => {
+    if (chaining) return;
+    chaining = true;
+    void chainRound(pool, chain, log).then((r) => r && (r.queued || r.sent || r.failed) && log.info(r, "chain round"))
+      .catch((e) => log.error({ err: (e as Error).message }, "chain round")).finally(() => { chaining = false; });
+  }, config.CHAIN_INTERVAL_SECONDS * 1000) : undefined;
   if (config.SANDBOX === "on") log.warn({}, "sandbox: Sila's admins can open any seat and read every e-mail sent (test data only, ADR 0017)");
   if (anchoring) log.info({ chainId: anchoring.chainId, contract: anchoring.contract, from: anchoring.signer.address }, "ledger anchoring on");
+  if (chain) log.info({ documents: chain.documents, titles: chain.titles ?? null, every: `${config.CHAIN_INTERVAL_SECONDS} s` }, "deliveries on chain on");
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
   if (reader) log.info({ reader: reader.id, endpoint: new URL(reader.cfg.baseUrl).host }, "reader on");
   if (comtrade) log.info({ from: new URL(comtrade.base).host }, "valuation benchmarks on");
@@ -204,7 +227,8 @@ if (config.ROLE !== "web") {
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
   if (registry) log.info({ every: `${registry.everyHours} h`, from: new URL(registry.base).host }, "registry watch on");
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(screens); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); clearInterval(rounds); });
+  if (diligence) log.info({ every: `${diligence.everyDays} d`, from: [diligence.src.wikidata, diligence.src.gleif, diligence.src.gdelt, diligence.src.rdap].map((u) => new URL(u).host) }, "due diligence on");
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); clearInterval(rounds); });
   void work();
   void transfers();
   void screen();

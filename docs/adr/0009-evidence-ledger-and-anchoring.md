@@ -5,6 +5,9 @@ framework) and the legal register is the database (DL 148/2025 gives effect to e
 token per document on a public chain costs gas per document, puts a footprint abroad and still depends on the
 operator's keys (research/03 §2, research/23 §8).
 
+**Superseded in part** by 0022 (6 October 2026): each delivery of a document and each eBL's title now go on the
+same chain as tokens, the way CargoX records them; the ledger and its anchors stay as they are.
+
 **Decision.**
 - Every command writes, in its own transaction, one event per history it touches: a file's (`file:<id>`) or a
   company's (`org:<id>`). The event is RFC 8785 canonical JSON naming each changed row by a tagged SHA-256 of its

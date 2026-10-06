@@ -36,7 +36,7 @@ async function authority(get: Getter, code: string, base = GLEIF): Promise<strin
   } catch { return undefined; }
 }
 
-function record(x: any): LeiRecord {
+export function leiRecord(x: any): LeiRecord {
   const e = x.attributes.entity, g = x.attributes.registration, a = e.legalAddress ?? {};
   return {
     lei: x.id, legalName: e.legalName?.name ?? "", otherNames: (e.otherNames ?? []).map((n: { name: string }) => n.name),
@@ -57,7 +57,7 @@ export async function lookUpLei(q: string, get: Getter = httpGet, base = GLEIF):
   if (r.status === 404) return [];
   if (r.status !== 200) throw new Error(`GLEIF answered ${r.status}`);
   const data = JSON.parse(r.body.toString("utf8")).data;
-  const out = (Array.isArray(data) ? data : data ? [data] : []).map(record);
+  const out = (Array.isArray(data) ? data : data ? [data] : []).map(leiRecord);
   for (const x of out) if (x.registeredAt) x.registeredAt.name = await authority(get, x.registeredAt.code, base);
   return out;
 }

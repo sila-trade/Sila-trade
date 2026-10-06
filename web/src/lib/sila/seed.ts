@@ -1,4 +1,5 @@
 import { kwDay } from "../format";
+import { checked as ddChecked, domainOf } from "./diligence";
 import { type Bi, owns } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency } from "./agency";
@@ -10,7 +11,7 @@ import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Paym
 // Seed data for the prototype. All companies, people, documents and numbers are fictional. Dates are relative to
 // the moment the demo is (re)seeded, so the story always reads "now".
 
-export const VERSION = 31;
+export const VERSION = 32;
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 const ORGS: Org[] = [
@@ -287,6 +288,26 @@ export function seed(nowIso = new Date().toISOString()): State {
     const alerts: KybAlert[] = (k.alerts ?? []).map((a) => ({ id: a.id, at: at(a.day, a.hour ?? 9), kind: a.kind, check: a.check, text: a.text, state: a.cleared ? "cleared" : "open",
       ...(a.cleared ? { decided: { by: "p-mariam", at: at(a.cleared.day, 15), note: a.cleared.note } } : {}) }));
     st.orgs[org].kyb = { checks, alerts, ...(k.since !== undefined ? { since: at(k.since, 10) } : {}) };
+  }
+
+  // due diligence, made on every party early this morning (docs/adr/0021): the demo's companies are its own, so no public
+  // source holds them; one supplier writes from a domain registered last month
+  const ddAt = at(0, 6);
+  for (const o of Object.values(st.orgs)) {
+    if (!ddChecked(o)) continue;
+    const people = PEOPLE.filter((p) => p.org === o.id).length, domain = domainOf(o.email);
+    const fresh = o.id === "jebel";
+    o.dd = { at: ddAt, checks: [
+      people
+        ? { key: "pep", state: "clear", at: ddAt, source: b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً"), note: b(`None of the ${people} people who act for it holds or recently held a public position there`, `لا أحد من ${people} يعملون لديها يشغل أو شغل مؤخراً منصباً عاماً فيها`) }
+        : { key: "pep", state: "none", at: ddAt, source: b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً"), note: b("No one acts for it on Sila yet", "لا يعمل أحد لديها في صلة بعد") },
+      { key: "registry", state: "none", at: ddAt, source: b("Global LEI register (GLEIF)", "السجل العالمي لرموز الكيانات القانونية (GLEIF)"), note: b("No record at the Global LEI register (most small companies have none)", "لا سجل لها في السجل العالمي (لا سجل لمعظم الشركات الصغيرة)") },
+      { key: "ownership", state: "none", at: ddAt, source: b("GLEIF's relationship records, the parents screened against the sanctions lists", "سجلات العلاقات لدى GLEIF، مع فحص الشركات الأم في قوائم العقوبات"), note: b("No ownership record without an LEI", "لا سجل ملكية دون رمز LEI") },
+      { key: "media", state: "clear", at: ddAt, source: b("GDELT's index of the world's news, the last three months", "فهرس GDELT للأخبار العالمية، آخر ثلاثة أشهر"), note: b("No news report names it with a financial-crime term", "لا تقرير إخبارياً يذكرها مع عبارة جريمة مالية") },
+      fresh
+        ? { key: "domain", state: "found", at: ddAt, ageDays: 41, source: b("The company's e-mail address; the domain's RDAP record", "بريد الشركة؛ سجل RDAP للنطاق"), note: b(`${domain}, registered 41 days ago`, `${domain}، سُجّل قبل 41 يوماً`) }
+        : { key: "domain", state: "clear", at: ddAt, source: b("The company's e-mail address; the domain's RDAP record", "بريد الشركة؛ سجل RDAP للنطاق"), note: b(`${domain}: its registry publishes no registration date`, `${domain}: لا ينشر سجله تاريخ التسجيل`) },
+    ] };
   }
 
   // company papers, kept once and reused on every file

@@ -192,12 +192,23 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- sanctions screening: what the daily screening found on a company or its signatory
   screened: spec(t(id, z.object({
     person: id.optional(), name: text(300),
-    matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac"]), ref: text(60), listed: text(300), score: z.number().min(0).max(1), countries: z.array(text(80)).max(20).optional(), programs: z.array(text(80)).max(20).optional() }).strict()).max(50),
+    matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac", "uk", "us"]), ref: text(60), listed: text(300), score: z.number().min(0).max(1), countries: z.array(text(80)).max(20).optional(), programs: z.array(text(80)).max(20).optional() }).strict()).max(50),
   }).strict()), (a) => {
     const r = a[1] as { person?: string };
     return { orgs: [a[0] as string], verificationsOf: [a[0] as string], people: r.person ? [r.person] : [], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] };
   }, { system: true }),
   suspendOrg: spec(t(id, text(500).nullable()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+  // ---- due diligence on every party (docs/adr/0021): what the automatic checks found, and the reviewer's call on it
+  diligenced: spec(t(id, z.object({
+    checks: z.array(z.object({
+      key: z.enum(["pep", "registry", "ownership", "media", "domain"]), state: z.enum(["clear", "found", "none", "failed"]), at: iso,
+      source: bi, note: bi,
+      items: z.array(z.object({ label: text(300), detail: text(500).optional(), url: z.string().url().max(500).optional() }).strict()).max(30).optional(),
+      lei: text(20).optional(), entity: text(40).optional(), registration: text(40).optional(),
+      countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20).optional(), freeMail: z.boolean().optional(), ageDays: z.number().int().min(0).max(100_000).optional(),
+    }).strict()).max(5),
+  }).strict()), (a) => ({ orgs: [a[0] as string] }), { system: true }),
+  reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain"]), z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // ---- eBLs between platforms (DCSA PINT): the holder sends one away; the server records the answer and what arrives
   sendEblAway: spec(t(id, id, otherParty), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   attachEbl: spec(t(id, id), (a) => ({ docs: [a[0] as string], files: [a[1] as string] }), { ws: ["trade", "broker"] }),

@@ -53,6 +53,13 @@ const Schema = z.object({
   ANCHOR_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(600),
   /** skip a round when the network asks more than this per gas (gwei); unset: no cap */
   ANCHOR_MAX_FEE_GWEI: z.coerce.number().positive().optional(),
+  /** each delivery of a document, and each eBL's title, on the same chain (docs/adr/0022): SilaDocuments' address and,
+   * for eBLs, SilaTitles'; the anchoring key relays (and pays) for them. Companies' keys are derived from
+   * CHAIN_KEY_SEED here (development and testnet); production holds them in the HSM behind the same interface */
+  CHAIN_DOCUMENTS: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
+  CHAIN_TITLES: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
+  CHAIN_KEY_SEED: z.string().regex(/^0x[0-9a-fA-F]{64}$/).optional(),
+  CHAIN_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(120),
   /** eBLs between platforms (DCSA PINT): Sila's platform code from DCSA's list and the key it signs with (PKCS #8
    * PEM, or that PEM in base64); both, or none (no interop) */
   DCSA_PLATFORM: z.string().regex(/^[A-Z0-9]{1,4}$/, "DCSA_PLATFORM is the code DCSA registered (up to 4 letters or digits)").optional(),
@@ -71,10 +78,10 @@ const Schema = z.object({
   READER_MIN: z.coerce.number().int().min(1).default(50),
   /** below this confidence, a field read onto the form is marked for the sender to check */
   READER_CHECK_BELOW: z.coerce.number().min(0).max(1).default(0.9),
-  // sanctions screening: the UN, EU and US lists fetched every SCREENING_EVERY_HOURS, from each body or a mirror
+  // sanctions screening: the UN, EU, US and UK lists fetched every SCREENING_EVERY_HOURS, from each body or a mirror
   SCREENING: z.enum(["off", "on"]).default("off"),
   SCREENING_EVERY_HOURS: z.coerce.number().min(1).max(168).default(24),
-  /** a mirror serving un.xml, eu.xml and ofac.xml (an in-country copy, or a stand-in in tests) */
+  /** a mirror serving un.xml, eu.xml, ofac.xml, uk.xml and us.csv (an in-country copy, or a stand-in in tests) */
   SANCTIONS_MIRROR: z.string().url().optional(),
   // the regulation watcher (ADR 0016): the government sources Sila's rules rest on, read every
   // REGULATION_WATCH_EVERY_HOURS (a week; 24 reads them daily), from each publisher or a mirror serving them by id
@@ -87,6 +94,16 @@ const Schema = z.object({
   REGISTRY_WATCH_EVERY_HOURS: z.coerce.number().min(1).max(24 * 31).default(24),
   /** GLEIF's API (the reviewers' look-up and the watch), or a stand-in in tests */
   GLEIF_BASE: z.string().url().default("https://api.gleif.org/api/v1"),
+  // due diligence on every party (docs/adr/0021): politically exposed people (Wikidata), the registry and ownership
+  // (GLEIF), adverse media (GDELT) and the contact domain (RDAP), when a party comes into play and every
+  // DILIGENCE_EVERY_DAYS; a source that can't be read is tried again after DILIGENCE_RETRY_HOURS
+  DILIGENCE: z.enum(["off", "on"]).default("off"),
+  DILIGENCE_EVERY_DAYS: z.coerce.number().min(1).max(365).default(30),
+  DILIGENCE_RETRY_HOURS: z.coerce.number().min(1).max(168).default(6),
+  /** Wikidata's query service, GDELT's news API and the RDAP bootstrap, or stand-ins in tests */
+  WIKIDATA_SPARQL: z.string().url().default("https://query.wikidata.org/sparql"),
+  GDELT_DOC: z.string().url().default("https://api.gdeltproject.org/api/v2/doc/doc"),
+  RDAP_BASE: z.string().url().default("https://rdap.org"),
   // a sandbox (ADR 0017): a deployment holding test data only, where Sila's admins can open any party's seat and read
   // every e-mail Sila sent. Never on a deployment that holds real companies' data.
   SANDBOX: z.enum(["off", "on"]).default("off"),
@@ -141,6 +158,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.MAIL_TRANSPORT === "gmail" && !(c.GMAIL_CLIENT_ID && c.GMAIL_CLIENT_SECRET)) throw new Error("MAIL_TRANSPORT=gmail needs GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET");
   const anchoring = [c.ANCHOR_RPC_URL, c.ANCHOR_CHAIN_ID, c.ANCHOR_CONTRACT, c.ANCHOR_KEY].filter((x) => x !== undefined).length;
   if (anchoring !== 0 && anchoring !== 4) throw new Error("Anchoring needs ANCHOR_RPC_URL, ANCHOR_CHAIN_ID, ANCHOR_CONTRACT and ANCHOR_KEY together");
+  if ((c.CHAIN_DOCUMENTS || c.CHAIN_TITLES) && !(anchoring === 4 && c.CHAIN_DOCUMENTS && c.CHAIN_KEY_SEED))
+    throw new Error("Deliveries on chain need anchoring set up, CHAIN_DOCUMENTS and CHAIN_KEY_SEED (CHAIN_TITLES for eBLs)");
   if (c.READER_PROVIDER === "claude" && !c.ANTHROPIC_API_KEY) throw new Error("READER_PROVIDER=claude needs ANTHROPIC_API_KEY");
   // government-grade hosting: in production, documents reach the model only through the in-country endpoint
   if (c.READER_PROVIDER === "claude" && c.NODE_ENV === "production" && c.ANTHROPIC_BASE_URL === "https://api.anthropic.com" && !c.READER_ALLOW_ABROAD)

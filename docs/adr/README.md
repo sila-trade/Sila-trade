@@ -13,7 +13,7 @@ edited away.
 | [0006](0006-neon-for-staging.md) | Neon for development and staging; real data only in Kuwait | Accepted |
 | [0007](0007-uploads-and-structured-entry.md) | Uploads hashed on the server; fields by structured entry until a reader clears the bar | Accepted |
 | [0008](0008-repository-layout.md) | `web/` and `server/` as separate npm packages; the core stays in `web/src/lib/sila` behind an import boundary | Accepted |
-| [0009](0009-evidence-ledger-and-anchoring.md) | An evidence ledger in PostgreSQL, batched into Merkle trees, with only roots anchored on a public chain | Accepted |
+| [0009](0009-evidence-ledger-and-anchoring.md) | An evidence ledger in PostgreSQL, batched into Merkle trees, with only roots anchored on a public chain | Accepted; per-document tokens superseded by 0022 |
 | [0010](0010-ebl-interop-dcsa-pint.md) | eBLs move between platforms over DCSA PINT 3.0, checked against DCSA's own schemas | Accepted |
 | [0011](0011-signatures.md) | Consequential acts are signed by the person who takes them, and the signature goes with the act | Accepted |
 | [0012](0012-reader.md) | The reader is measured on every document before it fills a form, and the sender confirms every field | Accepted |
@@ -25,3 +25,5 @@ edited away.
 | [0018](0018-procedure-and-refusals.md) | The procedure is one model in the rules core: it refuses what isn't the user's to do, and flags the rest | Accepted |
 | [0019](0019-reference-data-and-the-daily-round.md) | A file is built from Sila's reference data (the tariff's lines, UN/LOCODE's places), and Sila's daily round keeps it moving | Accepted |
 | [0020](0020-pdfs-sila-makes.md) | The PDFs Sila makes are made on the server from the documents' own files, kept once with their fingerprint, and verifiable | Accepted |
+| [0021](0021-party-due-diligence.md) | Due diligence on every party, by one method | Accepted |
+| [0022](0022-deliveries-and-titles-on-chain.md) | Every delivery of a document, and every eBL's title, on a public chain as CargoX records them | Accepted |

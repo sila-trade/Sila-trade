@@ -50,8 +50,12 @@ services:
         value: Sila <SilaTeam@proton.me>
       - key: BREVO_API_KEY
         sync: false
-      # sanctions screening against the UN, EU and US lists, fetched daily from each body
+      # sanctions screening against the UN, EU, US and UK lists, fetched daily from each body
       - key: SCREENING
+        value: "on"
+      # due diligence on every party (docs/adr/0021): Wikidata, GLEIF, GDELT and RDAP, when a party comes into play and
+      # every 30 days
+      - key: DILIGENCE
         value: "on"
       # valuation benchmarks from UN Comtrade's public data, for the products and origins on files
       - key: BENCHMARKS

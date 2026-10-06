@@ -11,7 +11,7 @@ import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { importTariff } from "../src/reference/tariff";
-import { parseEU, parseOFAC, parseUN } from "../src/screening/lists";
+import { parseEU, parseOFAC, parseUK, parseUN, parseUS } from "../src/screening/lists";
 import { Index, score, skeleton, words } from "../src/screening/match";
 import { refreshLists, screenDue, screeningFrom, type ScreeningCtx } from "../src/screening/screening";
 import type { Getter } from "../src/lib/get";
@@ -26,6 +26,7 @@ import { freshDb } from "./db";
 const PW = "fixture-password-2026";
 const FX = path.join(__dirname, "fixtures", "sanctions");
 const xml = (id: string) => fs.readFileSync(path.join(FX, `${id}.xml`), "utf8");
+const csv = (id: string) => fs.readFileSync(path.join(FX, `${id}.csv`), "utf8");
 let app: FastifyInstance, pool: Pool, close: () => Promise<void>;
 const quiet = { info: () => {}, warn: () => {} };
 /** the mirror, as a stand-in: each list's file, or what a test puts in its place */
@@ -36,9 +37,9 @@ const mirror: Getter = async (url) => {
     const f = url.includes("/registration-authorities/RA000420") ? "ra.json" : url.includes("fulltext%5D=agility") ? "search.json" : "";
     return f ? { status: 200, body: fs.readFileSync(path.join(__dirname, "fixtures", "gleif", f)), type: "application/vnd.api+json", url } : { status: 200, body: Buffer.from('{"data":[]}'), type: "application/vnd.api+json", url };
   }
-  const id = path.basename(new URL(url).pathname, ".xml");
-  const body = served[id] ?? xml(id);
-  return { status: 200, body: Buffer.from(body), type: "application/xml", url };
+  const file = path.basename(new URL(url).pathname), id = file.replace(/\.(xml|csv)$/, "");
+  const body = served[id] ?? (file.endsWith(".csv") ? csv(id) : xml(id));
+  return { status: 200, body: Buffer.from(body), type: file.endsWith(".csv") ? "text/csv" : "application/xml", url };
 };
 const config = loadConfig({ ...process.env, SCREENING: "on", SANCTIONS_MIRROR: "http://mirror.test/lists" });
 let ctx: ScreeningCtx;
@@ -76,10 +77,33 @@ describe("the lists, as their bodies publish them", () => {
     expect(ofac.entries.find((e) => e.ref === "SDN-4238")?.kind).toBe("vessel");
     expect(() => parseOFAC(xml("un"))).toThrow(/not the SDN list/);
   });
+  it("reads the UK list: every name variation and good alias, never a low-quality one, and the name in its own script", () => {
+    const uk = parseUK(xml("uk"));
+    expect(uk.published).toBe("2026-10-02");
+    expect(uk.entries.map((e) => `${e.ref}:${e.kind}`)).toEqual(["UK-AFG0001:entity", "UK-AFG0006:person", "UK-DPR0075:vessel", "UK-AFG0009:person"]);
+    expect(uk.entries[0].names).toEqual(expect.arrayContaining(["HAJI KHAIRULLAH HAJI SATTAR MONEY EXCHANGE", "Haji Alim Hawala", "حاجی خيرالله و حاجی ستار صرافی"]));
+    expect(uk.entries[1]).toMatchObject({ names: ["MOHAMMAD HASSAN AKHUND", "محمد حسن آخوند"], countries: expect.arrayContaining(["Afghanistan"]), listedOn: "2001-01-25" });
+    // "Mudir" is a low-quality alias of AFG0009: too broad to screen on
+    expect(uk.entries[3].names).toContain("Muhammad Taher Anwari");
+    expect(uk.entries[3].names).not.toContain("Mudir");
+    expect(() => parseUK(xml("un"))).toThrow(/not the UK Sanctions List/);
+  });
+  it("reads the US Consolidated Screening List beside the SDN list: export-control and other US lists, live ones only", () => {
+    const us = parseUS(csv("us"), "2026-10-06");
+    // the SDN row is read from the Treasury's own list; a denial that ended in 2000 no longer applies
+    expect(us.entries.some((e) => e.names.includes("AEROCARIBBEAN AIRLINES"))).toBe(false);
+    expect(us.entries.some((e) => e.programs[0] === "DPL")).toBe(false);
+    expect(us.entries.find((e) => e.names[0] === "China Telecom Corporation Limited")).toMatchObject({ kind: "entity", programs: ["CMIC", "CMIC-EO13959"], countries: ["CN"], names: expect.arrayContaining(["CHINA TELECOM CORP LTD"]) });
+    // the Entity List doesn't say whether it lists a person or a company: screened as both
+    expect(us.entries.filter((e) => e.names[0] === "Abdul Satar Ghoura").map((e) => e.kind).sort()).toEqual(["entity", "person"]);
+    expect(us.entries).toHaveLength(6);
+    expect(() => parseUS("a,b\n1,2")).toThrow(/not the Consolidated Screening List/);
+  });
 });
 
 describe("matching a name", () => {
-  const index = new Index([{ list: "un", entries: parseUN(xml("un")).entries }, { list: "eu", entries: parseEU(xml("eu")).entries }, { list: "ofac", entries: parseOFAC(xml("ofac")).entries }]);
+  const index = new Index([{ list: "un", entries: parseUN(xml("un")).entries }, { list: "eu", entries: parseEU(xml("eu")).entries }, { list: "ofac", entries: parseOFAC(xml("ofac")).entries },
+    { list: "uk", entries: parseUK(xml("uk")).entries }, { list: "us", entries: parseUS(csv("us"), "2026-10-06").entries }]);
   it("finds a listed name under another transliteration, word order or legal form", () => {
     expect(skeleton("muhammad")).toBe(skeleton("mohammed"));
     expect(skeleton("usama")).toBe(skeleton("osama"));
@@ -90,6 +114,10 @@ describe("matching a name", () => {
     expect(index.screen({ kind: "person", name: "صدام حسين التكريتي" })[0]).toMatchObject({ ref: "IQi.001", score: 1 });
     expect(index.screen({ kind: "company", name: "Mahan Air Co. Ltd" }).map((h) => `${h.list}:${h.ref}`).sort()).toEqual(["eu:EU.12240.1", "ofac:SDN-12927"]);
     expect(index.screen({ kind: "company", name: "Al-Rasheed Trust" })[0]).toMatchObject({ ref: "QDe.005" });
+    // the UK and US lists
+    expect(index.screen({ kind: "company", name: "China Telecom Corp. Ltd" })[0]).toMatchObject({ list: "us", ref: "US-CMIC-30882" });
+    expect(index.screen({ kind: "person", name: "Mohammed Hassan Akhund" })[0]).toMatchObject({ list: "uk", ref: "UK-AFG0006" });
+    expect(index.screen({ kind: "company", name: "VTB Bank PJSC" })[0]).toMatchObject({ list: "us", ref: "US-SSI-17013" });
   });
   it("doesn't match on legal forms, common company words, or a person's single name", () => {
     expect(words("Gulf Horizon Trading Co. W.L.L.")).toEqual(["gulf", "horizon", "trading"]);
@@ -108,9 +136,10 @@ describe("screening on Sila", () => {
   beforeAll(async () => { await admin.login("mariam@sila.kw"); await imp.login("fatima@gulfhorizon.com.kw"); });
 
   it("fetches the lists, and screens every company and signatory against them", async () => {
-    expect(await refreshLists(pool, ctx, quiet)).toEqual({ changed: ["un", "eu", "ofac"], failed: [] });
+    expect(await refreshLists(pool, ctx, quiet)).toEqual({ changed: ["un", "eu", "ofac", "uk", "us"], failed: [] });
     const lists = (await pool.query("select id, entries, published from sanction_lists order by id")).rows;
-    expect(lists).toEqual([{ id: "eu", entries: 2, published: expect.stringMatching(/^2026-09-22/) }, { id: "ofac", entries: 7, published: "2026-10-02" }, { id: "un", entries: 3, published: expect.stringMatching(/^2026-10-03/) }]);
+    expect(lists).toEqual([{ id: "eu", entries: 2, published: expect.stringMatching(/^2026-09-22/) }, { id: "ofac", entries: 7, published: "2026-10-02" }, { id: "uk", entries: 4, published: "2026-10-02" },
+      { id: "un", entries: 3, published: expect.stringMatching(/^2026-10-03/) }, { id: "us", entries: 6, published: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }]);
     // not due again until a day has passed
     expect(await refreshLists(pool, ctx, quiet)).toEqual({ changed: [], failed: [] });
     const run = await screenDue(pool, quiet);
@@ -121,7 +150,7 @@ describe("screening on Sila", () => {
     expect(await screenDue(pool, quiet)).toEqual({ screened: 0, raised: 0 });
     // every viewer sees which lists, and when the companies in view were screened
     const st = await imp.state();
-    expect(st.screening?.lists.map((l) => l.id)).toEqual(["un", "eu", "ofac"]);
+    expect(st.screening?.lists.map((l) => l.id)).toEqual(["un", "eu", "ofac", "uk", "us"]);
     expect(st.screening?.orgs.gulf).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 

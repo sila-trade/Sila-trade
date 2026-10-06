@@ -36,6 +36,7 @@ the goods collected.
 | Real document intake (no fabrication) | ADR 0007 | `live.cjs`; `empty.cjs` |
 | Signatures: signing in again at Keycloak for the statement (the ID token kept as evidence), typed names on links | `server/src/auth/signing.ts`, `routes/oidc.ts` (ADR 0011, 0015) | `sign.test.ts`; every live run |
 | Evidence ledger, Merkle batches, anchoring, open verifier | `server/src/ledger`, `contracts/` (ADR 0009) | `ledger.test.ts`, `anchor.test.ts`, Foundry tests; `live.cjs` |
+| Each delivery and each eBL's title on chain, as CargoX: a token per document per recipient, title tokens moved by the holder's signature, gasless (ADR 0022, research/24) | `contracts/contracts/SilaDocuments.sol`, `SilaTitles.sol`, `server/src/chain/`, `web/src/lib/sila/deliveries.ts` | `SilaDocuments.t.sol`, `SilaTitles.t.sol`, `documents.ts` (gas), `abi.ts`; `chain.test.ts` on a local chain |
 | eBLs between platforms: DCSA PINT 3.0, Issuance and Surrender | `server/src/dcsa` (ADR 0010) | `dcsa.test.ts`; `ebl.cjs` |
 | Reader: uploads read into fields, measured first | `server/src/reader` (ADR 0012) | `reader.test.ts`; `reader.cjs` |
 | Sanctions screening (UN, EU, US SDN), GLEIF registry check, Comtrade benchmarks | `server/src/screening`, `registries`, `reference` (ADR 0013) | `screening.test.ts`, `reference.test.ts`; `screening.cjs` |
@@ -97,7 +98,7 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 | Sending e-mail | The hosted app sends through Sila's Gmail account (Sila.team.kw@gmail.com) once Sila's admin has connected it at `/api/admin/gmail/start`: until then e-mails wait in the outbox and go out when it is connected (`MAIL_TRANSPORT=gmail`; Render's free plan blocks outbound SMTP, so it goes over Gmail's HTTPS API). Every workflow e-mail has its own template (`web/src/lib/sila/mail.ts`, laid out in `server/src/mail/templates.ts`): the people who must act get it at once, the rest goes in the day's e-mail; addresses on reserved domains (`.example`, `example.com`, `.test`) are kept for the sandbox's mail view, never sent. Google's app is unverified (fine under 100 users): a verification review is due before wider use | Owner |
 | Always-on worker | Render's free plan sleeps after 15 minutes idle; mail, screening, batching and anchoring pause while it sleeps (Starter plan or a separate worker) | Owner |
 | Hosting real data in Kuwait | ADR 0006: Neon and Render (Frankfurt) are staging; production data belongs on a Kuwaiti host | Owner |
-| Anchoring on a public chain | Chain, contract deployment and funded key (`ANCHOR_*`); off until set | Owner |
+| Anchoring, deliveries and eBL titles on a public chain | Which chain (Base recommended; a test network for the sandbox, free), the three contracts deployed, a funded relayer or Coinbase's gas credits, `ANCHOR_*` and `CHAIN_*`; off until set (research/24 §7) | Owner |
 | DCSA platform code | DCSA registers Sila's platform code; until then PINT runs against partners Sila registers itself | Owner, DCSA |
 | The reader in production | An in-country model gateway (`ANTHROPIC_BASE_URL`), or `READER_ALLOW_ABROAD` on staging | Owner |
 | TradeTrust title mirror (#86) | Who holds custody of title on the mirror | Owner |

@@ -453,3 +453,23 @@ describe("e-mail", () => {
     expect(texts.some((t) => /\/(trade|broker|customs|agency)\//.test(t) && !t.includes("/request/?t="))).toBe(true);
   });
 });
+
+describe("what every response tells the browser (docs/compliance/SECURITY.md)", () => {
+  it("the API: never cached, never framed, never read by another site", async () => {
+    const r = await app.inject({ method: "GET", url: "/api/health" });
+    expect(r.headers).toMatchObject({ "cache-control": "no-store", "x-frame-options": "DENY", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin", "referrer-policy": "strict-origin-when-cross-origin" });
+    expect(String(r.headers["permissions-policy"])).toMatch(/camera=\(self\), microphone=\(\), geolocation=\(\), payment=\(\)/);
+  });
+  it("a page: scripts only from Sila, never framed, no plugins; over HTTPS, HSTS and every request upgraded", async () => {
+    const r = await app.inject({ method: "GET", url: "/trade/" });
+    const csp = String(r.headers["content-security-policy"]);
+    for (const d of ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) expect(csp).toContain(d);
+    expect(csp).not.toContain("upgrade-insecure-requests");
+    const https = await buildApp({ ...config, secure: true }, pool);
+    try {
+      const s = await https.inject({ method: "GET", url: "/trade/" });
+      expect(String(s.headers["content-security-policy"])).toContain("upgrade-insecure-requests");
+      expect(s.headers["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
+    } finally { await https.close(); }
+  });
+});

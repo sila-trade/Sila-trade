@@ -1,4 +1,4 @@
-// Sanctions screening, live: a stand-in mirror serves the UN, EU and US lists (entries cut from the real files). Sila's
+// Sanctions screening, live: a stand-in mirror serves the UN, EU, US and UK lists (entries cut from the real files). Sila's
 // admin fetches them and screens everyone; a company registering and a supplier an importer adds are screened; the
 // possible matches reach the reviewer (the supplier's as an alert with its matches, the new company's on the evidence
 // of its verification), and the reviewer clears the alert with a signature. Needs the app server with SCREENING=on and
@@ -20,10 +20,10 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   // ---- the mirror: each list's file, as its body publishes it
   const fetched = [];
   const mirror = http.createServer((req, res) => {
-    const id = path.basename(req.url, ".xml"); fetched.push(id);
-    const f = path.join(FX, `${id}.xml`);
-    if (!/^(un|eu|ofac)$/.test(id) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { "content-type": "application/xml" }); res.end(fs.readFileSync(f));
+    const file = path.basename(req.url), id = file.replace(/\.(xml|csv)$/, ""); fetched.push(id);
+    const f = path.join(FX, file);
+    if (!/^(un|eu|ofac|uk)\.xml$|^us\.csv$/.test(file) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": file.endsWith(".csv") ? "text/csv" : "application/xml" }); res.end(fs.readFileSync(f));
   });
   await new Promise((r) => mirror.listen(PORT, "127.0.0.1", r));
 
@@ -39,14 +39,14 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   await adm.goto(`${B}/admin/monitoring/`); await adm.waitForTimeout(1200);
   await tab(adm, "Sanctions lists");
   await adm.getByRole("button", { name: "Screen now" }).click();
-  // the three lists come in one by one: wait for all of them
+  // the five lists come in one by one: wait for all of them
   let lists = "";
   for (const end = Date.now() + 45000; Date.now() < end;) {
     lists = await adm.locator("main").innerText();
-    if (fetched.length >= 3 && (lists.match(/Published/g) ?? []).length >= 3 && /7 listed/.test(lists)) break;
+    if (fetched.length >= 5 && (lists.match(/Published/g) ?? []).length >= 5 && /7 listed/.test(lists)) break;
     await adm.waitForTimeout(600);
   }
-  ok(fetched.sort().join() === "eu,ofac,un" && /UN Security Council list[\s\S]*Published[\s\S]*EU sanctions list[\s\S]*US SDN list/.test(lists) && /7 listed/.test(lists), "Admin › Monitoring › Sanctions lists: the three lists fetched, with when each was published");
+  ok(fetched.sort().join() === "eu,ofac,uk,un,us" && /UN Security Council list[\s\S]*Published[\s\S]*EU sanctions list[\s\S]*US SDN list[\s\S]*UK Sanctions List[\s\S]*US Consolidated Screening List/.test(lists) && /7 listed/.test(lists), "Admin › Monitoring › Sanctions lists: the five lists fetched, with when each was published");
   ok(/possible matches raised/.test(lists) && !/[1-9]\d* possible matches raised/.test(lists), "everyone on Sila screened, nothing raised");
   await adm.screenshot({ path: `${OUT}/screening-1-lists.png`, fullPage: true });
 
@@ -70,10 +70,10 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   await row.getByRole("button", { name: /Show the 2 matches/ }).click();
   ok(/EU sanctions list\s*EU\.12240\.1/.test(await row.innerText()) && /US SDN list\s*SDN-12927/.test(await row.innerText()), "the reviewer compares the matches: list, reference, name");
   await adm.screenshot({ path: `${OUT}/screening-2-alert.png`, fullPage: true });
-  await tab(adm, "Companies");
+  await tab(adm, "Parties");
   const card = adm.locator("div").filter({ has: adm.getByText("Mahan Air", { exact: true }) }).filter({ hasText: "Screened" }).last();
   const cardText = await card.innerText();
-  ok(/On hold/.test(cardText) && /Screened .* against the UN Security Council list, the EU sanctions list and the US SDN list\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: on hold, screened against the three lists (and nothing it doesn't do)");
+  ok(/On hold/.test(cardText) && /Screened .* against the UN Security Council list, the EU sanctions list, the US SDN list, the UK Sanctions List and the US Consolidated Screening List\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: on hold, screened against the five lists (and nothing it doesn't do)");
 
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1200);
   const v = await adm.locator("main").innerText();

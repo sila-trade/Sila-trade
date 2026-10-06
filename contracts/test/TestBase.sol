@@ -6,11 +6,15 @@ interface Vm {
     function prank(address) external;
     function startPrank(address) external;
     function stopPrank() external;
+    function expectRevert() external;
     function expectRevert(bytes calldata) external;
     function expectRevert(bytes4) external;
     function expectEmit(bool, bool, bool, bool) external;
     function roll(uint256) external;
     function assume(bool) external;
+    function addr(uint256) external pure returns (address);
+    function sign(uint256, bytes32) external pure returns (uint8, bytes32, bytes32);
+    function warp(uint256) external;
 }
 
 /// @notice A minimal test base: the cheatcodes and assertions that revert with a message.

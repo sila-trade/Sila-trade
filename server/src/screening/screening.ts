@@ -6,20 +6,20 @@ import { execute, type Caller } from "../core/execute";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
 import { get as httpGet, type Getter } from "../lib/get";
-import { LISTS, PARSE, type ListId, type Listed } from "./lists";
+import { EXT, LISTS, PARSE, type ListId, type Listed } from "./lists";
 import { Index, type Hit } from "./match";
 
-// Sanctions screening (research/18 §6): Sila fetches the UN, EU and US lists every day, keeps who they name, and
+// Sanctions screening (research/18 §6, docs/adr/0021): Sila fetches the UN, EU, US and UK lists every day, keeps who they name, and
 // screens every company that trades on Sila, and the people who sign for them, against them: a company when it
 // arrives or changes its name, everyone again whenever a list changes. A possible match goes to Sila's reviewer once,
 // through the rules (`screened`); the reviewer decides. Nothing about a match is decided here.
 
 const SYSTEM: Caller = { kind: "system", actor: { org: "sila", person: "" } };
-const ORDER: ListId[] = ["un", "eu", "ofac"];
+const ORDER: ListId[] = ["un", "eu", "ofac", "uk", "us"];
 type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
 
 export type ScreeningCtx = {
-  /** where the lists come from: each body's own address, or a mirror serving un.xml, eu.xml and ofac.xml */
+  /** where the lists come from: each body's own address, or a mirror serving un.xml, eu.xml, ofac.xml, uk.xml and us.csv */
   urls: Record<ListId, string>;
   everyHours: number;
   get: Getter;
@@ -28,7 +28,7 @@ export type ScreeningCtx = {
 export function screeningFrom(config: Config, get: Getter = httpGet): ScreeningCtx | null {
   if (config.SCREENING !== "on") return null;
   const base = config.SANCTIONS_MIRROR?.replace(/\/$/, "");
-  const urls = Object.fromEntries(ORDER.map((id) => [id, base ? `${base}/${id}.xml` : LISTS[id].url])) as Record<ListId, string>;
+  const urls = Object.fromEntries(ORDER.map((id) => [id, base ? `${base}/${id}.${EXT[id]}` : LISTS[id].url])) as Record<ListId, string>;
   return { urls, everyHours: config.SCREENING_EVERY_HOURS, get };
 }
 
@@ -52,7 +52,7 @@ export async function refreshLists(pool: Pool, ctx: ScreeningCtx, log: Log, forc
     const was = rows.get(id);
     if (!force && was?.checked_at && Date.now() - Date.parse(was.checked_at) < ctx.everyHours * 3_600_000 && !was.error) continue;
     try {
-      const got = await ctx.get(ctx.urls[id], { maxBytes: 128 * 1024 * 1024, timeoutMs: 300_000, accept: "application/xml, text/xml" });
+      const got = await ctx.get(ctx.urls[id], { maxBytes: 128 * 1024 * 1024, timeoutMs: 300_000, accept: EXT[id] === "csv" ? "text/csv" : "application/xml, text/xml" });
       if (got.status !== 200) throw new Error(`${got.status} from ${new URL(got.url).host}`);
       const sha256 = createHash("sha256").update(got.body).digest("hex");
       checked++;
@@ -148,6 +148,13 @@ export function matchesOf(index: Index, s: Pick<Subject, "kind" | "names">): Hit
     if (!best.has(k) || best.get(k)!.score < h.score) best.set(k, h);
   }
   return [...best.values()].sort((a, b) => b.score - a.score);
+}
+
+/** Possible matches for names that aren't parties on Sila (a company's parents, say), against the lists as they stand. */
+export async function screenNames(pool: Pool, kind: "company" | "person", names: string[]): Promise<Hit[] | undefined> {
+  const version = versionOf(await listRows(pool));
+  if (!version) return undefined;
+  return matchesOf(await indexFor(pool, version), { kind, names });
 }
 
 const toMatch = (h: Hit): SanctionMatch => ({ list: h.list, ref: h.ref.slice(0, 60), listed: h.listed.slice(0, 300), score: h.score, countries: h.countries.slice(0, 20).map((c) => c.slice(0, 80)), programs: h.programs.slice(0, 20).map((p) => p.slice(0, 80)) });
