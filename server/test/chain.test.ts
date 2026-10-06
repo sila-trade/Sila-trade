@@ -9,9 +9,13 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { Slice } from "../src/core/slice";
 import type { Q } from "../src/db/q";
-import { blId, chainRound, companyKeys, digestOf, docId, type Chain } from "../src/chain/chain";
+import { blId, chainRound, companyKeys, digestOf, docId, personKey, type Chain } from "../src/chain/chain";
 import { SILA_DOCUMENTS_ABI, SILA_TITLES_ABI } from "../src/chain/abi";
 import { clients } from "../src/ledger/anchor";
+import { buildApp } from "../src/app";
+import { createSession } from "../src/auth/sessions";
+import { loadConfig } from "../src/config";
+import type { ChainRecords } from "@ledger/records";
 import { freshDb } from "./db";
 
 // Deliveries and eBL titles on a real chain (docs/adr/0022): a local node (`npx hardhat node` in contracts/) with
@@ -80,6 +84,70 @@ describe.skipIf(!RPC)("deliveries and titles on a chain", () => {
     // a second round has nothing new
     expect(await chainRound(pool, ch)).toEqual({ queued: 0, sent: 0, failed: 0 });
   }, 300_000);
+
+  it("shows each viewer of a file what it sent and received on chain, with the transactions; and the verifier the same", async () => {
+    const app = await buildApp({ ...loadConfig(), CHAIN_DOCUMENTS: ch.documents, CHAIN_TITLES: ch.titles, ANCHOR_EXPLORER_URL: "https://sepolia.basescan.org" }, pool);
+    try {
+      const sessionOf = async (person: string) => {
+        const user = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ($1, $1, now()) returning id", [`${person}@chain.example`])).rows[0].id;
+        await pool.query("update people set user_id = $1 where id = $2", [user, person]);
+        return (await createSession(pool, user, { mfaDone: true, person })).token;
+      };
+      const get = async (url: string, token?: string) => app.inject({ method: "GET", url, ...(token ? { cookies: { sila_session: token } } : {}) });
+      const importer = await sessionOf("p-fatima"), broker = await sessionOf("p-khalid"), stranger = await sessionOf("p-saud");
+      // a file of the importer's with deliveries on chain
+      const file = (await pool.query<{ shipment: string }>("select a.shipment from chain_acts a join shipments s on s.id = a.shipment where a.kind = 'delivery' and 'gulf' = any(s.parties) and 'mirqab' = any(s.parties) group by 1 order by count(*) desc limit 1")).rows[0].shipment;
+      const res = await get(`/api/chain/file/${file}`, importer);
+      expect(res.statusCode, res.body).toBe(200);
+      const mine = res.json() as ChainRecords;
+      expect(mine.on).toBe(true);
+      if (!mine.on) return;
+      const deliveries = mine.acts.filter((a) => a.kind === "delivery");
+      expect(deliveries.length).toBeGreaterThan(0);
+      for (const a of deliveries) {
+        expect(a.from === "gulf" || a.to.includes("gulf"), JSON.stringify(a)).toBe(true);
+        if (a.state === "done") expect(a.tx).toMatch(/^0x[0-9a-f]{64}$/);
+      }
+      expect(mine.names.gulf?.en).toBeTruthy();
+      // the broker sees what it sent and what reached it, nothing between the others
+      const theirs = (await get(`/api/chain/file/${file}`, broker)).json() as ChainRecords;
+      expect(theirs.acts.length).toBeGreaterThan(0);
+      for (const a of theirs.acts) if (a.kind === "delivery") expect(a.from === "mirqab" || (a.to.length === 1 && a.to[0] === "mirqab"), JSON.stringify(a)).toBe(true);
+      // a company with no part in the file: nothing, not even that it exists
+      expect((await get(`/api/chain/file/${file}`, stranger)).statusCode).toBe(404);
+      expect((await get(`/api/chain/file/${file}`)).statusCode).toBe(401);
+      // the eBL's moves, for the file's own parties
+      const ebl = (await get("/api/chain/file/SF-26-0377", importer)).json() as ChainRecords;
+      expect(ebl.acts.filter((a) => a.kind === "title").map((a) => a.kind === "title" && a.action)).toContain("ISSUE");
+      // whoever holds a delivered file: how many companies it reached on chain, and the transaction
+      const t = (await pool.query<{ doc: string; tx: string; fp: string }>(`
+        select t.doc, a.tx, coalesce(d.data->'file'->>'sha256', d.data->>'fingerprint') as fp from chain_tokens t join chain_acts a on a.id = t.act join docs d on d.id = t.doc
+        where a.state = 'done' and coalesce(d.data->'file'->>'sha256', d.data->>'fingerprint') ~ '^[0-9a-f]{64}$' order by a.seq limit 1`)).rows[0];
+      const found = (await get(`/api/verify?q=${t.fp}`)).json() as { docs: { chain?: { deliveries: number; tx: string } }[] };
+      const hit = found.docs.find((d) => d.chain);
+      expect(hit?.chain?.deliveries).toBeGreaterThan(0);
+      expect(hit?.chain?.tx).toMatch(/^0x[0-9a-f]{64}$/);
+    } finally { await app.close(); }
+  });
+
+  it("signs with the acting person's own key, approved for their company, and disables it once they leave the team", async () => {
+    const { pub } = clients(ch.a);
+    const companyOf = (k: Address) => pub.readContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "companyOf", args: [k] });
+    const act = (await pool.query<{ from_org: string; by_person: string; signer: Address }>(`
+      select a.from_org, a.by_person, a.signer from chain_acts a join people p on p.id = a.by_person and p.org = a.from_org
+      where a.kind = 'delivery' and a.state = 'done' order by a.seq limit 1`)).rows[0];
+    expect(act).toBeTruthy();
+    const key = personKey(ch.seed, act.from_org, act.by_person).address;
+    expect(act.signer).toBe(key);
+    expect(key).not.toBe(companyKeys(ch.seed, act.from_org).signer.address);
+    expect((await companyOf(key)).toLowerCase()).toBe(companyKeys(ch.seed, act.from_org).inbox.toLowerCase());
+    // the person leaves the company's team: the next round disables the key on chain; what it signed stays
+    await pool.query(`update people set "left" = true where id = $1`, [act.by_person]);
+    await chainRound(pool, ch);
+    expect(await companyOf(key)).toBe("0x0000000000000000000000000000000000000000");
+    expect((await pool.query("select state from chain_keys where signer = $1", [key])).rows[0].state).toBe("disabled");
+    expect((await pool.query("select count(*)::int as n from chain_acts where signer = $1 and state = 'done'", [key])).rows[0].n).toBeGreaterThan(0);
+  });
 
   it("mirrors the surrendered eBL: issued, surrendered to the carrier's agent, accepted when it issued the delivery order", async () => {
     const { pub } = clients(ch.a);

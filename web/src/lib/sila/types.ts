@@ -252,6 +252,8 @@ export type Doc = {
 /** An electronic bill of lading: who holds title now, and every step that got it there (01 §7; research/08 §2.2). */
 export type EblStep = {
   at: string; kind: "issued" | "endorsed" | "surrendered" | "paper" | "amended" | "received" | "transferred"; by: string; to: string; note?: string;
+  /** the person who took the step in Sila (none when another system did, over DCSA's standards) */
+  person?: string;
   /** between platforms: the other platform, the party there, the other platform's answer (DCSA's code), and what
    * happened to the eBL on other platforms before it came to Sila */
   platform?: string; party?: string; code?: string; history?: EblElsewhere[];

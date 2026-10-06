@@ -5,6 +5,7 @@ import { CheckCheck, ChevronRight, Eye } from "lucide-react";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
+import { OnChain } from "@/components/sila/on-chain";
 import { Parties, rel, useNow, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
 import { Checks } from "@/components/sila/checks";
@@ -97,10 +98,13 @@ function Inner() {
         {tab === "questions" && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
         {tab === "history" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <Card>
-              <CardHeader title={tx("Timeline", "السجل الزمني")} />
-              <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
-            </Card>
+            <div className="min-w-0 space-y-6">
+              <Card>
+                <CardHeader title={tx("Timeline", "السجل الزمني")} />
+                <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
+              </Card>
+              <OnChain s={s} st={me.st} />
+            </div>
             <AccessLog s={s} me={me} />
           </div>
         )}

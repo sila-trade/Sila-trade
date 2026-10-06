@@ -37,9 +37,16 @@ and the cost of each chain, is research/24.
   on them are registered, each act is signed, tried alone (a refused act waits with the contract's reason and holds
   nothing else back), and sent up to 60 deliveries a transaction. A receipt lost in a restart is found on chain, never
   sent twice. eBL moves go one per bill per round, in order.
-- **Keys.** Company keys are derived from `CHAIN_KEY_SEED` (development, testnet); production holds them in the HSM
-  behind the same `LocalAccount` interface as the anchoring key. Inboxes are separate from keys, so a company can
-  bring its own key, or a passkey account, and keep its inbox.
+- **Keys, per person as on CargoX.** Each person signs with their own key, approved on chain for their company the
+  first time it signs (`chain_keys`) and disabled on chain once they leave the company's team (or move to another);
+  what they signed stays. An act no person took (Sila acting on a company's behalf), or one queued before its person
+  left, is signed by the company's own key. eBL steps record the person who took them, so title moves are signed the
+  same way. Keys are derived from `CHAIN_KEY_SEED` (development, testnet); production holds them in the HSM behind the
+  same `LocalAccount` interface as the anchoring key. Inboxes are separate from keys, so a company can bring its own
+  key, or a passkey account, and keep its inbox.
+- **Seen in the product.** A file's history lists, for each viewer, the deliveries it sent or received and the moves of
+  the file's eBLs, one line each with its transaction (`GET /api/chain/file/:id`); Sila Verify tells whoever holds a
+  file how many companies it reached on chain, and the transaction.
 - **Sila's register stays the legal record** (DL 148/2025). The chain shows every delivery and every title move, in
   order, signed, to anyone, as CargoX's does; Sila's register decides.
 - **No names, no files on chain.** Companies are addresses; which company holds which is Sila's record. What the chain

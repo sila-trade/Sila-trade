@@ -28,7 +28,8 @@ pinned and tested, never wired in, and need each holder to send its own transact
 |---|---|
 | A token per document per recipient, held by the recipient's inbox | The same (`SilaDocuments`). The token carries the file's SHA-256 and Sila's type code (`INV`, `BL`), readable on any explorer |
 | Title tokens that move with possession, tagged with the action, burned on surrender | The same (`SilaTitles`), with DCSA's actions: transfer of possession, surrender for delivery (to the carrier or its agent at the port) and for amendment, accept, reject, amend, switch to paper, to and from other platforms |
-| Inboxes registered, keys approved and disabled | The same; a key can also be a smart account (ERC-1271), so a person's passkey can sign on chain later |
+| Inboxes registered, keys approved and disabled | The same: each person's own key, approved for their company when it first signs and disabled on chain when they leave the team. A key can also be a smart account (ERC-1271), so a person's passkey can sign on chain later |
+| Transactions shown in the platform | The file's history lists each delivery and title move with its transaction; Verify shows them to whoever holds the file |
 | Gasless: the user signs, the relayer pays | The same; the company signs EIP-712 typed data it can read, one signature per act (a release of five documents to two companies: one signature, ten tokens) |
 | CXO reward and burn, about $0.60 a call | None: the relayer pays gas only |
 | Unpublished contracts | Published, tested (unit, fuzz, signatures from viem), checked against the server's ABI, external audit before mainnet |

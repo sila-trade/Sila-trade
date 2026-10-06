@@ -18,6 +18,9 @@ type Found = {
   signer?: Bi; fingerprint?: string;
   newer?: { version: number; at: string };
   ebl?: { state: string; holder: Bi | null };
+  /** on the public chain (docs/adr/0022), for whoever holds the file: how many companies it was delivered to there and
+   * the first transaction; for an eBL, how many moves its title made there and the latest */
+  chain?: { deliveries: number; tx: string; at: string; title?: { moves: number; tx: string; at: string } };
 };
 
 export function verifyRoutes(app: FastifyInstance, pool: Pool) {
@@ -30,6 +33,13 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
     const os = await orgs([...new Set(docs.flatMap((d) => [d.submittedBy, d.ebl?.holder].filter((x): x is string => !!x)))]);
     const people = full ? new Map((await pool.query<{ id: string; data: Person }>("select id, data from people where id = any($1)", [docs.map((d) => d.person)])).rows.map((r) => [r.id, r.data])) : new Map<string, Person>();
     const newer = new Map((await pool.query<{ supersedes: string; data: Doc }>("select supersedes, data from docs where supersedes = any($1)", [docs.map((d) => d.id)])).rows.map((r) => [r.supersedes, r.data]));
+    const ids = docs.map((d) => d.id);
+    const sent = full ? new Map((await pool.query<{ doc: string; n: number; tx: string; at: string | Date }>(`
+      select t.doc, count(*)::int as n, (array_agg(a.tx order by a.seq))[1] as tx, min(a.done_at) as at
+      from chain_tokens t join chain_acts a on a.id = t.act and a.state = 'done' where t.doc = any($1) group by t.doc`, [ids])).rows.map((r) => [r.doc, r])) : new Map();
+    const moved = full ? new Map((await pool.query<{ doc: string; n: number; tx: string; at: string | Date }>(`
+      select split_part(ref, ':', 1) as doc, count(*)::int as n, (array_agg(tx order by seq desc))[1] as tx, max(done_at) as at
+      from chain_acts where kind = 'title' and state = 'done' and split_part(ref, ':', 1) = any($1) group by 1`, [ids])).rows.map((r) => [r.doc, r])) : new Map();
     return docs.map((d) => {
       const o = os.get(d.submittedBy), n = newer.get(d.id);
       return {
@@ -38,6 +48,12 @@ export function verifyRoutes(app: FastifyInstance, pool: Pool) {
         ...(full ? { signer: people.get(d.person)?.name, fingerprint: d.file?.sha256 ?? d.fingerprint } : {}),
         ...(n ? { newer: { version: n.version, at: n.at } } : {}),
         ...(d.ebl ? { ebl: { state: d.ebl.state, holder: os.get(d.ebl.holder)?.short ?? null } } : {}),
+        ...(() => {
+          const c = sent.get(d.id), t = moved.get(d.id);
+          if (!c && !t) return {};
+          const title = t ? { moves: t.n, tx: t.tx, at: new Date(t.at).toISOString() } : undefined;
+          return { chain: { deliveries: c?.n ?? 0, tx: c?.tx ?? t!.tx, at: new Date(c?.at ?? t!.at).toISOString(), ...(title ? { title } : {}) } };
+        })(),
       };
     });
   }

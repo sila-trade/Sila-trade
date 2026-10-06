@@ -53,9 +53,9 @@ export function deliveryActs(st: St, s: Shipment): DeliveryAct[] {
  * each time it comes from another platform.
  */
 export type TitleMove =
-  | { key: string; stay: string; kind: "issue"; carrier: string; to: string }
+  | { key: string; stay: string; kind: "issue"; carrier: string; to: string; person?: string }
   | { key: string; stay: string; kind: "arrive"; carrier: string; to: string; platform: string }
-  | { key: string; stay: string; kind: "move"; action: TitleAction; by: string; to?: string; amended?: true; platform?: string };
+  | { key: string; stay: string; kind: "move"; action: TitleAction; by: string; to?: string; amended?: true; platform?: string; person?: string };
 
 export type TitleAction = "TRANSFER_POSSESSION" | "REQUEST_SURRENDER_FOR_DELIVERY" | "ACCEPT_SURRENDER_FOR_DELIVERY"
   | "REQUEST_SURRENDER_FOR_AMENDMENT" | "AMEND" | "REJECT_SURRENDER" | "SWITCH_TO_PAPER" | "LEAVE_TO_PLATFORM";
@@ -69,26 +69,28 @@ export function titleMoves(st: Pick<State, "docs">, s: Shipment, docId: string):
   const steps: EblStep[] = ebl.steps;
   steps.forEach((x, i) => {
     const key = `${docId}:${i}`;
-    if (x.kind === "issued") { stay = docId; out.push({ key, stay, kind: "issue", carrier: x.by, to: x.to }); return; }
+    // signed by the key of the person who took the step, where one did (the company's own key otherwise)
+    const who = x.person ? { person: x.person } : {};
+    if (x.kind === "issued") { stay = docId; out.push({ key, stay, kind: "issue", carrier: x.by, to: x.to, ...who }); return; }
     if (x.kind === "received") { stay = `${docId}:${i}`; out.push({ key, stay, kind: "arrive", carrier: ebl.carrier, to: x.to, platform: x.platform ?? "" }); return; }
     if (!stay) return;
     // a move to another platform is final once that platform took it: the next step (or the eBL's state) says so
     const gone = (j: number) => steps[j + 1]?.kind === "received" || (j === steps.length - 1 && (ebl.state === "elsewhere" || (ebl.state === "surrendered" && !!x.platform)));
     switch (x.kind) {
-      case "endorsed": out.push({ key, stay, kind: "move", action: "TRANSFER_POSSESSION", by: x.by, to: x.to }); break;
-      case "paper": out.push({ key, stay, kind: "move", action: "SWITCH_TO_PAPER", by: x.by }); break;
+      case "endorsed": out.push({ key, stay, kind: "move", action: "TRANSFER_POSSESSION", by: x.by, to: x.to, ...who }); break;
+      case "paper": out.push({ key, stay, kind: "move", action: "SWITCH_TO_PAPER", by: x.by, ...who }); break;
       case "amended":
         out.push({ key: `${key}:asked`, stay, kind: "move", action: "REQUEST_SURRENDER_FOR_AMENDMENT", by: x.to });
-        out.push({ key, stay, kind: "move", action: "AMEND", by: x.by, amended: true });
+        out.push({ key, stay, kind: "move", action: "AMEND", by: x.by, amended: true, ...who });
         break;
       case "surrendered":
-        if (x.platform) { if (gone(i)) out.push({ key, stay, kind: "move", action: "LEAVE_TO_PLATFORM", by: x.by, platform: x.platform }); break; }
-        out.push({ key, stay, kind: "move", action: "REQUEST_SURRENDER_FOR_DELIVERY", by: x.by, to: x.to });
+        if (x.platform) { if (gone(i)) out.push({ key, stay, kind: "move", action: "LEAVE_TO_PLATFORM", by: x.by, platform: x.platform, ...who }); break; }
+        out.push({ key, stay, kind: "move", action: "REQUEST_SURRENDER_FOR_DELIVERY", by: x.by, to: x.to, ...who });
         // accepted when the company it was surrendered to (the carrier's agent) issues the delivery order into the file
         if (docsOn(s).some((id) => st.docs[id]?.type === "DO" && st.docs[id].submittedBy === x.to && st.docs[id].at >= x.at))
           out.push({ key: `${key}:accepted`, stay, kind: "move", action: "ACCEPT_SURRENDER_FOR_DELIVERY", by: x.to });
         break;
-      case "transferred": if (gone(i)) out.push({ key, stay, kind: "move", action: "LEAVE_TO_PLATFORM", by: x.by, platform: x.platform }); break;
+      case "transferred": if (gone(i)) out.push({ key, stay, kind: "move", action: "LEAVE_TO_PLATFORM", by: x.by, platform: x.platform, ...who }); break;
     }
   });
   return out;

@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
+import { OnChain } from "@/components/sila/on-chain";
 import { AgencyGoods, AgencyItems, AgencySteps, AgencyTests, AgencyViews, SupplierRecord } from "@/components/sila/agency";
 import { Parties, useTx } from "@/components/sila/bits";
 import { Checklist } from "@/components/sila/checklist";
@@ -71,10 +72,13 @@ function Inner() {
         {tab === "questions" && <div className="max-w-[760px]"><Questions s={s} me={me} /></div>}
         {tab === "history" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <Card>
-              <CardHeader title={tx("Timeline", "السجل الزمني")} />
-              <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
-            </Card>
+            <div className="min-w-0 space-y-6">
+              <Card>
+                <CardHeader title={tx("Timeline", "السجل الزمني")} />
+                <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
+              </Card>
+              <OnChain s={s} st={me.st} />
+            </div>
             <AgencyViews s={s} me={me} />
           </div>
         )}

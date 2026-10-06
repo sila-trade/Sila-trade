@@ -70,6 +70,29 @@ services:
       # the registry watch: verified companies' records at the Global LEI register, read again daily
       - key: REGISTRY_WATCH
         value: "on"
+      # the public chain (ADR 0009, 0022): the evidence ledger's anchors, and each delivery and eBL title move, on a test
+      # network while this is a sandbox (Base Sepolia: chain 84532, public node https://sepolia.base.org, explorer
+      # https://sepolia.basescan.org). Off until the relayer's key (ANCHOR_KEY, which pays the gas) holds test ETH and the
+      # contracts are deployed (npm run deploy:base-sepolia in contracts/, with ANCHORER the relayer's address); then all
+      # of these are set together. CHAIN_KEY_SEED is 32 random bytes: every company's and person's key comes from it.
+      - key: ANCHOR_RPC_URL
+        sync: false
+      - key: ANCHOR_CHAIN_ID
+        sync: false
+      - key: ANCHOR_CONTRACT
+        sync: false
+      - key: ANCHOR_KEY
+        sync: false
+      - key: ANCHOR_PUBLIC_RPC_URL
+        sync: false
+      - key: ANCHOR_EXPLORER_URL
+        sync: false
+      - key: CHAIN_DOCUMENTS
+        sync: false
+      - key: CHAIN_TITLES
+        sync: false
+      - key: CHAIN_KEY_SEED
+        sync: false
       # a sandbox (ADR 0017): this deployment holds test data only; Sila's admins can open any party's seat and read the
       # mail Sila sent. Off wherever real companies work.
       - key: SANDBOX

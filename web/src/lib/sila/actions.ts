@@ -430,7 +430,7 @@ export function surrenderEbl(st: State, a: Actor, shipId: string, docId: string)
   // surrendered to the carrier's agent at the port of discharge, who must be known (the demo has its own)
   const to = s.agent ?? (fabricating() ? AGENT : undefined);
   need(to, "no_agent", "The carrier's agent at the port isn't known yet: the bill of lading names it", "وكيل الناقل في الميناء غير معروف بعد: تسمّيه بوليصة الشحن");
-  doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to });
+  doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to, person: a.person });
   doc.ebl.state = "surrendered";
   doc.ebl.holder = to;
   addEvent(s, t, b(`eBL surrendered for delivery to ${orgName(st, to).en}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${orgName(st, to).ar}`), nameOf(st, a));
@@ -448,7 +448,7 @@ export function eblToPaper(st: State, a: Actor, shipId: string, docId: string) {
   need(doc.ebl.holder === a.org, "not_holder", "Only the eBL's holder asks for paper originals", "لا يطلب الأصول الورقية إلا حامل البوليصة الإلكترونية");
   need(doc.ebl.state === "active", "ebl_not_active", "The eBL isn't active: it was surrendered, switched to paper, or is on another platform", "البوليصة الإلكترونية غير سارية: سُلّمت أو حُوّلت إلى ورقية أو هي على منصة أخرى");
   const t = now();
-  doc.ebl.steps.push({ at: t, kind: "paper", by: a.org, to: doc.ebl.carrier });
+  doc.ebl.steps.push({ at: t, kind: "paper", by: a.org, to: doc.ebl.carrier, person: a.person });
   doc.ebl.state = "paper";
   addEvent(s, t, b("eBL switched to paper; the carrier issues paper originals", "حُوّلت البوليصة إلى ورقية ويصدر الناقل الأصول الورقية"), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), b(`Switched the eBL for ${s.id} to paper`, `حوّل البوليصة الإلكترونية للملف ${s.id} إلى ورقية`));
@@ -470,7 +470,7 @@ export function sendEblAway(st: State, a: Actor, shipId: string, docId: string, 
   const party: OtherPlatformParty = { name: to.name.trim(), platform: to.platform.trim().toUpperCase(), code: to.code.trim(), codeList: to.codeList.trim() || to.platform.trim().toUpperCase(), ...(to.codeListName?.trim() ? { codeListName: to.codeListName.trim() } : {}) };
   doc.ebl.state = "transferring";
   doc.ebl.dcsa = { ...doc.ebl.dcsa, td: doc.ebl.dcsa?.td ?? "", to: party, purpose: "transfer" };
-  doc.ebl.steps.push({ at: t, kind: "transferred", by: a.org, to: a.org, platform: party.platform, party: party.name });
+  doc.ebl.steps.push({ at: t, kind: "transferred", by: a.org, to: a.org, platform: party.platform, party: party.name, person: a.person });
   addEvent(s, t, b(`eBL sent to ${party.name} on ${party.platform}`, `أُرسلت البوليصة الإلكترونية إلى ${party.name} على ${party.platform}`), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), b(`Sent the eBL for ${s.id} to ${party.name} on ${party.platform}`, `أرسل البوليصة الإلكترونية للملف ${s.id} إلى ${party.name} على ${party.platform}`));
 }
@@ -489,7 +489,7 @@ export function surrenderElsewhere(st: State, a: Actor, shipId: string, docId: s
   const t = now();
   doc.ebl.state = "transferring";
   doc.ebl.dcsa = { ...doc.ebl.dcsa!, to: carrier, purpose: "surrender" };
-  doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to: a.org, platform: carrier.platform, party: carrier.name });
+  doc.ebl.steps.push({ at: t, kind: "surrendered", by: a.org, to: a.org, platform: carrier.platform, party: carrier.name, person: a.person });
   addEvent(s, t, b(`eBL surrendered for delivery to ${carrier.name} on ${carrier.platform}`, `سُلّمت البوليصة الإلكترونية لاستلام البضاعة إلى ${carrier.name} على ${carrier.platform}`), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), b(`Surrendered the eBL for ${s.id} to ${carrier.name} on ${carrier.platform}`, `سلّم البوليصة الإلكترونية للملف ${s.id} إلى ${carrier.name} على ${carrier.platform}`));
 }
@@ -550,7 +550,7 @@ export function askSurrender(st: State, a: Actor, shipId: string, docId: string,
   const t = now();
   doc.ebl.state = "surrendering";
   doc.ebl.dcsa = { ...doc.ebl.dcsa, asked: why };
-  doc.ebl.steps.push({ at: t, kind: why === "paper" ? "paper" : "surrendered", by: a.org, to: doc.ebl.carrier, code: why === "paper" ? "AREQ" : "SREQ" });
+  doc.ebl.steps.push({ at: t, kind: why === "paper" ? "paper" : "surrendered", by: a.org, to: doc.ebl.carrier, code: why === "paper" ? "AREQ" : "SREQ", person: a.person });
   addEvent(s, t, why === "paper" ? b(`Paper originals asked of ${orgName(st, doc.ebl.carrier).en}`, `طُلبت أصول ورقية من ${orgName(st, doc.ebl.carrier).ar}`) : b(`eBL surrender for delivery asked of ${orgName(st, doc.ebl.carrier).en}`, `طُلب من ${orgName(st, doc.ebl.carrier).ar} تسلّم البوليصة لاستلام البضاعة`), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), b(`Asked ${orgName(st, doc.ebl.carrier).en} to take the eBL for ${s.id} ${why === "paper" ? "back for paper originals" : "for delivery"}`, `طلب من ${orgName(st, doc.ebl.carrier).ar} تسلّم البوليصة للملف ${s.id} ${why === "paper" ? "لإصدار أصول ورقية" : "لاستلام البضاعة"}`));
 }
@@ -814,7 +814,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
     doc.version += 1; doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers;
     doc.packages = bl.goods.reduce((n, g) => n + g.packages, 0); doc.grossKg = bl.goods.reduce((n, g) => n + g.grossKg, 0);
     doc.fingerprint = digest(`${doc.id}|v${doc.version}|${t}`);
-    if (doc.ebl) doc.ebl.steps.push({ at: t, kind: "amended", by: a.org, to: doc.ebl.holder, note: bl.amend?.text });
+    if (doc.ebl) doc.ebl.steps.push({ at: t, kind: "amended", by: a.org, to: doc.ebl.holder, note: bl.amend?.text, person: a.person });
     bl.version += 1; bl.state = "issued"; bl.amend = undefined;
     s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
     addEvent(s, t, b(`Bill of lading ${bl.number} amended (version ${bl.version})`, `عُدّلت البوليصة ${bl.number} (الإصدار ${bl.version})`), nameOf(st, a));
@@ -827,7 +827,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   doc.packages = bl.goods.reduce((n, g) => n + g.packages, 0); doc.grossKg = bl.goods.reduce((n, g) => n + g.grossKg, 0);
   doc.issuingBody = st.orgs[a.org].name;
   const holder = bl.toOrder ? bl.shipper : bl.consignee;
-  if (kind === "ebl") doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder }] };
+  if (kind === "ebl") doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder, person: a.person }] };
   st.docs[doc.id] = doc;
   it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined;
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
@@ -868,7 +868,7 @@ export function endorseEbl(st: State, a: Actor, shipId: string, docId: string, a
   need(eblReady(st, a.org) && eblReady(st, s.importer), "not_verified", "An eBL passes only between companies Sila has verified", "لا تنتقل البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
   if (acceptTerms) st.orgs[a.org].eblTerms ??= now();
   const t = now();
-  doc.ebl.steps.push({ at: t, kind: "endorsed", by: a.org, to: s.importer });
+  doc.ebl.steps.push({ at: t, kind: "endorsed", by: a.org, to: s.importer, person: a.person });
   doc.ebl.holder = s.importer;
   addEvent(s, t, b(`eBL endorsed to ${orgName(st, s.importer).en}, who now holds title`, `ظُهّرت البوليصة الإلكترونية إلى ${orgName(st, s.importer).ar} وأصبحت الملكية لها`), nameOf(st, a));
   tellParties(st, s, a.org, b(`eBL transferred · ${s.id}`, `نُقلت البوليصة الإلكترونية · ${s.id}`), b(`Title held by ${orgName(st, s.importer).en}`, `الملكية لدى ${orgName(st, s.importer).ar}`), "ebl");

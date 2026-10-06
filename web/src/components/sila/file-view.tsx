@@ -14,6 +14,7 @@ import { SignDrawer } from "../sign-drawer";
 import { canAmend as mayAmend, canDate as mayDate, canShare as mayShare } from "@/lib/sila/policy";
 import type { DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
+import { OnChain } from "./on-chain";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, TabBar } from "../ui";
@@ -470,13 +471,16 @@ function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
 }
 
 /** Everything that happened on the file, in order and chained; and, for the example files, starting again. */
-function HistoryTab({ s }: { s: Shipment; me: Me }) {
+function HistoryTab({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   return (
-    <Card className="min-w-0 max-w-4xl">
+    <div className="space-y-6">
+      <Card className="min-w-0 max-w-4xl">
         <CardHeader title={tx("History", "السجل")} sub={tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")} />
         <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
-    </Card>
+      </Card>
+      <OnChain s={s} st={me.st} />
+    </div>
   );
 }
 

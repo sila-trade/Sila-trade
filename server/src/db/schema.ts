@@ -574,6 +574,17 @@ export const chainCompanies = pgTable("chain_companies", {
   at: ts("at").notNull().defaultNow(),
 });
 
+/** Each person's own key, approved to sign for their company while they are on its team, disabled when they leave. */
+export const chainKeys = pgTable("chain_keys", {
+  signer: text("signer").primaryKey(),
+  org: text("org").notNull(),
+  person: text("person").notNull(),
+  /** "new" until approved on chain, "approved", then "disabled" once the person left the company's team */
+  state: text("state").notNull().default("new"),
+  tx: text("tx"),
+  at: ts("at").notNull().defaultNow(),
+}, (t) => [index("chain_keys_state").on(t.state), index("chain_keys_person").on(t.person)]);
+
 export const chainActs = pgTable("chain_acts", {
   id: text("id").primaryKey(),
   /** "delivery" (SilaDocuments) or "title" (SilaTitles) */

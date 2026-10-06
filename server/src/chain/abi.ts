@@ -19,6 +19,7 @@ const title = { type: "tuple", components: [
 export const SILA_DOCUMENTS_ABI = [
   { type: "function", name: "register", stateMutability: "nonpayable", inputs: [{ name: "inbox", type: "address" }], outputs: [] },
   { type: "function", name: "approveKey", stateMutability: "nonpayable", inputs: [{ name: "inbox", type: "address" }, { name: "signer", type: "address" }], outputs: [] },
+  { type: "function", name: "disableKey", stateMutability: "nonpayable", inputs: [{ name: "signer", type: "address" }], outputs: [] },
   { type: "function", name: "registered", stateMutability: "view", inputs: [{ name: "inbox", type: "address" }], outputs: [{ name: "", type: "bool" }] },
   { type: "function", name: "companyOf", stateMutability: "view", inputs: [{ name: "signer", type: "address" }], outputs: [{ name: "", type: "address" }] },
   { type: "function", name: "tokenIdOf", stateMutability: "pure", inputs: [{ name: "document", type: "bytes32" }, { name: "from", type: "address" }, { name: "to", type: "address" }], outputs: [{ name: "", type: "uint256" }] },

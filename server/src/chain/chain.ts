@@ -15,7 +15,9 @@ import { DELIVERIES_TYPES, ISSUE_TYPES, MOVE_TYPES, SILA_DOCUMENTS_ABI, SILA_TIT
 // (SilaTitles). Each round: the files that changed are read with the rule that decides who sees what, and what reached a
 // company since is queued as an act; the companies on it are registered with their keys; each act is signed by the
 // sending company's key (EIP-712) and sent by Sila's relayer, which pays. A restart never sends twice: an act whose
-// receipt was lost is found on chain. Companies' keys are derived from a seed here; production holds them in the HSM.
+// receipt was lost is found on chain. As on CargoX, each person signs with their own key, approved for their company
+// while they are on its team and disabled on chain once they leave it; what Sila does on a company's behalf, with no
+// person acting, is signed by the company's own key. Keys are derived from a seed here; production holds them in the HSM.
 
 export type Chain = { a: Anchoring; documents: Address; titles?: Address; seed: Buffer; perTx: number; files: number };
 type Log = { info: (o: object, m: string) => void; warn: (o: object, m: string) => void; error?: (o: object, m: string) => void };
@@ -41,6 +43,9 @@ const derive = (seed: Buffer, what: string, org: string): Hex => {
 export function companyKeys(seed: Buffer, org: string): { inbox: Address; signer: LocalAccount } {
   return { inbox: privateKeyToAccount(derive(seed, "inbox", org)).address, signer: privateKeyToAccount(derive(seed, "key", org)) };
 }
+
+/** A person's own key, signing for their company while they are on its team (org ids hold no "/"). */
+export const personKey = (seed: Buffer, org: string, person: string): LocalAccount => privateKeyToAccount(derive(seed, "key", `${org}/${person}`));
 
 /** A document's id on chain: Sila's id, hashed (nothing readable). */
 export const docId = (id: string): Hex => keccak256(stringToHex(`sila:doc:${id}`));
@@ -68,6 +73,7 @@ export async function chainRound(pool: Pool, ch: Chain, log?: Log): Promise<{ qu
         if ((fees.maxFeePerGas ?? 0n) > parseGwei(String(ch.a.maxFeeGwei))) { log?.warn({ maxFeePerGas: String(fees.maxFeePerGas) }, "chain round waits: gas above the cap"); return { queued, sent: 0, failed: 0 }; }
       }
       await recover(pool, ch);
+      await retireKeys(pool, ch, log);
       const d = await sendDeliveries(pool, ch, log);
       const t = ch.titles ? await sendTitles(pool, ch, log) : { sent: 0, failed: 0 };
       return { queued, sent: d.sent + t.sent, failed: d.failed + t.failed };
@@ -120,8 +126,8 @@ async function queue(pool: Pool, ch: Chain): Promise<number> {
       }
       if (ch.titles) for (const id of s.docs.filter((x) => st.docs[x]?.ebl)) {
         for (const m of titleMoves(st, s, id)) {
-          const r = await client.query("insert into chain_acts (id, kind, shipment, ref, from_org, payload) values ($1, 'title', $2, $3, $4, $5) on conflict do nothing",
-            [`tt:${m.key}`, s.id, m.key, m.kind === "move" ? m.by : m.kind === "issue" ? m.carrier : "sila",
+          const r = await client.query("insert into chain_acts (id, kind, shipment, ref, from_org, by_person, payload) values ($1, 'title', $2, $3, $4, $5, $6) on conflict do nothing",
+            [`tt:${m.key}`, s.id, m.key, m.kind === "move" ? m.by : m.kind === "issue" ? m.carrier : "sila", m.kind === "arrive" ? null : m.person ?? null,
               { move: m, ...(m.kind !== "move" || m.amended ? { digest: digestOf(st.docs[id].fingerprint) } : {}) }]);
           n += r.rowCount ?? 0;
         }
@@ -175,6 +181,45 @@ async function ensureCompanies(pool: Pool, ch: Chain, orgs: string[]) {
   }
 }
 
+/**
+ * The key that signs a company's act: the acting person's own while they are on the company's team (approved on chain
+ * the first time it signs), the company's own when no person acted or the person has left since.
+ */
+async function signerFor(pool: Pool, ch: Chain, org: string, person?: string | null): Promise<LocalAccount> {
+  if (!person || !(await pool.query("select 1 from people where id = $1 and org = $2 and not \"left\"", [person, org])).rowCount) return companyKeys(ch.seed, org).signer;
+  const key = personKey(ch.seed, org, person);
+  if ((await pool.query("select 1 from chain_keys where signer = $1 and state = 'approved'", [key.address])).rowCount) return key;
+  await ensureCompanies(pool, ch, [org]);
+  const { pub, wallet } = clients(ch.a);
+  const { inbox } = companyKeys(ch.seed, org);
+  await pool.query("insert into chain_keys (signer, org, person) values ($1, $2, $3) on conflict (signer) do update set state = 'new', at = now()", [key.address, org, person]);
+  let tx: Hex | null = null;
+  if ((await pub.readContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "companyOf", args: [key.address] })).toLowerCase() !== inbox.toLowerCase()) {
+    tx = await wallet.writeContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "approveKey", args: [inbox, key.address] });
+    await pub.waitForTransactionReceipt({ hash: tx, confirmations: ch.a.confirmations });
+  }
+  await pool.query("update chain_keys set state = 'approved', tx = coalesce($2, tx), at = now() where signer = $1", [key.address, tx]);
+  return key;
+}
+
+/** The keys of people who left their company's team (or moved to another): disabled on chain, so they sign nothing more. */
+async function retireKeys(pool: Pool, ch: Chain, log?: Log) {
+  const { rows } = await pool.query<{ signer: Address; org: string; person: string }>(`
+    select k.signer, k.org, k.person from chain_keys k left join people p on p.id = k.person
+    where k.state = 'approved' and (p.id is null or p."left" or p.org <> k.org)`);
+  if (!rows.length) return;
+  const { pub, wallet } = clients(ch.a);
+  for (const k of rows) {
+    let tx: Hex | null = null;
+    if ((await pub.readContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "companyOf", args: [k.signer] })) !== ZERO) {
+      tx = await wallet.writeContract({ address: ch.documents, abi: SILA_DOCUMENTS_ABI, functionName: "disableKey", args: [k.signer] });
+      await pub.waitForTransactionReceipt({ hash: tx, confirmations: ch.a.confirmations });
+    }
+    await pool.query("update chain_keys set state = 'disabled', tx = coalesce($2, tx), at = now() where signer = $1", [k.signer, tx]);
+    log?.info({ org: k.org, person: k.person, tx }, "key disabled on chain: the person left the team");
+  }
+}
+
 const reason = (e: unknown) => {
   if (e instanceof BaseError) {
     const r = e.walk((x) => x instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
@@ -197,7 +242,8 @@ async function sendDeliveries(pool: Pool, ch: Chain, log?: Log) {
   const ok: Signed[] = [];
   let failed = 0;
   for (const row of rows) {
-    const { inbox, signer } = companyKeys(ch.seed, row.from_org);
+    const { inbox } = companyKeys(ch.seed, row.from_org);
+    const signer = await signerFor(pool, ch, row.from_org, row.by_person);
     const message = { from: inbox, deadline, deliveries: (row.payload as DeliveryPayload).deliveries.map((x) => ({ document: docId(x.doc), to: companyKeys(ch.seed, x.to).inbox, digest: x.digest, docType: docType(x.type) })) };
     const sig = await signer.signTypedData({ domain, types: DELIVERIES_TYPES, primaryType: "Deliveries", message });
     await pool.query("update chain_acts set signer = $2, signature = $3 where id = $1", [row.id, signer.address, sig]);
@@ -270,9 +316,11 @@ async function sendTitles(pool: Pool, ch: Chain, log?: Log) {
     try {
       let tx: Hex;
       if (m.kind === "issue") {
-        const carrier = companyKeys(ch.seed, m.carrier), to = companyKeys(ch.seed, m.to).inbox;
-        const sig = await carrier.signer.signTypedData({ domain, types: ISSUE_TYPES, primaryType: "Issue", message: { bl: blId(m.stay), carrier: carrier.inbox, to, digest: digest!, deadline } });
-        const args = [blId(m.stay), carrier.inbox, to, digest!, deadline, carrier.signer.address, sig] as const;
+        const carrier = companyKeys(ch.seed, m.carrier).inbox, to = companyKeys(ch.seed, m.to).inbox;
+        const signer = await signerFor(pool, ch, m.carrier, row.by_person);
+        const sig = await signer.signTypedData({ domain, types: ISSUE_TYPES, primaryType: "Issue", message: { bl: blId(m.stay), carrier, to, digest: digest!, deadline } });
+        await pool.query("update chain_acts set signer = $2, signature = $3 where id = $1", [row.id, signer.address, sig]);
+        const args = [blId(m.stay), carrier, to, digest!, deadline, signer.address, sig] as const;
         await pub.simulateContract({ account: ch.a.signer, address: titles, abi: SILA_TITLES_ABI, functionName: "issue", args });
         tx = await wallet.writeContract({ address: titles, abi: SILA_TITLES_ABI, functionName: "issue", args });
       } else if (m.kind === "arrive") {
@@ -281,13 +329,13 @@ async function sendTitles(pool: Pool, ch: Chain, log?: Log) {
         tx = await wallet.writeContract({ address: titles, abi: SILA_TITLES_ABI, functionName: "arrive", args });
       } else {
         const [t] = await pub.readContract({ address: titles, abi: SILA_TITLES_ABI, functionName: "titleOf", args: [tokenId] });
-        const by = companyKeys(ch.seed, m.by);
+        const signer = await signerFor(pool, ch, m.by, row.by_person);
         const data = m.amended ? digest! : m.platform ? keccak256(stringToHex(`sila:platform:${m.platform}`)) : ZERO32;
         const message = { tokenId, action: keccak256(stringToHex(m.action)), to: m.to ? companyKeys(ch.seed, m.to).inbox : ZERO, data, moves: t.moves, deadline };
-        const sig = await by.signer.signTypedData({ domain, types: MOVE_TYPES, primaryType: "Move", message });
-        await pool.query("update chain_acts set signer = $2, signature = $3 where id = $1", [row.id, by.signer.address, sig]);
-        await pub.simulateContract({ account: ch.a.signer, address: titles, abi: SILA_TITLES_ABI, functionName: "move", args: [message, by.signer.address, sig] });
-        tx = await wallet.writeContract({ address: titles, abi: SILA_TITLES_ABI, functionName: "move", args: [message, by.signer.address, sig] });
+        const sig = await signer.signTypedData({ domain, types: MOVE_TYPES, primaryType: "Move", message });
+        await pool.query("update chain_acts set signer = $2, signature = $3 where id = $1", [row.id, signer.address, sig]);
+        await pub.simulateContract({ account: ch.a.signer, address: titles, abi: SILA_TITLES_ABI, functionName: "move", args: [message, signer.address, sig] });
+        tx = await wallet.writeContract({ address: titles, abi: SILA_TITLES_ABI, functionName: "move", args: [message, signer.address, sig] });
       }
       await pool.query("update chain_acts set state = 'sent', tx = $2 where id = $1", [row.id, tx]);
       const receipt = await pub.waitForTransactionReceipt({ hash: tx, confirmations: ch.a.confirmations });

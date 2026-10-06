@@ -20,6 +20,7 @@ type Found = {
   type: DocType; number: string; version: number; at: string;
   sender: { name: Bi; verified: boolean }; signer?: Bi; fingerprint?: string;
   newer?: { version: number; at: string }; ebl?: { state: string; holder: Bi | null };
+  chain?: { deliveries: number; tx: string; at: string; title?: { moves: number; tx: string; at: string } };
 };
 type Resp = {
   by: "file" | "number" | "set" | "package" | "brief"; docs?: Found[];
@@ -125,6 +126,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
               {hit.signer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "الموقّع")}</dt><dd>{L(hit.signer)}</dd></div>}
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "التاريخ")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
               {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "تحمل البوليصة")}</dt><dd className="text-end">{hit.ebl.state === "active" ? L(hit.ebl.holder ?? { en: "—", ar: "—" }) : hit.ebl.state === "surrendered" ? tx(`Handed to ${hit.ebl.holder?.en ?? ""} for delivery`, `سُلّمت إلى ${hit.ebl.holder?.ar ?? ""} لاستلام البضاعة`) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? tx("On another eBL platform", "على منصة بوالص إلكترونية أخرى") : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
+              {hit.chain && <OnChainRow c={hit.chain} explorer={proof?.explorer ?? null} />}
               {hit.newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة")}</dt><dd>{tx(`v${hit.newer.version}`, `الإصدار ${hit.newer.version}`)} · {fmtDate(hit.newer.at, lang)}</dd></div>}
             </dl>
             {hit.fingerprint && (
@@ -138,6 +140,24 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Where the document is on the public chain: the companies it was delivered to there, an eBL's title moves, the transaction. */
+function OnChainRow({ c, explorer }: { c: NonNullable<Found["chain"]>; explorer: string | null }) {
+  const { lang } = useT();
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const n = c.deliveries, m = c.title?.moves ?? 0;
+  const companies = lang === "ar" ? (n === 1 ? "شركة واحدة" : n === 2 ? "شركتين" : n <= 10 ? `${n} شركات` : `${n} شركة`) : `${n} compan${n === 1 ? "y" : "ies"}`;
+  const parts = [n ? tx(`Delivered to ${companies}`, `سُلّم إلى ${companies}`) : "", m ? tx(`title moved ${m} time${m === 1 ? "" : "s"}`, `نُقلت الملكية ${m} ${m === 1 ? "مرة" : "مرات"}`) : ""].filter(Boolean);
+  const h = c.title?.tx ?? c.tx;
+  return (
+    <div className="flex justify-between gap-3 px-4 py-2.5">
+      <dt className="inline-flex items-center gap-1 text-muted">{tx("On the public chain", "على السلسلة العامة")}<TermHelp term="onChain" /></dt>
+      <dd className="text-end">{parts.join(tx("; ", "؛ "))}{" · "}{explorer
+        ? <a href={`${explorer.replace(/\/$/, "")}/tx/${h}`} target="_blank" rel="noreferrer noopener" className="ltr font-mono text-[11.5px] text-accent-text hover:underline">{short(h)}</a>
+        : <span className="ltr font-mono text-[11.5px]">{short(h)}</span>}</dd>
     </div>
   );
 }
