@@ -136,7 +136,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
 
   // phone, Arabic: the new screens fit
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); const q = await ph.newPage(); q.on("pageerror", (e) => errors.push(e.message));
-  await q.goto(base + "/login/");
+  // a page that doesn't send a signed-in visitor on (the sign-in page does, racing the next navigation)
+  await q.goto(base + "/verify/");
   for (const [lang, ws, org, person, url] of [["en", "broker", "mirqab", "p-khalid", "/broker/new/"], ["ar", "broker", "mirqab", "p-khalid", "/broker/new/?client=gulf"], ["ar", "broker", "mirqab", "p-khalid", "/broker/"], ["en", "admin", "sila", "p-mariam", "/admin/rules/"], ["ar", "trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0377"], ["en", "trade", "gulf", "p-fatima", "/request/?t=t-0412"]]) {
     await q.evaluate(([lang, ws, org, person]) => { localStorage.setItem("lang", lang); localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws, org, person, exp: Date.now() + 36e5 })); }, [lang, ws, org, person]);
     await q.goto(base + url); await q.reload(); await q.waitForTimeout(900);
