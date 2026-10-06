@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Mail, Send } from "lucide-react";
-import { PageHero, Section, SignInLink, SitePage, useTx } from "@/components/site/shell";
+import { PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx, field, label } from "@/components/ui";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -93,11 +93,6 @@ export default function Contact() {
             <div>
               <h2 className="text-title font-semibold text-fg">{tx("E-mail", "البريد الإلكتروني")}</h2>
               <a href={`mailto:${CONTACT_EMAIL}`} className="mt-2 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800"><Mail className="size-5" /><span className="ltr">{CONTACT_EMAIL}</span></a>
-            </div>
-            <div>
-              <h2 className="text-title font-semibold text-fg">{tx("Already on Sila?", "تستخدم صلة؟")}</h2>
-              <p className="mt-2 text-small text-muted">{tx("Ask from inside your workspace: questions about a file stay with the file, where everyone on it can see the answer.", "اسأل من داخل مساحة عملك: الأسئلة عن ملف تبقى معه، حيث يرى الجواب كل أطرافه.")}</p>
-              <SignInLink className="mt-3 inline-flex items-center gap-1.5 text-small font-semibold text-accent-text hover:text-navy-800" />
             </div>
           </div>
         </div>

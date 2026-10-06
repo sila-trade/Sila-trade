@@ -214,7 +214,7 @@ export function Crumb({ here }: { here?: React.ReactNode }) {
     <nav aria-label={tx("Breadcrumb", "مسار التنقل")} className="mb-8 flex flex-wrap items-center gap-1.5 text-caption text-faint">
       <Link href="/" className="hover:text-fg">{tx("Sila", "صلة")}</Link>
       {menu && <><ChevronRight className="size-3.5 rtl:-scale-x-100" /><span>{L(menu.title)}</span></>}
-      <ChevronRight className="size-3.5 rtl:-scale-x-100" /><span aria-current="page" className="text-muted">{item ? L(item.title) : here}</span>
+      {(item || here) && <><ChevronRight className="size-3.5 rtl:-scale-x-100" /><span aria-current="page" className="text-muted">{item ? L(item.title) : here}</span></>}
     </nav>
   );
 }
@@ -491,7 +491,6 @@ export function CtaBand({ title, sub, primary, secondary, links }: { title: Reac
               <Link href={p.href} className={btnLg.primary}>{p.label}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
               {secondary && <Link href={secondary.href} className={btnLg.secondary}>{secondary.label}</Link>}
             </div>
-            <SignInLink variant="text" className="mt-5 inline-block text-small font-medium text-muted hover:text-fg" />
           </div>
           {links && (
             <ul className="space-y-2">
