@@ -1,78 +1,100 @@
-# Arabic walkthrough films, and the website from here
+# Films on the functionality pages, and the website from here
 
-Two things the owner asked for on 6 October: how Sila's demo videos get made, in Arabic, one per actor; and what would
-make the public site state of the art. Part 1 is the plan, with a working first cut. Part 2 is the brainstorm, ranked.
+Two things the owner asked for on 6 October: how Sila's films get made, one per functionality page, each the job as its
+actor does it, with an Arabic voiceover; and what would make the public site state of the art. Part 1 is the plan.
+Part 2 is the brainstorm, ranked.
 
-## Part 1: walkthrough films in Arabic
+## Part 1: a film on every functionality page, in Arabic
 
-### What we make
+Decided with the owner on 6 October: no general films per actor. Each functionality page of the site (a use case:
+`/use-cases/<slug>/`) gets one short film of that job as its actor does it in Sila, with an Arabic voiceover. The
+films are made once the workflows are final; until then each page shows the real product screen it shows today
+(`ProductShot`). This is how they will be made, so that making them, and making them again, is a command.
 
-One short film per actor, each the jobs that actor does in Sila, from the real product. Arabic first; the English cut
-comes from the same script.
+### What is filmed
 
-| Film | Length | What it shows |
+One film per page, 30 to 60 seconds, the actor's own steps from the real product, in Arabic (right to left) with the
+Arabic voice. The English page gets the English cut of the same script.
+
+| Page | Actor | The workflow on screen |
 |---|---|---|
-| Importer | 90 s | Open a file (supplier, goods from the tariff, the deal, transport, broker); the checklist and who owes what; a mismatch flagged and corrected; release to the broker, the bank and customs |
-| Exporter or supplier | 60 s | The request link with no account; upload; Sila reads the fields and the sender confirms; a mismatch comes back at once; the corrected version |
-| Forwarder and shipping agent | 60 s | The transport document into the client's file; a bill of lading issued as an eBL and handed over; the arrival notice and the delivery order |
-| Customs broker | 75 s | The desk across clients; a file ready to declare; the declaration sheet and the filing package; filing stays in the customs system |
-| Bank | 45 s | The link the importer shares; the documents, each signed and verifiable; uploading the letter of credit it was asked for; a message to the importer |
-| Customs officer | 75 s | A shared file before arrival; what to look at first and the duty at stake; scan-to-verify; the monthly integrity brief |
-| Approving agency | 45 s | The heads-up desk: regulated goods before arrival, measures, the decision recorded with the agency's reference |
-| The whole shipment | 90 s | One file across every actor, opening on the sea film; for the home page and meetings |
+| supplier-document-collection | Importer | Open a file; the checklist names who owes each document and by when; requests go out; a document arrives |
+| pre-arrival-document-checks | Importer, broker | A document arrives, the checks run, a mismatch is flagged with the field and the rule; the corrected version clears it |
+| document-release | Importer | Documents wait for the importer; it releases them to the broker, customs and the bank, signed; each sees only its part |
+| export-document-submission | Exporter | The request link with no account; upload; Sila reads the fields, the sender confirms the low-confidence ones; sent |
+| bank-presentation | Exporter | The document set for the bank, made from the file; the bank's link |
+| transport-documents | Forwarder | The forwarder's files; the transport document into the client's file; the arrival notice |
+| bill-of-lading-issuing | Carrier, exporter | The B/L drafted, checked, issued as an eBL; title endorsed to the next holder |
+| client-file-management | Broker | The desk across clients; what needs the broker first; opening a client's file |
+| declaration-preparation | Broker | The declaration sheet, line by line from the documents; what to copy into MicroClear |
+| filing-package | Broker | The filing package with its check report, made and fingerprinted |
+| credit-examination | Bank | The link to a letter of credit file; the documents examined against the credit; the bank's decision recorded with its reference |
+| documentary-collection | Bank | The link to a collection; the documents presented; acceptance or payment recorded with the bank's reference |
+| pre-arrival-review | Customs | A shared file before arrival; what to look at first, the duty at stake, the signals; questions to the broker |
+| agency-pre-arrival | Agency | The agency's desk; a regulated file; the tests its goods call for; the plan; the decision recorded with the agency's reference |
+| integrity-monitoring | Customs head | The month's integrity brief for the post, its figures and the files behind them |
+| document-verification | Anyone | A document's QR scanned or its file dropped; the result; on the public chain |
 
-Rules for every film, from CLAUDE.md: only what the product does today; the decision always stays with its owner
-(customs, the agencies and banks decide in their own systems, Sila is never shown granting); the example companies are
-the demo's own, with no invented stories; Kuwait appears as product fact.
+The rules for every film are CLAUDE.md's: only what the product does that day; the decision always with its owner
+(customs, the agencies, banks and carriers decide in their own systems, and Sila only records it); the demo's own
+companies, no invented stories; Kuwait only as product fact.
 
-### How they are made (`brand/film/walkthrough.cjs`)
+### How a film is made
 
-Everything is code, so a film is re-cut in minutes whenever a screen changes, and the Arabic and English cuts never
-drift apart.
+Everything is code in the repo, so a film can't drift from the product and is re-cut by a command.
 
-1. **Script as data.** Each scene is a narration line, its on-screen caption and what happens on screen (pages, clicks,
-   a slow scroll). The films live in one file, one list per actor.
-2. **Voice first.** Each line is spoken before anything is recorded, and the scene then holds exactly as long as its
-   line, so voice and picture line up with no editing.
-3. **Capture from the product.** Playwright drives the demo build in Arabic (right to left) with the demo's own data,
-   so every take is identical. A pointer moves to what it clicks and pulses on the click; captions sit in a bar at the
-   foot. Frames come over the browser's screencast, sharper than a screen recorder.
-4. **Assembly.** ffmpeg turns the frames into 30 fps H.264, lays each line on at its scene's start, and writes MP4 with
-   the index at the front (it starts playing while it downloads). AV1 and a 9:16 phone cut (the same script on a phone
-   viewport) follow the same way as the hero reel.
-5. **Where they go.** `/media/films/` beside the reel; each solutions page gets its actor's film, the home page the
-   whole-shipment film. Captions also ship as WebVTT for viewers who watch without sound.
+1. **The script, as data** (`web/src/lib/films.ts`, beside `scenes.ts`). A film names its page, its actor (the same
+   persona as the page's product view) and its starting state (the example scenario, prepared as `scene-prep.ts`
+   prepares the views). Each beat is a narration line in Arabic (with diacritics, for the voice) and in English, its
+   caption (the same line without diacritics), and what happens on screen: a page, a click, typing, a scroll. Targets
+   are named by `data-show` marks on the product's own elements, never by position or wording, so a copy change
+   doesn't break a film.
+2. **Played in the real product.** Playwright opens the page in show mode (`/show/`), which runs the real product as
+   that person on the example scenario, in memory: every take is identical and nothing a visitor holds is touched. Here
+   the page is opened directly, not framed, so it can be clicked. A pointer moves to each target and pulses on the
+   click; the browser's screencast gives the frames, at 1920 × 1080 and double pixel density.
+3. **Voice first, then picture.** Each line is spoken before recording, and its beat holds exactly as long as the line,
+   so voice and picture meet without editing.
+4. **Assembly** (ffmpeg): H.264 MP4 with the index at the front, AV1 WebM where browsers play it, a poster frame, and
+   captions as WebVTT in both languages. Files go to `web/public/media/films/<page>.<lang>.{mp4,webm,vtt,jpg}`.
+5. **On the page.** The use case page shows its film in place of its product view: poster first, played on request,
+   loaded only when it comes into view, captions on for viewers without sound, and a still product view where the film
+   isn't made yet. Reduced motion never autoplays.
+
+### Keeping them current, automatically
+
+- **A check in every build.** CI plays every film's beats against the current product without recording: a target
+  that is gone, or a step that no longer leads where the script says, fails the build and names the film. A changed
+  workflow can't leave a stale film on the site unnoticed.
+- **Re-cut by a job.** Each film's record holds a fingerprint of its script and of the product build it was cut from.
+  A workflow run (on demand, or after a merge that changes a filmed page) cuts every film whose fingerprint moved and
+  commits the new files. The check in the build says which ones are due.
 
 ### The voice
 
-| Option | Quality | Cost | Notes |
-|---|---|---|---|
-| Piper, open source, offline (`ar_JO-kareem`) | Clear but synthetic; misreads some words without diacritics | Free | Used for the first cut and for drafts: timing and script review |
-| Azure neural voices, Kuwaiti Arabic (`ar-KW-FahedNeural`, `ar-KW-NouraNeural`) | Natural, Gulf accent | Pay per character; a 70-second film is a few cents | Needs an Azure account: the owner's decision (spending money) |
-| A Kuwaiti presenter, recorded per script | Best for government and bank audiences | A session fee | The script and timings come from the same file; the recording replaces the lines |
+| Option | Quality | Cost |
+|---|---|---|
+| Piper, open source, offline (`ar_JO-kareem`) | Clear but synthetic | Free: drafts, timing and script review |
+| Azure neural voices in Kuwaiti Arabic (`ar-KW-FahedNeural`, `ar-KW-NouraNeural`) | Natural, Gulf accent | A few cents a film (needs an account: the owner's decision) |
+| A Kuwaiti presenter, recorded from the same script | Best for government and bank audiences | A session fee |
 
-Recommendation: drafts with Piper now; the published films with a Kuwaiti voice (Azure ar-KW or a presenter) once the
-owner picks one. Swapping the voice is one setting; the films re-cut themselves around the new lines.
+The voice is one setting: drafts with Piper; the published films with the voice the owner picks, and every film
+re-cut around it.
 
-### First cut (6 October)
+### When
 
-The importer's film, 71 seconds, 1600 × 900, Arabic interface, captions, pointer and Piper's draft voice. Seven
-scenes: the site, the importer's home, the shipment file and its checklist, the checks, the supplier's request link,
-the release, the close. What the next cut adds:
-
-- Actions, not only screens: opening a new file through the wizard, a correction coming back, a release being signed.
-- 1920 × 1080 at double pixel density (text stays crisp on a large screen), with the product zoomed slightly for reading.
-- Diacritics on the narration where Piper misreads (or the final voice).
-- A three-second open on the sea film and a close on the logo.
+After the workflows are final: the scripts first (one file, reviewed in both languages), then the check in CI, then the
+cut. The first cut of 6 October (an importer walkthrough, 71 seconds, Piper's voice) proved the capture and assembly;
+its scenes become the first pages' scripts.
 
 ## Part 2: making the site state of the art
 
 What makes a B2B site stand out now is showing the product working rather than describing it, and being fast and
 calm while doing it. Ranked by what it does for a visitor deciding whether Sila is for them:
 
-1. **The product, live, in place of mock-ups.** The previews on the site are hand-built copies of product screens, and
-   they drift (the bank preview still showed the old model until today). Render them from the product's own
-   components and the demo's data instead, in both languages, so the site always shows what Sila does now.
+1. **The product, live, in place of mock-ups.** Done on 6 October: every product view on the site is the real product
+   page, opened as its person on the example scenario (`/show/`, `web/src/lib/scenes.ts`), in the visitor's language.
+   Nothing on the site is drawn by hand, so nothing can drift; a test opens every frame the built site holds.
 2. **A guided try-it.** "See it as an importer": five steps through the real demo (open a file, a document arrives, a
    mismatch is flagged, release, the declaration sheet), with a one-line note per step. The demo already runs in the
    browser; this adds the guide layer. One per actor, linked from each party's panel on the home page.
@@ -80,7 +102,7 @@ calm while doing it. Ranked by what it does for a visitor deciding whether Sila 
    visitor scrolls and the file beside it fills in: documents arriving, checks turning green, the release. Built on
    the scroll-driven animation the site already uses, so it costs nothing on a phone and stays still with reduced
    motion.
-4. **The films (Part 1)**, each on its actor's page, with chapters.
+4. **The films (Part 1)**, each on its functionality page.
 5. **Verify from the home page.** A field that takes a document number and shows the real result in place: the
    fastest way to show "signed at the source" to a bank or an officer.
 6. **Page transitions.** The browser's View Transitions between pages (a card grows into its page, the header stays
@@ -99,4 +121,4 @@ the first scroll; the header arrives with the sheet); the home page is one secti
 product view, then how a shipment runs and why the record holds, each fact said once; the bank pages, use cases and
 answers describe the bank as it works now (a link from the importer; the bank decides in its own systems).
 
-Suggested order from here: 1 (correctness first), then 2, 3 and 4 together, as they share the scripted demo.
+Suggested order from here: 2, 3 and 4 together, as they share the scripted product.
