@@ -77,17 +77,18 @@ async function renderRow(pool: Pool | PoolClient, c: Config, r: Row): Promise<{ 
 /** Domains reserved for examples and tests (RFC 2606, RFC 6761): no mailbox there can receive mail. */
 export const reserved = (email: string) => /@(?:[^@]*\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)$/i.test(email.trim());
 
-let requeued = false;
+/**
+ * How long an e-mail may wait to go out. One that couldn't leave in time (no account connected, the provider down) is
+ * never sent later: news that late misleads, about a request since changed or a step since done, and nobody asked for
+ * it then. It is kept as expired, for the sandbox's mail view; the sender asks again from the file (Remind).
+ */
+export const FRESH_FOR = "2 hours";
 
 /** Send what is due. Returns how many went out. */
 export async function drainOutbox(pool: Pool, c: Config, log: Log, max = 20): Promise<number> {
+  await pool.query(`update outbox set status = 'expired' where status = 'pending' and kind in ('account', 'mail') and created_at < now() - interval '${FRESH_FOR}'`);
   // Gmail without an account connected yet: the e-mail waits, untouched, rather than spending its tries
   if (c.MAIL_TRANSPORT === "gmail" && !(await gmailLink(pool))) return 0;
-  // with one connected, e-mail that gave up for want of it (before the outbox learnt to wait) goes out after all
-  if (c.MAIL_TRANSPORT === "gmail" && !requeued) {
-    await pool.query("update outbox set status = 'pending', attempts = 0, next_at = now() where kind in ('account', 'mail') and status = 'failed' and last_error like 'No Gmail account%'");
-    requeued = true;
-  }
   const client = await pool.connect();
   let sent = 0;
   try {

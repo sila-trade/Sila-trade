@@ -159,8 +159,8 @@ describe("the workflow's e-mails", () => {
     const back = await app.inject({ method: "GET", url: `/api/admin/gmail/callback?code=c-1&state=${encodeURIComponent(consentState(c, "p-gm-admin"))}` });
     expect(back.headers.location).toBe("/admin/?mail=connected");
     expect((await gmailLink(pool))?.email).toBe("sila.platform@gmail.com");
-    // connecting sends it after all
-    expect((await pool.query("select status, attempts from outbox where id = $1", [gaveUp])).rows[0]).toEqual({ status: "pending", attempts: 0 });
+    // connecting doesn't send it after all: an e-mail that gave up stays given up, never sent hours late
+    expect((await pool.query("select status, attempts from outbox where id = $1", [gaveUp])).rows[0]).toEqual({ status: "failed", attempts: 8 });
     await app.close();
   });
 });

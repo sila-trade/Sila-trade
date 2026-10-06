@@ -61,6 +61,17 @@ describe("e-mail through Brevo", () => {
     answer = 201;
   });
 
+  it("never sends an e-mail hours late: one that couldn't leave within two hours expires", async () => {
+    const before = got.length;
+    // the one left pending by the refusal above, and one queued three hours ago that never got out
+    await pool.query("update outbox set status = 'sent' where status = 'pending'");
+    await queueMail(pool, "late@supplier.example.com", "verify", { url: "https://sila.example/verify-email/?t=old", name: "Late" });
+    await pool.query("update outbox set created_at = now() - interval '3 hours' where id = (select max(id) from outbox)");
+    expect(await drainOutbox(pool, config(), quiet)).toBe(0);
+    expect(got).toHaveLength(before);
+    expect((await pool.query("select status from outbox order by id desc limit 1")).rows[0].status).toBe("expired");
+  });
+
   it("is refused at start without its key", () => {
     expect(() => loadConfig({ ...process.env, MAIL_TRANSPORT: "brevo", BREVO_API_KEY: "" })).toThrow(/BREVO_API_KEY/);
   });
