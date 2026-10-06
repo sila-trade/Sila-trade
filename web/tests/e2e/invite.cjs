@@ -34,6 +34,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     ok(await p.getByText(/invited Al-Rayan Customs Brokerage to Sila as its customs broker/).isVisible(), `${w}: the register page says who invited it`);
     ok(await p.locator("#r-name").inputValue() === "Al-Rayan Customs Brokerage", `${w}: its name is filled in`);
     ok(await p.locator("#r-licence").count() > 0, `${w}: it registers as a brokerage (licence asked)`);
+    ok(!(await p.getByText("What kind of company?").count()) && await p.getByRole("heading", { name: "Register your brokerage" }).isVisible(), `${w}: no choosing the kind of company: the invitation says it`);
     await p.screenshot({ path: path.join(__dirname, "out", `invite-${w}-register.png`), fullPage: true });
     await ctx.close();
   }

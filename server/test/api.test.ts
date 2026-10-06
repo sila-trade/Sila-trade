@@ -208,6 +208,23 @@ describe("accounts from before Keycloak", () => {
 });
 
 describe("invitations", () => {
+  it("a brokerage invited by an importer registers as a brokerage, from its link, and only as one", async () => {
+    const imp = new Browser();
+    await imp.login("fatima@gulfhorizon.com.kw");
+    const broker = (await imp.cmd("inviteBroker", ["Fahaheel Clearing", "ops@fahaheel-clearing.example"])).json().result as string;
+    const href = (await pool.query<{ href: string }>("select data->>'href' as href from mails where to_org = $1 and data->>'kind' = 'invite_broker' order by at desc limit 1", [broker])).rows[0].href;
+    const token = decodeURIComponent(href.replace("/register/?invite=", ""));
+    const b = new Browser();
+    const inv = (await b.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json();
+    expect(inv.kind).toBe("broker");
+    expect(inv.by.en).toMatch(/Gulf Horizon/);
+    const reg = { company: { name: "Fahaheel Clearing", cr: "CR-881201", city: "Fahaheel", email: "ops@fahaheel-clearing.example", licence: "CB-2026-118" }, person: { name: "Yousef Al-Ali", role: "Licensed broker", email: "yousef@fahaheel-clearing.example" }, password: "fahaheel-clearing-2026", invite: token };
+    expect((await b.call("POST", "/api/auth/register", { ...reg, kind: "trading" })).json().error).toBe("invitation_kind");
+    const ok = await b.call("POST", "/api/auth/register", { ...reg, kind: "broker" });
+    expect(ok.statusCode, ok.body).toBe(201);
+    const o = (await pool.query<{ data: { member: boolean; kind: string } }>("select data from orgs where id = $1", [broker])).rows[0].data;
+    expect(o).toMatchObject({ member: true, kind: "broker" });
+  });
   it("an admin adds a colleague, who sets a password from the e-mail and works in the same company", async () => {
     const admin = new Browser();
     await admin.login("fatima@gulfhorizon.com.kw");

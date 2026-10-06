@@ -29,6 +29,7 @@ export function problemText(e: unknown, tx: (en: string, ar: string) => string):
     case "weak_password": return tx(`Choose a stronger password: ${detail}.`, `اختر كلمة مرور أقوى: ${detail}.`);
     case "email_taken": return tx("An account with this e-mail address already exists. Sign in instead.", "يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول بدلاً من ذلك.");
     case "link_expired": case "invitation_expired": return tx("This link has expired or was already used.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل.");
+    case "invitation_kind": return tx("This invitation is for another kind of company. Open the link from the e-mail again.", "هذه الدعوة لنوع آخر من الشركات. افتح الرابط من البريد مجدداً.");
     case "already_claimed": return tx("This company already has an account. Sign in instead.", "لهذه الشركة حساب بالفعل. سجّل الدخول بدلاً من ذلك.");
     case "invalid": return tx("Some details are missing or not in the right form.", "بعض البيانات ناقصة أو بصيغة غير صحيحة.");
     case "network": return tx("Sila can't be reached. Check the connection and try again.", "تعذّر الوصول إلى صلة. تحقق من الاتصال وحاول مجدداً.");

@@ -13,24 +13,31 @@ import type { Caller } from "./execute";
 export type HookCtx = { q: Q; st: State; caller: Caller; args: unknown[]; result: unknown; publicUrl: string };
 type Hook = (c: HookCtx) => Promise<void>;
 
-/** A company invited to register (a broker's client, an importer's broker): its e-mail's link carries a one-time token. */
+/**
+ * A company invited to register (a broker's client, an importer's broker): its e-mail's link carries a one-time token
+ * instead of the company's id. Set before the e-mail is written, so the e-mail is recorded once, as it goes out (the
+ * ledger keeps a hash of it, never the token).
+ */
 async function companyInvite({ q, st, result }: HookCtx) {
   const org = result as string | undefined;
   if (!org) return;
-  const mail = st.mails.find((m) => m.to === org && m.href?.startsWith("/register/?invite="));
-  if (!mail) return;
-  const token = await createAuthToken(q, "client-invite", { email: mail.email, data: { org } });
-  await q.query("update mails set data = jsonb_set(data, '{href}', to_jsonb($2::text)), version = version + 1 where id = $1", [mail.id, `/register/?invite=${encodeURIComponent(token)}`]);
+  for (const mail of st.mails.filter((m) => m.to === org && m.href === `/register/?invite=${org}`)) {
+    const token = await createAuthToken(q, "client-invite", { email: mail.email, data: { org } });
+    mail.href = `/register/?invite=${encodeURIComponent(token)}`;
+  }
 }
 /**
- * A company's e-mail corrected before it registered: the invitation it was sent stops working (the new e-mail carries
- * a new one), and nothing still waiting to go out leaves for the old address.
+ * A company's e-mail corrected before it registered: the invitation it was sent stops working, and the one going to
+ * the new address gets a new link.
  */
-async function emailChanged(c: HookCtx) {
-  const org = c.args[0] as string, email = String(c.args[1]).trim();
-  await c.q.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and used_at is null and data->>'org' = $1", [org]);
-  await c.q.query("update outbox set status = 'expired' where status = 'pending' and kind = 'mail' and ref in (select id from mails where to_org = $1 and lower(data->>'email') <> lower($2))", [org, email]);
+async function newInvite(c: HookCtx) {
+  if (!c.result) return;
+  await c.q.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and used_at is null and data->>'org' = $1", [c.args[0]]);
   await companyInvite(c);
+}
+/** ...and nothing still waiting to go out leaves for the old address. */
+async function emailChanged({ q, args }: HookCtx) {
+  await q.query("update outbox set status = 'expired' where status = 'pending' and kind = 'mail' and ref in (select id from mails where to_org = $1 and lower(data->>'email') <> lower($2))", [args[0], String(args[1]).trim()]);
 }
 async function invitePerson({ q, st, caller, result, publicUrl }: HookCtx) {
   const id = result as string | undefined;
@@ -57,7 +64,12 @@ export const HOOKS: Partial<Record<CommandName, Hook>> = {
   },
   addMember: invitePerson,
   addPersonAt: invitePerson,
+  changeEmail: emailChanged,
+};
+
+/** What the server adds to a command's result before it is written: one-time links in the e-mails it sends. */
+export const PREPARE: Partial<Record<CommandName, Hook>> = {
   inviteClient: companyInvite,
   inviteBroker: companyInvite,
-  changeEmail: emailChanged,
+  changeEmail: newInvite,
 };

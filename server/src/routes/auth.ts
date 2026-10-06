@@ -71,6 +71,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const invite = b.invite ? await peekAuthToken(pool, "client-invite", b.invite) : null;
     if (b.invite && !invite) throw new HttpError(410, "invitation_expired");
     const inviteOrg = invite?.data?.org as string | undefined;
+    // an invitation is for a kind of company: a brokerage registers as one, a client company as a trading company
+    const invited = inviteOrg ? (await pool.query<{ kind: string }>("select kind from orgs where id = $1", [inviteOrg])).rows[0] : undefined;
+    if (invited && invited.kind !== b.kind) throw new HttpError(422, "invitation_kind");
     // the sign-in is made at Keycloak, with the password, and confirmed once the e-mail link is used
     const { id: userId, kcId } = await createAccount(pool as never, config, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" });
     try {
@@ -229,8 +232,11 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (!t) throw new HttpError(410, "invitation_expired");
     if (t.purpose === "client-invite") {
       const o = await pool.query<{ data: Org }>("select data from orgs where id = $1", [t.data?.org]);
-      // a broker's client company, or an importer's broker: the kind of company it registers as
-      return { kind: o.rows[0]?.data.kind === "broker" ? "broker" : "client", email: t.email, org: o.rows[0]?.data.short ?? null, orgName: o.rows[0]?.data.name ?? null };
+      // a broker's client company, or an importer's broker: the kind of company it registers as, and who invited it
+      const broker = o.rows[0]?.data.kind === "broker";
+      const m = await pool.query<{ by: string }>(`select ${broker ? "importer" : "broker"} as by from mandates where ${broker ? "broker" : "importer"} = $1 and data->>'state' = 'pending' order by id limit 1`, [t.data?.org]);
+      const by = m.rows[0] ? (await pool.query<{ data: Org }>("select data from orgs where id = $1", [m.rows[0].by])).rows[0]?.data.short ?? null : null;
+      return { kind: broker ? "broker" : "client", email: t.email, org: o.rows[0]?.data.short ?? null, orgName: o.rows[0]?.data.name ?? null, by };
     }
     const p = await pool.query<{ data: Person }>("select data from people where id = $1", [t.person]);
     const o = p.rows[0] ? await pool.query<{ data: Org }>("select data from orgs where id = $1", [p.rows[0].data.org]) : null;

@@ -11,7 +11,7 @@ import { openedBy } from "../auth/sandbox";
 import { useSignature } from "../auth/signing";
 import { appendEvents } from "../ledger/events";
 import { queueMeasure } from "../reader/queue";
-import { HOOKS } from "./hooks";
+import { HOOKS, PREPARE } from "./hooks";
 import { QUIET, REGISTRY } from "./registry";
 import { Slice } from "./slice";
 
@@ -123,6 +123,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           const p = work!.people[caller.actor.person];
           if (typed && p?.unnamed) { p.name = { en: typed, ar: typed }; delete p.unnamed; }
         }
+        await PREPARE[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         const changes = diff(pristine, work!, slice);
         // the signature the act was signed with, used once, here (docs/adr/0011)
         const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null }, cmdId) : undefined;
