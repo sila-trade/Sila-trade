@@ -1,5 +1,5 @@
 // Audit 3 walks, the routes other tests don't take: dates by road from Riyadh through Nuwaiseeb (GCC origin, food
-const { pickGoods, pickPlace, DESKS } = require("./goods.cjs");
+const { pickGoods, setDates, DESKS } = require("./goods.cjs");
 // approvals, the truck's consignment note and pre-clearance); gearbox parts by air with no forwarder; a customs
 // question that becomes a document request and comes back answered. Logs what each person is told at every step.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
@@ -53,12 +53,12 @@ let n = 0;
     if (term) await p.getByRole("button", { name: term }).first().click();
     await p.getByRole("button", { name: payment }).click();
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
-    await pickPlace(p, place);
-    if (eta) { await p.locator("input[type=date]").nth(0).fill(new Date(Date.now() + 864e5).toISOString().slice(0, 10)); await p.locator("input[type=date]").nth(1).fill(eta); }
     await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
     await shot("new-last-step");
     log("NEW FILE SUMMARY:", (await p.locator("main").innerText()).slice(0, 900).replace(/\n+/g, " | "));
     await p.getByRole("button", { name: /Open the file and ask/ }).click(); await p.waitForURL(/shipment/); await p.waitForLoadState("networkidle");
+    // once booked, the dates go on the file
+    if (eta) await setDates(p, 1, eta);
     return new URL(p.url()).searchParams.get("id");
   };
   try {

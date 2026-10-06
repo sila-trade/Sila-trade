@@ -1,5 +1,5 @@
 // Bills of lading issued in Sila: the forwarder drafts from the file, the supplier checks it, the forwarder issues an
-const { pickGoods, pickPlace, transport, DESKS } = require("./goods.cjs");
+const { pickGoods, transport, setDates, DESKS } = require("./goods.cjs");
 // eBL, the supplier transfers it to the buyer, the buyer asks for an amendment, the forwarder reissues; the supplier
 // names the line when there's no forwarder; the suggestion follows the payment.
 const http = require("http"), fs = require("fs"), path = require("path");
@@ -43,6 +43,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   let bl = s.shipments.find((x) => x.id === f1.id).bl;
   ok(bl && bl.issuer === "wafra" && bl.house && bl.shipper === "ningbo" && bl.consignee === "gulf" && bl.toOrder && bl.kind === "ebl", "draft pre-filled from the file: house bill, to order, eBL suggested");
   ok(await p.getByRole("button", { name: /Send to Ningbo/ }).isDisabled(), "can't send before the vessel and voyage are in");
+  // the booking's facts the file didn't have: the date the goods go on board
+  await p.fill("#bl-onboard", new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10));
   await p.fill("#bl-vessel", "Gulf Pearl"); await p.fill("#bl-voyage", "GP214E"); await p.fill("#bl-p0", "120"); await p.fill("#bl-w0", "1850"); await p.fill("#bl-m0", "9.6");
   await p.screenshot({ path: "bl/1-editor.png", fullPage: true });
   await p.getByRole("button", { name: /Send to Ningbo/ }).click(); await p.waitForTimeout(500);

@@ -1,5 +1,5 @@
 // New shipment: the documents follow the origin, the goods, the transport and the terms, grouped by why.
-const { pickGoods, pickPlace, DESKS, dotted } = require("./goods.cjs");
+const { pickGoods, DESKS, dotted } = require("./goods.cjs");
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "wz";
 const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".webp": "image/webp", ".json": "application/json" };
@@ -92,14 +92,14 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(!(await p.getByRole("button", { name: /^Continue/ }).isDisabled()), "transport: no dates and no port of loading needed");
   ok(await p.getByLabel("The supplier's forwarder, if you know it").count() === 1, "CFR: the forwarder asked is the supplier's");
   await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
-  ok(/Deadlines that count from the sailing start once its dates are set/.test(await p.locator("main").innerText()), "the last step: deadlines start once the dates are set");
+  ok(/Deadlines that count from the sailing start once the booking sets its dates/.test(await p.locator("main").innerText()), "the last step: deadlines start once the dates are set");
   await p.getByRole("button", { name: /^Choose later/ }).click();
   await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(900);
   const s = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); return st.shipments[st.shipments.length - 1] ?? st.shipments[0]; });
   const sh = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); const id = new URLSearchParams(location.search).get("id"); return st.shipments.find((x) => x.id === id); });
   ok(sh && sh.origin.country === "EG" && sh.checklist.some((i) => i.rule === "O-COO-ARAB" && /Arab certificate of origin/.test(i.label.en)), `the file: made in Egypt, Arab certificate of origin on the checklist (${sh && sh.origin.country})`);
   ok(sh && !sh.etd && !sh.eta && !sh.origin.place && !sh.broker, "the file opened without dates, a port of loading or a broker");
-  ok(/Not booked yet|not known yet/i.test(await p.locator("main").innerText()), "the file says the sailing isn't known yet");
+  ok(/With the booking/.test(await p.locator("main").innerText()), "the file says the sailing isn't known yet");
   ok(!/due not known yet/.test(await p.locator("main").innerText()), "rows with no deadline yet don't say so one by one");
   ok(await p.getByRole("heading", { name: "Your turn: choose your broker" }).isVisible(), "no broker: the next step is choosing one");
   await p.getByRole("button", { name: "Choose your broker" }).first().click(); await p.waitForTimeout(400);

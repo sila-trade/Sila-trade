@@ -1,5 +1,5 @@
 // Customs refinements: signals on shared files, the arrivals list by day and attention, the head assigns files,
-const { pickGoods, pickPlace, transport, DESKS } = require("./goods.cjs");
+const { pickGoods, transport, setDates, DESKS } = require("./goods.cjs");
 // the officer's own list and shift e-mail, the post's rules and notice signed by its head, the admin's view of them.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");

@@ -1,5 +1,5 @@
 // Audit walkthrough: a new import with a forwarder by sea, cash against documents, CIF, from the importer's first
-const { pickGoods, pickPlace, transport, DESKS } = require("./goods.cjs");
+const { pickGoods, transport, setDates, DESKS } = require("./goods.cjs");
 // click to the empty container going back, through every party, on a phone. Logs what each person is told.
 const http = require("http"), fs = require("fs"), path = require("path"); const { chromium } = require("playwright");
 const ROOT = process.env.ROOT || require("path").resolve(__dirname, "../../out"), OUT = "aud";

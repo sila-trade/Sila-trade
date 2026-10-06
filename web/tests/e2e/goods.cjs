@@ -8,30 +8,29 @@ async function pickGoods(p, codes) {
     await row.click(); await p.waitForTimeout(150);
   }
 }
-/** Where the goods leave from, picked as a user does: the place found by its name in UN/LOCODE's list, then chosen. */
-async function pickPlace(p, name) {
-  await p.fill("#place", name.split(/[,(]/)[0].trim());
-  const row = p.locator("ul[aria-label] button").first();
-  await row.waitFor({ timeout: 20000 });
-  await row.click(); await p.waitForTimeout(150);
-}
 /**
  * The new file's deal and transport, chosen as a user does (the form assumes none of it). The deal step: by sea unless
- * asked otherwise, the terms, how the supplier is paid. Then the transport step: Shuwaikh unless asked otherwise, the
- * dates (null: left empty), where it leaves from (none: left empty) and the forwarder. It ends on the transport step.
+ * asked otherwise, the terms, then how the supplier is paid. Then the transport step: Shuwaikh unless asked otherwise,
+ * and the forwarder. Dates and the port of loading aren't asked when a file opens: the booking gives them (setDates,
+ * on the file). It ends on the transport step.
  */
-async function transport(p, place, { mode = /^Sea$/, post = "shuwaikh", etd = 3, eta = 20, term = /^FOB/, payment = /Pay later/, forwarder } = {}) {
+async function transport(p, _place, { mode = /^Sea$/, post = "shuwaikh", term = /^FOB/, payment = /Pay later/, forwarder } = {}) {
   await p.getByRole("button", { name: mode }).click(); await p.waitForTimeout(200);
   if (term) await p.getByRole("button", { name: term }).first().click();
   if (payment) await p.getByRole("button", { name: payment }).click();
   await p.getByRole("button", { name: /^(Continue|متابعة)$/ }).click(); await p.waitForTimeout(300);
   if (await p.locator(`#post option[value=${post}]`).count()) await p.locator("#post").selectOption(post);
-  const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-  if (etd !== null) await p.fill("#etd", d(etd));
-  if (eta !== null) await p.fill("#eta", d(eta));
-  if (place) await pickPlace(p, place);
   if (forwarder) await p.locator("#forwarder").selectOption({ label: forwarder });
+}
+/** Once booked: the dates, set on the open file's key facts (days from today). */
+async function setDates(p, etd = 3, eta = 20) {
+  const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  await p.getByRole("button", { name: /^(Add dates|Change dates|أضف المواعيد|غيّر المواعيد)$/ }).first().click(); await p.waitForTimeout(300);
+  const dlg = p.getByRole("dialog");
+  await dlg.locator("input[type=date]").nth(0).fill(typeof etd === "string" ? etd : d(etd));
+  await dlg.locator("input[type=date]").nth(1).fill(typeof eta === "string" ? eta : d(eta));
+  await dlg.getByRole("button", { name: /^(Save the new dates|احفظ المواعيد الجديدة)$/ }).click(); await p.waitForTimeout(400);
 }
 /** Desks: a line no authority releases, for a file whose goods don't matter to the test */
 const DESKS = "940330100000";
-module.exports = { pickGoods, pickPlace, transport, dotted, DESKS };
+module.exports = { pickGoods, transport, setDates, dotted, DESKS };
