@@ -15,8 +15,8 @@ export async function checkLedger(pool: Pool, opts: { chain?: string } = {}): Pr
   const problems: LedgerReport["problems"] = [];
   const where = opts.chain ? "where chain = $1" : "";
   const params = opts.chain ? [opts.chain] : [];
-  const evs = (await pool.query<{ chain: string; hash: string; body: EventBody }>(`select chain, hash, body from ledger_events ${where} order by chain, n`, params)).rows;
-  const byChain = new Map<string, { hash: string; body: EventBody }[]>();
+  const evs = (await pool.query<{ chain: string; hash: string; body: EventBody; seq: string }>(`select chain, hash, body, seq from ledger_events ${where} order by chain, n`, params)).rows;
+  const byChain = new Map<string, { hash: string; body: EventBody; seq: string }[]>();
   for (const e of evs) { const l = byChain.get(e.chain); if (l) l.push(e); else byChain.set(e.chain, [e]); }
 
   // every history, link by link, ending at its head
@@ -28,11 +28,18 @@ export async function checkLedger(pool: Pool, opts: { chain?: string } = {}): Pr
     if (!h || h.n !== last.body.n || h.hash !== last.hash) problems.push({ kind: "head", where: chain, why: "the head doesn't point at the history's last event" });
   }
 
-  // every row against what its latest event says it was left as
-  const latest = new Map<string, string | undefined>();
+  // every row against what its latest event says it was left as: the latest across every history that touched it (a
+  // row two histories record, such as an appointment the importer made and another company changed, by when)
+  const latest = new Map<string, string | undefined>(), when = new Map<string, bigint>();
   for (const [chain, list] of byChain) for (const e of list) {
     if (!Array.isArray(e.body?.rows)) { problems.push({ kind: "chain", where: `${chain} ${e.hash.slice(0, 12)}`, why: "the event has no rows: not a ledger event" }); continue; }
-    for (const r of e.body.rows) latest.set(`${r.t}:${r.id}`, r.op === "delete" ? undefined : r.d);
+    const seq = BigInt(e.seq);
+    for (const r of e.body.rows) {
+      const k = `${r.t}:${r.id}`;
+      if ((when.get(k) ?? -1n) > seq) continue;
+      when.set(k, seq);
+      latest.set(k, r.op === "delete" ? undefined : r.d);
+    }
   }
   let rows = 0;
   for (const coll of COLLS) {

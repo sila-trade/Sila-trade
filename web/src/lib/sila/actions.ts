@@ -1410,10 +1410,11 @@ export function changeEmail(st: State, a: Actor, org: string, email: string): st
 }
 
 /** A supplier who answered a request link finishes the pre-filled sign-up; Sila admin then verifies the company. */
-export function claimAccount(st: State, a: Actor, orgId: string, contactName: string) {
+export function claimAccount(st: State, a: Actor, orgId: string, contactName: string, real?: boolean) {
   const o = st.orgs[orgId];
   need(o && orgId === a.org, "not_your_company", "An account is claimed only by its own company", "لا تطالب بالحساب إلا شركته");
   o.member = true;
+  if (real) o.real = true;
   if (o.verified === "unverified") o.verified = "pending";
   const p = Object.values(st.people).find((x) => x.org === orgId);
   if (p && contactName.trim()) { p.name = { en: contactName.trim(), ar: contactName.trim() }; delete p.unnamed; }
@@ -1442,7 +1443,7 @@ export type Registration = {
  * A company registers. `invite`: a trading company a broker invited (07 M1) completes the company the invitation
  * created, so the broker's pending appointment is waiting for its signature.
  */
-export function registerCompany(st: State, _a: Actor | null, r: Registration, invite?: string): { org: string; person: string } {
+export function registerCompany(st: State, _a: Actor | null, r: Registration, invite?: string, real?: boolean): { org: string; person: string } {
   // invited: a broker's client company, or an importer's broker, waiting to be completed
   const invited = invite && st.orgs[invite] && !st.orgs[invite].member && st.orgs[invite].kind === r.kind && (r.kind === "broker" || st.orgs[invite].profile === "importer") ? invite : undefined;
   const org = invited ?? newOrgId(8), person = `p-${org.slice(4)}`;
@@ -1451,7 +1452,7 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
     const name = { en: r.name.trim(), ar: r.name.trim() };
     st.orgs[org] = {
       id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: "KW", city: { en: r.city.trim() || "Kuwait", ar: r.city.trim() || "الكويت" },
-      verified: "pending", member: true, email: r.email.trim(),
+      verified: "pending", member: true, email: r.email.trim(), ...(real ? { real: true as const } : {}),
       ids: r.kind === "trading" ? { cr: r.cr.trim(), importLicence: r.licence.trim() || undefined } : { cr: r.cr.trim(), brokerLicence: r.licence.trim() },
     };
     st.people[person] = { id: person, org, name: { en: r.person.name.trim(), ar: r.person.name.trim() }, role: { en: r.person.role.trim() || "Signatory", ar: r.person.role.trim() || "مفوض بالتوقيع" }, admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };

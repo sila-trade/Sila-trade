@@ -45,6 +45,12 @@ export type Org = {
   carrier?: { code: string; provider: "SMDG" | "NMFTA"; terms?: string };
   /** A supplier licensed in a free zone: goods coming out of one count as foreign goods (GCC Common Customs Law Art. 85, 88). */
   freeZone?: Bi;
+  /**
+   * Registered by its own people where Sila also runs the workflow simulation (a sandbox, docs/adr/0017): a real company,
+   * not one of the simulation's imaginary parties. Sila's admins don't open its seat or read its mail, and resetting the
+   * simulation keeps it. Absent everywhere else, where every company is real.
+   */
+  real?: true;
   /** A foreign supplier: consignments an agency refused, as recorded from the agency's system (its record of failures). */
   refused?: { org: string; at: string; ref: string; outcome: Outcome; goods: Bi; file?: string }[];
 };

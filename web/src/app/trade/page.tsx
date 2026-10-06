@@ -4,6 +4,7 @@ import { ChevronRight, FilePlus2 } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useNow, useTx } from "@/components/sila/bits";
 import { Arriving, DueSoon, liveFiles, NeedsYou } from "@/components/sila/overview";
+import { AppointRow, toAppoint } from "@/components/sila/appoint";
 import { btn, cx, PageHeader } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
@@ -24,6 +25,8 @@ export default function TradeHome() {
   const files = liveFiles(me);
   // company papers about to expire also need the importer
   const expiring = me.st.papers.filter((p) => p.org === me.org.id && p.validUntil && new Date(p.validUntil).getTime() - now < 60 * DAY);
+  // a broker the importer invited has registered: its appointment comes first, the files waiting for it follow it
+  const lead = toAppoint(me).map((m) => <AppointRow key={m.id} me={me} broker={m.broker} />);
   const extra = expiring.map((p) => (
     <li key={p.doc} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
       <Link href="/trade/papers/" className="group min-w-0 flex-1 basis-60">
@@ -41,7 +44,7 @@ export default function TradeHome() {
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{tx("New shipment", "شحنة جديدة")}</Link> : undefined} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
-          <NeedsYou me={me} files={files} extra={extra} />
+          <NeedsYou me={me} files={files} lead={lead} extra={extra} />
           <Arriving me={me} files={files} title={importer ? undefined : tx("Your shipments, by arrival", "شحناتك حسب الوصول")} />
         </div>
         <div className="space-y-6">

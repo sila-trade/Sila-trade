@@ -18,6 +18,7 @@ import { OnChain } from "./on-chain";
 import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, TabBar } from "../ui";
+import { AppointButton, toAppoint } from "./appoint";
 import { EmailLine } from "./change-email";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
 import { addDays, DAY, docOf, invoiceCurrency, isOpen, partiesOf } from "@/lib/sila/engine";
@@ -306,9 +307,13 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         {!s.broker && me.org.id === s.importer && canAmend && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
             <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{s.awaitingBroker && me.st.orgs[s.awaitingBroker]
-              ? tx(`${me.st.orgs[s.awaitingBroker].short.en}, invited: the file goes to them once they register and you sign their appointment`, `${me.st.orgs[s.awaitingBroker].short.ar}، مدعو: يصله الملف بعد تسجيله وتوقيعك تفويضه`)
+              ? me.st.orgs[s.awaitingBroker].member
+                ? tx(`${me.st.orgs[s.awaitingBroker].short.en}, registered: the file goes to them as you sign their appointment`, `${me.st.orgs[s.awaitingBroker].short.ar}، سجّل: يصله الملف عند توقيعك تفويضه`)
+                : tx(`${me.st.orgs[s.awaitingBroker].short.en}, invited: the file goes to them once they register and you sign their appointment`, `${me.st.orgs[s.awaitingBroker].short.ar}، مدعو: يصله الملف بعد تسجيله وتوقيعك تفويضه`)
               : tx("Not chosen yet", "لم يُختر بعد")}</span></span>
-            <button onClick={() => setFix("broker")} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Choose your broker", "اختر مخلّصك")}</button>
+            {s.awaitingBroker && me.st.orgs[s.awaitingBroker]?.member && toAppoint(me).some((m) => m.broker === s.awaitingBroker)
+              ? <AppointButton me={me} broker={s.awaitingBroker} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")} />
+              : <button onClick={() => setFix("broker")} className={cx(btn.primary, "px-3 py-1.5 text-[12.5px]")}>{tx("Choose your broker", "اختر مخلّصك")}</button>}
           </div>
         )}
       </Card>

@@ -25,6 +25,7 @@ import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { TermHelp } from "./explain";
+import { AppointButton } from "./appoint";
 import type { Term } from "@/lib/sila/terms";
 
 type Action =
@@ -37,7 +38,8 @@ type Action =
   | { kind: "port"; step: PortStep; label: string }
   | { kind: "release"; label: string }
   | { kind: "confirm"; review: string; label: string }
-  | { kind: "broker"; label: string };
+  | { kind: "broker"; label: string }
+  | { kind: "appoint"; broker: string; label: string };
 /** `help`: a term the step turns on, explained on demand beside its title. */
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term };
 
@@ -81,6 +83,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
     const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "port" || a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    if (a.kind === "appoint") return <AppointButton key={a.label} me={me} broker={a.broker} className={cls} />;
     if (a.kind === "link") return a.external
       ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className={cls}>{a.label}{icon}</a>
       : <Link key={a.label} href={a.href} className={cls}>{a.label}</Link>;
@@ -146,7 +149,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const fix = open.find((i) => i.state === "needs_correction");
   // an approval already applied for waits on its agency, not on this viewer
   // (an agency's release is applied for before the declaration, with what it is made from, and given after it)
-  const mineNow = open.filter((i) => i.owner === me.org.id && (isActionable(i, s, now) || (isApproval(i.type) && gateOf(i) === "release" && !waitsFor(i, s))) && !i.progress).sort(byDue);
+  // a broker invited for this file is chosen: nothing of the importer's until they register (then their appointment, below)
+  const mineNow = open.filter((i) => i.owner === me.org.id && (isActionable(i, s, now) || (isApproval(i.type) && gateOf(i) === "release" && !waitsFor(i, s))) && !i.progress
+    && !(i.type === "MANDATE" && s.awaitingBroker && !s.broker)).sort(byDue);
   const othersNow = open.filter((i) => i.owner !== me.org.id && isActionable(i, s, now)).sort(byDue);
   const later = open.filter((i) => isLater(i, s, now)).sort(byDue);
 
@@ -300,6 +305,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (!theirs) return { tone: "fix", title: tx(`Fix ${doc(fix)}`, `صحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Send a corrected version; the first one stays on the record.", "أرسل نسخة مصححة، وتبقى الأولى في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send a correction", "أرسل التصحيح") } };
     return { tone: "fix", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed them their link. Nothing for you to do unless they need help.", "أرسلت صلة إليهم رابطهم بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("They see it in Sila. Nothing for you to do unless they need help.", "يرونه في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`, primary: message(fix.owner) };
   }
+  // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
+  const awaited = !s.broker && s.awaitingBroker && s.importer === me.org.id && st.orgs[s.awaitingBroker]?.member
+    && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "pending") ? s.awaitingBroker : "";
+  if (awaited) return { tone: "do", title: tx(`Your turn: sign ${name(awaited)}'s appointment`, `دورك: وقّع تفويض ${name(awaited)}`),
+    body: tx("They registered on Sila. The file goes to them as you sign, and they prepare the declaration from it.", "سجّلوا في صلة. يصلهم الملف عند توقيعك، ويُعدّون البيان منه."),
+    primary: { kind: "appoint", broker: awaited, label: tx("Sign the appointment", "وقّع التفويض") } };
   if (mineNow.length) {
     const i = mineNow[0], more = mineNow.length - 1;
     // the delivery order is held up by the eBL this viewer holds: that is theirs to do next, not the agent's

@@ -27,6 +27,14 @@ so the invitations, confirmations and request links Sila sends them can't be rea
   the simulation to its start: Sila's tables go back to the start in one transaction, the sign-ins at Keycloak made since are
   removed, and whoever is signed in stays, in their own seat.
 
+- **Real companies beside the simulation.** A company that registers itself (from the register page, an invitation or a
+  request link) is a real one (`Org.real`), whoever invited it: its people sign in themselves and it works with the
+  simulation's parties as part of the workflow. It is no simulation party: the sandbox doesn't list it, open its seat or
+  show its mail, and resetting the simulation keeps it: its own histories in the evidence ledger (the company's, and each
+  file a real importer opened) with every row they record, its accounts and sign-ins, keys, links and mail still to go.
+  What a simulation party did with it (an appointment, a file) goes back with the simulation. Companies there before
+  this stay simulation parties.
+
 **Costs.** A deployment wrongly marked as a sandbox would let Sila's admins act for its companies, and delete them: the
 setting belongs only to deployments that hold test data, and the audit shows every seat opened. Signatures made in a sandbox are the
 admin's, not the person's: they prove the flow, not the person's consent.

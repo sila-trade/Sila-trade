@@ -25,16 +25,17 @@ export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).
  */
 /** The files whose next step is this person's to take: the same list the overview shows and the menu counts. */
 export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
-  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit"))
+  // (a broker's appointment to sign is one line for all the files waiting for them: AppointRow)
+  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => (p.tone === "do" && p.primary?.kind !== "appoint") || (p.tone === "fix" && p.primary?.kind === "submit"))
     .sort((a, b) => cmpDate(a.s.eta, b.s.eta));
 
-export function NeedsYou({ me, files, extra }: { me: Me; files: Shipment[]; extra?: React.ReactNode[] }) {
+export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]; lead?: React.ReactNode[]; extra?: React.ReactNode[] }) {
   const { L, lang } = useT();
   const tx = useTx();
   const now = useNow();
   const [sel, setSel] = useState<{ s: Shipment; key: string } | null>(null);
   const rows = needsYou(me, files, now, { L, lang, tx });
-  const n = rows.length + (extra?.length ?? 0);
+  const n = rows.length + (lead?.length ?? 0) + (extra?.length ?? 0);
   return (
     <Card>
       <CardHeader title={tx("Needs you", "بانتظارك")} count={n || undefined} />
@@ -42,6 +43,7 @@ export function NeedsYou({ me, files, extra }: { me: Me; files: Shipment[]; extr
         <div className="flex items-center gap-3 px-5 py-5 text-[13.5px] text-muted"><CircleCheck className="size-5 shrink-0 text-ok" />{tx("Nothing needs you right now. It shows here the moment something does.", "لا شيء بانتظارك الآن، وسيظهر هنا فور حدوثه.")}</div>
       ) : (
         <ul className="divide-y divide-line">
+          {lead}
           {rows.map(({ s, p }) => (
             <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href={fileLink(me, s.id)} className="group min-w-0 flex-1 basis-60">

@@ -78,7 +78,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     const { id: userId, kcId } = await createAccount(pool as never, config, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" });
     try {
       const reg = { kind: b.kind, name: b.company.name, cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, person: { name: b.person.name, role: b.person.role, email: b.person.email } };
-      const parsed = parseArgs("registerCompany", [reg, inviteOrg], system);
+      // where Sila also runs the workflow simulation, a company registering itself is a real one, kept apart from it
+      const parsed = parseArgs("registerCompany", [reg, inviteOrg, sandboxOn(config) || undefined], system);
       const out = await execute(pool, system, parsed.name, parsed.args, `register:${userId}`, { publicUrl: config.PUBLIC_URL });
       const made = out.result as { org: string; person: string };
       await pool.query("update people set user_id = $1 where id = $2", [userId, made.person]);
@@ -291,7 +292,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     }
     await pool.query("update people set user_id = $1 where id = $2", [u.id, contact.data.id]);
     const caller: Caller = { kind: "link", requestId: request.id, shipment: request.data.shipment, actor: { org: request.data.to, person: contact.data.id } };
-    const parsed = parseArgs("claimAccount", [request.data.to, b.name], caller);
+    const parsed = parseArgs("claimAccount", [request.data.to, b.name, sandboxOn(config) || undefined], caller);
     await execute(pool, caller, parsed.name, parsed.args, `claim:${request.id}`, { publicUrl: config.PUBLIC_URL });
     return { ok: true, ...signInNext(u, "/trade/") };
   });

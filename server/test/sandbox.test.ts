@@ -146,4 +146,49 @@ describe("a sandbox", () => {
     const off = new Off(); await off.login("mariam@sila.kw");
     expect((await off.call("POST", "/api/sandbox/simulation/reset")).statusCode).toBe(404);
   });
+
+  it("keeps a company that registered itself out of the simulation, and through its reset", async () => {
+    const admin = new On();
+    await admin.login("mariam@sila.kw");
+    const count = async (sql: string, p: unknown[] = []) => Number((await pool.query<{ n: string }>(sql, p)).rows[0].n);
+    // a brokerage registers itself, confirms its e-mail, and signs in: a real company
+    const email = "yousef@real-clearing.example", pw = "real-clearing-2026-x";
+    const real = new On();
+    const r = await real.call("POST", "/api/auth/register", { kind: "broker", company: { name: "Real Clearing Co.", cr: "CR-771020", city: "Shuwaikh", email: "office@real-clearing.example", licence: "CB-2026-771" }, person: { name: "Yousef Al-Ali", role: "Licensed broker", email }, password: pw });
+    expect(r.statusCode, r.body).toBe(201);
+    const verify = (await pool.query<{ url: string }>("select payload->'data'->>'url' as url from outbox where lower(payload->>'to') = $1 order by id desc limit 1", [email])).rows[0].url;
+    expect((await real.call("POST", "/api/auth/verify", { token: decodeURIComponent(new URL(verify).searchParams.get("token")!) })).statusCode).toBe(200);
+    expect((await real.login(email, pw)).ok).toBe(true);
+    const org = (await pool.query<{ id: string; data: { real?: boolean } }>("select id, data from orgs where data->>'email' = 'office@real-clearing.example'")).rows[0];
+    expect(org.data.real).toBe(true);
+    const person = (await pool.query<{ id: string }>("select id from people where org = $1", [org.id])).rows[0].id;
+
+    // not one of the simulation's parties: not listed, its seat not opened, its mail not read
+    expect(((await admin.call("GET", "/api/sandbox/parties")).json().orgs as { id: string }[]).some((o) => o.id === org.id)).toBe(false);
+    expect((await admin.call("POST", "/api/sandbox/open", { person })).json().error).toBe("real_company");
+    expect(((await admin.call("GET", "/api/sandbox/mail")).json().mails as { to: string }[]).some((m) => m.to === email)).toBe(false);
+
+    // it works with the simulation's parties (an imaginary importer appoints it), and on its own
+    expect((await admin.call("POST", "/api/sandbox/open", { person: "p-fatima" })).json().ok).toBe(true);
+    const appointed = await admin.cmd("appointBroker", [org.id, true]);
+    expect(appointed.statusCode, appointed.body).toBe(200);
+    expect((await admin.cmd("sendMessage", ["mirqab", { en: "Simulation only", ar: "محاكاة فقط" }])).statusCode).toBe(200);
+    await admin.call("POST", "/api/sandbox/back");
+    const said = await real.cmd("sendMessage", ["gulf", { en: "Ready when you are", ar: "جاهزون" }]);
+    expect(said.statusCode, said.body).toBe(200);
+    expect((await real.cmd("addMember", [{ name: "Huda Al-Ali", email: "huda@real-clearing.example", title: "Clearance", admin: false }])).statusCode).toBe(200);
+
+    // the reset puts the simulation back and keeps the real company: its people, account, messages, and its history
+    const reset = await admin.call("POST", "/api/sandbox/simulation/reset");
+    expect(reset.statusCode, reset.body).toBe(200);
+    expect(await count("select count(*) as n from orgs where id = $1 and data->>'real' = 'true'", [org.id])).toBe(1);
+    expect(await count("select count(*) as n from people where org = $1", [org.id])).toBe(2);
+    expect(await count("select count(*) as n from messages where from_org = $1", [org.id])).toBe(1);
+    expect(await count("select count(*) as n from messages where data->'text'->>'en' = 'Simulation only'")).toBe(0);
+    // what the imaginary importer did goes back with the simulation
+    expect(await count("select count(*) as n from mandates where broker = $1", [org.id])).toBe(0);
+    expect((await new On().login(email, pw)).ok).toBe(true);
+    expect((await admin.call("GET", "/api/ledger/check")).json().problems).toEqual([]);
+  });
 });
+

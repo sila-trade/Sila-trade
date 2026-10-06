@@ -1,0 +1,49 @@
+"use client";
+import { useState } from "react";
+import { Handshake } from "lucide-react";
+import { SignDrawer } from "../sign-drawer";
+import { useT } from "../i18n-provider";
+import { btn, cx } from "../ui";
+import { useTx } from "./bits";
+import type { Me } from "@/lib/sila/me";
+import { appointBroker } from "@/lib/sila/store";
+
+/**
+ * Brokerages the importer invited that have registered since: their appointment waits for the importer's signature,
+ * and the files waiting for them go to them as it is signed.
+ */
+export const toAppoint = (me: Me) => me.org.profile !== "importer" ? [] : me.st.mandates.filter((m) => m.importer === me.org.id && m.state === "pending" && me.st.orgs[m.broker]?.member);
+/** The files waiting for a brokerage the importer invited. */
+export const waitingFor = (me: Me, broker: string) => me.st.shipments.filter((s) => s.importer === me.org.id && s.awaitingBroker === broker && !s.broker && !s.cancelled);
+
+/** Signing a brokerage's appointment where the importer is asked to: its details, then the importer's signature. */
+export function AppointButton({ me, broker, className }: { me: Me; broker: string; className?: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const o = me.st.orgs[broker];
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{tx("Sign the appointment", "وقّع التفويض")}</button>
+      <SignDrawer open={open} onClose={() => setOpen(false)} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
+        fields={[{ label: tx("Broker", "المخلّص"), value: o ? L(o.name) : "" }, { label: tx("Licence", "الرخصة"), value: o?.ids.brokerLicence ?? "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Share with customs", "المشاركة مع الجمارك"), value: tx("Yes", "نعم") }]}
+        confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => appointBroker(me.actor, broker, true)} />
+    </>
+  );
+}
+
+/** A brokerage waiting for the importer's signature, on a line: who, what goes to them, and the button. */
+export function AppointRow({ me, broker }: { me: Me; broker: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const name = L(me.st.orgs[broker].short), n = waitingFor(me, broker).length;
+  return (
+      <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+        <span className="min-w-0 flex-1 basis-60">
+          <span className="block text-[14px] font-semibold text-fg">{tx(`Sign ${name}'s appointment as your customs broker`, `وقّع تفويض ${name} مخلّصاً جمركياً لك`)}</span>
+          <span className="mt-0.5 block text-[12.5px] text-muted">{n ? tx(`They registered on Sila. ${n} file${n === 1 ? "" : "s"} go${n === 1 ? "es" : ""} to them as you sign.`, `سجّلوا في صلة. يصلهم ${n} من الملفات عند توقيعك.`) : tx("They registered on Sila.", "سجّلوا في صلة.")}</span>
+        </span>
+        <AppointButton me={me} broker={broker} />
+      </li>
+  );
+}
