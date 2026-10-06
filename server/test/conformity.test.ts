@@ -64,7 +64,7 @@ describe("on the example files", () => {
   it("KUCAS goods with a technical evaluation in date need no tests; tyres with a GCC certificate need no evaluation; the inspection report is the consignment's, said once", () => {
     const lamps = standingOf(st, st.shipments.find((s) => s.id === "SF-26-0412")!, st.orgs.pai);
     expect(lamps.consignment?.missing?.doc).toBe("KTIR");
-    for (const g of lamps.groups) expect(g.missing.filter((p) => p.what.en.startsWith("Technical inspection report"))).toEqual([]);
+    for (const g of lamps.groups) expect(g.missing.filter((p) => p.what.en.startsWith("Inspection report"))).toEqual([]);
     for (const g of at("SF-26-0412", "pai")) expect([g.group.scheme, g.tests]).toEqual(["kucas", g.missing.length ? "needed" : "if-sampled"]);
     const [tyres] = at("SF-26-0415", "pai");
     expect(tyres.group.scheme).toBe("gcc");

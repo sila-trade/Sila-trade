@@ -219,23 +219,22 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.setViewportSize({ width: 1440, height: 1000 });
   await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0377#goods");
   const fridges = await page.locator("[data-show=agency-tests]").innerText();
-  ok(/Proof of conformity/.test(fridges) && /Gulf type-examination certificate/.test(fridges) && /Inspected before shipping/.test(fridges) && !/Missing/.test(fridges), "proof: the fridges' G-mark certificate and inspection report on file, nothing missing");
-  ok(/asked for only with reason to doubt it/.test(fridges), "proof: with the certificate, no tests unless there is reason to doubt it");
+  ok(/Certificates and tests/.test(fridges) && /G-mark certificate GTEC/.test(fridges) && /Inspection report KTIR/.test(fridges) && !/Missing/.test(fridges), "proof: the fridges' G-mark certificate and inspection report on file, nothing missing");
+  ok(/No test needed/.test(fridges), "proof: with the certificate, no test needed");
   await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0412#goods");
   const proof = page.locator("[data-show=agency-tests]");
-  ok(/This consignment/.test(await proof.innerText()) && await proof.getByRole("button", { name: "Ask the broker" }).count() === 1, "proof: the missing inspection report is the consignment's, asked for once");
+  ok(/This shipment/.test(await proof.innerText()) && /Test needed/.test(await proof.innerText()) && await proof.getByRole("button", { name: "Ask the broker" }).count() === 1, "proof: the missing inspection report is the shipment's, asked for once; a test is needed");
   const before = (await ship("SF-26-0412")).customs.questions.length;
   await proof.getByRole("button", { name: "Ask the broker" }).click(); await page.waitForTimeout(500);
   const asked = (await ship("SF-26-0412")).customs.questions;
   ok(asked.length === before + 1 && asked.at(-1).type === "KTIR" && asked.at(-1).org === "pai" && /Asked/.test(await proof.innerText()), "proof: Ask the broker puts the question on the file, and says when it was asked");
-  await proof.getByRole("button", { name: /What a full test covers/ }).first().click(); await page.waitForTimeout(200);
-  ok(/IEC 60598/.test(await proof.innerText()), "proof: the tests open on demand, each with its standard");
-  // what Kuwait accepts in place of testing again: the international and Gulf schemes first, test reports where asked
-  await proof.getByRole("button", { name: /What Kuwait accepts/ }).first().click(); await page.waitForTimeout(200);
+  // the details open on demand: what Kuwait accepts in place of testing again, the checks, the tests with their standards
+  await proof.getByRole("button", { name: /^Details/ }).first().click(); await page.waitForTimeout(200);
   const acc = await proof.innerText();
-  ok(/Kuwait Quality Mark/.test(acc) && /IECEE CB test certificate/.test(acc) && /ISO\/IEC 17025/.test(acc), "proof: KUCAS goods list the Quality Mark, CB reports and accredited laboratories as accepted");
+  ok(/IEC 60598/.test(acc), "proof: the tests open on demand, each with its standard");
+  ok(/Kuwait Quality Mark/.test(acc) && /CB certificate/.test(acc) && /ISO\/IEC 17025/.test(acc), "proof: KUCAS goods list the Quality Mark, CB certificates and accredited labs as accepted");
   await as("agency", "pai", "p-sara", "/agency/file/?id=SF-26-0377#goods");
-  await page.locator("[data-show=agency-tests]").getByRole("button", { name: /What Kuwait accepts/ }).first().click(); await page.waitForTimeout(200);
+  await page.locator("[data-show=agency-tests]").getByRole("button", { name: /^Details/ }).first().click(); await page.waitForTimeout(200);
   ok(/notified body/.test(await page.locator("[data-show=agency-tests]").innerText()), "proof: G-mark goods accept the notified body's certificate");
 
   console.log(out.join("\n"));

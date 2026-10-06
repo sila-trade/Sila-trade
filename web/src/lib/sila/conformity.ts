@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { fmtDate, kwDay } from "../format";
-import { agencyLines, kucasClass, lineRisk, measuresFor, RISK } from "./agency";
+import { agencyLines, kucasClass, lineRisk, measuresFor } from "./agency";
 import { GMARK_LIST2 } from "./catalog";
 import { docOf } from "./engine";
 import { clock } from "./env";
@@ -167,26 +167,25 @@ const halalGoods = (hs: string) => /^(02|160[12]|0504|1501|1502|3503)/.test(digi
 export function acceptedFor(group: Group, lines: Line[]): Bi[] {
   switch (group.scheme) {
     case "gmark": return [
-      b("Gulf type-examination certificate from a GSO notified body, with the G-mark and its QR on the product: the proof at import", "شهادة فحص النوع الخليجية من جهة مُخطَرة لدى الهيئة الخليجية، مع علامة G ورمز QR على المنتج: هي الإثبات عند الاستيراد"),
-      b("The maker's declaration of conformity that goes with it", "إقرار المطابقة من الصانع المرافق لها"),
-      b("Test reports: asked for only with reason to doubt the certificate", "تقارير الاختبار: لا تُطلب إلا عند وجود سبب للشك في الشهادة"),
+      b("G-mark certificate from a GSO notified body", "شهادة علامة G من جهة مُخطَرة لدى الهيئة الخليجية"),
+      b("The maker's declaration of conformity", "إقرار المطابقة من الصانع"),
+      b("Test reports only if there is doubt", "تقارير الاختبار عند الشك فقط"),
     ];
     case "kucas": return [
-      b("Kuwait Quality Mark on the product: exempt from the scheme's tests", "علامة الجودة الكويتية على المنتج: معفاة من اختبارات النظام"),
-      b("IECEE CB test certificate and report: a technical evaluation valid 3 years", "شهادة وتقرير اختبار CB من نظام IECEE: تقييم فني صالح 3 سنوات"),
-      b("Full test report from an ISO/IEC 17025 accredited laboratory, or one PAI recognises: a technical evaluation valid 2 years", "تقرير اختبار كامل من مختبر معتمد وفق ISO/IEC 17025 أو مختبر تعترف به الهيئة: تقييم فني صالح سنتين"),
-      b("Every consignment: a technical inspection report from a PAI-approved body, or PAI inspects it at the port", "كل إرسالية: تقرير فحص فني من جهة معتمدة لدى الهيئة، وإلا فحصتها الهيئة في المنفذ"),
+      b("Kuwait Quality Mark: no tests", "علامة الجودة الكويتية: دون اختبارات"),
+      b("CB certificate: valid 3 years", "شهادة CB: صالحة 3 سنوات"),
+      b("Accredited lab test report (ISO/IEC 17025): valid 2 years", "تقرير اختبار من مختبر معتمد (ISO/IEC 17025): صالح سنتين"),
+      b("Inspection report for each shipment", "تقرير فحص لكل شحنة"),
     ];
     case "gcc": return [
-      b("GCC conformity certificate: no technical evaluation needed", "شهادة المطابقة الخليجية: لا يلزم تقييم فني"),
-      b("Otherwise a technical evaluation on full tests from an ISO/IEC 17025 accredited laboratory (2 years)", "وإلا فتقييم فني على اختبارات كاملة من مختبر معتمد وفق ISO/IEC 17025 (سنتان)"),
-      b("Every consignment: a technical inspection report from a PAI-approved body", "كل إرسالية: تقرير فحص فني من جهة معتمدة لدى الهيئة"),
+      b("GCC conformity certificate", "شهادة المطابقة الخليجية"),
+      b("Or an accredited lab test report: valid 2 years", "أو تقرير اختبار من مختبر معتمد: صالح سنتين"),
+      b("Inspection report for each shipment", "تقرير فحص لكل شحنة"),
     ];
     case "food": return [
-      b("Health certificate from the exporting country's competent authority, for every consignment", "شهادة صحية من الجهة المختصة في بلد التصدير لكل إرسالية"),
-      ...(lines.some((l) => halalGoods(l.hs)) ? [b("Halal certificate from an Islamic body Kuwait accredits, for meat and animal-origin ingredients", "شهادة حلال من جهة إسلامية معتمدة في الكويت، للحوم والمكوّنات ذات الأصل الحيواني")] : []),
-      b("Certificate of analysis from an accredited laboratory: supports the file; PAFN still samples by risk", "شهادة تحليل من مختبر معتمد: تدعم الملف، وتبقى العينات وفق المخاطر لدى الهيئة"),
-      b("When a sample is drawn, the result of PAFN's laboratory or one it accredits decides", "عند سحب عينة، تحسم النتيجة مختبرات الهيئة أو المختبرات التي تعتمدها"),
+      b("Health certificate from the exporting country", "شهادة صحية من بلد التصدير"),
+      ...(lines.some((l) => halalGoods(l.hs)) ? [b("Halal certificate", "شهادة حلال")] : []),
+      b("Lab analysis certificate: helps, but PAFN may still sample", "شهادة تحليل مخبري: تساعد، وقد تسحب الهيئة عينة مع ذلك"),
     ];
   }
 }
@@ -234,60 +233,59 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const all = groupsOn(o.id, agencyLines(st, s, o));
   // each KUCAS consignment: inspected before shipping by a PAI-approved body, or by PAI at the port
   const consignment = o.id !== "pai" || !all.length ? undefined : tir
-    ? { onFile: { doc: "KTIR" as const, what: b(`Inspected before shipping: ${tir.body ?? tir.issuingBody?.en ?? ""} ${tir.number}`.trim(), `فُحصت قبل الشحن: ${tir.body ?? tir.issuingBody?.ar ?? ""} ${tir.number}`.trim()) } }
-    : { missing: { doc: "KTIR" as const, what: b("Technical inspection report from a PAI-approved body", "تقرير فحص فني من جهة معتمدة لدى الهيئة"), detail: b("Without it, PAI inspects the consignment at the port", "ومن دونه تفحص الهيئة الإرسالية في المنفذ") } };
+    ? { onFile: { doc: "KTIR" as const, what: b(`Inspection report ${tir.number}`, `تقرير الفحص ${tir.number}`),
+      ...(tir.body ?? tir.issuingBody ? { detail: b(tir.body ?? tir.issuingBody?.en ?? "", tir.body ?? tir.issuingBody?.ar ?? "") } : {}) } }
+    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: b("Without it, PAI inspects at the port", "ومن دونه تفحص الهيئة في المنفذ") } };
   const groups = all.map(({ group, lines }): Standing => {
     const missing: Proof[] = [], onFile: Proof[] = [];
     const sampled = () => kucasClass(lines[0].hs) === "process"
-      ? b("Made in batches: PAI samples these often to confirm the essential requirements", "تُصنع على دفعات: تسحب الهيئة منها عينات كثيراً للتأكد من المتطلبات الأساسية")
-      : b("PAI may draw a random sample now and then for the essential requirements; otherwise the proof releases them", "قد تسحب الهيئة عينة عشوائية أحياناً للمتطلبات الأساسية، وإلا فالإثبات يكفي للإفراج");
+      ? b("No test needed. PAI often samples these.", "لا يلزم اختبار. تسحب الهيئة منها عينات كثيراً.")
+      : b("No test needed. PAI may take a random sample.", "لا يلزم اختبار. قد تسحب الهيئة عينة عشوائية.");
     if (group.scheme === "gmark") {
       const g = docOf(st, s, "GTEC");
       const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(arrival);
-      if (g && !lapsed) onFile.push({ doc: "GTEC", what: b(`Gulf type-examination certificate ${g.number}${g.issuingBody ? `, ${g.issuingBody.en}` : ""}`, `شهادة فحص النوع الخليجية ${g.number}${g.issuingBody ? `، ${g.issuingBody.ar}` : ""}`),
-        detail: b(`${g.validUntil ? `Valid to ${de(g.validUntil)}. ` : ""}Scan its QR${g.verifyRef ? ` (${g.verifyRef})` : ""} to see it is active on GSO's tracking system`, `${g.validUntil ? `سارية حتى ${da(g.validUntil)}. ` : ""}امسح رمز QR${g.verifyRef ? ` (${g.verifyRef})` : ""} للتأكد من سريانها في نظام التتبع لدى الهيئة الخليجية`) });
-      else missing.push({ doc: "GTEC", what: b("Gulf type-examination certificate from a GSO notified body (the G-mark)", "شهادة فحص النوع الخليجية من جهة مُخطَرة (علامة G)"),
-        detail: lapsed ? b(`${g!.number} expired on ${de(g!.validUntil)}`, `${g!.number} انتهت في ${da(g!.validUntil)}`) : b("Goods on List (2) can't be placed on the market without it", "لا يجوز طرح سلع القائمة (2) في السوق دونها") });
+      if (g && !lapsed) onFile.push({ doc: "GTEC", what: b(`G-mark certificate ${g.number}`, `شهادة علامة G ${g.number}`),
+        detail: b([g.issuingBody?.en, g.validUntil && `valid to ${de(g.validUntil)}`].filter(Boolean).join(" · "), [g.issuingBody?.ar, g.validUntil && `سارية حتى ${da(g.validUntil)}`].filter(Boolean).join(" · ")) });
+      else missing.push({ doc: "GTEC", what: b("G-mark certificate", "شهادة علامة G"),
+        detail: lapsed ? b(`${g!.number} expired on ${de(g!.validUntil)}`, `${g!.number} انتهت في ${da(g!.validUntil)}`) : undefined });
       const ok = !missing.length;
       return { group, lines, missing, onFile, tests: ok ? "if-sampled" as const : "needed" as const,
-        testing: ok ? b("The certificate is the proof: test reports are asked for only with reason to doubt it", "الشهادة هي الإثبات: لا تُطلب تقارير الاختبار إلا عند وجود سبب للشك فيها")
-          : b("The notified body's type examination covers the tests below; PAI decides on the goods meanwhile", "يشمل فحص النوع لدى الجهة المُخطَرة الاختبارات أدناه، وتقرر الهيئة بشأن البضاعة في الأثناء") };
+        testing: ok ? b("No test needed.", "لا يلزم اختبار.") : b("Can't be sold without it.", "لا يجوز بيعها دونها.") };
     }
     if (group.scheme === "gcc" && tir?.gcc) {
-      onFile.push({ doc: "KTIR", what: b(`GCC conformity certificate ${tir.gcc}`, `شهادة المطابقة الخليجية ${tir.gcc}`), detail: b("No technical evaluation needed (KUCAS §D)", "لا يلزم تقييم فني (KUCAS، البند د)") });
-      return { group, lines, missing, onFile, tests: "if-sampled" as const, testing: b("Each consignment is still inspected; PAI samples only by its risk system", "تُفحص كل إرسالية مع ذلك، ولا تسحب الهيئة عينات إلا وفق نظام المخاطر") };
+      onFile.push({ doc: "KTIR", what: b(`GCC certificate ${tir.gcc}`, `الشهادة الخليجية ${tir.gcc}`) });
+      return { group, lines, missing, onFile, tests: "if-sampled" as const, testing: b("No test needed.", "لا يلزم اختبار.") };
     }
     if (group.scheme === "kucas" || group.scheme === "gcc") {
       const ter = tir?.ter;
       const until = ter ? yearsAfter(ter.tested, ter.cb ? 3 : 2) : undefined;
-      if (ter && until && kwDay(until) >= kwDay(arrival)) onFile.push({ doc: "KTIR", what: b(`Technical evaluation ${ter.number}, on ${ter.cb ? "an IECEE CB report" : "an accredited laboratory's full tests"}`, `التقييم الفني ${ter.number}، على ${ter.cb ? "تقرير CB من نظام IECEE" : "اختبارات كاملة من مختبر معتمد"}`),
-        detail: b(`Tested ${de(ter.tested)}; valid to ${de(until)} (${ter.cb ? 3 : 2} years)`, `اختُبر ${da(ter.tested)}؛ ساري حتى ${da(until)} (${ter.cb ? 3 : 2} سنوات)`) });
-      else missing.push({ doc: "KTIR", what: group.scheme === "gcc" ? b("GCC conformity certificate, or a technical evaluation on full tests", "شهادة مطابقة خليجية، أو تقييم فني على اختبارات كاملة") : b("A technical evaluation on full tests: an accredited laboratory's report (2 years) or an IECEE CB report (3 years)", "تقييم فني على اختبارات كاملة: تقرير مختبر معتمد (سنتان) أو تقرير CB من نظام IECEE (3 سنوات)"),
-        detail: ter ? b(`${ter.number}, tested ${de(ter.tested)}: expired on ${de(until)}`, `${ter.number}، اختُبر ${da(ter.tested)}: انتهى في ${da(until)}`)
-          : tir ? undefined : b("It comes with the inspection report", "يأتي مع تقرير الفحص") });
+      if (ter && until && kwDay(until) >= kwDay(arrival)) onFile.push({ doc: "KTIR", what: b(`${ter.cb ? "CB certificate" : "Lab test report"} ${ter.number}`, `${ter.cb ? "شهادة CB" : "تقرير اختبار"} ${ter.number}`),
+        detail: b(`Valid to ${de(until)}`, `صالح حتى ${da(until)}`) });
+      else missing.push({ doc: "KTIR", what: group.scheme === "gcc" ? b("GCC certificate or lab test report", "شهادة خليجية أو تقرير اختبار") : b("Lab test report or CB certificate", "تقرير اختبار أو شهادة CB"),
+        detail: ter ? b(`${ter.number} expired on ${de(until)}`, `${ter.number} انتهى في ${da(until)}`) : undefined });
       const ok = !missing.length;
       return { group, lines, missing, onFile, tests: ok ? "if-sampled" as const : "needed" as const,
-        testing: ok ? sampled() : b("No accepted test evidence: PAI samples on arrival and tests at its laboratory; over 4 days, the goods can wait in the importer's warehouse under an undertaking", "لا دليل اختبار مقبول: تسحب الهيئة عينات عند الوصول وتختبرها في مختبرها، وإن تجاوز الاختبار 4 أيام يمكن أن تنتظر البضاعة في مستودع المستورد بتعهد") };
+        testing: ok ? sampled() : b("Test needed: PAI tests a sample on arrival.", "يلزم اختبار: تختبر الهيئة عينة عند الوصول.") };
     }
     // food: the documents are the proof; sampling by risk, PAFN's decision
     const hc = docOf(st, s, "HEALTH");
-    if (hc) onFile.push({ doc: "HEALTH", what: b(`Health certificate ${hc.number}${hc.issuingBody ? `, ${hc.issuingBody.en}` : ""}`, `الشهادة الصحية ${hc.number}${hc.issuingBody ? `، ${hc.issuingBody.ar}` : ""}`),
-      detail: hc.verifyRef ? b(`Verify it with the issuing authority: ${hc.verifyRef}`, `يُتحقق منها لدى الجهة المصدرة: ${hc.verifyRef}`) : undefined });
-    else missing.push({ doc: "HEALTH", what: b("Health certificate from the exporting country's competent authority", "الشهادة الصحية من الجهة المختصة في بلد التصدير") });
+    if (hc) onFile.push({ doc: "HEALTH", what: b(`Health certificate ${hc.number}`, `الشهادة الصحية ${hc.number}`),
+      ...(hc.issuingBody ? { detail: hc.issuingBody } : {}) });
+    else missing.push({ doc: "HEALTH", what: b("Health certificate", "الشهادة الصحية") });
     if (lines.some((l) => halalGoods(l.hs))) {
       const h = docOf(st, s, "HALAL");
       if (h) onFile.push({ doc: "HALAL", what: b(`Halal certificate ${h.number}`, `شهادة الحلال ${h.number}`) });
-      else missing.push({ doc: "HALAL", what: b("Halal certificate from an Islamic body Kuwait accredits", "شهادة حلال من جهة إسلامية معتمدة في الكويت") });
+      else missing.push({ doc: "HALAL", what: b("Halal certificate", "شهادة حلال") });
     }
     const coa = docOf(st, s, "COA");
-    if (coa) onFile.push({ doc: "COA", what: b(`Certificate of analysis ${coa.number}`, `شهادة التحليل ${coa.number}`), detail: b("Supports the file; PAFN's own sampling still applies", "تدعم الملف، ويبقى سحب العينات لدى الهيئة قائماً") });
+    if (coa) onFile.push({ doc: "COA", what: b(`Lab analysis ${coa.number}`, `شهادة التحليل ${coa.number}`) });
     const risks = lines.map((l) => lineRisk(st, s, l));
     const top = risks.find((r) => r.risk === "high") ?? risks.find((r) => r.risk === "medium") ?? risks[0];
     const every = measuresFor(st, s, o.id).find((m) => m.action !== "ban");
-    const testing = every ? b("A measure on these goods: every consignment is sampled", "إجراء على هذه البضاعة: تُسحب عينات من كل إرسالية")
-      : top.risk === "high" ? b(`${RISK.high.en} (${top.reason.en}): PAFN usually samples for its laboratory or one it accredits`, `${RISK.high.ar} (${top.reason.ar}): تسحب الهيئة عادة عينات لمختبرها أو لمختبر تعتمده`)
-        : top.risk === "medium" ? b(`${RISK.medium.en} (${top.reason.en}): samples at PAFN's discretion`, `${RISK.medium.ar} (${top.reason.ar}): العينات وفق تقدير الهيئة`)
-          : b(`${RISK.low.en} (${top.reason.en}): PAFN may release on a visual inspection (Art. 34)`, `${RISK.low.ar} (${top.reason.ar}): يجوز للهيئة الإفراج بالمعاينة الظاهرية (المادة 34)`);
+    const testing = every ? b("Sample every shipment (a measure on these goods).", "عينة من كل شحنة (إجراء على هذه البضاعة).")
+      : top.risk === "high" ? b(`High risk: usually sampled. ${top.reason.en}.`, `خطورة عالية: تُسحب عينة عادة. ${top.reason.ar}.`)
+        : top.risk === "medium" ? b("Medium risk: sample if needed.", "خطورة متوسطة: عينة عند الحاجة.")
+          : b("Low risk: a visual check can be enough.", "خطورة منخفضة: قد تكفي المعاينة.");
     return { group, lines, missing, onFile, testing, tests: "if-sampled" as const };
   });
   return { consignment, groups };
