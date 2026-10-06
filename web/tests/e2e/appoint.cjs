@@ -59,15 +59,15 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // the importer's home: each file's line is signing its own broker's appointment
     await as("trade", "gulf", "p-fatima");
     await p.goto(B + "/trade/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-    const row = p.locator("li").filter({ hasText: "Your turn: appoint Fahaheel Clearing as customs broker for this shipment" }).filter({ hasText: file }).first();
-    const row2 = p.locator("li").filter({ hasText: "Your turn: appoint Ahmadi Clearing as customs broker for this shipment" }).filter({ hasText: file2 }).first();
+    const row = p.locator("li").filter({ hasText: `Your turn: appoint Fahaheel Clearing as customs broker for shipment ${file}, ` }).first();
+    const row2 = p.locator("li").filter({ hasText: `Your turn: appoint Ahmadi Clearing as customs broker for shipment ${file2}, ` }).first();
     ok(await row.isVisible() && await row2.isVisible(), "home: each file's line in Needs you signs its own broker's appointment");
     ok(!(await p.getByText("as your customs broker").count()), "home: no line for a broker apart from its file");
     ok(!(await p.getByText("Your turn: choose your broker").count()), "home: no file asks to choose a broker again");
     await p.screenshot({ path: path.join(OUT, "home.png") });
     // and the file, at the top
     await p.goto(B + `/trade/shipment/?id=${file}`, { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-    ok(await p.getByRole("heading", { name: "Your turn: appoint Fahaheel Clearing as customs broker for this shipment" }).isVisible(), "file: the appointment to sign is its next step");
+    ok(await p.getByRole("heading", { name: `Your turn: appoint Fahaheel Clearing as customs broker for shipment ${file}, Desks from Foshan Office Furniture Co.` }).isVisible(), "file: the appointment to sign is its next step");
     await p.screenshot({ path: path.join(OUT, "file.png") });
     // signed from the second file's line at home: the signature names that file, which goes to its broker alone
     await p.goto(B + "/trade/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);

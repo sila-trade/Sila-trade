@@ -48,7 +48,10 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
             <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href={fileLink(me, s.id)} className="group min-w-0 flex-1 basis-60">
                 <span className="block text-[14px] font-semibold text-fg group-hover:underline">{p.title}</span>
-                <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} · <span className="ltr font-mono text-[12px]">{s.id}</span></span>
+                {/* an appointment's line already names its shipment: under it, what signing does */}
+                {p.primary?.kind === "appoint"
+                  ? <span className="mt-0.5 block text-[12.5px] text-muted">{p.body}</span>
+                  : <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} · <span className="ltr font-mono text-[12px]">{s.id}</span></span>}
               </Link>
               {p.primary?.kind === "submit"
                 ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>

@@ -308,8 +308,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
   const awaited = !s.broker && s.awaitingBroker && s.importer === me.org.id && st.orgs[s.awaitingBroker]?.member
     && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "pending") ? s.awaitingBroker : "";
-  if (awaited) return { tone: "do", title: tx(`Your turn: appoint ${name(awaited)} as customs broker for this shipment`, `دورك: فوّض ${name(awaited)} مخلّصاً جمركياً لهذه الشحنة`),
-    body: tx("They registered on Sila. The file goes to them as you sign, and they prepare the declaration from it.", "سجّلوا في صلة. يصلهم الملف عند توقيعك، ويُعدّون البيان منه."),
+  // it says which shipment by name, as it shows apart from the file too (Needs you)
+  if (awaited) return { tone: "do", title: tx(`Your turn: appoint ${name(awaited)} as customs broker for shipment ${s.id}, ${L(s.goods)} from ${name(s.exporter)}`, `دورك: فوّض ${name(awaited)} مخلّصاً جمركياً للشحنة ${s.id}، ${L(s.goods)} من ${name(s.exporter)}`),
+    body: tx("They registered on Sila. The shipment goes to them as you sign.", "سجّلوا في صلة. تصلهم الشحنة عند توقيعك."),
     primary: { kind: "appoint", broker: awaited, label: tx("Sign the appointment", "وقّع التفويض") } };
   if (mineNow.length) {
     const i = mineNow[0], more = mineNow.length - 1;
