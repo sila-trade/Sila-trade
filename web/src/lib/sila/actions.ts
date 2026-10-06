@@ -1083,6 +1083,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     if (next) ask(next);
     changed.push(b("forwarder", "وكيل الشحن"));
   }
+  const was = s.broker;
   if (c.broker && c.broker !== s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active")) {
     if (s.broker) swap(s.broker, c.broker);
     const mandate = st.mandates.find((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active");
@@ -1101,7 +1102,13 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   recheck(st, s);
   const list = { en: changed.map((x) => x.en).join(", "), ar: changed.map((x) => x.ar).join("، ") };
   addEvent(s, now(), b(`Details corrected: ${list.en}`, `صُحّحت التفاصيل: ${list.ar}`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`), list, "update");
+  // each party hears what concerns it: the goods, the terms and the parties go to everyone on the file, the importer's
+  // choice of broker to the brokers alone (the one it goes to hears of the file itself)
+  const title = b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`);
+  const shared = changed.filter((x) => x.en !== "broker"), brokers = [...new Set([was, s.broker].filter((x): x is string => !!x))];
+  const tell = (org: string, what: Bi[]) => notify(st, wsOf(st, org), org, title, { en: what.map((x) => x.en).join(", "), ar: what.map((x) => x.ar).join("، ") }, fileHref(wsOf(st, org), s.id), { mail: "update" });
+  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p)) tell(p, shared);
+  for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, changed);
   audit(st, a, wsOf(st, a.org), b(`Corrected ${list.en} on ${s.id}`, `صحّح ${list.ar} في ${s.id}`));
 }
 

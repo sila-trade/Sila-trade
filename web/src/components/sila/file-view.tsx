@@ -19,6 +19,7 @@ import { termsIn } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
+import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
 import { addDays, DAY, docOf, invoiceCurrency, isOpen, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
@@ -261,6 +262,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const est = invLines.length ? dutyEstimate(invLines, { currency: invoiceCurrency(me.st, s) }) : undefined;
   const [dates, setDates] = useState(false);
   const [fix, setFix] = useState<"details" | "cancel" | "broker" | null>(null);
+  // a party on the file, opened to its profile
+  const [party, setParty] = useState<string | null>(null);
   const canDate = mayDate(s, me.actor);
   // the importer (or the broker who opened it) corrects or cancels the file until it is declared
   const canAmend = mayAmend(s, me.actor);
@@ -302,7 +305,8 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     <div className="space-y-6">
       <Card>
         <CardHeader title={tx("Who's on this file", "أطراف الملف")} />
-        <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} /></div>
+        <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
+        {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
         {!s.broker && me.org.id === s.importer && canAmend && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
             <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{s.awaitingBroker && me.st.orgs[s.awaitingBroker]

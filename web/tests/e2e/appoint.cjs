@@ -88,6 +88,15 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await sign("Sign appointment");
     s = await st();
     ok(s.shipments.find((x) => x.id === file2)?.broker === broker2.id, "the second shipment went to its broker");
+    const supplier2 = s.shipments.find((x) => x.id === file2).exporter;
+    ok(!s.mails.some((m) => m.to === supplier2 && /Details corrected/.test(m.subject.en)), "the supplier isn't told whom the importer chose as broker");
+    ok(s.mails.some((m) => m.to === broker2.id && /New file/.test(m.subject.en)), "the broker hears of the shipment");
+    // a party on the shipment opens to its profile
+    await p.getByRole("button", { name: "Ningbo Seating Co.", exact: true }).first().click(); await p.waitForTimeout(300);
+    const prof = await p.getByRole("dialog").innerText();
+    ok(/Supplier/.test(prof) && /Not yet: works from the links Sila e-mails/.test(prof) && /sales@ningboseating\.cn/.test(prof) && /Change e-mail/.test(prof), "the supplier's profile: its role, not on Sila, its address to correct");
+    await p.screenshot({ path: path.join(OUT, "party.png") });
+    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
     ok(!s.shipments.find((x) => x.id === file)?.broker && s.shipments.find((x) => x.id === file)?.awaitingBroker === broker.id, "the first still waits for its own");
     // and the first, the same way
     await home();

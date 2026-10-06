@@ -196,18 +196,26 @@ export function TrustMark({ org, className }: { org?: Org; className?: string })
 function partyName(o: Org | undefined, self: string | undefined, L: (b: Bi) => string, lang: Lang) {
   return o && o.id === self ? (lang === "ar" ? "أنتم" : "You") : L(o?.short ?? { en: "—", ar: "—" });
 }
+/** A party by name that opens its profile (`onParty`), where one is shown. */
+function PartyName({ o, self, onParty }: { o?: Org; self?: string; onParty?: (id: string) => void }) {
+  const { L, lang } = useT();
+  const name = partyName(o, self, L, lang);
+  return o && onParty && o.id !== self
+    ? <button type="button" onClick={() => onParty(o.id)} className="text-start underline decoration-sea-300 underline-offset-2 hover:text-sea-600">{name}</button>
+    : <>{name}</>;
+}
 
 /**
  * One side of a shipment: who sends it and from where (with the origin's flag), or who receives it in Kuwait and where
  * it lands (with the transport). `self` is the company looking, shown as "You".
  */
-export function ShipSide({ s, st, side, self, extra }: { s: Shipment; st: Pick<State, "orgs">; side: "from" | "to"; self?: string; extra?: React.ReactNode }) {
-  const { L, lang } = useT();
+export function ShipSide({ s, st, side, self, extra, onParty }: { s: Shipment; st: Pick<State, "orgs">; side: "from" | "to"; self?: string; extra?: React.ReactNode; onParty?: (id: string) => void }) {
+  const { L } = useT();
   const Icon = MODE_ICON[s.mode];
   const o = st.orgs[side === "from" ? s.exporter : s.importer];
   return (
     <div className="min-w-0 text-[12px]">
-      <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words">{partyName(o, self, L, lang)}</span>{o?.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>
+      <div className="flex min-w-0 items-start gap-1 text-[12.5px] font-medium leading-snug text-fg"><span className="min-w-0 break-words"><PartyName o={o} self={self} onParty={onParty} /></span>{o?.id !== self && <TrustMark org={o} className="mt-0.5" />}</div>
       <div className="mt-0.5 flex min-w-0 items-start gap-1.5 text-muted">
         {side === "from" ? <Flag cc={s.origin.from ?? s.origin.country} /> : <Icon className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} />}
         <span className="min-w-0 break-words">{side === "from" ? L(leavesFrom(s)) : L(POSTS[s.post].name)}</span>
@@ -218,12 +226,12 @@ export function ShipSide({ s, st, side, self, extra }: { s: Shipment; st: Pick<S
 }
 
 /** The two sides of a shipment side by side, one arrow between. `extra` goes under the receiving side, e.g. the broker. */
-export function FromTo({ s, st, self, extra }: { s: Shipment; st: Pick<State, "orgs">; self?: string; extra?: React.ReactNode }) {
+export function FromTo({ s, st, self, extra, onParty }: { s: Shipment; st: Pick<State, "orgs">; self?: string; extra?: React.ReactNode; onParty?: (id: string) => void }) {
   return (
     <div className="mt-1.5 grid max-w-[32rem] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-x-3">
-      <ShipSide s={s} st={st} side="from" self={self} />
+      <ShipSide s={s} st={st} side="from" self={self} onParty={onParty} />
       <span aria-hidden className="inline-block pt-px text-[12px] text-faint rtl:-scale-x-100">→</span>
-      <ShipSide s={s} st={st} side="to" self={self} extra={extra} />
+      <ShipSide s={s} st={st} side="to" self={self} extra={extra} onParty={onParty} />
     </div>
   );
 }
@@ -258,8 +266,7 @@ export function OrgLine({ org, className, flag = true }: { org?: Org; className?
  * Who's on the file: its two sides (the sender and origin, the receiver and port), then the others who work on it,
  * each by role. `self` is the company looking, shown as "You".
  */
-export function Parties({ s, st, self }: { s: Shipment; st: State; self?: string }) {
-  const { L, lang } = useT();
+export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self?: string; onParty?: (id: string) => void }) {
   const tx = useTx();
   const others: [string, string | undefined][] = [
     [tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Shipping agent", "الوكيل الملاحي"), s.agent], [tx("Broker", "المخلّص"), s.broker],
@@ -267,13 +274,13 @@ export function Parties({ s, st, self }: { s: Shipment; st: State; self?: string
   const shown = others.filter(([, id]) => id);
   return (
     <div>
-      <FromTo s={s} st={st} self={self} />
+      <FromTo s={s} st={st} self={self} onParty={onParty} />
       {shown.length > 0 && (
         <dl className="mt-3.5 space-y-1.5 border-t border-line pt-3 text-[12.5px]">
           {shown.map(([k, id]) => (
             <div key={k} className="flex min-w-0 items-baseline gap-3">
               <dt className="w-28 shrink-0 text-muted">{k}</dt>
-              <dd className="flex min-w-0 items-center gap-1 font-medium text-fg"><span className="min-w-0 break-words">{partyName(st.orgs[id!], self, L, lang)}</span>{id !== self && <TrustMark org={st.orgs[id!]} />}</dd>
+              <dd className="flex min-w-0 items-center gap-1 font-medium text-fg"><span className="min-w-0 break-words"><PartyName o={st.orgs[id!]} self={self} onParty={onParty} /></span>{id !== self && <TrustMark org={st.orgs[id!]} />}</dd>
             </div>
           ))}
         </dl>
