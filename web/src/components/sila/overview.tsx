@@ -16,6 +16,13 @@ import { SubmitModal } from "./submit";
 /** Where a file opens for this workspace. */
 export const fileLink = (me: Me, id: string) => (me.ws === "broker" ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
 
+/** A line that names a shipment by its number: the number shows as the link to the shipment that the line is. */
+function withRef(text: string, id: string) {
+  const i = text.indexOf(id);
+  if (i < 0) return text;
+  return <>{text.slice(0, i)}<span className="ltr text-sea-600 underline decoration-sea-300 underline-offset-2">{id}</span>{text.slice(i + id.length)}</>;
+}
+
 /** The files this organisation is on and that are still moving. */
 export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).includes(me.org.id) && !isClosed(s));
 
@@ -46,11 +53,11 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
           {rows.map(({ s, p }) => (
             <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href={fileLink(me, s.id)} className="group min-w-0 flex-1 basis-60">
-                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{p.title}</span>
+                <span className="block text-[14px] font-semibold text-fg group-hover:underline">{withRef(p.title, s.id)}</span>
                 {/* a line that names its shipment says what it carries and from whom instead */}
                 {p.title.includes(s.id)
                   ? <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</span>
-                  : <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} · <span className="ltr font-mono text-[12px]">{s.id}</span></span>}
+                  : <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} · <span className="ltr font-mono text-[12px] text-sea-600 underline decoration-sea-300 underline-offset-2">{s.id}</span></span>}
               </Link>
               {p.primary?.kind === "submit"
                 ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>
@@ -102,7 +109,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                     <span className="block truncate text-[14px] font-semibold text-fg">{L(s.goods)}</span>
                     <PartiesLine s={s} st={me.st} self={me.org.id} className="mt-0.5" />
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate">{whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
-                    <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{p.title}</span>
+                    <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{withRef(p.title, s.id)}</span>
                   </span>
                   {/* a narrow list (a phone, the desk's side column) puts the stage under the text, so the names keep their room */}
                   <span className="flex shrink-0 items-center gap-2 @max-md:basis-full @max-md:ps-[4.5rem] @md:flex-col @md:items-end @md:gap-1.5"><StageBadge s={s} /><span className="text-[12px] text-faint">{rel(s.eta, lang)}</span></span>

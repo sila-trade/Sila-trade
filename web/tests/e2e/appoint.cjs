@@ -72,6 +72,10 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(!(await p.getByText("as your customs broker").count()), "home: no line for a broker apart from its shipment");
     ok(!(await p.getByText(/choose the broker for shipment/i).count()), "home: no shipment asks to choose a broker again");
     await p.screenshot({ path: path.join(OUT, "home.png") });
+    // the shipment's number opens it
+    await row(file).getByText(file, { exact: true }).click(); await p.waitForURL(new RegExp(`id=${file}`)); await p.waitForTimeout(500);
+    ok(new URL(p.url()).searchParams.get("id") === file, "the shipment's number on its line opens that shipment");
+    await home();
     // confirmed on the second shipment: its broker is chosen already, the signature names that shipment alone
     await row(file2).getByRole("link", { name: /Confirm the broker/ }).click(); await p.waitForURL(new RegExp(file2)); await p.waitForTimeout(800);
     ok(await p.getByRole("heading", { name: `Your turn: confirm the broker for shipment ${file2}` }).isVisible(), "the shipment: confirming its broker is its next step");
