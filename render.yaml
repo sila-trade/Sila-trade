@@ -99,6 +99,9 @@ services:
       # mail Sila sent. Off wherever real companies work.
       - key: SANDBOX
         value: "on"
+      # the database (Neon) sleeps when idle: the background work rests after 10 minutes without a request
+      - key: IDLE_AFTER_MINUTES
+        value: "10"
   # Keycloak, built with a local cache (one small instance) and sized for 512 MB
   - type: web
     name: sila-signin

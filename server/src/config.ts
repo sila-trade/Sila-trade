@@ -38,6 +38,9 @@ const Schema = z.object({
   // how a change reaches the viewers: within this instance, or through Postgres for more than one (or a worker apart)
   BUS: z.enum(["memory", "pg"]).default("memory"),
   TARIFF_FILE: z.string().optional(),
+  /** rest the background work after this many minutes without a request, so a database that sleeps when idle can
+   * (ops/idle.ts); 0: never rest */
+  IDLE_AFTER_MINUTES: z.coerce.number().int().min(0).default(0),
   /** how often waiting ledger events go into a Merkle batch, in seconds (0: never, by hand only) */
   LEDGER_BATCH_SECONDS: z.coerce.number().int().min(0).default(600),
   /** anchoring the ledger's batches on a public chain: all four set, or none (no anchoring) */

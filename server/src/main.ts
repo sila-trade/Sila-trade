@@ -27,6 +27,7 @@ import { makeBriefs } from "./ops/briefs";
 import { furnishSimulation, movePapersToAccounts } from "./ops/papers";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
+import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
 // then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
@@ -71,6 +72,8 @@ if (sandboxOn(config)) {
   if (added.length) console.log(`the simulation's companies got their papers: ${added.join("; ")}`);
 }
 const log = app.log;
+// rest while nobody uses Sila, so a database that sleeps when idle can (ops/idle.ts)
+restAfter(config.IDLE_AFTER_MINUTES);
 // changes travel between the instances through Postgres, when there is more than one
 if (config.BUS === "pg") await bus.overPostgres(pool, log);
 let stopping = false;
@@ -118,7 +121,7 @@ if (config.ROLE !== "web") {
     } catch (e) { log.error({ err: (e as Error).message }, "screening"); }
     finally { screeningNow = false; }
   };
-  const screens = screening ? setInterval(() => { void screen(); }, 120_000) : undefined;
+  const screens = screening ? setInterval(() => { if (awake()) void screen(); }, 120_000) : undefined;
   // due diligence on every party (docs/adr/0021): those due (new, changed, or a month on), a few at a time
   let diligent = false;
   const diligenceRun = async () => {
@@ -128,7 +131,7 @@ if (config.ROLE !== "web") {
     catch (e) { log.error({ err: (e as Error).message }, "due diligence"); }
     finally { diligent = false; }
   };
-  const diligences = diligence ? setInterval(() => { void diligenceRun(); }, 120_000) : undefined;
+  const diligences = diligence ? setInterval(() => { if (awake()) void diligenceRun(); }, 120_000) : undefined;
   // valuation benchmarks for the products and origins on files, a few at a time (Comtrade's public rate limit)
   const comtrade = config.BENCHMARKS === "on" ? benchmarksFrom(config.COMTRADE_BASE) : null;
   let valuing = false;
@@ -139,7 +142,7 @@ if (config.ROLE !== "web") {
     catch (e) { log.error({ err: (e as Error).message }, "valuation benchmarks"); }
     finally { valuing = false; }
   };
-  const values = comtrade ? setInterval(() => { void value(); }, 600_000) : undefined;
+  const values = comtrade ? setInterval(() => { if (awake()) void value(); }, 600_000) : undefined;
   // the Central Bank of Kuwait's exchange rates: its table once a day (checked hourly, so a missed day is soon made up)
   const fx = config.FX_RATES === "on" ? fxFrom(config.FX_BASE) : null;
   let rating = false;
@@ -154,7 +157,7 @@ if (config.ROLE !== "web") {
     } catch (e) { log.error({ err: (e as Error).message }, "exchange rates"); }
     finally { rating = false; }
   };
-  const rates = fx ? setInterval(() => { void rate(); }, 3_600_000) : undefined;
+  const rates = fx ? setInterval(() => { if (awake()) void rate(); }, 3_600_000) : undefined;
   // the regulation watcher: the government sources Sila's rules rest on, each read when due (a week apart unless set)
   const regulation = regulationFrom(config);
   if (regulation) watchingEvery(regulation.everyHours);
@@ -168,7 +171,7 @@ if (config.ROLE !== "web") {
     } catch (e) { log.error({ err: (e as Error).message }, "regulation watch"); }
     finally { watching = false; }
   };
-  const watches = regulation ? setInterval(() => { void watch(); }, 600_000) : undefined;
+  const watches = regulation ? setInterval(() => { if (awake()) void watch(); }, 600_000) : undefined;
   // the registry watch: verified companies' records at the Global LEI register, each read again when due (a day apart)
   const registry = registryFrom(config);
   let rereading = false;
@@ -181,7 +184,7 @@ if (config.ROLE !== "web") {
     } catch (e) { log.error({ err: (e as Error).message }, "registry watch"); }
     finally { rereading = false; }
   };
-  const rereads = registry ? setInterval(() => { void reread(); }, 600_000) : undefined;
+  const rereads = registry ? setInterval(() => { if (awake()) void reread(); }, 600_000) : undefined;
   // Sila's daily round, from 07:00 in Kuwait: each post's integrity brief for the month just ended (once, the first
   // round of the month), the day's reminders on open files, then the day's e-mail to the people working in Sila (which
   // tells a head their brief is in). Each runs once a day (its command's key carries the date, a brief's its month), and
@@ -206,18 +209,26 @@ if (config.ROLE !== "web") {
     } catch (e) { log.error({ err: (e as Error).message }, "daily round"); }
     finally { rounding = false; }
   };
-  const rounds = setInterval(() => { void round(); }, 600_000);
+  const rounds = setInterval(() => { if (awake()) void round(); }, 600_000);
   void round();
   bus.onMail(() => { void work(); void transfers(); void reads(); });
-  const tick = setInterval(() => { void work(); void transfers(); void reads(); }, 5_000);
-  const sweep = setInterval(() => { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); }, 3_600_000);
+  const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); } }, 5_000);
+  const sweep = setInterval(() => { if (awake()) { void sweepSessions(pool).catch(() => {}); void sweepRateLimits(pool).catch(() => {}); } }, 3_600_000);
+  // resting, the day's jobs still run: a short window every six hours, each job once as it opens
+  const windows = config.IDLE_AFTER_MINUTES ? setInterval(() => {
+    if (!windowOpens() || awake()) return;
+    wakeFor(15 * 60_000);
+    void round(); void screen(); void diligenceRun(); void rate(); void value(); void watch(); void reread(); void work();
+  }, 60_000) : undefined;
   // the evidence ledger: waiting events into a Merkle batch every few minutes
   const batch = config.LEDGER_BATCH_SECONDS > 0 ? setInterval(() => {
+    if (!awake()) return;
     void buildBatch(pool).then((b) => b && log.info({ batch: b.n, size: b.size, root: b.root }, "ledger batch")).catch((e) => log.error({ err: (e as Error).message }, "ledger batch"));
   }, config.LEDGER_BATCH_SECONDS * 1000) : undefined;
   // and each batch's root onto the public chain, in order, when anchoring is configured
   const anchoring = anchoringFrom(config);
   const anchor = anchoring ? setInterval(() => {
+    if (!awake()) return;
     void anchorPending(pool, anchoring, log).catch((e) => log.error({ err: (e as Error).message }, "ledger anchoring"));
   }, config.ANCHOR_INTERVAL_SECONDS * 1000) : undefined;
   // and each document's delivery, and each eBL's title, as tokens on the same chain (docs/adr/0022): recorded from now
@@ -225,7 +236,7 @@ if (config.ROLE !== "web") {
   const chain = chainFrom(config), records = recordsFrom(config);
   let chaining = false;
   const chained = chain || records ? setInterval(() => {
-    if (chaining) return;
+    if (chaining || !awake()) return;
     chaining = true;
     const round = chain ? chainRound(pool, chain, log) : recordRound(pool, records!);
     void round.then((r) => r && Object.values(r).some(Boolean) && log.info(r, chain ? "chain round" : "chain records"))
@@ -243,7 +254,7 @@ if (config.ROLE !== "web") {
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
   if (registry) log.info({ every: `${registry.everyHours} h`, from: new URL(registry.base).host }, "registry watch on");
   if (diligence) log.info({ every: `${diligence.everyDays} d`, from: [diligence.src.wikidata, diligence.src.gleif, diligence.src.gdelt, diligence.src.rdap].map((u) => new URL(u).host) }, "due diligence on");
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); clearInterval(rounds); });
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); clearInterval(rounds); clearInterval(windows); });
   void work();
   void transfers();
   void screen();

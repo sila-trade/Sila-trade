@@ -23,14 +23,22 @@ export async function connect(url: string, driver: "pg" | "neon", max = 10): Pro
   if (driver === "neon") {
     neonConfig.webSocketConstructor = await proxiedWebSocket();
     const pool = new NeonPool({ connectionString: url, max }) as unknown as Pool;
+    pool.on("error", dropped);
     const db = drizzleNeon(pool as unknown as NeonPool, { schema }) as unknown as Db;
     return { db, pool, close: () => pool.end() };
   }
   const ssl = /sslmode=(require|verify-full|verify-ca)/.test(url) ? { rejectUnauthorized: true } : undefined;
   const pool = new pg.Pool({ connectionString: url.replace(/[?&]sslmode=[^&]+/, (m) => (m.startsWith("?") ? "?" : "")).replace(/\?$/, ""), max, ssl, application_name: "sila" });
+  pool.on("error", dropped);
   const db = drizzlePg(pool, { schema });
   return { db, pool, close: () => pool.end() };
 }
+
+/**
+ * An idle connection the database closed (Neon closes them when it sleeps, a restart, a network blip): the pool drops
+ * it and opens a new one on the next query. Without this, the pool's error would stop the server.
+ */
+const dropped = (e: Error) => { console.warn(`database: an idle connection closed (${e.message}); the next query opens a new one`); };
 
 /** Neon over WebSocket, through the HTTPS proxy when one is set (CI and sandboxes). */
 async function proxiedWebSocket(): Promise<typeof WebSocket> {

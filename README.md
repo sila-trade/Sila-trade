@@ -113,6 +113,11 @@ tariff file when it changed, and publishes the document rules this release carri
 A host that sleeps when idle (Render's free plan) pauses all of these until the next request; each catches up then,
 since every job works from what is due rather than from when it last ran.
 
+With `IDLE_AFTER_MINUTES` set (the hosted sandbox: 10), the server stays up but these rest once nobody has used the
+API for that many minutes, and the health check stops asking the database, so a database that sleeps when idle (Neon's
+scale to zero) can. A request wakes them; a 15-minute window at 01:00, 07:00, 13:00 and 19:00 Kuwait time runs the
+day's jobs while nobody is in (`server/src/ops/idle.ts`).
+
 ## Watching it
 
 - `GET /api/health`: the server answers and reaches its database.

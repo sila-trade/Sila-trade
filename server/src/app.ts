@@ -31,6 +31,7 @@ import { loadRealSince, setRealSince } from "./core/world";
 import { regulationFrom, type RegulationCtx } from "./regulation/watch";
 import { verifyRoutes } from "./routes/verify";
 import { testRoutes } from "./routes/test";
+import { touch } from "./ops/idle";
 
 // The app server (docs/adr/0005): the API and the live web build from one origin.
 
@@ -79,6 +80,8 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     return payload;
   });
 
+  // a request to the API is someone using Sila: the background work runs again (ops/idle.ts); the health check isn't
+  app.addHook("onRequest", async (req) => { if (req.url.startsWith("/api/") && !req.url.startsWith("/api/health")) touch(); });
   // a request to Sila wakes Keycloak too, on a host that sleeps when idle, before anyone presses "Sign in"
   if (keycloakOn(config)) app.addHook("onRequest", async () => { wakeIdp(config); });
   authRoutes(app, pool, config);

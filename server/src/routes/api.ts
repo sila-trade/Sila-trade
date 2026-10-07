@@ -18,6 +18,7 @@ import { sendError, who, type Who } from "../http/caller";
 import { sniff } from "../lib/sniff";
 import { activePdf, clamScan } from "../lib/scan";
 import type { Bus } from "../http/bus";
+import { awake } from "../ops/idle";
 
 // The product's API: the viewer's state, every change as a command, live notice of changes, uploads, and Kuwait's
 // tariff for look-ups.
@@ -30,8 +31,9 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // Sila's seal on the PDFs it makes, when a key and certificate are set (SEAL_KEY, SEAL_CERT); without, unsealed
   const seal = sealFrom(config);
 
+  // the database is asked only while Sila is awake: the host's checks every few seconds don't keep it from sleeping
   route("GET", "/api/health", async () => {
-    await pool.query("select 1");
+    if (awake()) await pool.query("select 1");
     return { ok: true };
   });
 
