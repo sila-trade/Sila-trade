@@ -6,7 +6,7 @@ import { ScreenMini } from "@/components/site/product-shot";
 /**
  * Platform: security and trust. The record no one can rewrite (fingerprints, a hash-chained history, batches anchored to
  * a public blockchain), and the controls around it (docs/compliance/isms/soa.md: only what is in place). Never a
- * certificate Sila doesn't hold.
+ * certificate Sila doesn't hold: the hosting's audits are its providers' (Render, Neon), named as theirs.
  */
 export default function Security() {
   const tx = useTx();
@@ -26,6 +26,12 @@ export default function Security() {
         ]} />
       </Section>
       <Section title={tx("Protection at every layer", "حماية في كل طبقة")}>
+        <div className="mb-4">
+          <Callout title={tx("Audited hosting", "استضافة خاضعة للتدقيق")}>
+            {tx("Sila runs on hosting independently audited to SOC 2 Type II and ISO/IEC 27001: Render for the application, Neon for the database. Sila's own ISO 27001 certification is in progress; its certificate will be published once held.",
+              "تعمل صلة على استضافة خضعت لتدقيق مستقل وفق SOC 2 Type II وISO/IEC 27001: ‏Render للتطبيق وNeon لقاعدة البيانات. وشهادة ISO 27001 الخاصة بصلة قيد الإعداد، وستُنشر عند الحصول عليها.")}
+          </Callout>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Lock} title={tx("Encrypted in transit and at rest", "مشفّرة أثناء النقل وفي التخزين")}>{tx("TLS 1.2 or later on every connection, data encrypted where it is stored, and secrets sealed with AES-256.", "TLS 1.2 أو أحدث في كل اتصال، والبيانات مشفّرة حيث تُخزَّن، والأسرار مختومة بتشفير AES-256.")}</Card>
           <Card icon={KeyRound} title={tx("Secure sign-in", "دخول آمن")}>{tx("Passkeys or a second factor, password policy, lockout after repeated failures, and sessions that time out.", "مفاتيح المرور أو عامل ثانٍ، وسياسة كلمات مرور، وقفل بعد المحاولات الفاشلة، وجلسات تنتهي تلقائياً.")}</Card>
@@ -38,9 +44,9 @@ export default function Security() {
           <Card icon={Server} title={tx("Data kept in Kuwait", "البيانات في الكويت")}>{tx("Trade and customs data will be stored in Kuwait before any company goes live.", "ستُحفظ بيانات التجارة والجمارك في الكويت قبل أن تبدأ أي شركة العمل.")}</Card>
         </div>
         <div className="mt-4">
-          <Callout title={tx("Law and certification", "القانون والشهادات")}>
-            {tx("Electronic documents and signatures are recognised under Kuwait's Law No. 20 of 2014 on electronic transactions. Sila is working towards ISO 27001 certification and will publish certificates when it holds them.",
-              "تعترف الكويت بالمستندات والتوقيعات الإلكترونية بموجب القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية. وتعمل صلة على الحصول على شهادة ISO 27001 وستنشر الشهادات عند حصولها عليها.")}
+          <Callout title={tx("Recognised in law", "معترف بها قانوناً")}>
+            {tx("Electronic documents and signatures are recognised under Kuwait's Law No. 20 of 2014 on electronic transactions.",
+              "تعترف الكويت بالمستندات والتوقيعات الإلكترونية بموجب القانون رقم 20 لسنة 2014 في شأن المعاملات الإلكترونية.")}
           </Callout>
         </div>
       </Section>

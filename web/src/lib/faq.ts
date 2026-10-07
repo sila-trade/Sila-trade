@@ -97,6 +97,10 @@ export const FAQ: FaqItem[] = [
   { id: "bank", for: ["importers", "exporters", "banks"],
     q: b("Does Sila work with letters of credit?", "هل تعمل صلة مع الاعتمادات المستندية؟"),
     a: b("Yes. The letter of credit is one of the file's documents, and Sila checks the others against its terms. The importer shares them with its bank through a secure link; the bank examines and pays in its own systems.", "نعم. الاعتماد المستندي أحد مستندات الملف، وتفحص صلة بقية المستندات مقابل شروطه. ويشاركها المستورد مع بنكه عبر رابط آمن، ويفحص البنك ويدفع في أنظمته.") },
+  { id: "certified", for: ["general", "customs", "banks"],
+    q: b("Is Sila's hosting certified?", "هل استضافة صلة معتمدة؟"),
+    a: b("Sila runs on hosting independently audited to SOC 2 Type II and ISO/IEC 27001: Render for the application, Neon for the database. Sila's own ISO 27001 certification is in progress.", "تعمل صلة على استضافة خضعت لتدقيق مستقل وفق SOC 2 Type II وISO/IEC 27001: ‏Render للتطبيق وNeon لقاعدة البيانات. وشهادة ISO 27001 الخاصة بصلة قيد الإعداد."),
+    link: { href: "/platform/security/", label: b("Security and trust", "الأمان والثقة") } },
 ];
 
 export const faqFor = (a: Audience, n = 5) => FAQ.filter((f) => f.for.includes(a)).slice(0, n);
