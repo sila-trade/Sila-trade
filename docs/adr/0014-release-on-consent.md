@@ -41,3 +41,12 @@ the file. The importer is the client: it decides who sees its trade documents.
 **Costs.** The importer has one more step on every file ("Update parties"), and a correction needs releasing again.
 A party that already opened or downloaded a document keeps what it saw: a release is not withdrawn. Whether an
 importer may let its broker release on its behalf to every party is left to a later decision.
+
+**Amendment (Oct 2026): sending automatically.** Besides releasing by hand, the importer can set a file to send its
+documents automatically (`setDistribution`, on the file's Parties card, or from the release step: "Send automatically
+from now on"). The setting is the importer's standing consent, recorded with who set it and when. From then on, every
+command that changes the file sends what is waiting (`releasePlan`) as the importer's release, marked `auto` and
+named "Sent automatically" in the history: each document to the parties that use it, customs and the agencies only
+once the file is shared with customs, and a document returned for correction only once its corrected version is in.
+Files start with releasing by hand; the importer can switch back at any time. Releasing is not signed: it is kept
+in the history with who and when (signatures are on the acts that bind someone in law).

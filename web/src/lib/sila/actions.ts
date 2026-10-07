@@ -15,8 +15,8 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReplyQuestion } from "./policy";
-import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc, toRelease } from "./view";
+import { agencySees, isLive, canAddOrg, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReplyQuestion } from "./policy";
+import { bankSpace, CUSTOMS, docsOn, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import { govNeeds, isGov } from "./gov";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
@@ -1246,13 +1246,17 @@ export function partyName(st: State, s: Shipment, org: string): Bi {
 }
 
 /**
- * Release documents on a file to the parties tagged (docs/adr/0014): signed by the importer, or by its broker to
- * customs and the agencies where the appointment consents. Each document at its version; each party hears what is
- * new to it. Releasing to customs shares the file with its post. `plan`: in one signature, each document to its own
- * parties (the documents waiting, each to the parties that use it), instead of every document to every party tagged.
+ * Release documents on a file to the parties tagged (docs/adr/0014): by the importer, or by its broker to customs and
+ * the agencies where the appointment consents. Each document at its version; each party hears what is new to it.
+ * Releasing to customs shares the file with its post. `plan`: in one act, each document to its own parties (the
+ * documents waiting, each to the parties that use it), instead of every document to every party tagged.
  */
 export function releaseDocuments(st: State, a: Actor, shipId: string, to: string[], docs: string[], plan?: { doc: string; to: string[] }[]) {
-  const s = ship(st, shipId);
+  sendDocs(st, a, ship(st, shipId), to, docs, plan, false);
+}
+
+/** A release, by hand or (`auto`) as the documents came in on a file set to send automatically. */
+function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[], plan: { doc: string; to: string[] }[] | undefined, auto: boolean) {
   const targets = releaseTargets(st, a, s);
   const tags = [...new Set(to)], ids = [...new Set(docs)];
   const on = docsOn(s);
@@ -1273,15 +1277,16 @@ export function releaseDocuments(st: State, a: Actor, shipId: string, to: string
   // one release for each set of documents and the parties it goes to
   const groups = new Map<string, { to: string[]; docs: string[] }>();
   for (const o of tags) { const xs = sends.get(o)!, k = xs.join("|"); const g = groups.get(k) ?? { to: [], docs: xs }; g.to.push(o); groups.set(k, g); }
-  for (const g of groups.values()) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: g.to, docs: g.docs }];
+  for (const g of groups.values()) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: g.to, docs: g.docs, ...(auto ? { auto: true as const } : {}) }];
   const names = (xs: string[]) => ({ en: xs.map((d) => DOC[st.docs[d].type].name.en).join(", "), ar: xs.map((d) => DOC[st.docs[d].type].name.ar).join("، ") });
   const parties = { en: tags.map((o) => partyName(st, s, o).en).join(", "), ar: tags.map((o) => partyName(st, s, o).ar).join("، ") };
   // what went out: only the documents someone received
   const out = [...new Set([...groups.values()].flatMap((g) => g.docs))];
   const n = out.length, count = b(`${n} document${n > 1 ? "s" : ""}`, n === 1 ? "مستنداً واحداً" : n === 2 ? "مستندين" : n < 11 ? `${n} مستندات` : `${n} مستنداً`);
   const each = [...groups.values()].map((g) => ({ en: `${g.to.map((o) => partyName(st, s, o).en).join(", ")}: ${names(g.docs).en}`, ar: `${g.to.map((o) => partyName(st, s, o).ar).join("، ")}: ${names(g.docs).ar}` }));
-  addEvent(s, now(), groups.size === 1 ? b(`Released ${count.en} to ${parties.en}: ${names(out).en}`, `أفرج عن ${count.ar} إلى ${parties.ar}: ${names(out).ar}`)
-    : b(`Released ${count.en}. ${each.map((x) => x.en).join(". ")}`, `أفرج عن ${count.ar}. ${each.map((x) => x.ar).join(". ")}`), nameOf(st, a));
+  const verb = auto ? b("Sent automatically", "أُرسل تلقائياً") : b("Released", "أفرج عن");
+  addEvent(s, now(), groups.size === 1 ? b(`${verb.en} ${count.en} to ${parties.en}: ${names(out).en}`, `${verb.ar} ${count.ar} إلى ${parties.ar}: ${names(out).ar}`)
+    : b(`${verb.en} ${count.en}. ${each.map((x) => x.en).join(". ")}`, `${verb.ar} ${count.ar}. ${each.map((x) => x.ar).join(". ")}`), auto ? orgName(st, a.org) : nameOf(st, a));
   // released to customs: the file shows at the post, and the agencies whose goods it is hear of it
   if (tags.includes(CUSTOMS) && !s.customs.shared) {
     s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
@@ -1297,13 +1302,49 @@ export function releaseDocuments(st: State, a: Actor, shipId: string, to: string
   }
   for (const d of ids) answerWith(st, s, d);
   tellBrokerIfReady(st, s);
-  audit(st, a, wsOf(st, a.org), b(`Released ${count.en} on ${s.id} to ${parties.en}`, `أفرج عن ${count.ar} في ${s.id} إلى ${parties.ar}`));
+  audit(st, a, wsOf(st, a.org), b(`${verb.en} ${count.en} on ${s.id} to ${parties.en}`, `${verb.ar} ${count.ar} في ${s.id} إلى ${parties.ar}`));
+}
+
+/**
+ * A file the importer set to send automatically: what is waiting goes to the parties that use it, each document to its
+ * own (releasePlan), as the importer's release, recorded as sent automatically. One returned for correction waits for
+ * it; customs and the agencies get theirs once the file is shared with customs. Sent in the name of whoever set it, or,
+ * once they have left, of a colleague still at the company.
+ */
+function distribute(st: State, s: Shipment) {
+  if (!s.autoRelease || !isLive(s)) return;
+  const set = st.people[s.autoRelease.by];
+  const who = set && set.org === s.importer && !set.left ? s.autoRelease.by : Object.keys(st.people).find((k) => st.people[k].org === s.importer && !st.people[k].left);
+  if (!who) return;
+  const a = { org: s.importer, person: who };
+  const targets = releaseTargets(st, a, s);
+  const plan = (releasePlan(st, s)?.plan ?? [])
+    .map((x) => ({ doc: x.doc, to: x.to.filter((o) => targets.includes(o) && (!isGov(st, o) || govNeeds(st, s, o, x.doc))) }))
+    .filter((x) => x.to.length && seesDoc(st, s, s.importer, x.doc));
+  if (plan.length) sendDocs(st, a, s, [...new Set(plan.flatMap((x) => x.to))], plan.map((x) => x.doc), plan, true);
+}
+
+/**
+ * The importer sets a file to send its documents automatically, or to keep them until it releases them. Set to send,
+ * what is waiting goes now.
+ */
+export function setDistribution(st: State, a: Actor, shipId: string, auto: boolean) {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  need(canSetDistribution(st, a, s), "not_importer", "Only the importer decides how its documents go out", "لا يقرّر طريقة إرسال المستندات إلا المستورد");
+  if (!!s.autoRelease === auto) return;
+  if (auto) s.autoRelease = { by: a.person, at: now() }; else delete s.autoRelease;
+  addEvent(s, now(), auto ? b("Documents go to the parties automatically as they come in", "تُرسل المستندات إلى الأطراف تلقائياً عند وصولها")
+    : b("Documents wait for the importer to send them", "تنتظر المستندات أن يرسلها المستورد"), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), auto ? b(`Set ${s.id} to send documents automatically`, `ضبط ${s.id} لإرسال المستندات تلقائياً`) : b(`Set ${s.id} to send documents by hand`, `ضبط ${s.id} لإرسال المستندات يدوياً`));
+  distribute(st, s);
 }
 
 /**
  * The importer's own document, signed into its file, goes in the same act to the parties that use it (its broker, and
- * customs and the agencies once the file is shared with customs): its signature is its consent, so there's no second
- * release to sign. Anyone else's waits for the importer's release (docs/adr/0014).
+ * customs and the agencies once the file is shared with customs): sending it is its consent, so there's no second
+ * release. Anyone else's waits for the importer's release, or goes as it comes in on a file set to send
+ * automatically (docs/adr/0014).
  */
 function shareOwn(st: State, a: Actor, s: Shipment, id: string) {
   if (a.org !== s.importer || s.cancelled) return;
@@ -2946,7 +2987,7 @@ export const SIGNED = [
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
-export const COMMANDS = {
+const RAW = {
   openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, endorseEbl, askAmendment, addDocument, trackApproval, confirmCodes, requestItems, updateDates,
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
@@ -2956,6 +2997,18 @@ export const COMMANDS = {
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, diligenced, reviewFinding, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
-  regulationChanged, decideRegChange, registryChanged,
+  regulationChanged, decideRegChange, registryChanged, setDistribution,
 } as const;
+
+/**
+ * Every command, and after it the files set to send automatically that it changed (a document in, a correction, the
+ * broker named, the file shared with customs) send what is now waiting (distribute). A file it didn't touch is left
+ * as it is: on the server it may be one the command only reads.
+ */
+export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) => [name, (st: State, ...rest: unknown[]) => {
+  const before = new Map(st.shipments.filter((s) => s.autoRelease).map((s) => [s.id, JSON.stringify(s)]));
+  const out = (fn as (st: State, ...rest: unknown[]) => unknown)(st, ...rest);
+  for (const s of st.shipments) if (s.autoRelease && before.get(s.id) !== JSON.stringify(s)) distribute(st, s);
+  return out;
+}])) as unknown as typeof RAW;
 export type CommandName = keyof typeof COMMANDS;

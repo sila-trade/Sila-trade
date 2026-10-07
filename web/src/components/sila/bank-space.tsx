@@ -78,7 +78,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-/** What to share with the bank and what to ask it for, then the importer's signature (it releases documents). */
+/** What to share with the bank and what to ask it for, then one act that releases the documents to it. */
 function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; bank: string; onClose: () => void }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -173,7 +173,7 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const ok = bank !== "__new" || (!!name && isEmail(email));
-  // under a credit still to come, naming the bank goes on to asking it for the credit (pre-ticked, one signature)
+  // under a credit still to come, naming the bank goes on to asking it for the credit (pre-ticked, one act)
   const credit = s.checklist.some((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
   const [askNext, setAskNext] = useState(false);
   return (<>

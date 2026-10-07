@@ -4,14 +4,14 @@ import { Share2 } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { DOC, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { releaseTargets } from "@/lib/sila/policy";
-import { releaseDocuments } from "@/lib/sila/store";
+import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
+import { releaseDocuments, setDistribution } from "@/lib/sila/store";
 import type { Bi } from "@/lib/i18n";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { CUSTOMS, currentDocs, releaseGroup, releasePlan, seesDoc, toRelease, usersOf } from "@/lib/sila/view";
 import { govNeeds, isGov } from "@/lib/sila/gov";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, Modal } from "../ui";
+import { btn, Card, CardHeader, cx, Modal, Switch } from "../ui";
 import { useTx } from "./bits";
 
 /** A party's role on the file, as a release names it. */
@@ -159,7 +159,9 @@ export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
   const targets = releaseTargets(st, me.actor, s);
   if (!targets.length) return null;
   const docs = currentDocs(st, s);
-  const waiting = toRelease(st, s).length;
+  const auto = !!s.autoRelease;
+  // sending automatically, only what can't go yet waits (one returned for correction waits for it)
+  const waiting = auto ? (releasePlan(st, s)?.docs.length ?? 0) : toRelease(st, s).length;
   // each party: the documents it sees, out of those it sees or uses (a party that uses none shows no count)
   const uses = (o: string, d: string) => !!st.docs[d] && usersOf(st, s, st.docs[d].type, d).includes(o);
   const parties = targets.filter((o) => o !== CUSTOMS || s.customs.shared).map((o) => ({ o, n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => seesDoc(st, s, o, d) || uses(o, d)).length }));
@@ -175,6 +177,17 @@ export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
           </li>
         ))}
       </ul>
+      {canSetDistribution(st, me.actor, s) && (
+        <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
+          <div className="min-w-0">
+            <div className="font-medium text-fg">{tx("Send documents automatically", "إرسال المستندات تلقائياً")}</div>
+            <div className="text-muted">{auto
+              ? tx("Each document goes to the parties that use it as soon as it comes in.", "يذهب كل مستند إلى الأطراف التي تستخدمه فور وصوله.")
+              : tx("Documents wait for you to release them.", "تنتظر المستندات أن تفرج عنها.")}</div>
+          </div>
+          <Switch checked={auto} onChange={(on) => setDistribution(me.actor, s.id, on)} label={tx("Send documents automatically", "إرسال المستندات تلقائياً")} />
+        </div>
+      )}
       <ReleaseModal s={s} me={me} open={open} onClose={() => setOpen(false)} />
     </Card>
   );

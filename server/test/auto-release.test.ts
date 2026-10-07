@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv } from "@core/env";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { CUSTOMS, releasePlan, seesDoc } from "@core/view";
+
+// Besides releasing by hand, the importer can set a file to send its documents automatically: each that comes in goes
+// to the parties that use it, as its release would (docs/adr/0014). The importer decides; nobody else can set it.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" }, supplier = { org: "ningbo", person: "p-chen" };
+const FILE = "SF-26-0412";
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
+const send = (type: string) => COMMANDS.submitDocument(st, supplier, FILE, itemOf(type).key, { name: `${type}.pdf`, size: 1000 }, "link");
+
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+describe("a file set to send automatically", () => {
+  it("is the importer's to set, and sends what was waiting at once", () => {
+    send("COO");
+    expect(releasePlan(st, file())).toBeDefined();
+    expect(() => COMMANDS.setDistribution(st, broker, FILE, true)).toThrow(/Only the importer/);
+    COMMANDS.setDistribution(st, imp, FILE, true);
+    expect(file().autoRelease?.by).toBe("p-fatima");
+    expect(releasePlan(st, file())).toBeUndefined();
+    const coo = itemOf("COO").doc!;
+    expect(seesDoc(st, file(), "mirqab", coo)).toBe(true);
+    const last = file().releases!.at(-1)!;
+    expect(last.auto).toBe(true);
+    expect(last.org).toBe("gulf");
+    expect(file().events.some((e) => /^Sent automatically 1 document to Al-Mirqab Brokerage/.test(e.action.en))).toBe(true);
+  });
+
+  it("sends each document as it comes in, to the parties that use it, and customs only once the file is shared", () => {
+    COMMANDS.setDistribution(st, imp, FILE, true);
+    COMMANDS.setShared(st, imp, FILE, false);
+    send("COO");
+    const coo = itemOf("COO").doc!;
+    expect(seesDoc(st, file(), "mirqab", coo)).toBe(true);
+    expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(false);
+    expect(st.notices.some((n) => n.org === "mirqab" && n.title.en.includes(FILE))).toBe(true);
+    // shared with customs: what the post uses goes with it
+    COMMANDS.setShared(st, imp, FILE, true);
+    expect(seesDoc(st, file(), CUSTOMS, coo)).toBe(true);
+  });
+
+  it("holds a document returned for correction until the corrected one comes in", () => {
+    COMMANDS.setDistribution(st, imp, FILE, true);
+    send("COO");
+    const { key, doc: first } = itemOf("COO");
+    expect(seesDoc(st, file(), "mirqab", first!)).toBe(true);
+    COMMANDS.returnItem(st, imp, FILE, key, { en: "The consignee isn't us", ar: "المرسل إليه ليس نحن" });
+    expect(itemOf("COO").state).toBe("needs_correction");
+    send("COO");
+    const again = itemOf("COO").doc!;
+    expect(again).not.toBe(first);
+    expect(seesDoc(st, file(), "mirqab", again)).toBe(true);
+  });
+
+  it("goes back to releasing by hand when the importer says so", () => {
+    COMMANDS.setDistribution(st, imp, FILE, true);
+    COMMANDS.setDistribution(st, imp, FILE, false);
+    expect(file().autoRelease).toBeUndefined();
+    send("COO");
+    expect(seesDoc(st, file(), "mirqab", itemOf("COO").doc!)).toBe(false);
+    expect(releasePlan(st, file())?.docs).toContain(itemOf("COO").doc);
+  });
+
+  it("leaves files it didn't set as they are", () => {
+    const before = st.shipments.filter((s) => s.id !== FILE).map((s) => JSON.stringify(s));
+    COMMANDS.setDistribution(st, imp, FILE, true);
+    expect(st.shipments.filter((s) => s.id !== FILE).map((s) => JSON.stringify(s))).toEqual(before);
+  });
+});

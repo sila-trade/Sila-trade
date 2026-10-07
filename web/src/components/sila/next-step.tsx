@@ -9,7 +9,7 @@ import { containerList, fromFiling, gateOf, hasArrived, isActionable, isDueSoon,
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
-import { byLink, type PortStep, recordPort, resolveReview } from "@/lib/sila/store";
+import { byLink, type PortStep, recordPort, resolveReview, setDistribution } from "@/lib/sila/store";
 import { agencyBlockers, flags, portBlockers, refusals } from "@/lib/sila/procedure";
 import { GoAhead } from "./go-ahead";
 import { SurrenderSign } from "./surrender";
@@ -37,6 +37,8 @@ type Action =
   | { kind: "surrender"; doc: string; label: string }
   | { kind: "port"; step: PortStep; label: string }
   | { kind: "release"; label: string }
+  /** the importer sets the file to send its documents automatically from now on */
+  | { kind: "auto"; label: string }
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
   | { kind: "bank"; label: string }
@@ -79,6 +81,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
     else if (a.kind === "surrender") setSurrender(a.doc);
     else if (a.kind === "port") recordPort(me.actor, s.id, a.step);
     else if (a.kind === "release") setReleasing(true);
+    else if (a.kind === "auto") setDistribution(me.actor, s.id, true);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
     else if (a.kind === "broker") onBroker?.();
     else if (a.kind === "bank") setNaming(true);
@@ -190,7 +193,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- documents that came in: with the importer until it releases them to the parties (docs/adr/0014); one waiting
   // for a correction waits for it
   if (isImporter) {
-    // everything waiting, in one signature: each document to the parties that use it
+    // everything waiting, in one act: each document to the parties that use it
     const group = releasePlan(st, s);
     if (group) {
       const docs = group.docs.map((id) => st.docs[id]);
@@ -205,8 +208,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         tone: "do", title: docs.length === 1 ? tx(`Release the ${lowerFirst(L(DOC[docs[0].type].name))}`, `أفرج عن ${L(DOC[docs[0].type].name)}`) : tx(`Release ${docs.length} documents`, `أفرج عن ${docs.length} مستندات`),
         body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${same
           ? tx(`${names(to.map((o) => L(partyLabel(st, s, o))))} ${to.length > 1 ? "see" : "sees"} ${them} once you release ${them}.`, `يطّلع عليها ${names(to.map((o) => L(partyLabel(st, s, o))))} بعد أن تفرج عنها.`)
-          : tx(`One signature releases each to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `توقيع واحد يفرج عن كلٍّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}`,
-        primary: { kind: "release", label: tx("Update parties", "تحديث الأطراف") }, secondary: { kind: "link", href: "#documents", label: tx("Check the documents", "راجع المستندات") }, help: "release",
+          : tx(`Each goes to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `يذهب كلٌّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}`,
+        primary: { kind: "release", label: tx("Update parties", "تحديث الأطراف") }, secondary: { kind: "auto", label: tx("Send automatically from now on", "أرسلها تلقائياً من الآن") }, help: "release",
       };
     }
   }

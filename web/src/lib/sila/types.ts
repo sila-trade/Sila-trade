@@ -546,6 +546,12 @@ export type Shipment = {
   bl?: BlForm;
   /** What the importer released, to whom (docs/adr/0014). */
   releases?: Release[];
+  /**
+   * The importer sends this file's documents automatically: each that comes in goes to the parties that use it, as
+   * its release would (customs and the agencies once the file is shared with customs). Who set it, and when; without
+   * it, documents wait with the importer until it releases them.
+   */
+  autoRelease?: { by: string; at: string };
   /** The goods lines the importer gave when it opened the file, kept once the supplier's invoice replaced them. */
   opened?: Line[];
   /** The goods as Kuwait's tariff named them when the file was opened, kept under the invoice's own name once it is in. */
@@ -563,12 +569,12 @@ export type Shipment = {
 export type WentAhead = { step: string; at: string; org: string; by: string; open: { code: string; reason: Bi }[] };
 
 /**
- * Documents released on a file: the importer's signed act (or its broker's, to customs and the agencies, where the
- * appointment consents), each document at its version, to the parties tagged. `customs` is the file's post.
+ * Documents released on a file (docs/adr/0014): the importer's act (or its broker's, to customs and the agencies, where
+ * the appointment consents), each document at its version, to the parties tagged. `customs` is the file's post.
+ * `until`: a release into a bank's exchange space lasts while the space is open. `set`: the seller's presentation of a
+ * document set to the buyer's bank. `auto`: sent as it came in, the importer having set the file to send automatically.
  */
-/** `until`: a release into a bank's exchange space lasts while the space is open. */
-/** What the importer released, to whom (docs/adr/0014); with `set`, the seller's presentation of a document set to the buyer's bank. */
-export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string; set?: string };
+export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string; set?: string; auto?: true };
 
 /** Where a file stands; "closed" once the goods are released, collected and any empty containers are back: archived. */
 export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "closed" | "cancelled";

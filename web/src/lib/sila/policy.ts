@@ -98,6 +98,8 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
   return [];
 }
+/** Whether the file's documents go out automatically or wait to be released: the importer's to decide, on a live file. */
+export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) && a.org === s.importer && !!person(st, a);
 /** Sending a document back for correction: the importer, or the broker once the document is released to it. */
 export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
   isLive(s) && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc);

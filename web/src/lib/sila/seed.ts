@@ -592,8 +592,9 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const last = [s.createdAt, ...on.map((id) => st.docs[id].at)].sort().at(-1)!;
     const to = [d.broker, ...(s.customs.shared ? ["kgac", ...Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id)] : [])];
     s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
-    addEvent(s, last, b(`Released ${on.length} documents to ${to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)).join(", ")}`,
-      `أفرج عن ${on.length} مستندات إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
+    const n = on.length;
+    addEvent(s, last, b(`Released ${n} document${n === 1 ? "" : "s"} to ${to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)).join(", ")}`,
+      `أفرج عن ${n === 1 ? "مستند واحد" : `${n} مستندات`} إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

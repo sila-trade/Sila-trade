@@ -4,7 +4,7 @@ import { forAgency } from "@/lib/sila/agency";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, History, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
 import { DECL_STATE, DOC, GOODS, INCOTERMS, incotermOf, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -205,11 +205,13 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
   );
 }
 
-type TabId = "overview" | "documents" | "goods" | "checks" | "customs" | "history";
-const TAB_IDS: TabId[] = ["overview", "documents", "goods", "checks", "customs", "history"];
-/** older links to a file's tabs */
-const OLD_TAB: Record<string, TabId> = { checklist: "documents", details: "history", questions: "customs" };
+type TabId = "overview" | "documents" | "customs";
+const TAB_IDS: TabId[] = ["overview", "documents", "customs"];
+/** older links to a file's tabs: the checks are with the documents, the goods and duty with customs */
+const OLD_TAB: Record<string, TabId> = { checklist: "documents", checks: "documents", goods: "customs", questions: "customs" };
 const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
+/** a link to the file's history (#history, or the older #details) opens it */
+const HISTORY = ["history", "details"];
 
 
 /** Who is on the file, the dates that matter and the references: the facts beside the guide. */
@@ -270,7 +272,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Shipping agent's charges", "رسوم الوكيل الملاحي"), port.charges !== undefined && `${fils(port.charges)}${port.paidAt ? tx(" · paid", " · مدفوعة") : ""}`],
     [<>{tx("Free at the port until", "مجاني في الميناء حتى")}<TermHelp term="freeTime" className="ms-1" /></>, port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{!d.duty && est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est?.rated && <a href="#goods" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
+    [<>{tx("Duty", "الرسوم الجمركية")}{!d.duty && est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est?.rated && <a href="#customs" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
     [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
     [tx("Collected", "الاستلام"), port.collectedAt && fmtDate(port.collectedAt, lang)],
     [tx("Container back by", "إعادة الحاوية قبل"), s.refs.container && port.returnBy && port.collectedAt && !port.returnedAt && fmtDate(port.returnBy, lang)],
@@ -521,24 +523,23 @@ function CancelModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   );
 }
 
-/** Everything that happened on the file, in order and chained; and, for the example files, starting again. */
-function HistoryTab({ s, me }: { s: Shipment; me: Me }) {
+/** Everything that happened on the file, in order and chained, opened from the file's header. */
+function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const tx = useTx();
   return (
-    <div className="space-y-6">
-      <Card className="min-w-0 max-w-4xl">
-        <CardHeader title={tx("History", "السجل")} sub={tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")} />
-        <div className="px-5 py-4"><LedgerTimeline events={s.events} history={`file:${s.id}`} /></div>
-      </Card>
-      <OnChain s={s} st={me.st} />
-    </div>
+    <Modal open={open} onClose={onClose} wide title={tx(`History · ${s.id}`, `السجل · ${s.id}`)}>
+      <p className="mb-4 text-[12.5px] text-muted">{tx("Every step, in order. Nothing can be changed or removed without it showing.", "كل خطوة بترتيبها، ولا يمكن تغيير شيء أو حذفه دون أن يظهر ذلك.")}</p>
+      <LedgerTimeline events={s.events} history={`file:${s.id}`} />
+      <div className="mt-6"><OnChain s={s} st={me.st} /></div>
+    </Modal>
   );
 }
 
 /**
- * The whole file for a trading company or a broker, in six tabs: an overview (the next step, the import step by step
- * and the key facts), the documents, the checks, messages with the other parties, customs and the declaration, and
- * the history. Any document opens its sheet: what it is, what it must show, who provides it, where and when.
+ * The whole file for a trading company or a broker, in three tabs: an overview (the next step, the import step by
+ * step and the key facts), the documents with their checks and who has them, and customs (the goods and duty, the
+ * declaration, customs and the agencies, their questions). Messages and the history open from the header. Any
+ * document opens its sheet: what it is, what it must show, who provides it, where and when.
  */
 export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
   const tx = useTx();
@@ -547,6 +548,8 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
     return tabFrom(h) ?? "overview";
   });
+  const [showHistory, setShowHistory] = useState(() => typeof window !== "undefined" && HISTORY.includes(window.location.hash.slice(1)));
+  const closeHistory = () => { setShowHistory(false); if (HISTORY.includes(window.location.hash.slice(1))) history.replaceState(null, "", window.location.pathname + window.location.search); };
   const bar = useRef<HTMLDivElement>(null);
   const router = useRouter();
   // an old link to the shipment's messages opens its folder in Messages
@@ -558,7 +561,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   }, [router, me.ws, s.id]);
   // A link to #documents, #customs… while the file is open switches the tab too.
   useEffect(() => {
-    const onHash = () => { const t = tabFrom(window.location.hash.slice(1)); if (t) setTab(t); };
+    const onHash = () => { const h = window.location.hash.slice(1), t = tabFrom(h); if (t) { setTab(t); setShowHistory(false); } if (HISTORY.includes(h)) setShowHistory(true); };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -593,11 +596,8 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   const badLines = invLines.filter((l) => { const t = lineOf(l.hs); return l.hs.length !== 12 || (tariffReady() && !t) || (t?.prohibited.length ?? 0) > 0; }).length;
   const tabs: { id: TabId; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { id: "overview", label: tx("Overview", "نظرة عامة") },
-    { id: "documents", label: tx("Documents", "المستندات"), count: open.length || undefined, tone: mine ? "warn" : undefined },
-    { id: "goods", label: tx("Goods and duty", "البضاعة والرسوم"), count: badLines || undefined, tone: badLines ? "bad" : undefined },
-    { id: "checks", label: tx("Checks", "الفحوصات"), count: fails || undefined, tone: fails ? "bad" : undefined },
-    { id: "customs", label: tx("Customs", "الجمارك"), count: openQs || undefined, tone: openQs ? "mark" : undefined },
-    { id: "history", label: tx("History", "السجل") },
+    { id: "documents", label: tx("Documents", "المستندات"), count: open.length || undefined, tone: fails ? "bad" : mine ? "warn" : undefined },
+    { id: "customs", label: tx("Customs and duty", "الجمارك والرسوم"), count: badLines + openQs || undefined, tone: badLines ? "bad" : openQs ? "mark" : undefined },
   ];
   const go = (t: TabId, reveal = false) => {
     setTab(t);
@@ -614,6 +614,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     <>
       <FileHeader s={s} back={back} actions={<>
         {actions}
+        <button onClick={() => setShowHistory(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><History className="size-4" />{tx("History", "السجل")}</button>
         <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{tx("Messages", "الرسائل")}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
       </>} />
@@ -633,16 +634,16 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         )}
         {tab === "documents" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0">
+            <div className="min-w-0 space-y-6">
               <Checklist s={s} me={me} initial="open" onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onReturn={me.ws === "broker" || me.org.id === s.importer ? setReturnKey : undefined} onRemind={remind} />
+              {s.checks.length > 0 && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
             </div>
             <div className="space-y-6"><ReleaseCard s={s} me={me} /><RequestsCard s={s} me={me} /><DocumentsCard s={s} me={me} onView={setViewDoc} onSubmit={setSubmitKey} /><BankSpaceCard s={s} me={me} /><BankSetCard s={s} me={me} /></div>
           </div>
         )}
-        {tab === "goods" && <div className="max-w-[760px]"><GoodsCard s={s} me={me} /></div>}
-        {tab === "checks" && <Checks s={s} st={me.st} me={me} onView={setViewDoc} />}
         {tab === "customs" && (
           <div className="space-y-6">
+            <GoodsCard s={s} me={me} />
             <div className="grid gap-6 lg:grid-cols-2">
               <DeclarationCard s={s} me={me} />
               <CustomsCard s={s} me={me} />
@@ -651,8 +652,9 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
             {(me.ws === "broker" || s.customs.questions.length > 0) && <Questions s={s} me={me} />}
           </div>
         )}
-        {tab === "history" && <HistoryTab s={s} me={me} />}
       </div>
+
+      <HistoryModal s={s} me={me} open={showHistory} onClose={closeHistory} />
 
       <SubmitModal key={submitKey ?? "none"} s={s} itemKey={submitKey} me={me} onClose={() => setSubmitKey(null)} />
       <RequirementSheet s={s} me={me} itemKey={sheetKey} onClose={() => setSheetKey(null)} onSubmit={setSubmitKey} onRemind={remind} onMessage={message} onView={setViewDoc} />

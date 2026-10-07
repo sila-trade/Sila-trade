@@ -113,8 +113,8 @@ export function govShare(st: St, s: Shipment, by: string): { to: string[]; docs:
 }
 
 /**
- * The next release to sign: the documents that go to the same parties, the largest such group first. One signature
- * releases its documents to all its parties, so documents bound for different parties go in separate releases (the
+ * The next release: the documents that go to the same parties, the largest such group first. One release sends its
+ * documents to all its parties, so documents bound for different parties go in separate releases (the
  * credit to the supplier, the trade documents to customs).
  */
 export function releaseGroup(st: St, s: Shipment): { docs: string[]; to: string[] } | undefined {
@@ -129,7 +129,7 @@ export function releaseGroup(st: St, s: Shipment): { docs: string[]; to: string[
 }
 
 /**
- * Everything waiting for the importer's release, each document to the parties that use it (toRelease): one signature
+ * Everything waiting for the importer's release, each document to the parties that use it (toRelease): one act
  * sends them all. One returned for correction waits for it.
  */
 export function releasePlan(st: St, s: Shipment): { docs: string[]; to: string[]; plan: { doc: string; to: string[] }[] } | undefined {
