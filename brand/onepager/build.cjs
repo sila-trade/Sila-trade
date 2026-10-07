@@ -1,5 +1,8 @@
 // The Sila one-pager, in English and Arabic: A4, the film's SILA-on-sea scene as its head (rendered by
 // brand/blender/sila_assets.py, target "onepager"), the product's own screens, lucide line icons.
+// Made to print and to open in any PDF reader (iOS's included): static fonts (fonts/, cut from the variable Inter, so
+// they embed as real fonts, not Type3 glyph drawings), no shadows or see-through gradients (the hero's fade is baked
+// into img/onepager-*-print.jpg), so nothing depends on how a reader draws transparency.
 //   node brand/onepager/build.cjs            → docs/onepager/Sila-one-pager-{en,ar}.pdf and a PNG preview of each
 // The plates: blender -b --factory-startup --python brand/blender/sila_assets.py -- brand/onepager/img onepager 2480 48 right 1181
 //             (and "left" for the Arabic page, where the word sits on the left and the headline reads from the right)
@@ -24,7 +27,7 @@ const font = (f) => url(path.join(NM, f));
 const TEXT = {
   en: {
     dir: "ltr",
-    plate: "onepager-right.jpg",
+    plate: "onepager-right-print.jpg",
     title: "Every shipment’s documents, checks and customs review, in one file",
     lead: "Sila is a trade and customs platform. Each party sends its documents to the shipment’s file, Sila checks them against the tariff and against each other, and customs and the agencies review what they use before the goods arrive.",
     doesH: "What Sila does",
@@ -64,7 +67,7 @@ const TEXT = {
   },
   ar: {
     dir: "rtl",
-    plate: "onepager-left.jpg",
+    plate: "onepager-left-print.jpg",
     title: "مستندات كل شحنة وتدقيقها ومراجعة الجمارك لها، في ملف واحد",
     lead: "صلة منصة للتجارة والجمارك. يرسل كل طرف مستنداته إلى ملف الشحنة، وتدققها صلة مقابل التعرفة الجمركية ومقابل بعضها، وتراجع الجمارك والجهات الرقابية ما تستخدمه منها قبل وصول البضاعة.",
     doesH: "ما تقوم به صلة",
@@ -108,7 +111,9 @@ function page(lang) {
   const t = TEXT[lang], ar = lang === "ar";
   const img = (f) => url(path.join(HERE, "img", f));
   return `<!doctype html><html lang="${lang}" dir="${t.dir}"><head><meta charset="utf-8"><title>Sila</title><style>
-@font-face{font-family:Inter;src:url(${font("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")}) format("woff2");font-weight:100 900}
+@font-face{font-family:Inter;src:url(${url(path.join(HERE, "fonts/inter-400.ttf"))}) format("truetype");font-weight:400}
+@font-face{font-family:Inter;src:url(${url(path.join(HERE, "fonts/inter-500.ttf"))}) format("truetype");font-weight:500}
+@font-face{font-family:Inter;src:url(${url(path.join(HERE, "fonts/inter-600.ttf"))}) format("truetype");font-weight:600}
 @font-face{font-family:Plex;src:url(${font("@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2")}) format("woff2");font-weight:400}
 @font-face{font-family:Plex;src:url(${font("@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2")}) format("woff2");font-weight:500}
 @font-face{font-family:Plex;src:url(${font("@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2")}) format("woff2");font-weight:600}
@@ -120,7 +125,6 @@ html,body{background:var(--ice)}
 body{width:210mm;height:297mm;overflow:hidden;font-family:${ar ? "Plex,Inter" : "Inter,Plex"},sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;position:relative}
 .hero{position:relative;height:93mm;overflow:hidden}
 .hero img.plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hero:after{content:"";position:absolute;inset:auto 0 0 0;height:22mm;background:linear-gradient(to bottom,rgba(244,247,252,0),var(--ice))}
 .head{position:absolute;top:10mm;${ar ? "right" : "left"}:14mm;width:${ar ? 112 : 108}mm;z-index:1}
 .logo{display:flex;align-items:center;gap:2.6mm}
 .logo img{height:9mm}
@@ -137,7 +141,7 @@ h2{font-weight:600;font-size:${ar ? 12.5 : 12}pt;color:var(--navy);letter-spacin
 .cap p{margin-top:.8mm;font-size:${ar ? 8.2 : 7.8}pt;line-height:${ar ? 1.6 : 1.45};color:var(--ink)}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin-top:5.5mm}
 figure{margin:0}
-figure .frame{border-radius:2.2mm;overflow:hidden;background:#fff;border:.25mm solid var(--line);box-shadow:0 2.5mm 6mm -3.5mm rgba(14,42,79,.35)}
+figure .frame{border-radius:2.2mm;overflow:hidden;background:#fff;border:.3mm solid #c9d6e8}
 figure img{display:block;width:100%;aspect-ratio:980/582;object-fit:cover}
 figcaption{margin-top:2mm;font-size:${ar ? 7.8 : 7.4}pt;line-height:${ar ? 1.55 : 1.4};color:var(--muted)}
 section{margin-top:5.5mm}

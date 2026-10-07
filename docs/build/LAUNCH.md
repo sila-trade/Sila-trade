@@ -1,7 +1,7 @@
 # From the sandbox to a shipping product
 
-What Sila needs, beyond its code, before real companies and customs work in it with real shipments. 7 October 2026.
-How it runs today: `READINESS.md`. The build's resume point: `STATUS.md`.
+What Sila needs, beyond its code, before real companies and customs work in it with real shipments.
+7 October 2026
 
 **Where it stands.** The product works end to end on the hosted sandbox (Render, free plan; Postgres on Neon in
 Frankfurt; sign-in on Keycloak): every party, every step from opening a file to returning the container, with the
@@ -85,3 +85,5 @@ connections, one counterpart at a time.
 - Kuwait Mobile ID in private services: [Kuwait Times, Zain](https://kuwaittimes.com/zain-implements-kuwait-mobile-id-app-for-digital-identity-verification-in-branches/)
 - MicroClear and GCS's BOT contract; the GCC customs link of January 2026: [Kuwait Times](https://kuwaittimes.com/customs-department-implement-x-ray-screening-technologies-gcs-smiths-detection), [Lexis](https://www.lexis.ae/2026/01/08/kwt-government-launches-gcc-customs-link-system/)
 - KNET merchant accounts: [PayTabs](https://support.paytabs.com/en/support/solutions/articles/60000692059-knet-activation-and-workflow)
+
+How it runs today: `READINESS.md`. The build's resume point: `STATUS.md`.
