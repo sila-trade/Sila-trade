@@ -3,7 +3,9 @@
 // Made to print and to open in any PDF reader (iOS's included): static fonts (fonts/, cut from the variable Inter, so
 // they embed as real fonts, not Type3 glyph drawings), no shadows or see-through gradients (the hero's fade is baked
 // into img/onepager-*-print.jpg), so nothing depends on how a reader draws transparency.
-//   node brand/onepager/build.cjs            → docs/onepager/Sila-one-pager-{en,ar}.pdf and a PNG preview of each
+//   node brand/onepager/build.cjs [general|customs] [en|ar]
+//     → docs/onepager/Sila-one-pager-{en,ar}.pdf (everyone) and Sila-customs-one-pager-{en,ar}.pdf (customs posts and the
+//       regulatory agencies), with a PNG preview of each
 // The plates: blender -b --factory-startup --python brand/blender/sila_assets.py -- brand/onepager/img onepager 2480 48 right 1181
 //             (and "left" for the Arabic page, where the word sits on the left and the headline reads from the right)
 const fs = require("fs"), path = require("path");
@@ -107,8 +109,94 @@ const TEXT = {
   },
 };
 
-function page(lang) {
-  const t = TEXT[lang], ar = lang === "ar";
+// the page for customs posts and the regulatory agencies, in the same design
+const CUSTOMS = {
+  en: {
+    dir: "ltr",
+    plate: "onepager-right-print.jpg",
+    title: "Each shipment’s documents, already checked, long before the goods arrive",
+    lead: "Sila gives customs posts and the regulatory agencies the documents of each shipment, checked, as soon as the importer shares them, while the goods are still on their way. Nothing to integrate, and every decision stays in your own system.",
+    doesH: "What Sila gives customs and the agencies",
+    does: [
+      ["bell-ring", "Early notice", "Each file the importer shares reaches its post, and every agency whose goods it carries, long before the goods arrive."],
+      ["shield-check", "Documents already checked", "Values, weights, origin, dates and certificates compared across the documents and against the tariff, before filing."],
+      ["list-ordered", "What to look at first", "Ordered by arrival and what is at stake: duty on low values, origin the certificate does not back, missing approvals."],
+      ["messages-square", "Questions settled early", "Ask the importer and its broker on the file; the answer comes back to the same record before the goods land."],
+      ["scan-qr-code", "Verify any document", "Scan the QR code on any document Sila holds: who signed it, when, and that it is unchanged."],
+      ["landmark", "Your decisions stay yours", "Release, inspection and sampling are decided in your own system; Sila records your reference."],
+    ],
+    screens: [
+      ["cust-review-en.jpg", "Customs’ pre-arrival review: the notice given, the signals, the duty at stake."],
+      ["cust-agency-en.jpg", "An agency’s desk: what arrives next, what to plan, and what is planned."],
+      ["cust-brief-en.jpg", "The integrity brief: files shared before arrival, duty at stake, problems caught before filing."],
+    ],
+    stepsH: "From shipment to release",
+    steps: [
+      ["Shared", "With the importer’s consent, the file reaches the post and the agencies."],
+      ["Checked", "Sila has checked the documents; each failure is with its sender."],
+      ["Reviewed", "The officer reviews and asks on the file; answers come back to it."],
+      ["Planned", "Agencies plan samples and inspections before the goods land."],
+      ["Declared", "The broker files the declaration as today, with Sila’s check report."],
+      ["Released", "Release is decided in your system; Sila records it with your reference."],
+    ],
+    whoH: "Who uses it",
+    who: [
+      ["Customs posts", "A pre-arrival desk per post, look-up by any number, the check report with each declaration."],
+      ["Food and Nutrition (PAFN)", "Health and halal certificates before arrival, samples planned ahead, precautionary measures."],
+      ["Industry (PAI)", "Regulated products with their KUCAS conformity documents, checked before arrival."],
+      ["Agriculture (PAAF)", "Plants, seeds and animals with phytosanitary and veterinary certificates before arrival."],
+      ["Heads of post", "A monthly integrity brief: notice given, duty at stake, problems caught before filing."],
+      ["Nothing to integrate", "Works in a browser beside your own systems; nothing to install or connect."],
+    ],
+    proof: "Every act in Sila is signed and kept in a tamper-evident record. Sila decides nothing that customs or an agency decides.",
+    langs: "English and Arabic",
+  },
+  ar: {
+    dir: "rtl",
+    plate: "onepager-left-print.jpg",
+    title: "مستندات كل شحنة، مدقَّقة، قبل وصول البضاعة بوقت طويل",
+    lead: "تمنح صلة المنافذ الجمركية والجهات الرقابية مستندات كل شحنة مدقَّقةً، فور مشاركة المستورد لها والبضاعة لا تزال في الطريق. لا ربط تقني، وكل قرار يبقى في أنظمتكم.",
+    doesH: "ما تقدّمه صلة للجمارك والجهات الرقابية",
+    does: [
+      ["bell-ring", "إشعار مبكر", "يصل كل ملف يشاركه المستورد إلى منفذه وإلى كل جهة رقابية تخصّها بضاعته، قبل وصول البضاعة بوقت طويل."],
+      ["shield-check", "مستندات مدقَّقة مسبقاً", "تُقارَن القيم والأوزان والمنشأ والتواريخ والشهادات بين المستندات ومقابل التعرفة، قبل التقديم."],
+      ["list-ordered", "ما يُنظر فيه أولاً", "مرتّبة حسب الوصول وما هو على المحك: رسوم القيم المنخفضة، ومنشأ لا تسنده الشهادة، وموافقات ناقصة."],
+      ["messages-square", "أسئلة تُحسم مبكراً", "اسألوا المستورد ومخلّصه على الملف، فيعود الجواب إلى السجل نفسه قبل وصول البضاعة."],
+      ["scan-qr-code", "تحقق من أي مستند", "امسحوا رمز QR على أي مستند لدى صلة: من وقّعه، ومتى، وأنه لم يتغيّر."],
+      ["landmark", "قراراتكم تبقى لكم", "الإفراج والتفتيش وأخذ العينات تُقرَّر في أنظمتكم، وتسجّل صلة رقم مرجعكم."],
+    ],
+    screens: [
+      ["cust-review-ar.jpg", "المراجعة قبل الوصول: مدة الإشعار، والمؤشرات، والرسوم المعرّضة للخطر."],
+      ["cust-agency-ar.jpg", "مكتب الجهة الرقابية: ما يصل تالياً، وما يُخطَّط له، وما خُطِّط."],
+      ["cust-brief-ar.jpg", "التقرير الرقابي: الملفات المشاركة قبل الوصول، والرسوم المعرّضة للخطر، والمشكلات المكتشفة."],
+    ],
+    stepsH: "من الشحن إلى الإفراج",
+    steps: [
+      ["المشاركة", "بموافقة المستورد، يصل الملف إلى المنفذ والجهات الرقابية."],
+      ["التدقيق", "دقّقت صلة المستندات، وكل خلل لدى مرسله."],
+      ["المراجعة", "يراجع الموظف الملف ويسأل عليه، وتعود الإجابات إليه."],
+      ["التخطيط", "تخطّط الجهات الرقابية للعينات والتفتيش قبل وصول البضاعة."],
+      ["التصريح", "يقدّم المخلّص البيان كالمعتاد، مع تقرير التدقيق من صلة."],
+      ["الإفراج", "يُقرَّر الإفراج في أنظمتكم، وتسجّله صلة برقم مرجعكم."],
+    ],
+    whoH: "من يستخدمها",
+    who: [
+      ["المنافذ الجمركية", "مكتب ما قبل الوصول لكل منفذ، والبحث بأي رقم، وتقرير التدقيق مع كل بيان."],
+      ["هيئة الغذاء والتغذية", "الشهادات الصحية وشهادات الحلال قبل الوصول، والعينات مخطَّط لها مسبقاً، والإجراءات الاحترازية."],
+      ["هيئة الصناعة", "المنتجات الخاضعة للمطابقة مع مستندات KUCAS، مدقَّقة قبل الوصول."],
+      ["هيئة الزراعة والثروة السمكية", "النباتات والبذور والحيوانات مع شهاداتها الزراعية والبيطرية قبل الوصول."],
+      ["رؤساء المنافذ", "تقرير رقابي شهري: مدة الإشعار، والرسوم المعرّضة للخطر، والمشكلات المكتشفة قبل التقديم."],
+      ["دون ربط تقني", "تعمل في المتصفح إلى جانب أنظمتكم، دون تثبيت أو ربط."],
+    ],
+    proof: "كل إجراء في صلة موقَّع ومحفوظ في سجل يكشف أي تلاعب. لا تقرّر صلة شيئاً تقرّره الجمارك أو الجهات الرقابية.",
+    langs: "العربية والإنجليزية",
+  },
+};
+
+const VARIANTS = { general: { text: TEXT, name: "Sila-one-pager" }, customs: { text: CUSTOMS, name: "Sila-customs-one-pager" } };
+
+function page(t, lang) {
+  const ar = lang === "ar";
   const img = (f) => url(path.join(HERE, "img", f));
   return `<!doctype html><html lang="${lang}" dir="${t.dir}"><head><meta charset="utf-8"><title>Sila</title><style>
 @font-face{font-family:Inter;src:url(${url(path.join(HERE, "fonts/inter-400.ttf"))}) format("truetype");font-weight:400}
@@ -184,9 +272,11 @@ footer .c img{height:5.5mm}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  for (const lang of process.argv.slice(2).length ? process.argv.slice(2) : ["en", "ar"]) {
-    const html = path.join(HERE, `onepager-${lang}.html`);
-    fs.writeFileSync(html, page(lang));
+  const args = process.argv.slice(2), langs = args.filter((a) => a === "en" || a === "ar"), only = args.filter((a) => VARIANTS[a]);
+  for (const [variant, lang] of (only.length ? only : Object.keys(VARIANTS)).flatMap((v) => (langs.length ? langs : ["en", "ar"]).map((l) => [v, l]))) {
+    const { text, name } = VARIANTS[variant];
+    const html = path.join(HERE, `${name}-${lang}.html`);
+    fs.writeFileSync(html, page(text[lang], lang));
     const p = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2 });
     await p.goto(url(html), { waitUntil: "networkidle" });
     await p.evaluate(() => document.fonts.ready);
@@ -194,10 +284,10 @@ footer .c img{height:5.5mm}
       const f = document.querySelector("footer").getBoundingClientRect().top, m = document.querySelector("main").getBoundingClientRect().bottom;
       return Math.round(m - f);
     });
-    if (over > -4) console.log(`${lang}: the body runs into the footer by ${over}px`);
-    await p.pdf({ path: path.join(OUT, `Sila-one-pager-${lang}.pdf`), width: "210mm", height: "297mm", printBackground: true, preferCSSPageSize: true });
-    await p.screenshot({ path: path.join(OUT, `Sila-one-pager-${lang}.png`), fullPage: false });
-    console.log("wrote", lang);
+    if (over > -4) console.log(`${name}-${lang}: the body runs into the footer by ${over}px`);
+    await p.pdf({ path: path.join(OUT, `${name}-${lang}.pdf`), width: "210mm", height: "297mm", printBackground: true, preferCSSPageSize: true });
+    await p.screenshot({ path: path.join(OUT, `${name}-${lang}.png`), fullPage: false });
+    console.log("wrote", name, lang);
     await p.close();
   }
   await browser.close();
