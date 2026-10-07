@@ -134,7 +134,9 @@ function CheckRows({ s, me, checks, before }: { s: Shipment; me: Me; checks: Age
   const tx = useTx();
   // a correction already asked for: an open question from this agency about the same document
   const asked = (c: AgencyCheck) => s.customs.questions.some((q) => q.org === me.org.id && q.state === "open" && q.type === c.doc);
-  const ask = (c: AgencyCheck) => askQuestion(me.actor, s.id, { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one before the goods arrive.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }, c.doc);
+  const ask = (c: AgencyCheck) => askQuestion(me.actor, s.id, before
+    ? { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one before the goods arrive.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }
+    : { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة.` }, c.doc);
   return (
     <ul className="divide-y divide-line rounded-lg border border-line bg-surface-solid">
       {checks.map((c) => {

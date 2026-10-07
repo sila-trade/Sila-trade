@@ -57,7 +57,7 @@ export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: 
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
-          <h1 className="title text-[22px] text-fg sm:text-[26px]">{L(s.goods)}</h1>
+          <h1 className="title text-[22px] text-fg sm:text-[26px]"><bdi>{L(s.goods)}</bdi></h1>
           {s.openedGoods && L(s.openedGoods) !== L(s.goods) && (
             <div className="mt-1 text-[13px] text-muted">{L(s.openedGoods)} · <span className="ltr font-mono text-[12px]">{[...new Set(s.lines.map((l) => l.hs))].slice(0, 3).join(", ")}{new Set(s.lines.map((l) => l.hs)).size > 3 ? " …" : ""}</span></div>
           )}

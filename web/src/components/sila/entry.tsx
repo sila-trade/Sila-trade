@@ -7,6 +7,7 @@ import { APPROVED_BODIES } from "@/lib/sila/agency";
 import { BANK_TYPES } from "@/lib/sila/bank";
 import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, originGroup, POSTS } from "@/lib/sila/catalog";
 import { bankDocsFor, docOf } from "@/lib/sila/engine";
+import { clock } from "@/lib/sila/env";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
 import type { Doc, DocType, Line, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -55,7 +56,7 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: { packages: pl?.packages, netKg: pl?.netKg, batches: (pl?.lines ?? []).map((l) => l.batch).filter((x): x is string => !!x) } });
   if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
   if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x) } });
-  if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: day, ter: { number: "", tested: "" }, covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x), qty: fileLines.reduce((n, l) => n + l.qty, 0) || undefined } });
+  if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x), qty: fileLines.reduce((n, l) => n + l.qty, 0) || undefined } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
   // a letter of credit states its own terms: nothing is taken from the file, but a bank uploading it is its issuer
   if (type === "LC") Object.assign(e, { issuingBody: org && st.orgs[org]?.kind === "bank" ? st.orgs[org].name.en : "", currency: "", latestShipment: "", validUntil: "", calls: [] });
@@ -80,6 +81,8 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
 /** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */
 export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: string) => string): string | null {
   if (!e.number?.trim()) return tx("Enter the number on the document.", "أدخل الرقم الوارد في المستند.");
+  // as the server holds it: a document isn't dated after today (a day's grace for an issuer ahead of Kuwait)
+  if (e.date && e.date.slice(0, 10) > kwDay(new Date(clock() + 864e5).toISOString())) return tx("The date on the document is after today: check it.", "تاريخ المستند بعد اليوم: راجعه.");
   const k = kindOf(type);
   if (k) {
     const lines = e.lines ?? [];
@@ -92,6 +95,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return tx("Pick the Incoterm the document names.", "اختر شرط التسليم الوارد في المستند.");
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return tx("Pick the place it was loaded at from the list.", "اختر مكان الشحن من القائمة.");
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
+  // KUCAS: the inspection rests on a technical evaluation of the product, or on a GCC conformity certificate instead
+  if (type === "KTIR" && !e.ter?.number?.trim() && !e.gcc?.trim()) return tx("Enter the technical evaluation report it rests on, or the GCC conformity certificate.", "أدخل تقرير التقييم الفني الذي يستند إليه، أو شهادة المطابقة الخليجية.");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
   if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخل عملة الاعتماد ومبلغه.");
   if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخل عملة أجور الشحن ومبلغها.");
@@ -170,7 +175,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
             <option value="">—</option>
             {INCOTERMS.map((t) => <option key={t}>{t}</option>)}
           </select>
-          <input id="e-incoterm" aria-label={tx("Place", "المكان")} value={place} onChange={(e) => put(rule, e.target.value)} placeholder="Ningbo" className={cx(field, "ltr", d("incoterm"))} />
+          <input id="e-incoterm" aria-label={tx("Place", "المكان")} value={place} onChange={(e) => put(rule, e.target.value)} placeholder={tx("Place, as on the document", "المكان كما في المستند")} className={cx(field, "ltr", d("incoterm"))} />
         </div><Check k="incoterm" /></div>
     );
   };
@@ -237,8 +242,9 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
         {type === "GTEC" && text("verifyRef", tx("GCTS number (under its QR code)", "رقم نظام التتبع (أسفل رمز QR)"), { ltr: true })}
         {type === "HEALTH" && <>{text("verifyRef", tx("Reference to verify it with the issuer", "المرجع للتحقق لدى الجهة المصدرة"), { ltr: true })}{date("produced", tx("Latest production date it covers", "آخر تاريخ إنتاج تشمله"))}</>}
         {type === "KTIR" && <>{date("inspectedAt", tx("Inspected on", "تاريخ الفحص"))}
-          <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
-          {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{tx("Tested on", "تاريخ الاختبار")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={field} /></div>}</>}
+          <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}{!value.gcc?.trim() && <span className="text-bad"> *</span>}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
+          {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{tx("Tested on", "تاريخ الاختبار")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={field} /></div>}
+          {!value.ter?.number?.trim() && text("gcc", tx("Or the GCC conformity certificate it rests on", "أو شهادة المطابقة الخليجية التي يستند إليها"), { ltr: true })}</>}
         {PAPER.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
         {CHARGES.includes(type) && <>
           {text("issuingBody", type === "FREIGHT" ? tx("Issued by (the forwarder or carrier)", "الجهة المصدرة (وكيل الشحن أو الناقل)") : tx("Insurer", "شركة التأمين"))}

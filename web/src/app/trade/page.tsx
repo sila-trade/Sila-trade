@@ -10,6 +10,7 @@ import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { DAY } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { lowerFirst } from "@/lib/i18n";
 
 /**
  * A trading company's overview: what needs it now (one line per file, with the button), what's on the way by
@@ -30,7 +31,7 @@ export default function TradeHome() {
   const extra = expiring.map((p) => (
     <li key={p.doc} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
       <Link href="/trade/papers/" className="group min-w-0 flex-1 basis-60">
-        <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`Renew your ${L(DOC[p.type].name).toLowerCase()}`, `جدّد ${L(DOC[p.type].name)}`)}</span>
+        <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`Renew your ${lowerFirst(L(DOC[p.type].name))}`, `جدّد ${L(DOC[p.type].name)}`)}</span>
         <span className="mt-0.5 block text-[12.5px] text-muted">{tx(`Expires ${fmtDate(p.validUntil!, "en")}; every new file uses it`, `تنتهي ${fmtDate(p.validUntil!, "ar")}، وتُستخدم في كل ملف جديد`)}</span>
       </Link>
       <Link href="/trade/papers/" className={cx(btn.secondary, "px-3 py-1.5")}>{tx("Open", "افتح")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>

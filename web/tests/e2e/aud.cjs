@@ -99,7 +99,7 @@ let n = 0;
     await go(`/broker/declaration/?id=${id}`);
     await p.getByRole("button", { name: "Approve and sign" }).click(); await p.waitForTimeout(400);
     { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Approve declaration" }).click(); await p.waitForTimeout(3300); }
-    await p.getByLabel("Duty to pay").fill("950.000"); await p.getByRole("button", { name: "Record the declaration" }).click(); await p.waitForTimeout(400);
+    await p.locator("#d-duty").fill("950.000"); await p.getByRole("button", { name: "Record the declaration" }).click(); await p.waitForTimeout(400);
     // 9. customs at Shuwaikh
     await as("customs", "kgac", "p-fahad"); await go("/customs/"); log("CUSTOMS HOME:", (await p.locator("main").innerText()).slice(0, 400).replace(/\n+/g, " | "));
     await go(`/customs/pack/?id=${id}`); await shot("customs-pack");

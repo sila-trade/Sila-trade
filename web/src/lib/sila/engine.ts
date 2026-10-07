@@ -76,6 +76,8 @@ export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "ex
   if (owner === "importer") return s.importer;
   if (owner === "exporter") return s.exporter;
   if (owner === "forwarder") return s.forwarder ?? s.exporter;
+  // the freight invoice: the importer's forwarder bills it, so it sends it with the bill of lading; without one, the importer
+  if (owner === "freight") return s.forwarder ?? s.importer;
   // the shipping agent issues the delivery order into the file; until one is known, the broker collects it
   if (owner === "agent") return s.agent ?? s.broker ?? s.importer;
   return s.broker ?? s.importer;
@@ -142,7 +144,12 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
 /** The goods as the invoice names them: its first line's description, and how many more lines follow. */
 export function invoiceGoods(lines: Line[]): Bi {
   const names = [...new Set(lines.map((l) => l.desc.en.trim()).filter(Boolean))];
-  const cut = (x: string) => (x.length > 64 ? `${x.slice(0, 64).replace(/[\s,،]+\S*$/, "")}…` : x);
+  // a long description by its first clause ("Glazed porcelain floor tiles", not their size and water absorption)
+  const cut = (x: string) => {
+    const head = x.split(/[,;،؛]\s?/)[0].trim();
+    const t = x.length > 40 && head.length >= 8 ? head : x;
+    return t.length > 64 ? `${t.slice(0, 64).replace(/[\s,،]+\S*$/, "")}…` : t;
+  };
   if (!names.length) return { en: "", ar: "" };
   const more = names.length - 1, first = cut(names[0]);
   if (!more) return { en: first, ar: first };
@@ -778,11 +785,13 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     : [{ desc: s.goods.en, packages: plDoc?.packages ?? 0, kind: fabricating() ? "packages" : "", grossKg: plDoc?.grossKg ?? 0, cbm: 0, hs: "" }];
   const boxes = readContainers(s).split(/[\s,;]+/).filter(Boolean);
   const kind = suggestKind(s);
+  // under FOB and FAS the named place is the port the goods are loaded at
+  const terms = incotermOf(s.incoterm), atPort = /^(FOB|FAS)$/.test(terms.rule) ? terms.place : "";
   return {
     issuer, house, source, state: "draft", number: fabricating() ? `${initials}${house ? "H" : ""}${s.id.slice(-4)}26` : "",
     // under a letter of credit, to the order of the bank that issued it (it endorses the bill to the importer once paid)
     shipper: s.exporter, consignee: creditBank(st, s) ?? s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
-    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en ?? "", ...(s.origin.locode ? { polCode: s.origin.locode } : {}), pod: s.post, onBoard: s.etd ?? "",
+    vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en || atPort || "", ...(s.origin.locode ? { polCode: s.origin.locode } : atPort && s.termsCode ? { polCode: s.termsCode } : {}), pod: s.post, onBoard: s.etd ?? "",
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)
     shared: boxes.length ? false : fabricating() ? true : undefined,

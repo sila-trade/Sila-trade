@@ -5,7 +5,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { customsValue, valueUplift } from "@core/value";
-import { CUSTOMS, govShare, seesDoc } from "@core/view";
+import { CUSTOMS, govShare, releasePlan, seesDoc } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The owner's calls of 7 October, second round: the Incoterm's named place is optional when the file opens and comes
@@ -24,9 +24,9 @@ const RICE = { desc: { en: "1121 Basmati rice", ar: "1121 Basmati rice" }, hs: "
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
 
-const open = (incoterm: string, termsCode?: string) => COMMANDS.createShipment(st, imp, {
+const open = (incoterm: string, termsCode?: string, more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
   mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm, ...(termsCode ? { termsCode } : {}),
-  codes: ["100630000000"], share: false, broker: "mirqab", payment: "open",
+  codes: ["100630000000"], share: false, broker: "mirqab", payment: "open", ...more,
 }) as string;
 const invoice = (id: string, incoterm: string, total = 30000) =>
   COMMANDS.submitDocument(st, supplier, id, item(id, "INV")!.key, { name: "inv.pdf", size: 1000, sha256: "a".repeat(64) }, "link", undefined, { number: "INV-1", currency: "USD", incoterm, total, lines: [{ ...RICE, value: total }] });
@@ -78,6 +78,21 @@ describe("the Incoterm's named place", () => {
   });
 });
 
+describe("the freight invoice", () => {
+  it("is the importer's forwarder's to send with the bill of lading; without a forwarder, the importer's", () => {
+    const id = open("FOB Mundra", "INMUN", { forwarder: "wafra" });
+    expect(item(id, "FREIGHT")!.owner).toBe("wafra");
+    expect(st.requests.find((r) => r.shipment === id && r.to === "wafra")!.keys).toEqual(expect.arrayContaining([item(id, "FREIGHT")!.key, item(id, "BL")!.key]));
+    COMMANDS.correctDetails(st, imp, id, { forwarder: null });
+    expect(item(id, "FREIGHT")!.owner).toBe("gulf");
+    expect(item(id, "BL")!.owner).toBe("ningbo");
+    // a forwarder named later takes what a forwarder issues, and nothing of the supplier's own
+    const late = open("FOB Mundra", "INMUN");
+    COMMANDS.correctDetails(st, imp, late, { forwarder: "wafra" });
+    expect([item(late, "FREIGHT")!.owner, item(late, "BL")!.owner, item(late, "INV")!.owner]).toEqual(["wafra", "wafra", "ningbo"]);
+  });
+});
+
 describe("the value customs charges duty on", () => {
   it("under FOB: the invoice, the freight from its invoice, and the premium of the insurance the buyer took", () => {
     const id = open("FOB Mundra", "INMUN");
@@ -107,6 +122,49 @@ describe("the value customs charges duty on", () => {
     const v = customsValue(st, file(cif));
     expect([v.freight.state, v.insurance.state]).toEqual(["included", "included"]);
     expect(valueUplift(v)).toBe(1);
+  });
+});
+
+describe("the importer's release", () => {
+  it("sends what came in with one signature, each document to the parties that use it", () => {
+    const id = open("FOB Mundra", "INMUN", { forwarder: "wafra" });
+    invoice(id, "FOB Mundra");
+    COMMANDS.submitDocument(st, supplier, id, item(id, "COO")!.key, { name: "co.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "CO-7" });
+    const plan = releasePlan(st, file(id))!;
+    const inv = item(id, "INV")!.doc!, co = item(id, "COO")!.doc!;
+    const to = (d: string) => plan.plan.find((x) => x.doc === d)!.to;
+    // the forwarder issuing the bill of lading needs the invoice, not the certificate of origin
+    expect(to(inv)).toEqual(expect.arrayContaining(["mirqab", "wafra"]));
+    expect(to(co)).toContain("mirqab");
+    expect(to(co)).not.toContain("wafra");
+    expect(() => COMMANDS.releaseDocuments(st, imp, id, ["mirqab"], [inv], [{ doc: inv, to: ["wafra"] }])).toThrow(expect.objectContaining({ code: "plan_mismatch" }));
+    COMMANDS.releaseDocuments(st, imp, id, plan.to, plan.docs, plan.plan);
+    expect([seesDoc(st, file(id), "wafra", inv), seesDoc(st, file(id), "wafra", co), seesDoc(st, file(id), "mirqab", co)]).toEqual([true, false, true]);
+    expect(releasePlan(st, file(id))).toBeUndefined();
+  });
+
+  it("is not asked again for the importer's own document: its signature sends it to the parties that use it", () => {
+    const id = open("FOB Mundra", "INMUN");
+    COMMANDS.submitDocument(st, imp, id, item(id, "FREIGHT")!.key, { name: "freight.pdf", size: 1000, sha256: "d".repeat(64) }, "member", undefined, { number: "FW-9", currency: "USD", total: 1800 });
+    const fr = item(id, "FREIGHT")!.doc!;
+    expect(seesDoc(st, file(id), "mirqab", fr)).toBe(true);
+    expect(releasePlan(st, file(id))).toBeUndefined();
+    // not shared with customs: customs doesn't get it
+    expect(seesDoc(st, file(id), CUSTOMS, fr)).toBe(false);
+  });
+});
+
+describe("an agency's question", () => {
+  it("its answer reaches the agency that asked, even after the declaration is filed", () => {
+    const id = open("FOB Mundra", "INMUN", { share: true });
+    const f = file(id);
+    f.declaration.state = "filed";
+    const pafn = Object.values(st.orgs).find((o) => o.kind === "agency" && o.short.en === "PAFN")!.id;
+    COMMANDS.askQuestion(st, { org: pafn, person: Object.values(st.people).find((p) => p.org === pafn)!.id }, id, { en: "Send the health certificate", ar: "أرسلوا الشهادة الصحية" }, "HEALTH");
+    const q = file(id).checklist.find((i) => i.question)!;
+    COMMANDS.submitDocument(st, supplier, id, q.key, { name: "hc.pdf", size: 1000, sha256: "9".repeat(64) }, "link", undefined, { number: "HC-1" });
+    const doc = file(id).checklist.find((i) => i.key === q.key)!.doc!;
+    expect(releasePlan(st, file(id))!.plan.find((x) => x.doc === doc)!.to).toContain(pafn);
   });
 });
 

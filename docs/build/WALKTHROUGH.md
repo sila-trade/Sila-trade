@@ -128,6 +128,38 @@ Decided and built (7 October, second round):
   (gov.ts) and nothing else; what they ask for reaches them when it is answered; later documents wait for the importer.
 - The customs value is CIF at Kuwait's port or place of import, from the documents' own figures (GCC Common Customs
   Law, implementing rules on customs value): under EXW, FCA, FAS and FOB the freight invoice (now on the checklist,
-  owed by the importer) is added; the insurance premium where the buyer insured; C and D terms include what their
+  sent by the importer's forwarder, or the importer without one) is added; the insurance premium where the buyer insured; C and D terms include what their
   price covers. The duty estimate, the key facts and the declaration sheet use it, and say when the freight is still to
   come.
+
+Found and fixed in the hosted run of 7 October (porcelain tiles from India, FOB Mundra, sea, open account, the buyer's
+forwarder, Ras Salmiya as broker, shared with customs):
+- Searching the tariff for "porcelain tiles" listed tyres: "tiles" was taken for a slip of the trade name "tires".
+  A word the tariff has is now taken as written, and trade phrases find their line (porcelain or vitrified tiles,
+  6907.21; ceramic, floor and wall tiles, 6907).
+- A file opened from the tariff was titled "Flags and paving". Tariff names keep their first clause whole when it is
+  short ("Flags and paving, hearth or wall tiles"), drop botanical names and exclusions ("other than those of
+  6907.30"), and a long invoice description gives its first clause ("Glazed porcelain floor tiles").
+- Under E and F terms the freight invoice is the importer's forwarder's to send, with the bill of lading (the
+  forwarder bills the freight); without a forwarder it stays the importer's. A forwarder named later takes the
+  bill of lading and the freight invoice, and nothing of the supplier's.
+- The importer released the supplier's four documents in three signatures (each group went to different parties).
+  One signature now releases everything waiting, each document only to the parties that use it; "Choose yourself"
+  keeps the manual choice.
+- The importer's own document (the freight invoice, a permit) needed a second signature to release it. Signing it
+  into the file now sends it to the parties that use it, and the signing panel says who ("Then seen by").
+- The bill of lading's port of loading is filled from FOB or FAS terms; a forwarder not yet verified, which can't
+  issue an eBL, is offered a sea waybill as the suggestion instead.
+- A document dated after today is caught on the form, before the signature, as the server holds it.
+- The KUCAS inspection report form asks for the technical evaluation report it rests on (or the GCC conformity
+  certificate instead), as PAI's check does; the inspection date is no longer prefilled with today.
+- The simulation overview says each party's turn as its own screen does: "Choose the broker", "Accept the
+  appointment", "Apply for the agriculture permit (PAAF)".
+- A forwarder that is also the shipping agent shows once on the file ("Forwarder and shipping agent").
+- A document sent in answer to customs' or an agency's question goes to whoever asked, even after the declaration is
+  filed (PAI's corrected KUCAS report reached only the broker).
+- An agency's correction request reads as one ("Corrected technical inspection report (KUCAS)"; a document not on the
+  file yet: "Health certificate, asked by PAFN"), and stops saying "before the goods arrive" once they have.
+- The broker's "Answer" to a customs question did nothing: links to a tab of the same file now switch the tab.
+- Document names keep their acronyms when lowercased in a sentence ("the technical inspection report (KUCAS)").
+- The declaration's duty field is announced by its visible label ("Duty MicroClear calculated").

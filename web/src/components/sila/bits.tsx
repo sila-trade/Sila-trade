@@ -270,8 +270,10 @@ export function OrgLine({ org, className, flag = true }: { org?: Org; className?
  */
 export function Parties({ s, st, self, onParty }: { s: Shipment; st: State; self?: string; onParty?: (id: string) => void }) {
   const tx = useTx();
+  // a forwarder that also handles the arrival is one row, not two
+  const both = !!s.forwarder && s.agent === s.forwarder;
   const others: [string, string | undefined][] = [
-    [tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Shipping agent", "الوكيل الملاحي"), s.agent], [tx("Broker", "المخلّص"), s.broker],
+    [both ? tx("Forwarder and shipping agent", "وكيل الشحن والوكيل الملاحي") : tx("Forwarder", "وكيل الشحن"), s.forwarder], [tx("Shipping agent", "الوكيل الملاحي"), both ? undefined : s.agent], [tx("Broker", "المخلّص"), s.broker],
   ];
   const shown = others.filter(([, id]) => id);
   return (

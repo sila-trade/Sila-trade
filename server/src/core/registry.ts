@@ -92,7 +92,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     (a) => ({ files: [a[0] as string], orgs: [(a[1] as { exporter?: string }).exporter, (a[1] as { forwarder?: string }).forwarder, (a[1] as { broker?: string }).broker].filter((x): x is string => !!x) }), { ws: ["trade", "broker"] }),
   cancelShipment: spec(t(id, text(500)), onFile, { ws: ["trade", "broker"] }),
   setShared: spec(t(id, z.boolean()), onFile, { ws: ["trade", "broker"] }),
-  releaseDocuments: spec(t(id, z.array(id).min(1).max(30), z.array(id).min(1).max(300)), onFile, { ws: ["trade", "broker"] }),
+  releaseDocuments: spec(t(id, z.array(id).min(1).max(30), z.array(id).min(1).max(300), z.array(z.object({ doc: id, to: z.array(id).min(1).max(30) }).strict()).max(300).optional()), onFile, { ws: ["trade", "broker"] }),
   // the importer's exchange space with its bank, by link: what it shares and what it asks the bank to upload
   shareWithBank: spec(t(id, z.union([id, newParty]), z.array(id).max(300), z.array(id).max(100)),
     (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
@@ -261,7 +261,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     street: text(70).optional(), postCode: text(10).optional(), carrierCode: z.string().regex(/^[A-Za-z0-9]{0,4}$/).optional(), carrierProvider: z.enum(["SMDG", "NMFTA"]).optional(), terms: z.string().max(50_000).optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   addRule: spec(t(z.object({
-    layer: z.enum(["baseline", "mode", "origin", "goods", "terms"]), type: docType, label: bi.optional(), owner: z.enum(["importer", "exporter", "forwarder", "broker", "agent"]),
+    layer: z.enum(["baseline", "mode", "origin", "goods", "terms"]), type: docType, label: bi.optional(), owner: z.enum(["importer", "exporter", "forwarder", "broker", "agent", "freight"]),
     due: z.enum(["before_shipping", "before_arrival", "before_declaration", "before_release"]),
     when: z.object({ modes: z.array(z.enum(["sea", "air", "land"])).optional(), origin: z.enum(["gcc", "non_gcc", "arab", "other"]).optional(), goods: z.array(z.enum(["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"])).optional(), agencies: z.array(z.number().int()).optional(), hs: z.array(z.string().max(12)).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).optional() }).strict(),
     source: bi, note: bi,

@@ -104,6 +104,14 @@ export function linesUnder(prefix: string, limit = 200): KwLine[] {
   return out;
 }
 
+/** The lines under any of the codes given, in the tariff's order. */
+function linesUnderAny(prefixes: string[], limit: number): KwLine[] {
+  if (!full) return [];
+  const out: KwLine[] = [];
+  for (let i = 0; i < full.d.lines.length && out.length < limit; i++) if (prefixes.some((p) => full!.d.lines[i][0].startsWith(p))) out.push(lineAt(full, i));
+  return out;
+}
+
 /**
  * What a heading (4 digits) or subheading (6 digits) of Kuwait's tariff is called; null when no line of the tariff
  * falls under it, undefined when the tariff isn't loaded yet.
@@ -130,6 +138,12 @@ const TRADE_NAMES: Record<string, string[]> = {
   tyre: ["4011"], tyres: ["4011"], tire: ["4011"], tires: ["4011"],
   ghee: ["040590"], fridge: ["8418"], refrigerator: ["8418"], conditioner: ["8415"], conditioners: ["8415"],
   solar: ["854143"], chicken: ["0207", "0105"], chickens: ["0207", "0105"],
+  vitrified: ["690721"],
+};
+/** Names of two words or more that mean one line or heading together (porcelain tiles are 6907.21: water absorption at most 0.5 %). */
+const TRADE_PHRASES: Record<string, string[]> = {
+  "porcelain tiles": ["690721"], "porcelain tile": ["690721"], "vitrified tiles": ["690721"], "ceramic tiles": ["6907"], "ceramic tile": ["6907"],
+  "floor tiles": ["6907"], "wall tiles": ["6907"],
 };
 
 const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
@@ -191,11 +205,16 @@ export function searchTariff(q: string, limit = 8): KwLine[] {
       if (t === w || (w.length >= 3 && t.startsWith(w))) exact.add(t);
       else if (!real && near(w, t)) fuzzy.add(t);
     }
-    const named = Object.entries(TRADE_NAMES).filter(([n]) => n === w || near(n, w)).flatMap(([, codes]) => codes);
+    // a trade name a slip away only for a word the tariff hasn't ("tiles" is the tariff's own word, not "tires" mistyped)
+    const named = Object.entries(TRADE_NAMES).filter(([n]) => n === w || (!real && near(n, w))).flatMap(([, codes]) => codes);
     return { exact, fuzzy, named };
   });
   // a word that means nothing in the tariff (no word like it, no trade name) doesn't count against a line
   const known = means.filter((m) => m.exact.size || m.fuzzy.size || m.named.length);
+  // a trade phrase in the query names its line outright: those lines alone
+  const said = words.join(" ");
+  const phrased = Object.entries(TRADE_PHRASES).filter(([n]) => said.includes(n)).flatMap(([, codes]) => codes);
+  if (phrased.length) return linesUnderAny(phrased, limit);
   if (!known.length) return [];
   const scored: { i: number; score: number; matched: number }[] = [];
   for (let i = 0; i < full.d.lines.length; i++) {
@@ -239,7 +258,8 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|weighing|measuring|exceeding|having|dyed|bleached|unbleached|printed|plain|single|multiple|put up)\b/i.test(x);
   const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/s/g, ""); // "carcases" and "carcasses" alike
   const clip = (x: string, n: number) => (x.length > n ? `${x.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : x);
-  const first = (x: string) => clip(x.split(";")[0].replace(/[.;:,]\s*$/, "").trim(), 70);
+  // a level's first clause, without the exclusions that only point at other subheadings ("other than those of 6907.30")
+  const first = (x: string) => clip(x.split(";")[0].replace(/,\s*other than those\b[^:]*$/i, "").replace(/[.;:,]\s*$/, "").trim(), 70);
   const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x);
   const d = l.desc.en.trim();
   let en = d;
@@ -283,18 +303,25 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
  * more by the first and how many others. Nothing typed: the tariff's own words.
  */
 export function goodsName(kw: KwLine[]): Bi {
-  // a name's first clause ("Long life milk", not its containers and fat content), without a closing "other"
+  // a name's first clause ("Long life milk", not its containers and fat content), without a botanical name in
+  // brackets or a qualifier that only narrows it; a long clause to its first comma
   const short = (x: string) => {
-    const t = x.split(/[,;،؛]\s?|:\s/)[0].replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
+    let t = x.split(/[;؛]\s?|:\s/)[0].replace(/\s*\(([A-Z][a-z]+ [a-z]+|other than|excluding|بما في|عدا)[^)]*\)?/g, "")
+      .replace(/,\s*(other than|whether or not|not |excluding|except|including|of a kind|in containers|in packings|in immediate)[^,]*.*$/i, "")
+      .replace(/\s+including\b.*$/i, "").replace(/ (Pieces|Powder|Bulk|Packages|Containers|Bags|Cans|Bottles)\b/g, (w) => w.toLowerCase());
+    if (t.length > 48) t = t.split(/[,،]\s?/)[0];
+    t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
     return t.length > 48 ? `${t.slice(0, 48).replace(/[\s,،]+\S*$/, "")}…` : t;
   };
   // in Arabic a line that is only a qualifier ("غيرها", "بنسج تويل", "يزن…") takes its heading's name
-  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|مصبوغ|مبيض|غير مبيض|مطبوع)/.test(x);
+  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|مصبوغ|مبيض|غير مبيض|مطبوع|معامل)/.test(x);
   const name = (l: KwLine): Bi => {
     const n = lineName(l);
     return { en: short(n.en), ar: short(arVague(l.desc.ar.trim()) ? l.heading.ar : l.desc.ar) };
   };
-  const names = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];
+  // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
+  const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];
+  const names = all.filter((n, i) => !all.some((m, j) => j !== i && m.en.length > n.en.length && m.en.toLowerCase().includes(n.en.toLowerCase())));
   if (names.length === 1) return names[0];
   if (names.length === 2) return { en: `${names[0].en} and ${lowerFirst(names[1].en)}`, ar: `${names[0].ar} و${names[1].ar}` };
   return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar} و${names.length - 1} أصناف أخرى` };

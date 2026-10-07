@@ -100,7 +100,7 @@ let n = 0;
     await p.getByRole("button", { name: "Approve and sign" }).click().catch(() => log("  no Approve button")); await p.waitForTimeout(400);
     try { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check({ timeout: 3000 }); await d.getByRole("button", { name: "Approve declaration" }).click(); await p.waitForTimeout(3300); } catch { log("  no approve drawer"); }
     log("DECL AFTER APPROVE:", (await p.locator("main").innerText()).slice(0, 500).replace(/\n+/g, " | "));
-    await p.getByLabel("Duty to pay").fill("0").catch(() => log("  no duty field"));
+    await p.locator("#d-duty").fill("0").catch(() => log("  no duty field"));
     await p.getByRole("button", { name: "Record the declaration" }).click().catch(() => log("  no Record the declaration")); await p.waitForTimeout(400);
     s = await file(A); ok(s.declaration.state === "filed" && s.declaration.duty && s.declaration.duty.amount === 0 && !!s.declaration.duty.paidAt, "no duty: nothing to pay");
     await go(`/broker/file/?id=${A}`); log("BRK 3:", await card());

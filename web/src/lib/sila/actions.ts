@@ -1,7 +1,7 @@
 import { kwDay } from "../format";
 import { type Bi, owns, lowerFirst } from "../i18n";
 import { DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
@@ -16,7 +16,7 @@ import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReplyQuestion } from "./policy";
-import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
+import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc, toRelease } from "./view";
 import { govNeeds, isGov } from "./gov";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
@@ -448,6 +448,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const req = st.requests.find((r) => r.shipment === s.id && r.to === a.org && r.state === "open");
   if (req && !req.until && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
   const failed = s.checklist.find((i) => i.key === key)?.state === "needs_correction";
+  if (!failed) shareOwn(st, a, s, doc.id);
   tellImporterOf(st, s, a,
     failed ? b(`${DOC[type].name.en} needs correction · ${s.id}`, `تصحيح مطلوب: ${DOC[type].name.ar} · ${s.id}`) : b(`${DOC[type].name.en} submitted · ${s.id}`, `مستند جديد: ${DOC[type].name.ar} · ${s.id}`),
     failed && it.reason ? it.reason : b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), "received");
@@ -965,6 +966,7 @@ export function addDocument(st: State, a: Actor, shipId: string, type: DocType, 
   s.docs.push(doc.id);
   addEvent(s, t, b(`${DOC[type].name.en} added and signed`, `أُضيف ${DOC[type].name.ar} ووُقّع`), nameOf(st, a));
   recheck(st, s); // an export declaration is checked against the invoice
+  shareOwn(st, a, s, doc.id);
   tellImporterOf(st, s, a, b(`${DOC[type].short.en} added · ${s.id}`, `أُضيف ${DOC[type].short.ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), "received");
   audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} to ${s.id}`, `أضاف ${DOC[type].name.ar} إلى ${s.id}`));
 }
@@ -1165,6 +1167,11 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     if (s.forwarder) swap(s.forwarder, next ?? s.exporter);
     if (s.agent === s.forwarder) s.agent = s.mode === "sea" ? next : s.agent;
     s.forwarder = next;
+    // what a forwarder issues follows it: the transport document, and the freight invoice under E and F terms
+    for (const i of s.checklist) {
+      const kind = st.rules.find((r) => r.id === i.rule)?.owner;
+      if (isOpen(i) && !i.doc && (kind === "forwarder" || kind === "freight")) i.owner = ownerOf(kind, s);
+    }
     if (next) ask(next);
     changed.push(b("forwarder", "وكيل الشحن"));
   }
@@ -1228,9 +1235,10 @@ export function partyName(st: State, s: Shipment, org: string): Bi {
 /**
  * Release documents on a file to the parties tagged (docs/adr/0014): signed by the importer, or by its broker to
  * customs and the agencies where the appointment consents. Each document at its version; each party hears what is
- * new to it. Releasing to customs shares the file with its post.
+ * new to it. Releasing to customs shares the file with its post. `plan`: in one signature, each document to its own
+ * parties (the documents waiting, each to the parties that use it), instead of every document to every party tagged.
  */
-export function releaseDocuments(st: State, a: Actor, shipId: string, to: string[], docs: string[]) {
+export function releaseDocuments(st: State, a: Actor, shipId: string, to: string[], docs: string[], plan?: { doc: string; to: string[] }[]) {
   const s = ship(st, shipId);
   const targets = releaseTargets(st, a, s);
   const tags = [...new Set(to)], ids = [...new Set(docs)];
@@ -1243,7 +1251,10 @@ export function releaseDocuments(st: State, a: Actor, shipId: string, to: string
   // customs and an agency get only the documents they use (gov.ts): tagged with none of them, the release is refused
   const idle = tags.find((o) => isGov(st, o) && !ids.some((d) => govNeeds(st, s, o, d)));
   need(!idle, "not_used_by_gov", `${idle ? partyName(st, s, idle).en : ""} doesn't use these documents`, `${idle ? partyName(st, s, idle).ar : ""} لا تستخدم هذه المستندات`);
-  const sends = new Map(tags.map((o) => [o, ids.filter((d) => govNeeds(st, s, o, d))]));
+  const route = plan?.length ? new Map(plan.map((x) => [x.doc, new Set(x.to)])) : undefined;
+  need(!plan?.length || plan.every((x) => ids.includes(x.doc) && x.to.every((o) => tags.includes(o))) && ids.every((d) => route!.has(d)), "plan_mismatch",
+    "Each document goes to parties the release names", "يذهب كل مستند إلى أطراف يسمّيها الإفراج");
+  const sends = new Map(tags.map((o) => [o, ids.filter((d) => govNeeds(st, s, o, d) && (!route || route.get(d)!.has(o)))]));
   const fresh = new Map(tags.map((o) => [o, sends.get(o)!.filter((d) => !seesDoc(st, s, o, d))]));
   if (![...fresh.values()].some((x) => x.length)) return;
   // one release for each set of documents and the parties it goes to
@@ -1274,6 +1285,18 @@ export function releaseDocuments(st: State, a: Actor, shipId: string, to: string
   for (const d of ids) answerWith(st, s, d);
   tellBrokerIfReady(st, s);
   audit(st, a, wsOf(st, a.org), b(`Released ${count.en} on ${s.id} to ${parties.en}`, `أفرج عن ${count.ar} في ${s.id} إلى ${parties.ar}`));
+}
+
+/**
+ * The importer's own document, signed into its file, goes in the same act to the parties that use it (its broker, and
+ * customs and the agencies once the file is shared with customs): its signature is its consent, so there's no second
+ * release to sign. Anyone else's waits for the importer's release (docs/adr/0014).
+ */
+function shareOwn(st: State, a: Actor, s: Shipment, id: string) {
+  if (a.org !== s.importer || s.cancelled) return;
+  const targets = releaseTargets(st, a, s);
+  const to = (toRelease(st, s).find((x) => x.doc === id)?.to ?? []).filter((o) => targets.includes(o));
+  if (to.length) releaseDocuments(st, a, s.id, to, [id]);
 }
 
 /** How long a bank's exchange space stays open, unless the importer closes it first. */
@@ -2325,9 +2348,13 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
   // whoever owes that document on the checklist; one issued in the exporting country, not on it yet, from the exporter
   const base = type ? s.checklist.find((i) => i.type === type) : undefined;
   const owner = base?.owner ?? (type && FROM_ABROAD.includes(type) ? s.exporter : undefined) ?? s.broker ?? s.importer;
-  const asked = agency ? b(`${agency.short.en} question`, `سؤال ${agency.short.ar}`) : b("customs question", "سؤال الجمارك");
+  const by = agency ? agency.short : b("customs", "الجمارك");
+  // a document in already is asked for again corrected; one not on the file yet is asked for by name
+  const label = !type ? (agency ? b(`Answer to ${agency.short.en}`, `إجابة إلى ${agency.short.ar}`) : b("Answer to customs", "إجابة للجمارك"))
+    : base?.doc ? b(`Corrected ${lowerFirst(DOC[type].name.en)}`, `نسخة مصحّحة من ${DOC[type].name.ar}`)
+    : b(`${DOC[type].name.en}, asked by ${by.en}`, `${DOC[type].name.ar}، بطلب من ${by.ar}`);
   const item: ChecklistItem = {
-    key: `Q-${qid}`, type: type ?? "OTHER", label: type ? b(`${DOC[type].name.en} (${asked.en})`, `${DOC[type].name.ar} (${asked.ar})`) : agency ? b(`Answer to ${agency.short.en}`, `إجابة إلى ${agency.short.ar}`) : b("Answer to customs", "إجابة للجمارك"),
+    key: `Q-${qid}`, type: type ?? "OTHER", label,
     owner, due: "before_arrival", dueAt: new Date(clock() + 2 * 864e5).toISOString(), state: "to_submit", addedBy: "customs", reason: text, question: qid,
   };
   s.checklist.push(item);

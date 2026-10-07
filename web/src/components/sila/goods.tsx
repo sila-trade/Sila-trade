@@ -75,7 +75,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
           return (
             <li key={i} className="px-5 py-3 text-[12.5px]">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 font-medium text-fg">{L(l.desc)}</span>
+                <span className="min-w-0 font-medium text-fg"><bdi>{L(l.desc)}</bdi></span>
                 <span className="shrink-0 tabular-nums text-fg">{x.gcc ? tx("0% · GCC origin", "0% · منشأ خليجي") : x.arab ? tx("0% · Arab origin", "0% · منشأ عربي") : `${x.rate}%`}</span>
               </div>
               <div className="mt-0.5 text-muted"><span className={cx("ltr font-mono text-[12px]", (short || (ready && !x.tariff)) && "text-bad")}>{l.hs}</span> · {x.tariff ? L(lineName(x.tariff)) : !ready ? tx("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية") : <span className="text-bad">{tx("not a line in Kuwait's tariff", "ليس بنداً في التعرفة الكويتية")}</span>}</div>

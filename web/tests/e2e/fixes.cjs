@@ -83,7 +83,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
       "prepared with the note still out for correction, and the file says so"); }
   await p.getByRole("button", { name: "Approve and sign" }).click(); await p.waitForTimeout(500);
   { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Approve declaration" }).click(); await p.waitForTimeout(3300); }
-  await p.fill("#d-temp", "TD-26-1031870"); await p.getByLabel("Duty to pay").fill("0");
+  await p.fill("#d-temp", "TD-26-1031870"); await p.locator("#d-duty").fill("0");
   await p.getByRole("button", { name: "Record the declaration" }).click(); await p.waitForTimeout(500);
   await p.fill("#d-final", "KWI-26-1031870");
   await p.getByRole("button", { name: "Record the result" }).click(); await p.waitForTimeout(500);

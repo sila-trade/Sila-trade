@@ -11,6 +11,7 @@ import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { useTx } from "./bits";
 import { DocModal } from "./paper";
+import { lowerFirst } from "@/lib/i18n";
 
 /**
  * Questions from customs and the agencies on a file, each a conversation: the officer asks, the importer or its broker
@@ -50,7 +51,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
               <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                 <ShieldQuestion className="size-4 text-mark" />
                 {!gov && <span className="font-medium text-fg">{asker(q)}</span>}
-                {q.type && <span>{gov ? "" : "· "}{tx(`About the ${L(DOC[q.type].name).toLowerCase()}`, `بخصوص ${L(DOC[q.type].name)}`)}</span>}
+                {q.type && <span>{gov ? "" : "· "}{tx(`About the ${lowerFirst(L(DOC[q.type].name))}`, `بخصوص ${L(DOC[q.type].name)}`)}</span>}
                 <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
               </div>
               <ol className="mt-2 space-y-1.5">
@@ -85,7 +86,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
           <div className="flex flex-wrap gap-2">
             <select value={type} onChange={(e) => setType(e.target.value as DocType | "")} aria-label={tx("Asking for", "المطلوب")} className={cx(field, "w-auto py-2")}>
               <option value="">{tx("A question, answered in words", "سؤال يُجاب عنه نصياً")}</option>
-              {types.map((t) => <option key={t} value={t}>{tx(`Asking for the ${L(DOC[t].name).toLowerCase()}`, `طلب ${L(DOC[t].name)}`)}</option>)}
+              {types.map((t) => <option key={t} value={t}>{tx(`Asking for the ${lowerFirst(L(DOC[t].name))}`, `طلب ${L(DOC[t].name)}`)}</option>)}
             </select>
             <button disabled={!text.trim()} onClick={() => { const v = text.trim(); askQuestion(me.actor, s.id, { en: v, ar: v }, type || undefined); setText(""); setType(""); }} className={btn.primary}>
               <Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسل")}

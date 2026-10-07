@@ -1,6 +1,6 @@
 import { forAgency } from "./agency";
 import { isFiled, isOpen, RELEASED_BY } from "./engine";
-import { CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
+import { CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
 import { clock } from "./env";
 import type { ChecklistItem, DocType, Shipment, State } from "./types";
 
@@ -67,22 +67,30 @@ export const seesChecklist = (st: St, s: Shipment, org: string) => s.checklist.e
  * The importer's documents not released yet, and to whom each would go by default: the broker, and every party that
  * had the document's earlier version. Its own company papers are already its broker's.
  */
+/**
+ * Who uses a document of this kind on the file, besides the importer: the broker for the declaration; the supplier the
+ * credit it ships and presents under, and the transport document it presents to its bank; the forwarder issuing the
+ * bill of lading the shipper's invoice and packing list; customs and the file's agencies, once it is shared with
+ * customs, the kinds each uses. `id`: a document in already (a question's answer goes to who asked).
+ */
+export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string[] {
+  const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
+  const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "BL" || i.type === "EBL") && isOpen(i) && i.owner === s.forwarder);
+  const shared = s.customs.shared && !isFiled(s) ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : govUses(st, o).includes(type))) : [];
+  const presents = (s.payment === "lc" || s.payment === "cad") && CARRIAGE.includes(type);
+  // a document sent in answer to customs' or an agency's question goes to whoever asked, whenever it comes
+  const askers = id ? s.checklist.filter((i) => i.doc === id && i.question).map((i) => s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) : [];
+  return [...new Set([...(s.broker ? [s.broker] : []), ...(type === "LC" || presents ? [s.exporter] : []), ...((type === "INV" || type === "PL") && issuesBl ? [s.forwarder!] : []), ...shared, ...askers])]
+    .filter((o) => o !== s.importer && !!st.orgs[o]);
+}
+
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
-  const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
+    // who uses it, and every party that had its earlier version
     const before = d.supersedes ? (s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to) : [];
-    // who needs it next: the broker for the declaration; the supplier the credit it ships and presents under; the
-    // forwarder issuing the bill of lading the shipper's invoice and packing list, its shipping instructions
-    const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "BL" || i.type === "EBL") && isOpen(i) && i.owner === s.forwarder);
-    // shared with customs, until the declaration is filed: the post and the agencies on the file review the documents
-    // each of them uses before arrival (never the credit or the bank's papers, the bookings, the agent's charges)
-    const shared = s.customs.shared && !isFiled(s) ? [CUSTOMS, ...agencies].filter((o) => govNeeds(st, s, o, id)) : [];
-    // paid through the banks, the supplier presents the transport document to its bank: it gets it once the importer shares it
-    const presents = (s.payment === "lc" || s.payment === "cad") && CARRIAGE.includes(d.type);
-    const needs = [...(s.broker ? [s.broker] : []), ...(d.type === "LC" || presents ? [s.exporter] : []), ...((d.type === "INV" || d.type === "PL") && issuesBl ? [s.forwarder!] : []), ...shared];
-    const to = [...new Set([...needs, ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
+    const to = [...new Set([...usersOf(st, s, d.type, id), ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
     if (to.length) out.push({ doc: id, to });
   }
   return out;
@@ -115,6 +123,16 @@ export function releaseGroup(st: St, s: Shipment): { docs: string[]; to: string[
     g.docs.push(r.doc); groups.set(k, g);
   }
   return [...groups.values()].sort((a, b) => b.docs.length - a.docs.length)[0];
+}
+
+/**
+ * Everything waiting for the importer's release, each document to the parties that use it (toRelease): one signature
+ * sends them all. One returned for correction waits for it.
+ */
+export function releasePlan(st: St, s: Shipment): { docs: string[]; to: string[]; plan: { doc: string; to: string[] }[] } | undefined {
+  const plan = toRelease(st, s).filter((x) => s.checklist.find((i) => i.doc === x.doc)?.state !== "needs_correction");
+  if (!plan.length) return undefined;
+  return { docs: plan.map((x) => x.doc), to: [...new Set(plan.flatMap((x) => x.to))], plan };
 }
 
 /** An item whose document `org` can't see: it is in, with the importer. */

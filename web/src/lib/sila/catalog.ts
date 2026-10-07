@@ -222,7 +222,7 @@ export const RULES: Rule[] = [
   // insurance it leaves out, from actual figures (GCC Common Customs Law, implementing rules on customs value). Under E
   // and F terms the buyer pays the freight: its forwarder's freight invoice. No insurance certificate on the checklist:
   // a buyer that insured adds its certificate with the premium; one that didn't has nothing to add
-  { id: "T-FREIGHT", layer: "terms", type: "FREIGHT", owner: "importer", due: "before_declaration", when: { incoterms: ["EXW", "FCA", "FAS", "FOB"] }, active: true,
+  { id: "T-FREIGHT", layer: "terms", type: "FREIGHT", owner: "freight", due: "before_declaration", when: { incoterms: ["EXW", "FCA", "FAS", "FOB"] }, active: true,
     source: b("GCC Common Customs Law, implementing rules on customs value: the freight to the port or place of import is added to the price", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية: تُضاف أجور شحن البضائع إلى ميناء أو مكان الاستيراد"),
     note: b("The freight to Kuwait, which customs adds to the price for the value it charges duty on", "أجور الشحن حتى الكويت، تضيفها الجمارك إلى السعر في القيمة التي تُحتسب عليها الرسوم") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file

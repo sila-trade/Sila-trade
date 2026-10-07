@@ -579,7 +579,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
       const qid = `Q-${s.id.slice(-4)}-EX`;
       s.customs.questions.push({ id: qid, by: e.asked.by, at: at(e.asked.at, 10), type: "EXPORTDECL", state: "answered", text: e.asked.text,
         answer: { text: b("Export declaration submitted", "قُدّم بيان التصدير"), by: signer(org), at: doc.at, doc: doc.id } });
-      s.checklist.push({ key: `Q-${qid}`, type: "EXPORTDECL", label: b("Export declaration (customs question)", "بيان التصدير (سؤال الجمارك)"), owner: org, due: "before_arrival",
+      s.checklist.push({ key: `Q-${qid}`, type: "EXPORTDECL", label: b("Export declaration, asked by customs", "بيان التصدير، بطلب من الجمارك"), owner: org, due: "before_arrival",
         dueAt: at(e.asked.at + 2, 10), state: "checked", addedBy: "customs", reason: e.asked.text, question: qid, doc: doc.id });
       addEvent(s, at(e.asked.at, 10), b("Customs asked a question; added to the checklist", "طرحت الجمارك سؤالاً وأُضيف إلى القائمة"), b("Customs", "الجمارك"));
     }

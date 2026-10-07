@@ -628,7 +628,8 @@ export type Rule = {
   layer: Layer;
   type: DocType;
   label?: Bi; // when the document has a more specific name under this rule (a GCC certificate of origin)
-  owner: Profile | "broker" | "agent";
+  /** "freight": the forwarder that bills the freight, else the importer that paid it */
+  owner: Profile | "broker" | "agent" | "freight";
   due: Milestone;
   /**
    * When the rule applies. The goods conditions read Kuwait's tariff once every goods line is a line of it: `agencies`

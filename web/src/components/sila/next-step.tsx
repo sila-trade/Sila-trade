@@ -14,7 +14,7 @@ import { agencyBlockers, flags, portBlockers, refusals } from "@/lib/sila/proced
 import { GoAhead } from "./go-ahead";
 import { SurrenderSign } from "./surrender";
 import { partyLabel, ReleaseModal } from "./release";
-import { CUSTOMS, releaseGroup } from "@/lib/sila/view";
+import { CUSTOMS, releasePlan } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet, canNameBank, canShare } from "@/lib/sila/policy";
 import { actName, bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
@@ -86,8 +86,11 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
     const icon = a.kind === "submit" ? <FileUp className="size-4" /> : a.kind === "surrender" ? <ArrowRightLeft className="size-4" /> : a.kind === "port" || a.kind === "confirm" ? <Check className="size-4" /> : a.kind === "remind" ? <BellRing className="size-4" /> : a.kind === "message" ? <MessagesSquare className="size-4" /> : a.kind === "link" && a.external ? <ArrowUpRight className="size-4 rtl:-scale-x-100" /> : null;
+    // a tab of this file (#customs, #documents) is a plain anchor: the router's link changes the address without the
+    // hashchange the file's tabs follow
     if (a.kind === "link") return a.external
       ? <a key={a.label} href={a.href} target="_blank" rel="noreferrer" className={cls}>{a.label}{icon}</a>
+      : a.href.startsWith("#") ? <a key={a.label} href={a.href} className={cls}>{a.label}</a>
       : <Link key={a.label} href={a.href} className={cls}>{a.label}</Link>;
     if (a.kind === "port" && flags(portOpen(a)).length) return <GoAhead key={a.label} open={flags(portOpen(a))} anyway={tx("Mark it anyway", "سجّله على أي حال")} onGo={() => run(a)} className={cls}>{icon}{a.label}</GoAhead>;
     return <button key={a.label} onClick={() => run(a)} className={cls}>{icon}{a.label}</button>;
@@ -187,10 +190,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- documents that came in: with the importer until it releases them to the parties (docs/adr/0014); one waiting
   // for a correction waits for it
   if (isImporter) {
-    // the next release to sign: documents bound for the same parties
-    const group = releaseGroup(st, s);
+    // everything waiting, in one signature: each document to the parties that use it
+    const group = releasePlan(st, s);
     if (group) {
       const docs = group.docs.map((id) => st.docs[id]);
+      const same = group.plan.every((x) => x.to.length === group.to.length);
       // who sent them, unless some are the importer's own (an appointment, a permit): then the list alone
       const from = docs.some((x) => x.submittedBy === me.org.id) ? [] : [...new Set(docs.map((x) => x.submittedBy))];
       const to = group.to;
@@ -199,7 +203,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const them = docs.length > 1 ? "them" : "it";
       return {
         tone: "do", title: docs.length === 1 ? tx(`Release the ${lowerFirst(L(DOC[docs[0].type].name))}`, `أفرج عن ${L(DOC[docs[0].type].name)}`) : tx(`Release ${docs.length} documents`, `أفرج عن ${docs.length} مستندات`),
-        body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${tx(`${names(to.map((o) => L(partyLabel(st, s, o))))} ${to.length > 1 ? "see" : "sees"} ${them} once you release ${them}.`, `يطّلع عليها ${names(to.map((o) => L(partyLabel(st, s, o))))} بعد أن تفرج عنها.`)}`,
+        body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${same
+          ? tx(`${names(to.map((o) => L(partyLabel(st, s, o))))} ${to.length > 1 ? "see" : "sees"} ${them} once you release ${them}.`, `يطّلع عليها ${names(to.map((o) => L(partyLabel(st, s, o))))} بعد أن تفرج عنها.`)
+          : tx(`One signature releases each to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `توقيع واحد يفرج عن كلٍّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}`,
         primary: { kind: "release", label: tx("Update parties", "تحديث الأطراف") }, secondary: { kind: "link", href: "#documents", label: tx("Check the documents", "راجع المستندات") }, help: "release",
       };
     }
@@ -220,7 +226,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (s.mode === "sea" && s.refs.container && !port.returnedAt) {
       const by = port.returnBy;
       return isImporter
-        ? { tone: "do", title: by ? tx(`Return ${boxes.en} by ${day(by, "en")}`, `أعد ${boxes.ar} قبل ${day(by, "ar")}`) : tx(`Return ${boxes.en}`, `أعد ${boxes.ar}`), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)} ${by ? tx(`${owns(agentName)} container charges start after ${day(by, "en")}. `, `تبدأ رسوم الحاوية لدى ${agentName} بعد ${day(by, "ar")}. `) : ""}${tx("Mark it here once your transporter has returned it.", "سجّل ذلك هنا بعد أن يعيدها الناقل.")}`, primary: { kind: "port", step: "returned", label: tx("Mark returned", "سجّل الإعادة") } }
+        ? { tone: "do", title: by ? tx(`Return ${boxes.en} by ${day(by, "en")}`, `أعد ${boxes.ar} قبل ${day(by, "ar")}`) : tx(`Return ${boxes.en}`, `أعد ${boxes.ar}`), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)} ${by ? tx(`${owns(agentName)} container charges start after ${day(by, "en")}. `, `تبدأ رسوم الحاوية لدى ${agentName} بعد ${day(by, "ar")}. `) : ""}${tx(`Mark it here once your transporter has returned ${many ? "them" : "it"}.`, "سجّل ذلك هنا بعد أن يعيدها الناقل.")}`, primary: { kind: "port", step: "returned", label: tx("Mark returned", "سجّل الإعادة") } }
         : { tone: "wait", title: tx(`${name(s.importer)} returns ${boxes.en}`, `تعيد ${name(s.importer)} ${boxes.ar}`), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)}${by ? tx(` Due back by ${day(by, "en")}.`, ` موعد إعادتها ${day(by, "ar")}.`) : ""}`, primary: message(s.importer) };
     }
     return { tone: "done", title: tx(`Collected on ${day(port.collectedAt, "en")}`, `استُلمت في ${day(port.collectedAt, "ar")}`), body: `${released}${port.returnedAt ? tx(` ${boxes.went} on ${day(port.returnedAt, "en")}.`, ` وأُعيدت ${boxes.ar} في ${day(port.returnedAt, "ar")}.`) : ""} ${tx("Everything about this shipment stays in this file.", "ويبقى كل ما يخص الشحنة في هذا الملف.")}` };
@@ -486,7 +492,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     // a document of the viewer's made from one of theirs: say what comes next, so the wait has a reason
     const madeFrom = later.find((i) => i.owner === me.org.id && theirs.includes(waitsFor(i, s)!));
     const pre = madeFrom ? waitsFor(madeFrom, s)! : undefined;
-    const thenYou = madeFrom && pre ? tx(`Then you apply for ${doc(madeFrom)} with their ${L(DOC[pre.type].short).toLowerCase()}. `, `ثم تتقدّم بطلب ${doc(madeFrom)} بموجب ${L(DOC[pre.type].short)}. `) : "";
+    const thenYou = madeFrom && pre ? tx(`Then you apply for ${doc(madeFrom)} with their ${lowerFirst(L(DOC[pre.type].short))}. `, `ثم تتقدّم بطلب ${doc(madeFrom)} بموجب ${L(DOC[pre.type].short)}. `) : "";
     return {
       tone: "wait",
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),

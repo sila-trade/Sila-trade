@@ -18,6 +18,8 @@ import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
 import { EntryFields, entryOut, entryProblem, startEntry } from "./entry";
 import { readForForm, withReading } from "@/lib/live/reader";
+import { sharedWith } from "./release";
+import { lowerFirst } from "@/lib/i18n";
 
 /** The role the signed-in company plays on this file, if it adds documents to it. */
 function roleOn(s: Shipment, me: Me): FileRole | undefined {
@@ -133,7 +135,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
               </div>
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
-                <span className="font-medium">{file?.name ?? tx(`Example ${L(DOC[entry.type].name).toLowerCase()}`, `${L(DOC[entry.type].name)} مثال`)}</span>
+                <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(DOC[entry.type].name))}`, `${L(DOC[entry.type].name)} مثال`)}</span>
                 <span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span>
               </div>
             ) : (
@@ -162,7 +164,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit }: { s: Shipment; m
       {entry && (
         <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"}
           title={tx(`${DOC[entry.type].name.en} for ${s.id}`, `${DOC[entry.type].name.ar} للملف ${s.id}`)}
-          fields={[{ label: tx("Document", "المستند"), value: L(DOC[entry.type].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
+          fields={[{ label: tx("Document", "المستند"), value: L(DOC[entry.type].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }, ...sharedWith(me, s, entry.type, L, tx)]}
           confirmLabel={tx("Sign and add", "وقّع وأضف")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           onSigned={() => { addDocument(me.actor, s.id, entry.type, file ?? undefined, LIVE && entered ? entryOut(entered) : undefined); close(); }} />
       )}

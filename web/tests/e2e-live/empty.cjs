@@ -213,6 +213,7 @@ const out = [];
   ok(await open("Technical inspection report"), "and the KUCAS technical inspection report");
   await sp.fill("#e-number", "KTIR-26-118204");
   await sp.fill("#e-body", "Intertek Testing Services Shanghai"); await sp.fill("#e-date", day(0)); await sp.fill("#e-validUntil", day(365));
+  await sp.fill("#e-ter", "TER-ITS-SH-26-41077"); await sp.fill("#e-ter-tested", day(-150));
   await send("the inspection report");
   await sp.screenshot({ path: `${OUT}/empty-6-supplier-done.png`, fullPage: true });
 

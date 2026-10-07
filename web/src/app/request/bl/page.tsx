@@ -118,7 +118,12 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const kinds = useKinds();
   const bl = s.bl!;
   const [f, setF] = useState<BlForm>(bl);
-  const [kind, setKind] = useState<BlKind>(bl.kind ?? suggestKind(s));
+  // the eBL suggested but not open to this bill yet (its issuer or first holder not verified): a sea waybill, as goods
+  // on open account usually travel
+  const holder = bl.toOrder ? bl.shipper : bl.consignee;
+  const eblOpen = eblReady(st, org) && eblReady(st, holder);
+  const suggested: BlKind = suggestKind(s) === "ebl" && !eblOpen ? "swb" : suggestKind(s);
+  const [kind, setKind] = useState<BlKind>(bl.kind ?? suggested);
   const [terms, setTerms] = useState(!!st.orgs[org].eblTerms);
   const [sign, setSign] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -134,7 +139,6 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const amending = !!bl.doc && bl.state === "draft";
   const editable = bl.state === "draft" || bl.state === "changes";
   const ok = blComplete(f);
-  const holder = bl.toOrder ? bl.shipper : bl.consignee;
   const eblBlocked = !eblReady(st, org) ? tx("Sila is still verifying your company", "ما زالت صلة تتحقق من شركتكم") : !eblReady(st, holder) ? tx(`${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} isn't verified on Sila yet`, `${L(st.orgs[holder]?.short ?? { en: "", ar: "" })} غير موثّقة في صلة بعد`) : "";
   const pay = PAYMENTS.find((p) => p.k === s.payment);
   const lastNote = bl.notes[bl.notes.length - 1];
@@ -157,14 +161,14 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
           {bl.state === "checking" && !early && <button onClick={() => setEarly(true)} className={btn.secondary}>{tx(`Issue without waiting for ${shipper}`, `أصدروها دون انتظار ${shipper}`)}</button>}
           {(bl.state === "approved" || (bl.state === "checking" && early)) && (
             <Card>
-              <CardHeader title={tx("Issue it", "أصدروها")} sub={pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid cash against documents", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggestKind(s)].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع مقابل المستندات", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggestKind(s)].name}.`) : undefined} />
+              <CardHeader title={tx("Issue it", "أصدروها")} sub={pay ? tx(`Suggested for goods ${{ advance: "paid in advance", open: "paid on open account", cad: "paid cash against documents", lc: "paid by letter of credit" }[pay.k]}: ${kinds[suggested].name}.`, `المقترح لبضاعة ${{ advance: "مدفوعة مقدماً", open: "تُدفع بحساب مفتوح", cad: "تُدفع مقابل المستندات", lc: "تُدفع باعتماد مستندي" }[pay.k]}: ${kinds[suggested].name}.`) : undefined} />
               <div className="space-y-2 px-5 py-4">
                 {(["ebl", "swb", "paper"] as BlKind[]).map((k) => {
                   const off = k === "ebl" && !!eblBlocked;
                   return (
                     <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
                       <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
-                      <span><span className="block font-semibold">{kinds[k].name}{k === suggestKind(s) ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}. ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا بوليصة شحن بحري أو ورقية في الأثناء.")}` : kinds[k].hint}</span></span>
+                      <span><span className="block font-semibold">{kinds[k].name}{k === suggested ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}. ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا بوليصة شحن بحري أو ورقية في الأثناء.")}` : kinds[k].hint}</span></span>
                     </label>
                   );
                 })}

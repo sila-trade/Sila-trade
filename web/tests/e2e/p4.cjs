@@ -120,7 +120,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: "Approve and sign" }).click(); await p.waitForTimeout(500);
     { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Approve declaration" }).click(); await p.waitForTimeout(3300); }
     await shot("sheet-file");
-    await p.getByLabel("Duty to pay").fill("812.400");
+    await p.locator("#d-duty").fill("812.400");
     await p.getByRole("button", { name: "Record the declaration" }).click(); await p.waitForTimeout(500);
     s = await ship(); ok(s.declaration.state === "filed" && s.declaration.duty?.amount > 0, `filed with duty KWD ${s.declaration.duty?.amount}`);
 

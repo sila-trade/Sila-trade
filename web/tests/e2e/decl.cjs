@@ -38,7 +38,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
     d = await decl(); const tdVal = await page.locator("input.font-mono").first().inputValue();
     ok(d.state === "approved" && /^TD-26-\d{7}$/.test(tdVal), `round ${round}: approved; temporary number filled in (${tdVal})`);
     if (round === 1) await page.screenshot({ path: "decl/2-approved.png" });
-    await page.getByLabel("Duty to pay").fill("1204.250");
+    await page.locator("#d-duty").fill("1204.250");
     await page.getByRole("button", { name: "Record the declaration" }).click(); await page.waitForTimeout(600);
     d = await decl(); const b1 = await badge();
     ok(d.state === "filed" && d.tempNo === tdVal && /Waiting for MicroClear's result; Al-Dhow Foodstuff pays the duty/.test(b1), `round ${round}: filed with MicroClear's duty, now "${b1}" with ${d.tempNo}`);

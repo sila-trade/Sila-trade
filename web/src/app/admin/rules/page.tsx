@@ -43,8 +43,8 @@ export default function Rules() {
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[]) => (
     <div><label className={label} htmlFor={id}>{lab}</label><select id={id} value={value} onChange={(e) => on(e.target.value)} className={field}>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select></div>
   );
-  const owners: Rule["owner"][] = ["exporter", "forwarder", "importer", "broker", "agent"];
-  const ownerName = (o: Rule["owner"]) => (o === "broker" ? tx("Broker", "المخلّص") : o === "agent" ? tx("Shipping agent", "الوكيل الملاحي") : L(PROFILE[o]));
+  const owners: Rule["owner"][] = ["exporter", "forwarder", "importer", "broker", "agent", "freight"];
+  const ownerName = (o: Rule["owner"]) => (o === "broker" ? tx("Broker", "المخلّص") : o === "agent" ? tx("Shipping agent", "الوكيل الملاحي") : o === "freight" ? tx("Forwarder, else importer", "وكيل الشحن، وإلا المستورد") : L(PROFILE[o]));
   const used = (id: string) => st.shipments.filter((s) => s.checklist.some((i) => i.rule === id)).length;
   const when = (r: (typeof st.rules)[number]) => L(whenOf(r));
   return (

@@ -196,6 +196,9 @@ function Wizard() {
   ];
   const fromSupplier = checklist.filter((i) => i.owner === draft.exporter && !(i.type === "BL" || i.type === "CMR" || i.type === "AWB")).length;
   const fwdName = f.forwarder === "__new" ? f.fwdName.trim() : f.forwarder ? L(st.orgs[f.forwarder]?.short ?? { en: "", ar: "" }) : "";
+  // what the forwarder is asked for: the transport document, and its freight invoice where the price leaves the freight out
+  const fwdAsk = (m: Mode) => checklist.some((i) => i.type === "FREIGHT")
+    ? tx(`the ${L(TRANSPORT_DOC[m])} and its freight invoice`, `${L(TRANSPORT_DOC[m])} وفاتورة الشحن`) : tx(`the ${L(TRANSPORT_DOC[m])}`, L(TRANSPORT_DOC[m]));
 
   const ok: Record<Step, boolean> = {
     client: !!importer,
@@ -413,7 +416,7 @@ function Wizard() {
               <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{youBook(incoterm) ? tx("Your forwarder, if you've booked one", "وكيل شحنك، إن حجزت مع أحد") : tx("The supplier's forwarder, if you know it", "وكيل شحن المورد، إن كنت تعرفه")}</label>
                 <select id="forwarder" value={f.forwarder} onChange={(e) => set({ forwarder: e.target.value })} className={field}><option value="">{tx("None, or not yet", "لا يوجد، أو ليس بعد")}</option>{forwarders.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}<option value="__new">{tx("A new forwarder", "وكيل شحن جديد")}</option></select>
-                <p className="mt-1 text-[12px] text-faint">{tx(`They get their own request for the ${L(TRANSPORT_DOC[mode])}.`, `يصلهم طلب خاص بـ${L(TRANSPORT_DOC[mode])}.`)}</p>
+                <p className="mt-1 text-[12px] text-faint">{tx(`They get their own request for ${fwdAsk(mode)}.`, `يصلهم طلب خاص بـ${fwdAsk(mode)}.`)}</p>
                 {f.forwarder === "__new" && <div className="mt-2 grid gap-2">
                   <div><label className={label} htmlFor="fwd-name">{tx("Forwarder's company name", "اسم شركة وكيل الشحن")}</label><input id="fwd-name" autoComplete="off" value={f.fwdName} onChange={(e) => set({ fwdName: e.target.value })} className={field} /></div>
                   <div><label className={label} htmlFor="fwd-email">{tx("Their e-mail", "بريدهم")}</label><input id="fwd-email" autoComplete="off" type="email" value={f.fwdEmail} onChange={(e) => set({ fwdEmail: e.target.value })} className={cx(field, "ltr")} placeholder="ops@forwarder.com" /></div>
@@ -474,7 +477,7 @@ function Wizard() {
                 <h3 className="text-[14px] font-semibold">{tx("What happens when you open it", "ما الذي يحدث عند فتح الملف")}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{supplierName ? tx(`Your supplier, ${supplierName}, gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}${supplierEmail ? ` at ${supplierEmail}` : ""}.`, `يصل مورّدك ${supplierName} طلب واحد بـ${fromSupplier} مستندات${supplierEmail ? ` على ${supplierEmail}` : ""}.`) : tx(`Your supplier gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}.`, `يصل مورّدك طلب واحد بـ${fromSupplier} مستندات.`)}</li>
-                  {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`The forwarder, ${fwdName}, gets a request for the ${L(TRANSPORT_DOC[mode])}.`, `يصل وكيل الشحن ${fwdName} طلب ${L(TRANSPORT_DOC[mode])}.`)}</li>}
+                  {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`The forwarder, ${fwdName}, gets a request for ${fwdAsk(mode)}.`, `يصل وكيل الشحن ${fwdName} طلب ${fwdAsk(mode)}.`)}</li>}
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker ? tx(`${clientName}'s company papers come from their account; nothing to send for them.`, `أوراق شركة ${clientName} من حسابها، ولا حاجة لإرسالها.`) : tx(`Your company papers come from your account${mandate || signing ? ", and the broker's appointment fills itself" : ""}; nothing to send for them.`, `أوراق شركتك من حسابك${mandate || signing ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`)}</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker
                     ? tx(`${clientName} sees the file and every step; you prepare the declaration from the checked documents.`, `يرى ${clientName} الملف وكل خطوة، وتُعدّ أنت البيان من المستندات المفحوصة.`)
