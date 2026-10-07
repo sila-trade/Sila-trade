@@ -195,6 +195,8 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   if (!isOpen(it)) return false;
   if (it.state === "needs_correction") return true;
   if (waitsFor(it, s)) return false;
+  // the arrival notice and the delivery order come with the goods: until the arrival date is known, once they're loaded
+  if ((it.type === "ARRIVAL" || it.type === "DO") && !s.eta && s.checklist?.some((i) => [...TRANSPORT, "EBL"].includes(i.type) && isOpen(i))) return false;
   // an agency's release comes once the declaration is in MicroClear
   if (gateOf(it) === "release" && s.declaration && !isFiled({ declaration: s.declaration })) return false;
   const from = availableFrom(it, s);
@@ -225,6 +227,12 @@ export function stage(s: Shipment): Stage {
 
 const TRANSPORT: DocType[] = ["BL", "AWB", "CMR"];
 const fmt = (n: number) => n.toLocaleString("en-GB");
+
+/** The bank behind the file's letter of credit: the bank that sent the credit into the file. */
+export const creditBank = (st: Pick<State, "docs" | "orgs">, s: Shipment): string | undefined => {
+  const by = s.payment === "lc" ? docOf(st, s, "LC")?.submittedBy : undefined;
+  return by && st.orgs[by]?.kind === "bank" ? by : undefined;
+};
 
 export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
   const it = s.checklist.find((i) => i.type === type && i.doc);
@@ -334,13 +342,18 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     if (!tr || !il) checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: "pending", detail: !il ? b("Needs the importer's import licence on its account", "يلزم رخصة استيراد المستورد في حسابه") : b("Waiting for the transport document", "بانتظار مستند النقل"), docs: [] });
     else {
-      const named = tr.consignee === s.importer && il.holder === s.importer;
+      // under a letter of credit the bill is made out to the order of the issuing bank, which endorses it to the importer
+      const bank = creditBank(st, s);
+      const toBank = !!bank && tr.consignee === bank;
+      const named = (tr.consignee === s.importer || toBank) && il.holder === s.importer;
       // valid on arrival, or today while the arrival isn't known
       const valid = !il.validUntil || new Date(il.validUntil).getTime() > (s.eta ? new Date(s.eta).getTime() : clock());
       const imp = st.orgs[s.importer]?.short;
       checks.push({ key: "consignee", label: b("Licence holder is the consignee", "صاحب الرخصة هو المرسل إليه"), state: named && valid ? "pass" : "fail",
         detail: !named ? b(`The ${DOC[tr.type].short.en} names another consignee, not ${imp?.en}`, `مستند النقل يذكر مرسلاً إليه غير ${imp?.ar}`)
-          : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول") : b(`${imp?.en} on the ${DOC[tr.type].short.en}; licence ${il.number} valid`, `${imp?.ar} في مستند النقل؛ الرخصة ${il.number} سارية`),
+          : !valid ? b("The import licence expires before arrival", "رخصة الاستيراد تنتهي قبل الوصول")
+          : toBank ? b(`To the order of ${st.orgs[bank!]?.short.en}, the credit's bank, which endorses it to ${imp?.en}; licence ${il.number} valid`, `لأمر ${st.orgs[bank!]?.short.ar}، بنك الاعتماد، ويظهّرها إلى ${imp?.ar}؛ الرخصة ${il.number} سارية`)
+          : b(`${imp?.en} on the ${DOC[tr.type].short.en}; licence ${il.number} valid`, `${imp?.ar} في مستند النقل؛ الرخصة ${il.number} سارية`),
         // the licence is the importer's account's, not the file's
         docs: [tr.id] });
     }
@@ -639,7 +652,8 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
   const kind = suggestKind(s);
   return {
     issuer, house, source, state: "draft", number: fabricating() ? `${initials}${house ? "H" : ""}${s.id.slice(-4)}26` : "",
-    shipper: s.exporter, consignee: s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
+    // under a letter of credit, to the order of the bank that issued it (it endorses the bill to the importer once paid)
+    shipper: s.exporter, consignee: creditBank(st, s) ?? s.importer, toOrder: kind !== "swb", notify: s.broker ?? s.importer,
     vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en ?? "", ...(s.origin.locode ? { polCode: s.origin.locode } : {}), pod: s.post, onBoard: s.etd ?? "",
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)

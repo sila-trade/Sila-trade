@@ -102,7 +102,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-2.5 text-[12.5px] text-muted">
-        {real ? <span>{tx(`${events.length} steps`, `${events.length} خطوات`)}</span>
+        {real ? <span>{tx(`${events.length} ${events.length === 1 ? "step" : "steps"}`, `${events.length} ${events.length === 1 ? "خطوة" : "خطوات"}`)}</span>
           : <span>{tx(`${events.length} steps · ${anchored} time-stamped`, `${events.length} خطوات · ${anchored} مختومة بالوقت`)}{pending > 0 && tx(` · ${pending} waiting`, ` · ${pending} بالانتظار`)}</span>}
         <button
           type="button"

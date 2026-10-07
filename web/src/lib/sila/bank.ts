@@ -1,12 +1,16 @@
 import type { Bi } from "../i18n";
 import { DOC } from "./catalog";
-import { bankDocsFor, docOf } from "./engine";
+import { bankDocsFor, creditBank, docOf } from "./engine";
 import type { Doc, DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
 
-export { bankDocsFor };
+export { bankDocsFor, creditBank };
+
+/** What a bank issues, and so what the importer may ask its bank for: never an agency's approval or a carrier's paper. */
+export const BANK_DOCS: DocType[] = ["LC", "GUARANTEE", "REMIT", "SETTLE", "DCA"];
+
 
 /**
  * The letter of credit on the file: the importer's copy, as it was stated when it went in. Its number, amount and

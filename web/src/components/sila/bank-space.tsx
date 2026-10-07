@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Landmark, Plus } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { DOC, PAPER_TYPES } from "@/lib/sila/catalog";
+import { DOC } from "@/lib/sila/catalog";
+import { BANK_DOCS } from "@/lib/sila/bank";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeBankSpace, shareWithBank } from "@/lib/sila/store";
@@ -35,7 +36,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
     <Card>
       <CardHeader title={tx("Your bank", "بنكك")} count={banks.length || undefined}
         sub={tx("Share documents with your bank and ask it for the letter of credit, through a link. It closes after 30 days.", "شارك المستندات مع بنكك واطلب منه الاعتماد المستندي عبر رابط، ويُغلق بعد 30 يوماً.")}
-        action={<button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Share with your bank", "شارك مع بنكك")}</button>} />
+        action={<button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Share", "شارك")}</button>} />
       {banks.length > 0 && (
         <ul className="divide-y divide-line">
           {banks.map((bank) => {
@@ -78,7 +79,8 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const docs = currentDocs(st, s).map((id) => st.docs[id]).filter((d) => d && !(bank !== "__new" && released(s, bank, d.id))).sort((a, b) => b.at.localeCompare(a.at));
-  const askable = s.checklist.filter((i) => i.owner === s.importer && isOpen(i) && !PAPER_TYPES.includes(i.type) && i.type !== "MANDATE");
+  // only what a bank issues: the credit, a guarantee, its advices
+  const askable = s.checklist.filter((i) => i.owner === s.importer && isOpen(i) && BANK_DOCS.includes(i.type));
   const [picked, setPicked] = useState<string[]>([]);
   const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
   const [signing, setSigning] = useState(false);

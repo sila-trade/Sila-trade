@@ -1,4 +1,4 @@
-import { RELEASED_BY } from "./engine";
+import { isFiled, isOpen, RELEASED_BY } from "./engine";
 import { clock } from "./env";
 import type { ChecklistItem, Shipment, State } from "./types";
 
@@ -67,7 +67,14 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
     const before = d.supersedes ? (s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to) : [];
-    const to = [...new Set([...(s.broker ? [s.broker] : []), ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
+    // who needs it next: the broker for the declaration; the supplier the credit it ships and presents under; the
+    // forwarder issuing the bill of lading the shipper's invoice and packing list, its shipping instructions
+    const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "BL" || i.type === "EBL") && isOpen(i) && i.owner === s.forwarder);
+    // shared with customs, until the declaration is filed: the post and the agencies on the file review the trade
+    // documents before arrival (not the credit, which is between the banks)
+    const shared = s.customs.shared && !isFiled(s) && d.type !== "LC" ? [CUSTOMS, ...Object.keys(s.agencies ?? {})] : [];
+    const needs = [...(s.broker ? [s.broker] : []), ...(d.type === "LC" ? [s.exporter] : []), ...((d.type === "INV" || d.type === "PL") && issuesBl ? [s.forwarder!] : []), ...shared];
+    const to = [...new Set([...needs, ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
     if (to.length) out.push({ doc: id, to });
   }
   return out;

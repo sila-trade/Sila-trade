@@ -212,7 +212,8 @@ function Wizard() {
     const id = await createShipment(me.actor, {
       mode: mode!, country, from: supplierCountry, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       currency: f.currency, incoterm: `${incoterm} ${named}`, codes: f.codes, value: Number(f.value) || undefined,
-      share: !!to && f.share && (appointed ? f.shareNew : !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
+      // with a broker still to accept, the file is shared once they do
+      share: (!!to || !!waiting) && f.share && (appointed ? f.shareNew : !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       importer: forBroker ? importer : undefined,
     });
     if (!id) return;
@@ -237,10 +238,11 @@ function Wizard() {
   const payHint = (k: Payment): string => {
     const exw = incoterm === "EXW" && (k === "cad" || k === "lc");
     const h = forBroker ? L(PAYMENTS.find((p) => p.k === k)!.hint)
-      : k === "advance" ? tx(`You pay ${supplier} before the goods ship; ${supplier} then sends you the original documents.`, `تدفع إلى ${supplier} قبل شحن البضاعة، ثم يرسل إليك المستندات الأصلية.`)
-      : k === "open" ? tx(`You pay ${supplier} an agreed time after the goods ship, such as 30 or 60 days; ${supplier} sends you the original documents.`, `تدفع إلى ${supplier} بعد الشحن بمدة متفق عليها، كأن تكون 30 أو 60 يوماً، ويرسل إليك المستندات الأصلية.`)
-      : k === "cad" ? tx(`${supplier}'s bank sends the original documents to your bank; you pay your bank and it hands them to you.`, `يرسل بنك ${supplier} المستندات الأصلية إلى بنكك، فتدفع لبنكك ويسلّمها إليك.`)
-      : tx(`Your bank opens a letter of credit; it pays ${supplier} once the documents match it, then hands them to you.`, `يفتح بنكك اعتماداً مستندياً، فيدفع إلى ${supplier} عندما تطابقه المستندات ثم يسلّمها إليك.`);
+      // the heading names the supplier: the options say "the supplier"
+      : k === "advance" ? tx("You pay the supplier before the goods ship; they then send you the original documents.", "تدفع إلى المورد قبل شحن البضاعة، ثم يرسل إليك المستندات الأصلية.")
+      : k === "open" ? tx("You pay the supplier an agreed time after the goods ship, such as 30 or 60 days; they send you the original documents.", "تدفع إلى المورد بعد الشحن بمدة متفق عليها، كأن تكون 30 أو 60 يوماً، ويرسل إليك المستندات الأصلية.")
+      : k === "cad" ? tx("The supplier's bank sends the original documents to your bank; you pay your bank and it hands them to you.", "يرسل بنك المورد المستندات الأصلية إلى بنكك، فتدفع لبنكك ويسلّمها إليك.")
+      : tx("Your bank opens a letter of credit; it pays the supplier once the documents match it, then hands them to you.", "يفتح بنكك اعتماداً مستندياً، فيدفع إلى المورد عندما تطابقه المستندات ثم يسلّمها إليك.");
     return exw ? `${h} ${tx("Unusual with EXW: the transport document is issued to your forwarder, not to the supplier.", "غير معتاد مع EXW: يصدر مستند النقل لوكيل شحنك لا للمورد.")}` : h;
   };
 
@@ -422,8 +424,15 @@ function Wizard() {
                       <option value="">{tx("Choose a brokerage", "اختر مكتب تخليص")}</option>
                       {onSila.map((o) => <option key={o.id} value={o.id}>{L(o.short)}{o.ids.brokerLicence ? ` · ${o.ids.brokerLicence}` : ""}{o.verified === "verified" ? "" : tx(" (papers being checked)", " (أوراقه قيد التحقق)")}</option>)}
                     </select>}
-                    <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={f.shareNew} onChange={(e) => set({ shareNew: e.target.checked })} className="size-4 accent-[#0e2a4f]" />{tx("Share my files with customs before arrival", "شارك ملفاتي مع الجمارك قبل الوصول")}</label>
                   </div>
+                )}
+                {/* the same consent as with a broker already appointed: signed into the new appointment, for this file and the next */}
+                {(pick === "sila" || !!signing) && (
+                  <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
+                    <input type="checkbox" checked={f.shareNew} onChange={(e) => set({ shareNew: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
+                    <span><span className="font-medium text-fg">{tx("Let customs see the file before the goods arrive", "اسمح للجمارك برؤية الملف قبل وصول البضاعة")}</span>
+                      <span className="block text-[12.5px] text-muted">{tx("Only the customs post at the arrival port, once the broker accepts. You see every time they open it.", "منفذ الوصول فقط، بعد قبول المخلّص. وترى كل مرة يفتحونه.")}</span></span>
+                  </label>
                 )}
                 {pick === "invite" && (
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -456,6 +465,8 @@ function Wizard() {
                     : awaited ? tx(`The file waits for ${brokerName}.`, `ينتظر الملف ${brokerName}.`)
                     : broker ? tx(`Your broker, ${brokerName}, gets the file and prepares the declaration from the checked documents.`, `يصل الملف إلى مخلّصك ${brokerName}، ويُعدّ البيان من المستندات المفحوصة.`)
                     : tx("No broker yet: choose one from the file before the goods arrive.", "لا مخلّص بعد: اختر مخلّصك من الملف قبل وصول البضاعة.")}</li>
+                  {/* paid by a credit: the bank's part comes from the file, through its own link */}
+                  {f.payment === "lc" && !forBroker && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx("From the file, ask your bank for the letter of credit: it uploads it through its own link.", "من الملف اطلب من بنكك الاعتماد المستندي، فيرفعه عبر رابطه الخاص.")}</li>}
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx("Deadlines that count from the sailing start once the booking sets its dates.", "تبدأ المهل التي تُحسب من موعد الشحن عندما يحدد الحجز مواعيده.")}</li>
                 </ul>
               </div>
@@ -485,8 +496,8 @@ function Wizard() {
                     <ul className="divide-y divide-line">
                       {items.map((i) => (
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? tx("The carrier's shipping agent", "الوكيل الملاحي للناقل") : i.owner === me.org.id ? tx("You", "أنت") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلك")) : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
-                          {i.type === "MANDATE" && mandate && <span className="shrink-0 text-[12px] text-ok">{tx("the appointment", "التفويض")}</span>}
+                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? (mode === "sea" && fwdName ? fwdName : tx("The carrier's shipping agent", "الوكيل الملاحي للناقل")) : f.forwarder && i.owner === draft.forwarder ? (fwdName || tx("Your forwarder", "وكيل الشحن")) : i.owner === me.org.id ? tx("You", "أنت") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلك")) : !st.orgs[i.owner] ? (supplierName || tx("Your supplier", "المورد")) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
+                          {i.type === "MANDATE" && mandate && <span className="shrink-0 text-[12px] text-ok">{tx("Signed already", "موقّع مسبقاً")}</span>}
                         </li>
                       ))}
                     </ul>

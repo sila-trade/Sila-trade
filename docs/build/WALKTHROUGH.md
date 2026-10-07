@@ -27,3 +27,26 @@ what was decided and where it stands. Nothing is deployed until the owner says s
 | # | Finding | Decision | Status |
 |---|---|---|---|
 | W10 | "Your button says delete instead of reset. I need it to reset on request: progress deleted, back to square one." | The button already undid everything done since the simulation's start and kept the parties; it said "Delete the simulation". It now says what it does: "Reset the simulation", confirmed with "Reset it", then "The simulation is back at its start". The audit log reads "Reset the workflow simulation to its start". | Done, not deployed |
+
+## A–Z on the hosted simulation: SF-26-01005, basmati rice from India, FOB, paid by letter of credit
+
+Sila's admin worked as every party in turn: the importer (Al-Sanabel), its broker (Ras Salmiya, asked from the file and
+accepting), the supplier, the forwarder and the bank on their request links, customs' pre-arrival desk. Documents were
+printed for each party and uploaded with what they state. Each finding, and what was done.
+
+| # | Finding | Fix | Status |
+|---|---|---|---|
+| A1 | The file led with "Your turn: the food release (PAFN)", an approval given after the declaration, while the credit (before shipping) was owed. | What can be sent now comes first; a release applied for early comes after it. | Done |
+| A2 | Files not yet booked said "Your turn: the arrival notice". | The arrival notice and the delivery order wait for the goods to be loaded while the arrival date isn't known. | Done |
+| A3 | Rows read "Due not known yet · not known yet" (file, links, home). | No deadline text until the dates that set it are known; a sent document says when it was sent. | Done |
+| A4 | The appointment just signed showed "To be submitted" and a Submit button. | It reads "Signed; waiting for the broker to accept", under the broker. | Done |
+| A5 | Customs consent ticked as the file opened was lost when the broker had still to accept. | The consent holds; the file is shared with customs when the broker accepts. One consent control on the broker step. | Done |
+| A6 | A broker who accepts later left the agencies' approvals with the importer (one appointed at opening got them). | The broker takes what the rules give the broker when it accepts, unless the importer already applied. | Done |
+| A7 | The bank could be asked to upload the PAFN and PAAF approvals. | The bank is asked only for what a bank issues (the credit, a guarantee, its advices). | Done |
+| A8 | Under a letter of credit the bill of lading could only be consigned to the importer; the credit calls for "to the order of" the bank. | The consignee may be the credit's bank (the draft starts there), and Kuwait's consignee check accepts it with the bank's endorsement to the importer. The server refuses any other consignee or notify party. | Done |
+| A9 | The bill's draft had no goods: it was started before the importer released the shipper's invoice and packing list to the forwarder. | The release suggests the forwarder for the invoice and packing list, the supplier for the credit, customs and the agencies once shared; the editor offers "Fill from the shipper's invoice and packing list". | Done |
+| A10 | Customs saw the shared file but none of its documents, and nothing prompted sharing at all. | "Share with customs" while waiting, for whoever may share; the release then suggests customs and the agencies. | Done |
+| A11 | A credit dated tomorrow went in as checked. | A document dated after today is refused. | Done |
+| A12 | The sidebar said "Importer · verified" while the banner said the papers are being checked. | "Verified" only when it is. | Done |
+| A13 | Small copy: doubled full stops after "Pvt. Ltd.", "1 steps", "about KWD 0.000" for duty-free goods, "asks you for Letter of credit", the supplier's full name three times per payment option, "Sila reads it" while reading is off, "password and code" when there is no code, a link signer shown by the e-mail's first part, the B/L "for the consolidation" on full containers, unlabelled date boxes, a one-option "Fill in the form" page. | Each fixed. | Done |
+| A14 | The shipper asked for a change to the draft bill: the draft vanished from its page with no word. | Its page says the change went to the issuer and a new draft follows. | Done |

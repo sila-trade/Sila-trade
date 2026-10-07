@@ -59,11 +59,13 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
   // (once the shipping agent's arrival notice is in, if the file expects one)
   const notice = s.checklist.find((i) => i.type === "ARRIVAL");
   const surrender = party && ebl?.state === "active" && ebl.holder === me.org.id && (!notice || !isOpen(notice)) ? blItem!.doc : undefined;
-  const mine = (i: ChecklistItem) => i.owner === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);
+  // the appointment is signed and waits on the broker to accept it: theirs to answer, not the importer's to send
+  const ownerOf = (i: ChecklistItem) => (accepting(s, i) ? s.awaitingBroker! : i.owner);
+  const mine = (i: ChecklistItem) => ownerOf(i) === me.org.id || (!!surrender && i.type === "DO" && i.owner === s.agent);
   const mineNow = party ? open.filter((i) => mine(i) && isActionable(i, s, now)).sort((a, b) => Number(b.state === "needs_correction") - Number(a.state === "needs_correction") || cmpDate(a.dueAt, b.dueAt)) : [];
   const othersNow = [...open.filter((i) => !mineNow.includes(i) && isActionable(i, s, now)), ...confirming.filter((i) => !toConfirm.includes(i))].sort((a, b) => cmpDate(a.dueAt, b.dueAt));
   const later = open.filter((i) => isLater(i, s, now)).sort((a, b) => cmpDate(a.dueAt, b.dueAt));
-  const owners = [...new Set(othersNow.map((i) => i.owner))];
+  const owners = [...new Set(othersNow.map(ownerOf))];
   const canRemind = party && !!onRemind && (me.ws === "broker" || me.org.id === s.importer);
   const reminded = (org: string) => remindedToday(me.st.requests, s, org, now);
   // the owner shows on a row only where no heading names it already ("Your turn", a supplier's group)
@@ -82,7 +84,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
           <div className="min-w-0">
             <h2 className="text-[15px] font-semibold">{tx("Documents for this shipment", "مستندات هذه الشحنة")}</h2>
             <p className="mt-0.5 text-[12.5px] text-muted">
-              {open.length ? tx(`${done.length} of ${s.checklist.length} in`, `${done.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
+              {/* in counts what is with the importer too, as the bar beside it does */}
+              {open.length ? tx(`${done.length + held.length} of ${s.checklist.length} in`, `${done.length + held.length} من ${s.checklist.length} مقدّمة`) : tx("All in", "كلها مقدّمة")}
               {" · "}{lang === "en" ? `Kuwait's rules for ${lowerFirst(L(GOODS[s.category].name))}` : `قواعد الكويت الخاصة ب${L(GOODS[s.category].name)}`}
             </p>
           </div>
@@ -108,7 +111,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
         <section>
           {head(party ? tx("Waiting on others", "بانتظار الآخرين") : tx("Still to come", "بانتظار التقديم"), party ? tx("nothing for you to do", "لا شيء عليك") : undefined)}
           {owners.map((o) => {
-            const items = othersNow.filter((i) => i.owner === o);
+            const items = othersNow.filter((i) => ownerOf(i) === o);
             const soon = items.some((i) => isOpen(i) && isDueSoon(i, now));
             return (
               <div key={o} className="border-b border-line last:border-b-0">
@@ -127,7 +130,8 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 
       {later.length > 0 && (
         <section>
-          {head(tx("Later", "لاحقاً"), tx("can't be sent yet", "لا يمكن إرسالها بعد"))}
+          {/* usually later: sending one early is its owner's call (procedure.ts flags, not refusals) */}
+          {head(tx("Later", "لاحقاً"), tx("not due yet", "لم يحن موعدها"))}
           <ul className="divide-y divide-line">{later.map((i) => row(i, true, true))}</ul>
         </section>
       )}
@@ -159,7 +163,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
 }) {
   const { L } = useT();
   const tx = useTx();
-  const mine = it.owner === me.org.id;
+  const waitsOnBroker = accepting(s, it);
+  const mine = it.owner === me.org.id && !waitsOnBroker;
   const why = submitWhy(me.st, s, me.actor, it);
   const still = submitOpen(me.st, s, me.actor, it)[0];
   const overdue = isOverdue(it, useNow());
@@ -181,8 +186,10 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
             {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
             {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
               : it.held ? null
+              : waitsOnBroker ? <span>{tx(`Signed; waiting for ${L(me.st.orgs[s.awaitingBroker!]?.short ?? { en: "the broker", ar: "المخلّص" })} to accept`, `موقّع، بانتظار قبول ${L(me.st.orgs[s.awaitingBroker!]?.short ?? { en: "المخلّص", ar: "المخلّص" })}`)}</span>
               : later ? <span>{laterText(it, s, me.st, lang)}</span>
-                : <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span>}
+                // no deadline until the dates that set it are known
+                : it.dueAt ? <span className={cx(overdue && "font-medium text-warn")}>{tx("Due", "الموعد")} {fmtDate(it.dueAt, lang)} · {rel(it.dueAt, lang)}</span> : null}
             {doc && <span className="ltr font-mono text-[12px] text-faint">{doc.number}{doc.version > 1 ? ` · v${doc.version}` : ""}</span>}
             {doc?.ebl && <span className="font-medium text-sea-600">{doc.ebl.state === "active" ? tx(`eBL · title held by ${doc.ebl.holder === me.org.id ? "you" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`, `بوليصة إلكترونية · الملكية لدى ${doc.ebl.holder === me.org.id ? "كم" : L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}`) : doc.ebl.state === "surrendered" ? tx("eBL · surrendered for delivery", "بوليصة إلكترونية · سُلّمت لاستلام البضاعة") : doc.ebl.state === "transferring" ? tx(`eBL · on its way to ${doc.ebl.dcsa?.to?.platform ?? "another platform"}`, `بوليصة إلكترونية · في طريقها إلى ${doc.ebl.dcsa?.to?.platform ?? "منصة أخرى"}`) : doc.ebl.state === "elsewhere" ? tx(`eBL · held on ${doc.ebl.dcsa?.to?.platform ?? "another platform"}`, `بوليصة إلكترونية · على ${doc.ebl.dcsa?.to?.platform ?? "منصة أخرى"}`) : tx("eBL · switched to paper", "بوليصة إلكترونية · حُوّلت إلى ورقية")}</span>}
             {doc && me.org.id === s.importer && !isOpen(it) && (() => {
@@ -212,7 +219,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />
+          {!waitsOnBroker && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
             <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Return for correction", "إعادة للتصحيح")} aria-label={tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>
@@ -273,3 +280,6 @@ function ReadToConfirm({ it, s, me, readOnly }: { it: ChecklistItem; s: Shipment
 }
 
 export function docName(t: keyof typeof DOC) { return DOC[t].name; }
+
+/** The broker's appointment, signed for this file and waiting on the broker to accept it. */
+export const accepting = (s: Shipment, it: ChecklistItem) => it.type === "MANDATE" && isOpen(it) && !!s.awaitingBroker && !s.broker;

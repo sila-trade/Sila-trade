@@ -169,3 +169,6 @@ export const termsIn = (terms: string, lang: Lang) => (lang === "ar" ? terms.rep
 const UNIT_AR: Record<string, string> = { pcs: "قطعة", bags: "كيس", ctn: "كرتونة", sets: "طقم", m: "م", t: "طن", kg: "كغ" };
 /** A unit of quantity in the reader's language; the supplier's own documents keep theirs. */
 export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? unit : unit);
+
+/** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
+export const tidy = (s: string) => s.replace(/\.\.(?=[\s"'”)]|$)/g, ".");

@@ -16,10 +16,10 @@ import { SurrenderSign } from "./surrender";
 import { partyLabel, ReleaseModal } from "./release";
 import { toRelease } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
-import { canMakeBankSet } from "@/lib/sila/policy";
+import { canMakeBankSet, canShare } from "@/lib/sila/policy";
 import { bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
-import { type Bi, lowerFirst, owns } from "@/lib/i18n";
+import { type Bi, lowerFirst, owns, tidy } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
@@ -99,7 +99,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
         </span>
         <div className="min-w-0">
           <h2 className="text-[15.5px] font-semibold leading-snug text-fg">{plan.title}{plan.help && <TermHelp term={plan.help} className="ms-1" />}</h2>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{plan.body}</p>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{tidy(plan.body)}</p>
         </div>
       </div>
       {(plan.primary || plan.secondary) && (
@@ -148,12 +148,16 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // an approval already applied for waits on its agency, not on this viewer
   // (an agency's release is applied for before the declaration, with what it is made from, and given after it)
   // a broker invited for this file is chosen: nothing of the importer's until they register (then their appointment, below)
+  // what can be sent now comes first; a release applied for early (given after the declaration) after it
+  const early = (i: ChecklistItem) => !isActionable(i, s, now);
   const mineNow = open.filter((i) => i.owner === me.org.id && (isActionable(i, s, now) || (isApproval(i.type) && gateOf(i) === "release" && !waitsFor(i, s))) && !i.progress
-    && !(i.type === "MANDATE" && s.awaitingBroker && !s.broker)).sort(byDue);
+    && !(i.type === "MANDATE" && s.awaitingBroker && !s.broker)).sort((a, b) => Number(early(a)) - Number(early(b)) || byDue(a, b));
   const othersNow = open.filter((i) => i.owner !== me.org.id && isActionable(i, s, now)).sort(byDue);
   const later = open.filter((i) => isLater(i, s, now)).sort(byDue);
 
   const port = s.port ?? {};
+  // not shared with customs yet, by someone who may share it, while there is still time to review it before arrival
+  const shareNow = !s.customs.shared && !s.cancelled && d.state === "not_ready" && !hasArrived(s, now) && canShare(st, me.actor, s);
   const day = (iso: string | undefined, l: "en" | "ar") => fmtDate(iso, l);
   if (s.cancelled) return { tone: "done", title: tx(`Cancelled on ${day(s.cancelled.at, "en")}`, `أُلغي في ${day(s.cancelled.at, "ar")}`), body: `${sentence(L(s.cancelled.reason))}${tx("The links stopped working and everyone on the file was told. The file stays in the records.", "توقفت الروابط وأُبلغ كل أطراف الملف، ويبقى الملف في السجلات.")}` };
   const agentName = s.agent ? name(s.agent) : tx("the shipping agent", "الوكيل الملاحي");
@@ -398,6 +402,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       title: tx(`Waiting on ${name(owner)}`, `بانتظار ${name(owner)}`),
       body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => !!i.dueAt && new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
+      // while waiting, the one thing worth doing: let customs review the file before the goods arrive
+      secondary: shareNow ? { kind: "link", href: "#customs", label: tx("Share with customs", "شارك مع الجمارك") } : undefined,
     };
   }
   // the broker: documents in, which the importer hasn't released to it yet

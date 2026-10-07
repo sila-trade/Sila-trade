@@ -202,12 +202,12 @@ async function start() {
   };
   /**
    * The importer shares the file with its bank (docs/ADR: a bank works through its link): on the file's documents,
-   * "Share with your bank" (or "Share more" for one already shared with), the bank named by e-mail the first time, what
+   * "Share" on the bank card (or "Share more" for one already shared with), the bank named by e-mail the first time, what
    * to ask it for and what to share, then the importer's signature.
    */
   const shareWithBank = async (p, pw, fileId, { name, email, ask = [], share = [], again = false }) => {
     await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
-    const open = p.getByRole("button", { name: again ? /^Share more$/ : /^Share with your bank$/ }).first();
+    const open = p.getByRole("button", { name: again ? /^Share more$/ : /^Share$/ }).first();
     if (!(await open.count())) return ok(false, `share with the bank on ${fileId}: no way to (${(await main(p)).slice(0, 200)})`);
     await open.click(); await p.waitForTimeout(500);
     const dlg = p.getByRole("dialog");

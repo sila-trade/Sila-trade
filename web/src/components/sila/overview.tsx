@@ -57,7 +57,8 @@ export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]
                 {/* a line that names its shipment says what it carries and from whom instead */}
                 {p.title.includes(s.id)
                   ? <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} {tx("from", "من")} {L(me.st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}</span>
-                  : <span className="mt-0.5 block truncate text-[12.5px] text-muted">{L(s.goods)} · <span className="ltr font-mono text-[12px] text-sea-600 underline decoration-sea-300 underline-offset-2">{s.id}</span></span>}
+                  // a long name gives way: the file's reference always shows
+                  : <span className="mt-0.5 flex min-w-0 text-[12.5px] text-muted"><span className="truncate">{L(s.goods)}</span><span className="shrink-0">&nbsp;· <span className="ltr font-mono text-[12px] text-sea-600 underline decoration-sea-300 underline-offset-2">{s.id}</span></span></span>}
               </Link>
               {p.primary?.kind === "submit"
                 ? <button onClick={() => setSel({ s, key: (p.primary as { key: string }).key })} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{p.primary.label}</button>
@@ -103,7 +104,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                 <Link href={fileLink(me, s.id)} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 hover:bg-surface-2">
                   <span className="w-14 shrink-0 text-center">
                     <span className="block text-[17px] font-semibold leading-none tabular-nums text-fg">{s.eta ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(s.eta)) : "—"}</span>
-                    <span className="mt-1 block text-[12px] text-muted">{s.eta ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { month: "short", timeZone: "Asia/Kuwait" }).format(new Date(s.eta)) : tx("no date", "بلا موعد")}</span>
+                    <span className="mt-1 block text-[12px] text-muted">{s.eta ? new Intl.DateTimeFormat(lang === "ar" ? "ar-KW" : "en-GB", { month: "short", timeZone: "Asia/Kuwait" }).format(new Date(s.eta)) : null}</span>
                   </span>
                   <span className="min-w-0 flex-1 basis-0">
                     <span className="block truncate text-[14px] font-semibold text-fg">{L(s.goods)}</span>
@@ -112,7 +113,7 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                     <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{withRef(p.title, s.id)}</span>
                   </span>
                   {/* a narrow list (a phone, the desk's side column) puts the stage under the text, so the names keep their room */}
-                  <span className="flex shrink-0 items-center gap-2 @max-md:basis-full @max-md:ps-[4.5rem] @md:flex-col @md:items-end @md:gap-1.5"><StageBadge s={s} /><span className="text-[12px] text-faint">{rel(s.eta, lang)}</span></span>
+                  <span className="flex shrink-0 items-center gap-2 @max-md:basis-full @max-md:ps-[4.5rem] @md:flex-col @md:items-end @md:gap-1.5"><StageBadge s={s} />{s.eta && <span className="text-[12px] text-faint">{rel(s.eta, lang)}</span>}</span>
                 </Link>
               </li>
             );
@@ -141,7 +142,8 @@ export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
   const names = (items: ChecklistItem[]) => items.map((i, n) => { const x = L(items.length > 1 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x; }).join(lang === "ar" ? "، " : ", ");
   return (
     <Card>
-      <CardHeader title={tx("Due in the next two weeks", "المستحق خلال أسبوعين")} count={rows.length || undefined} />
+      {/* one line per file and party, counted as shown */}
+      <CardHeader title={tx("Due in the next two weeks", "المستحق خلال أسبوعين")} count={groups.length || undefined} />
       {rows.length === 0 ? <p className="px-5 py-5 text-[13.5px] text-muted">{tx("Nothing due in the next two weeks.", "لا شيء مستحق خلال الأسبوعين القادمين.")}</p> : (
         <ul className="divide-y divide-line">
           {groups.slice(0, 8).map(({ s, owner, items }) => {

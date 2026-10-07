@@ -126,7 +126,7 @@ function Inner() {
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
           {bank ? <>{tx(`The documents shared with you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المشاركة معكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? tx(`When the ship is due, upload your arrival notice; ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} sees your charges and the free days. Once they have paid and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}, upload the delivery order. Both go straight into the shipment file.`, `عند قرب وصول السفينة ارفعوا إشعار الوصول، فيرى ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} رسومكم والأيام المجانية. وبعد الدفع و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"} ارفعوا إذن التسليم. يدخل كلاهما مباشرة إلى ملف الشحنة.`)
-            : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila reads it, checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length} مستندات. ارفع كل مستند هنا: تقرؤه صلة وتطابقه مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
+            : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length} مستندات. ارفع كل مستند هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
         </p>
       </div>
 
@@ -137,12 +137,19 @@ function Inner() {
             <div className="text-[15px] font-semibold">{L(s.goods)}</div>
             <FromTo s={s} st={st} self={org.id} />
           </div>
-          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`)}</div><div className="text-muted">{L(MODE[s.mode])} · {rel(s.eta, lang)}</div></div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{s.eta ? tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : tx("Not booked yet", "لم تُحجز بعد")}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
         </div>
         {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
       </Card>
 
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
+      {/* the shipper answered the draft: where it stands until the bill is issued */}
+      {s.bl?.shipper === org.id && (s.bl.state === "changes" || s.bl.state === "approved") && (
+        <Card className="mt-6 px-5 py-4 text-[13.5px]">
+          <div className="font-semibold text-fg">{s.bl.state === "changes" ? tx("You asked for a change to the draft bill of lading", "طلبتم تعديلاً على مسودة بوليصة الشحن") : tx("You approved the draft bill of lading", "اعتمدتم مسودة بوليصة الشحن")}</div>
+          <p className="mt-0.5 text-muted">{s.bl.state === "changes" ? tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} sends a new draft for you to check.`, `يرسل ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} مسودة جديدة لتراجعوها.`) : tx(`${L(st.orgs[s.bl.issuer]?.short ?? { en: "The issuer", ar: "المُصدِر" })} issues it next.`, `يصدرها ${L(st.orgs[s.bl.issuer]?.short ?? { en: "المُصدِر", ar: "المُصدِر" })} تالياً.`)}</p>
+        </Card>
+      )}
       {org.id === s.exporter && <EblHeld s={s} me={me} />}
       {(!bank || items.length > 0) && <Card className="mt-6">
         <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
@@ -153,7 +160,8 @@ function Inner() {
               <li key={it.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} /></div>
-                  <div className="mt-0.5 text-[12px] text-muted">{L(MILESTONE[it.due].label)} · {fmtDate(it.dueAt, lang)} ({rel(it.dueAt, lang)})</div>
+                  {/* sent: when; still to send: when it's due, once the dates that set it are known */}
+                  <div className="mt-0.5 text-[12px] text-muted">{!isOpen(it) && it.doc && st.docs[it.doc] ? tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}`) : <>{L(MILESTONE[it.due].label)}{it.dueAt ? ` · ${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""}</>}</div>
                   {/* what the document must show and how to get it, on demand */}
                   {isOpen(it) && (rule || SHEET[it.type]) && (
                     <>
@@ -270,8 +278,8 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
           <h2 className="text-[13.5px] font-semibold">{title}</h2>
           <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved. ${now} Everyone on the file was told.`, `حُفظ. ${now} أُبلغ كل أطراف الملف.`) : tx(`${now} Every deadline on the file moves with it, and everyone on it is told.`, `${now} تتحرك معه كل مواعيد الملف ويُبلَّغ كل أطرافه.`)}</p>
         </div>
-        {ship && <div className="w-44"><input type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
-        {arrive && <div className="w-44"><input type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>}
+        {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{tx("Ships", "الشحن")}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
+        {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{tx("Arrives", "الوصول")}</label><input id="d-arrive" type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>}
         <button disabled={!changed || (!!eta && !!etd && eta < etd)} onClick={() => {
           // a later sailing pushes the arrival back by the same days unless the arrival was changed too
           const shift = s.etd && s.eta && etd && eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;

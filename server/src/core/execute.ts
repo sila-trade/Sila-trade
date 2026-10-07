@@ -103,9 +103,16 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
 
         // run on a copy; if the change put an invoice number on a file whose other files aren't loaded, load them and run
         // again from the start (the duplicate check compares against them)
+        // a link's contact Sila knows only by e-mail is named by the name it signs with (docs/adr/0011): before the act,
+        // so the act's own history names them
+        const typed = caller.kind === "link" && opts.signature
+          ? (await q.query<{ evidence: { name?: string } | null }>("select evidence from signatures where id = $1 and request = $2 and method = 'name'", [opts.signature, caller.requestId])).rows[0]?.evidence?.name?.trim()
+          : undefined;
         let pristine = structuredClone(slice.st), work: State, result: unknown;
         for (let pass = 0; ; pass++) {
           work = structuredClone(pristine);
+          const signer = typed ? work.people[caller.actor.person] : undefined;
+          if (signer?.unnamed) { signer.name = { en: typed!, ar: typed! }; delete signer.unnamed; }
           beginRun();
           try { result = withFileRef(ref, () => fn(work, caller.actor, ...args)); }
           catch (e) { if (e instanceof Missing) throw new HttpError(404, "not_found", `${e.message} not found`); throw e; }
@@ -119,12 +126,6 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         if (caller.kind === "seat" && caller.sandbox) {
           const had = new Set(pristine.audit.map((x) => x.id));
           for (const a of work!.audit) if (!had.has(a.id)) a.who = openedBy(a.who, caller.sandbox);
-        }
-        // a link's contact Sila knows only by e-mail is named by the name it signs with (docs/adr/0011)
-        if (caller.kind === "link" && opts.signature) {
-          const typed = (await q.query<{ evidence: { name?: string } | null }>("select evidence from signatures where id = $1 and request = $2 and method = 'name'", [opts.signature, caller.requestId])).rows[0]?.evidence?.name?.trim();
-          const p = work!.people[caller.actor.person];
-          if (typed && p?.unnamed) { p.name = { en: typed, ar: typed }; delete p.unnamed; }
         }
         await PREPARE[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         const changes = diff(pristine, work!, slice);

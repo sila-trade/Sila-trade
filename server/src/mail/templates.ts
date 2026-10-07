@@ -1,4 +1,4 @@
-import type { Bi } from "../../../web/src/lib/i18n";
+import { type Bi, tidy } from "../../../web/src/lib/i18n";
 import { MAIL, type MailKind } from "@core/mail";
 
 // Every e-mail Sila sends, in Arabic and English together (the reader's language first when known). Plain and short:
@@ -20,7 +20,7 @@ ${link ? `<p style="margin:18px 0"><a href="${esc(link.url)}" style="display:inl
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
 </div></body></html>`;
-  return { subject: lang === "ar" ? `${subject.ar} · ${subject.en}` : `${subject.en} · ${subject.ar}`, text, html };
+  return { subject: lang === "ar" ? `${subject.ar} · ${subject.en}` : `${subject.en} · ${subject.ar}`, text: tidy(text), html: tidy(html) };
 }
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -89,5 +89,5 @@ ${t.ask ? `<p style="margin:12px 0 0">${esc(t.ask[l])}</p>` : ""}
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
 </div></body></html>`;
-  return { subject: lang === "ar" ? `${d.subject.ar} · ${d.subject.en}` : `${d.subject.en} · ${d.subject.ar}`, text, html };
+  return { subject: lang === "ar" ? `${d.subject.ar} · ${d.subject.en}` : `${d.subject.en} · ${d.subject.ar}`, text: tidy(text), html: tidy(html) };
 }

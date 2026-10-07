@@ -416,6 +416,8 @@ export type CustomsSide = {
   shared: boolean;
   sharedAt?: string;
   sharedBy?: string;
+  /** The importer consented when it opened the file, before its broker accepted: shared once the broker does. */
+  shareOnAccept?: boolean;
   reviewed?: { by: string; at: string };
   /** The officer at the post who reviews it, set by the head of the post. */
   assignee?: string;

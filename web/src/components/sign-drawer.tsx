@@ -29,7 +29,7 @@ type Props = {
 
 /** How a person signs in the live product (server: auth/signing.ts). */
 const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
-  idp: [KeyRound, { en: "Sign in again", ar: "سجّل الدخول مرة أخرى" }, { en: "Your password and code, or your passkey, for this statement", ar: "كلمة المرور والرمز، أو مفتاح المرور، لهذا البيان" }],
+  idp: [KeyRound, { en: "Sign in again", ar: "سجّل الدخول مرة أخرى" }, { en: "Your password or your passkey, for this statement", ar: "كلمة المرور أو مفتاح المرور، لهذا البيان" }],
   name: [PenLine, { en: "Your full name", ar: "اسمك الكامل" }, { en: "Typed on this request link", ar: "يُكتب على رابط الطلب هذا" }],
 };
 
@@ -57,7 +57,9 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   useFocusTrap(panel, true);
 
   // the signatory is the signed-in person, acting for their organisation
-  const who = signer ?? { name: me?.person.name ?? { en: "—", ar: "—" }, role: me?.person.role ?? { en: "", ar: "" }, org: me?.org.name ?? { en: "", ar: "" } };
+  // someone on a request link Sila knows only by its company's e-mail signs with the name they type below
+  const unnamed = !signer && !!me?.person.unnamed;
+  const who = signer ?? { name: unnamed ? { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" } : me?.person.name ?? { en: "—", ar: "—" }, role: unnamed ? { en: "", ar: "" } : me?.person.role ?? { en: "", ar: "" }, org: me?.org.name ?? { en: "", ar: "" } };
   const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const digest = LIVE ? begun?.digest ?? "" : demoDigest;
   const code = (parseInt(demoDigest.slice(0, 2), 16) % 90) + 10;
@@ -171,10 +173,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 <div className="mb-2 text-[13px] font-semibold">{tx("Signatory", "الموقّع")}</div>
                 <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-solid/70 p-3.5">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">
-                    {L(who.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                    {L(unnamed ? who.org : who.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
                   </span>
                   <div className="min-w-0">
-                    <div className="truncate text-[13px] font-semibold">{L(who.name)} <span className="font-normal text-muted">· {L(who.role)}</span></div>
+                    <div className="truncate text-[13px] font-semibold">{L(who.name)}{L(who.role) && <span className="font-normal text-muted"> · {L(who.role)}</span>}</div>
                     <div className="truncate text-[12px] text-muted">{L(who.org)}</div>
                   </div>
                 </div>

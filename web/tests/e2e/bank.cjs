@@ -66,7 +66,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
 
     // another bank, named by its e-mail: Sila e-mails it the link
     await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415#documents");
-    await p.getByRole("button", { name: t("Share with your bank", "شارك مع بنكك") }).click(); await p.waitForTimeout(400);
+    await p.getByRole("button", { name: t("Share", "شارك"), exact: true }).click(); await p.waitForTimeout(400);
     const dlg = p.getByRole("dialog");
     if (await dlg.locator("#bs-which").count()) await dlg.locator("#bs-which").selectOption("__new");
     await dlg.locator("#bs-name").fill("Gulf Trade Bank"); await dlg.locator("#bs-email").fill("lc.desk@gulftrade.example");

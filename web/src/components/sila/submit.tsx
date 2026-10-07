@@ -103,7 +103,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
                 <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختر الملف")}</span>
-                <span className="text-[12px] text-muted">{tx("PDF or photo. Sila reads it, fingerprints it, and checks it against the rest of the file.", "PDF أو صورة. تقرؤه صلة وتبصمه وتطابقه مع بقية الملف.")}</span>
+                <span className="text-[12px] text-muted">{tx("PDF or photo. Sila fingerprints it and checks it against the rest of the file.", "PDF أو صورة. تبصمه صلة وتطابقه مع بقية الملف.")}</span>
               </button>
               <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
                 const f = e.target.files?.[0];

@@ -3,7 +3,7 @@ import { viewFor } from "@/lib/sila/view";
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, FilePen, FileUp, LoaderCircle, ScanText, Send, Sparkles } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
@@ -66,6 +66,13 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const tx = useTx();
   const [reading, setReading] = useState(false);
   const person = Object.values(st.people).find((p) => p.org === org && !p.left)!;
+  // the live product starts from the form alone: one way in is no choice, so the form opens straight away
+  const started = useRef(false);
+  useEffect(() => {
+    if (!LIVE || started.current) return;
+    started.current = true;
+    startBl({ org, person: person.id }, s.id, "form");
+  }, [org, person.id, s.id]);
   useEffect(() => {
     if (!reading) return;
     const t = setTimeout(() => startBl({ org, person: person.id }, s.id, "pdf"), 1100);

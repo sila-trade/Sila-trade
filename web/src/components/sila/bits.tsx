@@ -45,11 +45,12 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
     const ag = st.orgs[RELEASED_BY[it.type] ?? ""]?.short ?? { en: "the agency", ar: "الجهة" };
     return short ? tx("after the declaration", "بعد البيان الجمركي") : tx(`After the declaration is filed in MicroClear, once ${ag.en} has checked the goods`, `بعد تقديم البيان في مايكروكلير وفحص ${ag.ar} للبضاعة`);
   }
-  if (it.type === "DO") return short ? tx("when the goods arrive", "عند وصول البضاعة") : tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`);
+  if (it.type === "DO") return short || !s.eta ? tx(short ? "when the goods arrive" : "When the goods arrive", "عند وصول البضاعة") : tx(`When the goods arrive, around ${fmtDate(s.eta, "en")}`, `عند وصول البضاعة، نحو ${fmtDate(s.eta, "ar")}`);
   // the arrival notice: as the goods near Kuwait, from the day the agent can send it (as its own link says)
   const from = availableFrom(it, s);
   if (it.type === "ARRIVAL" && from) return short ? tx("as the goods near Kuwait", "مع اقتراب البضاعة من الكويت") : tx(`As the goods near Kuwait, from ${fmtDate(from, "en")}`, `مع اقتراب البضاعة من الكويت، من ${fmtDate(from, "ar")}`);
-  return short ? tx("once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
+  // the arrival notice before the arrival date is known: it comes after loading too
+  return short || !s.etd ? tx(short ? "once the goods are loaded" : "Once the goods are loaded", "بعد تحميل البضاعة") : tx(`Once the goods are loaded, around ${fmtDate(s.etd, "en")}`, `بعد تحميل البضاعة، نحو ${fmtDate(s.etd, "ar")}`);
 }
 
 /** Why `actor` can't send this checklist item (procedure.ts refusals: the file was cancelled). Nothing when it can. */

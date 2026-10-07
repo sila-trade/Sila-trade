@@ -2,6 +2,7 @@
 import { Minus, Plus } from "lucide-react";
 import { fmtDate, fmtNum, kwDay } from "@/lib/format";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
+import { blDraft, creditBank } from "@/lib/sila/engine";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
@@ -43,7 +44,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
       <div className="flex items-start justify-between gap-3 border-b border-line-strong px-3 py-3">
         <div>
           <div className="text-[15px] font-semibold">{title}</div>
-          <div className="text-[12px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{f.house ? tx(", as carrier's agent for the consolidation", "، بصفته وكيل الناقل للشحنة المجمّعة") : ""}</div>
+          <div className="text-[12px] text-muted">{L(org(f.issuer)?.name ?? { en: "", ar: "" })}{f.house ? (f.shared ? tx(", as carrier's agent for the consolidation", "، بصفته وكيل الناقل للشحنة المجمّعة") : tx(", as carrier's agent", "، بصفته وكيل الناقل")) : ""}</div>
         </div>
         <div className="text-end"><div className="text-[10.5px] text-muted">{tx("Number", "الرقم")}</div><div className="ltr font-mono text-[12.5px] font-semibold">{f.number}</div>{f.version > 1 && <div className="text-[10.5px] text-muted">{tx(`Version ${f.version}`, `الإصدار ${f.version}`)}</div>}</div>
       </div>
@@ -104,13 +105,19 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
   );
   const place = { CY: tx("Container yard", "ساحة الحاويات"), CFS: tx("Freight station", "محطة الشحن"), SD: tx("Store door", "باب المستودع") };
   const goods = (i: number, p: Partial<BlForm["goods"][number]>) => set({ goods: f.goods.map((g, j) => (j === i ? { ...g, ...p } : g)) });
+  // under a letter of credit the bill may be made out to the order of the bank that issued it
+  const bank = creditBank(st, s);
+  const consignees = [s.importer, ...(bank ? [bank] : [])];
+  // the shipper's invoice and packing list came in after the draft was started: their lines, on request
+  const fromDocs = readOnly ? [] : blDraft(st, s, f.issuer).goods.filter((g) => g.packages > 0);
+  const blank = f.goods.every((g) => !g.packages && !g.grossKg);
   return (
     <fieldset disabled={readOnly} className="space-y-5">
       {sec(tx("Parties", "الأطراف"), (
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2"><span className={label}>{tx("Shipper", "الشاحن")}</span><div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13.5px]">{L(st.orgs[f.shipper]?.name ?? { en: "", ar: "" })}</div></div>
           <div><label className={label} htmlFor="bl-consignee">{tx("Consignee", "المرسل إليه")}</label>
-            <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value })} className={field}>{[s.importer].map((id) => <option key={id} value={id}>{L(st.orgs[id].name)}</option>)}</select>
+            <select id="bl-consignee" value={f.consignee} onChange={(e) => set({ consignee: e.target.value })} className={field}>{consignees.map((id) => <option key={id} value={id}>{L(st.orgs[id].name)}{id === bank ? tx(" (the credit's bank)", " (بنك الاعتماد)") : ""}</option>)}</select>
             <label className="mt-2 flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={f.toOrder} onChange={(e) => set({ toOrder: e.target.checked })} className="size-4 accent-sea-500" />{tx("To the order of the consignee (transferable)", "لأمر المرسل إليه (قابلة للنقل)")}</label>
           </div>
           <div><label className={label} htmlFor="bl-notify">{tx("Notify party", "جهة الإخطار")}</label>
@@ -158,6 +165,9 @@ export function BlFields({ f, set, s, st, readOnly }: { f: BlForm; set: (p: Part
       ))}
       {sec(tx("Goods", "البضاعة"), (
         <div className="space-y-3">
+          {blank && fromDocs.length > 0 && (
+            <button type="button" onClick={() => set({ goods: fromDocs })} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Fill from the shipper's invoice and packing list", "املأ من فاتورة الشاحن وقائمة التعبئة")}</button>
+          )}
           {f.goods.map((g, i) => (
             <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-6">
               <div className="sm:col-span-6">{inp(`bl-g${i}`, tx("Description", "الوصف"), g.desc, (v) => goods(i, { desc: v }))}</div>
