@@ -140,10 +140,13 @@ describe("the documents against the credit's terms, as they arrive", () => {
     COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0091", currency: "USD", total: Math.round((inv.total ?? 0) * 1.05) });
     const ins = Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
     expect(credit()).toMatchObject({ state: "fail", docs: [ins.id] });
-    expect(credit().detail?.en).toMatch(/covers USD [0-9,.]+, under 110 % of the invoice/);
+    expect(credit().detail?.en).toMatch(/covers USD [0-9,.]+, under the 110 % of the invoice the credit calls for/);
     ins.total = Math.ceil((inv.total ?? 0) * 1.1);
     expect(credit().state).toBe("pass");
     expect(credit().detail?.en).toMatch(/insured for USD/);
+    // a credit that calls for more cover than UCP 600's 110 %
+    st.docs[s.checklist.find((i) => i.type === "LC")!.doc!].cover = 120;
+    expect(credit().detail?.en).toMatch(/under the 120 % of the invoice the credit calls for/);
     ins.currency = "EUR";
     expect(credit().detail?.en).toMatch(/insurance is in EUR; the credit is in USD/);
   });

@@ -222,6 +222,8 @@ export type Doc = {
   creditRef?: string;
   /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
   premium?: number;
+  /** a letter of credit: the insurance cover it calls for, in % of the CIF or CIP value (110 where it doesn't say, UCP 600 art. 28 (f)) */
+  cover?: number;
   vessel?: string;
   voyage?: string;
   flight?: string;

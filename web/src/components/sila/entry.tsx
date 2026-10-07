@@ -68,7 +68,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   const out: Record<string, unknown> = { ...e };
   const was = prev as unknown as Record<string, unknown>;
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium", "cover"]) {
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
   }
@@ -104,6 +104,7 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخل مبلغ قسط التأمين.");
   if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخل تاريخ انتهاء الاعتماد.");
   if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return tx("The latest shipment date is after the expiry.", "آخر موعد للشحن بعد تاريخ الانتهاء.");
+  if (type === "LC" && e.cover !== undefined && !(Number(e.cover) >= 100 && Number(e.cover) <= 200)) return tx("The insurance cover is a percentage from 100 to 200.", "تغطية التأمين نسبة من 100 إلى 200.");
   if (type === "LC" && !e.calls?.length) return tx("Tick the documents the credit calls for.", "حدّد المستندات التي يطلبها الاعتماد.");
   return null;
 }
@@ -259,6 +260,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           {num("total", tx("Amount", "المبلغ"))}
           {date("latestShipment", tx("Latest shipment date", "آخر موعد للشحن"))}
           {date("validUntil", tx("Expiry", "تاريخ الانتهاء"))}
+          {num("cover", tx("Insurance cover it calls for, % of the CIF or CIP value (110 if it doesn't say)", "تغطية التأمين التي يطلبها، % من قيمة CIF أو CIP (110 إن لم يذكرها)"))}
         </>}
       </div>
 

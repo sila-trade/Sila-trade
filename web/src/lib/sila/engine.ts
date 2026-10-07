@@ -542,13 +542,14 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
     else if (norm(inv.creditRef) !== norm(lc.number)) bad.push({ m: b(`the invoice states credit ${inv.creditRef}, not ${lc.number}`, `تذكر الفاتورة الاعتماد ${inv.creditRef} وليس ${lc.number}`), doc: inv.id });
     else good.push(b(`states credit ${lc.number}`, `تذكر الاعتماد ${lc.number}`));
   }
-  // the insurance, in the credit's currency, for at least 110 % of the CIF or CIP value (UCP 600, art. 28 (f))
+  // the insurance, in the credit's currency, for the cover the credit calls for: 110 % of the CIF or CIP value where it
+  // doesn't say (UCP 600, art. 28 (f))
   // (added to the file beside its checklist: the latest of either)
   const ins = s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "INSCERT" || d?.type === "INSPOL").sort((a, b) => b.at.localeCompare(a.at))[0];
   if (ins?.total !== undefined && inv?.total) {
-    const nc = ins.currency?.trim().toUpperCase() || s.currency, min = Math.round(inv.total * 110) / 100;
+    const pct = lc.cover ?? 110, nc = ins.currency?.trim().toUpperCase() || s.currency, min = Math.round(inv.total * pct) / 100;
     if (nc !== cur) bad.push({ m: b(`the insurance is in ${nc}; the credit is in ${cur}`, `التأمين بعملة ${nc} والاعتماد بعملة ${cur}`), doc: ins.id });
-    else if (ins.total + 0.005 < min) bad.push({ m: b(`the insurance covers ${nc} ${fmt(ins.total)}, under 110 % of the invoice (${cur} ${fmt(min)})`, `التأمين يغطي ${nc} ${fmt(ins.total)}، أقل من 110% من الفاتورة (${cur} ${fmt(min)})`), doc: ins.id });
+    else if (ins.total + 0.005 < min) bad.push({ m: b(`the insurance covers ${nc} ${fmt(ins.total)}, under the ${pct} % of the invoice the credit calls for (${cur} ${fmt(min)})`, `التأمين يغطي ${nc} ${fmt(ins.total)}، أقل من ${pct}% من الفاتورة التي يطلبها الاعتماد (${cur} ${fmt(min)})`), doc: ins.id });
     else good.push(b(`insured for ${nc} ${fmt(ins.total)}`, `مؤمَّن عليها بمبلغ ${nc} ${fmt(ins.total)}`));
   }
   if (tr && lc.latestShipment) {
