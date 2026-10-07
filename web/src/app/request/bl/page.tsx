@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, FilePen, FileUp, LoaderCircle, ScanText, Send, Sparkles } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
+import { tidy } from "@/lib/i18n";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { SignDrawer } from "@/components/sign-drawer";
@@ -139,12 +140,12 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const lastNote = bl.notes[bl.notes.length - 1];
   const issuedDoc = bl.doc ? st.docs[bl.doc] : undefined;
 
-  const status = bl.state === "checking" ? tx(`With ${shipper} to check. You'll get an e-mail when they answer.`, `لدى ${shipper} للمراجعة، ويصلكم بريد عند ردّهم.`)
+  const status = tidy(bl.state === "checking" ? tx(`With ${shipper} to check. You'll get an e-mail when they answer.`, `لدى ${shipper} للمراجعة، ويصلكم بريد عند ردّهم.`)
     : bl.state === "changes" ? tx(`${shipper} asked for a change${lastNote ? `: "${lastNote.text}"` : ""}. Edit and send it again.`, `طلب ${shipper} تعديلاً${lastNote ? `: «${lastNote.text}»` : ""}. عدّلوها وأرسلوها مجدداً.`)
     : bl.state === "approved" ? tx(`${shipper} approved the draft. Choose how to issue it.`, `اعتمد ${shipper} المسودة. اختاروا طريقة الإصدار.`)
     : bl.state === "issued" ? tx(`Issued ${{ ebl: "as an eBL to order", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"]} on ${fmtDate(issuedDoc?.at ?? "", "en")}.${issuedDoc?.ebl ? ` Held by ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`, `صدرت ${kinds[bl.kind ?? "ebl"].name} في ${fmtDate(issuedDoc?.at ?? "", "ar")}.${issuedDoc?.ebl ? ` لدى ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`)
     : amending ? tx(`Amendment asked${bl.amend ? `: "${bl.amend.text}"` : ""}. Make it, then reissue as version ${bl.version + 1}.`, `طُلب تعديل${bl.amend ? `: «${bl.amend.text}»` : ""}. أجروه ثم أعيدوا الإصدار بالإصدار ${bl.version + 1}.`)
-    : tx(`Draft${bl.source === "pdf" ? ", read from your PDF" : ""}. Check it, add the vessel, containers and seals, then send it to ${shipper} to check.`, `مسودة${bl.source === "pdf" ? " مقروءة من ملفكم" : ""}. راجعوها وأضيفوا السفينة والحاويات والأختام ثم أرسلوها إلى ${shipper} للمراجعة.`);
+    : tx(`Draft${bl.source === "pdf" ? ", read from your PDF" : ""}. Check it, add the vessel, containers and seals, then send it to ${shipper} to check.`, `مسودة${bl.source === "pdf" ? " مقروءة من ملفكم" : ""}. راجعوها وأضيفوا السفينة والحاويات والأختام ثم أرسلوها إلى ${shipper} للمراجعة.`));
 
   return (
     <>
@@ -173,7 +174,8 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
               </div>
             </Card>
           )}
-          <Card className="p-5">
+          {/* once issued, the bill is the record: the form behind it goes away */}
+          {!(bl.state === "issued" && !amending) && <Card className="p-5">
             <BlFields f={f} set={set} s={s} st={st} readOnly={!editable} />
             {editable && (
               <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
@@ -184,15 +186,15 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
                 {!ok && <span className="text-[12.5px] text-muted">{tx("Number, booking, vessel, voyage, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
               </div>
             )}
-          </Card>
+          </Card>}
         </div>
         <div className="xl:sticky xl:top-6 xl:self-start">
-          <div className="mb-2 text-[13px] font-semibold">{tx("As it will be issued", "كما ستصدر")}</div>
+          <div className="mb-2 text-[13px] font-semibold">{bl.state === "issued" && !amending ? tx("As issued", "كما صدرت") : tx("As it will be issued", "كما ستصدر")}</div>
           <BlPaper f={f} st={st} kind={bl.state === "approved" || early ? kind : bl.kind ?? kind} />
         </div>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company"
-        signer={{ name: person.name, role: person.role, org: st.orgs[org].name }}
+        signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}
         title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} بالإصدار ${bl.version + 1}`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
         fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "تصدر"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
         confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}

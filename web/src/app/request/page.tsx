@@ -33,6 +33,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { bankSpace, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
+import { tidy } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
 
 /**
@@ -90,6 +91,8 @@ function Inner() {
   // everything this party owes on the file, including what the checklist added after the request went out
   const items = s.checklist.filter((i) => i.owner === org.id);
   const left = items.filter(isOpen).length;
+  // returned for correction, of what is left: those are fixes, not uploads
+  const fixes = items.filter((i) => isOpen(i) && i.state === "needs_correction").length;
   const from = st.orgs[req.from];
   // the shipping agent: its arrival notice when the ship is due, then the delivery order once it can issue it
   // a forwarder that also handles arrival owes the transport document first
@@ -106,7 +109,9 @@ function Inner() {
   const holds = (it: ChecklistItem) => submitBlockers(st, s, { org: org.id, person: person.id }, it).filter((x) => x.code !== "already_in");
   const refused = (it: ChecklistItem) => holds(it).find((x) => !x.flag);
   const usually = (it: ChecklistItem) => {
-    if (isLater(it, s, now)) { const from = availableFrom(it, s); return from ? tx(`Usually from ${fmtDate(from, "en")}`, `عادةً من ${fmtDate(from, "ar")}`) : laterText(it, s, st, lang); }
+    // the agent's delivery order: what the broker has done for it already
+    const ready = it.type === "DO" && !!s.port?.paidAt && !!s.port?.originalAt ? tx("Charges paid and the bill of lading handed in. ", "دُفعت الرسوم وسُلّمت بوليصة الشحن. ") : "";
+    if (isLater(it, s, now)) { const from = availableFrom(it, s); return ready + (from ? tx(`Usually from ${fmtDate(from, "en")}`, `عادةً من ${fmtDate(from, "ar")}`) : laterText(it, s, st, lang)); }
     const first = holds(it).find((x) => x.flag);
     if (first?.code === "charges_unpaid") return tx("Usually after your charges are paid", "عادةً بعد دفع رسومكم");
     if (first?.code === "bill_not_handed_in") return tx("Usually after the bill of lading is handed in, surrendered or released by telex", "عادةً بعد تسليم بوليصة الشحن أو تسليم الإلكترونية أو الإفراج البرقي");
@@ -152,7 +157,7 @@ function Inner() {
       )}
       {org.id === s.exporter && <EblHeld s={s} me={me} />}
       {(!bank || items.length > 0) && <Card className="mt-6">
-        <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`)) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -235,7 +240,9 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
-  const docs = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id).sort((a, b) => b.at.localeCompare(a.at));
+  const all = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id);
+  // each document at its latest version released to this party: one replaced since isn't listed
+  const docs = all.filter((d) => !all.some((x) => x.supersedes === d.id)).sort((a, b) => b.at.localeCompare(a.at));
   if (!docs.length) return null;
   return (
     <Card className="mt-6">
@@ -364,7 +371,7 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
   const issuer = L(me.st.orgs[s.bl!.issuer]?.short ?? { en: "", ar: "" });
   return (
     <Card className="mt-6 border-sea-300">
-      <CardHeader title={tx("Check the draft bill of lading", "راجع مسودة بوليصة الشحن")} sub={tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجع الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`)} />
+      <CardHeader title={tx("Check the draft bill of lading", "راجع مسودة بوليصة الشحن")} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجع الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
       <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>
@@ -401,7 +408,7 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
         <button disabled={!terms || !eblReady(me.st, me.org.id)} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><ArrowRightLeft className="size-4" />{tx(`Transfer to ${buyer}`, `انقلها إلى ${buyer}`)}</button>
         {!eblReady(me.st, me.org.id) && <p className="text-[12.5px] text-warn">{tx("Verify your company first (below).", "وثّق شركتك أولاً (أدناه).")}</p>}
       </div>}
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         title={tx(`Endorse and transfer eBL ${doc.number} to ${buyer}`, `تظهير البوليصة ${doc.number} ونقلها إلى ${buyer}`)}
         fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "أصدرها"), value: L(me.st.orgs[doc.ebl.carrier]?.name ?? { en: "", ar: "" }) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
         confirmLabel={tx("Endorse and transfer", "ظهّر وانقل")}

@@ -71,6 +71,8 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
   const current = new Set(s.checklist.map((i) => i.doc).filter(Boolean));
   const docs = s.docs.filter((id) => !current.has(id)).map((id) => me.st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
   const canAdd = me.ws === "broker" || partiesOf(s).includes(me.org.id);
+  // an earlier version says which version replaced it
+  const newer = (id: string) => s.docs.map((x) => me.st.docs[x]).find((x) => x?.supersedes === id);
   if (!docs.length && !canAdd) return null;
   return (
     <Card>
@@ -84,7 +86,7 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
             <button onClick={() => onView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
               <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{(d.version > 1 || newer(d.id)) && <span className="font-normal text-faint"> · v{d.version}</span>}{newer(d.id) && <span className="font-normal text-faint">{tx(`, replaced by v${newer(d.id)!.version}`, `، حلّ محله الإصدار ${newer(d.id)!.version}`)}</span>}</span>
                 <span className="block truncate text-[12px] text-muted"><OrgLine org={me.st.orgs[d.submittedBy]} /> · {fmtDate(d.at, lang)}</span>
               </span>
               <Eye className="size-4 text-faint" />

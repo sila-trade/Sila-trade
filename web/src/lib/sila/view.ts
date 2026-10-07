@@ -1,3 +1,4 @@
+import { forAgency } from "./agency";
 import { isFiled, isOpen, RELEASED_BY } from "./engine";
 import { clock } from "./env";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -64,6 +65,7 @@ export const seesChecklist = (st: St, s: Shipment, org: string) => s.checklist.e
  */
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
+  const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
     const before = d.supersedes ? (s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to) : [];
@@ -72,12 +74,28 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
     const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "BL" || i.type === "EBL") && isOpen(i) && i.owner === s.forwarder);
     // shared with customs, until the declaration is filed: the post and the agencies on the file review the trade
     // documents before arrival (not the credit, which is between the banks)
-    const shared = s.customs.shared && !isFiled(s) && d.type !== "LC" ? [CUSTOMS, ...Object.keys(s.agencies ?? {})] : [];
+    const shared = s.customs.shared && !isFiled(s) && d.type !== "LC" ? [CUSTOMS, ...agencies] : [];
     const needs = [...(s.broker ? [s.broker] : []), ...(d.type === "LC" ? [s.exporter] : []), ...((d.type === "INV" || d.type === "PL") && issuesBl ? [s.forwarder!] : []), ...shared];
     const to = [...new Set([...needs, ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
     if (to.length) out.push({ doc: id, to });
   }
   return out;
+}
+
+/**
+ * The next release to sign: the documents that go to the same parties, the largest such group first. One signature
+ * releases its documents to all its parties, so documents bound for different parties go in separate releases (the
+ * credit to the supplier, the trade documents to customs).
+ */
+export function releaseGroup(st: St, s: Shipment): { docs: string[]; to: string[] } | undefined {
+  const groups = new Map<string, { docs: string[]; to: string[] }>();
+  // one returned for correction waits for it
+  for (const r of toRelease(st, s).filter((x) => s.checklist.find((i) => i.doc === x.doc)?.state !== "needs_correction")) {
+    const to = [...r.to].sort(), k = to.join("|");
+    const g = groups.get(k) ?? { docs: [], to };
+    g.docs.push(r.doc); groups.set(k, g);
+  }
+  return [...groups.values()].sort((a, b) => b.docs.length - a.docs.length)[0];
 }
 
 /** An item whose document `org` can't see: it is in, with the importer. */

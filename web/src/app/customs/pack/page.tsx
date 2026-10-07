@@ -124,7 +124,8 @@ function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
     <Card>
       <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Pre-arrival review", "المراجعة قبل الوصول")}<TermHelp term="preArrival" /></span>} action={<Badge tone={s.customs.reviewed ? "ok" : "neutral"}>{s.customs.reviewed ? tx("Reviewed", "تمت المراجعة") : before ? tx("Not reviewed yet", "لم تُراجع بعد") : tx("Arrived", "وصلت")}</Badge>} />
       <div className="space-y-3 px-5 py-4 text-[12.5px]">
-        <Assign s={s} me={me} />
+        {/* reviewed, the review is the record: who and when; the assignment is for the work still to do */}
+        {!s.customs.reviewed && <Assign s={s} me={me} />}
         {s.customs.reviewed ? (
           <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
         ) : before ? (

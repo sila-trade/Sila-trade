@@ -171,4 +171,6 @@ const UNIT_AR: Record<string, string> = { pcs: "قطعة", bags: "كيس", ctn: 
 export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? unit : unit);
 
 /** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
-export const tidy = (s: string) => s.replace(/\.\.(?=[\s"'”)]|$)/g, ".");
+/** "n documents" in Arabic, with the number's agreement: one, two, three to ten, eleven and more. */
+export const arDocs = (n: number) => (n === 1 ? "مستند واحد" : n === 2 ? "مستندان" : n <= 10 ? `${n} مستندات` : `${n} مستنداً`);
+export const tidy = (s: string) => s.replace(/(?<!\.)\.\.(?!\.)(?=[\s"'”)]|$)/g, ".").replace(/([.!?؟])(["'”»])\./g, "$1$2");

@@ -14,10 +14,10 @@ import { NoticeFields, type NoticeValue, onDay, OriginalsFields, type OriginalsV
 import { LIVE } from "@/lib/mode";
 import { uploadFile } from "@/lib/live/state";
 import { readForForm, withReading } from "@/lib/live/reader";
-import { partiesOf } from "@/lib/sila/engine";
+import { docOf, partiesOf } from "@/lib/sila/engine";
 import type { Entered } from "@/lib/sila/actions";
 import type { DocFile } from "@/lib/sila/types";
-import { EntryFields, entryProblem, entryOut, startEntry } from "./entry";
+import { EntryFields, entryProblem, entryOut, fromPrevious, startEntry } from "./entry";
 
 const FLAW: Record<string, string> = { INV: "hs", PL: "weight" };
 
@@ -111,7 +111,9 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
                 if (!LIVE) { setFile({ name: f.name, size: f.size }); setPhase("reading"); return; }
                 setUploadProblem(null); setPhase("reading");
                 try {
-                  const up = await uploadFile(f), start = startEntry(it.type, s, me.st, me.org.id);
+                  // a correction starts from the version it replaces; so does a document asked for again in a question
+                  const was = it.state === "needs_correction" && it.doc ? me.st.docs[it.doc] : it.question && it.type !== "OTHER" ? docOf(me.st, s, it.type) : undefined;
+                  const up = await uploadFile(f), start = was ? fromPrevious(startEntry(it.type, s, me.st, me.org.id), was) : startEntry(it.type, s, me.st, me.org.id);
                   const read = up.sha256 ? withReading(start, await readForForm(up.sha256, it.type), partiesOf(s).map((id) => ({ id, name: me.st.orgs[id]?.name.en ?? "" }))) : null;
                   setFile(up); setEntered(read?.entered ?? start); setDoubt(read ? read.doubt : null); setPhase("read");
                 }
@@ -176,7 +178,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
       <SignDrawer open={sign} onClose={() => setSign(false)} tone={me.ws === "broker" ? "broker" : "company"}
         title={tx(`${it.label.en} for ${s.id}`, `${it.label.ar} للملف ${s.id}`)}
         fields={[{ label: tx("Document", "المستند"), value: L(it.label) }, { label: tx("Number", "الرقم"), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Into the file of", "إلى ملف"), value: L(me.st.orgs[s.importer].short) }]}
-        confirmLabel={tx("Sign and send", "وقّع وأرسل")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
+        confirmLabel={tx("Sign and send", "وقّع وأرسل")} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         onSigned={() => { submitDocument(me.actor, s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered) : undefined); onClose(); }} />
     </>
   );

@@ -15,6 +15,7 @@ import { backToSila, currentMe, subscribeMe } from "@/lib/live/session";
 import { resetLiveState } from "@/lib/live/state";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
+import { tidy } from "@/lib/i18n";
 import { POSTS } from "@/lib/sila/catalog";
 import { DAY, stage } from "@/lib/sila/engine";
 import { type Me } from "@/lib/sila/me";
@@ -175,7 +176,7 @@ function Account({ me }: { me: Me }) {
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, []);
   const team = teamOf(me.st, me.person);
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const initials = L(me.person.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const row = "flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] hover:bg-surface-2";
   return (
@@ -237,7 +238,7 @@ function SandboxBar() {
   const router = useRouter();
   const acting = LIVE ? live?.sandbox?.acting : null;
   if (!acting) return null;
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-warn/25 bg-warn-soft px-4 py-2 text-[13px] text-fg sm:px-8 print:hidden">
       <span>{tx("Workflow simulation · working as", "محاكاة سير العمل · تعمل باسم")} <span className="font-semibold">{L(acting.name)}</span> · {L(acting.orgName)}</span>

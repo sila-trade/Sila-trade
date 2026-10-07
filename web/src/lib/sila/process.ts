@@ -75,7 +75,9 @@ const ARRIVAL: DocType[] = ["ARRIVAL", "DO", "PRE"];
 export function stepsOf(s: Shipment, now: number): Step[] {
   const d = s.declaration;
   const filed = d.state === "filed" || d.state === "audited" || d.state === "released";
-  const items = (types: DocType[] | ((i: ChecklistItem) => boolean)) => s.checklist.filter(typeof types === "function" ? types : (i) => types.includes(i.type));
+  // a question from customs or an agency is answered for the declaration, not with the documents it may name
+  const items = (types: DocType[] | ((i: ChecklistItem) => boolean)) => s.checklist.filter((i) => !i.question && (typeof types === "function" ? types(i) : types.includes(i.type)));
+  const questions = s.checklist.filter((i) => !!i.question);
   const docState = (its: ChecklistItem[]): StepState =>
     filed || its.every((i) => !isOpen(i)) ? "done" : its.some((i) => isActionable(i, s, now)) ? "now" : "upcoming";
   const owners = (its: ChecklistItem[]) => [...new Set(its.map((i) => i.owner))];
@@ -88,6 +90,7 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   const shipping = items(TRANSPORT);
   const arrival = items(ARRIVAL);
   const docsDone = s.checklist.every((i) => !isOpen(i));
+  const asked = questions.some((i) => isOpen(i));
 
   // the document steps in the order their dates fall; the customs steps always follow them
   const docs: Step[] = [
@@ -100,7 +103,7 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
   const steps = docs.map((x, i) => ({ x, i })).sort((a, b) => (a.x.when ?? "").localeCompare(b.x.when ?? "") || a.i - b.i).map(({ x }) => x);
   steps.push(
-    { key: "declaration", who: s.broker ? [s.broker] : [], items: [], state: filed ? "done" : docsDone ? "now" : "upcoming", when: d.filedAt },
+    { key: "declaration", who: s.broker ? [s.broker] : [], items: questions, state: filed ? "done" : docsDone || asked ? "now" : "upcoming", when: d.filedAt },
     { key: "payment", who: [s.importer], items: [], state: d.duty?.paidAt || d.state === "audited" || d.state === "released" ? "done" : d.state === "filed" ? "now" : "upcoming", when: d.duty?.paidAt },
     { key: "release", who: [], items: [], state: d.state === "released" ? "done" : d.state === "audited" || (d.state === "filed" && !!d.duty?.paidAt) ? "now" : "upcoming", when: d.releasedAt ?? d.inspection },
     { key: "collection", who: [s.broker ?? s.importer, ...(s.mode === "sea" && s.refs.container ? [s.importer] : [])].filter((x, i, a) => a.indexOf(x) === i), items: [],

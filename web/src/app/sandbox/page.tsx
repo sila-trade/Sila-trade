@@ -10,6 +10,7 @@ import { Badge, btn, Card, CardHeader, cx, Tabs } from "@/components/ui";
 import { HOME, logout } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
+import { tidy } from "@/lib/i18n";
 import { LIVE } from "@/lib/mode";
 import { POSTS } from "@/lib/sila/catalog";
 import { backToSila, currentMe, ensureMe, openSeatAs, resetSimulation, sandboxMail, sandboxParties, simulationStart, subscribeMe, type SandboxMail, type SandboxOrg } from "@/lib/live/session";
@@ -39,7 +40,7 @@ export default function Page() {
 function Sandbox() {
   const me = useSyncExternalStore(subscribeMe, currentMe, () => undefined);
   const { L, lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const router = useRouter();
   const [tab, setTab] = useState<"parties" | "mail">("parties");
   const [orgs, setOrgs] = useState<SandboxOrg[] | null>(null);
@@ -148,7 +149,7 @@ function Sandbox() {
 
 function Party({ o, me, busy, onOpen }: { o: SandboxOrg; me: string | null; busy: string | null; onOpen: (person: string) => void }) {
   const { L, lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const seats = o.member || o.kind === "customs" || o.kind === "agency" || o.kind === "operator" ? o.people : [];
   const state = o.suspended ? <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge> : o.verified === "verified" ? <Badge tone="ok">{tx("Verified", "موثّق")}</Badge> : o.verified === "pending" ? <Badge tone="warn">{tx("Pending", "قيد التحقق")}</Badge> : undefined;
   return (
@@ -180,7 +181,7 @@ function Party({ o, me, busy, onOpen }: { o: SandboxOrg; me: string | null; busy
 
 function Mailbox({ mail }: { mail: { mails: SandboxMail[]; queued: number } | null }) {
   const { lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   if (!mail) return <p className="mt-6 text-[13px] text-muted">{tx("Loading…", "جارٍ التحميل…")}</p>;
   return (
     <Card className="mt-6">

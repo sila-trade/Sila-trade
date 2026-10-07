@@ -9,6 +9,7 @@ import type { DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, cx, field } from "../ui";
 import { useTx } from "./bits";
+import { DocModal } from "./paper";
 
 /**
  * Questions from customs and the agencies on a file. An officer asks; the question becomes a checklist item for whoever
@@ -21,6 +22,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   const [text, setText] = useState("");
   const [type, setType] = useState<DocType | "">("");
   const [reply, setReply] = useState<Record<string, string>>({});
+  const [viewing, setViewing] = useState<string | null>(null);
   // the file's documents, and for customs the exporting country's export declaration
   // the file's documents, and one from the exporting country it doesn't list yet: customs asks for the export
   // declaration; an agency for the certificates its checks rest on (an analysis, a health or fumigation certificate)
@@ -30,6 +32,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
 
   return (
     <Card>
+      <DocModal docId={viewing} st={me.st} me={me} onClose={() => setViewing(null)} />
       <div className="border-b border-line px-5 py-3.5">
         <h2 className="text-[15px] font-semibold">{me.ws === "customs" ? tx("Customs questions", "أسئلة الجمارك") : me.ws === "agency" ? tx("Questions", "الأسئلة") : tx("Government questions", "أسئلة الجهات الحكومية")}{qs.length > 0 && <span className="ms-2 font-normal text-faint">{tx(`${qs.filter((q) => q.state === "open").length} open of ${qs.length}`, `${qs.filter((q) => q.state === "open").length} مفتوحة من ${qs.length}`)}</span>}</h2>
       </div>
@@ -50,6 +53,8 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
               {q.answer && (
                 <div className="mt-2 rounded-lg bg-ok-soft px-3 py-2 text-[12.5px] text-fg">
                   <span className="font-medium text-ok">{L(me.st.people[q.answer.by]?.name ?? { en: "—", ar: "—" })}:</span> {L(q.answer.text)}
+                  {/* answered with a document: its number, and the document itself */}
+                  {q.answer.doc && me.st.docs[q.answer.doc] && <> <span className="ltr font-mono text-muted">{me.st.docs[q.answer.doc].number}</span> <button onClick={() => setViewing(q.answer!.doc!)} className="font-medium text-sea-600 hover:underline">{tx("View", "عرض")}</button></>}
                 </div>
               )}
               {q.state === "open" && me.ws === "broker" && (

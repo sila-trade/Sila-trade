@@ -8,7 +8,7 @@ import { releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments } from "@/lib/sila/store";
 import type { Bi } from "@/lib/i18n";
 import type { Shipment, State } from "@/lib/sila/types";
-import { CUSTOMS, currentDocs, seesDoc, toRelease } from "@/lib/sila/view";
+import { CUSTOMS, currentDocs, releaseGroup, seesDoc, toRelease } from "@/lib/sila/view";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Modal } from "../ui";
@@ -50,10 +50,11 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const tx = useTx();
   const st = me.st;
   const targets = releaseTargets(st, me.actor, s);
-  const pending = toRelease(st, s);
+  // it opens on the next group waiting: documents bound for the same parties
+  const group = releaseGroup(st, s);
   const docs = currentDocs(st, s).map((id) => st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
-  const [picked, setPicked] = useState<string[]>(() => pending.map((p) => p.doc).filter((id) => docs.some((d) => d.id === id)));
-  const [to, setTo] = useState<string[]>(() => [...new Set(pending.flatMap((p) => p.to))].filter((o) => targets.includes(o)));
+  const [picked, setPicked] = useState<string[]>(() => (group?.docs ?? []).filter((id) => docs.some((d) => d.id === id)));
+  const [to, setTo] = useState<string[]>(() => (group?.to ?? []).filter((o) => targets.includes(o)));
   const [signing, setSigning] = useState(false);
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   const name = (org: string) => L(partyLabel(st, s, org));

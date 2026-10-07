@@ -163,7 +163,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await shot("broker-collect");
     await next("Mark collected").click(); await p.waitForTimeout(500);
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
-    c = await card(); console.log("IMPORTER return:", c); ok(/Return the empty container by/.test(c), "importer returns the container by its date");
+    c = await card(); console.log("IMPORTER return:", c); ok(/Return the empty containers? by/.test(c), "importer returns the container by its date");
     await shot("importer-return");
     await next("Mark returned").click(); await p.waitForTimeout(500);
     c = await card(); console.log("IMPORTER done:", c); ok(/^Collected on/.test(c), "file closes: collected and returned");

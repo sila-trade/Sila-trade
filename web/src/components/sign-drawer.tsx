@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Fingerprint, KeyRound, LoaderCircle, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
+import { tidy } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
 import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
 import { LIVE } from "@/lib/mode";
@@ -23,7 +24,7 @@ type Props = {
   tone?: SignTone;
   confirmLabel?: string;
   /** who signs; defaults to the signed-in person (the request link has no session) */
-  signer?: { name: Bi; role: Bi; org: Bi };
+  signer?: { name: Bi; role: Bi; org: Bi; unnamed?: boolean };
 };
 
 
@@ -44,7 +45,7 @@ export function SignDrawer(props: Props) {
 
 function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer }: Props) {
   const { t, L, lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const me = useMe();
   const [method, setMethod] = useState<"passkey" | "mobileid" | Method>("passkey");
   const [begun, setBegun] = useState<Begun | null>(null);
@@ -58,8 +59,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
 
   // the signatory is the signed-in person, acting for their organisation
   // someone on a request link Sila knows only by its company's e-mail signs with the name they type below
-  const unnamed = !signer && !!me?.person.unnamed;
-  const who = signer ?? { name: unnamed ? { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" } : me?.person.name ?? { en: "—", ar: "—" }, role: unnamed ? { en: "", ar: "" } : me?.person.role ?? { en: "", ar: "" }, org: me?.org.name ?? { en: "", ar: "" } };
+  // on a request link whoever holds the link signs, with the name they type: no name is shown for them
+  const unnamed = (signer ? !!signer.unnamed : !!me?.person.unnamed) || (LIVE && !!begun?.methods.length && begun.methods.every((m) => m === "name"));
+  const who = { name: unnamed ? { en: "The name you type below", ar: "الاسم الذي تكتبه أدناه" } : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
+    role: unnamed ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
   const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
   const digest = LIVE ? begun?.digest ?? "" : demoDigest;
   const code = (parseInt(demoDigest.slice(0, 2), 16) % 90) + 10;

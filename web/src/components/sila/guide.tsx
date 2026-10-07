@@ -6,6 +6,7 @@ import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { STEP, stepsOf, type Step } from "@/lib/sila/process";
 import type { Shipment } from "@/lib/sila/types";
+import { arDocs } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { Card, CardHeader, cx } from "../ui";
 import { ItemBadge, laterText, useNow, useTx } from "./bits";
@@ -55,16 +56,16 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                   </div>
                   {/* who does it and, for a finished or later step, what's behind it: one line */}
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted">
-                    {st.who.length > 0 && <span>{tx("By", "بواسطة")} {who(st)}</span>}
+                    {st.who.length > 0 && <span>{tx("By", "المسؤول:")} {who(st)}</span>}
                     {st.who.length > 0 && ((st.state === "done" && st.items.length > 0) || st.state === "upcoming") && <span aria-hidden className="text-faint">·</span>}
                     {st.state === "done" && st.items.length > 0 && (
                       <button onClick={toggle} aria-expanded={!folded} className="inline-flex items-center gap-1 font-medium text-accent-text">
-                        {tx(`${st.items.length} document${st.items.length === 1 ? "" : "s"}, all in`, `${st.items.length} مستندات، كلها مقدّمة`)}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
+                        {tx(`${st.items.length} document${st.items.length === 1 ? "" : "s"}, all in`, `${arDocs(st.items.length)}، ${st.items.length === 1 ? "مقدّم" : "كلها مقدّمة"}`)}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
                       </button>
                     )}
                     {st.state === "upcoming" && (
                       <button onClick={toggle} aria-expanded={!folded} className="inline-flex items-center gap-1 font-medium text-accent-text">
-                        {st.items.length ? tx(`What happens, ${st.items.length} document${st.items.length === 1 ? "" : "s"}`, `ما يحدث، ${st.items.length} مستندات`) : tx("What happens", "ما يحدث")}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
+                        {st.items.length ? tx(`What happens, ${st.items.length} document${st.items.length === 1 ? "" : "s"}`, `ما يحدث، ${arDocs(st.items.length)}`) : tx("What happens", "ما يحدث")}<ChevronDown className={cx("size-4 transition", !folded && "rotate-180")} />
                       </button>
                     )}
                   </div>

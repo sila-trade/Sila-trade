@@ -8,7 +8,7 @@ import { BANK_TYPES } from "@/lib/sila/bank";
 import { countriesBy, DOC, DOC_GROUPS, INCOTERMS, incotermOf, originGroup, POSTS } from "@/lib/sila/catalog";
 import { bankDocsFor, docOf } from "@/lib/sila/engine";
 import { currencies, lineOf, tariffReady } from "@/lib/sila/tariff";
-import type { DocType, Line, Shipment, State } from "@/lib/sila/types";
+import type { Doc, DocType, Line, Shipment, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, label } from "../ui";
 import { useTx } from "./bits";
@@ -55,9 +55,24 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x) } });
   if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: day, ter: { number: "", tested: "" }, covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x), qty: fileLines.reduce((n, l) => n + l.qty, 0) || undefined } });
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
-  // a letter of credit states its own terms: nothing is taken from the file
-  if (type === "LC") Object.assign(e, { issuingBody: "", currency: "", latestShipment: "", validUntil: "", calls: [] });
+  // a letter of credit states its own terms: nothing is taken from the file, but a bank uploading it is its issuer
+  if (type === "LC") Object.assign(e, { issuingBody: org && st.orgs[org]?.kind === "bank" ? st.orgs[org].name.en : "", currency: "", latestShipment: "", validUntil: "", calls: [] });
   return e;
+}
+
+/** A correction starts from the version it replaces, as its sender stated it: they change what was wrong, not all of it. */
+export function fromPrevious(e: Entered, prev: Doc): Entered {
+  const out: Record<string, unknown> = { ...e };
+  const was = prev as unknown as Record<string, unknown>;
+  for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
+    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode"]) {
+    const v = was[k];
+    if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
+  }
+  for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
+  if (prev.ter) out.ter = { number: prev.ter.number, tested: kwDay(prev.ter.tested) };
+  for (const k of ["issuingBody", "pol", "pod"] as const) if (prev[k]?.en) out[k] = prev[k]!.en;
+  return out as Entered;
 }
 
 /** What has to be there before the sender can sign: the number, and for goods documents, goods lines that hold up. */

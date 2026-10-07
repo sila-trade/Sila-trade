@@ -1,4 +1,5 @@
 "use client";
+import { tidy } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import type { Me } from "@/lib/sila/me";
@@ -8,7 +9,7 @@ import type { Shipment } from "@/lib/sila/types";
 /** Surrendering an eBL to the agent at the port for the delivery order: the holder's title ends with its signature. */
 export function SurrenderSign({ s, me, doc, onClose }: { s: Shipment; me: Me; doc: string | null; onClose: () => void }) {
   const { L, lang } = useT();
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const d = doc ? me.st.docs[doc] : undefined;
   const name = (org?: string) => L(me.st.orgs[org ?? ""]?.name ?? { en: "", ar: "" });
   return (

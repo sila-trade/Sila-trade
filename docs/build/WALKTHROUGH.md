@@ -50,3 +50,41 @@ printed for each party and uploaded with what they state. Each finding, and what
 | A12 | The sidebar said "Importer · verified" while the banner said the papers are being checked. | "Verified" only when it is. | Done |
 | A13 | Small copy: doubled full stops after "Pvt. Ltd.", "1 steps", "about KWD 0.000" for duty-free goods, "asks you for Letter of credit", the supplier's full name three times per payment option, "Sila reads it" while reading is off, "password and code" when there is no code, a link signer shown by the e-mail's first part, the B/L "for the consolidation" on full containers, unlabelled date boxes, a one-option "Fill in the form" page. | Each fixed. | Done |
 | A14 | The shipper asked for a change to the draft bill: the draft vanished from its page with no word. | Its page says the change went to the issuer and a new draft follows. | Done |
+| A15 | "Pvt. Ltd.." and `party.". Edit`: doubled full stops wherever a name ending in a stop closes a sentence (bill of lading, draft check, bank set). | Every sentence the app builds is tidied once, in the shared wording helper. | Done |
+| A16 | The forwarder signed as "ops", the bank as "tradefinance": names made from their e-mail addresses. | A desk Sila knows only by its mailbox signs as "The name you type below"; the typed name becomes its name. | Done |
+| A17 | After issue, the bill of lading page still showed the whole form under "As it will be issued". | Once issued, the page is the bill as issued. | Done |
+| A18 | "Appointment, … PAAF permit and B/L from Shree Laxmi and Oceanic": the importer's own papers credited to others. | The senders are named only when every document came from someone else. | Done |
+| A19 | Releasing to customs didn't suggest PAFN, the agency the rice needs. | The agencies the goods need are suggested with customs once the file is shared. | Done |
+| A20 | One release sent every picked document to every picked party: the credit went to customs and PAFN. | A release opens on one group (documents bound for the same parties); the next group follows. | Done |
+| A21 | A correction started from a blank form (number, issuer, codes retyped); the bank's credit form left "Issuing bank" blank. | A correction starts from the version it replaces (so does a document asked again in a question); a bank uploading a credit is its issuer. | Done |
+| A22 | The supplier's list said "5 of 5 still to upload" when all five were corrections; it also listed both versions of the credit. | "5 to correct"; only the latest version of a document shows. | Done |
+| A23 | The broker's card said only "is correcting the packing list" while six documents were out for correction. | One card: who is correcting what. A viewer's own correction comes first. | Done |
+| A24 | Under the credit, "Your turn: the food release (PAFN)" outranked collecting the originals from the bank, which the delivery order needs. | The originals come before an early application; the card says "apply for". The PAFN row no longer repeats its timing. | Done |
+| A25 | Customs' question wasn't on the broker's card ("Your turn: the answer to customs"), the answer sat under the supplier's documents, and customs saw "Other document submitted" with nothing to open. | The card quotes the question with an Answer button; questions sit under the declaration; customs sees the answer's number and opens it. | Done |
+| A26 | Bank set: certificates "issued by" the supplier; "Terms of sale" from the file (FOB India) not the invoice (FOB Mundra). | The certificate's issuer (chamber, EIC, plant quarantine); the invoice's terms. | Done |
+| A27 | "Other documents" listed earlier versions with no number and nothing saying they were replaced. | Each shows its number and "replaced by v2". | Done |
+| A28 | The insurance certificate was described as for "CIF and CIP shipments" on an FOB file. | It says who insures under which terms. | Done |
+| A29 | Customs' signed review still showed "Assigned to: No one yet". | Once reviewed, the review (who, when) is the record. | Done |
+| A30 | On the forwarder's link the signatory read "Rakesh Iyer" (the first name typed there) while Faisal Al-Enezi signed. | Wherever the signature is a typed name, the signatory is "The name you type below". | Done |
+| A31 | The agent's link gave no sign that the charges were paid and the original handed in when the delivery order was due. | Its row says so beside the usual date. | Done |
+| A32 | PAFN's check still flagged the health certificate's missing code after the corrected certificate came in answer to PAFN's own question. | The newest document of a type, the one sent in answer included, is the one the checks read. | Done |
+| A33 | Declaration sheet for duty-free rice: "Sila's estimate: KWD 0.000. Al-Sanabel pays it on the customs eServices." | "None, as the goods are duty-free." | Done |
+| A34 | "Return the empty container" for a file with two containers. | Counted from the bill of lading's containers. | Done |
+| A35 | The supplier in India was e-mailed about every step in Kuwait: charges paid, original handed in, declared, checked, released, collected, container returned. | Port, customs and agency steps go to the parties working the goods in Kuwait (importer, broker, the agent), not the seller. | Done |
+
+### Open design decisions from SF-26-01005 (owner's call)
+
+1. Title a file with the goods as the invoice names them ("1121 Basmati rice, golden sella"), keeping the tariff line underneath.
+2. Ask who releases the goods in Kuwait (the forwarder's Kuwait agent or the carrier's agent) apart from the origin forwarder.
+3. The supplier's invoice and packing list reach the file's forwarder without a release (it needs them for the bill).
+4. Consenting to pre-arrival review releases the trade documents (not the credit) to the post and the agencies in the same step.
+5. Certificates ask only for their own number, date, issuer and validity; the goods lines stay the invoice's.
+6. Banks picked from the Central Bank of Kuwait's list of licensed banks.
+7. Each document checked against the credit's terms as it arrives (credit number and licence on the invoice, bill to the bank's order, shipment by the latest date).
+8. The simulation page shows whose turn it is on each open file, with one click into that party.
+9. The signing panel leads with what is signed and by whom; the digest goes under "Details".
+10. The issuing bank receives the presentation on its link and records its own decision with its reference (accepted or discrepant, paid, bill endorsed).
+11. Under F terms, the declaration sheet and the duty estimate build the CIF value from the freight invoice and the insurance.
+12. An answer to customs carries several documents and a line of text.
+13. What customs or an agency asks for goes straight to the asker; the importer sees that it went.
+14. A control that moves the simulation to arrival, so walk-throughs follow the real order of dates.

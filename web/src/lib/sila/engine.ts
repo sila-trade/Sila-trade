@@ -235,8 +235,12 @@ export const creditBank = (st: Pick<State, "docs" | "orgs">, s: Shipment): strin
 };
 
 export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
-  const it = s.checklist.find((i) => i.type === type && i.doc);
-  if (it?.doc) return st.docs[it.doc];
+  const it = s.checklist.find((i) => i.type === type && i.doc && !i.question);
+  // a document of this type sent again in answer to a question, newer than the checklist's, is the one that counts
+  const answer = s.checklist.filter((i) => i.type === type && i.doc && i.question).map((i) => st.docs[i.doc!]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at))[0];
+  const base = it?.doc ? st.docs[it.doc] : undefined;
+  if (answer && (!base || answer.at >= base.at)) return answer;
+  if (base) return base;
   // a company paper isn't the shipment's: the importer's own, on its account
   return PAPER_TYPES.includes(type) ? paperOf(st, s.importer, type) : undefined;
 }

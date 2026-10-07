@@ -53,7 +53,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   }
   if (gateOf(it) === "release" && !isFiled(s)) {
     const ag = agencyOfItem(st, it);
-    out.push(flag("not_declared", `${ag.en} gives its release on the declaration: it comes once the declaration is filed in MicroClear`, `تصدر ${ag.ar} إفراجها على البيان الجمركي، بعد تقديمه في مايكروكلير`));
+    out.push(flag("not_declared", `${ag.en} gives its release on the declaration: send it early only if you have it already`, `تصدر ${ag.ar} إفراجها على البيان الجمركي: أرسله مبكراً فقط إن كان لديك`));
   }
   return out;
 }

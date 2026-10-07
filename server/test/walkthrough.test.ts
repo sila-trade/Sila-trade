@@ -1,10 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { creditBank, isActionable } from "@core/engine";
+import { creditBank, docOf, isActionable } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
-import { toRelease } from "@core/view";
+import { CUSTOMS, releaseGroup, toRelease } from "@core/view";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // What the owner's walkthrough of a new import found (a letter of credit, a forwarder, a broker who accepts later):
@@ -69,6 +69,39 @@ describe("the walkthrough's file", () => {
     COMMANDS.saveBl(st, fw, id, { consignee: "gulf" });
     COMMANDS.saveBl(st, fw, id, { consignee: bank.id });
     expect(file(id).bl?.consignee).toBe(bank.id);
+  });
+
+  it("each release goes to the parties its documents are for: the credit never to customs; the agencies get the trade documents", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", forwarder: "wafra" }) as string;
+    const lc = file(id).checklist.find((i) => i.type === "LC")!, inv = file(id).checklist.find((i) => i.type === "INV")!;
+    COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
+    const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
+    COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
+    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000 }, "link");
+    COMMANDS.setShared(st, imp, id, true);
+    const s = file(id), to = (t: string) => toRelease(st, s).find((r) => st.docs[r.doc].type === t)?.to ?? [];
+    expect(to("LC")).not.toContain(CUSTOMS);
+    expect(to("LC")).not.toContain("pafn");
+    expect(to("INV")).toEqual(expect.arrayContaining([CUSTOMS, "pafn", "mirqab"]));
+    // one signature, one set of parties: the group is documents bound for exactly the same parties
+    const g = releaseGroup(st, s)!;
+    for (const d of g.docs) expect([...toRelease(st, s).find((r) => r.doc === d)!.to].sort()).toEqual(g.to);
+    COMMANDS.releaseDocuments(st, imp, id, g.to, g.docs);
+    const next = releaseGroup(st, file(id));
+    if (next) expect(next.docs.some((d) => g.docs.includes(d))).toBe(false);
+  });
+
+  it("a certificate sent again in answer to an agency's question is the one the checks read", () => {
+    const id = COMMANDS.createShipment(st, imp, { ...RICE, share: true, broker: "mirqab", payment: "open" }) as string;
+    const hc = file(id).checklist.find((i) => i.type === "HEALTH")!;
+    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, hc.key, { name: "hc.pdf", size: 1000 }, "link", undefined, { number: "HC-1" });
+    const first = docOf(st, file(id), "HEALTH")!;
+    COMMANDS.askQuestion(st, { org: "pafn", person: Object.values(st.people).find((p) => p.org === "pafn")!.id }, id, { en: "No verification code", ar: "لا رمز تحقق" }, "HEALTH");
+    const q = file(id).checklist.find((i) => i.question && i.type === "HEALTH")!;
+    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, q.key, { name: "hc2.pdf", size: 1000 }, "link", undefined, { number: "HC-1", verifyRef: "V-123" });
+    const now = docOf(st, file(id), "HEALTH")!;
+    expect(now.id).not.toBe(first.id);
+    expect(now.verifyRef).toBe("V-123");
   });
 
   it("a document dated after today is refused", () => {

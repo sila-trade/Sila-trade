@@ -14,7 +14,7 @@ import { agencyBlockers, flags, portBlockers, refusals } from "@/lib/sila/proced
 import { GoAhead } from "./go-ahead";
 import { SurrenderSign } from "./surrender";
 import { partyLabel, ReleaseModal } from "./release";
-import { toRelease } from "@/lib/sila/view";
+import { CUSTOMS, releaseGroup } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet, canShare } from "@/lib/sila/policy";
 import { bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
@@ -135,6 +135,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     : tx(`${start ? "Due" : "due"} ${fmtDate(iso, "en")} (${rel(iso, "en")})`, `الموعد ${fmtDate(iso, "ar")} (${rel(iso, "ar")})`);
   /** a reason or note as the start of a sentence, with exactly one full stop */
   const sentence = (x: string) => (x ? `${x.replace(/[.。\s]+$/, "")}. ` : "");
+  // a question from customs or an agency, quoted: the answer is what it asks for
+  const asked = (i: ChecklistItem) => {
+    const q = s.customs.questions?.find((x) => x.id === i.question);
+    if (!q || !i.reason) return "";
+    const by = q.org ? L(st.orgs[q.org]?.short ?? { en: "", ar: "" }) : L(partyLabel(st, s, CUSTOMS));
+    return tx(`${by} asks: "${L(i.reason)}" `, `${by} تسأل: «${L(i.reason)}» `);
+  };
   const note = (i: ChecklistItem) => { const r = st.rules.find((x) => x.id === i.rule); return r ? sentence(L(r.note)) : ""; };
   const broker = s.broker ? name(s.broker) : tx("your broker", "مخلّصك");
   // a reminder: any request after the first one sent when the file opened
@@ -144,7 +151,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const message = (org?: string): Action | undefined => (org && st.orgs[org] && reachable(st, st.orgs[org], s) && org !== me.org.id ? { kind: "message", org, label: tx(`Message ${name(org)}`, `راسل ${name(org)}`) } : undefined);
 
   const open = s.checklist.filter(isOpen);
-  const fix = open.find((i) => i.state === "needs_correction");
+  // a correction of this viewer's own comes before the ones others are making
+  const fix = open.find((i) => i.state === "needs_correction" && i.owner === me.org.id) ?? open.find((i) => i.state === "needs_correction");
   // an approval already applied for waits on its agency, not on this viewer
   // (an agency's release is applied for before the declaration, with what it is made from, and given after it)
   // a broker invited for this file is chosen: nothing of the importer's until they register (then their appointment, below)
@@ -174,11 +182,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- documents that came in: with the importer until it releases them to the parties (docs/adr/0014); one waiting
   // for a correction waits for it
   if (isImporter) {
-    const pending = toRelease(st, s).filter((p) => s.checklist.find((i) => i.doc === p.doc)?.state !== "needs_correction");
-    if (pending.length) {
-      const docs = pending.map((p) => st.docs[p.doc]);
-      const from = [...new Set(docs.map((x) => x.submittedBy))].filter((o) => o !== me.org.id);
-      const to = [...new Set(pending.flatMap((p) => p.to))];
+    // the next release to sign: documents bound for the same parties
+    const group = releaseGroup(st, s);
+    if (group) {
+      const docs = group.docs.map((id) => st.docs[id]);
+      // who sent them, unless some are the importer's own (an appointment, a permit): then the list alone
+      const from = docs.some((x) => x.submittedBy === me.org.id) ? [] : [...new Set(docs.map((x) => x.submittedBy))];
+      const to = group.to;
       const names = (xs: string[]) => (lang === "ar" ? xs.join(" و") : xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
       const what = names(docs.map((x, n) => { const v = L(docs.length > 2 ? DOC[x.type].short : DOC[x.type].name); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
       const them = docs.length > 1 ? "them" : "it";
@@ -199,13 +209,16 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         ? { tone: "do", title: by ? tx(`Collect the goods by ${day(by, "en")}`, `استلم البضاعة قبل ${day(by, "ar")}`) : tx("Collect the goods", "استلم البضاعة"), body: `${released} ${by ? tx(`Storage charges start after ${day(by, "en")}. `, `تبدأ رسوم التخزين بعد ${day(by, "ar")}. `) : ""}${tx(`The truck presents the delivery order and the release at the ${L(POSTS[s.post].name)} gate.`, `تقدّم الشاحنة إذن التسليم والإفراج عند بوابة ${L(POSTS[s.post].name)}.`)}`, primary: { kind: "port", step: "collected", label: tx("Mark collected", "سجّل الاستلام") }, secondary: message(s.importer) }
         : { tone: "wait", title: by ? tx(`${broker} collects the goods by ${day(by, "en")}`, `يستلم ${broker} البضاعة قبل ${day(by, "ar")}`) : tx(`${broker} collects the goods`, `يستلم ${broker} البضاعة`), body: `${released}${by ? tx(` Storage charges start after ${day(by, "en")}.`, ` تبدأ رسوم التخزين بعد ${day(by, "ar")}.`) : ""}`, primary: message(s.broker) };
     }
+    // one container or several, as the bill of lading lists them
+    const many = (s.refs.container ?? "").split(/[,\s]+/).filter(Boolean).length > 1;
+    const boxes = many ? { en: "the empty containers", went: "The empty containers went back", ar: "الحاويات فارغة" } : { en: "the empty container", went: "The empty container went back", ar: "الحاوية فارغة" };
     if (s.mode === "sea" && s.refs.container && !port.returnedAt) {
       const by = port.returnBy;
       return isImporter
-        ? { tone: "do", title: by ? tx(`Return the empty container by ${day(by, "en")}`, `أعد الحاوية فارغة قبل ${day(by, "ar")}`) : tx("Return the empty container", "أعد الحاوية فارغة"), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)} ${by ? tx(`${owns(agentName)} container charges start after ${day(by, "en")}. `, `تبدأ رسوم الحاوية لدى ${agentName} بعد ${day(by, "ar")}. `) : ""}${tx("Mark it here once your transporter has returned it.", "سجّل ذلك هنا بعد أن يعيدها الناقل.")}`, primary: { kind: "port", step: "returned", label: tx("Mark returned", "سجّل الإعادة") } }
-        : { tone: "wait", title: tx(`${name(s.importer)} returns the empty container`, `تعيد ${name(s.importer)} الحاوية فارغة`), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)}${by ? tx(` Due back by ${day(by, "en")}.`, ` موعد إعادتها ${day(by, "ar")}.`) : ""}`, primary: message(s.importer) };
+        ? { tone: "do", title: by ? tx(`Return ${boxes.en} by ${day(by, "en")}`, `أعد ${boxes.ar} قبل ${day(by, "ar")}`) : tx(`Return ${boxes.en}`, `أعد ${boxes.ar}`), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)} ${by ? tx(`${owns(agentName)} container charges start after ${day(by, "en")}. `, `تبدأ رسوم الحاوية لدى ${agentName} بعد ${day(by, "ar")}. `) : ""}${tx("Mark it here once your transporter has returned it.", "سجّل ذلك هنا بعد أن يعيدها الناقل.")}`, primary: { kind: "port", step: "returned", label: tx("Mark returned", "سجّل الإعادة") } }
+        : { tone: "wait", title: tx(`${name(s.importer)} returns ${boxes.en}`, `تعيد ${name(s.importer)} ${boxes.ar}`), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)}${by ? tx(` Due back by ${day(by, "en")}.`, ` موعد إعادتها ${day(by, "ar")}.`) : ""}`, primary: message(s.importer) };
     }
-    return { tone: "done", title: tx(`Collected on ${day(port.collectedAt, "en")}`, `استُلمت في ${day(port.collectedAt, "ar")}`), body: `${released}${port.returnedAt ? tx(` The empty container went back on ${day(port.returnedAt, "en")}.`, ` وأُعيدت الحاوية فارغة في ${day(port.returnedAt, "ar")}.`) : ""} ${tx("Everything about this shipment stays in this file.", "ويبقى كل ما يخص الشحنة في هذا الملف.")}` };
+    return { tone: "done", title: tx(`Collected on ${day(port.collectedAt, "en")}`, `استُلمت في ${day(port.collectedAt, "ar")}`), body: `${released}${port.returnedAt ? tx(` ${boxes.went} on ${day(port.returnedAt, "en")}.`, ` وأُعيدت ${boxes.ar} في ${day(port.returnedAt, "ar")}.`) : ""} ${tx("Everything about this shipment stays in this file.", "ويبقى كل ما يخص الشحنة في هذا الملف.")}` };
   }
   // ---- the delivery order, when the shipping agent issues it into the file
   const dlv = s.checklist.find((i) => i.type === "DO");
@@ -305,6 +318,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   if (fix) {
     const theirs = fix.owner !== me.org.id;
     if (!theirs) return { tone: "fix", title: tx(`Fix ${doc(fix)}`, `صحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Send a corrected version; the first one stays on the record.", "أرسل نسخة مصححة، وتبقى الأولى في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send a correction", "أرسل التصحيح") } };
+    // several out for correction: who corrects what, in one card
+    const fixing = open.filter((i) => i.state === "needs_correction" && i.owner !== me.org.id);
+    if (fixing.length > 1) {
+      const owners = [...new Set(fixing.map((i) => i.owner))];
+      const join = (xs: string[]) => (lang === "ar" ? xs.join(" و") : xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+      const parts = owners.map((o) => { const its = fixing.filter((i) => i.owner === o); return tx(`${join(its.map((i, n) => { const x = L(its.length > 2 ? DOC[i.type].short : i.label); return n > 0 ? lowerFirst(x) : x; }))} from ${name(o)}`, `${join(its.map((i) => L(its.length > 2 ? DOC[i.type].short : i.label)))} من ${name(o)}`); });
+      const links = owners.every((o) => byLink(st, o));
+      return { tone: "fix", title: tx(`${fixing.length} documents are being corrected`, `${fixing.length} مستندات قيد التصحيح`),
+        body: `${tx(`${parts.join("; ")}.`, `${parts.join("؛ ")}.`)} ${links ? tx("Sila e-mailed each their link. Nothing for you to do unless they need help.", "أرسلت صلة إلى كلٍّ رابطه بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("Each sees it in Sila. Nothing for you to do unless they need help.", "يراها كلٌّ في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`,
+        primary: message(owners[0]) };
+    }
     return { tone: "fix", title: tx(`${name(fix.owner)} is correcting ${doc(fix)}`, `${name(fix.owner)} تصحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${byLink(st, fix.owner) ? tx("Sila e-mailed them their link. Nothing for you to do unless they need help.", "أرسلت صلة إليهم رابطهم بالبريد، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.") : tx("They see it in Sila. Nothing for you to do unless they need help.", "يرونه في صلة، ولا شيء عليك ما لم يحتاجوا إلى مساعدة.")}`, primary: message(fix.owner) };
   }
   // the broker this file waits for has registered: their appointment is the importer's to sign, and the file goes to them
@@ -318,6 +342,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const asking = !s.broker && s.awaitingBroker && s.importer === me.org.id
     && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "requested") ? s.awaitingBroker : "";
   if (mineNow.length) {
+    // only an early application left: the originals, which the delivery order needs, come before it
+    if (early(mineNow[0])) { const o = originalsPlan(); if (o) return o; }
     const i = mineNow[0], more = mineNow.length - 1;
     // the delivery order is held up by the eBL this viewer holds: that is theirs to do next, not the agent's
     const arrivalIn = !s.checklist.some((x) => x.type === "ARRIVAL" && isOpen(x));
@@ -332,7 +358,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (i.type === "MANDATE" && !s.broker && s.importer === me.org.id) return { tone: "do", title: tx(`Your turn: choose the broker for shipment ${s.id}`, `دورك: اختر المخلّص للشحنة ${s.id}`),
       body: `${tx("Your broker prepares the declaration from this file. Give it to a broker you appointed, appoint a brokerage on Sila, or invite yours.", "يُعدّ مخلّصك البيان من هذا الملف. سلّمه لمخلّص فوّضته، أو فوّض مكتب تخليص في صلة، أو ادعُ مخلّصك.")}${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${meanwhile}`,
       primary: { kind: "broker", label: tx("Choose the broker", "اختر المخلّص") } };
-    return { tone: "do", title: tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: tx("Submit", "قدّم") } };
+    return { tone: "do", title: approval ? tx(`Your turn: apply for ${doc(i)}`, `دورك: قدّم طلب ${doc(i)}`) : tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: i.question ? tx("Answer", "أجب") : tx("Submit", "قدّم") } };
   }
   if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept shipment ${s.id}`, `بانتظار قبول ${name(asking)} للشحنة ${s.id}`),
     body: tx("Your appointment is in their requests. You're told when they answer.", "تفويضك في طلباتهم، ويصلك ردّهم حين يجيبون."), primary: message(asking) };

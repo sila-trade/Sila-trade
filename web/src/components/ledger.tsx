@@ -1,4 +1,5 @@
 "use client";
+import { tidy } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Check, Clock3, Copy, LoaderCircle, ShieldCheck, ShieldAlert } from "lucide-react";
 import { hash as fakeHash } from "@/lib/sila/engine";
@@ -47,7 +48,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
   const now = useNow();
   const sealed = (e: LedgerEvent) => real || e.anchored || now - new Date(e.at).getTime() > 30 * 60 * 1000;
   const [found, setFound] = useState<HistoryCheck | null>(null);
-  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const [phase, setPhase] = useState<"idle" | "checking" | "ok" | "broken">("idle");
   const [cursor, setCursor] = useState(-1);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);

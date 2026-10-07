@@ -194,7 +194,7 @@ export const LIBRARY: LibraryEntry[] = [
     b("A bank's guarantee of a party's performance or payment.", "ضمان بنك لأداء طرف أو دفعه."), undefined, STAGE3),
   E("INSCERT", "finance", "signed", b("Insurance certificate", "شهادة التأمين"), b("Insurance cert.", "شهادة التأمين"),
     b("Proof of cargo insurance for a shipment.", "إثبات تأمين البضاعة لشحنة."),
-    b("CIF and CIP shipments.", "الشحنات بشروط CIF وCIP.")),
+    b("From the seller under CIF and CIP; otherwise the buyer insures.", "من البائع بشرطي CIF وCIP، وإلا فالمشتري يؤمّن.")),
   E("INSPOL", "finance", "signed", b("Insurance policy", "وثيقة التأمين"), b("Policy", "الوثيقة"),
     b("The cargo insurance contract.", "عقد تأمين البضاعة.")),
   E("CLAIM", "finance", "signed", b("Claims notification", "إشعار المطالبة"), b("Claim", "المطالبة"),

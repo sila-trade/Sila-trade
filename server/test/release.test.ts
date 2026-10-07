@@ -93,7 +93,8 @@ describe("a document sent into a file", () => {
     const v2 = itemOf("INV").doc!;
     expect(v2).not.toBe(v1);
     expect(seesDoc(st, file(), "mirqab", v2)).toBe(false);
-    expect(toRelease(st, file()).find((p) => p.doc === v2)?.to.sort()).toEqual(["kgac", "mirqab"]);
+    // and, the file shared with customs, the agency its goods need (PAI) is suggested as well
+    expect(toRelease(st, file()).find((p) => p.doc === v2)?.to.sort()).toEqual(["kgac", "mirqab", "pai"]);
   });
 });
 

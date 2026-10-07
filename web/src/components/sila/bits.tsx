@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
-import { type Bi, type Lang, owns } from "@/lib/i18n";
+import { type Bi, type Lang, owns, tidy } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
 import { availableFrom, DAY, gateOf, hasArrived, isFiled, isOverdue, leavesFrom, progress, RELEASED_BY, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
@@ -81,7 +81,8 @@ export function rel(iso: string | undefined, lang: Lang, now = nowCache) {
 
 export function useTx() {
   const { lang } = useT();
-  return (en: string, ar: string) => (lang === "ar" ? ar : en);
+  // a name that ends in a full stop ("Pvt. Ltd.") at the end of a sentence doesn't get a second one
+  return (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
 }
 
 export function StageBadge({ s, className }: { s: Shipment; className?: string }) {

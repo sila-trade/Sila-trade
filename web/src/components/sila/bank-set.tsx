@@ -181,7 +181,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
     [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],
     [lc ? tx("Beneficiary", "المستفيد") : tx("Drawer", "الساحب"), <OrgLine key="b" org={st.orgs[s.exporter]} />],
     [tx("Amount", "المبلغ"), k?.amount ? money(st, s, k.amount, lang) : inv?.total ? money(st, s, inv.total, lang) : "—"],
-    [tx("Terms of sale", "شروط البيع"), termsIn(s.incoterm, lang)],
+    // as the invoice presented states them
+    [tx("Terms of sale", "شروط البيع"), termsIn(inv?.incoterm ?? s.incoterm, lang)],
     ...(k?.latestShipment ? [[tx("Latest shipment", "آخر موعد للشحن"), fmtDate(k.latestShipment, lang)] as [string, React.ReactNode]] : []),
     ...(k?.expiry ? [[tx("Expiry", "انتهاء الصلاحية"), fmtDate(k.expiry, lang)] as [string, React.ReactNode]] : []),
     [tx("Goods", "البضاعة"), <>{L(s.goods)} · {L(COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country })} {tx("to", "إلى")} {L(POSTS[s.post].name)}</>],
@@ -257,7 +258,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                     <td className="py-1 pe-3">{L(DOC[d.type].name)}{d.version > 1 ? ` v${d.version}` : ""}{newer(d.id) && <span className="block text-warn print:hidden">{tx(`Replaced by v${newer(d.id)!.version} since`, `حلّ محله الإصدار ${newer(d.id)!.version} بعد ذلك`)}</span>}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{d.number}</td>
                     <td className="py-1 pe-3 whitespace-nowrap">{fmtDate(d.date, lang)}</td>
-                    <td className="py-1 pe-3">{short(d.issuer)}</td>
+                    {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}
+                    <td className="py-1 pe-3">{d.issuingBody ? L(d.issuingBody) : short(d.issuer)}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{shortHash(d.fingerprint)}</td>
                   </tr>
                 ))}
