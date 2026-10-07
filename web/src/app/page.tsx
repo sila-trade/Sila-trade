@@ -19,28 +19,28 @@ export default function Home() {
   const capabilities: { scene: SceneId; href: string; title: string; line: string }[] = [
     { scene: "shipments", href: "/platform/shipment-files/",
       title: tx("Every shipment in one place", "كل الشحنات في مكان واحد"),
-      line: tx("Importers, exporters, forwarders and brokers work from the same shipment files, each seeing what it needs to do next.",
-        "يعمل المستوردون والمصدّرون ووكلاء الشحن والمخلّصون من ملفات الشحنات نفسها، ويرى كل منهم ما عليه فعله بعد ذلك.") },
+      line: tx("Importers, exporters, forwarders and brokers work in the same shipment file instead of e-mail chains and WhatsApp, each seeing what it needs to do next.",
+        "يعمل المستوردون والمصدّرون ووكلاء الشحن والمخلّصون في ملف الشحنة نفسه بدلاً من سلاسل البريد وواتساب، ويرى كل منهم ما عليه فعله بعد ذلك.") },
     { scene: "documents", href: "/platform/checks/",
       title: tx("Documents collected and checked", "مستندات تُجمع وتُفحص"),
-      line: tx("Each document is requested from the company that issues it and checked against the rest of the file as it arrives.",
-        "يُطلب كل مستند من الشركة التي تصدره، ويُفحص مقابل بقية الملف فور وصوله.") },
+      line: tx("Sila knows which documents each shipment needs, requests each one from the company that issues it, and catches errors as they arrive, not at the port.",
+        "تعرف صلة المستندات التي تحتاجها كل شحنة، وتطلب كلاً منها من الشركة التي تصدره، وتكتشف الأخطاء فور وصولها، لا في الميناء.") },
     { scene: "desk", href: "/solutions/brokers/",
       title: tx("Declarations from checked data", "بيانات جمركية من بيانات مفحوصة"),
-      line: tx("Customs brokers prepare declarations from checked documents, for every client, on one desk.",
-        "يُعدّ المخلّصون الجمركيون البيانات من مستندات مفحوصة، لكل عملائهم، في مكتب واحد.") },
+      line: tx("Customs brokers declare from values already checked against the documents, with every client's files on one desk.",
+        "يقدّم المخلّصون الجمركيون البيانات من قيم سبق فحصها مقابل المستندات، وملفات كل عملائهم في مكتب واحد.") },
     { scene: "customs", href: "/solutions/government/",
       title: tx("Customs and agencies before arrival", "الجمارك والجهات قبل الوصول"),
-      line: tx("Shared files reach customs and the approving agencies before the goods do. Their decisions stay in their own systems.",
-        "تصل الملفات المشارَكة إلى الجمارك والجهات المعتمِدة قبل البضاعة، وتبقى قراراتها في أنظمتها.") },
+      line: tx("Customs and the approving agencies review verified documents days before the goods arrive, with the risks already ranked and the duty at stake shown. Every decision stays in their own systems.",
+        "تراجع الجمارك والجهات المعتمِدة مستندات موثّقة قبل وصول البضاعة بأيام، والمخاطر مرتبة والرسوم المعرّضة للخطر ظاهرة، ويبقى كل قرار في أنظمتها.") },
     { scene: "ebl", href: "/platform/ebl/",
-      title: tx("Title and trade finance", "الملكية وتمويل التجارة"),
-      line: tx("Electronic bills of lading pass by signature, and banks receive the documents a credit or collection calls for.",
-        "تنتقل بوالص الشحن الإلكترونية بالتوقيع، وتتسلّم البنوك المستندات التي يتطلبها الاعتماد أو التحصيل.") },
+      title: tx("Electronic bills of lading and trade finance", "بوالص الشحن الإلكترونية وتمويل التجارة"),
+      line: tx("Ownership of the goods passes to the buyer by digital signature, with no paper originals to courier, and banks receive signed documents for letters of credit and collections through a secure link.",
+        "تنتقل ملكية البضاعة إلى المشتري بتوقيع رقمي دون أصول ورقية تُرسل بالبريد، وتتسلّم البنوك مستندات موقّعة للاعتمادات والتحصيل عبر رابط آمن.") },
     { scene: "history", href: "/platform/security/",
-      title: tx("A record anyone can verify", "سجل يتحقق منه أي أحد"),
-      line: tx("Every document is signed at the source and fingerprinted, and every step is chained and anchored to a public blockchain.",
-        "يُوقَّع كل مستند من مصدره ويحمل بصمة رقمية، وتُربط كل خطوة بما قبلها وتُثبَّت على سلسلة كتل عامة.") },
+      title: tx("Records no one can alter", "سجلات لا يمكن لأحد تغييرها"),
+      line: tx("Every document and every step is anchored to a public blockchain: no one, Sila included, can change or delete it without it showing, and anyone can prove a document is genuine.",
+        "يُثبَّت كل مستند وكل خطوة على سلسلة كتل عامة: لا يستطيع أحد، ولا صلة نفسها، تغييره أو حذفه دون أن يظهر ذلك، ويستطيع أي شخص إثبات أن المستند أصلي.") },
   ];
 
   return (
@@ -50,8 +50,8 @@ export default function Home() {
         <section className="mx-auto max-w-[1040px] px-5 pb-12 pt-24 sm:px-8 sm:pb-16 sm:pt-32">
           <h1 className="hx-display max-w-[44rem] text-fg">{tx("Trade and customs on one platform", "التجارة والجمارك على منصة واحدة")}</h1>
           <p className="mt-6 max-w-2xl text-[18px] leading-relaxed text-fg/75 sm:text-[19px]">
-            {tx("Every party to a shipment works from one file, and every document in it is checked as it arrives.",
-              "تعمل كل أطراف الشحنة من ملف واحد، ويُفحص كل مستند فيه فور وصوله.")}
+            {tx("From the supplier's invoice to customs release: every document verified at its source, every party working from one file, and customs ready before the goods arrive.",
+              "من فاتورة المورد إلى الإفراج الجمركي: كل مستند موثّق من مصدره، وكل الأطراف تعمل من ملف واحد، والجمارك جاهزة قبل وصول البضاعة.")}
           </p>
           <div className="mt-8"><Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصل معنا")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></div>
         </section>

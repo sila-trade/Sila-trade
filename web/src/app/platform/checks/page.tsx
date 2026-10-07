@@ -18,7 +18,7 @@ export default function Checks() {
     [Copy, tx("Invoices used before", "فواتير مستخدمة من قبل"), tx("The invoice number hasn't appeared on another file.", "رقم الفاتورة لم يظهر في ملف آخر.")],
     [FileDiff, tx("Documents and the declared goods", "المستندات والبضاعة المصرّح بها"), tx("Codes and quantities match the goods the file declares.", "الرموز والكميات تطابق البضاعة التي يصرّح بها الملف.")],
     [Globe2, tx("Origin", "المنشأ"), tx("The same country on the invoice and the certificate; a duty-free origin is backed by it.", "البلد نفسه في الفاتورة والشهادة، والمنشأ المعفى تُثبته الشهادة.")],
-    [FileOutput, tx("The export declaration", "بيان التصدير"), tx("The invoice is not below what the exporter declared on leaving.", "الفاتورة ليست أقل مما صرّح به المصدّر عند المغادرة.")],
+    [FileOutput, tx("The export declaration", "بيان التصدير"), tx("When the file has it, the invoice is not below what the exporter declared on leaving.", "حين يتضمنه الملف، لا تقل الفاتورة عما صرّح به المصدّر عند المغادرة.")],
     [UserCheck, tx("Signed and unchanged", "موقّعة ولم تتغير"), tx("Signed by a verified company, and unchanged since.", "موقّعة من شركة موثّقة، ولم تتغير منذ ذلك.")],
   ];
   return (
@@ -29,7 +29,7 @@ export default function Checks() {
           "يُقارن كل مستند ببقية الملف فور وصوله، ويعود ما لا يتطابق إلى من أصدره، والوقت ما زال متاحاً.")}
         visual={<ScreenMini scene="checks" />} />
 
-      <Section tone="white" title={tx("Nine checks on every file", "تسعة فحوصات على كل ملف")}>
+      <Section tone="white" title={tx("What Sila checks on each file", "ما تفحصه صلة في كل ملف")}>
         <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-line bg-line shadow-card md:grid-cols-3">
           {checks.map(([Icon, t, d]) => (
             <li key={t} className="flex items-start gap-4 bg-white px-5 py-4 sm:px-6">

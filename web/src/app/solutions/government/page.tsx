@@ -1,5 +1,5 @@
 "use client";
-import { BarChart3, ClipboardCheck, ListOrdered, MessageSquareText, ScanSearch, Search } from "lucide-react";
+import { BarChart3, Braces, FileSearch, MonitorSmartphone, QrCode, Search } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
@@ -12,13 +12,27 @@ export default function Government() {
       sub={tx("With the importer's consent, signed and checked documents reach your post and the approving agencies before arrival. Nothing to integrate; every decision stays in your own system.",
         "بموافقة المستورد تصل المستندات الموقّعة والمفحوصة إلى منفذك وإلى الجهات المعتمِدة قبل الوصول، دون أي ربط تقني، ويبقى كل قرار في نظامكم.")}
       action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلب إحاطة تعريفية") }}
+      compare={[
+        [tx("Supporting documents arrive as scans attached to the declaration, at the last moment.", "تصل المستندات المؤيدة صوراً مرفقة بالبيان في اللحظة الأخيرة."),
+          tx("Signed documents reach the post as they are submitted, often weeks before arrival.", "تصل المستندات الموقّعة إلى المنفذ فور تقديمها، وكثيراً قبل الوصول بأسابيع.")],
+        [tx("A scan can't be verified: a forged or altered invoice looks like any other.", "لا يمكن التحقق من الصورة: الفاتورة المزوّرة أو المعدّلة تبدو كأي فاتورة."),
+          tx("Every document is signed by its sender, fingerprinted and verifiable by its number or QR code.", "كل مستند موقّع من مرسله ويحمل بصمة رقمية، ويُتحقق منه برقمه أو رمز QR.")],
+        [tx("Problems surface at the port, during inspection.", "تظهر المشكلات في الميناء أثناء المعاينة."),
+          tx("The checks have already run; each file is ranked by what they found and the duty at stake.", "تكون الفحوصات قد أُجريت، ويُرتَّب كل ملف بما وجدته والرسوم المعرّضة للخطر.")],
+        [tx("Undervaluation is hard to prove.", "يصعب إثبات تخفيض القيمة."),
+          tx("Declared values are set against Kuwait's imports of the same goods and the exporter's own export declaration.", "تُقارن القيم المصرّح بها بواردات الكويت من السلع نفسها وببيان التصدير الخاص بالمصدّر.")],
+        [tx("Approving agencies meet regulated goods when they arrive.", "تلتقي الجهات المعتمِدة بالبضائع الخاضعة للرقابة عند وصولها."),
+          tx("PAFN and PAI see them before arrival and plan sampling and inspection.", "تراها هيئة الغذاء وهيئة الصناعة قبل الوصول، وتخططان لسحب العينات والمعاينة.")],
+        [tx("Questions go back and forth by phone and paper.", "تتنقل الأسئلة بالهاتف والورق."),
+          tx("Questions and answers stay on the file's record.", "تبقى الأسئلة والأجوبة في سجل الملف.")],
+      ]}
       items={[
-        { icon: ListOrdered, title: tx("What to look at first", "ما يُنظر فيه أولاً"), line: tx("Shared files by arrival date, ranked by what the checks found and the duty at stake.", "الملفات المشارَكة حسب تاريخ الوصول، مرتبة بما وجدته الفحوصات والرسوم المعرّضة للخطر.") },
-        { icon: ScanSearch, title: tx("Verify any document", "التحقق من أي مستند"), line: tx("By its number, QR code or file: who issued it, and whether it has changed.", "برقمه أو رمز QR أو ملفه: من أصدره، وهل تغيّر.") },
+        { icon: MonitorSmartphone, title: tx("Nothing to integrate", "دون ربط تقني"), line: tx("Officers use Sila in the browser, beside the clearance system.", "يستخدم الموظفون صلة من المتصفح، إلى جانب نظام التخليص.") },
         { icon: Search, title: tx("Look up a shipment", "البحث عن شحنة"), line: tx("By declaration, bill of lading, container or truck plate.", "برقم البيان أو البوليصة أو الحاوية أو لوحة الشاحنة.") },
-        { icon: MessageSquareText, title: tx("Questions in the file", "الأسئلة في الملف"), line: tx("Ask the importer or broker; answers and documents stay on the record.", "اسأل المستورد أو المخلّص، وتبقى الإجابات والمستندات في السجل.") },
-        { icon: ClipboardCheck, title: tx("The approving agencies", "الجهات المعتمِدة"), line: tx("Food and conformity agencies plan sampling and inspection before arrival.", "تخطط جهات الغذاء والمطابقة لسحب العينات والمعاينة قبل الوصول.") },
+        { icon: QrCode, title: tx("Scan to verify", "امسح للتحقق"), line: tx("A document's QR code shows who issued it and whether it has changed.", "يُظهر رمز QR من أصدر المستند وهل تغيّر.") },
+        { icon: FileSearch, title: tx("A filing package with the declaration", "ملف تقديم مع البيان"), line: tx("The check report and every document in one PDF the officer can verify.", "تقرير الفحص وكل المستندات في ملف PDF واحد يتحقق منه الموظف.") },
         { icon: BarChart3, title: tx("Monthly integrity brief", "الموجز الشهري"), line: tx("For the head of each post: problems caught before filing, in aggregate.", "لرئيس كل منفذ: المشكلات المكتشفة قبل البيان، بأرقام مجمّعة.") },
+        { icon: Braces, title: tx("Data in the WCO structure", "بيانات بهيكل منظمة الجمارك العالمية"), line: tx("Each file downloads on the WCO Data Model, ready for a clearance system.", "يُنزَّل كل ملف وفق نموذج بيانات منظمة الجمارك العالمية، جاهزاً لنظام التخليص.") },
       ]}
       end={{ title: tx("Arrange a briefing for your post", "اطلب إحاطة لمنفذك الجمركي"), sub: tx("We walk your officers through a shared file and its checks.", "نعرض على موظفيك ملفاً مشاركاً وفحوصاته.") }} />
   );
