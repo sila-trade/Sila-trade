@@ -5,11 +5,11 @@ import { FilmProbe, imageFilmUrl, PORTRAIT, pick, SEA_REEL, START_WAIT, type Ree
 import { cx } from "./ui";
 
 /** seconds of film, at its own speed, before the site slides up over it by itself */
-const INTRO = 5.5;
-/** whatever happens, the slide starts by now (a film that never plays, a still) */
-const CEILING = 9000;
+const INTRO = 1;
+/** whatever happens, the slide starts by now (a film still loading, a still): the site is never kept waiting */
+const CEILING = 1800;
 /** how long the site takes to slide up over the film */
-const SLIDE = 1600;
+const SLIDE = 1200;
 /** how much of the slide before the header comes in */
 const HEADER_AT = 0.8;
 
@@ -18,8 +18,9 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 /**
  * The home page's opening, as a curtain. The sea film fills the first screen on its own (no header, no words over it)
  * and stays pinned while the site, a sheet of paper, slides up over it: by itself after INTRO seconds of film, or as
- * soon as the visitor scrolls, which is the same movement by hand. The film eases larger and darker as it is covered
- * and pauses once it is; the header comes in when the sheet has nearly arrived. A scroll, a touch or a key during the
+ * soon as the visitor scrolls, which is the same movement by hand; whatever the film does, the site is in view within
+ * about three seconds. The film eases larger and darker as it is covered and pauses once it is; the header comes in
+ * when the sheet has nearly arrived. A scroll, a touch or a key during the
  * slide hands the page back at once. Every browser gets the <video> first; if it is refused (iOS Low Power Mode refuses
  * any <video>), Safari plays the same film as an image, and elsewhere the still stays. With reduced motion or data saver
  * nothing moves by itself, and a link to a section further down opens there.

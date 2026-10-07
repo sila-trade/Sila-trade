@@ -1,9 +1,9 @@
-# Render blueprint for the live app and its sign-in (Keycloak), both on the free plan: a sandbox for the workflow
-# simulation (ADR 0017). The demo stays its own static site. Values to give when applying it: DATABASE_URL (the Neon
-# connection string; DB_NAME picks Sila's own database in it), the two client secrets (the same on both services),
-# Keycloak's database login (its own `keycloak` schema in the same database), KEYCLOAK_URL and PUBLIC_URL once Render
-# has named the services. Then, from a machine that reaches the database: npm run db:seed -- base, npm run admin:create,
-# npm run simulation -- start (README, "Deploying").
+# Render blueprint for the live app and its sign-in (Keycloak): a sandbox for the workflow simulation (ADR 0017),
+# deployed on request only (no deploy on push). The demo stays its own static site. Values to give when applying it:
+# DATABASE_URL (the Neon connection string; DB_NAME picks Sila's own database in it), the two client secrets (the
+# same on both services), Keycloak's database login (its own `keycloak` schema in the same database), KEYCLOAK_URL and
+# PUBLIC_URL once Render has named the services. Then, from a machine that reaches the database: npm run db:seed -- base,
+# npm run admin:create, npm run simulation -- start (README, "Deploying").
 services:
   - type: web
     name: sila
@@ -13,7 +13,7 @@ services:
     branch: sila-redesign
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeploy: false
     envVars:
       - key: NODE_ENV
         value: production
@@ -108,7 +108,7 @@ services:
     branch: sila-redesign
     rootDir: infra/keycloak
     dockerfilePath: ./Dockerfile
-    autoDeploy: true
+    autoDeploy: false
     envVars:
       - key: PORT
         value: "8080"
