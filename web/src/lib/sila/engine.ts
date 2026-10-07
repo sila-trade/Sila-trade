@@ -39,6 +39,11 @@ export const RELEASED_BY: Partial<Record<DocType, string>> = { FOOD: "pafn", COC
 /** The step an item holds up: the declaration, or (an agency's release) customs' release of the goods. */
 export type Gate = "declaration" | "release";
 export const gateOf = (it: Pick<ChecklistItem, "type">): Gate => (RELEASED_BY[it.type] ? "release" : "declaration");
+/**
+ * Comes from the filing itself: by land the declaration is filed in MicroClear before the truck reaches the border
+ * (Customs Instruction 24/2026), and its number is the pre-clearance reference the land post looks up.
+ */
+export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE";
 /** The declaration is in MicroClear: filed, checked by customs, or released. */
 export const isFiled = (s: Pick<Shipment, "declaration">) => ["filed", "audited", "released"].includes(s.declaration.state);
 
@@ -198,7 +203,7 @@ export const isActionable = (it: ChecklistItem, s: When, now: number) => {
   // the arrival notice and the delivery order come with the goods: until the arrival date is known, once they're loaded
   if ((it.type === "ARRIVAL" || it.type === "DO") && !s.eta && s.checklist?.some((i) => [...TRANSPORT, "EBL"].includes(i.type) && isOpen(i))) return false;
   // an agency's release comes once the declaration is in MicroClear
-  if (gateOf(it) === "release" && s.declaration && !isFiled({ declaration: s.declaration })) return false;
+  if ((gateOf(it) === "release" || fromFiling(it)) && s.declaration && !isFiled({ declaration: s.declaration })) return false;
   const from = availableFrom(it, s);
   return !from || new Date(from).getTime() <= now;
 };
@@ -219,7 +224,7 @@ export function stage(s: Shipment): Stage {
   // in a party's view, a document the importer hasn't released to it yet (docs/adr/0014)
   if (s.checklist.some((i) => i.held)) return "collecting";
   // ready to declare: everything the declaration is made from (an agency's release follows the declaration)
-  if (s.checklist.every((i) => i.state === "checked" || gateOf(i) === "release")) return "ready";
+  if (s.checklist.every((i) => i.state === "checked" || gateOf(i) === "release" || fromFiling(i))) return "ready";
   return "collecting";
 }
 
@@ -458,13 +463,17 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment) {
     if (coo.form !== group) problems.push(group === "gcc" ? b("the certificate isn't a GCC certificate of origin", "الشهادة ليست شهادة منشأ خليجية") : b("the certificate isn't an Arab certificate of origin", "الشهادة ليست شهادة منشأ عربية"));
     else if (coo.issuedIn && coo.issuedIn !== country) problems.push(b(`the certificate was issued in ${landIn(coo.issuedIn).en}`, `الشهادة صادرة في ${land(coo.issuedIn).ar}`));
     if (!producer) problems.push(b("the certificate names no producer", "لا تذكر الشهادة المنتِج"));
-    else if (producer.activity !== "maker" || producer.country !== country) problems.push(b(`the certificate names ${producer.short.en} as the producer, a company registered to trade goods, not make them`, `الشهادة تذكر ${producer.short.ar} منتِجاً، وهي شركة مسجّلة للتجارة لا للتصنيع`));
+    else if (producer.country && producer.country !== country) problems.push(b(`the certificate names ${producer.short.en}, a company in ${landIn(producer.country).en}, as the producer`, `الشهادة تذكر ${producer.short.ar} منتِجاً، وهي شركة في ${land(producer.country).ar}`));
+    else if (producer.activity === "trader") problems.push(b(`the certificate names ${producer.short.en} as the producer, a company registered to trade goods, not make them`, `الشهادة تذكر ${producer.short.ar} منتِجاً، وهي شركة مسجّلة للتجارة لا للتصنيع`));
     else if (producer.kyb && producer.kyb.checks.chamber.state !== "ok") problems.push(b(`${producer.short.en}'s chamber isn't confirmed yet`, `لم تُؤكَّد غرفة ${producer.short.ar} بعد`));
   }
   // free zones: outside the customs territory, so what comes out of one is foreign
   const exp = st.orgs[s.exporter];
   const zone = producer?.freeZone ?? (exp?.id === producer?.id || !producer ? exp?.freeZone : undefined);
   const cautions: Bi[] = [];
+  // a producer whose registration Sila hasn't read yet: whether it makes the goods isn't known, so it's worth a check,
+  // not a correction the sender could make
+  if (coo && producer && !problems.length && producer.activity !== "maker") cautions.push(b(`Sila hasn't confirmed yet that ${producer.short.en} makes them: its registration isn't verified`, `لم تؤكّد صلة بعد أن ${producer.short.ar} تصنعها: تسجيلها لم يُتحقق منه`));
   if (coo && zone) problems.push(b(`goods from the ${zone.en} count as foreign goods (GCC Common Customs Law, Art. 85 and 88)`, `البضائع الخارجة من ${zone.ar} تُعامل معاملة البضائع الأجنبية (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 85 و88)`));
   else if (coo && exp?.freeZone && producer) cautions.push(b(`${exp.short.en} sells them from the ${exp.freeZone.en}: goods that come out of a free zone count as foreign, so they must ship straight from ${producer.short.en}'s factory (GCC Common Customs Law, Art. 88)`, `تبيعها ${exp.short.ar} من ${exp.freeZone.ar}: البضائع الخارجة من منطقة حرة تُعامل معاملة الأجنبية، فيجب شحنها مباشرة من مصنع ${producer.short.ar} (قانون الجمارك الموحد لدول مجلس التعاون، المادة 88)`));
   return { country, group, lines, stake, producer, problems, cautions,

@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { isRefusal, outcomeName } from "./agency";
-import { gateOf, hasArrived, isFiled, isOpen, orderWaits, RELEASED_BY, waitsFor } from "./engine";
+import { fromFiling, gateOf, hasArrived, isFiled, isOpen, orderWaits, RELEASED_BY, waitsFor } from "./engine";
 import { dutySettled, isLicensedOn, onImporterSide, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -29,7 +29,8 @@ const day = (iso: string): Bi => ({
   ar: new Intl.DateTimeFormat("ar-KW-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuwait" }).format(new Date(iso)),
 });
 const short = (st: Pick<State, "orgs">, org: string | undefined, fallback: Bi): Bi => (org && st.orgs[org]?.short) || fallback;
-const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+/** A label mid-sentence: "Packing list" → "packing list", but "GCC certificate" stays. */
+const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
 
 /** The agency whose release an item is, by name. */
 const agencyOfItem = (st: Pick<State, "orgs">, it: Pick<ChecklistItem, "type">) =>
@@ -68,7 +69,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   for (const it of s.checklist) {
     const owner = short(st, it.owner, { en: "its sender", ar: "المرسل" });
     if (it.state === "needs_correction") out.push(flag("correction", `The ${lower(it.label.en)} was sent back for correction (${owner.en})`, `أُعيدت ${it.label.ar} للتصحيح (${owner.ar})`));
-    else if (gateOf(it) === "release") continue;
+    else if (gateOf(it) === "release" || fromFiling(it)) continue;
     else if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to release to you`, `${it.label.ar} مقدّمة، وتنتظر أن يفرج عنها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليك`));
     else if (it.state === "in_review") out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
     else if (it.state !== "checked") out.push(flag("missing", `The ${lower(it.label.en)} isn't in yet (${owner.en})`, `${it.label.ar} لم تُقدَّم بعد (${owner.ar})`));
@@ -265,7 +266,7 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
     // the declaration: prepared (past what was open, at the broker's call), approved by a licensed broker, filed with
     // MicroClear's number, checked with the declaration number, released, in turn
     if (d.state === "draft" || d.state === "approved")
-      for (const it of s.checklist) if (gateOf(it) === "declaration" && !it.question && it.state === "to_submit")
+      for (const it of s.checklist) if (gateOf(it) === "declaration" && !fromFiling(it) && !it.question && it.state === "to_submit")
         past(["prepare"], blocker("prepared_without", `Prepared while the ${lower(it.label.en)} wasn't in`, `أُعدّ البيان قبل تقديم ${it.label.ar}`));
     if (isFiled(s) && !d.approvedBy) bad(blocker("filed_unapproved", "Filed without a licensed broker's approval", "قُدّم دون اعتماد مخلّص مرخّص"));
     if (isFiled(s) && !d.tempNo) bad(blocker("filed_without_number", "Recorded as filed without MicroClear's number", "مسجّل مقدّماً دون رقم مايكروكلير"));

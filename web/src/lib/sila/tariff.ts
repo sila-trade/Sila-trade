@@ -240,7 +240,7 @@ export function lineName(l: KwLine, underHeading = false): Bi {
   const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/s/g, ""); // "carcases" and "carcasses" alike
   const clip = (x: string, n: number) => (x.length > n ? `${x.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : x);
   const first = (x: string) => clip(x.split(";")[0].replace(/[.;:,]\s*$/, "").trim(), 70);
-  const lower = (x: string) => `${x.charAt(0).toLowerCase()}${x.slice(1)}`;
+  const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x);
   const d = l.desc.en.trim();
   let en = d;
   if (vague(d)) {
@@ -261,7 +261,7 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
     const t = x?.split(";")[0].replace(/[.;:,]\s*$/, "").trim();
     return t && t.length > 60 ? `${t.slice(0, 60).replace(/[\s,]+\S*$/, "")}…` : t;
   };
-  const lower = (x: string) => `${x.charAt(0).toLowerCase()}${x.slice(1)}`;
+  const lower = (x: string) => (/^[A-Z][a-z]/.test(x) ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x);
   // "Rods" + "Of high-speed steel" → "Rods of high-speed steel"; "Frozen" + "Turkeys" → "Turkeys: frozen"
   const qualify = (n: string, ctx: string) => /^(of|in|for|with|containing|not|whether)\b/i.test(ctx) ? `${n}${n.includes(",") ? "," : ""} ${lower(ctx)}` : `${ctx}: ${lower(n)}`;
   let names = ls.map((l) => lineName(l, underHeading));

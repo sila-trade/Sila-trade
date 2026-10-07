@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { CircleAlert, FileText, Plane, Ship, Truck, type LucideIcon } from "lucide-react";
-import { type Bi, type Lang, owns, tidy } from "@/lib/i18n";
+import { type Bi, type Lang, owns, tidy, lowerFirst } from "@/lib/i18n";
 import { COUNTRY, ITEM_STATE, MODE, OVERDUE, POSTS, STAGE } from "@/lib/sila/catalog";
 import { availableFrom, DAY, gateOf, hasArrived, isFiled, isOverdue, leavesFrom, progress, RELEASED_BY, stage, waitsFor } from "@/lib/sila/engine";
 import type { ChecklistItem, Mode, Org, Shipment, State } from "@/lib/sila/types";
@@ -38,7 +38,7 @@ export function laterText(it: ChecklistItem, s: Shipment, st: Pick<State, "orgs"
   if (pre) {
     const who = st.orgs[pre.owner]?.short ?? { en: "", ar: "" };
     const n = pre.label[lang];
-    return tx(`${short ? "after" : "After"} ${owns(who.en)} ${n.charAt(0).toLowerCase()}${n.slice(1)}`, `بعد ${n} من ${who.ar}`);
+    return tx(`${short ? "after" : "After"} ${owns(who.en)} ${lowerFirst(n)}`, `بعد ${n} من ${who.ar}`);
   }
   // an agency's release: given on the declaration, once the agency has checked the goods (procedure.ts)
   if (gateOf(it) === "release" && !isFiled(s)) {

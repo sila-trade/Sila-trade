@@ -22,7 +22,7 @@ import { Badge, btn, Card, CardHeader, cx, field, label, Modal, More, TabBar } f
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
-import { addDays, DAY, docOf, invoiceCurrency, isOpen, partiesOf } from "@/lib/sila/engine";
+import { addDays, DAY, docOf, invoiceCurrency, isOpen, originClaim, partiesOf } from "@/lib/sila/engine";
 import { dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -219,6 +219,9 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   // the duty estimate from the supplier's invoice, until MicroClear's figure is in
   const invLines = docOf(me.st, s, "INV")?.lines ?? [];
   const est = invLines.length ? dutyEstimate(invLines, { currency: invoiceCurrency(me.st, s) }) : undefined;
+  // duty-free on a GCC or Arab origin only once its certificate backs the claim: until then, what it would cost without
+  const claim = est && est.kwd === 0 ? originClaim(me.st, s) : undefined;
+  const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
   const [dates, setDates] = useState(false);
   const [fix, setFix] = useState<"details" | "cancel" | "broker" | null>(null);
   // a party on the file, opened to its profile
@@ -257,7 +260,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Shipping agent's charges", "رسوم الوكيل الملاحي"), port.charges !== undefined && `${fils(port.charges)}${port.paidAt ? tx(" · paid", " · مدفوعة") : ""}`],
     [<>{tx("Free at the port until", "مجاني في الميناء حتى")}<TermHelp term="freeTime" className="ms-1" /></>, port.freeUntil && !port.collectedAt && fmtDate(port.freeUntil, lang)],
     [<>{tx("Delivery order", "إذن التسليم")}<TermHelp term="deliveryOrder" className="ms-1" /></>, sent("DO") && mono(s.refs.do)],
-    [<>{tx("Duty", "الرسوم الجمركية")}{!d.duty && est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est?.rated && <a href="#goods" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
+    [<>{tx("Duty", "الرسوم الجمركية")}{!d.duty && est?.rated && <TermHelp term="dutyEstimate" className="ms-1" />}</>, d.duty ? (d.duty.amount === 0 ? tx("None to pay", "لا رسوم مستحقة") : `${fils(d.duty.amount)} · ${d.duty.paidAt ? tx("paid", "مدفوعة") : tx("not paid yet", "لم تُدفع بعد")}`) : est?.rated && <a href="#goods" className="text-accent-text hover:underline">{est.kwd > 0 ? tx(`about ${fils(est.kwd)}`, `نحو ${fils(est.kwd)}`) : unbacked ? tx(`None once the certificate of origin backs the duty-free claim; about ${fils(unbacked)} otherwise`, `لا رسوم بعد أن تثبت شهادة المنشأ الإعفاء؛ ونحو ${fils(unbacked)} دونها`) : tx("None, as the goods are duty-free", "لا رسوم، فالبضاعة معفاة")}</a>],
     [tx("Inspection", "المعاينة"), d.inspection && fmtDate(d.inspection, lang)],
     [tx("Collected", "الاستلام"), port.collectedAt && fmtDate(port.collectedAt, lang)],
     [tx("Container back by", "إعادة الحاوية قبل"), s.refs.container && port.returnBy && port.collectedAt && !port.returnedAt && fmtDate(port.returnBy, lang)],

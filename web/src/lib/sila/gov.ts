@@ -2,11 +2,12 @@ import type { DocType, Shipment, State } from "./types";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
 // commercial invoice, the packing list, the certificate of origin, the transport document and the shipping agent's
-// delivery order, under the importer's licence and its broker's authorization, with the permits and certificates the
-// goods need; it values them CIF, so the insurance too. An agency checks the goods it regulates: the invoice, the
-// packing list, the origin, the transport document (container numbers), the delivery order and its own certificates. Nothing else on a
-// file is theirs: not the credit or any bank paper, the bookings, the agent's charges, contracts, notes. They see it only
-// when it answers a question they asked.
+// delivery order, under the importer's licence, with the permits and certificates the goods need; it values them CIF,
+// so an insurance certificate too where there is one. The broker's authorization isn't sent per shipment: the importer
+// registers it with customs once, in KGAC's own system. An agency checks the goods it regulates: the invoice, the
+// packing list, the origin, the transport document (container numbers), the delivery order and its own certificates.
+// Nothing else on a file is theirs: not the credit or any bank paper, the bookings, the agent's charges, contracts,
+// notes. They see it only when it answers a question they asked.
 
 /** Customs, as a party on a file: the post the file arrives at. */
 export const CUSTOMS = "kgac";
@@ -23,8 +24,8 @@ const CUSTOMS_USES: DocType[] = [
   ...CERTIFICATES,
   // valuation on CIF
   "INSCERT", "INSPOL",
-  // the importer and its broker
-  "CR", "IL", "SIG", "MANDATE", "CBL",
+  // the importer's and the broker's company papers
+  "CR", "IL", "SIG", "CBL",
   // the declaration and what follows it
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
 ];
@@ -66,6 +67,8 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
   return s.checklist.some((i) => !!i.question && i.doc === id && (s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) === org);
 }
 
-/** A checklist item of a kind this government party has no use for: not shown to it at all. */
-export const govSkips = (st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType, question?: string) =>
-  isGov(st, org) && !question && !govUses(st, org).includes(type);
+/** A checklist item of a kind this government party has no use for, or another party's question: not shown to it at all. */
+export function govSkips(st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType, question?: string): boolean {
+  if (!isGov(st, org) || govUses(st, org).includes(type)) return false;
+  return !question || (s.customs.questions.find((q) => q.id === question)?.org ?? CUSTOMS) !== org;
+}

@@ -101,10 +101,8 @@ describe("a food import by land, step by step", () => {
     expect(open(prepareBlockers(st, await file(), CLERK.actor))).toContain("not_released");
     const docs = (await file()).checklist.filter((i) => i.doc && i.owner === "najd").map((i) => i.doc!);
     await run(IMP, "releaseDocuments", [FILE, ["mirqab", "kgac"], docs]);
-    // the land pre-clearance: the broker's own
-    const pre = await item("PRE");
-    if (pre) await run(CLERK, "submitDocument", [FILE, pre.key, pdf("pre"), null, null, { number: "PRE-NUW-26-0091" }]);
-    // what's left before the declaration is nothing: PAFN's release follows it
+    // what's left before the declaration is nothing: PAFN's release follows it, and the land pre-clearance is the
+    // declaration itself, filed before the truck reaches the border
     const left = prepareBlockers(await dbState(pool), await file(), CLERK.actor);
     expect(left, JSON.stringify(left.map((b) => b.reason.en))).toEqual([]);
     expect((await item("FOOD")).state).toBe("to_submit");
@@ -117,6 +115,9 @@ describe("a food import by land, step by step", () => {
     await run(LICENSED, "approveDeclaration", [FILE]);
     await refused(CLERK, "recordFiled", [FILE, " ", 0], "no_number");
     await run(CLERK, "recordFiled", [FILE, "TD-26-5550001", 0]);
+    // its number is the pre-clearance reference the land post looks up
+    const pre = await item("PRE");
+    if (pre) { expect(pre.state).toBe("checked"); expect((await dbState(pool)).docs[pre.doc!].number).toBe("TD-26-5550001"); }
     await refused(CLERK, "recordFiled", [FILE, "TD-26-5550002", 0], "already_filed");
     // the file is declared: its details stay as declared
     await refused(IMP, "cancelShipment", [FILE, "Changed our mind"], "declared");

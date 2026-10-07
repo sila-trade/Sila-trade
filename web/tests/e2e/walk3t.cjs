@@ -79,7 +79,7 @@ let n = 0;
     await as("trade", "gulf", "p-fatima"); await go(`/trade/shipment/?id=${A}`); log("IMP 2:", await card()); await shot("A-imp-2");
     await release();
     await as("broker", "mirqab", "p-khalid"); await go(`/broker/file/?id=${A}`); log("BRK 1:", await card()); await shot("A-brk-1");
-    { const t = await p.locator("main").innerText(); ok(/Pre-clearance before the border/.test(t) && /before the truck reaches the border/.test(t) && !/empty container goes back/.test(t) && !/shipping agent issues the delivery order/.test(t), "road journey: pre-clearance and collection in road terms"); }
+    { const t = await p.locator("main").innerText(); ok(/The customs declaration and pre-clearance/.test(t) && !/Pre-clearance before the border/.test(t) && !/empty container goes back/.test(t) && !/shipping agent issues the delivery order/.test(t), "road journey: the pre-clearance is the declaration filed before the border; collection in road terms"); }
     // the broker's own items: pre-clearance, food release
     for (let k = 0; k < 2; k++) {
       try {

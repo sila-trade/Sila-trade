@@ -92,7 +92,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(!(await p.getByRole("button", { name: /^Continue/ }).isDisabled()), "transport: no dates and no port of loading needed");
   ok(await p.getByLabel("The supplier's forwarder, if you know it").count() === 1, "CFR: the forwarder asked is the supplier's");
   await p.getByRole("button", { name: /^Continue/ }).click(); await p.waitForTimeout(300);
-  ok(/Deadlines that count from the sailing start once the booking sets its dates/.test(await p.locator("main").innerText()), "the last step: deadlines start once the dates are set");
+  ok(/Deadlines that count from departure start once the booking sets its dates/.test(await p.locator("main").innerText()), "the last step: deadlines start once the dates are set");
   await p.getByRole("button", { name: /^Choose later/ }).click();
   await p.getByRole("button", { name: /^Open the file/ }).click(); await p.waitForURL(/trade\/shipment/); await p.waitForTimeout(900);
   const s = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("sila_state")); return st.shipments[st.shipments.length - 1] ?? st.shipments[0]; });

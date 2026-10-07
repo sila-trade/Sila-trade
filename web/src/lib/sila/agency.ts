@@ -152,7 +152,7 @@ export const outcomeName = (org: string, k: Outcome): Bi =>
         : b("Refused: destruction", "مرفوضة: الإتلاف");
 export const isRefusal = (k: Outcome) => k === "reexport" || k === "destroy";
 
-const lower = (x: Bi): Bi => ({ en: x.en.charAt(0).toLowerCase() + x.en.slice(1), ar: x.ar });
+const lower = (x: Bi): Bi => ({ en: /^[A-Z][a-z]/.test(x.en) ? x.en.charAt(0).toLowerCase() + x.en.slice(1) : x.en, ar: x.ar });
 /** A measure in words: "Every consignment of dried chillies from India is sampled for aflatoxins". */
 export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
   const exp = m.exporter ? st.orgs[m.exporter]?.short : undefined;

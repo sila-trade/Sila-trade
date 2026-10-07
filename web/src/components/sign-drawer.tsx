@@ -123,8 +123,10 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
     }, method === "mobileid" ? 2600 : 1500);
   };
 
+  // an agency's official act is its own, not customs'
+  const agency = me?.org.kind === "agency" ? me.org.short : undefined;
   const kind = tone === "gov" || tone === "danger"
-    ? tx("Official act · Customs", "إجراء رسمي · الجمارك")
+    ? agency ? tx(`Official act · ${agency.en}`, `إجراء رسمي · ${agency.ar}`) : tx("Official act · Customs", "إجراء رسمي · الجمارك")
     : tone === "admin" ? tx("Operator act · Sila operations", "إجراء تشغيلي · عمليات صلة")
     : tone === "broker" ? tx("Licensed broker's signature", "توقيع المخلّص المرخّص")
     : tx("Company signature", "توقيع الشركة");

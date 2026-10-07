@@ -174,7 +174,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   const read = st.reviews.find((r) => r.shipment === s.id && r.state === "open" && st.docs[r.doc]?.submittedBy === me.org.id);
   if (read) {
     const f = L(readField(read.field)), on = L(DOC[st.docs[read.doc].type].name);
-    return { tone: "do", title: tx(`Confirm the ${f} on your ${on.charAt(0).toLowerCase()}${on.slice(1)}`, `أكّد ${f} في ${on}`),
+    return { tone: "do", title: tx(`Confirm the ${f} on your ${lowerFirst(on)}`, `أكّد ${f} في ${on}`),
       body: tx(`Sila read it as "${read.read}" (${read.confidence}% sure). If your document says something else, correct it in Documents.`, `قرأته صلة "${read.read}" (بثقة ${read.confidence}%). إن كان مستندك يقول غير ذلك فصحّحه في المستندات.`),
       primary: { kind: "confirm", review: read.id, label: tx(`It says ${read.read}`, `نعم، ${read.read}`) }, secondary: { kind: "link", href: "#documents", label: tx("Correct it", "صحّحه") } };
   }
@@ -445,7 +445,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (pre) return {
       tone: "wait",
       title: tx(`Next: ${doc(i)}`, `التالي: ${doc(i)}`),
-      body: tx(`${i.owner === me.org.id ? "You apply" : `${name(i.owner)} applies`} for it with ${owns(name(pre.owner))} ${L(pre.label).charAt(0).toLowerCase()}${L(pre.label).slice(1)}, once it's in. ${due(i.dueAt, true)}.`, `${i.owner === me.org.id ? "تتقدّم" : `يتقدّم ${name(i.owner)}`} بطلبها بموجب ${L(pre.label)} من ${name(pre.owner)} بعد وصوله. ${due(i.dueAt, true)}.`),
+      body: tx(`${i.owner === me.org.id ? "You apply" : `${name(i.owner)} applies`} for it with ${owns(name(pre.owner))} ${lowerFirst(L(pre.label))}, once it's in. ${due(i.dueAt, true)}.`, `${i.owner === me.org.id ? "تتقدّم" : `يتقدّم ${name(i.owner)}`} بطلبها بموجب ${L(pre.label)} من ${name(pre.owner)} بعد وصوله. ${due(i.dueAt, true)}.`),
       primary: message(pre.owner),
     };
     const transport = i.type === "BL" || i.type === "AWB" || i.type === "CMR" || i.type === "EBL";

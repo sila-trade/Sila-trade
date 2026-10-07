@@ -1,4 +1,5 @@
 "use client";
+import { lowerFirst } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert, Warehouse } from "lucide-react";
@@ -397,7 +398,7 @@ export function AgencyConformity({ s, me }: { s: Shipment; me: Me }) {
   const { consignment, groups } = standingOf(me.st, s, me.org);
   if (!groups.length) return null;
   const asked = (type?: DocType) => s.customs.questions.find((q) => q.org === me.org.id && q.type === type && q.state === "open");
-  const ask = (p: Proof, goods: Bi) => askQuestion(me.actor, s.id, { en: `Please add the ${p.what.en.charAt(0).toLowerCase()}${p.what.en.slice(1)} for the ${goods.en.toLowerCase()} to the file.`, ar: `يرجى إضافة ${p.what.ar} الخاصة بـ${goods.ar} إلى الملف.` }, p.doc);
+  const ask = (p: Proof, goods: Bi) => askQuestion(me.actor, s.id, { en: `Please add the ${lowerFirst(p.what.en)} for the ${goods.en.toLowerCase()} to the file.`, ar: `يرجى إضافة ${p.what.ar} الخاصة بـ${goods.ar} إلى الملف.` }, p.doc);
   const b = (en: string, ar: string): Bi => ({ en, ar });
   const head = "mb-1 mt-3 text-[12px] font-semibold text-muted first:mt-0";
   return (

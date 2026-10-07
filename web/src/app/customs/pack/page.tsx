@@ -152,7 +152,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
   const rows: [string, React.ReactNode][] = [
     [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)}{left === undefined ? "" : ` · ${left >= 0 ? rel(s.eta, lang, now) : tx("arrived", "وصل")}`}</>],
     [tx("Documents in", "المستندات المقدّمة"), tx(`${done} of ${total}`, `${done} من ${total}`)],
-    [tx("Notice given", "مدة الإشعار المسبق"), <>{tx(`${notice} days`, `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("shared", "شورك")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
+    [tx("Notice given", "مدة الإشعار المسبق"), <>{notice === 1 ? tx("1 day", "يوم واحد") : notice === 2 ? tx("2 days", "يومان") : tx(`${notice} days`, (notice ?? 0) <= 10 ? `${notice} أيام` : `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("shared", "شورك")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
     [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],
   ];
   return (

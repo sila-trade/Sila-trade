@@ -103,6 +103,14 @@ describe("a duty-free origin through a free zone", () => {
     expect(c.state).toBe("fail");
     expect(c.problems.map((p) => p.en).join(" ")).toMatch(/registered to trade goods, not make them/);
   });
+  it("a producer whose registration isn't verified yet is worth a check, not a correction", () => {
+    const { st, s } = desks();
+    st.orgs.jebel = { ...st.orgs.jebel, activity: undefined, freeZone: undefined };
+    const c = originClaim(st, s)!;
+    expect(c.problems).toEqual([]);
+    expect(c.state).toBe("warn");
+    expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/hasn't confirmed yet that Jebel Ali Distribution makes them/);
+  });
   it("fails for a factory registered to make goods inside the free zone too: what comes out of one is foreign", () => {
     const { st, s } = desks();
     st.orgs.jebel = { ...st.orgs.jebel, activity: "maker" };

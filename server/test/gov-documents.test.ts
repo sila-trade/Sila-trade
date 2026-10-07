@@ -78,6 +78,17 @@ describe("what customs and the agencies get from a file", () => {
     expect(seesDoc(st, file(id), CUSTOMS, doc("LC"))).toBe(false);
   });
 
+  it("an agency doesn't see the row of a question customs asked", () => {
+    const { id } = opened();
+    COMMANDS.setShared(st, imp, id, true);
+    COMMANDS.askQuestion(st, { org: CUSTOMS, person: Object.values(st.people).find((p) => p.org === CUSTOMS)!.id }, id, { en: "The freight invoice, please", ar: "فاتورة الشحن من فضلك" }, "OTHER");
+    const row = file(id).checklist.find((i) => i.question && i.type === "OTHER");
+    expect(row).toBeDefined();
+    expect(viewFor(st, CUSTOMS).shipments.find((s) => s.id === id)!.checklist.some((i) => i.key === row!.key)).toBe(true);
+    const pafn = viewFor(st, "pafn").shipments.find((s) => s.id === id);
+    if (pafn) expect(pafn.checklist.some((i) => i.key === row!.key)).toBe(false);
+  });
+
   it("the filing package for MicroClear carries customs' documents only", () => {
     const { id } = opened();
     const types = filingDocs(st, file(id)).map((d) => d.type);

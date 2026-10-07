@@ -1,7 +1,7 @@
 import { kwDay } from "../format";
 import { type Bi, owns, lowerFirst } from "../i18n";
 import { DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, goodsOf, isOpen, RELEASED_BY, partiesOf, postRule, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, RELEASED_BY, partiesOf, postRule, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
@@ -1839,6 +1839,14 @@ export function recordFiled(st: State, a: Actor, shipId: string, tempNo: string,
   need(duty === undefined || duty >= 0, "bad_duty", "The duty is an amount of zero or more", "الرسوم مبلغ صفر أو أكثر");
   // no duty (GCC origin, or exempt goods): nothing for the importer to pay
   s.declaration = { ...s.declaration, state: "filed", tempNo, filedAt: now(), ...(duty !== undefined ? { duty: duty > 0 ? { amount: duty } : { amount: 0, paidAt: now() } } : {}) };
+  // by land, the declaration filed before the truck reaches the border is its pre-clearance: its number fills that item
+  for (const it of s.checklist) {
+    if (!fromFiling(it) || !isOpen(it)) continue;
+    const id = uid("DOC"), t = now();
+    st.docs[id] = { id, type: it.type, number: tempNo, shipment: s.id, issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: digest(`${id}|${it.type}|${tempNo}`), source: "member", date: t };
+    it.doc = id; it.state = "checked"; it.returnedBy = undefined;
+    if (!s.docs.includes(id)) s.docs.push(id);
+  }
   addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في مايكروكلير · ${tempNo}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), duty === 0 ? b(`Temporary declaration ${tempNo}. No duty to pay.`, `البيان المؤقت ${tempNo}. لا رسوم مستحقة.`) : b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`), "update", true);
   if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });

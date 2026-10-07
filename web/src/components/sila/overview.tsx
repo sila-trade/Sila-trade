@@ -1,4 +1,5 @@
 "use client";
+import { lowerFirst } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, CircleCheck, FileUp } from "lucide-react";
@@ -139,7 +140,7 @@ export function DueSoon({ me, files }: { me: Me; files: Shipment[] }) {
     const g = groups.find((x) => x.s.id === s.id && x.owner === i.owner);
     if (g) g.items.push(i); else groups.push({ s, owner: i.owner, items: [i] });
   }
-  const names = (items: ChecklistItem[]) => items.map((i, n) => { const x = L(items.length > 1 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? `${x.charAt(0).toLowerCase()}${x.slice(1)}` : x; }).join(lang === "ar" ? "، " : ", ");
+  const names = (items: ChecklistItem[]) => items.map((i, n) => { const x = L(items.length > 1 && !i.question ? DOC[i.type].short : i.label); return lang === "en" && n > 0 ? `${lowerFirst(x)}` : x; }).join(lang === "ar" ? "، " : ", ");
   return (
     <Card>
       {/* one line per file and party, counted as shown */}

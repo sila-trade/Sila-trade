@@ -74,6 +74,35 @@ printed for each party and uploaded with what they state. Each finding, and what
 | A36 | The letter of credit (and its corrected version) was released to customs and PAFN; the filing package for MicroClear could carry any document on the file. | Customs and each agency get only what they use under Kuwait's procedure (`web/src/lib/sila/gov.ts`): customs the trade, transport, licence and permit documents; an agency the invoice, packing list, origin, transport document, delivery order and its own certificates. A release can't send them anything else, older releases no longer show it, and the filing package and its checks hold customs' documents only. Anything sent in answer to their own question still reaches them. | Done |
 | A37 | Every CIF and CIP file asked the supplier for an insurance certificate. | Kuwait values goods CIF from the invoice and doesn't ask for one: the rule is retired (a credit that calls for it says so in its own terms). | Done |
 
+## Two more workflows on the hosted simulation, 7 October
+
+**SF-26-01006, road:** UHT milk and cheese from Al Ain (UAE) by truck to Nuwaiseeb, GCC origin, DAP, paid in advance,
+PAFN. **SF-26-01007, air:** circuit breakers and LED floodlights from Dresden by air to the airport, FCA, cash against
+documents, PAI (KUCAS). Every party through its own seat or link: importer, supplier, carrier or forwarder, broker,
+customs, PAFN or PAI.
+
+| # | What happened | Now | State |
+|---|---|---|---|
+| B1 | With a new supplier and a new forwarder, the last step's checklist credited the supplier's invoice, packing list and certificates to the forwarder. | Each new party has its own stand-in, so each document names its sender. | Done |
+| B2 | "Deadlines that count from the sailing" on road and air files. | "From departure". | Done |
+| B3 | A GCC certificate naming a producer Sila hasn't verified yet was sent back: "a company registered to trade goods, not make them". Nothing on record said so. | Only a registry that says "trader" (or another country) fails the claim; an unverified producer is a caution ("Sila hasn't confirmed yet that it makes them"), not a correction the supplier can't make. | Done |
+| B4 | The first next step after opening was "Release the broker appointment" to customs. | The broker's authorization is registered with customs once, in KGAC's own system: it is no longer sent per shipment, and the step is gone. | Done |
+| B5 | "Asked for 1 documents" on a one-document request link. | "Asked for one document. Upload it here." | Done |
+| B6 | "The gCC certificate of origin", and other labels starting with an acronym lowered mid-sentence. | Acronyms keep their capitals. | Done |
+| B7 | The land pre-clearance reference was a separate item due before the declaration, listed as "still open" on the declaration sheet, though it is the declaration filed before the truck reaches the border. | It is part of the declaration step on road files, and recording the MicroClear filing fills it with that number. | Done |
+| B8 | PAFN's signing panel read "Official act · Customs". | It names the agency signing. | Done |
+| B9 | Key facts said "None, as the goods are duty-free" while the GCC certificate was sent back. | "None once the certificate of origin backs the duty-free claim; about KWD … otherwise." | Done |
+| B10 | Customs' file: "Notice given: 1 days". | "1 day". | Done |
+| B11 | PAFN saw the row of a question customs asked (not the document). | A government party sees only its own questions' rows. | Done |
+| B12 | Preparing a signature took over 10 seconds on the third signature in a row (free plan). | Hosting (LAUNCH.md, section 1). | Open |
+| B13 | The CMR, air waybill or bill of lading form threw "Invalid time value" while its ship or arrival date was still empty (a file with no dates yet). | The dates are taken only once both are given. | Done |
+| B14 | On an air file the new-file checklist said the delivery order comes from "the carrier's shipping agent". | "The airline's cargo agent". | Done |
+
+### Open design decisions from the road and air files (owner's call)
+
+15. Name the collecting bank on a cash-against-documents file, as for a credit, so the supplier's set reaches it in Sila and the bank records handing over the documents against payment (its own act).
+16. Ask the named place of the Incoterm (the airport or port, from UN/LOCODE) rather than prefilling the country ("FCA Germany").
+
 ### Open design decisions from SF-26-01005 (owner's call)
 
 1. Title a file with the goods as the invoice names them ("1121 Basmati rice, golden sella"), keeping the tariff line underneath.

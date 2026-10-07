@@ -1,5 +1,5 @@
 import type { Bi } from "../i18n";
-import { isActionable, isOpen } from "./engine";
+import { fromFiling, isActionable, isOpen } from "./engine";
 import { agencyName, agencyRef } from "./tariff";
 import { GOODS, MODE } from "./catalog";
 import type { ChecklistItem, DocType, Mode, Rule, Shipment } from "./types";
@@ -88,8 +88,10 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   const supplier = items((i) => !PAPERS.includes(i.type) && !CREDIT.includes(i.type) && !TRANSPORT.includes(i.type) && !APPROVALS.includes(i.type) && !ARRIVAL.includes(i.type));
   const approvals = items(APPROVALS);
   const shipping = items(TRANSPORT);
-  const arrival = items(ARRIVAL);
-  const docsDone = s.checklist.every((i) => !isOpen(i));
+  // by land the pre-clearance is the declaration itself, filed before the truck reaches the border: it is in that step
+  const arrival = items((i) => ARRIVAL.includes(i.type) && !fromFiling(i));
+  const preclear = items(fromFiling);
+  const docsDone = s.checklist.every((i) => !isOpen(i) || fromFiling(i));
   const asked = questions.some((i) => isOpen(i));
 
   // the document steps in the order their dates fall; the customs steps always follow them
@@ -103,7 +105,7 @@ export function stepsOf(s: Shipment, now: number): Step[] {
   if (arrival.length) docs.push({ key: "arrival", who: owners(arrival), items: arrival, state: docState(arrival), when: s.eta });
   const steps = docs.map((x, i) => ({ x, i })).sort((a, b) => (a.x.when ?? "").localeCompare(b.x.when ?? "") || a.i - b.i).map(({ x }) => x);
   steps.push(
-    { key: "declaration", who: s.broker ? [s.broker] : [], items: questions, state: filed ? "done" : docsDone || asked ? "now" : "upcoming", when: d.filedAt },
+    { key: "declaration", who: s.broker ? [s.broker] : [], items: [...preclear, ...questions], state: filed ? "done" : docsDone || asked ? "now" : "upcoming", when: d.filedAt },
     { key: "payment", who: [s.importer], items: [], state: d.duty?.paidAt || d.state === "audited" || d.state === "released" ? "done" : d.state === "filed" ? "now" : "upcoming", when: d.duty?.paidAt },
     { key: "release", who: [], items: [], state: d.state === "released" ? "done" : d.state === "audited" || (d.state === "filed" && !!d.duty?.paidAt) ? "now" : "upcoming", when: d.releasedAt ?? d.inspection },
     { key: "collection", who: [s.broker ?? s.importer, ...(s.mode === "sea" && s.refs.container ? [s.importer] : [])].filter((x, i, a) => a.indexOf(x) === i), items: [],
@@ -139,15 +141,17 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; d
   },
   arrival: {
     title: b("Arrival and the delivery order", "الوصول وإذن التسليم"),
-    land: b("Pre-clearance before the border", "التخليص المسبق قبل الحدود"),
     detailBy: {
       air: b("When the flight lands, the airline's cargo agent issues the delivery order once its charges are paid and the air waybill is presented.", "عند هبوط الرحلة يصدر الوكيل الشحن الجوي لشركة الطيران إذن التسليم بعد دفع رسومه وتقديم بوليصة الشحن الجوي."),
-      land: b("The broker files the declaration before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026), and adds the pre-clearance reference here.", "يقدّم المخلّص البيان قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ويضيف رقم التخليص المسبق هنا."),
     },
     detail: b("When the goods arrive, the shipping agent issues the delivery order once its charges are paid and the original bill of lading, or the electronic one, is handed over.", "عند وصول البضاعة يصدر الوكيل الملاحي إذن التسليم بعد دفع رسومه وتسليمه أصل البوليصة أو البوليصة الإلكترونية."),
   },
   declaration: {
     title: b("The customs declaration", "البيان الجمركي"),
+    land: b("The customs declaration and pre-clearance", "البيان الجمركي والتخليص المسبق"),
+    detailBy: {
+      land: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in MicroClear before the truck reaches the border, so it isn't held at the land post (Customs Instruction 24/2026). Its number is the pre-clearance reference.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير قبل وصول الشاحنة إلى الحدود حتى لا تُحتجز في المنفذ البري (التعليمات الجمركية 24/2026)، ورقمه هو رقم التخليص المسبق."),
+    },
     detail: b("The broker prepares the declaration from the checked documents, the licensed broker approves it, and it is filed in MicroClear.", "يُعدّ المخلّص البيان من المستندات المفحوصة، ويعتمده المخلّص المرخّص، ويُقدَّم في مايكروكلير."),
   },
   payment: {
