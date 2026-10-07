@@ -6,6 +6,7 @@ import type { DocType, Org, Person } from "@core/types";
 import { storeBlob } from "../core/blobs";
 import { execute, type Caller } from "../core/execute";
 import { REAL_ORG } from "../core/world";
+import { COMPANIES } from "./simulation-companies";
 
 // A company's papers are its account's: an importer and a brokerage give them when they register, and a shipment
 // never carries them (catalog: papersFor). Two things follow on start:
@@ -106,13 +107,13 @@ export async function furnishSimulation(pool: Pool): Promise<string[]> {
       added.push(`${o.short.en}: ${DOC[t].name.en} ${p.number}`);
     }
   }
-  // then Sila verifies them, as its reviewer does a real company: they act on shipments only once verified, and the
-  // simulation's companies are made up, so there is nothing more to check
+  // then Sila verifies the simulation's own companies, as its reviewer does a real company: they act on shipments only
+  // once verified, and these are made up, so there is nothing more to check. Anyone else who registers waits for review.
+  const ours = new Set<string>(COMPANIES.map((c) => c.email));
   const reviewer = (await pool.query<{ id: string }>(
     `select p.id from people p join orgs o on o.id = p.org where o.data->>'kind' = 'operator' and (p.data->>'admin')::boolean is true and not p."left" order by p.id limit 1`)).rows[0];
   for (const o of orgs) {
-    // the simulation's own companies (a scenario's company keeps the standing its story gives it)
-    if (o.verified === "verified" || !o.sim || !reviewer) continue;
+    if (o.verified === "verified" || !ours.has((o.email ?? "").toLowerCase()) || !reviewer) continue;
     const v = (await pool.query<{ id: string }>("select id from verifications where org = $1 and state = 'pending_review' and data->>'person' is null order by id limit 1", [o.id])).rows[0];
     if (!v) continue;
     await execute(pool, { kind: "system", actor: { org: "sila", person: reviewer.id } }, "decideVerification", [v.id, true, "The workflow simulation's company"], `simulation-verify:${o.id}:${v.id}`);

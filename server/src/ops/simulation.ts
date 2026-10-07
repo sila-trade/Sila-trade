@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import type { Config } from "../config";
 import { execute, parseArgs, type Caller } from "../core/execute";
 import { furnishSimulation } from "./papers";
+import { COMPANIES } from "./simulation-companies";
 import { saveStartingPoint, SIMULATION } from "./starting-points";
 
 // The workflow simulation, in a sandbox (docs/adr/0017): the imaginary parties that work in a workspace of their own,
@@ -11,12 +12,6 @@ import { saveStartingPoint, SIMULATION } from "./starting-points";
 // heads at customs and the agencies), marked as the simulation's (core/world.ts); once they are in, the state is saved
 // as the simulation's start.
 
-const COMPANIES = [
-  { kind: "trading", name: "Al-Sanabel Foodstuff Co.", cr: "CR 445120", city: "Shuwaikh Industrial", email: "info@alsanabel.example", licence: "IL-2026-310455",
-    person: { name: "Abdulaziz Al-Roumi", role: "General manager", email: "abdulaziz@alsanabel.example" } },
-  { kind: "broker", name: "Ras Salmiya Customs Clearance", cr: "CR 512944", city: "Shuwaikh", email: "office@rassalmiya.example", licence: "CB-2026-0612",
-    person: { name: "Hamad Al-Shatti", role: "Licensed broker", email: "hamad@rassalmiya.example" } },
-] as const;
 
 const HEADS = [
   { org: "kgac", name: "Saad Al-Azmi", email: "s.alazmi@customs.example", title: "Head of Shuwaikh Port customs", post: "shuwaikh" },
