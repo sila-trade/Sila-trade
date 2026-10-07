@@ -31,10 +31,10 @@ export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf
 /**
  * The documents a credit or a collection may call for: the commercial invoice, the transport and insurance documents
  * (UCP 600 Art. 18–28), and the other documents credits commonly name (origin, packing, weight, inspection and health
- * certificates, the draft).
+ * certificates, the KUCAS technical inspection report the supplier obtains, the draft).
  */
 export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM", "INSCERT", "INSPOL", "BOE",
-  "INSPECTION", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE"];
+  "INSPECTION", "KTIR", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE"];
 const fits = (t: DocType, d: Pick<Doc, "type">) => d.type === t || (t === "BL" && d.type === "EBL");
 /** What a set for the bank calls for: the credit's list, or what a credit or a collection usually lists. */
 export const bankCalls = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.calls ?? bankDocsFor(s);
@@ -112,7 +112,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   const fails = s.checks.filter((c) => c.state === "fail" && c.key !== "consignee" && touches(c.docs));
   const pending = s.checks.some((c) => c.state === "pending");
   rows.push({ label: b("Documents agree with each other", "اتساق المستندات فيما بينها"), ok: fails.length ? false : pending ? null : true,
-    detail: fails.length ? { en: fails.map((c) => c.label.en).join("; "), ar: fails.map((c) => c.label.ar).join("؛ ") } : pending ? b("Some checks wait for documents", "بعض الفحوصات بانتظار مستندات") : b("Weights, packages, codes and arithmetic agree", "الأوزان والطرود والرموز والحسابات متطابقة"),
+    detail: fails.length ? { en: fails.map((c) => c.detail.en).join("; "), ar: fails.map((c) => c.detail.ar).join("؛ ") } : pending ? b("Some checks wait for documents", "بعض الفحوصات بانتظار مستندات") : b("Weights, packages, codes and arithmetic agree", "الأوزان والطرود والرموز والحسابات متطابقة"),
     docs: [...new Set((fails.length ? fails : s.checks.filter((c) => c.key === "weights" || c.key === "math")).flatMap((c) => c.docs))] });
   return rows;
 }

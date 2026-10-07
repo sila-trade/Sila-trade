@@ -15,7 +15,7 @@ import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, isLive, canAddOrg, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReplyQuestion } from "./policy";
+import { agencySees, isLive, canAddOrg, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReplyQuestion } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import { govNeeds, isGov } from "./gov";
 import type { MailKind } from "./mail";
@@ -966,21 +966,29 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
 }
 
 /** Any document from the library, added to a file outside the checklist (research/08 §2.1). */
-export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered) {
+export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered, replaces?: string) {
   const s = ship(st, shipId);
   stillOpen(s);
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file add documents to it", "لا يضيف المستندات إلى الملف إلا أطرافه");
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخل رقم المستند كما هو مطبوع عليه");
+  // a new version of a document the company added itself (a corrected insurance certificate, say): it replaces the
+  // latest one, and goes to whoever had it
+  const old = replaces ? st.docs[replaces] : undefined;
+  need(!replaces || (!!old && canReplace(st, s, a, old) && old.type === type), "not_replaceable",
+    "Only a document your company added to this file, at its latest version, takes a new version", "لا يأخذ إصداراً جديداً إلا مستند أضافته شركتك إلى هذا الملف، بآخر إصدار له");
   const t = now();
   const doc = readDocument(s, type, a.org, a.person, t, { source: "member" });
   applyEntered(doc, entered);
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
+  if (old) { doc.supersedes = old.id; doc.version = old.version + 1; }
   st.docs[doc.id] = doc;
   s.docs.push(doc.id);
-  addEvent(s, t, b(`${DOC[type].name.en} added and signed`, `أُضيف ${DOC[type].name.ar} ووُقّع`), nameOf(st, a));
+  addEvent(s, t, old ? b(`${DOC[type].name.en} replaced by version ${doc.version}, signed`, `استُبدل ${DOC[type].name.ar} بالإصدار ${doc.version} ووُقّع`)
+    : b(`${DOC[type].name.en} added and signed`, `أُضيف ${DOC[type].name.ar} ووُقّع`), nameOf(st, a));
   recheck(st, s); // an export declaration is checked against the invoice
   shareOwn(st, a, s, doc.id);
-  tellImporterOf(st, s, a, b(`${DOC[type].short.en} added · ${s.id}`, `أُضيف ${DOC[type].short.ar} · ${s.id}`), b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), "received");
+  tellImporterOf(st, s, a, old ? b(`New version of the ${lowerFirst(DOC[type].name.en)} · ${s.id}`, `إصدار جديد من ${DOC[type].name.ar} · ${s.id}`) : b(`${DOC[type].name.en} added · ${s.id}`, `أُضيف ${DOC[type].name.ar} · ${s.id}`),
+    b(`by ${orgName(st, a.org).en}`, `من ${orgName(st, a.org).ar}`), "received");
   audit(st, a, wsOf(st, a.org), b(`Added ${DOC[type].name.en} to ${s.id}`, `أضاف ${DOC[type].name.ar} إلى ${s.id}`));
 }
 
@@ -1389,7 +1397,9 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   const bankName = orgName(st, id);
   const list = (xs: Bi[]) => ({ en: xs.map((x) => x.en).join(", "), ar: xs.map((x) => x.ar).join("، ") });
   const shared = list(ids.map((d) => DOC[st.docs[d].type].name)), asked = list(items.map((i) => i!.label));
-  addEvent(s, now(), b([ids.length && `Shared ${shared.en} with ${bankName.en}`, keys.length && `asked ${bankName.en} for ${asked.en}`].filter(Boolean).join("; "),
+  // one sentence: "Shared the invoice with X; asked it for the letter of credit", or "Asked X for the letter of credit"
+  const lower = (x: Bi) => ({ en: x.en.split(", ").map((n) => `the ${lowerFirst(n)}`).join(", "), ar: x.ar });
+  addEvent(s, now(), b([ids.length && `Shared ${lower(shared).en} with ${bankName.en}`, keys.length && (ids.length ? `asked it for ${lower(asked).en}` : `Asked ${bankName.en} for ${lower(asked).en}`)].filter(Boolean).join("; "),
     [ids.length && `شارك ${shared.ar} مع ${bankName.ar}`, keys.length && `طلب من ${bankName.ar} ${asked.ar}`].filter(Boolean).join("؛ ")), nameOf(st, a));
   notify(st, "trade", id, keys.length ? b(`${orgName(st, a.org).en} asks you for ${items.map((i) => `the ${lowerFirst(i!.label.en)}`).join(", ")}`, `${orgName(st, a.org).ar} تطلب منكم ${asked.ar}`) : b(`${orgName(st, a.org).en} shared documents with you`, `شاركت ${orgName(st, a.org).ar} مستندات معكم`),
     ids.length ? shared : asked, `/trade/shipment/?id=${s.id}`, { mail: "bank" });

@@ -479,9 +479,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
     const unverified = ds.filter((d) => st.orgs[d.submittedBy]?.verified !== "verified");
+    // each sender Sila hasn't verified yet, with how many of the documents are its own
+    const senders = [...new Set(unverified.map((d) => d.submittedBy))].map((o) => ({ name: st.orgs[o]?.short ?? b(o, o), n: unverified.filter((d) => d.submittedBy === o).length }));
+    const pending = b(senders.map((x) => `${x.name.en} (${x.n} document${x.n > 1 ? "s" : ""})`).join(", "),
+      senders.map((x) => `${x.name.ar} (${x.n === 1 ? "مستند واحد" : x.n === 2 ? "مستندان" : `${x.n} مستندات`})`).join("، "));
     checks.push({ key: "issuer", label: b("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), state: !ds.length ? "pending" : unverified.length ? "warn" : "pass",
       detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
-        : unverified.length ? b(`${unverified.length} document(s) from ${st.orgs[unverified[0].submittedBy]?.short.en}, whose verification is still pending`, `${unverified.length} مستند من ${st.orgs[unverified[0].submittedBy]?.short.ar} ولم يكتمل توثيقه بعد`)
+        : unverified.length ? b(`Verification still pending for ${pending.en}`, `لم يكتمل بعد توثيق ${pending.ar}`)
           : b(`${ds.length} documents, each signed by a verified company and unchanged since`, `${ds.length} مستندات، كل منها موقّع من شركة موثّقة ولم يتغير`), docs: ds.map((d) => d.id) });
   }
   return checks;

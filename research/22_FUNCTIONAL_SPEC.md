@@ -92,7 +92,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 |---|---|---|---|
 | Open a file | Importer; or a broker for a client who appointed it | The importer's papers in (and the broker's) | File, checklist from the post's rules (no company papers), broker appointment attached, requests to supplier and forwarder, bank case; customs and agencies told if shared |
 | Submit a document | The company that owes the item | Item open; file not cancelled | New document or version, seen by the importer only until released (ADR 0014); checks run; importer told; a customs question answered when the asker sees it; bank told when its documents are complete |
-| Release documents (Update parties) | Importer, signed; its broker to customs and the agencies, with the appointment's consent | Documents on the file it sees; parties the file names | Each tagged party sees those documents at their version, and is told; releasing to customs shares the file; questions they answer are answered |
+| Release documents (Update parties), or send them automatically (the file's setting) | Importer; its broker to customs and the agencies, with the appointment's consent. Not signed: kept in the history with who and when; set to send automatically, each document goes to the parties that use it as it comes in | Documents on the file it sees; parties the file names | Each tagged party sees those documents at their version, and is told; releasing to customs shares the file; questions they answer are answered |
 | Confirm or correct an uncertain read | The company that uploaded the document | Read open | Value applied; checks run |
 | Add a document from the library | Anyone on the file | | Document added; checks run |
 | Remind a party | Importer's side | Items open | One open request per party, added to; e-mail or notice |
@@ -168,7 +168,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 | Make a check, clear or confirm an alert | Sila | The supplier's check stands; or the company is suspended and its files show it |
 | Suspend or reinstate a company, fix its details | Sila | Its people can't act while suspended |
 | Add or turn rules on and off | Sila | Applies to new files (and waits for each post head's next approval) |
-| Review a change at a source the rules cite (signed) | Sila | Records that the rules don't change, or which rules changed for it, and why; the watcher only notices (ADR 0016) |
+| Review a change at a source the rules cite | Sila | Records that the rules don't change, or which rules changed for it, and why; the watcher only notices (ADR 0016) |
 | Uncertain reads, audit log | Sila | Read-only: only the sender confirms what Sila read |
 
 ## 5. States of a file

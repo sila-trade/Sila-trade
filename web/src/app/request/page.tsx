@@ -13,7 +13,7 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { FromTo, ItemBadge, laterText, rel, useNow, useTx } from "@/components/sila/bits";
 import { submitBlockers } from "@/lib/sila/procedure";
-import { canDate } from "@/lib/sila/policy";
+import { canDate, canReplace } from "@/lib/sila/policy";
 import { Thread } from "@/components/sila/messages";
 import { SubmitModal } from "@/components/sila/submit";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "@/components/ui";
@@ -22,7 +22,7 @@ import { MILESTONE, MODE } from "@/lib/sila/catalog";
 import { availableFrom, isLater, isOpen } from "@/lib/sila/engine";
 import { blPreference, SHEET, sheetFor, type Sheet } from "@/lib/sila/guide";
 import type { Me } from "@/lib/sila/me";
-import type { ChecklistItem, Shipment } from "@/lib/sila/types";
+import type { ChecklistItem, Doc, Shipment } from "@/lib/sila/types";
 import { onDay } from "@/components/sila/sailing";
 import { answerBl, askLine, claimAccount, eblReady, endorseEbl, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
@@ -207,6 +207,7 @@ function Inner() {
 
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
+      <SentByYou s={s} me={me} />
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />
@@ -239,6 +240,41 @@ function Inner() {
       <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </>,
+  );
+}
+
+/**
+ * What this party added to the file beyond its checklist (an insurance certificate, a weight certificate), each at its
+ * latest version: to look at, and to send a new version of (a corrected one goes to whoever had the earlier).
+ */
+function SentByYou({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [view, setView] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState<Doc | null>(null);
+  const docs = s.docs.map((id) => me.st.docs[id]).filter((d): d is Doc => !!d && d.submittedBy === me.org.id && !s.checklist.some((i) => i.doc === d.id)
+    && !s.docs.some((x) => me.st.docs[x]?.supersedes === d.id)).sort((a, b) => b.at.localeCompare(a.at));
+  if (!docs.length) return null;
+  return (
+    <Card className="mt-6">
+      <CardHeader title={tx("Also sent by you", "أرسلتموه أيضاً")} count={docs.length} />
+      <ul className="divide-y divide-line">
+        {docs.map((d) => (
+          <li key={d.id} className="flex items-center">
+            <button onClick={() => setView(d.id)} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.version > 1 && <span className="text-faint"> · v{d.version}</span>}</span>
+                <span className="block truncate text-[12px] text-muted"><span className="ltr font-mono">{d.number}</span> · {fmtDate(d.at, lang)}</span>
+              </span>
+              <span className="text-[12.5px] font-medium text-accent-text">{tx("View", "عرض")}</span>
+            </button>
+            {canReplace(me.st, s, me.actor, d) && <button onClick={() => setReplacing(d)} className="shrink-0 pe-5 text-[12.5px] font-medium text-accent-text">{tx("New version", "إصدار جديد")}</button>}
+          </li>
+        ))}
+      </ul>
+      <DocModal docId={view} st={me.st} me={me} onClose={() => setView(null)} />
+      {replacing && <AddDocument key={replacing.id} s={s} me={me} open replace={replacing} onClose={() => setReplacing(null)} />}
+    </Card>
   );
 }
 

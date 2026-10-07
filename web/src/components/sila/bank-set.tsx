@@ -57,6 +57,8 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
               <span className="min-w-0 flex-1">
                 <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
                 <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${x.docs.length} مستندات`)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {x.to ? setStanding(me, s, x, lang) : fmtDate(x.at, lang)}</span>
+                {/* the bank's own words with its latest decision: what was found, so the seller knows what to correct */}
+                {x.acts?.at(-1)?.note && <span className="mt-0.5 block text-[12px] text-fg">{x.acts.at(-1)!.note}</span>}
               </span>
             </Link>
           </li>

@@ -3,7 +3,7 @@ import { papersFor } from "./catalog";
 import { isClosed, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { isLicensed } from "./roles";
-import type { ChecklistItem, DocType, Shipment, State } from "./types";
+import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
 import { CUSTOMS, seesDoc } from "./view";
 
 /**
@@ -98,6 +98,13 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
   return [];
 }
+/**
+ * A new version of a document a company added to a file beyond its checklist: the company that added it, on a live
+ * file, replacing the latest version (a checklist item's document is corrected through its item instead).
+ */
+export const canReplace = (st: St, s: Shipment, a: Actor, d: Pick<Doc, "id" | "submittedBy">) =>
+  isLive(s) && d.submittedBy === a.org && s.docs.includes(d.id) && !s.checklist.some((i) => i.doc === d.id)
+  && !s.docs.some((x) => st.docs[x]?.supersedes === d.id);
 /** Whether the file's documents go out automatically or wait to be released: the importer's to decide, on a live file. */
 export const canSetDistribution = (st: St, a: Actor, s: Shipment) => isLive(s) && a.org === s.importer && !!person(st, a);
 /** Sending a document back for correction: the importer, or the broker once the document is released to it. */

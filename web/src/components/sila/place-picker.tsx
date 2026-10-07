@@ -20,7 +20,7 @@ function useServes() {
  * A place goods leave from, picked from UN/LOCODE for the country they leave: found by name or code, the places that
  * serve the mode of transport first. What is kept is its UN/LOCODE and its name.
  */
-export function PlacePicker({ id, country, mode, value, onChange, label, seed }: { id: string; country: string; mode: Mode; value: PickedPlace | null; onChange: (p: PickedPlace | null) => void; label: string; seed?: string }) {
+export function PlacePicker({ id, country, mode, value, onChange, label, seed, onType }: { id: string; country: string; mode: Mode; value: PickedPlace | null; onChange: (p: PickedPlace | null) => void; label: string; seed?: string; onType?: (q: string) => void }) {
   const { L } = useT();
   const tx = useTx();
   const serves = useServes();
@@ -46,7 +46,7 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed }:
       <label className={labelCls} htmlFor={id}>{label}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-        <input id={id} value={q} onChange={(e) => setQ(e.target.value)} disabled={!list} autoComplete="off" className={cx(field, "ps-9")}
+        <input id={id} value={q} onChange={(e) => { setQ(e.target.value); onType?.(e.target.value); }} disabled={!list} autoComplete="off" className={cx(field, "ps-9")}
           placeholder={list ? tx(`A place in ${where}, by name or code`, `مكان في ${where}، بالاسم أو الرمز`) : tx("Loading places…", "جارٍ تحميل الأماكن…")} />
       </div>
       {found.length > 0 && (
@@ -70,12 +70,13 @@ export function PlacePicker({ id, country, mode, value, onChange, label, seed }:
  * A port or place a transport document names: a place of UN/LOCODE's, in the country picked (the one given, to start).
  * A name already read off the document starts the search.
  */
-export function PortPicker({ id, label, mode, from, code, name, onChange }: { id: string; label: string; mode: Mode; from: string; code?: string; name?: string; onChange: (p: PickedPlace | null) => void }) {
+/** `onType`: what is typed before a place is picked, so a form can ask for the pick instead of losing it. */
+export function PortPicker({ id, label, mode, from, code, name, onChange, onType }: { id: string; label: string; mode: Mode; from: string; code?: string; name?: string; onChange: (p: PickedPlace | null) => void; onType?: (q: string) => void }) {
   const tx = useTx();
   const [country, setCountry] = useState(code?.slice(0, 2) ?? from);
   return (
     <div className="min-w-0">
-      <PlacePicker id={id} country={country} mode={mode} label={label} seed={code ? undefined : name} value={code ? { code, name: name || code } : null} onChange={onChange} />
+      <PlacePicker id={id} country={country} mode={mode} label={label} seed={code ? undefined : name} value={code ? { code, name: name || code } : null} onChange={onChange} onType={onType} />
       {!code && (
         <select aria-label={tx(`Country: ${label}`, `البلد: ${label}`)} value={country} onChange={(e) => setCountry(e.target.value)} className={cx(field, "mt-1.5")}>
           {countriesBy((n) => tx(n.en, n.ar)).map(([c, n]) => <option key={c} value={c}>{tx(n.en, n.ar)}</option>)}

@@ -118,7 +118,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     const ag = (a[4] as { agent?: unknown } | undefined)?.agent;
     return { files: [a[0] as string], orgs: typeof ag === "string" ? [ag] : [], partyEmails: partyEmail(ag, "carrier") };
   }, { link: true }),
-  addDocument: spec(t(id, docType, file.optional(), stated), onFile, { link: true }),
+  addDocument: spec(t(id, docType, file.optional(), stated, id.optional()), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
   // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record

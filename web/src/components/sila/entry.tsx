@@ -42,7 +42,7 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   }
   if (k === "origin") {
     const where = fileLines[0]?.origin ?? s.origin.country, g = originGroup(where);
-    Object.assign(e, { lines: fileLines.length ? fileLines.map((l) => ({ ...l })) : [blank(where)], issuedIn: where, form: g === "other" ? "general" : g, issuingBody: "", legalised: true });
+    Object.assign(e, { lines: fileLines.length ? fileLines.map((l) => ({ ...l })) : [blank(where)], issuedIn: where, form: g === "other" ? "general" : g, issuingBody: "" });
   }
   if (TRANSPORT.includes(type)) Object.assign(e, {
     consignee: s.importer, container: s.refs.container ?? "", pol: s.origin.place?.en ?? "", pod: POSTS[s.post]?.name.en ?? "",
@@ -205,7 +205,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
           {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
           <div><PortPicker id="e-pol" label={tx("Loaded at", "مكان الشحن")} mode={s?.mode ?? (SEA.includes(type) ? "sea" : AIR.includes(type) ? "air" : "land")} from={s?.origin.from ?? s?.origin.country ?? ""}
-            code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} /><Check k="pol" /></div>
+            code={value.polCode} name={value.pol} onChange={(p) => set({ pol: p?.name ?? "", polCode: p?.code })} onType={(q) => set({ pol: q, polCode: undefined })} /><Check k="pol" /></div>
           <div><label htmlFor="e-pod" className={label}>{tx("Discharged at", "مكان التفريغ")}</label>
             <select id="e-pod" value={Object.keys(POSTS).find((k) => (value.podCode && POSTS[k].locode === value.podCode) || POSTS[k].name.en === value.pod) ?? ""}
               onChange={(e) => { const p = POSTS[e.target.value]; set({ pod: p?.name.en ?? "", podCode: p?.locode }); }} className={cx(field, d("pod"))}>

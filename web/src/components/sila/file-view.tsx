@@ -12,8 +12,8 @@ import { requestMessage } from "@/lib/sila/request-message";
 import { appointBroker, cancelShipment, correctDetails, inviteBroker, recordPort, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { portBlockers, refusals } from "@/lib/sila/procedure";
 import { SignDrawer } from "../sign-drawer";
-import { canAmend as mayAmend, canDate as mayDate, canShare as mayShare } from "@/lib/sila/policy";
-import type { DocType, Payment, Shipment } from "@/lib/sila/types";
+import { canAmend as mayAmend, canDate as mayDate, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import type { Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
 import { termsIn } from "@/lib/i18n";
@@ -72,6 +72,7 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
   const { L, lang } = useT();
   const tx = useTx();
   const [adding, setAdding] = useState(false);
+  const [replacing, setReplacing] = useState<Doc | null>(null);
   // the checklist already lists each item's current document: here, the rest (documents added beyond it, and earlier
   // versions of corrected ones)
   const current = new Set(s.checklist.map((i) => i.doc).filter(Boolean));
@@ -85,11 +86,12 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
       <CardHeader title={tx("Other documents", "مستندات أخرى")} count={docs.length || undefined} sub={tx("Added beyond the checklist, and earlier versions.", "ما أُضيف خارج القائمة، والإصدارات السابقة.")}
         action={canAdd ? <button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add", "إضافة")}</button> : undefined} />
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} onSubmit={onSubmit} />
+      {replacing && <AddDocument key={replacing.id} s={s} me={me} open replace={replacing} onClose={() => setReplacing(null)} />}
       {!docs.length && <p className="px-5 py-3.5 text-[12.5px] text-muted">{tx("None yet. Add any other document the parties need, such as a contract or an inspection report.", "لا شيء بعد. أضف أي مستند آخر تحتاجه الأطراف، مثل عقد أو تقرير فحص.")}</p>}
       <ul className="divide-y divide-line">
         {docs.map((d) => (
-          <li key={d.id}>
-            <button onClick={() => onView(d.id)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
+          <li key={d.id} className="flex items-center">
+            <button onClick={() => onView(d.id)} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
               <DocIcon className="shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium">{L(DOC[d.type].name)}{d.number && <span className="ltr font-mono font-normal text-muted"> · {d.number}</span>}{(d.version > 1 || newer(d.id)) && <span className="font-normal text-faint"> · v{d.version}</span>}{newer(d.id) && <span className="font-normal text-faint">{tx(`, replaced by v${newer(d.id)!.version}`, `، حلّ محله الإصدار ${newer(d.id)!.version}`)}</span>}</span>
@@ -97,6 +99,7 @@ export function DocumentsCard({ s, me, onView, onSubmit }: { s: Shipment; me: Me
               </span>
               <Eye className="size-4 text-faint" />
             </button>
+            {canReplace(me.st, s, me.actor, d) && <button onClick={() => setReplacing(d)} className="shrink-0 px-4 text-[12.5px] font-medium text-accent-text">{tx("New version", "إصدار جديد")}</button>}
           </li>
         ))}
       </ul>
