@@ -47,7 +47,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok(/Asked of Ningbo Everbright Lighting on/.test(await text()), "lamps: customs sees it asked");
   // the exporter answers from its file (the invoice first, so there is something to compare)
   await as("trade", "ningbo", "p-chen", "/trade/shipment/?id=SF-26-0412#documents");
-  ok(/Export declaration \(customs question\)/.test(await text()), "Ningbo: the export declaration on its documents");
+  ok(/Export declaration, asked by customs/.test(await text()), "Ningbo: the export declaration on its documents");
   // ---- 0416: the invoice under the export declaration
   s = await st();
   const c16 = ship(s, "SF-26-0416").checks.find((c) => c.key === "export");

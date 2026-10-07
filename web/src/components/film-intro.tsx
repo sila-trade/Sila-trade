@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { FilmProbe, imageFilmUrl, PORTRAIT, pick, SEA_REEL, START_WAIT, type Reel, type Shape, useImageFilm } from "./hero-video";
+import { PORTRAIT, pick, SEA_REEL, START_WAIT, type Reel, type Shape } from "./hero-video";
 import { cx } from "./ui";
 
 /** seconds of film, at its own speed, before the site slides up over it by itself */
@@ -22,7 +22,7 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
  * about three seconds. The film eases larger and darker as it is covered and pauses once it is; the header comes in
  * when the sheet has nearly arrived. A scroll, a touch or a key during the
  * slide hands the page back at once. Every browser gets the <video> first; if it is refused (iOS Low Power Mode refuses
- * any <video>), Safari plays the same film as an image, and elsewhere the still stays. With reduced motion or data saver
+ * any <video>), the same film plays as an animated image. With reduced motion or data saver
  * nothing moves by itself, and a link to a section further down opens there.
  */
 export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
@@ -37,9 +37,8 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
   const [src, setSrc] = useState<string | null>(null);
   const [covered, setCovered] = useState(false);
   const [cue, setCue] = useState(false);
-  const probe = useRef<HTMLImageElement>(null);
-  const imageOk = useImageFilm(probe);
   const [refusedVideo, setRefusedVideo] = useState(false);
+  /** the film as an image, when the browser refused the <video> */
   const [image, setImage] = useState<string | null>(null);
   const film = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -88,13 +87,12 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     pick(reel[shape]).then(setSrc);
   }, [shape, reel]);
 
-  // refused: the film as an image where the browser can play one, else the still
+  // refused: the film as an animated image (if that fails too, the still stays)
   useEffect(() => {
-    if (!refusedVideo || imageOk === null || !shape) return;
-    if (!imageOk) return;
-    const t = window.setTimeout(() => setImage(imageFilmUrl(reel[shape])), 0);
+    if (!refusedVideo || !shape) return;
+    const t = window.setTimeout(() => setImage(reel[shape].moving), 0);
     return () => clearTimeout(t);
-  }, [refusedVideo, imageOk, shape, reel]);
+  }, [refusedVideo, shape, reel]);
 
   // start the chosen file; if it hasn't moved shortly after, autoplay was refused
   useEffect(() => {
@@ -144,7 +142,6 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
             <source media={PORTRAIT} srcSet={reel.phone.poster} />
             <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
           </picture>
-          <FilmProbe imgRef={probe} />
           {image && <img src={image} alt="" onError={() => setImage(null)} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
           {src && (
             <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto" disablePictureInPicture

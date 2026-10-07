@@ -8,11 +8,13 @@ browser plays, an AV1 file for devices that decode it smoothly, and a poster for
     while the file is still downloading instead of after it)
   - AV1 (libaom), same frames, about half the size
   - poster: the first frame as JPEG
+  - animated WebP, every second frame (12 fps) at two thirds of the size: what the page shows where the browser
+    refuses to autoplay video (iOS Low Power Mode refuses every <video>, but still animates images)
 
 Usage: encode_reel.py <loop-frames-dir> <out-dir> <name> [width height]
-Needs ffmpeg: either on PATH or from the imageio-ffmpeg package (pip install imageio-ffmpeg).
+Needs ffmpeg: either on PATH or from the imageio-ffmpeg package (pip install imageio-ffmpeg), and Pillow for the WebP.
 """
-import os, shutil, subprocess, sys
+import glob, os, shutil, subprocess, sys
 
 def ffmpeg():
     exe = shutil.which("ffmpeg")
@@ -39,8 +41,20 @@ def main():
          "-tiles", "2x2", "-threads", "4", *common, os.path.join(out, f"{name}.av1.mp4")])
     run([ff, "-y", "-i", os.path.join(frames, "0001.png"), *(["-vf", f"scale={size[0]}:{size[1]}:flags=lanczos"] if size else []),
          "-q:v", "3", os.path.join(out, f"{name}.jpg")])
-    for f in (f"{name}.mp4", f"{name}.av1.mp4", f"{name}.jpg"):
+    webp(frames, os.path.join(out, f"{name}.webp"), size)
+    for f in (f"{name}.mp4", f"{name}.av1.mp4", f"{name}.jpg", f"{name}.webp"):
         print(f, os.path.getsize(os.path.join(out, f)) // 1024, "KB")
+
+def webp(frames, path, size):
+    """Pillow's encoder, not ffmpeg's libwebp_anim: ffmpeg's leaves slow changes in the water unpainted, in blocks."""
+    from PIL import Image
+    files = sorted(glob.glob(os.path.join(frames, "*.png")))[::2]
+    first = Image.open(files[0])
+    w, h = (int(x) for x in size) if size else first.size
+    w, h = round(w * 2 / 3) // 2 * 2, round(h * 2 / 3) // 2 * 2
+    imgs = [Image.open(f).convert("RGB").resize((w, h), Image.LANCZOS) for f in files]
+    print(path, flush=True)
+    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=83, loop=0, quality=60, method=6)
 
 if __name__ == "__main__":
     main()

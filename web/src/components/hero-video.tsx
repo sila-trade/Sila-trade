@@ -2,13 +2,16 @@
 import { useEffect, useRef, useState } from "react";
 import { cx } from "./ui";
 
-/** One cut of the film: H.264 for every browser, AV1 where it decodes smoothly, and the first frame as a still. */
-type Cut = { h264: string; av1: string; poster: string; w: number; h: number };
+/**
+ * One cut of the film: H.264 for every browser, AV1 where it decodes smoothly, the first frame as a still, and the film
+ * as an animated image for browsers that refuse to autoplay video.
+ */
+type Cut = { h264: string; av1: string; poster: string; moving: string; w: number; h: number };
 /** The film in two art-directed cuts: 16:9 for laptops, 9:16 for phones (brand/film/encode_reel.py). */
 export type Reel = { desk: Cut; phone: Cut };
 export type Shape = keyof Reel;
 
-const cut = (name: string, w: number, h: number): Cut => ({ h264: `/media/reel/${name}.mp4`, av1: `/media/reel/${name}.av1.mp4`, poster: `/media/reel/${name}.jpg`, w, h });
+const cut = (name: string, w: number, h: number): Cut => ({ h264: `/media/reel/${name}.mp4`, av1: `/media/reel/${name}.av1.mp4`, poster: `/media/reel/${name}.jpg`, moving: `/media/reel/${name}.webp`, w, h });
 /** The sea film behind the home page and sign-in. */
 export const SEA_REEL: Reel = { desk: cut("sea-desk", 1920, 1080), phone: cut("sea-phone", 1080, 1920) };
 
@@ -31,50 +34,11 @@ export function pick(c: Cut): Promise<string> {
   ]);
 }
 
-/** a transparent pixel: what browsers that can't play an MP4 as an image show in its place */
-const NOTHING = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-
-/** a one-frame MP4 (1.5 KB): Safari takes it as an image source, other browsers skip it */
-const PROBE = "/media/reel/probe.mp4";
-/** how long a <video> may take to start before we treat autoplay as refused (iOS Low Power Mode) */
+/**
+ * How long a <video> may take to start before we treat autoplay as refused. iOS in Low Power Mode refuses every <video>
+ * but still animates images, so the film then plays as an animated WebP (every browser animates one).
+ */
 export const START_WAIT = 2000;
-
-/**
- * Asks the browser, without downloading the film, whether it can play an MP4 as an image. Safari can, even in Low Power
- * Mode where it refuses to autoplay any <video> (Apple's "Use MP4 video instead of animated GIFs"); other browsers skip
- * the source. Hidden; with reduced motion every browser skips it.
- */
-export function FilmProbe({ imgRef }: { imgRef: React.RefObject<HTMLImageElement | null> }) {
-  return (
-    <picture aria-hidden className="pointer-events-none absolute size-px overflow-hidden opacity-0">
-      <source media="(prefers-reduced-motion: no-preference)" type="video/mp4" srcSet={PROBE} />
-      <img ref={imgRef} src={NOTHING} alt="" />
-    </picture>
-  );
-}
-
-/** Whether this browser can play the film as an image; null until it has chosen a source for the probe. */
-export function useImageFilm(probe: React.RefObject<HTMLImageElement | null>) {
-  const [can, setCan] = useState<boolean | null>(null);
-  useEffect(() => {
-    let tries = 0, t = 0;
-    const check = () => {
-      const src = probe.current?.currentSrc ?? "";
-      if (src) { setCan(/\.mp4($|\?)/.test(src)); return; }
-      if (++tries < 20) t = window.setTimeout(check, 25); else setCan(false);
-    };
-    check();
-    return () => clearTimeout(t);
-  }, [probe]);
-  return can;
-}
-
-/**
- * The film's address for playing it as an image, unique to this showing. Safari keeps one playback position per image
- * address, so the same address would come back already played through after a refresh; a fresh one starts the film
- * from the beginning. Called from effects and handlers, never while rendering.
- */
-export const imageFilmUrl = (c: Cut) => `${c.h264}?play=${Date.now().toString(36)}`;
 
 /**
  * The film as a full-bleed background. The still paints first and the video starts over it with the same still as its
@@ -112,9 +76,7 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
     };
   }, []);
 
-  const probe = useRef<HTMLImageElement>(null);
-  const imageOk = useImageFilm(probe);
-  /** the film as an image, when the browser refused the <video> and can play one (Safari in Low Power Mode) */
+  /** the film as an image, when the browser refused the <video> (iOS in Low Power Mode) */
   const [image, setImage] = useState<string | null>(null);
 
   // choose the file for this cut
@@ -126,16 +88,16 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
     return () => { live = false; };
   }, [shape, still, reel]);
 
-  // play only while on screen; if it hasn't started shortly after, autoplay was refused: the image, or the still
+  // play only while on screen; if it hasn't started shortly after, autoplay was refused: the film as an image
   useEffect(() => {
     const v = vid.current, el = box.current;
     if (!v || !el || !src || !shape) return;
-    const refuse = () => { if (imageOk) { v.pause(); setImage(imageFilmUrl(reel[shape])); } };
+    const refuse = () => { v.pause(); setImage(reel[shape].moving); };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch((x: DOMException) => { if (x?.name === "NotAllowedError") refuse(); }); else v.pause(); }, { threshold: 0 });
     io.observe(el);
     const check = setTimeout(() => { if (v.paused || v.currentTime < 0.05) refuse(); }, START_WAIT);
     return () => { io.disconnect(); clearTimeout(check); };
-  }, [src, imageOk, shape, reel]);
+  }, [src, shape, reel]);
 
   const c = shape ? reel[shape] : reel.desk;
   return (
@@ -144,14 +106,13 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
         <source media={PORTRAIT} srcSet={reel.phone.poster} />
         <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: shape ? focus[shape] : undefined }} />
       </picture>
-      <FilmProbe imgRef={probe} />
       {shape && !still && src && !image && (
         <video ref={vid} key={src} src={src} poster={c.poster} muted loop playsInline autoPlay preload="auto" disablePictureInPicture
           onError={() => { if (!tried.current.has(src === c.h264 ? c.av1 : c.h264)) { tried.current.add(src); setSrc(src === c.h264 ? c.av1 : c.h264); } }}
           className="film-video absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: focus[shape] }} />
       )}
-      {shape && image && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus[shape] }} />}
+      {shape && image && <img src={image} alt="" onError={() => setImage(null)} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus[shape] }} />}
     </div>
   );
 }
