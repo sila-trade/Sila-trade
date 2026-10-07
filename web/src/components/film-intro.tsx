@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { PORTRAIT, pick, SEA_REEL, START_WAIT, type Reel, type Shape } from "./hero-video";
+import { PORTRAIT, pick, SEA_REEL, type Reel, type Shape, watchStart } from "./hero-video";
 import { cx } from "./ui";
 
 /** seconds of film, at its own speed, before the site slides up over it by itself */
@@ -22,8 +22,9 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
  * about three seconds. The film eases larger and darker as it is covered and pauses once it is; the header comes in
  * when the sheet has nearly arrived. A scroll, a touch or a key during the
  * slide hands the page back at once. Every browser gets the <video> first; if it is refused (iOS Low Power Mode refuses
- * any <video>), the same film plays as an animated image. With reduced motion or data saver
- * nothing moves by itself, and a link to a section further down opens there.
+ * any <video>), the same film plays as an animated image, the same way: INTRO seconds of it before the slide, larger and
+ * darker as it is covered, stopped once it is. With reduced motion or data saver nothing moves by itself, and a link to
+ * a section further down opens there.
  */
 export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
   reel?: Reel;
@@ -43,6 +44,9 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
   const film = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
+  const img = useRef<HTMLImageElement>(null);
+  /** the image film's INTRO seconds, counted from when it shows */
+  const intro = useRef(0);
   const tried = useRef(new Set<string>());
   /** reduced motion or data saver: nothing moves by itself */
   const calm = useRef(false);
@@ -78,7 +82,7 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     const s = window.setTimeout(() => setShape(matchMedia(PORTRAIT).matches ? "phone" : "desk"), 0);
     const c = window.setTimeout(() => setCue(true), 1500);
     const ceiling = window.setTimeout(() => { if (!calm.current && window.scrollY < 8) slide(); }, CEILING);
-    return () => { clearTimeout(s); clearTimeout(c); clearTimeout(ceiling); };
+    return () => { clearTimeout(s); clearTimeout(c); clearTimeout(ceiling); clearTimeout(intro.current); };
   }, [slide]);
 
   // the <video> first, everywhere (not for a still opening)
@@ -94,15 +98,14 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     return () => clearTimeout(t);
   }, [refusedVideo, shape, reel]);
 
-  // start the chosen file; if it hasn't moved shortly after, autoplay was refused
+  // start the chosen file; if the browser won't play it, the film as an image
   useEffect(() => {
     const v = vid.current;
     if (!v || !src) return;
     v.muted = true;
     v.setAttribute("muted", "");
     v.play().catch((e: DOMException) => { if (e?.name === "NotAllowedError") refused(); });
-    const check = setTimeout(() => { if (v.paused || v.currentTime < 0.05) refused(); }, START_WAIT);
-    return () => clearTimeout(check);
+    return watchStart(v, refused);
   }, [src, refused]);
 
   // the film eases larger and darker as the sheet covers it, and pauses once it is covered; a scroll by the
@@ -122,6 +125,8 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
       setCovered(p >= HEADER_AT);
       const v = vid.current;
       if (v) { if (p >= 1 && !v.paused) v.pause(); else if (p < 1 && v.paused && v.currentTime > 0) v.play().catch(() => {}); }
+      // an image can't pause: it stops being drawn while covered, which stops its frames
+      if (img.current) img.current.style.visibility = p >= 1 ? "hidden" : "";
     };
     const on = () => { if (!frame) frame = requestAnimationFrame(paint); };
     paint();
@@ -142,7 +147,14 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
             <source media={PORTRAIT} srcSet={reel.phone.poster} />
             <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
           </picture>
-          {image && <img src={image} alt="" onError={() => setImage(null)} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
+          {image && <img ref={img} src={image} alt="" onError={() => setImage(null)}
+            onLoad={(e) => {
+              // already covered: not drawn; otherwise INTRO seconds of it, then the slide, as the video does
+              e.currentTarget.style.visibility = window.scrollY >= window.innerHeight ? "hidden" : "";
+              clearTimeout(intro.current);
+              intro.current = window.setTimeout(() => { if (!calm.current && window.scrollY < 8) slide(); }, INTRO * 1000);
+            }}
+            className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
           {src && (
             <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto" disablePictureInPicture
               onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= INTRO && !calm.current && window.scrollY < 8) slide(); }}

@@ -34,11 +34,25 @@ export function pick(c: Cut): Promise<string> {
   ]);
 }
 
+/** How long a <video> may take to start before we look at whether the browser is going to play it. */
+const START_WAIT = 2000;
+
 /**
- * How long a <video> may take to start before we treat autoplay as refused. iOS in Low Power Mode refuses every <video>
- * but still animates images, so the film then plays as an animated WebP (every browser animates one).
+ * Calls `refuse` when the browser won't autoplay the film: it turned play() down (iOS in Low Power Mode refuses every
+ * <video> but still animates images, so the film then plays as an animated WebP), or START_WAIT after the start the
+ * video still hasn't moved though it has the data to play, or has stopped loading it. A video still downloading over a
+ * slow connection isn't refused: it plays as soon as it can, as it always did. Returns the clean-up.
  */
-export const START_WAIT = 2000;
+export function watchStart(v: HTMLVideoElement, refuse: () => void): () => void {
+  let t = 0;
+  const check = () => {
+    if (v.currentTime >= 0.05) return;
+    if (v.readyState >= v.HAVE_FUTURE_DATA || v.networkState !== v.NETWORK_LOADING) refuse();
+    else t = window.setTimeout(check, 1000);
+  };
+  t = window.setTimeout(check, START_WAIT);
+  return () => clearTimeout(t);
+}
 
 /**
  * The film as a full-bleed background. The still paints first and the video starts over it with the same still as its
@@ -88,16 +102,27 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
     return () => { live = false; };
   }, [shape, still, reel]);
 
-  // play only while on screen; if it hasn't started shortly after, autoplay was refused: the film as an image
+  // play only while on screen; if the browser won't play it, the film as an image
   useEffect(() => {
     const v = vid.current, el = box.current;
     if (!v || !el || !src || !shape) return;
-    const refuse = () => { v.pause(); setImage(reel[shape].moving); };
+    let gone = false;
+    const refuse = () => { if (gone) return; gone = true; io.disconnect(); v.pause(); setImage(reel[shape].moving); };
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch((x: DOMException) => { if (x?.name === "NotAllowedError") refuse(); }); else v.pause(); }, { threshold: 0 });
     io.observe(el);
-    const check = setTimeout(() => { if (v.paused || v.currentTime < 0.05) refuse(); }, START_WAIT);
-    return () => { io.disconnect(); clearTimeout(check); };
+    const stop = watchStart(v, refuse);
+    return () => { io.disconnect(); stop(); };
   }, [src, shape, reel]);
+
+  // the image stops while out of view, as the video pauses
+  const img = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!image || !el) return;
+    const io = new IntersectionObserver(([e]) => { if (img.current) img.current.style.visibility = e.isIntersecting ? "" : "hidden"; }, { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [image]);
 
   const c = shape ? reel[shape] : reel.desk;
   return (
@@ -112,7 +137,7 @@ export function HeroVideo({ reel = SEA_REEL, className, focus = { desk: "30% 55%
           className="film-video absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: focus[shape] }} />
       )}
-      {shape && image && <img src={image} alt="" onError={() => setImage(null)} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus[shape] }} />}
+      {shape && image && <img ref={img} src={image} alt="" onError={() => setImage(null)} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: focus[shape] }} />}
     </div>
   );
 }
