@@ -5,7 +5,7 @@ import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hou
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DOC, POSTS, readField } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
-import { fromFiling, gateOf, hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, remindedToday as askedToday, stage, waitsFor } from "@/lib/sila/engine";
+import { containerList, fromFiling, gateOf, hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, remindedToday as askedToday, stage, waitsFor } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
@@ -221,7 +221,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         : { tone: "wait", title: by ? tx(`${broker} collects the goods by ${day(by, "en")}`, `يستلم ${broker} البضاعة قبل ${day(by, "ar")}`) : tx(`${broker} collects the goods`, `يستلم ${broker} البضاعة`), body: `${released}${by ? tx(` Storage charges start after ${day(by, "en")}.`, ` تبدأ رسوم التخزين بعد ${day(by, "ar")}.`) : ""}`, primary: message(s.broker) };
     }
     // one container or several, as the bill of lading lists them
-    const many = (s.refs.container ?? "").split(/[,\s]+/).filter(Boolean).length > 1;
+    const many = containerList(s.refs.container).length > 1;
     const boxes = many ? { en: "the empty containers", went: "The empty containers went back", ar: "الحاويات فارغة" } : { en: "the empty container", went: "The empty container went back", ar: "الحاوية فارغة" };
     if (s.mode === "sea" && s.refs.container && !port.returnedAt) {
       const by = port.returnBy;

@@ -755,6 +755,16 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
  * The container numbers the bill of lading shows, as read: the file's own when it has them; for a full container, the
  * owner's prefix and a serial (illustrative here); none when a forwarder consolidates the cargo in a shared container.
  */
+/**
+ * Container numbers as written on a document: ISO 6346's owner code, six digits and the check digit, with or without
+ * the space and the dash ("CSNU 690331-0" is one container, CSNU6903310); anything else, one per comma or line.
+ */
+export function containerList(text?: string): string[] {
+  const t = (text ?? "").toUpperCase();
+  const iso = [...t.matchAll(/\b([A-Z]{4})\s*(\d{6})\s*-?\s*(\d)\b/g)].map((m) => `${m[1]}${m[2]}${m[3]}`);
+  return iso.length ? [...new Set(iso)] : t.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+}
+
 export function readContainers(s: Shipment) {
   if (s.refs.container) return s.refs.container;
   if (!fabricating()) return "";
@@ -803,7 +813,7 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     // the real product leaves the kind of package and the volume to the issuer: nothing guessed onto a bill
     ? lines.map((l) => ({ desc: l.desc.en, packages: l.packages, kind: fabricating() ? "cartons" : "", grossKg: l.grossKg, cbm: fabricating() ? Math.round(l.grossKg / 18) / 10 : 0, hs: l.hs.slice(0, 6) }))
     : [{ desc: s.goods.en, packages: plDoc?.packages ?? 0, kind: fabricating() ? "packages" : "", grossKg: plDoc?.grossKg ?? 0, cbm: 0, hs: "" }];
-  const boxes = readContainers(s).split(/[\s,;]+/).filter(Boolean);
+  const boxes = containerList(readContainers(s));
   const kind = suggestKind(s);
   // under FOB and FAS the named place is the port the goods are loaded at
   const terms = incotermOf(s.incoterm), atPort = /^(FOB|FAS)$/.test(terms.rule) ? terms.place : "";

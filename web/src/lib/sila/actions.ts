@@ -1,7 +1,7 @@
 import { kwDay } from "../format";
 import { type Bi, owns, lowerFirst } from "../i18n";
 import { DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, isClosed, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, containerList, isClosed, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
@@ -408,7 +408,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     for (const x of s.checklist) if (x.addedBy === "rules") x.dueAt = dueAt(x.due, s);
   }
   // the bill of lading lists the containers, each to be returned empty after collection
-  if (confirmed?.containers !== undefined) s.refs.container = confirmed.containers.split(/[\s,;]+/).filter(Boolean).join(", ") || undefined;
+  if (confirmed?.containers !== undefined) s.refs.container = containerList(confirmed.containers).join(", ") || undefined;
   // the bill of lading names the carrier's agent at the arrival port, who sends the arrival notice and the delivery order
   if (confirmed?.agent) { const ag = partyFor(st, confirmed.agent, "carrier", simOf(st, a)); if (ag) setAgent(st, s, ag, s.importer); }
   const type: DocType = it.type;

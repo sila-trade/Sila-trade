@@ -7,6 +7,7 @@ import type { Bi } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
 import { hash, partiesOf, stage } from "@/lib/sila/engine";
 import { bankSpace } from "@/lib/sila/view";
+import { isLive } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { messagesBetween, readMessages, sendMessage } from "@/lib/sila/store";
 import { GENERAL } from "@/lib/sila/actions";
@@ -213,8 +214,9 @@ export function Thread({ me, other, shipment, files, types, className }: {
         {msgs.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
             {o && <Avatar id={o.id} name={o.short} className="size-12 text-[15px]" />}
+            {shut ? <p className="mt-3 text-[14px] font-medium text-fg">{tx(`No messages with ${name(o?.short)} about this file`, `لا رسائل مع ${name(o?.short)} عن هذا الملف`)}</p> : <>
             <p className="mt-3 text-[14px] font-medium text-fg">{tx(`Start a conversation with ${name(o?.short)}`, `ابدأ محادثة مع ${name(o?.short)}`)}</p>
-            <p className="mt-1 max-w-xs text-[12.5px] text-muted">{tx("Documents go into the file, where they are signed and checked.", "تُرفق المستندات بالملف، حيث تُوقّع وتُفحص.")}</p>
+            <p className="mt-1 max-w-xs text-[12.5px] text-muted">{tx("Documents go into the file, where they are signed and checked.", "تُرفق المستندات بالملف، حيث تُوقّع وتُفحص.")}</p></>}
           </div>
         )}
         {groups.map((g) => {
@@ -298,7 +300,8 @@ export function foldersOf(me: Me): Folder[] {
   const st = me.st, mine = me.org.id;
   const ours = st.messages.filter((m) => m.from === mine || m.to === mine);
   const summary = (ms: Message[]) => ({ unread: ms.filter((m) => m.to === mine && !m.read).length, last: [...ms].sort((a, b) => a.at.localeCompare(b.at)).pop() });
-  const files = st.shipments.filter((s) => (partyTo(s, mine) && !s.cancelled) || ours.some((m) => m.shipment === s.id))
+  // a closed (archived) or cancelled file keeps its folder only for the conversations it has
+  const files = st.shipments.filter((s) => (partyTo(s, mine) && isLive(s)) || ours.some((m) => m.shipment === s.id))
     .map((s) => ({ id: s.id, s, parties: fileContacts(st, s, mine), ...summary(ours.filter((m) => m.shipment === s.id)) }))
     .filter((f) => f.parties.length || f.last);
   const loose = ours.filter((m) => !m.shipment);
