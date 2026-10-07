@@ -987,14 +987,14 @@ export function trackApproval(st: State, a: Actor, shipId: string, key: string, 
     need(it.progress, "not_applied", "Record the application first", "سجّل تقديم الطلب أولاً");
     it.progress.inspectionOn = step.inspectionOn;
     const day = kwDay(step.inspectionOn);
-    addEvent(s, t, b(`Inspection or sample for the ${name.en.toLowerCase()} booked for ${day}`, `حُدد موعد المعاينة أو العينة لـ${name.ar} في ${day}`), nameOf(st, a));
+    addEvent(s, t, b(`Inspection or sample for the ${lowerFirst(name.en)} booked for ${day}`, `حُدد موعد المعاينة أو العينة لـ${name.ar} في ${day}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Inspection booked · ${s.id}`, `موعد معاينة · ${s.id}`), b(`${name.en}: ${day}`, `${name.ar}: ${day}`), "update", true);
   } else {
     it.progress = { appliedAt: t, ref: step.ref || undefined };
-    addEvent(s, t, b(`Applied for the ${name.en.toLowerCase()}${step.ref ? ` (${step.ref})` : ""}`, `قُدّم طلب ${name.ar}${step.ref ? ` (${step.ref})` : ""}`), nameOf(st, a));
+    addEvent(s, t, b(`Applied for the ${lowerFirst(name.en)}${step.ref ? ` (${step.ref})` : ""}`, `قُدّم طلب ${name.ar}${step.ref ? ` (${step.ref})` : ""}`), nameOf(st, a));
     tellParties(st, s, a.org, b(`Applied · ${s.id}`, `قُدّم الطلب · ${s.id}`), b(name.en, name.ar), "update", true);
   }
-  audit(st, a, wsOf(st, a.org), b(`Updated the ${name.en.toLowerCase()} on ${s.id}`, `حدّث ${name.ar} في ${s.id}`));
+  audit(st, a, wsOf(st, a.org), b(`Updated the ${lowerFirst(name.en)} on ${s.id}`, `حدّث ${name.ar} في ${s.id}`));
 }
 
 /** The broker confirms the HS codes on the invoice against the tariff; the importer sees who confirmed them and when. */
@@ -1276,7 +1276,7 @@ export function releaseDocuments(st: State, a: Actor, shipId: string, to: string
   }
   for (const [o, xs] of fresh) {
     if (!xs.length) continue;
-    const title = b(`${orgName(st, a.org).en} released ${xs.length === 1 ? `the ${DOC[st.docs[xs[0]].type].name.en.toLowerCase()}` : `${xs.length} documents`} · ${s.id}`, `أفرجت ${orgName(st, a.org).ar} عن ${xs.length === 1 ? DOC[st.docs[xs[0]].type].name.ar : `${xs.length} مستندات`} · ${s.id}`);
+    const title = b(`${orgName(st, a.org).en} released ${xs.length === 1 ? `the ${lowerFirst(DOC[st.docs[xs[0]].type].name.en)}` : `${xs.length} documents`} · ${s.id}`, `أفرجت ${orgName(st, a.org).ar} عن ${xs.length === 1 ? DOC[st.docs[xs[0]].type].name.ar : `${xs.length} مستندات`} · ${s.id}`);
     if (o === CUSTOMS) { notify(st, "customs", CUSTOMS, title, names(xs), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "released" }); continue; }
     // a party that works from links gets one for the file if it has none (a line asked only to look)
     if (byLink(st, o) && !st.requests.some((r) => r.shipment === s.id && r.to === o)) st.requests.push({ id: uid("REQ"), shipment: s.id, from: s.importer, to: o, keys: [], at: now(), token: newToken(), via: "link", state: "open" });
@@ -2723,8 +2723,8 @@ export function resolveReview(st: State, a: Actor, id: string, value?: string) {
   recheck(st, s);
   const f = readField(r.field), name = DOC[d.type].name, o = orgName(st, a.org);
   const what = r.state === "corrected"
-    ? b(`${o.en} corrected the ${f.en} on the ${name.en.toLowerCase()}: ${v} (read as ${r.read})`, `صحّحت ${o.ar} ${f.ar} في ${name.ar}: ${v} (قُرئ ${r.read})`)
-    : b(`${o.en} confirmed the ${f.en} on the ${name.en.toLowerCase()}: ${v}`, `أكّدت ${o.ar} ${f.ar} في ${name.ar}: ${v}`);
+    ? b(`${o.en} corrected the ${f.en} on the ${lowerFirst(name.en)}: ${v} (read as ${r.read})`, `صحّحت ${o.ar} ${f.ar} في ${name.ar}: ${v} (قُرئ ${r.read})`)
+    : b(`${o.en} confirmed the ${f.en} on the ${lowerFirst(name.en)}: ${v}`, `أكّدت ${o.ar} ${f.ar} في ${name.ar}: ${v}`);
   addEvent(s, now(), what, nameOf(st, a));
   tellParties(st, s, a.org, b(`${f.en.charAt(0).toUpperCase()}${f.en.slice(1)} confirmed · ${s.id}`, `أُكّد ${f.ar} · ${s.id}`), what);
   audit(st, a, wsOf(st, a.org), what);

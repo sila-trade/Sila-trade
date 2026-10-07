@@ -3,6 +3,7 @@ import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import { lowerFirst } from "../i18n";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -432,7 +433,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const six = (hs: string) => hs.replace(/\D/g, "").slice(0, 6);
       const diffs: { text: Bi; doc: string }[] = [];
       for (const d of ds) {
-        const on = b(`the ${DOC[d.type].name.en.toLowerCase()}`, DOC[d.type].name.ar);
+        const on = b(`the ${lowerFirst(DOC[d.type].name.en)}`, DOC[d.type].name.ar);
         if (d.lines!.length !== s.lines.length) diffs.push({ doc: d.id, text: b(`The file declares ${s.lines.length} line${s.lines.length === 1 ? "" : "s"}; ${on.en} has ${d.lines!.length}`, `يصرّح الملف بـ${s.lines.length} بند، و${on.ar} فيها ${d.lines!.length}`) });
         s.lines.forEach((l, i) => {
           const x = d.lines![i];
@@ -444,7 +445,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const shown = diffs.slice(0, 2), more = diffs.length - shown.length;
       checks.push({ key: "declared", label, state: diffs.length ? "fail" : "pass",
         detail: diffs.length ? b(`${shown.map((x) => x.text.en).join("; ")}${more ? `; and ${more} more` : ""}`, `${shown.map((x) => x.text.ar).join("؛ ")}${more ? `؛ و${more} أخرى` : ""}`)
-          : b(`Codes and quantities agree on ${joinBi(ds.map((d) => b(`the ${DOC[d.type].name.en.toLowerCase()}`, DOC[d.type].name.ar))).en}`, `الرموز والكميات متطابقة في ${ds.map((d) => DOC[d.type].name.ar).join("، و")}`),
+          : b(`Codes and quantities agree on ${joinBi(ds.map((d) => b(`the ${lowerFirst(DOC[d.type].name.en)}`, DOC[d.type].name.ar))).en}`, `الرموز والكميات متطابقة في ${ds.map((d) => DOC[d.type].name.ar).join("، و")}`),
         docs: diffs.length ? [...new Set(diffs.map((x) => x.doc))] : ds.map((d) => d.id) });
     }
   }
