@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDay, kwDayOf } from "@/lib/format";
 import { readDocument } from "@/lib/sila/engine";
+import { DOC_GROUPS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { submitDocument } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
@@ -63,8 +64,10 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
   const noticeValue: NoticeValue = { charges: notice.charges ?? String(preview.charges ?? ""), freeUntil: notice.freeUntil ?? (preview.freeUntil ? kwDay(preview.freeUntil) : ""), returnBy: notice.returnBy ?? (preview.returnBy ? kwDay(preview.returnBy) : "") };
   const noticeOk = !arrival || (Number(noticeValue.charges) >= 0 && !!noticeValue.freeUntil);
   const paperBl = it.type === "BL";
+  // a sea transport document's own form asks its container numbers: the sailing doesn't ask them twice
+  const entryContainers = LIVE && entered && (DOC_GROUPS.sea as readonly string[]).includes(it.type) ? entered.container ?? "" : undefined;
   // the dates only once both are given (the form can't be signed before): an empty one isn't a date yet
-  const confirmed = transport ? { ...(sail.etd && sail.eta ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: sail.containers ?? "" } : {}), ...(paperBl ? { originals: { how: originals.how, ref: originals.how === "courier" ? originals.ref.trim() || undefined : undefined } } : {}) }
+  const confirmed = transport ? { ...(sail.etd && sail.eta ? { dates: { etd: onDay(s.etd, sail.etd), eta: onDay(s.eta, sail.eta) } } : {}), agent: sail.agent, ...(s.mode === "sea" ? { containers: entryContainers ?? sail.containers ?? "" } : {}), ...(paperBl ? { originals: { how: originals.how, ref: originals.how === "courier" ? originals.ref.trim() || undefined : undefined } } : {}) }
     // the free days as the agent confirms them (what Sila read, or what the agent typed where nothing was read)
     : arrival && noticeValue.freeUntil ? { port: { charges: Number(noticeValue.charges) || 0, freeUntil: onDay(preview.freeUntil ?? s.eta, noticeValue.freeUntil), returnBy: onDay(preview.returnBy ?? preview.freeUntil ?? s.eta, noticeValue.returnBy || noticeValue.freeUntil) } }
       : undefined;
@@ -163,7 +166,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               {transport && (
                 <div className="mt-4">
                   <div className="mb-2 text-[13px] font-semibold">{tx("The sailing it shows", "بيانات الرحلة كما تظهر فيه")}</div>
-                  <SailingFields s={s} me={me} value={sail} onChange={setSail} />
+                  <SailingFields s={s} me={me} value={sail} onChange={setSail} containers={entryContainers === undefined} />
                 </div>
               )}
               {paperBl && (

@@ -189,11 +189,15 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const ok = bank !== "__new" || (!!name && isEmail(email));
-  return (
+  // under a credit still to come, naming the bank goes on to asking it for the credit (pre-ticked, one signature)
+  const credit = s.checklist.some((i) => i.type === "LC" && i.owner === s.importer && isOpen(i));
+  const [askNext, setAskNext] = useState(false);
+  return (<>
+    {askNext && s.bank && <ShareWithBank s={s} me={me} bank={s.bank} onClose={() => setAskNext(false)} />}
     <Modal open={open} onClose={onClose} title={tx("Name your bank", "سمِّ بنكك")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!ok} onClick={() => { nameBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: "KW" } : bank); onClose(); }} className={btn.primary}>{tx("Name the bank", "سمِّ البنك")}</button>
+        <button disabled={!ok} onClick={() => { nameBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: "KW" } : bank); if (credit) setAskNext(true); onClose(); }} className={btn.primary}>{credit ? tx("Name it and ask for the credit", "سمِّه واطلب الاعتماد") : tx("Name the bank", "سمِّ البنك")}</button>
       </>}>
       <div className="space-y-3">
         <p className="text-[13px] text-muted">{s.payment === "lc" ? tx("The bank that issues your letter of credit. The supplier presents the documents to it here, and it records its decision with its reference.", "البنك الذي يصدر اعتمادك المستندي. يقدّم المورد المستندات إليه هنا، ويسجّل قراره بمرجعه.")
@@ -211,5 +215,5 @@ export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: 
         </div>}
       </div>
     </Modal>
-  );
+  </>);
 }

@@ -188,8 +188,9 @@ export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
   if (!targets.length) return null;
   const docs = currentDocs(st, s);
   const waiting = toRelease(st, s).length;
-  // customs and the agencies against the documents they use
-  const parties = targets.filter((o) => o !== CUSTOMS || s.customs.shared).map((o) => ({ o, n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => govNeeds(st, s, o, d)).length }));
+  // each party: the documents it sees, out of those it sees or uses (a party that uses none shows no count)
+  const uses = (o: string, d: string) => !!st.docs[d] && usersOf(st, s, st.docs[d].type, d).includes(o);
+  const parties = targets.filter((o) => o !== CUSTOMS || s.customs.shared).map((o) => ({ o, n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => seesDoc(st, s, o, d) || uses(o, d)).length }));
   return (
     <Card>
       <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={waiting ? tx(`${waiting} document${waiting > 1 ? "s" : ""} not released yet`, `${waiting} لم يُفرج عنها بعد`) : undefined}
@@ -198,7 +199,7 @@ export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
         {parties.map(({ o, n, of }) => (
           <li key={o} className="flex items-center justify-between gap-3 px-5 py-2.5">
             <span className="min-w-0 truncate font-medium">{L(partyLabel(st, s, o))}</span>
-            <span className="shrink-0 text-muted">{tx(`${n} of ${of}`, `${n} من ${of}`)}</span>
+            {of > 0 && <span className="shrink-0 text-muted">{tx(`${n} of ${of}`, `${n} من ${of}`)}</span>}
           </li>
         ))}
       </ul>

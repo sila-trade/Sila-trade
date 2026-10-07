@@ -7,6 +7,7 @@ import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { Badge, btn, Card, CardHeader, cx, Tabs } from "@/components/ui";
+import { useNow } from "@/components/sila/bits";
 import { HOME, logout } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import type { Bi } from "@/lib/i18n";
@@ -167,6 +168,7 @@ const fileIn = (ws: string, id: string) => (ws === "broker" ? `/broker/file/?id=
  */
 function Files({ files, busy, me, onOpen, onArrive }: { files: SandboxFile[] | null; busy: string | null; me: string | null; onOpen: (person: string, file: string) => void; onArrive: (file: string) => void }) {
   const { L, lang } = useT();
+  const now = useNow();
   const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   if (!files) return <p className="mt-6 text-[13px] text-muted">{tx("Loading…", "جارٍ التحميل…")}</p>;
   if (!files.length) return <p className="mt-6 text-[13px] text-muted">{tx("No open files in the simulation.", "لا ملفات مفتوحة في المحاكاة.")}</p>;
@@ -175,7 +177,7 @@ function Files({ files, busy, me, onOpen, onArrive }: { files: SandboxFile[] | n
       {files.map((f) => (
         <Card key={f.id}>
           <CardHeader title={<><span className="ltr font-mono text-[13px]">{f.id}</span> · {L(f.goods)}</>}
-            sub={f.eta ? tx(`Arrives ${fmtDate(f.eta, "en")}`, `الوصول ${fmtDate(f.eta, "ar")}`) : tx("Not booked yet", "لم تُحجز بعد")}
+            sub={!f.eta ? tx("Not booked yet", "لم تُحجز بعد") : Date.parse(f.eta) <= now ? tx(`Arrived ${fmtDate(f.eta, "en")}`, `وصلت ${fmtDate(f.eta, "ar")}`) : tx(`Arrives ${fmtDate(f.eta, "en")}`, `تصل ${fmtDate(f.eta, "ar")}`)}
             action={f.arrive ? <button disabled={!!busy} onClick={() => onArrive(f.id)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><CalendarCheck className="size-4" />{busy === `arrive:${f.id}` ? tx("Moving…", "جارٍ النقل…") : tx("Goods arrive today", "تصل البضاعة اليوم")}</button> : undefined} />
           <ul className="divide-y divide-line">
             {f.turns.map((t) => (

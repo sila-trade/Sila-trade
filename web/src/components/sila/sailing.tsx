@@ -48,15 +48,16 @@ export function AgentPicker({ id, value, onChange, st, title }: { id: string; va
 
 /**
  * The sailing as the transport document shows it, confirmed by the sender: when the goods left and when they arrive,
- * and (by sea, if the file doesn't know yet) the agent at the arrival port who issues the delivery order.
+ * and (by sea, if the file doesn't know yet) the agent at the arrival port who issues the delivery order. The container
+ * numbers are asked here unless the document's own form already asks them.
  */
-export function SailingFields({ s, me, value, onChange }: { s: Shipment; me: Me; value: SailingValue; onChange: (v: SailingValue) => void }) {
+export function SailingFields({ s, me, value, onChange, containers = true }: { s: Shipment; me: Me; value: SailingValue; onChange: (v: SailingValue) => void; containers?: boolean }) {
   const tx = useTx();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div><label className={label} htmlFor="sail-etd">{s.mode === "sea" ? tx("Sailed on", "أبحرت في") : s.mode === "air" ? tx("Flight date", "تاريخ الرحلة") : tx("Left on", "غادرت في")}</label><input id="sail-etd" type="date" value={value.etd} onChange={(e) => onChange({ ...value, etd: e.target.value })} className={field} /></div>
       <div><label className={label} htmlFor="sail-eta">{tx("Arrives", "تصل")}</label><input id="sail-eta" type="date" min={value.etd} value={value.eta} onChange={(e) => onChange({ ...value, eta: e.target.value })} className={field} /></div>
-      {s.mode === "sea" && (
+      {s.mode === "sea" && containers && (
         <div className="sm:col-span-2">
           <label className={label} htmlFor="sail-containers">{tx("Container numbers, as on the bill of lading", "أرقام الحاويات كما في البوليصة")}</label>
           <input id="sail-containers" value={value.containers ?? ""} onChange={(e) => onChange({ ...value, containers: e.target.value.toUpperCase() })} className={cx(field, "ltr font-mono")} placeholder={tx("None: shared container", "لا يوجد: حاوية مشتركة")} />

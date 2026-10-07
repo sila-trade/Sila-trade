@@ -34,7 +34,17 @@ export type KwLine = {
 };
 
 type Source = { d: TariffData; index: Map<string, number> };
-const indexed = (d: TariffData): Source => ({ d, index: new Map(d.lines.map((l, i) => [l[0], i])) });
+/**
+ * The published text's slips, read without them: three headings carry a stray comma before a heading's number ("of
+ * heading, 01.05"), and some lines a closing bracket with no opening one ("60 watts or less)").
+ */
+const unbalanced = (x: string) => ((x.match(/\)/g)?.length ?? 0) > (x.match(/\(/g)?.length ?? 0) ? x.replace(/\)(?=[^)]*$)/, "").trim() : x);
+const tidy = (d: TariffData) => {
+  for (const h of Object.values(d.headings)) h[0] = h[0].replace(/\b((?:sub)?headings?), (?=\d)/g, "$1 ");
+  for (const l of d.lines) l[1] = unbalanced(l[1]);
+  return d;
+};
+const indexed = (d: TariffData): Source => ({ d: tidy(d), index: new Map(d.lines.map((l, i) => [l[0], i])) });
 const core = indexed(CORE);
 let full: Source | null = null;
 let loading: Promise<void> | null = null;
@@ -255,7 +265,10 @@ export function headingsIn(chapter: string): { code: string; name: Bi; lines: nu
 export function lineName(l: KwLine, underHeading = false): Bi {
   // a name that says little alone: "Other", a state ("Fresh", "Crushed or ground"), or a fragment that continues
   // its parent ("of a kind used for…")
-  const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|weighing|measuring|exceeding|having|dyed|bleached|unbleached|printed|plain|single|multiple|put up)\b/i.test(x);
+  const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || onlyState(x);
+  // a state and nothing else ("Frozen", "Fresh or chilled", "Dried, whether or not sliced"); "Frozen uncut fowls" names its goods
+  const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple)\b/i.test(x)
+    && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
   const letters = (x: string) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/s/g, ""); // "carcases" and "carcasses" alike
   const clip = (x: string, n: number) => (x.length > n ? `${x.slice(0, n).replace(/[\s,،]+\S*$/, "")}…` : x);
   // a level's first clause, without the exclusions that only point at other subheadings ("other than those of 6907.30")

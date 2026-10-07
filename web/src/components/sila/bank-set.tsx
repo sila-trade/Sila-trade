@@ -176,13 +176,15 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const inv = docs.find((d) => d.type === "INV") ?? docOf(st, s, "INV");
   const short = (org?: string) => L(st.orgs[org ?? ""]?.short ?? { en: "—", ar: "—" });
   const transport = docs.find((d) => ["BL", "EBL", "HBL", "SWB"].includes(d.type));
+  const to = set.to ?? (set.org === s.exporter ? s.bank : undefined);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const facts: [string, React.ReactNode][] = [
     [lc ? tx("Letter of credit", "الاعتماد المستندي") : tx("Collection reference", "مرجع التحصيل"), (k?.ref ?? set.ref) ? <span key="r" className="ltr font-mono">{k?.ref ?? set.ref}</span> : "—"],
     ...(k?.bank ? [[tx("Issuing bank", "البنك المصدر"), L(k.bank)] as [string, React.ReactNode]] : []),
-    [tx("Presented to", "يُقدَّم إلى"), set.to ? L(st.orgs[set.to]?.name ?? { en: "—", ar: "—" }) : set.bank ?? "—"],
-    ...(set.to && (set.through ?? set.bank) ? [[tx("Through", "عبر"), set.through ?? set.bank] as [string, React.ReactNode]] : []),
+    // the seller's set goes to the buyer's bank on the file, through the seller's own bank (named when it made the set)
+    [tx("Presented to", "يُقدَّم إلى"), to ? L(st.orgs[to]?.name ?? { en: "—", ar: "—" }) : set.bank ?? "—"],
+    ...(to && (set.through ?? set.bank) ? [[tx("Through", "عبر"), set.through ?? set.bank] as [string, React.ReactNode]] : []),
     [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],
     [lc ? tx("Beneficiary", "المستفيد") : tx("Drawer", "الساحب"), <OrgLine key="b" org={st.orgs[s.exporter]} />],
     [tx("Amount", "المبلغ"), k?.amount ? money(st, s, k.amount, lang) : inv?.total ? money(st, s, inv.total, lang) : "—"],

@@ -126,6 +126,27 @@ describe("the documents against the credit's terms, as they arrive", () => {
     st.docs[s.checklist.find((i) => i.type === "LC")!.doc!].latestShipment = "2026-01-01";
     expect(credit().detail?.en).toMatch(/after the latest shipment date/);
   });
+
+  it("checks the insurance is in the credit's currency, for at least 110 % of the invoice (UCP 600, art. 28 (f))", () => {
+    paidBy("lc");
+    const s = file();
+    const lcKey = s.checklist.find((i) => i.type === "LC")!.key;
+    const inv = st.docs[docOfType("INV")], bl = st.docs[docOfType("BL")];
+    COMMANDS.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
+      { number: "LC-26-NBK-0042", currency: "USD", total: (inv.total ?? 0) + 1000, latestShipment: bl.date.slice(0, 10), validUntil: "2026-12-31" });
+    inv.creditRef = "LC-26-NBK-0042";
+    const credit = () => runChecks(st, file()).find((c) => c.key === "credit")!;
+    expect(credit().state).toBe("pass");
+    COMMANDS.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0091", currency: "USD", total: Math.round((inv.total ?? 0) * 1.05) });
+    const ins = Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
+    expect(credit()).toMatchObject({ state: "fail", docs: [ins.id] });
+    expect(credit().detail?.en).toMatch(/covers USD [0-9,.]+, under 110 % of the invoice/);
+    ins.total = Math.ceil((inv.total ?? 0) * 1.1);
+    expect(credit().state).toBe("pass");
+    expect(credit().detail?.en).toMatch(/insured for USD/);
+    ins.currency = "EUR";
+    expect(credit().detail?.en).toMatch(/insurance is in EUR; the credit is in USD/);
+  });
 });
 
 describe("the transport document reaches the supplier only when the importer shares it", () => {

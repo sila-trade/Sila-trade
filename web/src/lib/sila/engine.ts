@@ -228,8 +228,11 @@ export function availableFrom(it: ChecklistItem, s: Pick<Shipment, "etd" | "eta"
   if (it.type === "DO") return s.eta ? day(addDays(s.eta, s.mode === "air" ? -1 : -3)) : undefined;
   return undefined;
 }
-/** Documents made from another one on the file: the KUCAS certificate is applied for with the exporter's inspection report. */
-const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR" };
+/**
+ * Documents made from another one on the file: the KUCAS certificate is applied for with the exporter's inspection
+ * report, PAFN's food release with the exporting country's health certificate.
+ */
+const MADE_FROM: Partial<Record<DocType, DocType>> = { COC: "KTIR", FOOD: "HEALTH" };
 /** The item this one is made from, while that one isn't in yet. */
 export function waitsFor(it: ChecklistItem, s: { checklist?: ChecklistItem[] }): ChecklistItem | undefined {
   const t = MADE_FROM[it.type];
@@ -531,6 +534,15 @@ function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, t
     if (!inv.creditRef?.trim()) bad.push({ m: b(`the invoice doesn't state credit ${lc.number}`, `لا تذكر الفاتورة الاعتماد ${lc.number}`), doc: inv.id });
     else if (norm(inv.creditRef) !== norm(lc.number)) bad.push({ m: b(`the invoice states credit ${inv.creditRef}, not ${lc.number}`, `تذكر الفاتورة الاعتماد ${inv.creditRef} وليس ${lc.number}`), doc: inv.id });
     else good.push(b(`states credit ${lc.number}`, `تذكر الاعتماد ${lc.number}`));
+  }
+  // the insurance, in the credit's currency, for at least 110 % of the CIF or CIP value (UCP 600, art. 28 (f))
+  // (added to the file beside its checklist: the latest of either)
+  const ins = s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "INSCERT" || d?.type === "INSPOL").sort((a, b) => b.at.localeCompare(a.at))[0];
+  if (ins?.total !== undefined && inv?.total) {
+    const nc = ins.currency?.trim().toUpperCase() || s.currency, min = Math.round(inv.total * 110) / 100;
+    if (nc !== cur) bad.push({ m: b(`the insurance is in ${nc}; the credit is in ${cur}`, `التأمين بعملة ${nc} والاعتماد بعملة ${cur}`), doc: ins.id });
+    else if (ins.total + 0.005 < min) bad.push({ m: b(`the insurance covers ${nc} ${fmt(ins.total)}, under 110 % of the invoice (${cur} ${fmt(min)})`, `التأمين يغطي ${nc} ${fmt(ins.total)}، أقل من 110% من الفاتورة (${cur} ${fmt(min)})`), doc: ins.id });
+    else good.push(b(`insured for ${nc} ${fmt(ins.total)}`, `مؤمَّن عليها بمبلغ ${nc} ${fmt(ins.total)}`));
   }
   if (tr && lc.latestShipment) {
     if (tr.date.slice(0, 10) > lc.latestShipment.slice(0, 10)) bad.push({ m: b(`the ${DOC[tr.type].short.en} is dated ${day(tr.date)}, after the latest shipment date ${day(lc.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });

@@ -47,6 +47,9 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // an agency's release is its decision on the broker's declaration: the broker who filed it and customs, which releases
   // the goods after it, see it as MicroClear shows it to them, without waiting for the importer
   if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === d.issuer && (appointedOn(st, s, org) || org === CUSTOMS)) return true;
+  // the shipping agent's arrival notice and delivery order are addressed to the importer and the broker clearing the
+  // goods, who pays the charges and collects the order: the broker has them as the agent sends them
+  if ((d.type === "ARRIVAL" || d.type === "DO") && !!s.agent && d.issuer === s.agent && appointedOn(st, s, org)) return true;
   // customs and the agencies see only what they use, whatever was released to them
   return released(s, org, id) && govNeeds(st, s, org, id);
 }

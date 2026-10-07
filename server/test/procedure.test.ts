@@ -76,11 +76,12 @@ describe("a food import by land, step by step", () => {
     // and nobody sends what isn't theirs
     await refused(CLERK, "submitDocument", [FILE, (await item("INV")).key, pdf("inv"), null, null, { number: "X" }], "not_yours");
     // early, and the taker's call: the declaration before its documents, PAFN's decision before the declaration and the
-    // goods, its release brought in before the declaration, the goods collected before customs' release
+    // goods, its release brought in before the declaration and before the health certificate it is applied for with,
+    // the goods collected before customs' release
     const st = await dbState(pool), f = await file();
     expect(open(prepareBlockers(st, f, CLERK.actor))).toContain("missing");
     expect(open(outcomeBlockers(st, f, "pafn", "PAFN-REL-1"))).toEqual(["not_declared", "not_arrived"]);
-    expect(open(submitBlockers(st, f, CLERK.actor, await item("FOOD")))).toEqual(["not_declared"]);
+    expect(open(submitBlockers(st, f, CLERK.actor, await item("FOOD")))).toEqual(["made_from", "not_declared"]);
     expect(open(portBlockers(st, f, IMP.actor, "collected"))).toEqual(["not_released"]);
   });
 

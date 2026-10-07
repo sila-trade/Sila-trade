@@ -153,7 +153,7 @@ function Inner() {
       body: <>
         <p className="text-muted">{tx("When MicroClear shows the result, record it here so the importer and customs see it.", "عند ظهور النتيجة في مايكروكلير سجّلها هنا ليراها المستورد والجمارك.")}</p>
         <div><label className={label} htmlFor="d-final">{tx("Declaration number", "رقم البيان")}</label><input id="d-final" value={finalNo} onChange={(e) => setFinal(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
-        <div><label className={label} htmlFor="d-out">{tx("Result", "النتيجة")}</label><select id="d-out" value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} aria-label={tx("Customs check", "الفحص الجمركي")} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
+        <div><label className={label} htmlFor="d-out">{tx("Result", "النتيجة")}</label><select id="d-out" value={outcome} onChange={(e) => setOutcome(Number(e.target.value))} className={field}>{OUTCOMES.map((o, i) => <option key={i} value={i}>{L(o)}</option>)}</select></div>
         {outcome === 1 && <div><label className={label} htmlFor="d-insp">{tx("Inspection on", "موعد المعاينة")}</label><input id="d-insp" type="date" value={inspectOn} onChange={(e) => setInspect(e.target.value)} className={field} /></div>}
         <button disabled={!finalNo.trim()} onClick={() => recordAudited(me.actor, s.id, finalNo.trim(), OUTCOMES[outcome], outcome === 1 ? new Date(`${inspectOn}T09:00:00+03:00`).toISOString() : undefined)} className={cx(btn.primary, "w-full")}>{tx("Record the result", "سجّل النتيجة")}</button>
       </>,

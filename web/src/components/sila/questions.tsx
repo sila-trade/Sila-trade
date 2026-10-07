@@ -30,6 +30,7 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
   // declaration; an agency for the certificates its checks rest on (an analysis, a health or fumigation certificate)
   const types = [...new Set([...s.checklist.filter((i) => i.addedBy !== "customs").map((i) => i.type), ...(me.ws === "customs" ? ["EXPORTDECL" as DocType] : me.ws === "agency" ? FROM_ABROAD.filter((t) => t !== "EXPORTDECL") : [])])];
   const gov = me.ws === "customs" || me.ws === "agency";
+  const held = (t: DocType) => s.checklist.some((i) => i.type === t && !!i.doc);
   const qs = s.customs.questions.filter((q) => (me.ws === "customs" ? !q.org : me.ws === "agency" ? q.org === me.org.id : true)).reverse();
   const person = (id: string) => L(me.st.people[id]?.name ?? { en: "—", ar: "—" });
   const asker = (q: (typeof qs)[number]) => (q.org ? L(me.st.orgs[q.org]?.short ?? { en: "", ar: "" }) : tx("Customs", "الجمارك"));
@@ -86,7 +87,8 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
           <div className="flex flex-wrap gap-2">
             <select value={type} onChange={(e) => setType(e.target.value as DocType | "")} aria-label={tx("Asking for", "المطلوب")} className={cx(field, "w-auto py-2")}>
               <option value="">{tx("A question, answered in words", "سؤال يُجاب عنه نصياً")}</option>
-              {types.map((t) => <option key={t} value={t}>{tx(`Asking for the ${lowerFirst(L(DOC[t].name))}`, `طلب ${L(DOC[t].name)}`)}</option>)}
+              {/* what the file lacks is asked for; a document already in is asked for again, corrected */}
+              {[...types].sort((x, y) => Number(held(x)) - Number(held(y))).map((t) => <option key={t} value={t}>{held(t) ? tx(`Asking for a corrected ${lowerFirst(L(DOC[t].name))}`, `طلب نسخة مصحّحة من ${L(DOC[t].name)}`) : tx(`Asking for the ${lowerFirst(L(DOC[t].name))}`, `طلب ${L(DOC[t].name)}`)}</option>)}
             </select>
             <button disabled={!text.trim()} onClick={() => { const v = text.trim(); askQuestion(me.actor, s.id, { en: v, ar: v }, type || undefined); setText(""); setType(""); }} className={btn.primary}>
               <Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسل")}

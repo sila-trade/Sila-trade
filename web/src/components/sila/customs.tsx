@@ -94,7 +94,7 @@ export function PackLine({ s, st, post }: { s: Shipment; st: State; post?: boole
           <PartiesLine s={s} st={st} className="mt-0.5 text-[12px]" />
         </div>
         <Attention s={s} st={st} brief />
-        <span className="ms-auto shrink-0 text-end text-[12.5px] @xl:w-24"><span className="font-medium">{fmtDate(s.eta, lang)}</span><span className="block text-[12px] text-muted">{rel(s.eta, lang)}</span></span>
+        <span className="ms-auto shrink-0 text-end text-[12.5px] @xl:w-24">{s.eta ? <><span className="font-medium">{fmtDate(s.eta, lang)}</span><span className="block text-[12px] text-muted">{rel(s.eta, lang)}</span></> : <span className="text-muted">{lang === "ar" ? "الوصول غير معروف بعد" : "Arrival not known yet"}</span>}</span>
       </div>
     </Link>
   );

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { BellRing, Check, ChevronDown, Eye, FileUp, MessagesSquare, Wrench } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { originGroup } from "@/lib/sila/catalog";
-import { availableFrom, gateOf, hasArrived, isDueSoon, isFiled, isLater, isOpen, isOverdue, waitsFor } from "@/lib/sila/engine";
+import { availableFrom, gateOf, hasArrived, isDueSoon, isFiled, isLater, isOpen, isOverdue, RELEASED_BY, waitsFor } from "@/lib/sila/engine";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { trackApproval } from "@/lib/sila/store";
 import { sheetFor } from "@/lib/sila/guide";
@@ -71,6 +71,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     KTIR: v("book the inspection with a PAI-approved body (SGS, Bureau Veritas, Intertek or TÜV)", "احجز الفحص لدى جهة معتمدة من الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)", "books the inspection with a PAI-approved body (SGS, Bureau Veritas, Intertek or TÜV)", "يحجز الفحص لدى جهة معتمدة من الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)"),
     COC: v("apply to the Public Authority for Industry with the exporter's inspection report", "تقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر", "applies to the Public Authority for Industry with the exporter's inspection report", "يتقدّم إلى الهيئة العامة للصناعة بتقرير الفحص من المصدّر"),
     PRE: v("file the pre-clearance in MicroClear", "قدّم التخليص المسبق في مايكروكلير", "files the pre-clearance in MicroClear", "يقدّم التخليص المسبق في مايكروكلير"),
+    LC: v("have your bank issue it (the bank can upload it through its own link)", "اطلب من بنكك إصداره (ويمكن للبنك رفعه عبر رابطه الخاص)", "has its bank issue it", "يطلب من بنكه إصداره"),
   };
   const how = GETS[it.type] ?? (isApproval(it.type) ? v(`apply to ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `تقدّم إلى ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `applies to ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`, `يتقدّم إلى ${L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" })}`) : v("get it", "احصل عليه", "provides it", "يقدّمه"));
   // who uses it next, and for what
@@ -82,6 +83,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     DO: tx("The goods are collected from the port with it", "تُستلم البضاعة من الميناء بموجبه"),
     CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: tx("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
+    LC: tx("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
     KTIR: s.importer === me.org.id ? tx("You apply to PAI with it for the certificate of conformity", "تتقدّم به إلى الهيئة لشهادة المطابقة") : tx(`${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "المستورد" })} applies to PAI with it for the certificate of conformity`, `يتقدّم به ${L(me.st.orgs[s.importer]?.short ?? { en: "المستورد", ar: "المستورد" })} إلى الهيئة لشهادة المطابقة`),
   };
   const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
@@ -90,21 +92,24 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
   // declaration once the goods are here, and recorded with its reference; customs releases the goods after it
   const byAgency = gateOf(it) === "release";
   const agency = L(agencyOf(it) ?? { en: "the agency", ar: "الجهة" });
+  // named in full in the first step, then by its short name ("PAFN"), so no sentence starts with a lowercase "the"
+  const releaser = RELEASED_BY[it.type] ? me.st.orgs[RELEASED_BY[it.type]!] : undefined;
+  const agencyShort = releaser ? L(releaser.short) : agency.charAt(0).toUpperCase() + agency.slice(1);
   const filed = isFiled(s);
   const pre = waitsFor(it, s);
   const agencySteps: { text: string; when?: string; state: StepState }[] = [
     { text: mine ? tx(`You ${how.you}`, how.you) : tx(`${ownerName} ${how.they}`, `${ownerName} ${how.they}`),
       when: it.progress ? day(it.progress.appliedAt) : pre && after ? after : undefined,
       state: it.progress || !open ? "done" : pre ? "next" : "now" },
-    { text: brokerIsMe ? tx(`You file the declaration in MicroClear, which sends it to ${agency}`, `تقدّم البيان في مايكروكلير فيصل إلى ${agency}`) : tx(`${brokerName} files the declaration in MicroClear, which sends it to ${agency}`, `يقدّم ${brokerName} البيان في مايكروكلير فيصل إلى ${agency}`),
+    { text: brokerIsMe ? tx(`You file the declaration in MicroClear, which sends it to ${agencyShort}`, `تقدّم البيان في مايكروكلير فيصل إلى ${agencyShort}`) : tx(`${brokerName} files the declaration in MicroClear, which sends it to ${agencyShort}`, `يقدّم ${brokerName} البيان في مايكروكلير فيصل إلى ${agencyShort}`),
       when: s.declaration.filedAt ? day(s.declaration.filedAt) : undefined, state: filed ? "done" : "next" },
-    { text: tx(`${agency} checks the goods and records its decision here, with its reference`, `تفحص ${agency} البضاعة وتسجّل قرارها هنا بمرجعه`),
+    { text: tx(`${agencyShort} checks the goods and records its decision here, with its reference`, `تفحص ${agencyShort} البضاعة وتسجّل قرارها هنا بمرجعه`),
       when: doc ? day(doc.at) : undefined, state: !open ? "done" : filed && hasArrived(s, now) ? "now" : "next" },
-    { text: tx(`Customs releases the goods once ${agency} has`, `تفرج الجمارك عن البضاعة بعد إفراج ${agency}`), state: s.declaration.state === "released" ? "done" : "next" },
+    { text: tx(`Customs releases the goods once ${agencyShort} has`, `تفرج الجمارك عن البضاعة بعد إفراج ${agencyShort}`), state: s.declaration.state === "released" ? "done" : "next" },
   ];
   const agencyNow = !filed
-    ? tx(`${agency} decides after the declaration is filed and the goods arrive; its decision fills this in.`, `تقرر ${agency} بعد تقديم البيان ووصول البضاعة، ويُسجَّل قرارها هنا.`)
-    : tx(`Declared. ${agency} records its decision here once it has checked the goods.`, `قُدّم البيان، وتسجّل ${agency} قرارها هنا بعد فحص البضاعة.`);
+    ? tx(`${agencyShort} decides after the declaration is filed and the goods arrive; its decision fills this in.`, `تقرر ${agencyShort} بعد تقديم البيان ووصول البضاعة، ويُسجَّل قرارها هنا.`)
+    : tx(`Declared. ${agencyShort} records its decision here once it has checked the goods.`, `قُدّم البيان، وتسجّل ${agencyShort} قرارها هنا بعد فحص البضاعة.`);
 
   const steps: { text: string; when?: string; state: StepState }[] = byAgency ? agencySteps : [
     {

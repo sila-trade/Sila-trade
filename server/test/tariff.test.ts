@@ -7,7 +7,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { freshDb } from "./db";
 import { dbState } from "./state";
-import { goodsName, linesUnder, namesOf, tariffLines } from "@core/tariff";
+import { goodsName, lineOf, linesUnder, namesOf, tariffLines } from "@core/tariff";
 
 // The supplier's invoice decides the approvals: once its codes are all lines of Kuwait's tariff, the file gets the
 // releases they call for and loses the open ones they don't, the supplier's request follows, and the supplier hears of
@@ -143,6 +143,9 @@ describe("lines shown together read apart", () => {
   it("a name the tariff repeats under one heading takes its subheading's words", () => {
     expect(namesOf(linesUnder("7227"), true).map((n) => n.en)).toEqual(["Rods of high-speed steel", "Sticks of high-speed steel", "Rods of silico-manganese steel", "Sticks of silico-manganese steel", "Other"]);
     expect(namesOf(linesUnder("1006"), true).map((n) => n.en)).toContain("Broken rice");
+  });
+  it("reads without the published text's stray closing bracket", () => {
+    expect(lineOf("853952000001")?.desc.en).toBe("Light-emitting diode (LED) lamps 60 watts or less");
   });
 });
 

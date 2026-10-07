@@ -160,6 +160,11 @@ function tellParties(st: State, s: Shipment, except: string, title: Bi, body: Bi
   for (const p of new Set(parties)) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail ? { mail } : undefined);
 }
 
+/** The declaration, its duty and customs' check before release concern only the importer and its broker. */
+function tellDeclarant(st: State, s: Shipment, except: string, title: Bi, body: Bi, mail?: MailKind) {
+  for (const p of new Set([s.importer, s.broker].filter((x): x is string => !!x && x !== except))) notify(st, wsOf(st, p), p, title, body, fileHref(wsOf(st, p), s.id), mail ? { mail } : undefined);
+}
+
 // ------------------------------------------------------------------ trading company
 
 export type NewShipment = {
@@ -888,6 +893,8 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   if (kind === "ebl") doc.ebl = { carrier: a.org, form: bl.toOrder ? "to_order" : "straight", state: "active", holder, platform: b("Sila", "صلة"), steps: [{ at: t, kind: "issued", by: a.org, to: holder, person: a.person }] };
   st.docs[doc.id] = doc;
   it.doc = doc.id; it.state = "checked"; it.returnedBy = undefined;
+  // a sea waybill is not a bill of lading: the file calls it what was issued
+  if (kind === "swb") it.label = { ...DOC.SWB.name };
   if (!s.docs.includes(doc.id)) s.docs.push(doc.id);
   bl.kind = kind; bl.state = "issued"; bl.doc = doc.id;
   s.refs.bl = bl.number; s.refs.vessel = bl.vessel || undefined; s.refs.voyage = bl.voyage || undefined; s.refs.container = containers;
@@ -2014,7 +2021,7 @@ export function recordFiled(st: State, a: Actor, shipId: string, tempNo: string,
     if (!s.docs.includes(id)) s.docs.push(id);
   }
   addEvent(s, now(), b(`Filed in MicroClear · ${tempNo}`, `قُدّم في مايكروكلير · ${tempNo}`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), duty === 0 ? b(`Temporary declaration ${tempNo}. No duty to pay.`, `البيان المؤقت ${tempNo}. لا رسوم مستحقة.`) : b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`), "update", true);
+  tellDeclarant(st, s, a.org, b(`Declared · ${s.id}`, `قُدّم البيان · ${s.id}`), duty === 0 ? b(`Temporary declaration ${tempNo}. No duty to pay.`, `البيان المؤقت ${tempNo}. لا رسوم مستحقة.`) : b(`Temporary declaration ${tempNo}. Approve the duty payment request on the customs eServices.`, `البيان المؤقت ${tempNo}. اعتمد طلب دفع الرسوم في الخدمات الإلكترونية للجمارك.`), "update");
   if (s.customs.shared) notify(st, "customs", "kgac", b(`Declared in MicroClear · ${s.id}`, `قُدّم البيان · ${s.id}`), b(`Temporary declaration ${tempNo}`, `البيان المؤقت ${tempNo}`), `/customs/pack/?id=${s.id}`, { post: s.post, mail: "customs_file" });
   audit(st, a, "broker", b(`Recorded MicroClear filing ${tempNo} on ${s.id}`, `سجّل البيان ${tempNo} على ${s.id}`));
 }
@@ -2024,7 +2031,7 @@ export function recordAudited(st: State, a: Actor, shipId: string, finalNo: stri
   needNone(auditBlockers(st, s, a, finalNo));
   s.declaration = { ...s.declaration, state: "audited", finalNo, outcome, auditedAt: now(), inspection };
   addEvent(s, now(), b(`Checked by customs · declaration ${finalNo}`, `فحصته الجمارك · البيان ${finalNo}`), nameOf(st, a));
-  tellParties(st, s, a.org, b(`Checked by customs · ${s.id}`, `فحصته الجمارك · ${s.id}`), outcome, "update", true);
+  tellDeclarant(st, s, a.org, b(`Checked by customs · ${s.id}`, `فحصته الجمارك · ${s.id}`), outcome, "update");
   audit(st, a, "broker", b(`Recorded the audit of ${finalNo} on ${s.id}`, `سجّل تدقيق ${finalNo} على ${s.id}`));
 }
 
@@ -2321,7 +2328,7 @@ export function markReviewed(st: State, a: Actor, shipId: string) {
   if (s.customs.reviewed) return;
   s.customs.reviewed = { by: a.person, at: now() };
   addEvent(s, now(), b("Reviewed by customs before arrival", "راجعته الجمارك قبل الوصول"), b("Customs", "الجمارك"));
-  tellParties(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed by customs before arrival.", "رُوجع من الجمارك قبل الوصول."), undefined, true);
+  tellDeclarant(st, s, a.org, b(`Reviewed by customs · ${s.id}`, `راجعته الجمارك · ${s.id}`), b("Reviewed by customs before arrival.", "رُوجع من الجمارك قبل الوصول."));
   audit(st, a, "customs", b(`Marked ${s.id} reviewed before arrival`, `علّم ${s.id} كمراجَع قبل الوصول`), s.post);
 }
 

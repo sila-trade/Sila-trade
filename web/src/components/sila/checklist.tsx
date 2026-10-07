@@ -169,6 +169,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
   const still = submitOpen(me.st, s, me.actor, it)[0];
   const overdue = isOverdue(it, useNow());
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
+  // a corrected copy asked for by customs or an agency: the request's own row carries the status
+  const correcting = !!doc && !it.question && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
   const [signing, setSigning] = useState<string | null>(null);
   return (
     <li className={cx("px-5 py-3", mine && isOpen(it) && "bg-sea-300/[0.07]")}>
@@ -219,7 +221,8 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {!waitsOnBroker && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
+          {correcting ? <span className="px-1 text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span>
+            : !waitsOnBroker && <ItemBadge it={it} arrives={readOnly ? s.eta : undefined} quiet />}
           {doc && <button onClick={() => onView(doc.id)} className={cx(btn.ghost, "px-2 py-1.5")} aria-label={tx("View", "عرض")}><Eye className="size-4" /><span className="hidden sm:inline">{tx("View", "عرض")}</span></button>}
           {!readOnly && (me.ws === "broker" || me.org.id === s.importer) && onReturn && doc && it.state === "checked" && !it.fromPapers && it.type !== "MANDATE" && it.owner !== me.org.id && (
             <button onClick={() => onReturn(it.key)} className={cx(btn.ghost, "px-2 py-1.5")} title={tx("Return for correction", "إعادة للتصحيح")} aria-label={tx("Return for correction", "إعادة للتصحيح")}><RotateCcw className="size-4" /></button>

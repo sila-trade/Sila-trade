@@ -76,7 +76,7 @@ describe("a document sent into a file", () => {
     expect(canPrepare(st, file(), broker)).toBe(true);
     const pending = toRelease(st, file());
     expect(pending.length).toBeGreaterThan(0);
-    expect(pending.every((p) => p.to.includes("mirqab"))).toBe(true);
+    expect(pending.every((p) => p.to.includes("mirqab") || seesDoc(st, file(), "mirqab", p.doc)), JSON.stringify(pending.map((p) => [st.docs[p.doc].type, p.to]))).toBe(true);
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab"], pending.map((p) => p.doc));
     expect(prepareBlockers(st, file(), broker)).toEqual([]);
     expect(stage(file())).toBe("ready");
@@ -153,5 +153,17 @@ describe("what the rules of a step give a party without a release", () => {
     expect(q().state).toBe("open");
     COMMANDS.releaseDocuments(st, imp, FILE, [CUSTOMS], [itemOf("EXPORTDECL").doc ?? it.doc!]);
     expect(q().state).toBe("answered");
+  });
+});
+
+describe("the shipping agent's arrival notice and delivery order", () => {
+  it("reach the broker clearing the goods as the agent sends them; the importer isn't asked to release them", () => {
+    const agent = { org: "gma", person: "p-gma" };
+    expect(file().agent).toBe("gma");
+    COMMANDS.submitDocument(st, agent, FILE, itemOf("ARRIVAL").key, { name: "an.pdf", size: 1000 }, "link", undefined, { number: "GMA-AN-1" });
+    const an = itemOf("ARRIVAL").doc!;
+    expect(seesDoc(st, file(), "mirqab", an)).toBe(true);
+    expect(seesDoc(st, file(), CUSTOMS, an)).toBe(false);
+    expect(toRelease(st, file()).some((r) => r.doc === an)).toBe(false);
   });
 });

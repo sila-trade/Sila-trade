@@ -45,6 +45,9 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
           // only the steps under way stay open: finished and later ones fold to a line, and open on a tap
           const folded = st.state !== "now" && !shown[st.key];
           const toggle = () => setShown({ ...shown, [st.key]: !shown[st.key] });
+          // a finished step of documents is dated by its last document in, not by when it was due
+          const inAt = st.state === "done" ? st.items.map((i) => (i.doc ? me.st.docs[i.doc]?.at : undefined)).filter((x): x is string => !!x).sort().at(-1) : undefined;
+          const when = inAt ?? st.when;
           return (
             <li key={st.key} className={cx("px-5 py-3", st.state === "now" && "bg-sea-300/[0.06]")}>
               <div className="flex items-start gap-3">
@@ -52,7 +55,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <h3 className={cx("text-[14px] font-semibold", st.state === "upcoming" ? "text-muted" : "text-fg")}>{title(st)}</h3>
-                    {st.when && <span className="text-[12px] text-faint">{fmtDate(st.when, lang)}</span>}
+                    {when && <span className="text-[12px] text-faint">{fmtDate(when, lang)}</span>}
                   </div>
                   {/* who does it and, for a finished or later step, what's behind it: one line */}
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-muted">

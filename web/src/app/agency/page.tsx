@@ -83,7 +83,8 @@ export default function AgencyHome() {
           </Card></div>
           {past.length > 0 && (
             <Card>
-              <CardHeader title={tx("Arrived", "وصلت")} count={past.length} />
+              {/* the files this desk has decided: released, or refused (each row says which) */}
+              <CardHeader title={tx("Finished", "انتهت")} count={past.length} />
               <div className="divide-y divide-line">{past.slice(0, 5).map((s) => <AgencyRow key={s.id} s={s} st={st} />)}</div>
             </Card>
           )}

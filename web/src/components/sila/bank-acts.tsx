@@ -90,7 +90,9 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
         </>}>
         <div className="space-y-3 text-[13px]">
           <p className="text-muted">{s.payment === "lc" ? tx(`${bank} examines the documents against the credit and records its decision here, with its reference.`, `يفحص ${bank} المستندات مقابل الاعتماد ويسجّل قراره هنا بمرجعه.`) : tx(`${bank} presents the documents to the buyer and releases them against payment, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.`)}</p>
-          <div><label className={label} htmlFor="ps-through">{tx("Through your bank", "عبر بنكك")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>
+          {/* the bank it gave when it made the set isn't asked again */}
+          {set.bank ? <p>{tx(`Through ${set.bank}.`, `عبر ${set.bank}.`)}</p>
+            : <div><label className={label} htmlFor="ps-through">{tx("Through your bank", "عبر بنكك")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
         </div>
       </Modal>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)}

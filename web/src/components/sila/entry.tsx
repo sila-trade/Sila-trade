@@ -100,7 +100,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
   if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخل عملة الاعتماد ومبلغه.");
   if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخل عملة أجور الشحن ومبلغها.");
-  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && (!e.currency || !(Number(e.premium) >= 0))) return tx("Enter the premium's currency and amount.", "أدخل عملة قسط التأمين ومبلغه.");
+  if ((type === "INSCERT" || type === "INSPOL") && (e.total !== undefined || e.premium !== undefined) && !e.currency) return tx("Enter the currency of the amounts.", "أدخل عملة المبالغ.");
+  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && !(Number(e.premium) >= 0)) return tx("Enter the premium's amount.", "أدخل مبلغ قسط التأمين.");
   if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخل تاريخ انتهاء الاعتماد.");
   if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return tx("The latest shipment date is after the expiry.", "آخر موعد للشحن بعد تاريخ الانتهاء.");
   if (type === "LC" && !e.calls?.length) return tx("Tick the documents the credit calls for.", "حدّد المستندات التي يطلبها الاعتماد.");
@@ -198,6 +199,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
         {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
         {TRANSPORT.includes(type) && <>
+          <div className="sm:col-span-2">{text("issuingBody", AIR.includes(type) ? tx("Issued by (the airline or forwarder)", "الجهة المصدرة (شركة الطيران أو وكيل الشحن)") : tx("Issued by (the carrier or forwarder)", "الجهة المصدرة (الناقل أو وكيل الشحن)"))}</div>
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}
           {ROAD.includes(type) && text("plate", tx("Truck plate", "لوحة الشاحنة"), { ltr: true })}
@@ -249,7 +251,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
         {CHARGES.includes(type) && <>
           {text("issuingBody", type === "FREIGHT" ? tx("Issued by (the forwarder or carrier)", "الجهة المصدرة (وكيل الشحن أو الناقل)") : tx("Insurer", "شركة التأمين"))}
           {currency(tx("Currency", "العملة"))}
-          {type === "FREIGHT" ? num("total", tx("Freight to Kuwait", "أجور الشحن حتى الكويت")) : num("premium", tx("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"))}
+          {type === "FREIGHT" ? num("total", tx("Freight to Kuwait", "أجور الشحن حتى الكويت")) : <>{num("total", tx("Sum insured", "مبلغ التأمين"))}{num("premium", tx("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"))}</>}
         </>}
         {type === "LC" && <>
           {text("issuingBody", tx("Issuing bank", "البنك المصدر"))}
@@ -260,7 +262,8 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
         </>}
       </div>
 
-      {type === "LC" && <Calls value={value.calls ?? []} usual={s ? bankDocsFor(s) : []} onChange={(calls) => set({ calls })} />}
+      {/* the usual ones, then the file's own certificates a credit may call for (a health certificate on food) */}
+      {type === "LC" && <Calls value={value.calls ?? []} usual={s ? [...new Set([...bankDocsFor(s), ...s.checklist.map((i) => i.type).filter((t) => BANK_TYPES.includes(t))])] : []} onChange={(calls) => set({ calls })} />}
 
       {COVERS_GOODS.includes(type) && (
         <div>

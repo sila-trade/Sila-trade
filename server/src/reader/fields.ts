@@ -20,7 +20,7 @@ const F: Record<Scalar, Spec> = {
   date: { type: "string", format: "date", about: "the date the document was issued (YYYY-MM-DD)" },
   currency: { type: "string", about: "the ISO 4217 currency code of the amounts (USD, EUR, CNY…)" },
   incoterm: { type: "string", about: "the Incoterm and its place, as printed (e.g. FOB Ningbo)" },
-  total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount, a freight invoice's charges)" },
+  total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount, a freight invoice's charges, an insurance certificate's sum insured)" },
   premium: { type: "number", about: "the insurance premium paid for the cover, when the document states it (not the insured amount)" },
   packages: { type: "number", about: "the total number of packages" },
   grossKg: { type: "number", about: "the total gross weight in kilograms" },

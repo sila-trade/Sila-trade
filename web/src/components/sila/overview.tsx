@@ -33,8 +33,9 @@ export const liveFiles = (me: Me) => me.st.shipments.filter((s) => partiesOf(s).
  */
 /** The files whose next step is this person's to take: the same list the overview shows and the menu counts. */
 export const needsYou = (me: Me, files: Shipment[], now: number, w: Words) =>
-  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit"))
-    .sort((a, b) => cmpDate(a.s.eta, b.s.eta));
+  files.map((s) => ({ s, p: planFor(s, me, now, w) })).filter(({ p }) => yours(p)).sort((a, b) => cmpDate(a.s.eta, b.s.eta));
+/** a next step that is this person's to take: listed under "Needs you" */
+const yours = (p: ReturnType<typeof planFor>) => p.tone === "do" || (p.tone === "fix" && p.primary?.kind === "submit");
 
 export function NeedsYou({ me, files, lead, extra }: { me: Me; files: Shipment[]; lead?: React.ReactNode[]; extra?: React.ReactNode[] }) {
   const { L, lang } = useT();
@@ -111,7 +112,8 @@ export function Arriving({ me, files, title }: { me: Me; files: Shipment[]; titl
                     <span className="block truncate text-[14px] font-semibold text-fg"><bdi>{L(s.goods)}</bdi></span>
                     <PartiesLine s={s} st={me.st} self={me.org.id} className="mt-0.5" />
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted"><Icon className="size-3.5 shrink-0 text-faint rtl:-scale-x-100" /><span className="truncate">{whereNow(s, now, tx)} · {L(POSTS[s.post].name)}</span></span>
-                    <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "do" || p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{withRef(p.title, s.id)}</span>
+                    {/* a step that is yours is listed under "Needs you" above; here, who else the file waits on */}
+                    {!yours(p) && <span className={cx("mt-0.5 line-clamp-2 text-[12.5px]", p.tone === "fix" ? "font-medium text-fg" : "text-muted")}>{withRef(p.title, s.id)}</span>}
                   </span>
                   {/* a narrow list (a phone, the desk's side column) puts the stage under the text, so the names keep their room */}
                   <span className="flex shrink-0 items-center gap-2 @max-md:basis-full @max-md:ps-[4.5rem] @md:flex-col @md:items-end @md:gap-1.5"><StageBadge s={s} />{s.eta && <span className="text-[12px] text-faint">{rel(s.eta, lang)}</span>}</span>

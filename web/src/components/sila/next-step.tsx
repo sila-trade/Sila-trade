@@ -386,7 +386,17 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     body: s.eta ? tx(`Every document it is made from is in. File it in MicroClear before ${fmtDate(s.eta, "en")}: its number is the pre-clearance reference, so the truck isn't held at the border.`, `كل المستندات التي يُعدّ منها مقدّمة. قدّمه في مايكروكلير قبل ${fmtDate(s.eta, "ar")}: رقمه هو رقم التخليص المسبق، فلا تُحتجز الشاحنة في المنفذ.`)
       : tx("Every document it is made from is in. File it in MicroClear before the truck reaches the border: its number is the pre-clearance reference.", "كل المستندات التي يُعدّ منها مقدّمة. قدّمه في مايكروكلير قبل وصول الشاحنة إلى الحدود: رقمه هو رقم التخليص المسبق."),
     primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Prepare the declaration", "أعدّ البيان") } };
+  // paid through the banks with no bank named yet: naming it comes first (under a credit, the bank uploads the credit)
+  const bankToName = isImporter && !s.bank && canNameBank(st, s, me.actor);
+  const nameBankPlan = (): Plan => {
+    const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
+    return { tone: "do", title: tx(`Name your bank for the ${what}`, `سمِّ بنكك لـ${what}`),
+      body: s.payment === "lc" ? tx(`It uploads the credit through its own link. ${name(s.exporter)} then presents the documents under it, and the bank records its decision here with its reference.`, `يرفع البنك الاعتماد عبر رابطه الخاص، ثم تقدّم ${name(s.exporter)} المستندات بموجبه، ويسجّل البنك قراره هنا بمرجعه.`)
+        : tx(`${name(s.exporter)} sends the documents to it for collection; it hands them to you when you pay, and records each step here with its reference.`, `ترسل ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليك عند السداد ويسجّل كل خطوة هنا بمرجعها.`),
+      primary: { kind: "bank", label: tx("Name your bank", "سمِّ بنكك") }, help: s.payment === "lc" ? "lc" : "collection" };
+  };
   if (mineNow.length) {
+    if (bankToName && mineNow[0].type === "LC") return nameBankPlan();
     // only an early application left: the originals, which the delivery order needs, come before it
     if (early(mineNow[0])) { const o = originalsPlan(); if (o) return o; }
     const i = mineNow[0], more = mineNow.length - 1;
@@ -406,13 +416,7 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     return { tone: "do", title: approval ? tx(`Your turn: apply for ${doc(i)}`, `دورك: قدّم طلب ${doc(i)}`) : tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: i.question ? tx("Answer", "أجب") : tx("Submit", "قدّم") } };
   }
   { const p = bankPlan(); if (p) return p; }
-  if (isImporter && !s.bank && canNameBank(st, s, me.actor)) {
-    const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
-    return { tone: "do", title: tx(`Name your bank for the ${what}`, `سمِّ بنكك لـ${what}`),
-      body: s.payment === "lc" ? tx(`${name(s.exporter)} presents the documents under the credit to it in Sila, and it records its decision here with its reference.`, `تقدّم ${name(s.exporter)} المستندات بموجب الاعتماد إليه في صلة، ويسجّل قراره هنا بمرجعه.`)
-        : tx(`${name(s.exporter)} sends the documents to it for collection; it hands them to you when you pay, and records each step here with its reference.`, `ترسل ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليك عند السداد ويسجّل كل خطوة هنا بمرجعها.`),
-      primary: { kind: "bank", label: tx("Name your bank", "سمِّ بنكك") }, help: s.payment === "lc" ? "lc" : "collection" };
-  }
+  if (bankToName) return nameBankPlan();
   if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept shipment ${s.id}`, `بانتظار قبول ${name(asking)} للشحنة ${s.id}`),
     body: tx("Your appointment is in their requests. You're told when they answer.", "تفويضك في طلباتهم، ويصلك ردّهم حين يجيبون."), primary: message(asking) };
   // an approval this viewer applied for: waiting on the agency, then the certificate

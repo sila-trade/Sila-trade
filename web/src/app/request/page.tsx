@@ -145,7 +145,7 @@ function Inner() {
             <div className="text-[15px] font-semibold">{L(s.goods)}</div>
             <FromTo s={s} st={st} self={org.id} />
           </div>
-          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{s.eta ? tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : tx("Not booked yet", "لم تُحجز بعد")}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
+          <div className="text-[12.5px] sm:text-end"><div className="font-medium">{s.eta ? tx(`Arrives ${fmtDate(s.eta, "en")}`, `الوصول ${fmtDate(s.eta, "ar")}`) : s.etd ? (Date.parse(s.etd) <= now ? tx(`Shipped ${fmtDate(s.etd, "en")}`, `شُحنت ${fmtDate(s.etd, "ar")}`) : tx(`Ships ${fmtDate(s.etd, "en")}`, `الشحن ${fmtDate(s.etd, "ar")}`)) : tx("Not booked yet", "لم تُحجز بعد")}</div><div className="text-muted">{L(MODE[s.mode])}{s.eta ? ` · ${rel(s.eta, lang)}` : ""}</div></div>
         </div>
         {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
       </Card>
@@ -187,7 +187,10 @@ function Inner() {
                   {(it.type === "BL" || it.type === "EBL") && isOpen(it) && org.id === s.exporter && <AskLine s={s} me={me} />}
                   {it.reason && (it.state === "needs_correction" || (it.addedBy === "customs" && isOpen(it))) && <div className={cx("mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", it.addedBy === "customs" ? "bg-mark-soft text-mark" : "bg-bad-soft text-bad")}><Wrench className="mt-px size-3.5 shrink-0" />{L(it.reason)}</div>}
                 </div>
-                <ItemBadge it={it} quiet />
+                {/* a corrected copy asked for: its own row carries the status */}
+                {!it.question && !isOpen(it) && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x))
+                  ? <span className="text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span>
+                  : <ItemBadge it={it} quiet />}
                 {(it.type === "BL" || it.type === "EBL") && isOpen(it) && issuesBl ? <BlAction s={s} token={token} />
                   : isOpen(it) && refused(it) ? <span className="text-[12.5px] text-muted">{L(refused(it)!.reason)}</span>
                   : isOpen(it) ? <span className="flex flex-wrap items-center justify-end gap-2">
@@ -244,7 +247,9 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [view, setView] = useState<string | null>(null);
-  const all = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id);
+  // a document set presented to this bank lists its own documents
+  const presented = new Set((me.st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id).flatMap((x) => x.docs));
+  const all = s.docs.map((id) => me.st.docs[id]).filter((d) => d && d.submittedBy !== me.org.id && d.issuer !== me.org.id && !presented.has(d.id));
   // each document at its latest version released to this party: one replaced since isn't listed
   const docs = all.filter((d) => !all.some((x) => x.supersedes === d.id)).sort((a, b) => b.at.localeCompare(a.at));
   if (!docs.length) return null;
@@ -274,20 +279,22 @@ function ReleasedToYou({ s, me }: { s: Shipment; me: Me }) {
  * Every deadline on the file moves with them, and everyone on it is told.
  */
 function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boolean; arrive: boolean }) {
-  const { lang } = useT();
   const tx = useTx();
   const [etd, setEtd] = useState(kwDayOf(s.etd));
   const [eta, setEta] = useState(kwDayOf(s.eta));
   const [saved, setSaved] = useState(false);
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
   const title = !s.etd && !s.eta ? tx("When does it ship and arrive?", "متى تُشحن وتصل؟") : ship && arrive ? tx("The dates changed?", "تغيّرت المواعيد؟") : ship ? tx("The ship date changed?", "تغيّر موعد الشحن؟") : tx("The arrival date changed?", "تغيّر موعد الوصول؟");
-  const now = ship && arrive ? tx(`Ships ${fmtDate(s.etd, lang)}, arrives ${fmtDate(s.eta, lang)}.`, `الشحن ${fmtDate(s.etd, lang)}، الوصول ${fmtDate(s.eta, lang)}.`) : ship ? tx(`Ships ${fmtDate(s.etd, lang)}.`, `الشحن ${fmtDate(s.etd, lang)}.`) : tx(`Arrives ${fmtDate(s.eta, lang)}.`, `الوصول ${fmtDate(s.eta, lang)}.`);
+  // the dates the file has, as they stand (none said while none is known)
+  const en = [ship && s.etd ? `ships ${fmtDate(s.etd, "en")}` : "", arrive && s.eta ? `arrives ${fmtDate(s.eta, "en")}` : ""].filter(Boolean).join(", ");
+  const ar = [ship && s.etd ? `الشحن ${fmtDate(s.etd, "ar")}` : "", arrive && s.eta ? `الوصول ${fmtDate(s.eta, "ar")}` : ""].filter(Boolean).join("، ");
+  const now = en ? tx(`${en.charAt(0).toUpperCase()}${en.slice(1)}.`, `${ar}.`) : "";
   return (
     <div className="-mx-5 mt-4 border-t border-line px-5 pt-3.5">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-60">
           <h2 className="text-[13.5px] font-semibold">{title}</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved. ${now} Everyone on the file was told.`, `حُفظ. ${now} أُبلغ كل أطراف الملف.`) : tx(`${now} Every deadline on the file moves with it, and everyone on it is told.`, `${now} تتحرك معه كل مواعيد الملف ويُبلَّغ كل أطرافه.`)}</p>
+          <p className="mt-0.5 text-[12.5px] text-muted">{saved ? tx(`Saved. ${now} Everyone on the file was told.`, `حُفظ. ${now} أُبلغ كل أطراف الملف.`) : now ? tx(`${now} Every deadline on the file moves with it, and everyone on it is told.`, `${now} تتحرك معه كل مواعيد الملف ويُبلَّغ كل أطرافه.`) : tx("Every deadline on the file counts from the dates, and everyone on it is told.", "تُحسب كل مواعيد الملف من هذه التواريخ ويُبلَّغ كل أطرافه.")}</p>
         </div>
         {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{tx("Ships", "الشحن")}</label><input id="d-ship" type="date" value={etd} onChange={(e) => { setEtd(e.target.value); setSaved(false); }} className={field} aria-label={tx("New ship date", "موعد الشحن الجديد")} /></div>}
         {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{tx("Arrives", "الوصول")}</label><input id="d-arrive" type="date" min={etd} value={eta} onChange={(e) => { setEta(e.target.value); setSaved(false); }} className={field} aria-label={tx("New arrival date", "موعد الوصول الجديد")} /></div>}

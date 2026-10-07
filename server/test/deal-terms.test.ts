@@ -188,3 +188,16 @@ describe("sharing a file with customs", () => {
     expect(govShare(st, file(id), imp.org).docs).toEqual([]);
   });
 });
+
+describe("the declaration's notices", () => {
+  it("go to the importer and its broker only: the forwarder isn't told of the filing or customs' check", () => {
+    const id = "SF-26-0398", broker = { org: "mirqab", person: "p-khalid" };
+    expect(file(id).forwarder).toBe("wafra");
+    COMMANDS.approveDeclaration(st, broker, id);
+    COMMANDS.recordFiled(st, broker, id, "TMP-26-118822", 120);
+    COMMANDS.recordAudited(st, broker, id, "KWI-26-118822", { en: "Documents only", ar: "مستندات فقط" });
+    const told = st.notices.filter((n) => n.href.includes(id) && /^(Declared|Checked by customs) ·/.test(n.title.en));
+    expect(told.length).toBeGreaterThan(0);
+    expect([...new Set(told.map((n) => n.org))]).toEqual([file(id).importer]);
+  });
+});

@@ -6,7 +6,7 @@ import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, Circ
 import { fmtDate, kwDayOf } from "@/lib/format";
 import { AGENCY, agencyChecks, agencyItems, agencyLines, BOOKING, checkSummary, CLASS, isRefusal, kucasClass, lineRisk, measuresFor, measureText, needsBooking, OUTCOMES, outcomeName, pathName, planMeaning, PLACES, refusals, RISK, sidesFor, suggestPath, type AgencyCheck } from "@/lib/sila/agency";
 import { POSTS } from "@/lib/sila/catalog";
-import { isOpen } from "@/lib/sila/engine";
+import { hasArrived, isOpen } from "@/lib/sila/engine";
 import { agencyDecides, flags, outcomeBlockers, refusals as stopping } from "@/lib/sila/procedure";
 import type { Blocker } from "@/lib/sila/refuse";
 import { GoAhead } from "./go-ahead";
@@ -21,7 +21,7 @@ import { useMe } from "@/lib/sila/me";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, Modal, More } from "../ui";
-import { ItemBadge, OrgLine, useTx } from "./bits";
+import { ItemBadge, OrgLine, useNow, useTx } from "./bits";
 import { StepList, type Step } from "./steps";
 
 /** What an agency still acts on: a live file whose goods it hasn't decided on yet (procedure.ts). */
@@ -82,10 +82,12 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
 }
 
 /** One checklist item in the agency's view: what it is, who sends it and its number, where it stands; the row opens it. */
-function ItemLine({ it, me, onView, own }: { it: ChecklistItem; me: Me; onView: (id: string) => void; own?: boolean }) {
+function ItemLine({ it, s, me, onView, own }: { it: ChecklistItem; s: Shipment; me: Me; onView: (id: string) => void; own?: boolean }) {
   const { L, lang } = useT();
   const tx = useTx();
   const doc = it.doc ? me.st.docs[it.doc] : undefined;
+  // a corrected copy asked for: the request's own row carries the status
+  const correcting = !!doc && !it.question && s.checklist.some((x) => x.question && x.type === it.type && isOpen(x));
   const body = (
     <>
       <div className="min-w-0 flex-1">
@@ -96,7 +98,7 @@ function ItemLine({ it, me, onView, own }: { it: ChecklistItem; me: Me; onView: 
           {it.progress && isOpen(it) && <span className="text-sea-600">· {tx(`applied ${fmtDate(it.progress.appliedAt, "en")}`, `قُدّم ${fmtDate(it.progress.appliedAt, "ar")}`)}{it.progress.ref ? ` · ${it.progress.ref}` : ""}</span>}
         </div>
       </div>
-      {own && !isOpen(it) ? <Badge tone="ok">{tx("Issued", "صدر")}</Badge> : <ItemBadge it={it} />}
+      {correcting ? <span className="shrink-0 text-[12px] text-muted">{tx("Correction asked", "طُلب تصحيحه")}</span> : own && !isOpen(it) ? <Badge tone="ok">{tx("Issued", "صدر")}</Badge> : <ItemBadge it={it} />}
       {doc && <Eye className="size-4 shrink-0 text-faint" />}
     </>
   );
@@ -115,11 +117,11 @@ export function AgencyItems({ s, me, onView }: { s: Shipment; me: Me; onView: (i
   return (
     <Card>
       <CardHeader title={tx("Certificates", "الشهادات")} count={certificates.length} />
-      {certificates.length ? <ul className="divide-y divide-line">{certificates.map((it) => <ItemLine key={it.key} it={it} me={me} onView={onView} />)}</ul>
+      {certificates.length ? <ul className="divide-y divide-line">{certificates.map((it) => <ItemLine key={it.key} it={it} s={s} me={me} onView={onView} />)}</ul>
         : <p className="px-5 py-4 text-[12.5px] text-muted">{tx("No certificates on the checklist yet.", "لا شهادات في القائمة بعد.")}</p>}
       {approvals.length > 0 && <>
         <div className="border-t border-line px-5 pb-1 pt-3.5 text-[13px] font-semibold">{tx("Your release", "إفراجكم")}</div>
-        <ul className="divide-y divide-line">{approvals.map((it) => <ItemLine key={it.key} it={it} me={me} onView={onView} own />)}</ul>
+        <ul className="divide-y divide-line">{approvals.map((it) => <ItemLine key={it.key} it={it} s={s} me={me} onView={onView} own />)}</ul>
       </>}
     </Card>
   );
@@ -134,7 +136,10 @@ function CheckRows({ s, me, checks, before }: { s: Shipment; me: Me; checks: Age
   const tx = useTx();
   // a correction already asked for: an open question from this agency about the same document
   const asked = (c: AgencyCheck) => s.customs.questions.some((q) => q.org === me.org.id && q.state === "open" && q.type === c.doc);
-  const ask = (c: AgencyCheck) => askQuestion(me.actor, s.id, before
+  // "before the goods arrive" only while they haven't
+  const now = useNow();
+  const ahead = before && !hasArrived(s, now);
+  const ask = (c: AgencyCheck) => askQuestion(me.actor, s.id, ahead
     ? { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one before the goods arrive.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة قبل وصول البضاعة.` }
     : { en: `${c.label.en}: ${c.detail.en}. Please send a corrected one.`, ar: `${c.label.ar}: ${c.detail.ar}. يرجى إرسال نسخة مصحّحة.` }, c.doc);
   return (
@@ -259,7 +264,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
     <>
       <StepList title={tx("Steps", "الخطوات")} status={status} steps={steps} />
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Documents checked on ${s.id}`, `مراجعة مستندات الملف ${s.id}`)}
-        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Agency", "الجهة"), value: L(me.org.name) }, { label: tx("Meaning", "المعنى"), value: tx("Documents checked before arrival. Not a release.", "رُوجعت المستندات قبل الوصول. ليس إفراجاً.") }]}
+        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Agency", "الجهة"), value: L(me.org.name) }, { label: tx("Meaning", "المعنى"), value: hasArrived(s) ? tx("Documents checked. Not a release.", "رُوجعت المستندات. ليس إفراجاً.") : tx("Documents checked before arrival. Not a release.", "رُوجعت المستندات قبل الوصول. ليس إفراجاً.") }]}
         confirmLabel={tx("Sign", "توقيع")} onSigned={() => markAgencyChecked(me.actor, s.id)} />
     </>
   );

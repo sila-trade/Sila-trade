@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { createElement, useEffect, useId, useRef, useState } from "react";
 import {
   Archive, BarChart3, Building2, CalendarClock, FilePlus2, Files, House, Inbox, LayoutDashboard, type LucideIcon,
@@ -83,14 +84,18 @@ export function PageHeader({ title, sub, actions, crumb }: { title: React.ReactN
 
 const TONE_TEXT: Record<Tone, string> = { ok: "text-ok", warn: "text-warn", bad: "text-bad", info: "text-info", mark: "text-mark", neutral: "text-muted" };
 
-export function Stat({ label, value, hint, tone }: { label: React.ReactNode; value: React.ReactNode; hint?: React.ReactNode; tone?: Tone }) {
-  return (
-    <Card className="p-4 sm:p-5">
+export function Stat({ label, value, hint, tone, href }: { label: React.ReactNode; value: React.ReactNode; hint?: React.ReactNode; tone?: Tone; href?: string }) {
+  const body = (
+    <>
       <div className="text-[13px] font-medium text-muted">{label}</div>
       <div className="title mt-1.5 text-[26px] tabular-nums text-fg sm:text-[28px]">{value}</div>
       {hint && <div className={cx("mt-1 text-[12.5px]", tone ? TONE_TEXT[tone] : "text-muted")}>{hint}</div>}
-    </Card>
+    </>
   );
+  // with somewhere to go: the whole card opens the list it counts
+  return href
+    ? <Card className="transition hover:border-line-strong"><Link href={href} className="block rounded-[inherit] p-4 sm:p-5">{body}</Link></Card>
+    : <Card className="p-4 sm:p-5">{body}</Card>;
 }
 
 const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-45";
