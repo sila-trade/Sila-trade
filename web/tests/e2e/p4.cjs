@@ -166,7 +166,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     c = await card(); console.log("IMPORTER return:", c); ok(/Return the empty containers? by/.test(c), "importer returns the container by its date");
     await shot("importer-return");
     await next("Mark returned").click(); await p.waitForTimeout(500);
-    c = await card(); console.log("IMPORTER done:", c); ok(/^Collected on/.test(c), "file closes: collected and returned");
+    c = await card(); console.log("IMPORTER done:", c); ok(/^Closed on/.test(c) && /archived/.test(c), "file closes: collected and returned, closed and archived");
     await shot("importer-done");
     // the home lists drop it only now
     await p.goto(B + "/trade/", { waitUntil: "networkidle" });
