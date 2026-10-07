@@ -1610,6 +1610,38 @@ if WHAT == "hero-plate":
     bpy.ops.render.render(write_still=True)
     print("SAVED", s.render.filepath, flush=True)
 
+if WHAT == "onepager":
+    # <outdir> onepager <width> <samples> <right|left> <height>: the film's SILA-on-sea scene for the printed one-pager.
+    # The word sits in one third and clear sky fills the rest for the headline: "right" leaves the left for English,
+    # "left" mirrors the whole scene (light, sky, camera) about the word so Arabic reads from the right.
+    side = argv[4] if len(argv) > 4 else "right"
+    s, sea = build_hero_v1(0.85, -127, 20, 0.24, 0.08, "landscape")
+    sea.modifiers["Ocean"].time = 6.0
+    X = -1.2  # the word's centre
+    if side == "left":
+        bpy.data.objects["Word"].rotation_euler.z = math.radians(8)
+        for o in bpy.data.objects:
+            if o.type != "LIGHT":
+                continue
+            d = o.rotation_euler.to_quaternion() @ Vector((0, 0, -1))
+            o.location.x = 2 * X - o.location.x
+            o.rotation_euler = Vector((-d.x, d.y, d.z)).to_track_quat("-Z", "Y").to_euler()
+        for n in bpy.data.materials["Backdrop"].node_tree.nodes:
+            if getattr(n, "operation", "") == "DISTANCE":
+                n.inputs[1].default_value = (16, 10, 0)
+        camera((2 * X + 3.6, -12.5, 1.6), (2 * X + 4.1, 0, 0.42), lens=40)
+    else:
+        camera((-3.6, -12.5, 1.6), (-4.1, 0, 0.42), lens=40)
+    s.render.resolution_x = SIZE
+    s.render.resolution_y = int(argv[5]) if len(argv) > 5 else int(SIZE * 0.45)
+    s.cycles.samples = SAMPLES
+    s.render.image_settings.file_format = "JPEG"
+    s.render.image_settings.quality = 92
+    s.render.image_settings.color_mode = "RGB"
+    s.render.filepath = f"{OUTDIR}/onepager-{side}.jpg"
+    bpy.ops.render.render(write_still=True)
+    print("SAVED", s.render.filepath, flush=True)
+
 # ================================================================ deck heroes: big glass objects in the blue gradient world
 def m_hourglass_lathe(M):
     """A smooth turned-glass hourglass (lathe profile), blue sand, crystal caps and three thin rods."""

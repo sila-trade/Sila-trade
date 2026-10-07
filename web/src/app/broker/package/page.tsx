@@ -7,7 +7,7 @@ import { unitIn } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { Logo } from "@/components/logo";
 import { useTx } from "@/components/sila/bits";
-import { filingDocs, reportIdOf, sheetRows } from "@/lib/sila/filing";
+import { filingChecks, filingDocs, reportIdOf, sheetRows } from "@/lib/sila/filing";
 import { HashGlyph, Paper } from "@/components/sila/paper";
 import { btn, Card, cx, Empty } from "@/components/ui";
 import { fmtDate, fmtNum, short } from "@/lib/format";
@@ -107,7 +107,7 @@ function Inner() {
 
           <h3 className="mt-5 text-[14px] font-semibold">{tx("Cross-checks", "المطابقات")}</h3>
           <ul className="mt-1.5 divide-y divide-line border-y border-line text-[12px]">
-            {s.checks.map((c) => {
+            {filingChecks(st, s).map((c) => {
               const x = STATE[c.state];
               return (
                 <li key={c.key} className="flex items-start gap-2.5 py-1.5">

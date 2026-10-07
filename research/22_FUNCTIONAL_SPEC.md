@@ -181,7 +181,7 @@ Every action below checks its rule before it changes anything (`policy.ts` and t
 
 ## 6. Rules
 
-### 6.1 Checklist (28 rules)
+### 6.1 Checklist (27 rules)
 
 Built per file from the post's approved rules, in layers: baseline (invoice, packing list, broker appointment; the importer's papers are its account's), transport (bill of lading, air waybill, road note, land pre-clearance, arrival notice, delivery order), origin (general, GCC or Arab certificate of origin), terms (insurance), and goods. Goods rules read Kuwait's 12-digit tariff once every line is a tariff line: the agencies whose release each line needs, prohibitions, PAI's conformity list; until then the type of goods the importer chose stands in (15).
 

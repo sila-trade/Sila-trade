@@ -71,6 +71,8 @@ printed for each party and uploaded with what they state. Each finding, and what
 | A33 | Declaration sheet for duty-free rice: "Sila's estimate: KWD 0.000. Al-Sanabel pays it on the customs eServices." | "None, as the goods are duty-free." | Done |
 | A34 | "Return the empty container" for a file with two containers. | Counted from the bill of lading's containers. | Done |
 | A35 | The supplier in India was e-mailed about every step in Kuwait: charges paid, original handed in, declared, checked, released, collected, container returned. | Port, customs and agency steps go to the parties working the goods in Kuwait (importer, broker, the agent), not the seller. | Done |
+| A36 | The letter of credit (and its corrected version) was released to customs and PAFN; the filing package for MicroClear could carry any document on the file. | Customs and each agency get only what they use under Kuwait's procedure (`web/src/lib/sila/gov.ts`): customs the trade, transport, licence and permit documents; an agency the invoice, packing list, origin, transport document, delivery order and its own certificates. A release can't send them anything else, older releases no longer show it, and the filing package and its checks hold customs' documents only. Anything sent in answer to their own question still reaches them. | Done |
+| A37 | Every CIF and CIP file asked the supplier for an insurance certificate. | Kuwait values goods CIF from the invoice and doesn't ask for one: the rule is retired (a credit that calls for it says so in its own terms). | Done |
 
 ### Open design decisions from SF-26-01005 (owner's call)
 

@@ -9,6 +9,7 @@ import { releaseDocuments } from "@/lib/sila/store";
 import type { Bi } from "@/lib/i18n";
 import type { Shipment, State } from "@/lib/sila/types";
 import { CUSTOMS, currentDocs, releaseGroup, seesDoc, toRelease } from "@/lib/sila/view";
+import { govNeeds, isGov } from "@/lib/sila/gov";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Modal } from "../ui";
@@ -59,15 +60,21 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   const name = (org: string) => L(partyLabel(st, s, org));
   const join = (xs: string[]) => (lang === "ar" ? xs.join("، ") : xs.join(", "));
+  // customs and the agencies get only the documents they use: each party's share of the picked documents
+  const gets = (o: string) => picked.filter((d) => govNeeds(st, s, o, d));
+  const idle = to.filter((o) => !gets(o).length);
   // only what reaches someone new
-  const reaches = picked.some((d) => to.some((o) => !seesDoc(st, s, o, d)));
+  const reaches = to.some((o) => gets(o).some((d) => !seesDoc(st, s, o, d)));
+  const label = (d: string) => `${L(DOC[st.docs[d].type].name)} ${st.docs[d].number}${st.docs[d].version > 1 ? ` v${st.docs[d].version}` : ""}`;
+  const uneven = to.some((o) => gets(o).length !== picked.length);
   if (signing) return (
     <SignDrawer open onClose={() => setSigning(false)} tone={me.ws === "broker" ? "broker" : "company"}
       title={tx(`Release documents on ${s.id}`, `الإفراج عن مستندات في ${s.id}`)}
       fields={[
         { label: tx("File", "الملف"), value: s.id, mono: true },
-        { label: tx("Documents", "المستندات"), value: join(picked.map((d) => `${L(DOC[st.docs[d].type].name)} ${st.docs[d].number}${st.docs[d].version > 1 ? ` v${st.docs[d].version}` : ""}`)) },
-        { label: tx("Released to", "إلى"), value: join(to.map(name)) },
+        // the statement signed is what each party gets
+        ...(uneven ? to.map((o) => ({ label: name(o), value: join(gets(o).map(label)) }))
+          : [{ label: tx("Documents", "المستندات"), value: join(picked.map(label)) }, { label: tx("Released to", "إلى"), value: join(to.map(name)) }]),
         { label: tx("Meaning", "المعنى"), value: tx("These parties see these documents on the file from now on", "تطّلع هذه الأطراف على هذه المستندات في الملف من الآن") },
       ]}
       confirmLabel={tx("Sign and release", "وقّع وأفرج")}
@@ -77,8 +84,9 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
     <Modal open wide onClose={onClose} title={tx("Update parties", "تحديث الأطراف")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!picked.length || !to.length || !reaches} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
+        <button disabled={!picked.length || !to.length || !reaches || !!idle.length} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
       </>}>
+      {idle.length > 0 && picked.length > 0 && <p className="mb-3 rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] text-warn">{tx(`${join(idle.map(name))} ${idle.length > 1 ? "don't" : "doesn't"} use the documents picked.`, `لا تستخدم ${join(idle.map(name))} المستندات المختارة.`)}</p>}
       <div className="space-y-5">
         <section>
           <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Documents", "المستندات")}</h3>
@@ -107,7 +115,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
               <li key={o}>
                 <label className="flex cursor-pointer items-center gap-3 px-3.5 py-2.5 hover:bg-surface-2">
                   <input type="checkbox" checked={to.includes(o)} onChange={() => toggle(to, setTo, o)} aria-label={name(o)} className="size-4 shrink-0 accent-sea-500" />
-                  <span className="min-w-0 flex-1 text-[13px] font-medium">{name(o)}</span>
+                  <span className="min-w-0 flex-1 text-[13px] font-medium">{name(o)}{isGov(st, o) && to.includes(o) && picked.length > 0 && gets(o).length < picked.length && gets(o).length > 0 && <span className="block text-[12px] font-normal text-muted">{tx(`Gets ${gets(o).length} of the ${picked.length}: the ones it uses`, `تتسلّم ${gets(o).length} من ${picked.length}: ما تستخدمه منها`)}</span>}</span>
                   <span className="shrink-0 text-[12px] text-muted">{L(roleOn(st, s, o))}</span>
                 </label>
               </li>
@@ -129,16 +137,17 @@ export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
   if (!targets.length) return null;
   const docs = currentDocs(st, s);
   const waiting = toRelease(st, s).length;
-  const parties = targets.filter((o) => o !== CUSTOMS || s.customs.shared).map((o) => ({ o, n: docs.filter((d) => seesDoc(st, s, o, d)).length }));
+  // customs and the agencies against the documents they use
+  const parties = targets.filter((o) => o !== CUSTOMS || s.customs.shared).map((o) => ({ o, n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => govNeeds(st, s, o, d)).length }));
   return (
     <Card>
       <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={waiting ? tx(`${waiting} document${waiting > 1 ? "s" : ""} not released yet`, `${waiting} لم يُفرج عنها بعد`) : undefined}
         action={<button onClick={() => setOpen(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{tx("Update parties", "تحديث الأطراف")}</button>} />
       <ul className="divide-y divide-line text-[12.5px]">
-        {parties.map(({ o, n }) => (
+        {parties.map(({ o, n, of }) => (
           <li key={o} className="flex items-center justify-between gap-3 px-5 py-2.5">
             <span className="min-w-0 truncate font-medium">{L(partyLabel(st, s, o))}</span>
-            <span className="shrink-0 text-muted">{tx(`${n} of ${docs.length}`, `${n} من ${docs.length}`)}</span>
+            <span className="shrink-0 text-muted">{tx(`${n} of ${of}`, `${n} من ${of}`)}</span>
           </li>
         ))}
       </ul>

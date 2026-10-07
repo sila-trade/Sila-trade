@@ -2,6 +2,7 @@ import { fmtDate, fmtNum } from "../format";
 import type { Bi, Lang } from "../i18n";
 import { COUNTRY, MODE, POSTS } from "./catalog";
 import { docOf, hash } from "./engine";
+import { CUSTOMS, govNeeds } from "./gov";
 import type { Doc, Org, Shipment, State } from "./types";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
@@ -43,13 +44,22 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   ];
 }
 
-/** The signed documents attached to the declaration: every document on the file's checklist, in checklist order. */
+/** The cross-checks the filing package reports: those that read only documents customs uses (not the credit's terms). */
+export const filingChecks = (st: State, s: Shipment) => s.checks.filter((c) => c.docs.every((id) => govNeeds(st, s, CUSTOMS, id)));
+
+/**
+ * The signed documents attached to the declaration, in checklist order: the ones customs uses (gov.ts), never the
+ * credit, the bank's papers or the agent's charges; a certificate sent again in answer to a question in place of the one
+ * it replaces.
+ */
 export function filingDocs(st: State, s: Shipment): Doc[] {
   const seen = new Set<string>();
   const out: Doc[] = [];
   for (const i of s.checklist) {
     const d = i.doc ? st.docs[i.doc] : undefined;
-    if (!d || seen.has(d.id) || d.type === "DECL" || d.type === "CHECKREP") continue;
+    if (!d || seen.has(d.id) || d.type === "DECL" || d.type === "CHECKREP" || !govNeeds(st, s, CUSTOMS, d.id)) continue;
+    const newest = !i.question ? docOf(st, s, d.type) : undefined;
+    if (newest && newest.id !== d.id && s.checklist.some((x) => x.question && x.doc === newest.id)) continue;
     seen.add(d.id);
     out.push(d);
   }

@@ -55,7 +55,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(/By road .*(Road consignment note|CMR)/.test(t), `${tag} by road: road consignment note`);
     await p.getByRole("button", { name: /^Sea$/ }).click(); await p.waitForTimeout(200);
     await p.getByRole("button", { name: /^CIF/ }).click(); await p.waitForTimeout(300); t = await need();
-    ok(/CIF terms .*Insurance certificate/.test(t) && /Arrival notice Before declaration · The carrier.s shipping agent/.test(t), `${tag} CIF: insurance certificate`);
+    ok(!/Insurance certificate/.test(t) && /Arrival notice Before declaration · The carrier.s shipping agent/.test(t), `${tag} CIF: no insurance certificate (valued on the invoice)`);
     // the deal: the terms grouped by who books the transport, then the payment; what they mean together, in lines
     const main = async () => p.locator("main").innerText();
     ok(/You book the transport[\s\S]*EXW[\s\S]*FOB[\s\S]*The supplier books the transport[\s\S]*CFR[\s\S]*CIF/.test(await main()), `${tag} terms grouped by who books the transport`);

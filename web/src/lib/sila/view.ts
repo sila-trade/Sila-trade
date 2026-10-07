@@ -1,5 +1,6 @@
 import { forAgency } from "./agency";
 import { isFiled, isOpen, RELEASED_BY } from "./engine";
+import { CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { clock } from "./env";
 import type { ChecklistItem, Shipment, State } from "./types";
 
@@ -9,8 +10,7 @@ import type { ChecklistItem, Shipment, State } from "./types";
 // for an agency's release given on the declaration). The server applies
 // `viewFor` to every slice it sends and asks `seesDoc` before it hands over a file; the screens show the same.
 
-/** Customs, as a party on a file: the post the file arrives at. */
-export const CUSTOMS = "kgac";
+export { CUSTOMS };
 
 type St = Pick<State, "docs" | "orgs" | "mandates">;
 
@@ -44,7 +44,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   // an agency's release is its decision on the broker's declaration: the broker who filed it and customs, which releases
   // the goods after it, see it as MicroClear shows it to them, without waiting for the importer
   if (RELEASED_BY[d.type] && RELEASED_BY[d.type] === d.issuer && (appointedOn(st, s, org) || org === CUSTOMS)) return true;
-  return released(s, org, id);
+  // customs and the agencies see only what they use, whatever was released to them
+  return released(s, org, id) && govNeeds(st, s, org, id);
 }
 
 /** Every document on a file: the ones sent into it and the ones its checklist points at (company papers). */
@@ -72,9 +73,9 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
     // who needs it next: the broker for the declaration; the supplier the credit it ships and presents under; the
     // forwarder issuing the bill of lading the shipper's invoice and packing list, its shipping instructions
     const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "BL" || i.type === "EBL") && isOpen(i) && i.owner === s.forwarder);
-    // shared with customs, until the declaration is filed: the post and the agencies on the file review the trade
-    // documents before arrival (not the credit, which is between the banks)
-    const shared = s.customs.shared && !isFiled(s) && d.type !== "LC" ? [CUSTOMS, ...agencies] : [];
+    // shared with customs, until the declaration is filed: the post and the agencies on the file review the documents
+    // each of them uses before arrival (never the credit or the bank's papers, the bookings, the agent's charges)
+    const shared = s.customs.shared && !isFiled(s) ? [CUSTOMS, ...agencies].filter((o) => govNeeds(st, s, o, id)) : [];
     const needs = [...(s.broker ? [s.broker] : []), ...(d.type === "LC" ? [s.exporter] : []), ...((d.type === "INV" || d.type === "PL") && issuesBl ? [s.forwarder!] : []), ...shared];
     const to = [...new Set([...needs, ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
     if (to.length) out.push({ doc: id, to });
@@ -125,14 +126,16 @@ function releasedTo(st: State, org: string): State {
     for (const id of docsOn(s)) (hide.has(id) ? hidden : seen).add(id);
     const mine = (s.releases ?? []).filter((r) => r.org === org || r.to.includes(org));
     const draft = s.bl && ![s.bl.issuer, s.bl.shipper].includes(org) ? undefined : s.bl;
-    if (!hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
+    const gov = isGov(st, org);
+    if (!gov && !hide.size && mine.length === (s.releases ?? []).length && draft === s.bl) return s;
     changed = true;
     const ok = (id: string) => !hide.has(id);
     const invoice = s.checklist.find((i) => i.type === "INV" && i.doc)?.doc;
     return {
       ...s,
       docs: s.docs.filter(ok),
-      checklist: s.checklist.map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i)),
+      // customs and an agency don't see the items they have no use for at all (the credit, the arrival notice)
+      checklist: s.checklist.filter((i) => !govSkips(st, s, org, i.type, i.question)).map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i)),
       checks: s.checks.filter((c) => c.docs.every(ok)),
       lines: s.opened && invoice && hide.has(invoice) ? s.opened : s.lines,
       bl: draft,
@@ -150,6 +153,7 @@ function releasedTo(st: State, org: string): State {
   return {
     ...st, shipments, docs, papers,
     reviews: st.reviews.filter((r) => !hiddenOn.get(r.shipment)?.has(r.doc)),
-    bankSets: (st.bankSets ?? []).filter((x) => x.org === org || !x.docs.some((d) => hiddenOn.get(x.shipment)?.has(d))),
+    // a set presented to the banks is between the banks and the parties to the sale, never customs' or an agency's
+    bankSets: (st.bankSets ?? []).filter((x) => x.org === org || (!isGov(st, org) && !x.docs.some((d) => hiddenOn.get(x.shipment)?.has(d)))),
   };
 }

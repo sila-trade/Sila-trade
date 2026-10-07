@@ -64,8 +64,10 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   const kucas = await badge("Certificate of conformity (KUCAS)");
   // PAI gives the certificate on the filed declaration: not missing before it
   ok(kucas.text === "After the declaration" && !/warn/.test(kucas.cls), `KUCAS: ${kucas.text}, grey`);
-  const dO = await badge("Delivery order"), an = await badge("Arrival notice");
-  ok(dO.text === "After arrival" && an.text === "After arrival" && !/warn/.test(dO.cls), "arrival notice and delivery order: After arrival, grey");
+  const dO = await badge("Delivery order");
+  ok(dO.text === "After arrival" && !/warn/.test(dO.cls), "delivery order: After arrival, grey");
+  // the agent's arrival notice is the consignee's, not a customs document: customs isn't shown it
+  ok(!(await rowOf("Arrival notice").count()), "no arrival notice in customs' documents");
   // the trader still sees its own wording
   await as("trade", "sahara", "p-hamad", "/trade/shipment/?id=SF-26-0416");
   const tradeText = await p.locator("main").innerText();
@@ -102,7 +104,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // post settings: one count for the rules that apply here
   await as("customs", "kgac", "p-fahad", "/customs/post/");
   const ps = await p.locator("main").innerText();
-  ok(/Rules at this post\s*24/.test(ps) && /: 24 rules\./.test(ps), "post settings: 24 rules apply, 24 signed");
+  ok(/Rules at this post\s*23/.test(ps) && /: 23 rules\./.test(ps), "post settings: 23 rules apply, 23 signed (no insurance certificate)");
   console.log(out.join("\n")); console.log("errors:", errs.length ? [...new Set(errs)].join(" | ") : "none");
   await browser.close(); srv.close();
 })();

@@ -1,0 +1,87 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { resetEnv } from "@core/env";
+import { filingDocs } from "@core/filing";
+import { govNeeds } from "@core/gov";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { CUSTOMS, seesDoc, toRelease, viewFor } from "@core/view";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// Customs and each agency get the documents they use under Kuwait's import procedure, and nothing else: not the credit
+// or the bank's papers, not the agent's charges. They see the rest only when it answers a question they asked.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const imp = { org: "gulf", person: "p-fatima" };
+const BANK = { name: "Qibla Bank K.S.C.", email: "tf@qibla.example", country: "KW" };
+// milled rice from India, paid by a letter of credit: food (PAFN) and plants (PAAF)
+const RICE = { mode: "sea" as const, country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB India", codes: ["100630000000"], payment: "lc" as const };
+let st: State;
+const file = (id: string) => st.shipments.find((s) => s.id === id)!;
+const supplier = { org: "ningbo", person: "p-chen" };
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+function opened() {
+  const id = COMMANDS.createShipment(st, imp, { ...RICE, share: false, broker: "mirqab", forwarder: "wafra" }) as string;
+  const lc = file(id).checklist.find((i) => i.type === "LC")!;
+  COMMANDS.shareWithBank(st, imp, id, BANK, [], [lc.key]);
+  const bank = Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === BANK.email)!;
+  COMMANDS.submitDocument(st, { org: bank.id, person: `p-${bank.id}` }, id, lc.key, { name: "lc.pdf", size: 1000 }, "link");
+  for (const t of ["INV", "PL", "HEALTH"]) {
+    const it = file(id).checklist.find((i) => i.type === t);
+    if (it) COMMANDS.submitDocument(st, supplier, id, it.key, { name: `${t}.pdf`, size: 1000 }, "link");
+  }
+  const doc = (t: string) => file(id).checklist.find((i) => i.type === t)!.doc!;
+  return { id, doc };
+}
+
+describe("what customs and the agencies get from a file", () => {
+  it("customs uses the trade documents, never the credit; an agency its own certificates", () => {
+    const { id, doc } = opened();
+    const s = file(id);
+    expect(govNeeds(st, s, CUSTOMS, doc("INV"))).toBe(true);
+    expect(govNeeds(st, s, CUSTOMS, doc("LC"))).toBe(false);
+    expect(govNeeds(st, s, "pafn", doc("HEALTH"))).toBe(true);
+    expect(govNeeds(st, s, "pai", doc("HEALTH"))).toBe(false);
+    // the broker and the forwarder: whatever the importer releases
+    expect(govNeeds(st, s, "mirqab", doc("LC"))).toBe(true);
+  });
+
+  it("sharing suggests to customs and the agencies only what each uses", () => {
+    const { id, doc } = opened();
+    COMMANDS.setShared(st, imp, id, true);
+    const to = (d: string) => toRelease(st, file(id)).find((r) => r.doc === d)?.to ?? [];
+    expect(to(doc("INV"))).toEqual(expect.arrayContaining([CUSTOMS, "pafn"]));
+    expect(to(doc("LC"))).not.toContain(CUSTOMS);
+    expect(to(doc("LC"))).not.toContain("pafn");
+    expect(to(doc("HEALTH"))).toContain("pafn");
+  });
+
+  it("a release sends a government party only what it uses, and refuses one with nothing it uses", () => {
+    const { id, doc } = opened();
+    expect(() => COMMANDS.releaseDocuments(st, imp, id, [CUSTOMS], [doc("LC")])).toThrow(expect.objectContaining({ code: "not_used_by_gov" }));
+    COMMANDS.releaseDocuments(st, imp, id, ["mirqab", CUSTOMS], [doc("INV"), doc("LC")]);
+    expect(seesDoc(st, file(id), "mirqab", doc("LC"))).toBe(true);
+    expect(seesDoc(st, file(id), CUSTOMS, doc("INV"))).toBe(true);
+    expect(seesDoc(st, file(id), CUSTOMS, doc("LC"))).toBe(false);
+    // what customs is sent of the file: no credit, no checklist row for it
+    const seen = viewFor(st, CUSTOMS).shipments.find((s) => s.id === id)!;
+    expect(seen.checklist.some((i) => i.type === "LC" || i.type === "ARRIVAL")).toBe(false);
+    expect(seen.docs).not.toContain(doc("LC"));
+  });
+
+  it("a release to customs from before the rule still doesn't show customs the credit", () => {
+    const { id, doc } = opened();
+    file(id).releases = [...(file(id).releases ?? []), { id: "RL-OLD", at: AT, org: "gulf", by: "p-fatima", to: [CUSTOMS], docs: [doc("LC")] }];
+    expect(seesDoc(st, file(id), CUSTOMS, doc("LC"))).toBe(false);
+  });
+
+  it("the filing package for MicroClear carries customs' documents only", () => {
+    const { id } = opened();
+    const types = filingDocs(st, file(id)).map((d) => d.type);
+    expect(types).toEqual(expect.arrayContaining(["INV", "PL"]));
+    expect(types).not.toContain("LC");
+  });
+});

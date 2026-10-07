@@ -32,7 +32,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await cont.click();
     await shot("4-broker");
     const side = await p.locator("text=" + (ar ? "تأمين" : "insurance")).count();
-    ok(side > 0, `${lang} CIF adds the insurance certificate (${side})`);
+    // Kuwait values the goods CIF from the invoice: no insurance certificate is asked for
+    ok(side === 0, `${lang} CIF asks no insurance certificate (${side})`);
     await p.getByRole("button", { name: ar ? /افتح الملف/ : /Open the file and ask/ }).click();
     await p.waitForURL(/\/trade\/shipment/); await p.waitForLoadState("networkidle");
     await shot("5-file");

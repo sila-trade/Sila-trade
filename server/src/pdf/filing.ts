@@ -1,7 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { COUNTRY, DOC, MODE, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
-import { filingDocs, reportIdOf, sheetRows } from "@core/filing";
+import { filingChecks, filingDocs, reportIdOf, sheetRows } from "@core/filing";
 import type { Org, Shipment, State } from "@core/types";
 import { A4, BAD, type Bytes, day, documentsPdf, type Fonts, fontsOf, M, MUTED, OK, shortHash, stamp, startsAfter, WARN, writer } from "./kit";
 import { finish, type Seal } from "./seal";
@@ -38,7 +38,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   w.space(8);
   w.text("Cross-checks", { size: 12, font: f.b, gap: 2 });
   const STATE = { pass: { t: "Matches", c: OK }, fail: { t: "Mismatch", c: BAD }, warn: { t: "To review", c: WARN }, pending: { t: "Waiting", c: MUTED } } as const;
-  for (const c of s.checks) {
+  for (const c of filingChecks(st, s)) {
     const x = STATE[c.state];
     w.row([{ t: c.label.en, x: M, w: 190, font: f.b }, { t: c.state === "pass" ? "" : c.detail.en, x: M + 200, w: 230, color: MUTED }, { t: x.t, x: A4.w - M - 70, w: 70, font: f.b, color: x.c }], 8.5);
   }

@@ -16,6 +16,7 @@ import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBloc
 import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
+import { govNeeds, isGov } from "./gov";
 import type { MailKind } from "./mail";
 import type { AgencyPath, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
 
@@ -1191,13 +1192,24 @@ export function releaseDocuments(st: State, a: Actor, shipId: string, to: string
   need(tags.length && ids.length, "nothing_to_release", "Pick the documents and whom to release them to", "اختر المستندات ومن تفرج عنها إليه");
   need(tags.every((o) => targets.includes(o)), "not_a_party", "Documents are released only to the parties the file names", "لا يُفرج عن المستندات إلا لأطراف الملف");
   need(ids.every((d) => on.includes(d) && seesDoc(st, s, a.org, d)), "not_your_document", "Release only documents on the file that you see", "لا تفرج إلا عن مستندات في الملف تراها");
-  const fresh = new Map(tags.map((o) => [o, ids.filter((d) => !seesDoc(st, s, o, d))]));
+  // customs and an agency get only the documents they use (gov.ts): tagged with none of them, the release is refused
+  const idle = tags.find((o) => isGov(st, o) && !ids.some((d) => govNeeds(st, s, o, d)));
+  need(!idle, "not_used_by_gov", `${idle ? partyName(st, s, idle).en : ""} doesn't use these documents`, `${idle ? partyName(st, s, idle).ar : ""} لا تستخدم هذه المستندات`);
+  const sends = new Map(tags.map((o) => [o, ids.filter((d) => govNeeds(st, s, o, d))]));
+  const fresh = new Map(tags.map((o) => [o, sends.get(o)!.filter((d) => !seesDoc(st, s, o, d))]));
   if (![...fresh.values()].some((x) => x.length)) return;
-  s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: tags, docs: ids }];
+  // one release for each set of documents and the parties it goes to
+  const groups = new Map<string, { to: string[]; docs: string[] }>();
+  for (const o of tags) { const xs = sends.get(o)!, k = xs.join("|"); const g = groups.get(k) ?? { to: [], docs: xs }; g.to.push(o); groups.set(k, g); }
+  for (const g of groups.values()) s.releases = [...(s.releases ?? []), { id: uid("RL"), at: now(), org: a.org, by: a.person, to: g.to, docs: g.docs }];
   const names = (xs: string[]) => ({ en: xs.map((d) => DOC[st.docs[d].type].name.en).join(", "), ar: xs.map((d) => DOC[st.docs[d].type].name.ar).join("، ") });
   const parties = { en: tags.map((o) => partyName(st, s, o).en).join(", "), ar: tags.map((o) => partyName(st, s, o).ar).join("، ") };
-  const n = ids.length, count = b(`${n} document${n > 1 ? "s" : ""}`, n === 1 ? "مستنداً واحداً" : n === 2 ? "مستندين" : n < 11 ? `${n} مستندات` : `${n} مستنداً`);
-  addEvent(s, now(), b(`Released ${count.en} to ${parties.en}: ${names(ids).en}`, `أفرج عن ${count.ar} إلى ${parties.ar}: ${names(ids).ar}`), nameOf(st, a));
+  // what went out: only the documents someone received
+  const out = [...new Set([...groups.values()].flatMap((g) => g.docs))];
+  const n = out.length, count = b(`${n} document${n > 1 ? "s" : ""}`, n === 1 ? "مستنداً واحداً" : n === 2 ? "مستندين" : n < 11 ? `${n} مستندات` : `${n} مستنداً`);
+  const each = [...groups.values()].map((g) => ({ en: `${g.to.map((o) => partyName(st, s, o).en).join(", ")}: ${names(g.docs).en}`, ar: `${g.to.map((o) => partyName(st, s, o).ar).join("، ")}: ${names(g.docs).ar}` }));
+  addEvent(s, now(), groups.size === 1 ? b(`Released ${count.en} to ${parties.en}: ${names(out).en}`, `أفرج عن ${count.ar} إلى ${parties.ar}: ${names(out).ar}`)
+    : b(`Released ${count.en}. ${each.map((x) => x.en).join(". ")}`, `أفرج عن ${count.ar}. ${each.map((x) => x.ar).join(". ")}`), nameOf(st, a));
   // released to customs: the file shows at the post, and the agencies whose goods it is hear of it
   if (tags.includes(CUSTOMS) && !s.customs.shared) {
     s.customs = { ...s.customs, shared: true, sharedAt: now(), sharedBy: a.person };
