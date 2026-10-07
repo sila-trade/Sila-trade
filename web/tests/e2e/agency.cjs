@@ -66,11 +66,12 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   // ask the broker a question on the LED lamps
   await page.goto(base + "/agency/file/?id=SF-26-0412#questions"); await page.waitForTimeout(900);
   await page.locator("textarea").fill("Does the inspection report cover the 18 W panel lights as well?");
-  await page.getByRole("button", { name: "Send question" }).click(); await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "Send", exact: true }).click(); await page.waitForTimeout(500);
   s = await ship("SF-26-0412");
   const q = s.customs.questions.find((x) => x.org === "pai");
   const qi = s.checklist.find((i) => i.question === q?.id);
-  ok(q && q.state === "open" && qi && qi.state === "to_submit" && /Answer to PAI/.test(qi.label.en), `PAI's question is on the file and the broker's checklist (${qi?.label.en})`);
+  // a question in words is a conversation on the file, not a document to send
+  ok(q && q.state === "open" && !qi, "PAI's question is on the file, to answer in words (nothing added to the checklist)");
 
   // PAFN sees the food files and not the LED lamps
   await as("agency", "pafn", "p-dana", "/agency/");

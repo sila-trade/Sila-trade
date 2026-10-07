@@ -1,0 +1,200 @@
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
+import { nextActs } from "@core/bank";
+import { itemFor, runChecks } from "@core/engine";
+import { resetEnv, setEnv } from "@core/env";
+import { seed } from "@core/seed";
+import { whoseTurn } from "@core/turn";
+import type { State } from "@core/types";
+import { bankSpace, seesDoc, toRelease, viewFor } from "@core/view";
+import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+
+// The owner's calls of 7 October: the importer names its bank from the banks licensed in Kuwait; the seller presents
+// its set to that bank, which records its own decision with its reference (a credit's documents examined, a
+// collection's only presented); each document is checked against the credit's terms as it arrives; the transport
+// document reaches the supplier only when the importer shares it; a question from customs is a conversation; the file
+// takes the goods' name from the invoice; the simulation shows whose turn it is and moves a file to its arrival.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0418";
+const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-khalid" }, seller = { org: "jebel", person: "p-rashid" };
+const officer = { org: "kgac", person: "p-fahad" }, sila = { org: "sila", person: "p-mariam" };
+const NBK = { name: "National Bank of Kuwait", email: "tf@nbk.example", country: "KW" };
+let st: State;
+const file = (id = FILE) => st.shipments.find((s) => s.id === id)!;
+const bankOf = () => Object.values(st.orgs).find((o) => o.kind === "bank" && o.email === NBK.email)!;
+const docOfType = (t: string) => file().checklist.find((i) => i.type === t)!.doc!;
+const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === FILE);
+
+beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+const paidBy = (payment: "lc" | "cad") => {
+  const s = file();
+  s.payment = payment;
+  if (payment === "lc") s.checklist.push(itemFor(st.rules.find((r) => r.id === "P-LC")!, s));
+};
+const makeSet = () => COMMANDS.makeBankSet(st, seller, FILE, [docOfType("INV"), docOfType("PL"), docOfType("BL")], { bank: "Emirates NBD, Dubai", ref: "" })!;
+
+describe("the importer's bank, named from the banks licensed in Kuwait", () => {
+  it("is named by the importer, from the licensed banks; the seller hears which bank it is", () => {
+    paidBy("cad");
+    setEnv({ fabricate: false });
+    expect(() => COMMANDS.nameBank(st, imp, FILE, { name: "Made-up Bank", email: "x@made.example", country: "KW" })).toThrow(expect.objectContaining({ code: "bank_not_licensed" }));
+    expect(() => COMMANDS.nameBank(st, broker, FILE, NBK)).toThrow(expect.objectContaining({ code: "not_importer" }));
+    COMMANDS.nameBank(st, imp, FILE, NBK);
+    const bank = bankOf();
+    expect(bank.name).toEqual({ en: "National Bank of Kuwait", ar: "بنك الكويت الوطني" });
+    expect(file().bank).toBe(bank.id);
+    expect(bankSpace(st, file(), bank.id)).toBeTruthy();
+    // a supplier on a link hears it by e-mail
+    expect(st.mails.some((m) => m.to === "jebel" && m.subject.en.includes("National Bank of Kuwait"))).toBe(true);
+    // naming it shares nothing with it
+    expect(Object.keys(viewFor(st, bank.id).docs)).toEqual([]);
+  });
+
+  it("isn't asked of a file paid in advance or on open account", () => {
+    expect(() => COMMANDS.nameBank(st, imp, FILE, NBK)).toThrow(expect.objectContaining({ code: "not_importer" }));
+  });
+});
+
+describe("a set presented to the importer's bank, and the bank's own record of it", () => {
+  it("under a credit: presented by the seller, examined by the bank, released to the applicant, each with the bank's reference", () => {
+    paidBy("lc");
+    const id = makeSet();
+    expect(() => COMMANDS.presentBankSet(st, seller, FILE, id, "Emirates NBD, Dubai")).toThrow(expect.objectContaining({ code: "no_bank" }));
+    COMMANDS.nameBank(st, imp, FILE, NBK);
+    const bank = bankOf(), desk = { org: bank.id, person: `p-${bank.id}` };
+    expect(() => COMMANDS.presentBankSet(st, imp, FILE, id, "")).toThrow(expect.objectContaining({ code: "not_seller" }));
+    COMMANDS.presentBankSet(st, seller, FILE, id, "Emirates NBD, Dubai");
+    const set = sets().find((x) => x.id === id)!;
+    expect(set).toMatchObject({ to: bank.id, through: "Emirates NBD, Dubai" });
+    // the bank sees the presented documents, and the importer hears they were presented
+    for (const d of set.docs) expect(seesDoc(st, file(), bank.id, d)).toBe(true);
+    expect(st.notices.some((n) => n.org === "gulf" && /presented the documents/.test(n.title.en))).toBe(true);
+    expect(() => COMMANDS.presentBankSet(st, seller, FILE, id, "")).toThrow(expect.objectContaining({ code: "already_presented" }));
+    // the bank's decision, in order, with its own reference; only the bank records it
+    expect(nextActs(file(), set)).toEqual(["complying", "discrepant"]);
+    expect(() => COMMANDS.recordBankAct(st, imp, FILE, id, "complying", "NBK-1")).toThrow(expect.objectContaining({ code: "not_the_bank" }));
+    expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "released", "NBK-1")).toThrow(expect.objectContaining({ code: "not_now" }));
+    expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
+    expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-1")).toThrow(expect.objectContaining({ code: "no_discrepancies" }));
+    COMMANDS.recordBankAct(st, desk, FILE, id, "discrepant", "NBK-IMP-77", "Invoice doesn't state the credit number");
+    expect(nextActs(file(), sets()[0])).toEqual(["released"]);
+    COMMANDS.recordBankAct(st, desk, FILE, id, "released", "NBK-IMP-78", "Applicant waived the discrepancy");
+    expect(nextActs(file(), sets()[0])).toEqual([]);
+    expect(sets()[0].acts!.map((x) => [x.kind, x.ref])).toEqual([["discrepant", "NBK-IMP-77"], ["released", "NBK-IMP-78"]]);
+    // both parties have it, and it is in the file's record
+    const heard = [...st.notices.filter((n) => n.title.en.includes("National Bank of Kuwait: documents released")).map((n) => n.org),
+      ...st.mails.filter((m) => m.subject.en.includes("National Bank of Kuwait: documents released")).map((m) => m.to)];
+    expect([...new Set(heard)].sort()).toEqual(["gulf", "jebel", "mirqab"]);
+    expect(file().events.some((e) => e.action.en.includes("NBK-IMP-78"))).toBe(true);
+  });
+
+  it("under a collection: the bank only presents the documents and releases them against payment", () => {
+    paidBy("cad");
+    COMMANDS.nameBank(st, imp, FILE, NBK);
+    const id = makeSet();
+    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    const desk = { org: bankOf().id, person: `p-${bankOf().id}` };
+    expect(nextActs(file(), sets()[0])).toEqual(["presented"]);
+    expect(() => COMMANDS.recordBankAct(st, desk, FILE, id, "complying", "C-1")).toThrow(expect.objectContaining({ code: "not_now" }));
+    COMMANDS.recordBankAct(st, desk, FILE, id, "presented", "COLL-5531");
+    expect(nextActs(file(), sets()[0])).toEqual(["released", "unpaid"]);
+    COMMANDS.recordBankAct(st, desk, FILE, id, "released", "COLL-5532");
+    expect(nextActs(file(), sets()[0])).toEqual([]);
+  });
+});
+
+describe("the documents against the credit's terms, as they arrive", () => {
+  it("compares the invoice's amount, currency and credit number, and the shipment date, with the credit", () => {
+    paidBy("lc");
+    const s = file();
+    const lcKey = s.checklist.find((i) => i.type === "LC")!.key;
+    const inv = st.docs[docOfType("INV")], bl = st.docs[docOfType("BL")];
+    COMMANDS.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
+      { number: "LC-26-NBK-0042", currency: "USD", total: (inv.total ?? 0) + 1000, latestShipment: bl.date.slice(0, 10), validUntil: "2026-12-31" });
+    const credit = () => runChecks(st, file()).find((c) => c.key === "credit")!;
+    expect(credit()).toMatchObject({ state: "fail", docs: [inv.id] });
+    expect(credit().detail?.en).toMatch(/doesn't state credit LC-26-NBK-0042/);
+    inv.creditRef = "LC 26 NBK 0042";
+    expect(credit().state).toBe("pass");
+    inv.total = (inv.total ?? 0) + 5000;
+    expect(credit()).toMatchObject({ state: "fail" });
+    expect(credit().detail?.en).toMatch(/the credit is for USD/);
+    inv.total = (inv.total ?? 0) - 5000;
+    st.docs[s.checklist.find((i) => i.type === "LC")!.doc!].latestShipment = "2026-01-01";
+    expect(credit().detail?.en).toMatch(/after the latest shipment date/);
+  });
+});
+
+describe("the transport document reaches the supplier only when the importer shares it", () => {
+  it("under a credit or a collection the supplier needs it for its bank: it is the importer's to share", () => {
+    // a bill the forwarder put in the file, not the supplier's own
+    const bl = docOfType("BL");
+    st.docs[bl].submittedBy = "gma"; st.docs[bl].issuer = "gma";
+    paidBy("cad");
+    expect(seesDoc(st, file(), "jebel", bl)).toBe(false);
+    expect(toRelease(st, file()).find((r) => r.doc === bl)?.to).toContain("jebel");
+    file().payment = "open";
+    expect(toRelease(st, file()).find((r) => r.doc === bl)?.to ?? []).not.toContain("jebel");
+  });
+});
+
+describe("a question from customs is a conversation on the file", () => {
+  it("a question in words adds nothing to the checklist; the importer's side answers, the officer replies", () => {
+    const before = file().checklist.length;
+    COMMANDS.askQuestion(st, officer, FILE, { en: "Who loaded the container?", ar: "من حمّل الحاوية؟" });
+    expect(file().checklist.length).toBe(before);
+    const q = file().customs.questions.at(-1)!;
+    expect(q.state).toBe("open");
+    expect(() => COMMANDS.replyQuestion(st, seller, FILE, q.id, { en: "Us", ar: "نحن" })).toThrow(expect.objectContaining({ code: "not_in_conversation" }));
+    expect(() => COMMANDS.replyQuestion(st, { org: "pafn", person: "p-ahmad" }, FILE, q.id, { en: "?", ar: "?" })).toThrow(expect.objectContaining({ code: "not_in_conversation" }));
+    COMMANDS.replyQuestion(st, broker, FILE, q.id, { en: "The supplier's warehouse in Jebel Ali", ar: "مستودع المورد في جبل علي" });
+    expect(file().customs.questions.at(-1)).toMatchObject({ state: "answered" });
+    COMMANDS.replyQuestion(st, officer, FILE, q.id, { en: "Send the stuffing report", ar: "أرسلوا تقرير التعبئة" });
+    expect(file().customs.questions.at(-1)!.state).toBe("open");
+    expect(file().customs.questions.at(-1)!.thread!.map((x) => x.org)).toEqual(["mirqab", "kgac"]);
+    // one asking for a document still puts it on the checklist of whoever owes it
+    COMMANDS.askQuestion(st, officer, FILE, { en: "The export declaration", ar: "بيان التصدير" }, "EXPORTDECL");
+    expect(file().checklist.length).toBe(before + 1);
+  });
+});
+
+describe("the file takes the goods' name from the invoice", () => {
+  it("the invoice's own words, the tariff's name kept underneath; those who don't see the invoice keep the tariff's", () => {
+    setEnv({ fabricate: false });
+    const id = COMMANDS.createShipment(st, imp, { mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Mundra", codes: ["100630000000"], share: false, broker: "mirqab", forwarder: "wafra", payment: "open" }) as string;
+    const tariffName = file(id).goods;
+    const inv = file(id).checklist.find((i) => i.type === "INV")!;
+    const line = { desc: { en: "1121 Basmati rice, golden sella", ar: "1121 Basmati rice, golden sella" }, hs: "100630000000", qty: 1000, unit: "bag", unitPrice: 30, value: 30000, netKg: 25000, grossKg: 25200, packages: 1000, origin: "IN" };
+    COMMANDS.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, inv.key, { name: "inv.pdf", size: 1000, sha256: "b".repeat(64) }, "link", undefined, { number: "INV-77", currency: "USD", total: 30000, lines: [line] });
+    expect(file(id).goods.en).toBe("1121 Basmati rice, golden sella");
+    expect(file(id).openedGoods).toEqual(tariffName);
+    // the forwarder hasn't been given the invoice: it sees the tariff's name
+    expect(viewFor(st, "wafra").shipments.find((s) => s.id === id)!.goods).toEqual(tariffName);
+  });
+});
+
+describe("the workflow simulation", () => {
+  it("shows whose turn it is on a file", () => {
+    paidBy("cad");
+    const turns = whoseTurn(st, file());
+    expect(turns.find((t) => t.org === "gulf")).toBeTruthy();
+    COMMANDS.nameBank(st, imp, FILE, NBK);
+    const id = makeSet();
+    COMMANDS.presentBankSet(st, seller, FILE, id, "");
+    expect(whoseTurn(st, file()).find((t) => t.org === bankOf().id)?.what.en).toBe("Record the collection");
+  });
+
+  it("moves a shipped file of the simulation to its arrival: Sila's admin only, a simulated file only", () => {
+    setEnv({ fabricate: false });
+    expect(() => COMMANDS.simulateArrival(st, imp, FILE)).toThrow(expect.objectContaining({ code: "sila_only" }));
+    expect(() => COMMANDS.simulateArrival(st, sila, FILE)).toThrow(expect.objectContaining({ code: "not_simulation" }));
+    st.orgs.gulf.sim = true;
+    file().eta = new Date(Date.now() + 5 * 864e5).toISOString();
+    COMMANDS.simulateArrival(st, sila, FILE);
+    expect(Date.parse(file().eta!)).toBeLessThanOrEqual(Date.now());
+    expect(file().events.at(-1)!.action.en).toMatch(/arrived \(workflow simulation\)/);
+  });
+});

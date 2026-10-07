@@ -1,0 +1,180 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { FileStack, Landmark, Send } from "lucide-react";
+import { fmtDate } from "@/lib/format";
+import { actName, nextActs } from "@/lib/sila/bank";
+import type { Me } from "@/lib/sila/me";
+import { canActOnSet, canPresentSet } from "@/lib/sila/policy";
+import { presentBankSet, recordBankAct } from "@/lib/sila/store";
+import type { BankActKind, BankSet, Shipment } from "@/lib/sila/types";
+import { SignDrawer } from "../sign-drawer";
+import { useT } from "../i18n-provider";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
+import { useTx } from "./bits";
+
+const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
+
+/** Where a presented set stands, in one line: the bank, and its latest act with its reference. */
+export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar") {
+  const L = (x: { en: string; ar: string }) => x[lang];
+  if (!set.to) return "";
+  const bank = L(me.st.orgs[set.to]?.short ?? { en: "", ar: "" });
+  const last = set.acts?.[set.acts.length - 1];
+  if (!last) return lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}`;
+  return `${bank}: ${L(actName(s, last.kind))} · ${last.ref}`;
+}
+
+/**
+ * A set's way through the banks, for everyone who sees it: presented to the buyer's bank (through the seller's own),
+ * then each act that bank recorded with its reference. The seller presents it from here; the bank records its acts.
+ */
+export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const st = me.st;
+  const present = canPresentSet(st, s, me.actor, set);
+  const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set) : [];
+  if (!set.to && !present && !(set.org === me.org.id && me.org.id === s.exporter)) return null;
+  const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
+  return (
+    <Card className="mb-6 print:hidden">
+      <CardHeader title={tx("At the bank", "لدى البنك")}
+        sub={set.to ? undefined : s.bank ? tx(`Present it to ${bank}, ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })}'s bank for this ${s.payment === "lc" ? "credit" : "collection"}.`, `قدّمها إلى ${bank}، بنك ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "" })} لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}.`)
+          : tx(`${L(st.orgs[s.importer]?.short ?? { en: "The buyer", ar: "المشتري" })} hasn't named its bank yet. You present the set once it has.`, `لم يسمِّ ${L(st.orgs[s.importer]?.short ?? { en: "", ar: "المشتري" })} بنكه بعد، وتقدّم المجموعة بعد أن يسمّيه.`)}
+        action={present ? <PresentButton s={s} me={me} set={set} /> : undefined} />
+      {set.to && (
+        <ol className="divide-y divide-line">
+          <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
+            <Send className="mt-0.5 size-4 shrink-0 text-faint" />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{tx(`Presented to ${L(st.orgs[set.to]?.short ?? { en: "", ar: "" })}`, `قُدّمت إلى ${L(st.orgs[set.to]?.short ?? { en: "", ar: "" })}`)}</div>
+              <div className="text-[12.5px] text-muted">{L(st.orgs[set.org]?.short ?? { en: "", ar: "" })}{set.through ? tx(`, through ${set.through}`, `، عبر ${set.through}`) : ""} · {fmtDate(set.presentedAt, lang, true)}</div>
+            </div>
+          </li>
+          {(set.acts ?? []).map((x, i) => (
+            <li key={i} className="flex items-start gap-3 px-5 py-3 text-[13px]">
+              <Landmark className="mt-0.5 size-4 shrink-0 text-faint" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 font-medium">{L(actName(s, x.kind))}
+                  {x.kind === "discrepant" && <Badge tone="bad">{tx("Refused", "مرفوض")}</Badge>}
+                  {x.kind === "released" && <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge>}
+                </div>
+                <div className="text-[12.5px] text-muted"><span className="ltr font-mono">{x.ref}</span> · {L(st.orgs[set.to!]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang, true)}</div>
+                {x.note && <p className="mt-1 text-[12.5px] text-fg">{x.note}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={acts} />}
+    </Card>
+  );
+}
+
+/** The seller presents its set to the buyer's bank: through which bank of its own, then its signature. */
+function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [open, setOpen] = useState(false);
+  const [signing, setSigning] = useState(false);
+  const [through, setThrough] = useState(set.bank ?? "");
+  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" });
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><Send className="size-4" />{tx(`Present to ${bank}`, `قدّمها إلى ${bank}`)}</button>
+      <Modal open={open && !signing} onClose={() => setOpen(false)} title={tx(`Present ${set.id} to ${bank}`, `قدّم ${set.id} إلى ${bank}`)}
+        footer={<>
+          <button onClick={() => setOpen(false)} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
+          <button onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
+        </>}>
+        <div className="space-y-3 text-[13px]">
+          <p className="text-muted">{s.payment === "lc" ? tx(`${bank} examines the documents against the credit and records its decision here, with its reference.`, `يفحص ${bank} المستندات مقابل الاعتماد ويسجّل قراره هنا بمرجعه.`) : tx(`${bank} presents the documents to the buyer and releases them against payment, recording each step here with its reference.`, `يقدّم ${bank} المستندات إلى المشتري ويفرج عنها مقابل السداد، ويسجّل كل خطوة هنا بمرجعها.`)}</p>
+          <div><label className={label} htmlFor="ps-through">{tx("Through your bank", "عبر بنكك")}</label><input id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>
+        </div>
+      </Modal>
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)}
+        title={tx(`Present document set ${set.id} to ${bank}`, `تقديم مجموعة المستندات ${set.id} إلى ${bank}`)}
+        fields={[
+          { label: tx("Set", "المجموعة"), value: set.id, mono: true },
+          { label: tx("Documents", "المستندات"), value: tx(`${set.docs.length} documents`, `${set.docs.length} مستندات`) },
+          { label: tx("Presented to", "يُقدَّم إلى"), value: bank },
+          ...(through.trim() ? [{ label: tx("Through", "عبر"), value: through.trim() }] : []),
+          { label: tx("Under", "بموجب"), value: s.payment === "lc" ? tx("Letter of credit", "اعتماد مستندي") : tx("Documentary collection", "تحصيل مستندي") },
+        ]}
+        confirmLabel={tx("Sign and present", "وقّع وقدّم")}
+        onSigned={() => { presentBankSet(me.actor, s.id, set.id, through); setSigning(false); setOpen(false); }} />
+    </>
+  );
+}
+
+/** The bank records what it did with the set: its decision, its own reference, and (refused) the discrepancies. */
+function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[] }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [kind, setKind] = useState<BankActKind>(acts[0]);
+  const [ref, setRef] = useState("");
+  const [note, setNote] = useState("");
+  const [signing, setSigning] = useState(false);
+  const pick = acts.includes(kind) ? kind : acts[0];
+  const ok = !!ref.trim() && (pick !== "discrepant" || !!note.trim());
+  return (
+    <div className="border-t border-line px-5 py-4">
+      <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>
+      <div className="mt-2 space-y-1.5">
+        {acts.map((k) => (
+          <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
+            <input type="radio" name={`act-${set.id}`} checked={pick === k} onChange={() => setKind(k)} className="size-4 accent-sea-500" />{L(actName(s, k))}
+          </label>
+        ))}
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div><label className={label} htmlFor={`ref-${set.id}`}>{tx("Your reference", "مرجعكم")}</label><input id={`ref-${set.id}`} value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+        <div className="sm:col-span-2"><label className={label} htmlFor={`note-${set.id}`}>{pick === "discrepant" ? tx("The discrepancies", "أوجه عدم المطابقة") : tx("Note (optional)", "ملاحظة (اختيارية)")}</label>
+          <textarea id={`note-${set.id}`} rows={pick === "discrepant" ? 3 : 2} value={note} onChange={(e) => setNote(e.target.value)} className={field} /></div>
+      </div>
+      <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Review and sign", "راجع ووقّع")}</button>
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)}
+        title={tx(`${L(actName(s, pick))}: set ${set.id}`, `${L(actName(s, pick))}: المجموعة ${set.id}`)}
+        fields={[
+          { label: tx("Set", "المجموعة"), value: set.id, mono: true },
+          { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
+          { label: tx("Recorded", "المسجّل"), value: L(actName(s, pick)) },
+          { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
+          ...(note.trim() ? [{ label: pick === "discrepant" ? tx("Discrepancies", "أوجه عدم المطابقة") : tx("Note", "ملاحظة"), value: note.trim() }] : []),
+        ]}
+        confirmLabel={tx("Sign and record", "وقّع وسجّل")}
+        onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, note); setSigning(false); setRef(""); setNote(""); }} />
+    </div>
+  );
+}
+
+/** On the bank's link: the sets presented to it, the one thing it does here. */
+export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: string }) {
+  const { lang } = useT();
+  const tx = useTx();
+  const sets = (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === me.org.id).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""));
+  if (!sets.length) return null;
+  return (
+    <Card className="mt-6">
+      <CardHeader title={s.payment === "lc" ? tx("Presented under the credit", "مقدّمة بموجب الاعتماد") : tx("For collection", "للتحصيل")} count={sets.length} />
+      <ul className="divide-y divide-line">
+        {sets.map((x) => {
+          const todo = nextActs(s, x).length > 0;
+          return (
+            <li key={x.id}>
+              <Link href={`/request/bank-set/?t=${token}&set=${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">
+                <FileStack className="size-4 shrink-0 text-faint" />
+                <span className="min-w-0 flex-1">
+                  <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
+                  <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${x.docs.length} مستندات`)} · {setStanding(me, s, x, lang)}</span>
+                </span>
+                {todo && <span className={cx(btn.primary, "shrink-0 px-2.5 py-1 text-[12.5px]")}>{tx("Record", "سجّل")}</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}

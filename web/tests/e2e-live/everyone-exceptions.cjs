@@ -160,7 +160,7 @@ let t;
   ok(fileOf(await until(imp, (st) => !!fileOf(st)?.customs?.shared))?.customs?.shared && /Customs at the post sees this file before arrival/.test(await main(imp)), "the file is shared with customs before arrival");
   await officer.goto("about:blank"); await officer.goto(`${B}/customs/pack/?id=${fileId}#questions`); await officer.waitForTimeout(2000);
   await officer.locator("main textarea").first().fill("Please confirm the desks are flat-packed, and the number of cartons per desk.");
-  await officer.getByRole("button", { name: "Send question" }).click(); await officer.waitForTimeout(1000);
+  await officer.getByRole("button", { name: "Send", exact: true }).last().click(); await officer.waitForTimeout(1000);
   const askedQ = await until(brk, (st) => (fileOf(st)?.customs?.questions ?? []).some((q) => q.state === "open"));
   ok((fileOf(askedQ)?.customs?.questions ?? []).some((q) => /flat-packed/.test(q.text.en)), "the officer at the post asks the broker a question on the file");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/questions/`); await brk.waitForTimeout(1800);

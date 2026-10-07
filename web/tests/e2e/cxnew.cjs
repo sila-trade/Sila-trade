@@ -46,7 +46,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   ok((await sel()) === "Answered", "questions: none waiting, so it opens on the answers");
   await as("customs", "kgac", "p-noura", "/customs/pack/?id=SF-26-0416#questions");
   await p.locator("main textarea").first().fill("Is the conformity certificate applied for?");
-  await p.getByRole("button", { name: /Send question/ }).first().click(); await p.waitForTimeout(500);
+  await p.getByRole("button", { name: "Send", exact: true }).last().click(); await p.waitForTimeout(500);
   await as("customs", "kgac", "p-noura", "/customs/questions/");
   ok((await sel()) === "Waiting on a broker" && /Is the conformity certificate applied for/.test(await p.locator("main").innerText()), "a question waiting: it opens on Waiting on a broker");
   await as("customs", "kgac", "p-noura", "/customs/");

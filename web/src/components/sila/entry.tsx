@@ -65,7 +65,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   const out: Record<string, unknown> = { ...e };
   const was = prev as unknown as Record<string, unknown>;
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef"]) {
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
   }
@@ -179,7 +179,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
   );
   const covers = value.covers ?? {};
   const setCovers = (p: Partial<NonNullable<Entered["covers"]>>) => set({ covers: { ...covers, ...p } });
-  const parties = (s ? [s.importer, s.broker, s.exporter, s.forwarder] : []).filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
+  const parties = (s ? [s.importer, s.broker, s.exporter, s.forwarder, s.bank] : []).filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
   const k = kindOf(type);
   return (
     <div className="space-y-4">
@@ -187,6 +187,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
         {text("number", tx("Number on the document", "الرقم على المستند"), { ltr: true, required: true })}
         {date("date", tx("Date on the document", "التاريخ على المستند"))}
         {COMMERCIAL.includes(type) && <>{currency(tx("Currency", "العملة"))}{incoterm()}</>}
+        {type === "INV" && s?.payment === "lc" && text("creditRef", tx("Letter of credit number, as the invoice states it", "رقم الاعتماد المستندي كما تذكره الفاتورة"), { ltr: true })}
         {TRANSPORT.includes(type) && <>
           {SEA.includes(type) && <>{text("vessel", tx("Vessel", "السفينة"), { ltr: true })}{text("voyage", tx("Voyage", "الرحلة"), { ltr: true })}</>}
           {AIR.includes(type) && text("flight", tx("Flight", "الرحلة الجوية"), { ltr: true })}

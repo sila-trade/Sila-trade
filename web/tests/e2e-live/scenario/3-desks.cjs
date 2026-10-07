@@ -174,7 +174,7 @@ stage("desks", async (k) => {
   const qbox = valuer.locator("main textarea").first();
   if (await qbox.count()) {
     await qbox.fill("The desks are declared at USD 96 each. Please send the supplier's price list or the proforma that the credit was opened against.");
-    await valuer.getByRole("button", { name: "Send question" }).click(); await valuer.waitForTimeout(1200);
+    await valuer.getByRole("button", { name: "Send", exact: true }).last().click(); await valuer.waitForTimeout(1200);
     await go(brk, "/broker/questions/", 1800);
     ok(/price list or the proforma/.test(await main(brk)), "the broker finds customs' question among its government questions");
     await brk.getByPlaceholder(/Answer in words/).first().fill("Proforma JX-PI-2026-0612 of 2 September quotes USD 96 per desk FOB Nansha for 120 units; it is attached to the credit at Dasman Bank and we will hand a copy at the inspection.");

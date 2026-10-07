@@ -36,8 +36,8 @@ export const ICON: Record<string, LucideIcon> = {
 };
 export const iconOf = (name: string): LucideIcon => ICON[name] ?? Inbox;
 
-export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cx("glass min-w-0 rounded-xl shadow-[0_1px_2px_rgb(6_18_42/0.05),0_8px_24px_-18px_rgb(6_18_42/0.2)]", className)}>{children}</div>;
+export function Card({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) {
+  return <div id={id} className={cx("glass min-w-0 rounded-xl shadow-[0_1px_2px_rgb(6_18_42/0.05),0_8px_24px_-18px_rgb(6_18_42/0.2)]", className)}>{children}</div>;
 }
 
 /**

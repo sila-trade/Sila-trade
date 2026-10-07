@@ -6,7 +6,10 @@ import type { Org, Person } from "@core/types";
 import { sandboxOn, silaAdminSeat } from "../auth/sandbox";
 import { COOKIE, csrfFor, idleFor, readSession, type Session } from "../auth/sessions";
 import type { Config } from "../config";
-import { HttpError } from "../core/execute";
+import { execute, HttpError } from "../core/execute";
+import { projection } from "../core/projection";
+import type { Bus } from "../http/bus";
+import { whoseTurn } from "@core/turn";
 import { sendError, wsOfKind } from "../http/caller";
 import { furnishSimulation } from "../ops/papers";
 import { getStartingPoint, restoreStartingPoint, saveStartingPoint, SIMULATION } from "../ops/starting-points";
@@ -16,7 +19,7 @@ import { REAL_GOV_PERSON, REAL_ORG } from "../core/world";
 // the e-mails Sila sent, since the parties' mailboxes don't exist, and reset the workflow simulation: everything done
 // since its start. Only where SANDBOX=on; elsewhere these answer 404.
 
-export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) {
+export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   /** the session of a Sila admin (whichever seat is in use), in a sandbox */
@@ -52,6 +55,42 @@ export function sandboxRoutes(app: FastifyInstance, pool: Pool, config: Config) 
         links: links.filter((l) => l.to === o.id && l.state !== "done").map((l) => ({ shipment: l.shipment, token: l.token })),
       })),
     };
+  });
+
+  /**
+   * The simulation's open files, each with whose turn it is: the parties with something to do now, what, and the seat
+   * or the link to act from. A finished file (goods collected) or a cancelled one is left out.
+   */
+  route("GET", "/api/sandbox/files", async (req) => {
+    await adminOf(req);
+    const ids = (await pool.query<{ id: string }>(`select s.id from shipments s join orgs o on o.id = s.importer
+      where not ${REAL_ORG("o.")} and not s.cancelled order by s.opened_at desc nulls last limit 200`)).rows.map((r) => r.id);
+    if (!ids.length) return { files: [] };
+    const st = await projection(pool, { kind: "seat", ws: "admin", org: "sila", person: "system" }, { files: ids });
+    const people = (await pool.query<{ data: Person }>(`select p.data from people p where not p."left" and not ${REAL_GOV_PERSON("p.")} order by p.id`)).rows.map((r) => r.data);
+    const files = st.shipments.filter((s) => ids.includes(s.id) && !s.port?.collectedAt).map((s) => ({
+      id: s.id, goods: s.goods, mode: s.mode, eta: s.eta ?? null, state: s.declaration.state,
+      // shipped and not yet arrived: the simulation can move it to its arrival
+      arrive: s.checklist.some((i) => ["BL", "EBL", "HBL", "SWB", "AWB", "HAWB", "CMR", "CIM"].includes(i.type) && !!i.doc) && (!s.eta || Date.parse(s.eta) > Date.now()),
+      turns: whoseTurn(st, s).map(({ org, what }) => {
+        const o = st.orgs[org];
+        // a company with seats acts from one (customs from an officer at the file's post); a link party from its link
+        const seat = people.find((p) => p.org === org && (o?.kind !== "customs" || !p.post || p.post === s.post));
+        const link = st.requests.find((r) => r.shipment === s.id && r.to === org && r.state === "open");
+        return { org, name: o?.short ?? { en: org, ar: org }, what, person: o?.member || o?.kind === "customs" || o?.kind === "agency" ? seat?.id ?? null : null, token: link?.token ?? null };
+      }),
+    }));
+    return { files };
+  });
+
+  /** Move a shipped file of the simulation to its arrival: the goods are here today. */
+  route("POST", "/api/sandbox/arrive", async (req) => {
+    const { admin } = await adminOf(req);
+    const b = z.object({ shipment: z.string().max(40) }).safeParse(req.body);
+    if (!b.success) throw new HttpError(422, "invalid");
+    const out = await execute(pool, { kind: "system", actor: { org: admin.org.id, person: admin.person.id } }, "simulateArrival", [b.data.shipment], `arrive:${b.data.shipment}:${randomUUID()}`, { publicUrl: config.PUBLIC_URL });
+    if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+    return { ok: true };
   });
 
   /** Open someone's seat as Sila's admin: the session works in it until they come back. */

@@ -9,16 +9,17 @@ import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
 import { checked as ddChecked, DD_NAME, findingKey } from "./diligence";
-import { againstTerms, BANK_DOCS, bankSetDocs } from "./bank";
+import { actName, againstTerms, BANK_DOCS, bankSetDocs, nextActs } from "./bank";
+import { kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
 import { isAdmin } from "./roles";
 import { approveBlockers, auditBlockers, fileBlockers, outcomeBlockers, portBlockers, portDone, prepareBlockers, releaseBlockers, submitBlockers, type PortStep } from "./procedure";
 import { flag, need, needNone, type Blocker } from "./refuse";
-import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets } from "./policy";
+import { agencySees, canAddOrg, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReplyQuestion } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, seesChecklist, seesDoc } from "./view";
 import { govNeeds, isGov } from "./gov";
 import type { MailKind } from "./mail";
-import type { AgencyPath, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
+import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -309,7 +310,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls">> & {
+  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls" | "creditRef">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -419,6 +420,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
     applyTariff(st, s);
   }
   if (type === "DO") s.refs.do ??= doc.number;
+  // a credit the bank uploaded itself: that bank is the file's
+  if (type === "LC" && st.orgs[a.org]?.kind === "bank" && s.payment === "lc") s.bank ??= a.org;
   // a paper bill of lading: how its originals travel to the buyer
   if (confirmed?.originals && (type === "BL" || type === "CMR")) s.originals = { ...confirmed.originals };
   // the arrival notice sets what the agent charges and how long the goods and the container stay free
@@ -832,7 +835,7 @@ function partyFor(st: State, x: string | NewParty, kind: "carrier" | "bank", sim
   const known = Object.values(st.orgs).find((o) => o.kind === kind && o.email.trim().toLowerCase() === email && inWorld(o, sim));
   if (known) return known.id;
   const id = newOrgId();
-  const n = { en: x.name.trim(), ar: x.name.trim() };
+  const n = (kind === "bank" ? kwBank(x.name)?.name : undefined) ?? { en: x.name.trim(), ar: x.name.trim() };
   st.orgs[id] = { id, kind, name: n, short: n, country: x.country, city: b("", ""), verified: "unverified", member: false, email: x.email.trim(), ids: {}, ...world(sim) };
   st.people[`p-${id}`] = contactFor(id, x.email, kind);
   return id;
@@ -1039,6 +1042,26 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   addEvent(s, now(), was.etd || was.eta ? b(`Dates changed: ${what.en}`, `تغيّرت المواعيد: ${what.ar}`) : b(`Dates set: ${what.en}`, `حُدّدت المواعيد: ${what.ar}`), nameOf(st, a));
   tellParties(st, s, a.org, b(`New dates · ${s.id}`, `مواعيد جديدة · ${s.id}`), what, "update");
   audit(st, a, wsOf(st, a.org), b(`Changed the dates on ${s.id}`, `غيّر المواعيد في ${s.id}`));
+}
+
+/**
+ * The workflow simulation moves a shipped file to its arrival: the goods are here today, so a walk-through follows the
+ * real order of dates (the arrival notice, the delivery order, the release). Sila's admin, on a simulation's file only.
+ */
+export function simulateArrival(st: State, a: Actor, shipId: string) {
+  const s = ship(st, shipId);
+  need(isSila(st, a), "sila_only", "Only Sila's admins move the simulation", "لا يحرّك المحاكاة إلا مسؤولو صلة");
+  need(!!st.orgs[s.importer]?.sim || fabricating(), "not_simulation", "Only a file of the workflow simulation", "لملفات محاكاة سير العمل فقط");
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  need(s.checklist.some((i) => ["BL", "EBL", "HBL", "SWB", "AWB", "HAWB", "CMR", "CIM"].includes(i.type) && !!i.doc), "not_shipped", "The goods haven't shipped: the transport document isn't in yet", "لم تُشحن البضاعة: مستند النقل لم يصل بعد");
+  const t = now();
+  if (s.eta && Date.parse(s.eta) <= Date.parse(t)) return;
+  s.eta = t;
+  if (s.etd && Date.parse(s.etd) > Date.parse(t)) s.etd = t;
+  for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
+  addEvent(s, t, b("The goods arrived (workflow simulation)", "وصلت البضاعة (محاكاة سير العمل)"), nameOf(st, a));
+  tellParties(st, s, a.org, b(`The goods arrived · ${s.id}`, `وصلت البضاعة · ${s.id}`), b("Arrived today.", "وصلت اليوم."), "update");
+  audit(st, a, "admin", b(`Moved ${s.id} to its arrival in the simulation`, `نقل ${s.id} إلى الوصول في المحاكاة`));
 }
 
 /** A party who hasn't sent anything yet can still be swapped. */
@@ -1249,7 +1272,9 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
   const items = keys.map((k) => s.checklist.find((i) => i.key === k));
   need(items.every((i) => i && i.owner === s.importer && isOpen(i) && BANK_DOCS.includes(i.type)), "not_askable",
     "Ask the bank only for what a bank issues and you still owe on the file", "لا تطلب من البنك إلا ما يصدره البنك ولا يزال عليك في الملف");
+  licensedBank(st, a, bank);
   const id = partyFor(st, bank, "bank", simOf(st, a))!;
+  if ((s.payment === "lc" || s.payment === "cad") && !s.bank) s.bank = id;
   // one space per bank on the file, open for SPACE_DAYS from when it opened
   let space = bankSpace(st, s, id);
   if (!space) {
@@ -1268,6 +1293,99 @@ export function shareWithBank(st: State, a: Actor, shipId: string, bank: string 
     ids.length ? shared : asked, `/trade/shipment/?id=${s.id}`, { mail: "bank" });
   audit(st, a, "trade", b(`Shared ${s.id} with ${bankName.en} (${ids.length} shared, ${keys.length} asked)`, `شارك ${s.id} مع ${bankName.ar} (${ids.length} مشاركة، ${keys.length} مطلوبة)`));
   return space.token;
+}
+
+/**
+ * A bank named for the first time is one Kuwait's central bank licenses (banks.ts); the same e-mail is the same bank. In
+ * the workflow simulation any name will do: its banks are made up.
+ */
+function licensedBank(st: State, a: Actor, bank: string | NewParty) {
+  if (typeof bank === "string" || simOf(st, a) || fabricating()) return;
+  const email = bank.email.trim().toLowerCase();
+  const known = Object.values(st.orgs).some((o) => o.kind === "bank" && o.email.trim().toLowerCase() === email && !o.sim);
+  need(known || !!kwBank(bank.name), "bank_not_licensed", "Pick your bank from the banks licensed in Kuwait", "اختر بنكك من البنوك المرخّصة في الكويت");
+}
+
+/** The bank's exchange space on the file: the open one, or a new one open for SPACE_DAYS. */
+function spaceFor(st: State, s: Shipment, from: string, bank: string) {
+  const open = bankSpace(st, s, bank);
+  if (open) return open;
+  const space = { id: uid("REQ"), shipment: s.id, from, to: bank, keys: [] as string[], at: now(), token: newToken(), via: "link" as const, state: "open" as const, until: addDays(now(), SPACE_DAYS) };
+  st.requests.push(space);
+  return space;
+}
+
+/**
+ * The importer names the bank its credit or its collection goes through, from the banks licensed in Kuwait: the
+ * seller presents the documents to it in Sila, and the bank records what it does with them. Its space on the file
+ * opens; nothing is shared with it until the importer shares it.
+ */
+export function nameBank(st: State, a: Actor, shipId: string, bank: string | NewParty) {
+  const s = ship(st, shipId);
+  need(canNameBank(st, s, a), "not_importer", "Only the importer names its bank, on a file paid through the banks", "لا يسمّي البنك إلا المستورد، في ملف يُدفع عبر البنوك");
+  need(typeof bank !== "string" || st.orgs[bank]?.kind === "bank", "not_a_bank", "Name the bank by its trade finance e-mail", "اذكر البنك ببريد تمويل التجارة لديه");
+  licensedBank(st, a, bank);
+  const id = partyFor(st, bank, "bank", simOf(st, a))!;
+  if (s.bank === id) return;
+  need(!(st.bankSets ?? []).some((x) => x.shipment === s.id && x.to && x.to === s.bank), "already_presented", "The documents were already presented to the bank named", "قُدّمت المستندات بالفعل إلى البنك المسمّى");
+  s.bank = id;
+  spaceFor(st, s, a.org, id);
+  const what = s.payment === "lc" ? b("the letter of credit", "الاعتماد المستندي") : b("the collection", "التحصيل المستندي");
+  addEvent(s, now(), b(`Named ${orgName(st, id).en} as the bank for ${what.en}`, `سُمّي ${orgName(st, id).ar} بنكاً لـ${what.ar}`), nameOf(st, a));
+  notify(st, "trade", id, b(`${orgName(st, a.org).en} names you as its bank for ${what.en}`, `${orgName(st, a.org).ar} تسمّيكم بنكاً لـ${what.ar}`), b(`${s.id} · ${s.goods.en}`, `${s.id} · ${s.goods.ar}`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
+  // the seller presents to it: it hears which bank that is
+  notify(st, wsOf(st, s.exporter), s.exporter, b(`${orgName(st, a.org).en}'s bank: ${orgName(st, id).en} · ${s.id}`, `بنك ${orgName(st, a.org).ar}: ${orgName(st, id).ar} · ${s.id}`), s.payment === "lc" ? b("The documents under the credit are presented to it.", "تُقدَّم إليه المستندات بموجب الاعتماد.") : b("The documents for collection go to it.", "تُرسل إليه مستندات التحصيل."), fileHref(wsOf(st, s.exporter), s.id), { mail: "bank" });
+  audit(st, a, "trade", b(`Named ${orgName(st, id).en} as the bank on ${s.id}`, `سمّى ${orgName(st, id).ar} بنكاً في ${s.id}`));
+}
+
+/**
+ * The seller presents a document set it made to the buyer's bank on the file, through its own bank: the set's
+ * documents reach the bank's link, and the bank examines them (a credit) or presents them to the buyer (a
+ * collection), and records what it did. The buyer hears it was presented, and sees the set.
+ */
+export function presentBankSet(st: State, a: Actor, shipId: string, setId: string, through: string) {
+  const s = ship(st, shipId);
+  const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
+  need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
+  need(!set.to, "already_presented", "The set was already presented", "قُدّمت المجموعة بالفعل");
+  need(!!s.bank, "no_bank", `${orgName(st, s.importer).en} hasn't named its bank yet`, `لم تسمِّ ${orgName(st, s.importer).ar} بنكها بعد`);
+  need(canPresentSet(st, s, a, set), "not_seller", "Only the seller that made the set presents it", "لا يقدّم المجموعة إلا البائع الذي أعدّها");
+  const bank = s.bank!, t = now();
+  const space = spaceFor(st, s, s.importer, bank);
+  // a presentation is examined over days: the bank keeps its link for at least SPACE_DAYS from now
+  if (space.until && Date.parse(space.until) < Date.parse(addDays(t, SPACE_DAYS))) space.until = addDays(t, SPACE_DAYS);
+  set.to = bank; set.presentedAt = t;
+  if (through.trim()) set.through = through.trim();
+  s.releases = [...(s.releases ?? []), { id: uid("RL"), at: t, org: a.org, by: a.person, to: [bank], docs: set.docs, until: space.until, set: set.id }];
+  const via = set.through ? b(` through ${set.through}`, ` عبر ${set.through}`) : b("", "");
+  const kindOf = s.payment === "lc" ? b("under the letter of credit", "بموجب الاعتماد المستندي") : b("for collection", "للتحصيل");
+  addEvent(s, t, b(`Document set ${set.id} presented to ${orgName(st, bank).en}${via.en}, ${kindOf.en}`, `قُدّمت مجموعة المستندات ${set.id} إلى ${orgName(st, bank).ar}${via.ar}، ${kindOf.ar}`), nameOf(st, a));
+  notify(st, "trade", bank, b(`Documents presented ${kindOf.en} · ${s.id}`, `مستندات مقدّمة ${kindOf.ar} · ${s.id}`), b(`From ${orgName(st, a.org).en}${via.en}: ${set.docs.length} documents`, `من ${orgName(st, a.org).ar}${via.ar}: ${set.docs.length} مستندات`), `/trade/shipment/?id=${s.id}`, { mail: "bank" });
+  for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
+    notify(st, wsOf(st, p), p, b(`${orgName(st, a.org).en} presented the documents to ${orgName(st, bank).en} · ${s.id}`, `قدّمت ${orgName(st, a.org).ar} المستندات إلى ${orgName(st, bank).ar} · ${s.id}`), b(`Set ${set.id}, ${set.docs.length} documents`, `المجموعة ${set.id}، ${set.docs.length} مستندات`), fileHref(wsOf(st, p), s.id), { mail: "bank" });
+  audit(st, a, wsOf(st, a.org), b(`Presented ${set.id} to ${orgName(st, bank).en}`, `قدّم ${set.id} إلى ${orgName(st, bank).ar}`));
+}
+
+/**
+ * The bank records what it did with a set presented to it, under its own reference: its decision, carried and kept
+ * on the file for the buyer and the seller alike (and in the file's record). Sila decides none of it.
+ */
+export function recordBankAct(st: State, a: Actor, shipId: string, setId: string, kind: BankActKind, ref: string, note = "") {
+  const s = ship(st, shipId);
+  const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
+  need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
+  need(canActOnSet(st, a, set), "not_the_bank", "Only the bank the set was presented to records what it did with it", "لا يسجّل ما تم بالمجموعة إلا البنك الذي قُدّمت إليه");
+  need(nextActs(s, set).includes(kind), "not_now", "That isn't the next step on these documents", "ليست هذه الخطوة التالية على هذه المستندات");
+  need(ref.trim(), "no_ref", "Give your own reference for it", "أدخل مرجعكم الخاص بها");
+  need(kind !== "discrepant" || note.trim(), "no_discrepancies", "List the discrepancies", "اذكر أوجه عدم المطابقة");
+  const t = now();
+  set.acts = [...(set.acts ?? []), { kind, ref: ref.trim(), at: t, by: a.person, ...(note.trim() ? { note: note.trim() } : {}) }];
+  const what = actName(s, kind), bank = orgName(st, a.org);
+  addEvent(s, t, b(`${bank.en}: ${lowerFirst(what.en)} (${ref.trim()})${note.trim() ? `. ${note.trim()}` : ""}`, `${bank.ar}: ${what.ar} (${ref.trim()})${note.trim() ? `. ${note.trim()}` : ""}`), bank);
+  // the seller and the buyer's side each hear it, with the bank's reference
+  for (const p of [s.exporter, s.importer, s.broker].filter((x): x is string => !!x))
+    notify(st, wsOf(st, p), p, b(`${bank.en}: ${lowerFirst(what.en)} · ${s.id}`, `${bank.ar}: ${what.ar} · ${s.id}`), b(`Set ${set.id} · reference ${ref.trim()}${note.trim() ? ` · ${note.trim()}` : ""}`, `المجموعة ${set.id} · المرجع ${ref.trim()}${note.trim() ? ` · ${note.trim()}` : ""}`), fileHref(wsOf(st, p), s.id), { mail: "bank" });
+  audit(st, a, "trade", b(`Recorded on ${set.id}: ${what.en} (${ref.trim()})`, `سجّل على ${set.id}: ${what.ar} (${ref.trim()})`));
 }
 
 /**
@@ -1994,6 +2112,31 @@ export function answerQuestion(st: State, a: Actor, shipId: string, qid: string,
   tellAsker(st, s, q.org, b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`));
 }
 
+/**
+ * A reply in a question's conversation: the importer or its broker answering (the question is answered), or the officer
+ * who asked replying (it is open again for the importer's side). Each side hears it.
+ */
+export function replyQuestion(st: State, a: Actor, shipId: string, qid: string, text: Bi) {
+  const s = ship(st, shipId);
+  const q = s.customs.questions.find((x) => x.id === qid);
+  need(q, "no_question", "There is no such question on the file", "لا يوجد هذا السؤال في الملف");
+  need(canReplyQuestion(st, a, s, q), "not_in_conversation", "Only the importer, its broker and the officer who asked reply here", "لا يرد هنا إلا المستورد ومخلّصه والجهة التي سألت");
+  need(text.en.trim(), "no_text", "Write the reply", "اكتب الرد");
+  const t = now(), trader = onImporterSide(s, a.org);
+  q.thread = [...(q.thread ?? []), { by: a.person, org: a.org, at: t, text: { en: text.en.trim(), ar: text.ar.trim() || text.en.trim() } }];
+  if (trader) {
+    q.state = "answered";
+    q.answer ??= { text, by: a.person, at: t };
+    tellAsker(st, s, q.org, b(`${s.id}: ${text.en}`, `${s.id}: ${text.ar}`));
+  } else {
+    q.state = "open";
+    const who = q.org ? st.orgs[q.org]?.short ?? b("", "") : b("Customs", "الجمارك");
+    for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
+      notify(st, wsOf(st, p), p, b(`${who.en} replied · ${s.id}`, `ردّت ${q.org ? who.ar : "الجمارك"} · ${s.id}`), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
+  }
+  audit(st, a, wsOf(st, a.org), b(`Replied on a question on ${s.id}`, `ردّ على سؤال في ${s.id}`), trader ? undefined : s.post);
+}
+
 /** A question asked for a document is answered once the one who asked sees the document that answers it. */
 function answerWith(st: State, s: Shipment, docId: string) {
   const d = st.docs[docId];
@@ -2146,6 +2289,14 @@ export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?
   const who = agency?.short ?? b("Customs", "الجمارك");
   const qid = uid("Q");
   s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, state: "open" });
+  // a question in words is answered in words, in the file's conversation with the officer
+  if (!type) {
+    addEvent(s, now(), b(`${who.en} asked: ${text.en}`, `سألت ${agency ? agency.short.ar : "الجمارك"}: ${text.ar}`), who);
+    for (const p of [s.importer, s.broker].filter((x): x is string => !!x))
+      notify(st, wsOf(st, p), p, b(`${who.en} asks · ${s.id}`, `${agency ? agency.short.ar : "الجمارك"} تسأل · ${s.id}`), text, `${fileHref(wsOf(st, p), s.id)}#questions`, { mail: "question" });
+    audit(st, a, agency ? "agency" : "customs", b(`Asked a question on ${s.id}`, `طرح سؤالاً على ${s.id}`), s.post);
+    return;
+  }
   // whoever owes that document on the checklist; one issued in the exporting country, not on it yet, from the exporter
   const base = type ? s.checklist.find((i) => i.type === type) : undefined;
   const owner = base?.owner ?? (type && FROM_ABROAD.includes(type) ? s.exporter : undefined) ?? s.broker ?? s.importer;
@@ -2718,7 +2869,7 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "surrenderEbl", "eblToPaper",
   "sendEblAway", "surrenderElsewhere", "askSurrender", "shareWithBank", "markAgencyChecked", "markReviewed", "approvePostRules",
-  "decideVerification", "decideAlert", "makeCheck", "releaseDocuments", "decideRegChange",
+  "decideVerification", "decideAlert", "makeCheck", "releaseDocuments", "decideRegChange", "presentBankSet", "recordBankAct",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 
@@ -2728,7 +2879,7 @@ export const COMMANDS = {
   cancelShipment, correctDetails, setShared, releaseDocuments, shareWithBank, closeBankSpace, appointBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, inviteClient, inviteBroker, changeEmail, setContact, setOwnEmail, acceptAppointment, declineAppointment, claimAccount, registerCompany, addMember, addPersonAt, addOrg, setAccess, removeMember, joined, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort,
-  makeBankSet, recordSetPdf, recordPackagePdf, recordBrief, recordReleased, answerQuestion, viewPack, assignFile, setDigest, setPostConfig,
+  makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, recordReleased, answerQuestion, replyQuestion, simulateArrival, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, diligenced, reviewFinding, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,

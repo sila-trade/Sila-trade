@@ -53,6 +53,9 @@ export function FileHeader({ s, back, actions }: { s: Shipment; me?: Me; back?: 
         <div className="min-w-0">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{L(s.goods)}</h1>
+          {s.openedGoods && L(s.openedGoods) !== L(s.goods) && (
+            <div className="mt-1 text-[13px] text-muted">{L(s.openedGoods)} · <span className="ltr font-mono text-[12px]">{[...new Set(s.lines.map((l) => l.hs))].slice(0, 3).join(", ")}{new Set(s.lines.map((l) => l.hs)).size > 3 ? " …" : ""}</span></div>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5"><StageBadge s={s} /><RouteLine s={s} compact /></div>
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -198,7 +201,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
 type TabId = "overview" | "documents" | "goods" | "checks" | "customs" | "history";
 const TAB_IDS: TabId[] = ["overview", "documents", "goods", "checks", "customs", "history"];
 /** older links to a file's tabs */
-const OLD_TAB: Record<string, TabId> = { checklist: "documents", details: "history" };
+const OLD_TAB: Record<string, TabId> = { checklist: "documents", details: "history", questions: "customs" };
 const tabFrom = (h: string): TabId | undefined => (TAB_IDS as string[]).includes(h) ? (h as TabId) : OLD_TAB[h];
 
 

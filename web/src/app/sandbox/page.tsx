@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ExternalLink, LogOut, RotateCcw } from "lucide-react";
+import { ArrowRight, CalendarCheck, ExternalLink, LogOut, RotateCcw } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
@@ -13,7 +13,7 @@ import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { LIVE } from "@/lib/mode";
 import { POSTS } from "@/lib/sila/catalog";
-import { backToSila, currentMe, ensureMe, openSeatAs, resetSimulation, sandboxMail, sandboxParties, simulationStart, subscribeMe, type SandboxMail, type SandboxOrg } from "@/lib/live/session";
+import { backToSila, currentMe, ensureMe, openSeatAs, resetSimulation, sandboxFiles, sandboxMail, sandboxParties, simulateArrival, simulationStart, subscribeMe, type SandboxFile, type SandboxMail, type SandboxOrg } from "@/lib/live/session";
 import { resetLiveState } from "@/lib/live/state";
 
 // The workflow simulation, in a sandbox (docs/adr/0017): Sila's admin opens any imaginary party's seat to work as them,
@@ -42,8 +42,9 @@ function Sandbox() {
   const { L, lang } = useT();
   const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
   const router = useRouter();
-  const [tab, setTab] = useState<"parties" | "mail">("parties");
+  const [tab, setTab] = useState<"files" | "parties" | "mail">("files");
   const [orgs, setOrgs] = useState<SandboxOrg[] | null>(null);
+  const [files, setFiles] = useState<SandboxFile[] | null>(null);
   const [mail, setMail] = useState<{ mails: SandboxMail[]; queued: number } | null>(null);
   const [start, setStart] = useState<{ at: string } | null | undefined>(undefined);
   const [resetting, setResetting] = useState<"asking" | "resetting" | "done" | null>(null);
@@ -53,6 +54,7 @@ function Sandbox() {
   useEffect(() => { if (me === null) router.replace("/login/"); else if (me && !me.sandbox) router.replace("/workspaces/"); }, [me, router]);
   const load = () => {
     sandboxParties().then((r) => setOrgs(r.orgs)).catch((e: Error) => setProblem(e.message));
+    sandboxFiles().then((r) => setFiles(r.files)).catch((e: Error) => setProblem(e.message));
     sandboxMail().then(setMail).catch((e: Error) => setProblem(e.message));
     simulationStart().then((r) => setStart(r.start)).catch((e: Error) => setProblem(e.message));
   };
@@ -61,10 +63,16 @@ function Sandbox() {
   if (!me?.sandbox) return <main className="min-h-screen bg-ice" />;
   const acting = me.sandbox.acting;
 
-  const open = async (person: string) => {
+  const open = async (person: string, file?: string) => {
     setBusy(person); setProblem("");
-    try { const ws = await openSeatAs(person); resetLiveState(); router.push(HOME[ws]); }
+    try { const ws = await openSeatAs(person); resetLiveState(); router.push(file ? fileIn(ws, file) : HOME[ws]); }
     catch (e) { setProblem((e as Error).message); setBusy(null); }
+  };
+  const arrive = async (file: string) => {
+    setBusy(`arrive:${file}`); setProblem("");
+    try { await simulateArrival(file); sandboxFiles().then((r) => setFiles(r.files)); }
+    catch (e) { setProblem((e as Error).message); }
+    setBusy(null);
   };
   const back = async () => {
     setBusy("back");
@@ -120,11 +128,14 @@ function Sandbox() {
         {problem && <p role="alert" className="mt-4 text-[13px] text-bad">{problem}</p>}
         <div className="mt-6">
           <Tabs value={tab} onChange={setTab} label={tx("Workflow simulation", "محاكاة سير العمل")} items={[
+            { value: "files", label: tx("Files", "الملفات"), count: files?.length },
             { value: "parties", label: tx("Parties", "الأطراف"), count: orgs?.length },
             { value: "mail", label: tx("Mail Sila sent", "الرسائل المرسلة"), count: mail?.mails.length },
           ]} />
         </div>
-        {tab === "parties" ? (
+        {tab === "files" ? (
+          <Files files={files} busy={busy} me={me.seat} onOpen={(p, f) => void open(p, f)} onArrive={(f) => void arrive(f)} />
+        ) : tab === "parties" ? (
           <div className="mt-6 space-y-8">
             {!orgs ? <p className="text-[13px] text-muted">{tx("Loading…", "جارٍ التحميل…")}</p> : GROUPS.map((g) => {
               const list = orgs.filter(g.of);
@@ -144,6 +155,49 @@ function Sandbox() {
         )}
       </div>
     </main>
+  );
+}
+
+/** A file's page in the workspace a seat works in. */
+const fileIn = (ws: string, id: string) => (ws === "broker" ? `/broker/file/?id=${id}` : ws === "customs" ? `/customs/pack/?id=${id}` : ws === "agency" ? `/agency/file/?id=${id}` : ws === "trade" ? `/trade/shipment/?id=${id}` : HOME[ws as keyof typeof HOME]);
+
+/**
+ * The simulation's open files: on each, whose turn it is and what, with one click into that party (its seat, or its
+ * link), and a shipped file moved to its arrival, so a walk-through follows the real order of dates.
+ */
+function Files({ files, busy, me, onOpen, onArrive }: { files: SandboxFile[] | null; busy: string | null; me: string | null; onOpen: (person: string, file: string) => void; onArrive: (file: string) => void }) {
+  const { L, lang } = useT();
+  const tx = (en: string, ar: string) => tidy(lang === "ar" ? ar : en);
+  if (!files) return <p className="mt-6 text-[13px] text-muted">{tx("Loading…", "جارٍ التحميل…")}</p>;
+  if (!files.length) return <p className="mt-6 text-[13px] text-muted">{tx("No open files in the simulation.", "لا ملفات مفتوحة في المحاكاة.")}</p>;
+  return (
+    <div className="mt-6 grid gap-4 md:grid-cols-2">
+      {files.map((f) => (
+        <Card key={f.id}>
+          <CardHeader title={<><span className="ltr font-mono text-[13px]">{f.id}</span> · {L(f.goods)}</>}
+            sub={f.eta ? tx(`Arrives ${fmtDate(f.eta, "en")}`, `الوصول ${fmtDate(f.eta, "ar")}`) : tx("Not booked yet", "لم تُحجز بعد")}
+            action={f.arrive ? <button disabled={!!busy} onClick={() => onArrive(f.id)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><CalendarCheck className="size-4" />{busy === `arrive:${f.id}` ? tx("Moving…", "جارٍ النقل…") : tx("Goods arrive today", "تصل البضاعة اليوم")}</button> : undefined} />
+          <ul className="divide-y divide-line">
+            {f.turns.map((t) => (
+              <li key={t.org} className="flex items-center gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13.5px] font-medium">{L(t.name)}</div>
+                  <div className="truncate text-[12px] text-muted">{L(t.what)}</div>
+                </div>
+                {t.person ? (
+                  <button disabled={!!busy || t.person === me} onClick={() => onOpen(t.person!, f.id)} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>
+                    {t.person === me ? tx("In use", "قيد الاستخدام") : tx("Open", "فتح")}<ArrowRight className="size-3.5 text-faint rtl:-scale-x-100" />
+                  </button>
+                ) : t.token ? (
+                  <a href={`/request/?t=${encodeURIComponent(t.token)}`} target="_blank" rel="noreferrer" className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Open the link", "فتح الرابط")}<ExternalLink className="size-3.5 text-faint" /></a>
+                ) : null}
+              </li>
+            ))}
+            {!f.turns.length && <li className="px-5 py-3 text-[12.5px] text-muted">{tx("Nobody's turn: the file waits on its dates.", "لا دور لأحد: ينتظر الملف مواعيده.")}</li>}
+          </ul>
+        </Card>
+      ))}
+    </div>
   );
 }
 

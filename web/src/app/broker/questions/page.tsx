@@ -8,7 +8,7 @@ import { fmtDate } from "@/lib/format";
 import { DOC } from "@/lib/sila/catalog";
 import { isOpen } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
-import { answerQuestion } from "@/lib/sila/store";
+import { replyQuestion } from "@/lib/sila/store";
 import { useT } from "@/components/i18n-provider";
 
 /** Questions from customs officers and the agencies across this brokerage's files. Answer in words, or the owner submits the document. */
@@ -44,7 +44,7 @@ export default function BrokerQuestions() {
                   {q.state === "open" && (
                     <div className="mt-2 flex gap-2">
                       <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} placeholder={tx("Answer in words", "أجب نصياً")} className={cx(field, "py-2")} />
-                      <button disabled={!reply[q.id]?.trim()} onClick={() => { const v = reply[q.id].trim(); answerQuestion(me.actor, s.id, q.id, { en: v, ar: v }); setReply({ ...reply, [q.id]: "" }); }} className={cx(btn.primary, "py-2")}><MessageSquareReply className="size-4" />{tx("Answer", "إجابة")}</button>
+                      <button disabled={!reply[q.id]?.trim()} onClick={() => { const v = reply[q.id].trim(); replyQuestion(me.actor, s.id, q.id, { en: v, ar: v }); setReply({ ...reply, [q.id]: "" }); }} className={cx(btn.primary, "py-2")}><MessageSquareReply className="size-4" />{tx("Answer", "إجابة")}</button>
                     </div>
                   )}
                 </li>

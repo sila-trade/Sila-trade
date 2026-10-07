@@ -119,7 +119,7 @@ stage("breakers", async (k) => {
     await q.fill("Please provide the German export declaration (ABD) for this consignment.");
     const about = air.getByLabel("About");
     if (await about.count()) await about.selectOption({ label: "Export declaration" }).catch(() => {});
-    await air.getByRole("button", { name: "Send question" }).click(); await air.waitForTimeout(1200);
+    await air.getByRole("button", { name: "Send", exact: true }).last().click(); await air.waitForTimeout(1200);
   } else ok(false, `the airport officer can't ask: ${await seen(air)}`);
   const exItem = await until(fan, (st) => !!F.item(st, id, "EXPORTDECL"));
   ok(F.item(exItem, id, "EXPORTDECL")?.owner === o.sup?.id, "the question becomes an item for the exporter: its export declaration");

@@ -19,6 +19,7 @@ import { Logo } from "../logo";
 import { btn, Card, CardHeader, cx, Empty, field, label } from "../ui";
 import { OrgLine, useTx } from "./bits";
 import { HashGlyph, Paper } from "./paper";
+import { SetAtBank, setStanding } from "./bank-acts";
 
 /** Where a set lives for this viewer: in their workspace, or on their request link. */
 export function bankSetHref(me: Me, s: Shipment, set?: string, token?: string) {
@@ -27,7 +28,7 @@ export function bankSetHref(me: Me, s: Shipment, set?: string, token?: string) {
 }
 
 /** A set is seen by the company that made it, and by the importer and its broker (the file is theirs). */
-export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || onImporterSide(s, org);
+export const seesSet = (s: Shipment, set: BankSet, org: string) => set.org === org || set.to === org || onImporterSide(s, org);
 export const setsOn = (me: Me, s: Shipment) => (me.st.bankSets ?? []).filter((x) => x.shipment === s.id && seesSet(s, x, me.org.id)).sort((a, b) => b.at.localeCompare(a.at));
 
 const money = (st: Me["st"], s: Shipment, n: number, lang: string) => `${creditCurrency(st, s)} ${n.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions)}`;
@@ -55,7 +56,7 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
               <FileStack className="size-4 shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
                 <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
-                <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${x.docs.length} مستندات`)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang)}</span>
+                <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${x.docs.length} مستندات`)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {x.to ? setStanding(me, s, x, lang) : fmtDate(x.at, lang)}</span>
               </span>
             </Link>
           </li>
@@ -141,10 +142,11 @@ export function BankSetMaker({ s, me, token, back }: { s: Shipment; me: Me; toke
                 {k.expiry && <div className="flex justify-between gap-3"><dt className="text-muted">{tx("Expiry", "انتهاء الصلاحية")}</dt><dd>{fmtDate(k.expiry, lang)}</dd></div>}
               </dl>
             )}
-            <div><label className={label} htmlFor="bs-bank">{tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>
+            {s.bank && me.org.id === s.exporter && <div className="flex justify-between gap-3 text-[12.5px]"><span className="text-muted">{tx("Presented to", "يُقدَّم إلى")}</span><span className="text-end">{L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })}</span></div>}
+            <div><label className={label} htmlFor="bs-bank">{me.org.id === s.exporter ? tx("Through your bank", "عبر بنكك") : tx("Presented to", "يُقدَّم إلى")}</label><input id="bs-bank" value={bank} onChange={(e) => setBank(e.target.value)} placeholder={tx("Your bank", "بنكك")} className={field} /></div>
             {!k && <div><label className={label} htmlFor="bs-ref">{lc ? tx("Credit number", "رقم الاعتماد") : tx("Collection reference, if you have it", "مرجع التحصيل، إن وُجد")}</label><input id="bs-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>}
             <button disabled={!picked.length} onClick={make} className={cx(btn.primary, "w-full")}><FileStack className="size-4" />{tx("Make the set", "أعدّ المجموعة")}</button>
-            <p className="text-[12px] text-muted">{tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
+            <p className="text-[12px] text-muted">{me.org.id === s.exporter && s.bank ? tx("The set keeps each document at the version picked. You present it from the next page.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتقدّمها من الصفحة التالية.") : tx("The set keeps each document at the version picked. It is recorded in the file's history.", "تحتفظ المجموعة بكل مستند بالإصدار المختار، وتُسجَّل في سجل الملف.")}</p>
           </div>
         </Card>
       </div>
@@ -179,7 +181,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
   const facts: [string, React.ReactNode][] = [
     [lc ? tx("Letter of credit", "الاعتماد المستندي") : tx("Collection reference", "مرجع التحصيل"), (k?.ref ?? set.ref) ? <span key="r" className="ltr font-mono">{k?.ref ?? set.ref}</span> : "—"],
     ...(k?.bank ? [[tx("Issuing bank", "البنك المصدر"), L(k.bank)] as [string, React.ReactNode]] : []),
-    [tx("Presented to", "يُقدَّم إلى"), set.bank ?? "—"],
+    [tx("Presented to", "يُقدَّم إلى"), set.to ? L(st.orgs[set.to]?.name ?? { en: "—", ar: "—" }) : set.bank ?? "—"],
+    ...(set.to && (set.through ?? set.bank) ? [[tx("Through", "عبر"), set.through ?? set.bank] as [string, React.ReactNode]] : []),
     [lc ? tx("Applicant", "طالب الاعتماد") : tx("Drawee", "المسحوب عليه"), <OrgLine key="a" org={st.orgs[s.importer]} />],
     [lc ? tx("Beneficiary", "المستفيد") : tx("Drawer", "الساحب"), <OrgLine key="b" org={st.orgs[s.exporter]} />],
     [tx("Amount", "المبلغ"), k?.amount ? money(st, s, k.amount, lang) : inv?.total ? money(st, s, inv.total, lang) : "—"],
@@ -211,6 +214,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           }} className={btn.primary}><FileDown className="size-4" />{saving ? tx("Preparing…", "جارٍ التجهيز…") : tx("Save as PDF", "احفظ بصيغة PDF")}</button>
         </div>
       </div>
+
+      <SetAtBank s={s} me={me} set={set} />
 
       <div className="space-y-6 print:space-y-0">
         <Page>

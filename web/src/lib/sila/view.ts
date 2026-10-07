@@ -2,7 +2,7 @@ import { forAgency } from "./agency";
 import { isFiled, isOpen, RELEASED_BY } from "./engine";
 import { CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
 import { clock } from "./env";
-import type { ChecklistItem, Shipment, State } from "./types";
+import type { ChecklistItem, DocType, Shipment, State } from "./types";
 
 // Who sees which document on a file (docs/adr/0014). A document reaches the importer first; everyone else sees it once
 // the importer releases it to them, unless the rules of the step give it to them (its sender, its issuer, an eBL's
@@ -13,6 +13,9 @@ import type { ChecklistItem, Shipment, State } from "./types";
 export { CUSTOMS };
 
 type St = Pick<State, "docs" | "orgs" | "mandates">;
+
+/** Transport documents a credit or a collection is presented with (an eBL passes by its holders instead). */
+const CARRIAGE: DocType[] = ["BL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM"];
 
 /** The file's broker, appointed by its importer and still appointed. */
 export const appointedOn = (st: Pick<State, "mandates">, s: Shipment, org: string) =>
@@ -76,7 +79,9 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
     // shared with customs, until the declaration is filed: the post and the agencies on the file review the documents
     // each of them uses before arrival (never the credit or the bank's papers, the bookings, the agent's charges)
     const shared = s.customs.shared && !isFiled(s) ? [CUSTOMS, ...agencies].filter((o) => govNeeds(st, s, o, id)) : [];
-    const needs = [...(s.broker ? [s.broker] : []), ...(d.type === "LC" ? [s.exporter] : []), ...((d.type === "INV" || d.type === "PL") && issuesBl ? [s.forwarder!] : []), ...shared];
+    // paid through the banks, the supplier presents the transport document to its bank: it gets it once the importer shares it
+    const presents = (s.payment === "lc" || s.payment === "cad") && CARRIAGE.includes(d.type);
+    const needs = [...(s.broker ? [s.broker] : []), ...(d.type === "LC" || presents ? [s.exporter] : []), ...((d.type === "INV" || d.type === "PL") && issuesBl ? [s.forwarder!] : []), ...shared];
     const to = [...new Set([...needs, ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
     if (to.length) out.push({ doc: id, to });
   }
@@ -138,6 +143,8 @@ function releasedTo(st: State, org: string): State {
       checklist: s.checklist.filter((i) => !govSkips(st, s, org, i.type, i.question)).map((i) => (i.doc && hide.has(i.doc) ? heldItem(i) : i)),
       checks: s.checks.filter((c) => c.docs.every(ok)),
       lines: s.opened && invoice && hide.has(invoice) ? s.opened : s.lines,
+      // the invoice's name for the goods, only where the invoice is seen
+      goods: s.openedGoods && invoice && hide.has(invoice) ? s.openedGoods : s.goods,
       bl: draft,
       releases: mine,
     };

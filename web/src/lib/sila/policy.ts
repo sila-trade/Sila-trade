@@ -102,6 +102,20 @@ export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
 /** A document set for a bank: the seller, the buyer or the buyer's broker, on a file paid through the banks. */
 export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
   !s.cancelled && (s.payment === "lc" || s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);
+/**
+ * A question from customs or an agency is a conversation on the file: the importer and its broker answer it, and the
+ * officer who asked (customs at the file's post, or that agency) replies.
+ */
+export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: string }) =>
+  !!person(st, a) && !s.cancelled && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencySees(st, a, s) : customsSees(st, a, s)));
+/** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */
+export const canNameBank = (st: St, s: Shipment, a: Actor) =>
+  !s.cancelled && (s.payment === "lc" || s.payment === "cad") && a.org === s.importer && !!person(st, a);
+/** Presenting a set to the buyer's bank: the seller that made it (the beneficiary, or the drawer), once the buyer named its bank. */
+export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string; to?: string }) =>
+  !s.cancelled && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
+/** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
+export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
 /** Customs releases goods that are here and whose duty is paid (or none is due). */
 export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration.duty.amount <= 0 || !!s.declaration.duty.paidAt;
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */

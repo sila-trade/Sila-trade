@@ -69,7 +69,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: t("Share", "شارك"), exact: true }).click(); await p.waitForTimeout(400);
     const dlg = p.getByRole("dialog");
     if (await dlg.locator("#bs-which").count()) await dlg.locator("#bs-which").selectOption("__new");
-    await dlg.locator("#bs-name").fill("Gulf Trade Bank"); await dlg.locator("#bs-email").fill("lc.desk@gulftrade.example");
+    await dlg.locator("#bs-name").selectOption("Gulf Bank"); await dlg.locator("#bs-email").fill("lc.desk@gulftrade.example");
     await dlg.locator("label", { hasText: t("Packing list", "قائمة التعبئة") }).locator("input").check();
     await p.getByRole("button", { name: t("Review and sign", "راجع ووقّع") }).click(); await p.waitForTimeout(400);
     await sign(t("Sign and share", "وقّع وشارك"));

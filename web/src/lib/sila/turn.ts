@@ -1,0 +1,48 @@
+import type { Bi } from "../i18n";
+import { nextActs } from "./bank";
+import { DOC } from "./catalog";
+import { clock } from "./env";
+import { isActionable, isOpen, stage } from "./engine";
+import type { Shipment, State } from "./types";
+import { releaseGroup } from "./view";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+
+/**
+ * Whose turn it is on a file, for the workflow simulation's overview: each party with something to do now, and what,
+ * the one the file waits on most first. Worked out from the same rules the parties' own next steps follow.
+ */
+export function whoseTurn(st: Pick<State, "docs" | "orgs" | "mandates" | "bankSets">, s: Shipment, now = clock()): { org: string; what: Bi }[] {
+  if (s.cancelled) return [];
+  const out = new Map<string, Bi>();
+  const add = (org: string | undefined, what: Bi) => { if (org && st.orgs[org] && !out.has(org)) out.set(org, what); };
+  const d = s.declaration;
+  const side = s.broker ?? s.importer;
+  // a question in words from customs or an agency, waiting for its answer
+  const q = s.customs.questions.find((x) => x.state === "open" && !x.type);
+  if (q) add(side, q.org ? b(`Answer ${st.orgs[q.org]?.short.en ?? "the agency"}'s question`, `الرد على سؤال ${st.orgs[q.org]?.short.ar ?? "الجهة"}`) : b("Answer customs' question", "الرد على سؤال الجمارك"));
+  // documents that came in, with the importer until it shares them
+  const group = releaseGroup(st, s);
+  if (group) add(s.importer, group.docs.length === 1 ? b(`Share the ${lower(DOC[st.docs[group.docs[0]].type].name.en)}`, `مشاركة ${DOC[st.docs[group.docs[0]].type].name.ar}`) : b(`Share ${group.docs.length} documents`, `مشاركة ${group.docs.length} مستندات`));
+  // documents owed now, the earliest first
+  for (const it of s.checklist.filter((i) => isOpen(i) && isActionable(i, s, now)).sort((x, y) => (x.dueAt ?? "~").localeCompare(y.dueAt ?? "~")))
+    add(it.owner, it.state === "needs_correction" ? b(`Correct the ${lower(it.label.en)}`, `تصحيح ${it.label.ar}`) : b(`Send the ${lower(it.label.en)}`, `إرسال ${it.label.ar}`));
+  // paid through the banks: the bank named, the documents presented to it, its acts
+  if ((s.payment === "lc" || s.payment === "cad") && !s.bank && d.state === "not_ready") add(s.importer, b("Name its bank", "تسمية البنك"));
+  for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) {
+    if (!set.to && s.bank && set.org === s.exporter) add(s.exporter, b("Present the documents to the bank", "تقديم المستندات إلى البنك"));
+    if (set.to && nextActs(s, set).length) add(set.to, s.payment === "lc" ? b("Examine the documents presented", "فحص المستندات المقدّمة") : b("Record the collection", "تسجيل التحصيل"));
+  }
+  // the declaration, then customs' check and the release, then the goods out of the port
+  if (s.broker) {
+    if (d.state === "not_ready" && stage(s) === "ready") add(s.broker, b("Prepare the declaration", "إعداد البيان"));
+    if (d.state === "draft") add(s.broker, b("Approve the declaration", "اعتماد البيان"));
+    if (d.state === "approved") add(s.broker, b("File it in MicroClear", "تقديمه في مايكروكلير"));
+    if ((d.state === "filed" || d.state === "audited") && d.duty && d.duty.amount > 0 && !d.duty.paidAt) add(s.importer, b("Pay the duty", "دفع الرسوم"));
+    if (d.state === "filed" && (!d.duty || d.duty.amount <= 0 || d.duty.paidAt)) add(s.broker, b("Record the customs check", "تسجيل الفحص الجمركي"));
+    if (d.state === "audited" && s.eta && Date.parse(s.eta) <= now) add(s.broker, b("Record the release", "تسجيل الإفراج"));
+  }
+  if (d.state === "released" && !s.port?.collectedAt) add(side, b("Collect the goods", "استلام البضاعة"));
+  return [...out].map(([org, what]) => ({ org, what }));
+}

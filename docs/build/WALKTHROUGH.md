@@ -102,25 +102,25 @@ customs, PAFN or PAI.
 | B17 | After paying the duty the importer read "Waiting for the customs check" while it still owed the KUCAS certificate of conformity, applied for on the filed declaration. | The certificate is its next step; then the wait. | Done |
 | B18 | The supplier's collection set listed the air waybill as "Not in the file yet": it was in the file, not shared with the supplier. | "In the file; Al-Sanabel hasn't shared it with you yet". | Done |
 
-### Open design decisions from the road and air files (owner's call)
+### Owner's calls on the open design decisions (7 October)
 
-15. Name the collecting bank on a cash-against-documents file, as for a credit, so the supplier's set reaches it in Sila and the bank records handing over the documents against payment (its own act). On SF-26-01007 the goods were released and collected with no bank step at all.
-16. The transport document reaches the shipper without a release: it is a party to it and presents it to its bank under a collection or a credit (with item 3, the carrier gets the invoice and packing list the same way).
-17. Ask the named place of the Incoterm (the airport or port, from UN/LOCODE) rather than prefilling the country ("FCA Germany").
+Built:
+- The file is titled with the goods as the invoice names them, the tariff's line underneath (those who don't see the invoice keep the tariff's name).
+- The importer names its bank from the Central Bank of Kuwait's list of licensed banks (`lib/sila/banks.ts`, CBK chart of 30 Sep 2025).
+- Under a credit or a collection the transport document is the importer's to share with the supplier: a "share" task, never automatic.
+- A cash-against-documents file names its collecting bank, as a credit names its issuing bank. The seller presents its set to that bank in Sila, through its own bank; the bank records on its link what it did, with its reference: under a credit complying or discrepant, then released to the importer (UCP 600); under a collection presented, then released against payment or unpaid (URC 522). Both parties see it; it is in the file's record.
+- Each document is checked against the credit's terms as it arrives: the invoice within the credit's amount and currency and stating its number, and the shipment by the latest shipment date.
+- A question from customs or an agency is a conversation on the file: the importer or its broker answers in words, the officer replies. A question asking for a document still adds it to the checklist.
+- The signing panel leads with what is signed and who signs; the digest is under "Details" (`docs/build/shots/signing-panel-before-after.png`).
+- The simulation page lists the open files with whose turn it is and one click into that party, and moves a shipped file to its arrival.
 
-### Open design decisions from SF-26-01005 (owner's call)
+Kept as they are:
+- The importer releases every document (the forwarder's invoice and packing list, the supplier's transport document): nothing is shared without it.
+- What customs or an agency asks for reaches the asker once the importer shares it.
+- A certificate keeps the goods lines, prefilled from the invoice: they catch a certificate issued for other goods.
+- Who releases the goods in Kuwait comes from the transport document (the bill names who to apply to for delivery): no new question.
 
-1. Title a file with the goods as the invoice names them ("1121 Basmati rice, golden sella"), keeping the tariff line underneath.
-2. Ask who releases the goods in Kuwait (the forwarder's Kuwait agent or the carrier's agent) apart from the origin forwarder.
-3. The supplier's invoice and packing list reach the file's forwarder without a release (it needs them for the bill).
-4. Consenting to pre-arrival review releases the trade documents (not the credit) to the post and the agencies in the same step.
-5. Certificates ask only for their own number, date, issuer and validity; the goods lines stay the invoice's.
-6. Banks picked from the Central Bank of Kuwait's list of licensed banks.
-7. Each document checked against the credit's terms as it arrives (credit number and licence on the invoice, bill to the bank's order, shipment by the latest date).
-8. The simulation page shows whose turn it is on each open file, with one click into that party.
-9. The signing panel leads with what is signed and by whom; the digest goes under "Details".
-10. The issuing bank receives the presentation on its link and records its own decision with its reference (accepted or discrepant, paid, bill endorsed).
-11. Under F terms, the declaration sheet and the duty estimate build the CIF value from the freight invoice and the insurance.
-12. An answer to customs carries several documents and a line of text.
-13. What customs or an agency asks for goes straight to the asker; the importer sees that it went.
-14. A control that moves the simulation to arrival, so walk-throughs follow the real order of dates.
+Still open (owner's call):
+- Ask the Incoterm's named place (UN/LOCODE) rather than the country.
+- Consenting to pre-arrival review shares the documents with customs and the agencies in the same signed step.
+- Under F terms, the duty estimate and the declaration sheet add the freight and insurance to reach the CIF value.

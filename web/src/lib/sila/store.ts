@@ -180,6 +180,10 @@ export const createShipment = async (a: Actor, d: NewShipment): Promise<string> 
 export const inviteOrg = async (a: Actor, ...args: Args<"inviteOrg">): Promise<string> => (await command("inviteOrg", a, ...args)) ?? "";
 /** A document set for a bank: resolves with its reference. */
 export const makeBankSet = (a: Actor, ...args: Args<"makeBankSet">) => command("makeBankSet", a, ...args);
+export const nameBank = (a: Actor, ...args: Args<"nameBank">) => { command("nameBank", a, ...args); };
+export const replyQuestion = (a: Actor, ...args: Args<"replyQuestion">) => { command("replyQuestion", a, ...args); };
+export const presentBankSet = (a: Actor, ...args: Args<"presentBankSet">) => { command("presentBankSet", a, ...args); };
+export const recordBankAct = (a: Actor, ...args: Args<"recordBankAct">) => { command("recordBankAct", a, ...args); };
 /** A company registering itself (the demo's sign-up; live mode registers through the server's accounts). */
 export const registerCompany = async (r: Registration, invite?: string) => await command("registerCompany", null, r, invite);
 

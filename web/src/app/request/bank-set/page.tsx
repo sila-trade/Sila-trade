@@ -1,5 +1,5 @@
 "use client";
-import { viewFor } from "@/lib/sila/view";
+import { bankSpace, viewFor } from "@/lib/sila/view";
 import { LIVE } from "@/lib/mode";
 import { Loading, useLinkState } from "@/components/live";
 import { Suspense, useMemo } from "react";
@@ -13,7 +13,7 @@ import { Card, Empty } from "@/components/ui";
 import type { Me } from "@/lib/sila/me";
 import { useSila } from "@/lib/sila/store";
 
-/** The supplier's document set for its own bank, from its request link: the seller presents under the credit or the collection. */
+/** A document set from a request link: the supplier makes and presents it under the credit or the collection; the bank it was presented to records what it did. */
 function Inner() {
   const q = useSearchParams();
   const token = q.get("t") ?? "";
@@ -41,7 +41,10 @@ function Inner() {
   );
   if (LIVE && !link.ready && !link.failed) return <Loading />;
 
-  if (!req || !s || !org || !person || org.id !== s.exporter || org.suspended) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
+  // the seller makes and presents its sets here; the bank a set was presented to examines it here, while its space is open
+  const setId = q.get("set") ?? undefined;
+  const bank = !!org && !!s && org.kind === "bank" && !!setId && (st.bankSets ?? []).some((x) => x.id === setId && x.shipment === s.id && x.to === org.id) && !!bankSpace(st, s, org.id);
+  if (!req || !s || !org || !person || (org.id !== s.exporter && !bank) || org.suspended) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
   const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
   return frame(<BankSetScreen key={q.get("set") ?? "new"} s={s} me={me} setId={q.get("set") ?? undefined} token={token} back={{ href: `/request/?t=${token}`, label: tx("Back to the request", "العودة إلى الطلب") }} />);
 }

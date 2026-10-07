@@ -27,6 +27,7 @@ import { onDay } from "@/components/sila/sailing";
 import { answerBl, askLine, claimAccount, eblReady, endorseEbl, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
+import { PresentedToYou } from "@/components/sila/bank-acts";
 import { SignDrawer } from "@/components/sign-drawer";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
@@ -149,6 +150,7 @@ function Inner() {
         {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
       </Card>
 
+      {bank && <PresentedToYou s={s} me={me} token={token} />}
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
       {/* the shipper answered the draft: where it stands until the bill is issued */}
       {s.bl?.shipper === org.id && (s.bl.state === "changes" || s.bl.state === "approved") && (

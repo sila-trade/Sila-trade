@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Fingerprint, KeyRound, LoaderCircle, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 import { tidy } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
@@ -147,8 +147,17 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
               <X className="size-4" />
             </button>
           </div>
-          <p className="mt-3 text-[13.5px] font-semibold leading-snug text-fg">{title}</p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{tx("You are signing exactly the details below. Once signed, the action is final and recorded in the evidence ledger.", "أنت توقّع على التفاصيل أدناه تماماً. بعد التوقيع يصبح الإجراء نهائياً ويُسجَّل في سجل الأدلة.")}</p>
+          {/* what is signed, and who signs it */}
+          <p className="mt-3 text-[15px] font-semibold leading-snug text-fg">{title}</p>
+          <div className="mt-2.5 flex items-center gap-2.5">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-navy-700 text-[11px] font-semibold text-white">
+              {L(unnamed ? who.org : who.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+            </span>
+            <div className="min-w-0 text-[12.5px] leading-snug">
+              <div className="truncate"><span className="text-muted">{tx("Signed by", "يوقّع")} </span><span className="font-semibold text-fg">{L(who.name)}</span>{L(who.role) && <span className="text-muted"> · {L(who.role)}</span>}</div>
+              <div className="truncate text-muted">{L(who.org)}</div>
+            </div>
+          </div>
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
@@ -161,11 +170,20 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                     <dd className={cx("min-w-0 break-words text-[13px] font-medium text-fg", f.mono && "ltr text-start font-mono text-[12px]")}>{f.value}</dd>
                   </div>
                 ))}
-                <div className="grid grid-cols-[7.5rem_1fr] gap-3 bg-surface-2 px-4 py-2.5 sm:grid-cols-[8.5rem_1fr]">
-                  <dt className="text-[12px] text-muted">{tx("Signed digest", "البصمة الموقّعة")}</dt>
-                  <dd className="ltr break-all text-start font-mono text-[12px] text-muted">{digest ? `sha256 ${short(digest)}` : "…"}</dd>
-                </div>
               </dl>
+              {/* how the signature is made and kept, on demand */}
+              <details className="group -mt-2 text-[12.5px]">
+                <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+                  {tx("Details", "التفاصيل")}<ChevronDown className="size-3.5 transition group-open:rotate-180" />
+                </summary>
+                <dl className="mt-2 space-y-1.5 rounded-xl bg-surface-2 px-4 py-3">
+                  <div className="grid grid-cols-[7.5rem_1fr] gap-3 sm:grid-cols-[8.5rem_1fr]">
+                    <dt className="text-muted">{tx("Signed digest", "البصمة الموقّعة")}</dt>
+                    <dd className="ltr break-all text-start font-mono text-[12px] text-muted">{digest ? `sha256 ${short(digest)}` : "…"}</dd>
+                  </div>
+                  <p className="leading-relaxed text-muted">{tx("The signature covers exactly the details above. It is kept with them in the evidence ledger.", "يشمل التوقيع التفاصيل أعلاه تماماً، ويُحفظ معها في سجل الأدلة.")}</p>
+                </dl>
+              </details>
 
               {tone === "danger" && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-bad/25 bg-bad-soft px-3.5 py-3 text-[12.5px] text-bad">
@@ -173,19 +191,6 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                   {tx("This is a negative decision. The affected party is notified with the reason you gave.", "هذا قرار سلبي. سيُبلَّغ الطرف المعني بالسبب الذي ذكرته.")}
                 </div>
               )}
-
-              <div>
-                <div className="mb-2 text-[13px] font-semibold">{tx("Signatory", "الموقّع")}</div>
-                <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-solid/70 p-3.5">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy-700 text-[12px] font-semibold text-white">
-                    {L(unnamed ? who.org : who.name).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="truncate text-[13px] font-semibold">{L(who.name)}{L(who.role) && <span className="font-normal text-muted"> · {L(who.role)}</span>}</div>
-                    <div className="truncate text-[12px] text-muted">{L(who.org)}</div>
-                  </div>
-                </div>
-              </div>
 
               <div>
                 <div className="mb-2 text-[13px] font-semibold">{t("signWith")}</div>

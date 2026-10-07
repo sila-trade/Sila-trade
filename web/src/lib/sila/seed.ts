@@ -364,6 +364,9 @@ export function seed(nowIso = new Date().toISOString()): State {
   // the importer's exchange space with its bank on the letter of credit's file: the bank sent the credit, and sees
   // the commercial documents the importer shared, until the space closes
   const f15 = st.shipments.find((x) => x.id === "SF-26-0415")!;
+  f15.bank = "qibla";
+  // the supplier's invoice under the credit states the credit's number
+  { const lc = f15.checklist.find((i) => i.type === "LC")?.doc, inv = f15.checklist.find((i) => i.type === "INV")?.doc; if (lc && inv) { st.docs[inv].creditRef = st.docs[lc].number; recheck(st, f15); } }
   st.requests.push({ id: "REQ-0415-B", shipment: "SF-26-0415", from: "kap", to: "qibla", keys: f15.checklist.filter((i) => i.type === "LC").map((i) => i.key), at: at(-16, 12), token: "t-0415-bank", via: "link", state: "open", sent: at(-16, 12), opened: at(-15, 9), until: at(14, 12) });
   const shared = f15.checklist.filter((i) => ["INV", "PL", "BL"].includes(i.type) && i.doc).map((i) => i.doc!);
   f15.releases = [...(f15.releases ?? []), { id: "RL-0415-B", at: at(-9, 10), org: "kap", by: "p-kap", to: ["qibla"], docs: shared, until: at(14, 12) }];

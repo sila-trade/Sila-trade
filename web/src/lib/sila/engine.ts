@@ -139,14 +139,26 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
  * (never one already applied for or submitted). Returns what changed, for the file's history. Filed files stay as
  * they were.
  */
+/** The goods as the invoice names them: its first line's description, and how many more lines follow. */
+export function invoiceGoods(lines: Line[]): Bi {
+  const names = [...new Set(lines.map((l) => l.desc.en.trim()).filter(Boolean))];
+  const cut = (x: string) => (x.length > 64 ? `${x.slice(0, 64).replace(/[\s,،]+\S*$/, "")}…` : x);
+  if (!names.length) return { en: "", ar: "" };
+  const more = names.length - 1, first = cut(names[0]);
+  if (!more) return { en: first, ar: first };
+  return { en: `${first} and ${more} more`, ar: `${first} ${more === 1 ? "وصنف آخر" : more === 2 ? "وصنفان آخران" : more < 11 ? `و${more} أصناف أخرى` : `و${more} صنفاً آخر`}` };
+}
+
 export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (s.cancelled || ["filed", "audited", "released"].includes(s.declaration.state)) return out;
   const inv = docOf(st, s, "INV");
   const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
   if (!kw) return out;
-  // what the file carries is named from its goods as they stand: the lines chosen, then the invoice's once it lists them
-  s.goods = goodsName(kw);
+  // what the file carries is named from its goods as they stand: the lines chosen, then, once the supplier's invoice
+  // replaced them, the invoice's own words, with the tariff's name kept underneath
+  if (inv?.lines?.length && s.opened) { s.openedGoods = goodsName(kw); s.goods = invoiceGoods(inv.lines); }
+  else s.goods = goodsName(kw);
   s.category = goodsOf(kw);
   const want = rules.filter((r) => aboutGoods(r) && ruleApplies(r, s, kw));
   for (const r of want) {
@@ -234,7 +246,13 @@ const TRANSPORT: DocType[] = ["BL", "AWB", "CMR"];
 const fmt = (n: number) => n.toLocaleString("en-GB");
 
 /** The bank behind the file's letter of credit: the bank that sent the credit into the file. */
+/**
+ * The importer's bank on a file paid through the banks: the one it named, or under a credit the bank that uploaded the
+ * credit. A bill of lading may be made out to its order.
+ */
 export const creditBank = (st: Pick<State, "docs" | "orgs">, s: Shipment): string | undefined => {
+  if (s.payment !== "lc" && s.payment !== "cad") return undefined;
+  if (s.bank && st.orgs[s.bank]?.kind === "bank") return s.bank;
   const by = s.payment === "lc" ? docOf(st, s, "LC")?.submittedBy : undefined;
   return by && st.orgs[by]?.kind === "bank" ? by : undefined;
 };
@@ -409,7 +427,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const c = exportCheck(st, s, inv);
     if (c) checks.push(c);
   }
-  // 9. issuers verified, documents signed and unaltered
+  // 9. under a letter of credit, each document against the credit's terms as it arrives: the invoice within the credit's
+  //    amount, in its currency, stating its number; the goods shipped by its latest shipment date (UCP 600 Art. 18, 20)
+  {
+    const c = creditCheck(st, s, inv, tr);
+    if (c) checks.push(c);
+  }
+  // 10. issuers verified, documents signed and unaltered
   {
     const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
     const unverified = ds.filter((d) => st.orgs[d.submittedBy]?.verified !== "verified");
@@ -419,6 +443,37 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           : b(`${ds.length} documents, each signed by a verified company and unchanged since`, `${ds.length} مستندات، كل منها موقّع من شركة موثّقة ولم يتغير`), docs: ds.map((d) => d.id) });
   }
   return checks;
+}
+
+/** The documents against the letter of credit's terms, once the credit is in: only what its fields state is compared. */
+function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
+  if (s.payment !== "lc") return undefined;
+  const lc = docOf(st, s, "LC");
+  const label = b("Documents meet the credit's terms", "المستندات تستوفي شروط الاعتماد");
+  if (!lc) return undefined;
+  if (!inv && !tr) return { key: "credit", label, state: "pending", detail: b("Waiting for the invoice and the transport document", "بانتظار الفاتورة ومستند النقل"), docs: [] };
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" });
+  const dayAr = (iso: string) => new Date(iso).toLocaleDateString("ar-KW", { day: "numeric", month: "long", timeZone: "Asia/Kuwait", numberingSystem: "latn" });
+  const cur = lc.currency?.trim().toUpperCase() || s.currency;
+  const bad: { m: Bi; doc: string }[] = [], good: Bi[] = [];
+  if (inv) {
+    const ic = inv.currency?.trim().toUpperCase() || s.currency;
+    if (ic !== cur) bad.push({ m: b(`the invoice is in ${ic}; the credit is in ${cur}`, `الفاتورة بعملة ${ic} والاعتماد بعملة ${cur}`), doc: inv.id });
+    else if (lc.total !== undefined && (inv.total ?? 0) > lc.total + 0.005) bad.push({ m: b(`the invoice is ${ic} ${fmt(inv.total ?? 0)}; the credit is for ${cur} ${fmt(lc.total)}`, `الفاتورة ${ic} ${fmt(inv.total ?? 0)} والاعتماد بمبلغ ${cur} ${fmt(lc.total)}`), doc: inv.id });
+    else if (lc.total !== undefined) good.push(b(`invoice within ${cur} ${fmt(lc.total)}`, `الفاتورة ضمن ${cur} ${fmt(lc.total)}`));
+    const norm = (x?: string) => (x ?? "").replace(/[\s\-/]/g, "").toUpperCase();
+    if (!inv.creditRef?.trim()) bad.push({ m: b(`the invoice doesn't state credit ${lc.number}`, `لا تذكر الفاتورة الاعتماد ${lc.number}`), doc: inv.id });
+    else if (norm(inv.creditRef) !== norm(lc.number)) bad.push({ m: b(`the invoice states credit ${inv.creditRef}, not ${lc.number}`, `تذكر الفاتورة الاعتماد ${inv.creditRef} وليس ${lc.number}`), doc: inv.id });
+    else good.push(b(`states credit ${lc.number}`, `تذكر الاعتماد ${lc.number}`));
+  }
+  if (tr && lc.latestShipment) {
+    if (tr.date.slice(0, 10) > lc.latestShipment.slice(0, 10)) bad.push({ m: b(`the ${DOC[tr.type].short.en} is dated ${day(tr.date)}, after the latest shipment date ${day(lc.latestShipment)}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}، بعد آخر موعد للشحن ${dayAr(lc.latestShipment)}`), doc: tr.id });
+    else good.push(b(`shipped ${day(tr.date)}, by ${day(lc.latestShipment)}`, `شُحنت ${dayAr(tr.date)}، قبل ${dayAr(lc.latestShipment)}`));
+  }
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  if (bad.length) return { key: "credit", label, state: "fail", detail: b(`${cap(bad.map((x) => x.m.en).join("; "))}`, bad.map((x) => x.m.ar).join("؛ ")), docs: [...new Set(bad.map((x) => x.doc))] };
+  const waiting = !inv ? b("; waiting for the invoice", "؛ بانتظار الفاتورة") : !tr ? b("; waiting for the transport document", "؛ بانتظار مستند النقل") : b("", "");
+  return { key: "credit", label, state: !inv || !tr ? "pending" : "pass", detail: b(`${cap(good.map((x) => x.en).join(", "))}${waiting.en}`, `${good.map((x) => x.ar).join("، ")}${waiting.ar}`), docs: [inv?.id, tr?.id].filter((x): x is string => !!x) };
 }
 
 // ------------------------------------------------------------------ origin and the export declaration
@@ -742,7 +797,7 @@ export function readDocument(
     ? { ...l, batch: `${l.hs.slice(0, 4)}-${hash(`${l.hs}|${s.id}|${i}`).slice(-5).toUpperCase()}`, produced: addDays(etd, -30 - i * 7), expires: addDays(etd, 365 - i * 60) } : l));
   const kucasQty = lines.reduce((n, l) => n + l.qty, 0);
   switch (type) {
-    case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, legalised: true, ...opts.extra };
+    case "INV": return { ...base, currency: s.currency, incoterm: s.incoterm, lines, total, packages, grossKg: gross, netKg: net, legalised: true, ...(s.payment === "lc" ? { creditRef: docNumber(s, "LC") } : {}), ...opts.extra };
     case "PL": return { ...base, lines: food, packages, grossKg: flaws.includes("weight") ? gross - 360 : gross, netKg: net, ...opts.extra };
     case "HEALTH": {
       const covered = food.filter((l) => l.batch);

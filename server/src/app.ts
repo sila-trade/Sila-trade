@@ -98,7 +98,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening, diligence === undefined ? diligenceFrom(config) : diligence);
   registryRoutes(app, pool, config, screening?.get);
   regulationRoutes(app, pool, config, bus, regulation === undefined ? regulationFrom(config) : regulation);
-  sandboxRoutes(app, pool, config);
+  sandboxRoutes(app, pool, config, bus);
   opsRoutes(app, pool, config, {
     anchoring: !!(config.ANCHOR_RPC_URL && config.ANCHOR_CONTRACT && config.ANCHOR_KEY),
     screening: screening === undefined ? config.SCREENING === "on" : !!screening,

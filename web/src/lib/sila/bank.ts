@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { DOC } from "./catalog";
 import { bankDocsFor, creditBank, docOf } from "./engine";
-import type { Doc, DocType, Shipment, State } from "./types";
+import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const TRANSPORT: DocType[] = ["BL", "EBL", "AWB", "CMR"];
@@ -115,4 +115,28 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
     detail: fails.length ? { en: fails.map((c) => c.label.en).join("; "), ar: fails.map((c) => c.label.ar).join("؛ ") } : pending ? b("Some checks wait for documents", "بعض الفحوصات بانتظار مستندات") : b("Weights, packages, codes and arithmetic agree", "الأوزان والطرود والرموز والحسابات متطابقة"),
     docs: [...new Set((fails.length ? fails : s.checks.filter((c) => c.key === "weights" || c.key === "math")).flatMap((c) => c.docs))] });
   return rows;
+}
+
+/** What a bank records on a set presented to it, by what the file is paid under (the decision is the bank's). */
+export const BANK_ACT: Record<BankActKind, { name: Bi; lc?: Bi; cad?: Bi }> = {
+  complying: { name: b("Complying presentation, honoured", "تقديم مطابق، يُسدَّد") },
+  discrepant: { name: b("Discrepant, refused", "غير مطابق، مرفوض") },
+  presented: { name: b("Presented to the importer for payment", "قُدّمت إلى المستورد للسداد") },
+  released: { name: b("Documents released to the importer", "أُفرج عن المستندات للمستورد"), cad: b("Paid, documents released to the importer", "سُدّدت وأُفرج عن المستندات للمستورد") },
+  unpaid: { name: b("Not paid by the importer", "لم يسدّد المستورد") },
+};
+export const actName = (s: Pick<Shipment, "payment">, k: BankActKind): Bi => (s.payment === "cad" ? BANK_ACT[k].cad : BANK_ACT[k].lc) ?? BANK_ACT[k].name;
+
+/**
+ * What the bank a set was presented to may record next. A credit's documents are examined, then released to the
+ * applicant (after a refusal, once the applicant waives the discrepancies, at the bank's discretion); a collection's
+ * are presented to the drawee, then released against payment or recorded unpaid. Nothing follows a release.
+ */
+export function nextActs(s: Pick<Shipment, "payment">, set: Pick<BankSet, "to" | "acts">): BankActKind[] {
+  if (!set.to) return [];
+  const done = (set.acts ?? []).map((x) => x.kind);
+  if (done.includes("released")) return [];
+  if (s.payment === "lc") return done.length ? ["released"] : ["complying", "discrepant"];
+  if (s.payment === "cad") return !done.length ? ["presented"] : ["released", ...(done.includes("unpaid") ? [] : ["unpaid" as const])];
+  return [];
 }

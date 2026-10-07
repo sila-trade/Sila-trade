@@ -213,7 +213,10 @@ async function start() {
     const dlg = p.getByRole("dialog");
     if (!again) {
       if (await dlg.locator("#bs-which").count()) await dlg.locator("#bs-which").selectOption("__new");
-      await dlg.locator("#bs-name").fill(name); await dlg.locator("#bs-email").fill(email);
+      // the bank is one licensed in Kuwait, picked from the list; a made-up name falls back to the first listed
+      const named = await dlg.locator("#bs-name option").filter({ hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).count();
+      if (named) await dlg.locator("#bs-name").selectOption({ label: name }); else await dlg.locator("#bs-name").selectOption({ index: 1 });
+      await dlg.locator("#bs-email").fill(email);
     }
     for (const box of await dlg.locator("input[type=checkbox]").all()) {
       const text = (await box.locator("xpath=ancestor::label[1]").innerText()).trim();

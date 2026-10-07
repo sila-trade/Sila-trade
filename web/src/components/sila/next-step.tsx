@@ -16,9 +16,10 @@ import { SurrenderSign } from "./surrender";
 import { partyLabel, ReleaseModal } from "./release";
 import { CUSTOMS, releaseGroup } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
-import { canMakeBankSet, canShare } from "@/lib/sila/policy";
-import { bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
+import { canMakeBankSet, canNameBank, canShare } from "@/lib/sila/policy";
+import { actName, bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
+import { NameBank } from "./bank-space";
 import { type Bi, lowerFirst, owns, tidy } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
@@ -38,6 +39,7 @@ type Action =
   | { kind: "release"; label: string }
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
+  | { kind: "bank"; label: string }
 
 /** `help`: a term the step turns on, explained on demand beside its title. */
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term };
@@ -67,6 +69,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
   // surrendering title is signed, as everywhere else
   const [surrender, setSurrender] = useState<string | null>(null);
   const [releasing, setReleasing] = useState(false);
+  const [naming, setNaming] = useState(false);
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -78,6 +81,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
     else if (a.kind === "release") setReleasing(true);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
     else if (a.kind === "broker") onBroker?.();
+    else if (a.kind === "bank") setNaming(true);
   };
   const button = (a: Action, primary: boolean) => {
     const cls = cx(primary ? btn.primary : btn.secondary, "w-full justify-center sm:w-auto");
@@ -110,6 +114,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
       )}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
+      <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
     </section>
   );
 }
@@ -227,12 +232,29 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- the importer or broker, when the delivery order is the shipping agent's
   // (after anything that is the viewer's own to send or fix)
   // the importer: the original bills of lading, wherever they travel, before the ship arrives
+  // ---- paid through the banks: the documents presented to the importer's bank, and what the bank recorded
+  const atBank = s.bank ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank).sort((a, b) => (b.presentedAt ?? "").localeCompare(a.presentedAt ?? ""))[0] : undefined;
+  const bankName = s.bank ? name(s.bank) : "";
+  const lastAct = atBank?.acts?.[atBank.acts.length - 1];
+  const bankPlan = (): Plan | undefined => {
+    if (!isImporter || !atBank || lastAct?.kind === "released") return undefined;
+    const ref = lastAct ? ` (${lastAct.ref})` : "";
+    if (!lastAct) return s.payment === "lc"
+      ? { tone: "wait", title: tx(`${bankName} is examining the documents`, `يفحص ${bankName} المستندات`), body: tx(`${name(s.exporter)} presented them on ${day(atBank.presentedAt, "en")} under the credit. The bank records its decision here.`, `قدّمتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")} بموجب الاعتماد، ويسجّل البنك قراره هنا.`), primary: message(s.bank) }
+      : { tone: "wait", title: tx(`${bankName} has the documents for collection`, `المستندات لدى ${bankName} للتحصيل`), body: tx(`${name(s.exporter)} sent them on ${day(atBank.presentedAt, "en")}. The bank presents them to you for payment, and records it here.`, `أرسلتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")}. يقدّمها البنك إليك للسداد ويسجّل ذلك هنا.`), primary: message(s.bank) };
+    if (lastAct.kind === "discrepant") return { tone: "fix", title: tx(`${bankName} found discrepancies`, `وجد ${bankName} أوجه عدم مطابقة`), body: `${sentence(lastAct.note ?? "")}${tx(`Tell your bank whether you accept the documents as they are; it records what it decides here${ref}.`, `أبلغ بنكك إن كنت تقبل المستندات كما هي، ويسجّل قراره هنا${ref}.`)}`, primary: message(s.bank) };
+    if (lastAct.kind === "complying") return { tone: "do", title: tx(`Settle with ${bankName}`, `سدّد لـ${bankName}`), body: tx(`The documents comply${ref}. Pay or accept as your credit says; the bank then releases them to you and records it here.`, `المستندات مطابقة${ref}. سدّد أو اقبل كما ينص اعتمادك، فيفرج البنك عنها إليك ويسجّل ذلك هنا.`), primary: message(s.bank) };
+    return { tone: "do", title: tx(`Pay ${bankName} against the documents`, `ادفع لـ${bankName} مقابل المستندات`), body: tx(`${lastAct.kind === "unpaid" ? "Recorded unpaid" : "Presented to you for payment"}${ref}. The bank hands you the documents once you pay, and records it here.`, `${lastAct.kind === "unpaid" ? "سُجّلت غير مسددة" : "قُدّمت إليك للسداد"}${ref}. يسلّمك البنك المستندات عند السداد ويسجّل ذلك هنا.`), primary: message(s.bank) };
+  };
   const originalsPlan = (): Plan | undefined => {
+  { const p = bankPlan(); if (p) return p; }
   const orig = s.originals;
   if (isImporter && orig && orig.how !== "telex" && !orig.receivedAt && bl && !bl.ebl && d.state === "not_ready") {
     const received: Action = { kind: "port", step: "received", label: tx("Mark received", "سجّل الاستلام") };
     return orig.how === "bank"
-      ? { tone: "do", title: tx("Collect the originals from your bank", "استلم الأصول من بنكك"), body: tx(`${s.payment === "lc" ? "Under the letter of credit, settle" : "Pay"} your bank against the documents to release them. ${broker} needs one original for the delivery order before the ship arrives on ${day(s.eta, "en")}.`, `${s.payment === "lc" ? "بموجب الاعتماد المستندي، سدّد" : "ادفع"} لبنكك مقابل المستندات ليفرج عنها. يحتاج ${broker} أصلاً واحداً لإذن التسليم قبل وصول السفينة في ${day(s.eta, "ar")}.`), primary: received, secondary: message(s.broker) }
+      ? { tone: "do", title: tx("Collect the originals from your bank", "استلم الأصول من بنكك"), body: lastAct?.kind === "released"
+        ? tx(`${bankName} released them on ${day(lastAct.at, "en")} (${lastAct.ref}). ${broker} needs one original for the delivery order before the ship arrives on ${day(s.eta, "en")}.`, `أفرج عنها ${bankName} في ${day(lastAct.at, "ar")} (${lastAct.ref}). يحتاج ${broker} أصلاً واحداً لإذن التسليم قبل وصول السفينة في ${day(s.eta, "ar")}.`)
+        : tx(`${s.payment === "lc" ? "Under the letter of credit, settle" : "Pay"} your bank against the documents to release them. ${broker} needs one original for the delivery order before the ship arrives on ${day(s.eta, "en")}.`, `${s.payment === "lc" ? "بموجب الاعتماد المستندي، سدّد" : "ادفع"} لبنكك مقابل المستندات ليفرج عنها. يحتاج ${broker} أصلاً واحداً لإذن التسليم قبل وصول السفينة في ${day(s.eta, "ar")}.`), primary: received, secondary: message(s.broker) }
       : { tone: "wait", title: tx("The originals are on their way", "الأصول في الطريق"), body: tx(`${name(s.exporter)} sent them by courier${orig.ref ? ` (${orig.ref})` : ""}. Mark them received when they arrive, and give one to ${broker} for the delivery order. Next time, ask for an electronic bill of lading${s.payment === "advance" ? " or a telex release" : ""}: nothing to wait for.`, `أرسلتها ${name(s.exporter)} بالبريد السريع${orig.ref ? ` (${orig.ref})` : ""}. سجّل استلامها عند وصولها وسلّم أصلاً إلى ${broker} لإذن التسليم. في المرة القادمة اطلب بوليصة إلكترونية${s.payment === "advance" ? " أو إفراجاً برقياً" : ""}: لا شيء لانتظاره.`), primary: received, secondary: message(s.exporter) };
   }
   return undefined;
@@ -316,6 +338,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
           : { tone: "do", title: tx("Approve the duty payment", "اعتمد دفع الرسوم"), body: tx(`${broker} declared it as ${d.tempNo}. Approve their payment request on the customs eServices and pay by KNET.`, `قدّم ${broker} البيان برقم ${d.tempNo}. اعتمد طلب الدفع في الخدمات الإلكترونية للجمارك وادفع عبر كي نت.`), primary: eservices, secondary: message(s.broker) };
   }
 
+  // ---- a question in words from customs or an agency: answered in the file's conversation with the officer
+  const asking0 = isImporter || (isBroker && s.broker === me.org.id) ? s.customs.questions.find((q) => q.state === "open" && !q.type) : undefined;
+  if (asking0) {
+    const by = asking0.org ? name(asking0.org) : L(partyLabel(st, s, CUSTOMS)), last = asking0.thread?.[asking0.thread.length - 1];
+    return { tone: "do", title: tx(`${by} asks a question`, `${by} تسأل`), body: tx(`"${L(last?.text ?? asking0.text)}" Answer it here; the officer sees your answer in the file.`, `«${L(last?.text ?? asking0.text)}» أجب هنا، ويرى الموظف إجابتك في الملف.`),
+      primary: { kind: "link", href: "#questions", label: tx("Answer", "أجب") } };
+  }
   // ---- the documents
   if (fix) {
     const theirs = fix.owner !== me.org.id;
@@ -370,6 +399,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       primary: { kind: "broker", label: tx("Choose the broker", "اختر المخلّص") } };
     return { tone: "do", title: approval ? tx(`Your turn: apply for ${doc(i)}`, `دورك: قدّم طلب ${doc(i)}`) : tx(`Your turn: ${doc(i)}`, `دورك: ${doc(i)}`), secondary: approval ? (submitWhy(st, s, me.actor, i) || submitOpen(st, s, me.actor, i).length ? undefined : { kind: "submit", key: i.key, label: tx("Submit the certificate", "قدّم الشهادة") }) : { kind: "sheet", key: i.key, label: tx("What it needs", "ما يحتاجه") }, body: `${i.question ? asked(i) : how ? sentence(L(how)) : note(i)}${due(i.dueAt, true)}.${more ? tx(` Then ${more} more.`, ` ثم ${more} غيره.`) : ""}${holding ? tx(` Then surrender the eBL to ${name(s.agent)} for the delivery order.`, ` ثم سلّم البوليصة الإلكترونية إلى ${name(s.agent)} لإذن التسليم.`) : ""}${waiting.length ? tx(` Meanwhile ${names(waiting)} ${waiting.length > 1 ? "are" : "is"} sending theirs.`, ` وفي الأثناء ترسل ${names(waiting)} مستنداتها.`) : ""}`, primary: approval ? { kind: "sheet", key: i.key, label: tx("Apply and track it", "قدّم وتابع") } : { kind: "submit", key: i.key, label: i.question ? tx("Answer", "أجب") : tx("Submit", "قدّم") } };
   }
+  { const p = bankPlan(); if (p) return p; }
+  if (isImporter && !s.bank && canNameBank(st, s, me.actor)) {
+    const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
+    return { tone: "do", title: tx(`Name your bank for the ${what}`, `سمِّ بنكك لـ${what}`),
+      body: s.payment === "lc" ? tx(`${name(s.exporter)} presents the documents under the credit to it in Sila, and it records its decision here with its reference.`, `تقدّم ${name(s.exporter)} المستندات بموجب الاعتماد إليه في صلة، ويسجّل قراره هنا بمرجعه.`)
+        : tx(`${name(s.exporter)} sends the documents to it for collection; it hands them to you when you pay, and records each step here with its reference.`, `ترسل ${name(s.exporter)} المستندات إليه للتحصيل، ويسلّمها إليك عند السداد ويسجّل كل خطوة هنا بمرجعها.`),
+      primary: { kind: "bank", label: tx("Name your bank", "سمِّ بنكك") }, help: s.payment === "lc" ? "lc" : "collection" };
+  }
   if (asking) return { tone: "wait", title: tx(`Waiting for ${name(asking)} to accept shipment ${s.id}`, `بانتظار قبول ${name(asking)} للشحنة ${s.id}`),
     body: tx("Your appointment is in their requests. You're told when they answer.", "تفويضك في طلباتهم، ويصلك ردّهم حين يجيبون."), primary: message(asking) };
   // an approval this viewer applied for: waiting on the agency, then the certificate
@@ -382,11 +419,28 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   }
   // the importer: the original bills of lading, wherever they travel, before the ship arrives
   { const o = originalsPlan(); if (o) return o; }
+  // the seller's set: presented to the buyer's bank once it is named, then the bank's acts on it
+  const mySet = me.org.id === s.exporter ? (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.org === me.org.id).sort((a, b) => b.at.localeCompare(a.at))[0] : undefined;
+  if (mySet && !mySet.to && s.bank && (s.payment === "lc" || s.payment === "cad")) return {
+    tone: "do", title: tx(`Present the documents to ${bankName}`, `قدّم المستندات إلى ${bankName}`),
+    body: tx(`Set ${mySet.id} is made. ${bankName} is ${owns(name(s.importer))} bank for this ${s.payment === "lc" ? "credit" : "collection"}: present it there, through your own bank.`, `أُعدّت المجموعة ${mySet.id}. ${bankName} بنك ${name(s.importer)} لهذا ${s.payment === "lc" ? "الاعتماد" : "التحصيل"}: قدّمها إليه عبر بنكك.`),
+    primary: { kind: "link", href: bankSetHref(me, s, mySet.id), label: tx("Present the set", "قدّم المجموعة") }, secondary: message(s.importer),
+  };
+  if (mySet?.to) {
+    const at = name(mySet.to), last = mySet.acts?.[mySet.acts.length - 1], ref = last ? ` (${last.ref})` : "";
+    const open = { kind: "link" as const, href: bankSetHref(me, s, mySet.id), label: tx("Open the set", "افتح المجموعة") };
+    if (!last) return s.payment === "lc"
+      ? { tone: "wait", title: tx(`Waiting for ${owns(at)} decision`, `بانتظار قرار ${at}`), body: tx(`Presented on ${day(mySet.presentedAt, "en")}. The bank examines the documents against the credit and records its decision here.`, `قُدّمت في ${day(mySet.presentedAt, "ar")}. يفحص البنك المستندات مقابل الاعتماد ويسجّل قراره هنا.`), primary: open }
+      : { tone: "wait", title: tx(`${at} presents the documents to ${name(s.importer)}`, `يقدّم ${at} المستندات إلى ${name(s.importer)}`), body: tx(`Sent for collection on ${day(mySet.presentedAt, "en")}. The bank releases them against payment and records it here.`, `أُرسلت للتحصيل في ${day(mySet.presentedAt, "ar")}. يفرج عنها البنك مقابل السداد ويسجّل ذلك هنا.`), primary: open };
+    if (last.kind === "discrepant") return { tone: "fix", title: tx(`${at} refused the documents`, `رفض ${at} المستندات`), body: `${sentence(last.note ?? "")}${tx(`Reference ${last.ref}. Agree the next step with ${name(s.importer)}.`, `المرجع ${last.ref}. اتفق مع ${name(s.importer)} على الخطوة التالية.`)}`, primary: message(s.importer), secondary: open };
+    if (last.kind !== "released" && last.kind !== "complying") return { tone: "wait", title: L(actName(s, last.kind)), body: tx(`${at}${ref}. The bank releases the documents to ${name(s.importer)} once paid, and records it here.`, `${at}${ref}. يفرج البنك عن المستندات إلى ${name(s.importer)} عند السداد ويسجّل ذلك هنا.`), primary: open };
+    return { tone: "done", title: L(actName(s, last.kind)), body: tx(`${at}${ref}, ${day(last.at, "en")}. Payment comes to you through your bank.`, `${at}${ref}، ${day(last.at, "ar")}. يصلك السداد عبر بنكك.`), primary: open };
+  }
   // the seller paid through the banks: once every document the credit or the collection calls for is in, it presents
   // them to its own bank (once; the set stays on the file's documents)
   const bk = creditOf(st, s);
   if (me.org.id === s.exporter && canMakeBankSet(st, s, me.actor) && !notIn(st, s, bankSetDocs(st, s).map((x) => x.id)).length && !(st.bankSets ?? []).some((x) => x.shipment === s.id && x.org === me.org.id)) return {
-    tone: "do", title: tx("Present the documents to your bank", "قدّم المستندات إلى بنكك"),
+    tone: "do", title: s.bank ? tx(`Present the documents to ${bankName}`, `قدّم المستندات إلى ${bankName}`) : tx("Present the documents to your bank", "قدّم المستندات إلى بنكك"),
     body: s.payment === "lc"
       ? tx(`Every document ${bk?.ref ?? "the credit"} calls for is in. Make the document set and present it to your bank${bk?.expiry ? ` before the credit expires on ${day(bk.expiry, "en")}` : ""}.`, `اكتملت كل المستندات التي يطلبها ${bk?.ref ?? "الاعتماد"}. أعدّ مجموعة المستندات وقدّمها إلى بنكك${bk?.expiry ? ` قبل انتهاء الاعتماد في ${day(bk.expiry, "ar")}` : ""}.`)
       : tx(`Every document ${bk?.ref ?? "the collection"} lists is in. Make the document set and send it to your bank for collection.`, `اكتملت كل المستندات التي يذكرها ${bk?.ref ?? "التحصيل"}. أعدّ مجموعة المستندات وأرسلها إلى بنكك للتحصيل.`),

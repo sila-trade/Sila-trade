@@ -218,6 +218,8 @@ export type Doc = {
   /** a letter of credit: the latest date the goods may ship, and the documents it calls for */
   latestShipment?: string;
   calls?: DocType[];
+  /** an invoice under a letter of credit: the credit's number, as the invoice states it */
+  creditRef?: string;
   vessel?: string;
   voyage?: string;
   flight?: string;
@@ -410,6 +412,8 @@ export type Question = {
   type?: DocType; // the document it is about
   state: "open" | "answered";
   answer?: { text: Bi; by: string; at: string; doc?: string };
+  /** the conversation after the question: the importer's side answering, the officer replying, in order */
+  thread?: { by: string; org: string; at: string; text: Bi }[];
 };
 
 export type CustomsSide = {
@@ -535,6 +539,10 @@ export type Shipment = {
   releases?: Release[];
   /** The goods lines the importer gave when it opened the file, kept once the supplier's invoice replaced them. */
   opened?: Line[];
+  /** The goods as Kuwait's tariff named them when the file was opened, kept under the invoice's own name once it is in. */
+  openedGoods?: Bi;
+  /** Paid through the banks: the importer's bank, named by the importer, that issues its credit or collects against documents. */
+  bank?: string;
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
   wentAhead?: WentAhead[];
 };
@@ -550,7 +558,8 @@ export type WentAhead = { step: string; at: string; org: string; by: string; ope
  * appointment consents), each document at its version, to the parties tagged. `customs` is the file's post.
  */
 /** `until`: a release into a bank's exchange space lasts while the space is open. */
-export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string };
+/** What the importer released, to whom (docs/adr/0014); with `set`, the seller's presentation of a document set to the buyer's bank. */
+export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string; set?: string };
 
 export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "cancelled";
 
@@ -748,7 +757,23 @@ export type BankSet = {
   ref?: string;
   /** the set as one PDF, made by Sila on the server from the documents' own files: kept once, verifiable by its fingerprint */
   pdf?: { sha256: string; size: number; pages: number; at: string };
+  /** presented by the seller to the buyer's bank on the file (`to`), through its own bank (`through`, named as it gave it) */
+  to?: string;
+  through?: string;
+  presentedAt?: string;
+  /** what that bank recorded on it, each with the bank's own reference */
+  acts?: BankAct[];
 };
+
+/**
+ * A bank's act on a set presented to it, recorded by the bank with its own reference (the decision is the bank's).
+ * Under a credit the bank examines the documents: a complying presentation it honours, a discrepant one it refuses
+ * listing the discrepancies (UCP 600 Art. 14–16), and it releases the documents to the applicant. Under a collection it
+ * doesn't examine them: it presents them to the drawee, and releases them against payment, or records them unpaid
+ * (URC 522).
+ */
+export type BankActKind = "complying" | "discrepant" | "presented" | "released" | "unpaid";
+export type BankAct = { kind: BankActKind; ref: string; at: string; by: string; note?: string };
 
 /**
  * An agency's precautionary measure (PAFN Resolution 6/2023 Art. 57–58): imports of a product suspended, or every

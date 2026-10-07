@@ -131,7 +131,7 @@ stage("rice", async (k) => {
     await q.fill("Please send the laboratory analysis for batch SAA-2609-B14: aflatoxin B1 and total, and pesticide residues.");
     const about = pafn.getByLabel("About");
     if (await about.count()) await about.selectOption({ label: "Certificate of analysis" }).catch(() => {});
-    await pafn.getByRole("button", { name: "Send question" }).click(); await pafn.waitForTimeout(1200);
+    await pafn.getByRole("button", { name: "Send", exact: true }).last().click(); await pafn.waitForTimeout(1200);
     const asked = await until(col, (st) => (F.fileOf(st, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en)));
     ok((F.fileOf(asked, id)?.customs?.questions ?? []).some((x) => /aflatoxin/.test(x.text.en)), "PAFN asks for the residue analysis on the file");
   } else ok(false, `PAFN has no way to ask a question: ${await seen(pafn)}`);

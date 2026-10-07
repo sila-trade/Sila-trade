@@ -39,7 +39,7 @@ const enteredFields = {
   legalised: z.boolean().optional(), holder: id.optional(), producer: id.optional(), verifyRef: text(80).optional(), produced: iso.optional(), body: text(120).optional(),
   inspectedAt: iso.optional(), ter: z.object({ number: text(80), tested: iso, cb: z.boolean().optional() }).strict().optional(), gcc: text(80).optional(),
   pol: text(120).optional(), pod: text(120).optional(), polCode: locode.optional(), podCode: locode.optional(),
-  latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(),
+  latestShipment: iso.optional(), calls: z.array(docType).max(40).optional(), creditRef: text(80).optional(),
 };
 const entered = z.object({ number: text(80).optional(), ...enteredFields }).strict();
 const stated = z.object({ number: z.string().trim().min(1).max(80), ...enteredFields }).strict();
@@ -101,6 +101,9 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   trackApproval: spec(t(id, id, z.union([z.object({ ref: text(80).optional() }).strict(), z.object({ inspectionOn: iso }).strict()])), onFile, { ws: ["trade", "broker"] }),
   recordPort: spec(t(id, z.enum(["duty", "received", "paid", "original", "collected", "returned"])), onFile, { ws: ["trade", "broker"] }),
   answerQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker"] }),
+  replyQuestion: spec(t(id, id, bi), onFile, { ws: ["trade", "broker", "customs", "agency"] }),
+  // the workflow simulation: Sila's admin moves a shipped file to its arrival (sent by the sandbox, not the command endpoint)
+  simulateArrival: spec(t(id), onFile, { system: true }),
   askRelease: spec(t(id, id, text(200), text(80)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] }), { ws: ["trade"] }),
   confirmCodes: spec(t(id), onFile, { ws: ["broker"] }),
 
@@ -116,6 +119,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   addDocument: spec(t(id, docType, file.optional(), stated), onFile, { link: true }),
   resolveReview: spec(t(id, text(200).optional()), (a) => ({ reviews: [a[0] as string] }), { link: true }),
   makeBankSet: spec(t(id, z.array(id).max(60), z.object({ bank: text(200), ref: text(80) }).strict().optional()), onFile, { link: true }),
+  // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record
+  nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
+  presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
+  recordBankAct: spec(t(id, id, z.enum(["complying", "discrepant", "presented", "released", "unpaid"]), text(80), text(1000).optional()), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),
   recordBrief: spec(t(z.string().regex(/^[a-z]{2,20}$/), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), briefFigures, pdfMade), (a) => ({ briefsOf: a[0] as string }), { system: true }),

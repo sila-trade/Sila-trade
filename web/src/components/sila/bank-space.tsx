@@ -7,7 +7,9 @@ import { DOC } from "@/lib/sila/catalog";
 import { BANK_DOCS } from "@/lib/sila/bank";
 import { isOpen } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { closeBankSpace, shareWithBank } from "@/lib/sila/store";
+import { closeBankSpace, nameBank, shareWithBank } from "@/lib/sila/store";
+import { KW_BANKS } from "@/lib/sila/banks";
+import { canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { bankSpace, currentDocs, released } from "@/lib/sila/view";
 import { SignDrawer } from "../sign-drawer";
@@ -28,15 +30,22 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
   const [sharing, setSharing] = useState<string | null>(null);
+  const [naming, setNaming] = useState(false);
   if (me.org.id !== s.importer || s.cancelled) return null;
   const st = me.st;
   const banks = [...new Set(st.requests.filter((r) => r.shipment === s.id && st.orgs[r.to]?.kind === "bank").map((r) => r.to))];
   if (!banks.length && s.payment !== "lc" && s.payment !== "cad") return null;
+  // paid through the banks: the bank the credit or the collection goes through, named first
+  const unnamed = canNameBank(st, s, me.actor) && !s.bank;
+  const what = s.payment === "lc" ? tx("letter of credit", "الاعتماد المستندي") : tx("collection", "التحصيل المستندي");
   return (
-    <Card>
+    <Card id="bank">
       <CardHeader title={tx("Your bank", "بنكك")} count={banks.length || undefined}
-        sub={tx("Share documents with your bank and ask it for the letter of credit, through a link. It closes after 30 days.", "شارك المستندات مع بنكك واطلب منه الاعتماد المستندي عبر رابط، ويُغلق بعد 30 يوماً.")}
-        action={<button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Share", "شارك")}</button>} />
+        sub={s.bank ? tx(`${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} is your bank for the ${what}: ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} presents the documents to it, and it records what it does with them here.`, `${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} بنكك لـ${what}: تقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه، ويسجّل هنا ما يقوم به.`)
+          : unnamed ? tx(`Name the bank your ${what} goes through. ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} presents the documents to it in Sila.`, `سمِّ البنك الذي يمر عبره ${what}، وتقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه في صلة.`)
+          : tx("Share documents with your bank and ask it for the letter of credit, through a link. It closes after 30 days.", "شارك المستندات مع بنكك واطلب منه الاعتماد المستندي عبر رابط، ويُغلق بعد 30 يوماً.")}
+        action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{tx("Name your bank", "سمِّ بنكك")}</button>
+          : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Share", "شارك")}</button>} />
       {banks.length > 0 && (
         <ul className="divide-y divide-line">
           {banks.map((bank) => {
@@ -65,6 +74,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
         </ul>
       )}
       {sharing !== null && <ShareWithBank s={s} me={me} bank={sharing} onClose={() => setSharing(null)} />}
+      <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
     </Card>
   );
 }
@@ -117,7 +127,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
               </select></div>
           )}
           {bank === "__new" && <>
-            <div><label className={label} htmlFor="bs-name">{tx("Bank", "البنك")}</label><input id="bs-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
+            <div><label className={label} htmlFor="bs-name">{tx("Bank", "البنك")}</label><BankPick id="bs-name" value={name} onChange={setName} /></div>
             <div><label className={label} htmlFor="bs-email">{tx("Your contact's e-mail there", "بريد من تتعامل معه هناك")}</label><input id="bs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
           </>}
         </section>
@@ -150,6 +160,55 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
             </ul>
           ) : <p className="text-[12.5px] text-muted">{tx("No documents in the file yet.", "لا مستندات في الملف بعد.")}</p>}
         </section>
+      </div>
+    </Modal>
+  );
+}
+
+/** A bank licensed in Kuwait, picked by name (banks.ts). */
+function BankPick({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const { L } = useT();
+  const tx = useTx();
+  return (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={field}>
+      <option value="">{tx("Pick your bank", "اختر بنكك")}</option>
+      {KW_BANKS.map((x) => <option key={x.id} value={x.name.en}>{L(x.name)}</option>)}
+    </select>
+  );
+}
+
+/**
+ * The importer names the bank its credit or its collection goes through: one it has worked with on Sila, or one of
+ * the banks licensed in Kuwait with its trade finance contact's e-mail. Nothing is shared with it by naming it.
+ */
+export function NameBank({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
+  const { L } = useT();
+  const tx = useTx();
+  const known = banksOf(me);
+  const [bank, setBank] = useState(known[0] ?? "__new");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const ok = bank !== "__new" || (!!name && isEmail(email));
+  return (
+    <Modal open={open} onClose={onClose} title={tx("Name your bank", "سمِّ بنكك")}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
+        <button disabled={!ok} onClick={() => { nameBank(me.actor, s.id, bank === "__new" ? { name, email: email.trim(), country: "KW" } : bank); onClose(); }} className={btn.primary}>{tx("Name the bank", "سمِّ البنك")}</button>
+      </>}>
+      <div className="space-y-3">
+        <p className="text-[13px] text-muted">{s.payment === "lc" ? tx("The bank that issues your letter of credit. The supplier presents the documents to it here, and it records its decision with its reference.", "البنك الذي يصدر اعتمادك المستندي. يقدّم المورد المستندات إليه هنا، ويسجّل قراره بمرجعه.")
+          : tx("The bank that collects for the supplier: it holds the documents and hands them to you when you pay, recording each step here with its reference.", "البنك الذي يحصّل لصالح المورد: يحتفظ بالمستندات ويسلّمها إليك عند السداد، ويسجّل هنا كل خطوة بمرجعها.")}</p>
+        {known.length > 0 && (
+          <div><label className={label} htmlFor="nb-which">{tx("Bank", "البنك")}</label>
+            <select id="nb-which" value={bank} onChange={(e) => setBank(e.target.value)} className={field}>
+              {known.map((o) => <option key={o} value={o}>{L(me.st.orgs[o]?.short ?? { en: o, ar: o })}</option>)}
+              <option value="__new">{tx("Another bank", "بنك آخر")}</option>
+            </select></div>
+        )}
+        {bank === "__new" && <div className="grid gap-3 sm:grid-cols-2">
+          <div><label className={label} htmlFor="nb-name">{known.length ? tx("Which bank", "أي بنك") : tx("Bank", "البنك")}</label><BankPick id="nb-name" value={name} onChange={setName} /></div>
+          <div><label className={label} htmlFor="nb-email">{tx("Your contact's e-mail there", "بريد من تتعامل معه هناك")}</label><input id="nb-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={cx(field, "ltr")} /></div>
+        </div>}
       </div>
     </Modal>
   );

@@ -133,8 +133,9 @@ describe("the goods are their lines in Kuwait's tariff", () => {
       number: "NFI-INV-26-4471", date: day(0), currency: "SAR", incoterm: "DAP Kuwait",
       lines: [line("Date molasses, 1 kg jars", "دبس تمر، عبوات 1 كغ", "200989110000", 4000, "kg", 7, 4000, 4900, 400, "SA")] }]);
     await expect(run(IMP, "correctDetails", [id, { codes: ["080410290000"] }])).rejects.toMatchObject({ refused: "invoice_lists_goods" });
-    // and the shipment is named from them
-    expect((await fileOf(id)).goods.en).toBe(goodsName(tariffLines([{ hs: "200989110000" }])!).en);
+    // and the shipment takes the invoice's own words for them, the tariff's name kept underneath
+    expect((await fileOf(id)).goods.en).toBe("Date molasses, 1 kg jars");
+    expect((await fileOf(id)).openedGoods?.en).toBe(goodsName(tariffLines([{ hs: "200989110000" }])!).en);
   });
 });
 
