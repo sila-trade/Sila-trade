@@ -196,7 +196,10 @@ export function Thread({ me, other, shipment, files, types, className }: {
     sendMessage(me.actor, other, { en: v, ar: v }, (general ? undefined : shipment) ?? (file || undefined), type || undefined);
     setText(""); setType("");
   };
-  const openFiles = (files ?? []).filter((s) => stage(s) !== "released");
+  const openFiles = (files ?? []).filter((s) => !["released", "closed", "cancelled"].includes(stage(s)));
+  // a closed file's conversation is kept as it is
+  const thisFile = oneFile ? me.st.shipments.find((s) => s.id === shipment) : undefined;
+  const shut = !!thisFile && stage(thisFile) === "closed";
   const linked = (general ? undefined : shipment) ?? file;
   const linkedFile = linked ? me.st.shipments.find((s) => s.id === linked) : undefined;
   const docTypes = oneFile ? (types ?? []) : linkedFile ? [...new Set(linkedFile.checklist.map((i) => i.type))] : [];
@@ -246,6 +249,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
         })}
       </div>
 
+      {shut ? <p className="border-t border-line px-5 py-3 text-center text-[12.5px] text-muted">{tx("The file is closed and archived; this conversation is kept with it.", "الملف مغلق ومؤرشف، وتُحفظ هذه المحادثة معه.")}</p> : (
       <div className="border-t border-line p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3">
         <div className="relative rounded-2xl border border-line-strong bg-surface-solid transition focus-within:border-sea-400 focus-within:ring-4 focus-within:ring-sea-400/15">
           {((!oneFile && linkedFile) || type) && (
@@ -276,7 +280,7 @@ export function Thread({ me, other, shipment, files, types, className }: {
             </button>
           </div>
         </div>
-      </div>
+      </div>)}
     </div>
   );
 }

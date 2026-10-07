@@ -84,9 +84,15 @@ export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "ex
   return s.broker ?? s.importer;
 }
 
-/** Finished: released, collected and, by sea in containers, the empty container back. */
+/**
+ * Finished: released, collected and, by sea in containers, the empty container back (or cancelled). A finished file is
+ * closed and archived: kept as it is, with nothing more added to it.
+ */
 export const isClosed = (s: Pick<Shipment, "declaration" | "port" | "mode" | "refs" | "cancelled">) =>
   !!s.cancelled || (s.declaration.state === "released" && !!s.port?.collectedAt && (!!s.port.returnedAt || !(s.mode === "sea" && s.refs.container)));
+/** When a finished file closed: its last step, the container back or the goods collected. */
+export const closedAt = (s: Pick<Shipment, "declaration" | "port" | "mode" | "refs" | "cancelled">) =>
+  !s.cancelled && isClosed(s) ? s.port?.returnedAt ?? s.port?.collectedAt : undefined;
 
 /** Everyone on the file, in the order the goods meet them. */
 export const partiesOf = (s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker">) =>
@@ -263,6 +269,7 @@ export const owedNow = (shipments: Shipment[], org: string, now: number) =>
 export function stage(s: Shipment): Stage {
   const d = s.declaration.state;
   if (s.cancelled) return "cancelled";
+  if (isClosed(s)) return "closed";
   if (d === "released") return "released";
   if (d === "filed" || d === "audited") return "declared";
   if (s.checklist.some((i) => i.state === "needs_correction") || s.checks.some((c) => c.state === "fail")) return "problems";

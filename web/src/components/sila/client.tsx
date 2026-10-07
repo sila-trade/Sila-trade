@@ -7,13 +7,15 @@ import { btn, cx } from "@/components/ui";
 import { POSTS } from "@/lib/sila/catalog";
 import { isLater, isOpen, isOverdue, leavesFrom, owedNow, stage, cmpDate } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import type { ChecklistItem, Mandate, Shipment } from "@/lib/sila/types";
+import type { ChecklistItem, Mandate, Shipment, Stage } from "@/lib/sila/types";
 import { laterText, MODE_ICON, nowMinute, rel, StageBadge, submitWhy, useNow, useTx } from "./bits";
 import { brokerFiles, nextStep } from "./broker";
 
 const TONE = { neutral: "text-muted", warn: "text-warn", bad: "text-bad", ok: "text-ok", mark: "text-mark" } as const;
 /** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
-const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, released: 5, cancelled: 6 } as const;
+/** A client's files released by customs, still being collected or closed (archived): folded away. */
+const DONE: Stage[] = ["released", "closed"];
+const RANK = { problems: 0, ready: 2, collecting: 3, declared: 4, released: 5, closed: 6, cancelled: 7 } as const;
 
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
 
@@ -28,7 +30,7 @@ export function clientsOf(me: Me): Client[] {
   const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
   return ids.map((id) => {
     const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));
-    return { id, files: mine, open: mine.filter((s) => stage(s) !== "released"), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
+    return { id, files: mine, open: mine.filter((s) => !DONE.includes(stage(s))), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
   }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.open.length - a.open.length);
 }
 
@@ -36,8 +38,8 @@ export function clientsOf(me: Me): Client[] {
 export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]; onSubmit: (file: string, key: string) => void }) {
   const tx = useTx();
   const [showDone, setShowDone] = useState(false);
-  const open = files.filter((s) => stage(s) !== "released");
-  const done = files.filter((s) => stage(s) === "released");
+  const open = files.filter((s) => !DONE.includes(stage(s)));
+  const done = files.filter((s) => DONE.includes(stage(s)));
   return (
     <>
       {open.length === 0 && <p className="px-5 py-4 text-[13px] text-muted">{tx("No open files.", "لا ملفات مفتوحة.")}</p>}

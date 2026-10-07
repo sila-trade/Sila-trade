@@ -55,9 +55,12 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
   declared: { label: b("Declared", "تم تقديم البيان"), tone: "mark", hint: b("Filed in MicroClear by the broker", "قدّمه المخلّص في مايكروكلير") },
   released: { label: b("Released", "تم الإفراج"), tone: "neutral", hint: b("Released by customs", "أفرجت عنه الجمارك") },
+  closed: { label: b("Closed", "مغلق"), tone: "neutral", hint: b("Released, collected and the containers back: archived", "أُفرج عنه واستُلم وأُعيدت الحاويات: مؤرشف") },
   cancelled: { label: b("Cancelled", "أُلغي"), tone: "neutral", hint: b("Cancelled before it was declared", "أُلغي قبل تقديم البيان") },
 };
 export const STAGES: Stage[] = ["collecting", "problems", "ready", "declared", "released"];
+/** The archive: files closed (finished) or cancelled, kept as they are and out of the working lists. */
+export const ARCHIVED: Stage[] = ["closed", "cancelled"];
 
 export const CHECK_STATE: Record<CheckState, { label: Bi; tone: Tone }> = {
   pass: { label: b("Pass", "ناجح"), tone: "ok" },

@@ -568,7 +568,8 @@ export type WentAhead = { step: string; at: string; org: string; by: string; ope
 /** What the importer released, to whom (docs/adr/0014); with `set`, the seller's presentation of a document set to the buyer's bank. */
 export type Release = { id: string; at: string; org: string; by: string; to: string[]; docs: string[]; until?: string; set?: string };
 
-export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "cancelled";
+/** Where a file stands; "closed" once the goods are released, collected and any empty containers are back: archived. */
+export type Stage = "collecting" | "problems" | "ready" | "declared" | "released" | "closed" | "cancelled";
 
 export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string };
 

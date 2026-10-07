@@ -57,7 +57,7 @@ export type BriefFigures = {
   /** exporters whose verification is on hold */
   onHold: string[];
   /** files by stage */
-  stages: Record<Exclude<Stage, "cancelled">, number>;
+  stages: Record<Exclude<Stage, "cancelled" | "closed">, number>;
 };
 
 /** The brief's figures over the files given (shared with the post), as they stand now. */
@@ -84,7 +84,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
     // verified now: every check made and nothing found since (an exporter on hold doesn't count)
     signedByVerified: invoices.filter((d) => kybStatus(st.orgs[d.issuer]) === "verified").length,
     onHold: [...new Set(invoices.map((d) => d.issuer))].filter((id) => kybStatus(st.orgs[id]) === "hold"),
-    stages: { collecting: count("collecting"), problems: count("problems"), ready: count("ready"), declared: count("declared"), released: count("released") },
+    stages: { collecting: count("collecting"), problems: count("problems"), ready: count("ready"), declared: count("declared"), released: count("released") + count("closed") },
   };
 }
 

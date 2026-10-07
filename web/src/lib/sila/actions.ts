@@ -1,7 +1,7 @@
 import { kwDay } from "../format";
 import { type Bi, owns, lowerFirst } from "../i18n";
 import { DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, isClosed, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
@@ -62,6 +62,11 @@ export type { Actor } from "./policy";
 type Actor = import("./policy").Actor;
 
 const ship = (st: State, id: string) => { const s = st.shipments.find((x) => x.id === id); if (!s) throw new Missing(id); return s; };
+/** A file still being worked: not cancelled, and not closed (a finished file is archived, kept as it is). */
+const stillOpen = (s: Shipment) => {
+  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  need(!isClosed(s), "closed", "The file is closed and archived", "الملف مغلق ومؤرشف");
+};
 // someone on a link Sila knows only by e-mail is named by its company, until it signs with its own name
 const nameOf = (st: State, a: Actor) => (st.people[a.person] && !st.people[a.person].unnamed ? st.people[a.person].name : undefined) ?? st.orgs[a.org]?.short ?? b("Someone", "طرف");
 
@@ -385,6 +390,7 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const s = ship(st, shipId);
   const it = s.checklist.find((i) => i.key === key);
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
+  stillOpen(s);
   const open = needNone(submitBlockers(st, s, a, it));
   // a bank sends into its exchange space while it is open
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", "The space shared with you on this file is closed", "المساحة المشتركة معكم في هذا الملف مغلقة");
@@ -962,7 +968,7 @@ export function askAmendment(st: State, a: Actor, shipId: string, text: string) 
 /** Any document from the library, added to a file outside the checklist (research/08 §2.1). */
 export function addDocument(st: State, a: Actor, shipId: string, type: DocType, file?: DocFile, entered?: Entered) {
   const s = ship(st, shipId);
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file add documents to it", "لا يضيف المستندات إلى الملف إلا أطرافه");
   need(fabricating() || entered?.number?.trim(), "no_number", "Give the document's own number, as it is printed on it", "أدخل رقم المستند كما هو مطبوع عليه");
   const t = now();
@@ -1018,7 +1024,7 @@ export function confirmCodes(st: State, a: Actor, shipId: string) {
 /** Ask the party who owes items to submit them (inside Sila, or by request link if they are not a member). */
 export function requestItems(st: State, a: Actor, shipId: string, to: string, keys: string[]) {
   const s = ship(st, shipId);
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(onImporterSide(s, a.org), "not_importer_side", "Only the importer or its broker asks for documents", "لا يطلب المستندات إلا المستورد أو مخلّصه");
   need(keys.length, "nothing_asked", "Pick the documents to ask for", "اختر المستندات المطلوبة");
   const o = st.orgs[to];
@@ -1038,7 +1044,7 @@ export function requestItems(st: State, a: Actor, shipId: string, to: string, ke
 /** The dates the goods ship and arrive: set once known, or moved. A date left out stays as it is. */
 export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string, setEta?: string) {
   const s = ship(st, shipId);
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(isParty(s, a.org), "not_on_file", "Only the parties on the file move its dates", "لا يغيّر مواعيد الملف إلا أطرافه");
   need(s.declaration.state !== "released", "released", "The goods are released: the dates stand as they were", "أُفرج عن البضاعة: تبقى المواعيد كما كانت");
   const etd = setEtd ?? s.etd, eta = setEta ?? s.eta;
@@ -1066,7 +1072,7 @@ export function simulateArrival(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(isSila(st, a), "sila_only", "Only Sila's admins move the simulation", "لا يحرّك المحاكاة إلا مسؤولو صلة");
   need(!!st.orgs[s.importer]?.sim || fabricating(), "not_simulation", "Only a file of the workflow simulation", "لملفات محاكاة سير العمل فقط");
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(s.checklist.some((i) => ["BL", "EBL", "HBL", "SWB", "AWB", "HAWB", "CMR", "CIM"].includes(i.type) && !!i.doc), "not_shipped", "The goods haven't shipped: the transport document isn't in yet", "لم تُشحن البضاعة: مستند النقل لم يصل بعد");
   const t = now();
   if (s.eta && Date.parse(s.eta) <= Date.parse(t)) return;
@@ -1083,7 +1089,7 @@ export const untouched = (s: Shipment, org?: string) => !!org && !s.checklist.so
 
 /** The importer, or the broker who opened the file, changes it until the declaration is approved. */
 function needAmend(s: Shipment, a: Actor) {
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(a.org === s.importer || a.org === s.createdBy, "not_importer", "Only the importer, or the broker who opened the file, changes it", "لا يغيّر الملف إلا المستورد أو المخلّص الذي فتحه");
   need(s.declaration.state === "not_ready" || s.declaration.state === "draft", "declared", "The declaration is approved: the file stays as declared", "اعتُمد البيان: يبقى الملف كما صُرّح به");
 }
@@ -1221,7 +1227,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
 
 export function setShared(st: State, a: Actor, shipId: string, shared: boolean) {
   const s = ship(st, shipId);
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(canShare(st, a, s), "not_consented", "Only the importer, or its broker where the appointment consents, shares a file with customs", "لا يشارك الملف مع الجمارك إلا المستورد، أو مخلّصه إن أجاز التفويض ذلك");
   if (s.customs.shared === shared) return;
   s.customs.shared = shared;
@@ -1250,7 +1256,7 @@ export function releaseDocuments(st: State, a: Actor, shipId: string, to: string
   const targets = releaseTargets(st, a, s);
   const tags = [...new Set(to)], ids = [...new Set(docs)];
   const on = docsOn(s);
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(targets.length, "not_releaser", "Only the importer releases documents (its broker, to customs and the agencies, where the appointment consents)", "لا يفرج عن المستندات إلا المستورد (ومخلّصه إلى الجمارك والجهات إن أجاز التفويض ذلك)");
   need(tags.length && ids.length, "nothing_to_release", "Pick the documents and whom to release them to", "اختر المستندات ومن تفرج عنها إليه");
   need(tags.every((o) => targets.includes(o)), "not_a_party", "Documents are released only to the parties the file names", "لا يُفرج عن المستندات إلا لأطراف الملف");
@@ -1317,7 +1323,7 @@ export const SPACE_DAYS = 30;
  */
 export function shareWithBank(st: State, a: Actor, shipId: string, bank: string | NewParty, docs: string[], ask: string[]): string {
   const s = ship(st, shipId);
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(a.org === s.importer && !!st.people[a.person], "not_importer", "Only the importer shares its file with its bank", "لا يشارك الملف مع بنكه إلا المستورد");
   const ids = [...new Set(docs)], keys = [...new Set(ask)];
   need(ids.length || keys.length, "nothing_shared", "Pick the documents to share, or to ask the bank for", "اختر المستندات للمشاركة أو لطلبها من البنك");
@@ -1978,7 +1984,7 @@ export function returnItem(st: State, a: Actor, shipId: string, key: string, rea
   const it = s.checklist.find((i) => i.key === key);
   // the importer, or the broker it released the document to, sends it back
   need(it, "no_item", "There is no such document on the file's checklist", "لا يوجد هذا المستند في قائمة الملف");
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(it.doc, "nothing_sent", "Nothing was sent yet to send back", "لم يُرسل شيء بعد لإعادته");
   need(a.org === s.importer || a.org === s.broker, "not_importer_side", "Only the importer, or the broker it released the document to, sends a document back", "لا يعيد المستند إلا المستورد أو المخلّص الذي أُفرج له عنه");
   need(it.owner !== a.org, "own_document", "A document isn't sent back by its own sender: send the corrected one", "لا يعيد المرسل مستنده: أرسل النسخة المصححة");
@@ -2120,7 +2126,7 @@ export function recordBrief(st: State, _a: Actor | null, post: string, month: st
  */
 export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[], other?: { bank: string; ref: string }): string | undefined {
   const s = ship(st, shipId);
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(s.payment === "lc" || s.payment === "cad", "not_through_banks", "A document set is for a file paid through the banks", "مجموعة المستندات لملف يُدفع عبر البنوك");
   need(canMakeBankSet(st, s, a), "not_party", "Only the seller, the buyer or the buyer's broker makes a document set", "لا يُعدّ مجموعة المستندات إلا البائع أو المشتري أو مخلّصه");
   const allowed = new Set(bankSetDocs(st, s).map((d) => d.id).filter((d) => seesDoc(st, s, a.org, d)));
@@ -2339,6 +2345,7 @@ export function markReviewed(st: State, a: Actor, shipId: string) {
 export function askQuestion(st: State, a: Actor, shipId: string, text: Bi, type?: DocType) {
   const s = ship(st, shipId);
   need(customsSees(st, a, s) || agencySees(st, a, s), "not_visible", "The file isn't shared with you", "الملف غير مشارك معك");
+  stillOpen(s);
   need(text.en.trim(), "no_text", "Write the question", "اكتب السؤال");
   const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
   const who = agency?.short ?? b("Customs", "الجمارك");
@@ -2432,7 +2439,7 @@ export function planAgency(st: State, a: Actor, shipId: string, path: AgencyPath
  */
 export function askRelease(st: State, a: Actor, shipId: string, agency: string, warehouse: string, licence: string) {
   const s = ship(st, shipId), o = st.orgs[agency];
-  need(!s.cancelled, "cancelled", "The file was cancelled", "أُلغي الملف");
+  stillOpen(s);
   need(o?.kind === "agency", "not_agency", "Pick the agency", "اختر الجهة");
   need(a.org === s.importer, "not_importer", "Only the importer asks an agency to let the goods wait in its warehouse", "لا يطلب انتظار البضاعة في مستودعه إلا المستورد");
   need(forAgency(st, s, o), "not_this_agency", "That agency doesn't release these goods", "هذه الجهة لا تفرج عن هذه البضاعة");
@@ -2877,6 +2884,8 @@ export function sendMessage(st: State, a: Actor, to: string, text: Bi, shipment?
   need(text.en.trim(), "no_text", "Write the message", "اكتب الرسالة");
   need(a.org !== to, "to_self", "A message goes to another company", "الرسالة لشركة أخرى");
   need(related, "not_related", "Messages go between companies that work together on a file, or a broker and its client", "تُرسل الرسائل بين الشركات التي تعمل معاً على ملف، أو بين المخلّص وعميله");
+  // a closed file's conversations are kept as they are, with it
+  need(!s || s.cancelled || !isClosed(s), "closed", "The file is closed and archived", "الملف مغلق ومؤرشف");
   const waiting = st.messages.some((m) => m.from === a.org && m.to === to && m.shipment === shipment && !m.read);
   st.messages.push({ id: uid("M"), from: a.org, by: a.person, to, at: now(), text, shipment, type, read: false });
   const subject = b(`Message from ${orgName(st, a.org).en}`, `رسالة من ${orgName(st, a.org).ar}`);

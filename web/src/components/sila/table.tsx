@@ -5,14 +5,13 @@ import { LIVE } from "@/lib/mode";
 import { olderFiles, wantHistory } from "@/lib/live/state";
 import { Search } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { STAGE, STAGES } from "@/lib/sila/catalog";
+import { ARCHIVED, STAGE, STAGES } from "@/lib/sila/catalog";
 import { stage } from "@/lib/sila/engine";
 import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
 import { Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
 
-/** Searchable list of shipment files with stage tabs. `href` decides where a row opens. */
 /**
  * The viewer's files finished more than 90 days ago: the state leaves them out until asked for, and this says how many
  * there are and brings them in.
@@ -32,16 +31,23 @@ export function OlderFiles({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Searchable list of shipment files with stage tabs: the files being worked, by stage, and the archive (closed and
+ * cancelled files). A search looks through the archive too. `href` decides where a row opens.
+ */
 export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; self?: string }) {
   const { L, lang } = useT();
   const tx = useTx();
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<Stage | "all">("all");
+  const [tab, setTab] = useState<Stage | "all" | "archive">("all");
+  const archived = (s: Shipment) => ARCHIVED.includes(stage(s));
   const filtered = useMemo(() => {
     const k = q.trim().toLowerCase();
-    return rows.filter((s) => (tab === "all" || stage(s) === tab) && (!k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k))));
+    const inTab = (s: Shipment) => tab === "archive" ? archived(s) : tab === "all" ? !!k || !archived(s) : stage(s) === tab;
+    return rows.filter((s) => inTab(s) && (!k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k))));
   }, [rows, q, tab, st]);
+  const kept = rows.filter(archived).length;
   return (
     <>
       <div className="mb-4 space-y-3">
@@ -50,7 +56,8 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search by file, invoice, B/L, goods or company", "ابحث بالملف أو الفاتورة أو البوليصة أو البضاعة أو الشركة")}
             className="w-full rounded-xl border border-line bg-surface py-2.5 pe-3 ps-10 text-[13px] outline-none placeholder:text-faint focus:border-sea-400" />
         </div>
-        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: rows.length }, ...STAGES.map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => stage(s) === k).length }))]} />
+        <Tabs value={tab} onChange={setTab} items={[{ value: "all" as const, label: tx("All", "الكل"), count: rows.length - kept }, ...STAGES.map((k) => ({ value: k, label: L(STAGE[k].label), count: rows.filter((s) => stage(s) === k).length })),
+          ...(kept ? [{ value: "archive" as const, label: tx("Archive", "الأرشيف"), count: kept }] : [])]} />
       </div>
       <Card className="overflow-hidden">
         {filtered.length === 0 ? <Empty icon="queue" title={tx("No shipments here", "لا شحنات هنا")} /> : (

@@ -1,6 +1,6 @@
 import { forAgency } from "./agency";
 import { papersFor } from "./catalog";
-import { partiesOf } from "./engine";
+import { isClosed, partiesOf } from "./engine";
 import { fabricating } from "./env";
 import { isLicensed } from "./roles";
 import type { ChecklistItem, DocType, Shipment, State } from "./types";
@@ -73,8 +73,11 @@ export function canSetOwnEmail(st: Pick<State, "people">, a: Actor) {
   return !!p && p.org === a.org && !p.left;
 }
 
+/** Still being worked: not cancelled, and not closed (finished files are archived and take no more changes). */
+export const isLive = (s: Shipment) => !s.cancelled && !isClosed(s);
+
 /** Adding a document from the library: anyone on the file. */
-export const canAddDocument = (s: Shipment, a: Actor) => !s.cancelled && isParty(s, a.org);
+export const canAddDocument = (s: Shipment, a: Actor) => isLive(s) && isParty(s, a.org);
 /** Moving the dates: anyone on the file, until the goods are released. */
 export const canDate = (s: Shipment, a: Actor) => isParty(s, a.org) && s.declaration.state !== "released" && !s.cancelled;
 /** Cancelling or correcting the file: the importer, or the broker who opened it, until it is declared. */
@@ -82,14 +85,14 @@ export const canAmend = (s: Shipment, a: Actor) =>
   (a.org === s.importer || a.org === s.createdBy) && !s.cancelled && (s.declaration.state === "not_ready" || s.declaration.state === "draft");
 /** Sharing with customs: the importer, or its broker where the importer consented in the appointment. */
 export const canShare = (st: St, a: Actor, s: Shipment) =>
-  !s.cancelled && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));
+  isLive(s) && (a.org === s.importer || (a.org === s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active" && m.shareWithCustoms)));
 
 /**
  * Releasing documents on the file (docs/adr/0014): the importer, to any party the file names; its broker, to customs
  * and the agencies, where the importer consented in the appointment to the broker sharing with customs.
  */
 export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
-  if (s.cancelled || !person(st, a)) return [];
+  if (!isLive(s) || !person(st, a)) return [];
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
   if (a.org === s.importer) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, CUSTOMS, ...agencies])].filter((o): o is string => !!o && o !== s.importer && !!st.orgs[o]);
   if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
@@ -97,11 +100,11 @@ export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
 }
 /** Sending a document back for correction: the importer, or the broker once the document is released to it. */
 export const canReturn = (st: St, a: Actor, s: Shipment, it: ChecklistItem) =>
-  !s.cancelled && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc);
+  isLive(s) && !!it.doc && it.owner !== a.org && (a.org === s.importer || a.org === s.broker) && !!person(st, a) && seesDoc(st, s, a.org, it.doc);
 
 /** A document set for a bank: the seller, the buyer or the buyer's broker, on a file paid through the banks. */
 export const canMakeBankSet = (st: St, s: Shipment, a: Actor) =>
-  !s.cancelled && (s.payment === "lc" || s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);
+  isLive(s) && (s.payment === "lc" || s.payment === "cad") && !!person(st, a) && [s.exporter, s.importer, s.broker].includes(a.org);
 /**
  * A question from customs or an agency is a conversation on the file: the importer and its broker answer it, and the
  * officer who asked (customs at the file's post, or that agency) replies.
@@ -110,10 +113,10 @@ export const canReplyQuestion = (st: St, a: Actor, s: Shipment, q: { org?: strin
   !!person(st, a) && !s.cancelled && (onImporterSide(s, a.org) || (q.org ? a.org === q.org && agencySees(st, a, s) : customsSees(st, a, s)));
 /** Naming the bank a credit or a collection goes through: the importer, on a file paid through the banks. */
 export const canNameBank = (st: St, s: Shipment, a: Actor) =>
-  !s.cancelled && (s.payment === "lc" || s.payment === "cad") && a.org === s.importer && !!person(st, a);
+  isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.importer && !!person(st, a);
 /** Presenting a set to the buyer's bank: the seller that made it (the beneficiary, or the drawer), once the buyer named its bank. */
 export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string; to?: string }) =>
-  !s.cancelled && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
+  isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
 /** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
 export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
 /** Customs releases goods that are here and whose duty is paid (or none is due). */

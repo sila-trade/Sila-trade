@@ -229,7 +229,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         ? { tone: "do", title: by ? tx(`Return ${boxes.en} by ${day(by, "en")}`, `أعد ${boxes.ar} قبل ${day(by, "ar")}`) : tx(`Return ${boxes.en}`, `أعد ${boxes.ar}`), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)} ${by ? tx(`${owns(agentName)} container charges start after ${day(by, "en")}. `, `تبدأ رسوم الحاوية لدى ${agentName} بعد ${day(by, "ar")}. `) : ""}${tx(`Mark it here once your transporter has returned ${many ? "them" : "it"}.`, "سجّل ذلك هنا بعد أن يعيدها الناقل.")}`, primary: { kind: "port", step: "returned", label: tx("Mark returned", "سجّل الإعادة") } }
         : { tone: "wait", title: tx(`${name(s.importer)} returns ${boxes.en}`, `تعيد ${name(s.importer)} ${boxes.ar}`), body: `${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)}${by ? tx(` Due back by ${day(by, "en")}.`, ` موعد إعادتها ${day(by, "ar")}.`) : ""}`, primary: message(s.importer) };
     }
-    return { tone: "done", title: tx(`Collected on ${day(port.collectedAt, "en")}`, `استُلمت في ${day(port.collectedAt, "ar")}`), body: `${released}${port.returnedAt ? tx(` ${boxes.went} on ${day(port.returnedAt, "en")}.`, ` وأُعيدت ${boxes.ar} في ${day(port.returnedAt, "ar")}.`) : ""} ${tx("Everything about this shipment stays in this file.", "ويبقى كل ما يخص الشحنة في هذا الملف.")}` };
+    // finished: the file closes and goes to the archive, kept as it is
+    const closed = port.returnedAt ?? port.collectedAt;
+    return { tone: "done", title: tx(`Closed on ${day(closed, "en")}`, `أُغلق في ${day(closed, "ar")}`),
+      body: `${released} ${tx(`Collected on ${day(port.collectedAt, "en")}.`, `استُلمت في ${day(port.collectedAt, "ar")}.`)}${port.returnedAt ? tx(` ${boxes.went} on ${day(port.returnedAt, "en")}.`, ` وأُعيدت ${boxes.ar} في ${day(port.returnedAt, "ar")}.`) : ""} ${tx("The file is archived as it is: nothing more is added to it.", "الملف مؤرشف كما هو: لا يُضاف إليه شيء بعد الآن.")}` };
   }
   // ---- the delivery order, when the shipping agent issues it into the file
   const dlv = s.checklist.find((i) => i.type === "DO");
