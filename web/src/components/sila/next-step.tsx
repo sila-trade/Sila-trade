@@ -14,7 +14,7 @@ import { agencyBlockers, flags, portBlockers, refusals } from "@/lib/sila/proced
 import { GoAhead } from "./go-ahead";
 import { SurrenderSign } from "./surrender";
 import { partyLabel, ReleaseModal } from "./release";
-import { autoRoute, CUSTOMS, needsDoc, releasePlan } from "@/lib/sila/view";
+import { autoRoute, CUSTOMS, hadEarlier, needsDoc, releasePlan, usersOf } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { canMakeBankSet, canNameBank, canSetDistribution, canShare, releaseTargets } from "@/lib/sila/policy";
 import { actName, bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
@@ -209,10 +209,18 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const names = (xs: string[]) => (lang === "ar" ? xs.join(" و") : xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
       const what = names(docs.map((x, n) => { const v = L(docs.length > 2 ? DOC[x.type].short : DOC[x.type].name); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
       const them = docs.length > 1 ? "them" : "it";
+      // who gets them: the parties that use them, and those that had an earlier version (a new version replaces theirs)
+      const sendTo = (to: string[], them: string) => {
+        const had = to.filter((o) => group.docs.every((id) => hadEarlier(st, s, id).includes(o) && !usersOf(st, s, st.docs[id].type, id).includes(o)));
+        const use = to.filter((o) => !had.includes(o));
+        const label = (xs: string[]) => names(xs.map((o) => L(partyLabel(st, s, o))));
+        return [use.length ? tx(`${label(use)} ${use.length > 1 ? "use" : "uses"} ${them}.`, `يستخدمها ${label(use)}.`) : "",
+          had.length ? tx(`${label(had)} ${had.length > 1 ? "have" : "has"} the earlier version, which this replaces.`, `لدى ${label(had)} النسخة السابقة، وهذه تحل محلها.`) : ""].filter(Boolean).join(" ");
+      };
       return {
         tone: "do", title: docs.length === 1 ? tx(`Send the ${lowerFirst(L(DOC[docs[0].type].name))} on`, `أرسل ${L(DOC[docs[0].type].name)}`) : tx(`Send ${docs.length} documents on`, `أرسل ${docs.length} مستندات`),
         body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${same
-          ? tx(`${names(to.map((o) => L(partyLabel(st, s, o))))} ${to.length > 1 ? "use" : "uses"} ${them}.`, `يستخدمها ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)
+          ? sendTo(to, them)
           : tx(`Each goes to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `يذهب كلٌّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}`,
         primary: { kind: "send", label: tx("Send", "أرسل") }, secondary: { kind: "release", label: tx("Choose documents", "اختر المستندات") }, help: "release", auto: true,
       };

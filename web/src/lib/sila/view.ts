@@ -108,8 +108,9 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string
 export function needsDoc(st: St, s: Shipment, org: string, id: string): boolean {
   const d = st.docs[id];
   if (!d) return false;
+  // a new version goes to every party that had the earlier one, customs and the agencies too: none keeps a replaced one
+  if (hadEarlier(st, s, id).includes(org)) return true;
   if (isGov(st, org)) return govNeeds(st, s, org, id);
-  if (d.supersedes && (s.releases ?? []).some((r) => r.docs.includes(d.supersedes!) && r.to.includes(org))) return true;
   return usersOf(st, s, d.type, id).includes(org);
 }
 
@@ -122,14 +123,18 @@ export function autoRoute(st: St, s: Shipment, targets: string[]): { org: string
   return targets.map((org) => ({ org, types: types.filter((t) => usersOf(st, s, t).includes(org)) })).filter((x) => x.types.length);
 }
 
+/** The parties that had the earlier version of document `id`: a new version goes to each of them, whether or not it uses it. */
+export function hadEarlier(st: St, s: Shipment, id: string): string[] {
+  const d = st.docs[id];
+  return d?.supersedes ? [...new Set((s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to))] : [];
+}
+
 /** The importer's documents not sent yet, and to whom each goes: the parties that use it, and every party that had its earlier version. */
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
   for (const id of currentDocs(st, s)) {
     const d = st.docs[id];
-    // who uses it, and every party that had its earlier version
-    const before = d.supersedes ? (s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to) : [];
-    const to = [...new Set([...usersOf(st, s, d.type, id), ...before])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
+    const to = [...new Set([...usersOf(st, s, d.type, id), ...hadEarlier(st, s, id)])].filter((o) => o !== s.importer && !seesDoc(st, s, o, id));
     if (to.length) out.push({ doc: id, to });
   }
   return out;

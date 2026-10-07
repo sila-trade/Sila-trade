@@ -96,6 +96,20 @@ describe("a document sent into a file", () => {
     // and, the file shared with customs, the agency its goods need (PAI) is suggested as well
     expect(toRelease(st, file()).find((p) => p.doc === v2)?.to.sort()).toEqual(["kgac", "mirqab", "pai"]);
   });
+
+  it("in a new version reaches whoever had the one before, by itself on a file that sends automatically", () => {
+    send("INV");
+    const v1 = itemOf("INV").doc!;
+    COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab", CUSTOMS], [v1]);
+    COMMANDS.setDistribution(st, imp, FILE, true);
+    COMMANDS.returnItem(st, imp, FILE, itemOf("INV").key, { en: "Wrong consignee", ar: "المرسل إليه خطأ" });
+    send("INV");
+    const v2 = itemOf("INV").doc!;
+    expect(seesDoc(st, file(), "mirqab", v2)).toBe(true);
+    expect(seesDoc(st, file(), CUSTOMS, v2)).toBe(true);
+    // nothing left for the importer to send by hand
+    expect(toRelease(st, file()).some((p) => p.doc === v2 && p.to.some((o) => o === "mirqab" || o === CUSTOMS))).toBe(false);
+  });
 });
 
 describe("who may release, and to whom", () => {

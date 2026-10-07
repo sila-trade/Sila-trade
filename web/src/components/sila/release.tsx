@@ -72,7 +72,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const name = (org: string) => L(partyLabel(st, s, org));
   const join = (xs: string[]) => (lang === "ar" ? xs.join("، ") : xs.join(", "));
   const docName = (id: string) => L(DOC[st.docs[id].type].name);
-  // each picked document to the parties that use it and don't have it yet
+  // each picked document to the parties that use it (or had its earlier version) and don't have it yet
   const route = (ids: string[]) => ids.map((d) => ({ doc: d, to: targets.filter((o) => needsDoc(st, s, o, d) && !seesDoc(st, s, o, d)) })).filter((x) => x.to.length);
   const send = (plan: { doc: string; to: string[] }[]) => {
     if (!plan.length) return;
