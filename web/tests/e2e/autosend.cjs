@@ -59,7 +59,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const k = (await st()).shipments.find((s) => s.id === "SF-26-0412").checklist.find((i) => i.type === "KTIR");
     ok(!!k.doc && !k.held, `${lang}: the broker has it, nothing to wait for`);
     await as("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
-    ok(!/Release the technical inspection report/.test(await p.locator("section[aria-label='Next step']").innerText().catch(() => "")), `${lang}: no release step for the importer`);
+    ok(!/Send the technical inspection report/.test(await p.locator("section[aria-label='Next step']").innerText().catch(() => "")), `${lang}: no release step for the importer`);
     await p.getByRole("button", { name: t("History", "السجل"), exact: true }).click(); await p.waitForTimeout(300);
     ok(new RegExp(t("Sent automatically 1 document to", "أُرسل تلقائياً مستنداً واحداً إلى")).test(await p.getByRole("dialog").innerText()), `${lang}: the history says it was sent automatically`);
     await p.close();

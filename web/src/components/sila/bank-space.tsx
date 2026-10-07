@@ -42,9 +42,9 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
       <CardHeader title={tx("Your bank", "بنكك")} count={banks.length || undefined}
         sub={s.bank ? tx(`${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} is your bank for the ${what}: ${L(st.orgs[s.exporter]?.short ?? { en: "the supplier", ar: "المورد" })} presents the documents to it, and it records what it does with them here.`, `${L(st.orgs[s.bank]?.short ?? { en: "", ar: "" })} بنكك لـ${what}: تقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه، ويسجّل هنا ما يقوم به.`)
           : unnamed ? tx(`Name the bank your ${what} goes through. ${L(st.orgs[s.exporter]?.short ?? { en: "The supplier", ar: "المورد" })} presents the documents to it in Sila.`, `سمِّ البنك الذي يمر عبره ${what}، وتقدّم ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "المورد" })} المستندات إليه في صلة.`)
-          : tx("Share documents with your bank and ask it for the letter of credit, through a link. It closes after 30 days.", "شارك المستندات مع بنكك واطلب منه الاعتماد المستندي عبر رابط، ويُغلق بعد 30 يوماً.")}
+          : tx("Send documents to your bank and ask it for the letter of credit, through a link. It closes after 30 days.", "أرسل المستندات إلى بنكك واطلب منه الاعتماد المستندي عبر رابط، ويُغلق بعد 30 يوماً.")}
         action={unnamed ? <button onClick={() => setNaming(true)} className={cx(btn.primary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Landmark className="size-4" />{tx("Name your bank", "سمِّ بنكك")}</button>
-          : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Share", "شارك")}</button>} />
+          : <button onClick={() => setSharing("")} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Send", "أرسل")}</button>} />
       {banks.length > 0 && (
         <ul className="divide-y divide-line">
           {banks.map((bank) => {
@@ -59,10 +59,10 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                   <span className="shrink-0 text-muted">{space?.until ? tx(`Open until ${fmtDate(space.until, "en")}`, `مفتوحة حتى ${fmtDate(space.until, "ar")}`) : tx("Closed", "مغلقة")}</span>
                 </div>
                 <div className="text-muted">
-                  {[shared.length ? tx(`${shared.length} shared`, `${shared.length} مشاركة`) : "", owed.length ? tx(`Waiting for ${owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(", ")}`, `بانتظار ${owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join("، ")}`) : ""].filter(Boolean).join(" · ") || tx("Nothing waiting", "لا شيء بالانتظار")}
+                  {[shared.length ? tx(`${shared.length} sent`, `${shared.length} مرسلة`) : "", owed.length ? tx(`Waiting for ${owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join(", ")}`, `بانتظار ${owed.map((i) => L(DOC[i.type]?.short ?? i.label)).join("، ")}`) : ""].filter(Boolean).join(" · ") || tx("Nothing waiting", "لا شيء بالانتظار")}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {space && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Share more", "شارك المزيد")}</button>}
+                  {space && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسل المزيد")}</button>}
                   {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
                   {(space || owed.length > 0) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلق المساحة")}</button>}
                 </div>
@@ -96,10 +96,10 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email));
   const send = () => { shareWithBank(me.actor, s.id, bank === "__new" ? { name: name.trim(), email: email.trim(), country: "KW" } : bank, picked, ask); onClose(); };
   return (
-    <Modal open wide onClose={onClose} title={tx("Share with your bank", "شارك مع بنكك")}
+    <Modal open wide onClose={onClose} title={tx("Send to your bank", "أرسل إلى بنكك")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!bankOk || (!picked.length && !ask.length)} onClick={send} className={btn.primary}>{tx("Share", "شارك")}</button>
+        <button disabled={!bankOk || (!picked.length && !ask.length)} onClick={send} className={btn.primary}>{tx("Send", "أرسل")}</button>
       </>}>
       <div className="space-y-5">
         <section className="grid gap-3 sm:grid-cols-2">
@@ -129,7 +129,7 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
           </section>
         )}
         <section>
-          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("Share from the file", "شارك من الملف")}</h3>
+          <h3 className="mb-1.5 text-[13px] font-semibold text-fg">{tx("From the file", "من الملف")}</h3>
           {docs.length ? (
             <ul className="divide-y divide-line rounded-xl border border-line">
               {docs.map((d) => (

@@ -77,7 +77,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   t = await text();
   ok(t.includes("SF-26-0398") && t.includes("SF-26-0389") && !t.includes("SF-26-0412"), "PAFN sees the turmeric and the dates, not the LED lamps");
   await page.goto(base + "/agency/file/?id=SF-26-0412"); await page.waitForTimeout(800);
-  ok(/Not shared with you/.test(await text()), "PAFN can't open the LED lamps file");
+  ok(/Not sent to you/.test(await text()), "PAFN can't open the LED lamps file");
   // the turmeric and chillies: a first import of chillies, so high risk; PAFN planned samples and agreed the warehouse;
   // its release follows the declaration, which waits for the licensed broker
   await page.goto(base + "/agency/file/?id=SF-26-0398"); await page.waitForTimeout(900);

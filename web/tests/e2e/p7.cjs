@@ -50,7 +50,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(await p.getByRole("heading", { name: "Finish registering" }).isVisible(), "registering's second step: the company's papers, before anything else");
     ok(await finishRegistering(p), "its papers added and signed");
     s = await st();
-    ok(/checking your company's papers/.test(await p.locator("main").innerText()), "pending note shown");
+    ok(/Sila is verifying your company/.test(await p.locator("main").innerText()) && !(await p.getByRole("link", { name: "New shipment" }).count()), "until Sila verifies it, it works on no shipment: what it can do meanwhile");
     ok(s.verifications.some((v) => v.org === ses.org && v.state === "pending_review"), "in the verification queue");
     ok(["CR", "IL", "SIG", "KCCI"].every((t) => s.papers.some((pp) => pp.org === ses.org && pp.type === t)), "registration, import licence, signatory and chamber membership on its account");
     await p.screenshot({ path: `${OUT}/new-home.png`, fullPage: true });
@@ -67,7 +67,8 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: "Register and start" }).click();
     await p.waitForURL(/\/broker\/?$/); await p.waitForLoadState("networkidle");
     ok((await sess()).ws === "broker", "brokerage lands in its workspace");
-    ok(/Customs broker licence/.test(await p.locator("main").innerText()) && await finishRegistering(p), "its papers, the customs broker licence among them, added: its desk opens");
+    ok(/Customs broker licence/.test(await p.locator("main").innerText()) && await finishRegistering(p), "its papers, the customs broker licence among them, added");
+    ok(/Sila is verifying your company/.test(await p.locator("main").innerText()), "its desk opens once Sila has verified it");
     await p.screenshot({ path: `${OUT}/new-broker.png`, fullPage: true });
   } catch (e) { console.log("ERROR", e.message.split("\n")[0]); await p.screenshot({ path: `${OUT}/error.png`, fullPage: true }); }
   ok(errs.length === 0, `no page errors ${errs.slice(0, 2).join(" | ")}`);

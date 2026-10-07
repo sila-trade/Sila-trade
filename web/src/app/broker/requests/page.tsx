@@ -68,7 +68,7 @@ export default function Requests() {
                 </ul>
               )}
               <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-                <span className="me-auto text-[12.5px] text-muted">{m.shareWithCustoms ? tx("They consent to sharing their files with customs before arrival.", "يوافقون على مشاركة ملفاتهم مع الجمارك قبل الوصول.") : tx("Their files aren't shared with customs before arrival.", "لا تُشارك ملفاتهم مع الجمارك قبل الوصول.")}</span>
+                <span className="me-auto text-[12.5px] text-muted">{m.shareWithCustoms ? tx("They consent to sending their files to customs before arrival.", "يوافقون على إرسال ملفاتهم إلى الجمارك قبل الوصول.") : tx("Their files aren't sent to customs before arrival.", "لا تُرسل ملفاتهم إلى الجمارك قبل الوصول.")}</span>
                 <button onClick={() => setDeclining(m.importer)} className={cx(btn.secondary, "px-3 py-1.5")}><X className="size-4" />{tx("Decline", "اعتذر")}</button>
                 <button onClick={() => void accept(m.importer)} className={cx(btn.primary, "px-3 py-1.5")}><Check className="size-4" />{tx("Accept", "اقبل")}</button>
               </div>

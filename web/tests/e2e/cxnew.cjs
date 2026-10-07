@@ -60,7 +60,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
   // the file: missing documents in yellow, the agent's papers after arrival, the agency's release after the declaration
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416#documents");
   const rowOf = (name) => p.locator("main li").filter({ has: p.getByText(name, { exact: true }) }).first();
-  const badge = async (name) => { const b = rowOf(name).locator("span.rounded-md").filter({ hasText: /Not in yet|After arrival|After the declaration|To be submitted|Checked|Needs correction|Overdue/ }).first(); return { text: await b.innerText(), cls: await b.getAttribute("class") }; };
+  const badge = async (name) => { const b = rowOf(name).locator("span.rounded-md").filter({ hasText: /Not in yet|After arrival|After the declaration|To be submitted|Checked|Needs correction|Returned for correction|Overdue/ }).first(); return { text: await b.innerText(), cls: await b.getAttribute("class") }; };
   const kucas = await badge("Certificate of conformity (KUCAS)");
   // PAI gives the certificate on the filed declaration: not missing before it
   ok(kucas.text === "After the declaration" && !/warn/.test(kucas.cls), `KUCAS: ${kucas.text}, grey`);

@@ -63,7 +63,9 @@ describe("what customs and the agencies get from a file", () => {
     const { id, doc } = opened();
     expect(() => COMMANDS.releaseDocuments(st, imp, id, [CUSTOMS], [doc("LC")])).toThrow(expect.objectContaining({ code: "not_used_by_gov" }));
     COMMANDS.releaseDocuments(st, imp, id, ["mirqab", CUSTOMS], [doc("INV"), doc("LC")]);
-    expect(seesDoc(st, file(id), "mirqab", doc("LC"))).toBe(true);
+    // nobody gets what they have no use for: the broker doesn't declare from the credit
+    expect(seesDoc(st, file(id), "mirqab", doc("LC"))).toBe(false);
+    expect(seesDoc(st, file(id), "mirqab", doc("INV"))).toBe(true);
     expect(seesDoc(st, file(id), CUSTOMS, doc("INV"))).toBe(true);
     expect(seesDoc(st, file(id), CUSTOMS, doc("LC"))).toBe(false);
     // what customs is sent of the file: no credit, no checklist row for it

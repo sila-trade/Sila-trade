@@ -46,8 +46,10 @@ describe("an importer bringing its customs broker to Sila", () => {
     expect(told.every((m) => m.kind === "registered" && m.href === "/trade/partners/" && !!m.person && !!m.email)).toBe(true);
     expect(st.notices.find((x) => x.org === "gulf" && /registered on Sila/.test(x.title.en))).toMatchObject({ mailed: true });
 
-    // registering's second step: the brokerage's papers
+    // registering's second step: the brokerage's papers; then Sila verifies it
     givePapers(st, { org: broker, person: reg.person });
+    const v = st.verifications.find((x) => x.org === broker && !x.person && x.state === "pending_review")!;
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Papers match their issuers");
     // the importer signs the appointment: the broker's people are e-mailed at once, to answer it
     const m2 = st.mails.length;
     COMMANDS.appointBroker(st, imp, broker, true);

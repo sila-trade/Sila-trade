@@ -70,11 +70,19 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(s.port?.charges === 412.75 && !!s.port.freeUntil, `arrival notice sets charges ${s.port?.charges} and free days to ${s.port?.freeUntil?.slice(0, 10)}`);
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
     { // what came in reaches the importer first: it releases it to its broker (docs/adr/0014)
-      let up = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Update parties" });
-      if (!(await up.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600); up = p.getByRole("button", { name: "Update parties" }); }
-      await up.first().click(); await p.waitForTimeout(400);
-      for (const box of await p.getByRole("dialog").locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
-      await p.getByRole("dialog").getByRole("button", { name: "Release", exact: true }).click(); await p.waitForTimeout(800);
+      // the next step sends each to the parties that use it; else Documents, "Send documents"
+      const up = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Send", exact: true });
+      if (await up.count()) { await up.first().click(); await p.waitForTimeout(800); }
+      else {
+        await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600);
+        const open = p.getByRole("button", { name: "Send documents" });
+        if (await open.count()) {
+          await open.first().click(); await p.waitForTimeout(400);
+          const go = p.getByRole("dialog").getByRole("button", { name: "Send", exact: true });
+          if (await go.isDisabled()) await p.keyboard.press("Escape"); else await go.click();
+          await p.waitForTimeout(800);
+        }
+      }
     }
 
     // the broker pays the charges and hands in the original
@@ -106,11 +114,19 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     // the delivery order reaches the importer first too: it releases it, and the broker can declare
     await open("trade", "gulf", "p-fatima", "/trade/shipment/?id=SF-26-0412");
     { // what came in reaches the importer first: it releases it to its broker (docs/adr/0014)
-      let up = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Update parties" });
-      if (!(await up.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600); up = p.getByRole("button", { name: "Update parties" }); }
-      await up.first().click(); await p.waitForTimeout(400);
-      for (const box of await p.getByRole("dialog").locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
-      await p.getByRole("dialog").getByRole("button", { name: "Release", exact: true }).click(); await p.waitForTimeout(800);
+      // the next step sends each to the parties that use it; else Documents, "Send documents"
+      const up = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Send", exact: true });
+      if (await up.count()) { await up.first().click(); await p.waitForTimeout(800); }
+      else {
+        await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600);
+        const open = p.getByRole("button", { name: "Send documents" });
+        if (await open.count()) {
+          await open.first().click(); await p.waitForTimeout(400);
+          const go = p.getByRole("dialog").getByRole("button", { name: "Send", exact: true });
+          if (await go.isDisabled()) await p.keyboard.press("Escape"); else await go.click();
+          await p.waitForTimeout(800);
+        }
+      }
     }
     // declare: prepare, approve, file with the duty
     await open("broker", "mirqab", "p-khalid", "/broker/declaration/?id=SF-26-0412");

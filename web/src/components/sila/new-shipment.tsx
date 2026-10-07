@@ -8,14 +8,16 @@ import { GoodsPicker, useTariff } from "./tariff-codes";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import type { Bi } from "@/lib/i18n";
-import { countriesBy, COUNTRY, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
+import { countriesBy, COUNTRY, DOC, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import { buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { appointBroker, createShipment, inviteBroker, inviteOrg } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
-import type { Goods, Layer, Mode, Payment, Shipment } from "@/lib/sila/types";
+import type { Goods, Layer, Mode, Org, Payment, Shipment, State } from "@/lib/sila/types";
+import { autoRoute, CUSTOMS } from "@/lib/sila/view";
+import { partyLabel } from "./release";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 const MODES: { k: Mode; icon: typeof Ship; name: Bi }[] = [
@@ -71,6 +73,8 @@ type Form = {
   place: PickedPlace | null;
   // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), a brokerage on Sila to appoint now ("sila"), one to invite ("invite"), or later
   broker: string; onSila: string; shareNew: boolean; ibName: string; ibEmail: string; share: boolean; client: string;
+  /** what comes in is sent on automatically, each document to the parties that use it */
+  auto?: boolean;
 };
 const empty = (client: string): Form => ({
   exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "",
@@ -236,6 +240,7 @@ function Wizard() {
       // with a broker still to accept, the file is shared once they do
       share: (!!to || !!waiting) && f.share && (appointed ? f.shareNew : !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       importer: forBroker ? importer : undefined,
+      ...(!forBroker && f.auto ? { autoRelease: true } : {}),
     });
     if (!id) return;
     clearDraft(me.org.id);
@@ -252,6 +257,17 @@ function Wizard() {
   );
   const sub = tx("Only what you know today. Dates, the port of loading, the invoice number, weights and packages come later, from the booking and the supplier's own documents.",
     "بما تعرفه اليوم فقط. المواعيد وميناء الشحن ورقم الفاتورة والأوزان والطرود تأتي لاحقاً من الحجز ومن مستندات المورد نفسها.");
+  // where documents would go if they were sent on automatically: each party, with what it uses (the parties the file
+  // will name stand in under their own ids, so a new supplier or forwarder, or a broker still to accept, shows by name)
+  const willShare = f.share && (mandate ? !!mandate.shareWithCustoms : pick === "sila" || !!signing ? f.shareNew : false);
+  const stand = (id: string, en: string, ar: string, kind: Org["kind"]) => ({ [id]: { ...(st.orgs[id] ?? {}), id, kind, short: { en, ar }, name: { en, ar } } as Org });
+  const pst = { ...st, orgs: { ...st.orgs,
+    ...stand("__broker", broker ? L(st.orgs[broker].short) : tx("Your broker", "مخلّصك"), broker ? L(st.orgs[broker].short) : "مخلّصك", "broker"),
+    ...(f.exporter === "__new" ? stand("__new_supplier", f.newName.trim() || tx("Your supplier", "مورّدك"), f.newName.trim() || "مورّدك", "trading") : {}),
+    ...(f.forwarder === "__new" ? stand("__new_forwarder", f.fwdName.trim() || tx("Your forwarder", "وكيل الشحن"), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
+  } } as State;
+  const pv: Shipment = { ...draft, broker: pick !== "later" ? "__broker" : undefined, checklist, customs: { ...draft.customs, shared: willShare } };
+  const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder, CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o): o is string => !!o));
   const brokerName = signing ? L(st.orgs[signing]?.short ?? { en: "", ar: "" }) : pick === "invite" ? f.ibName.trim() : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
 
   // each way of paying on this deal: when the supplier is paid and how the original documents reach the importer. Under
@@ -313,7 +329,7 @@ function Wizard() {
                 {clients.length === 0
                   ? <p className="mt-3 rounded-xl border border-line px-4 py-3 text-[13.5px] text-muted">{tx("No client has appointed you yet. Invite one from your desk.", "لم يفوّضك أي عميل بعد. ادعُ عميلاً من مكتبك.")}</p>
                   : <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      {clients.map((m) => <button key={m.importer} onClick={() => set({ client: m.importer })} className={choice(importer === m.importer)}><OrgLine org={st.orgs[m.importer]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.shareWithCustoms ? tx("Shares files with customs before arrival", "يشارك الملفات مع الجمارك قبل الوصول") : tx("Doesn't share files with customs", "لا يشارك الملفات مع الجمارك")}</span></button>)}
+                      {clients.map((m) => <button key={m.importer} onClick={() => set({ client: m.importer })} className={choice(importer === m.importer)}><OrgLine org={st.orgs[m.importer]} className="font-medium text-fg" /><span className="mt-0.5 block text-[12px] text-muted">{m.shareWithCustoms ? tx("Sends files to customs before arrival", "يرسل الملفات إلى الجمارك قبل الوصول") : tx("Doesn't send files to customs", "لا يرسل الملفات إلى الجمارك")}</span></button>)}
                     </div>}
               </div>
             </div>
@@ -505,6 +521,29 @@ function Wizard() {
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx("Deadlines that count from departure start once the booking sets its dates.", "تبدأ المهل التي تُحسب من موعد الشحن عندما يحدد الحجز مواعيده.")}</li>
                 </ul>
               </div>
+              {/* how what comes in goes on: by the importer's hand, or by itself to the parties that use it */}
+              {!forBroker && (
+                <fieldset className="mt-4 rounded-xl border border-line bg-white p-4">
+                  <legend className="px-1 text-[14px] font-semibold">{tx("When documents come in", "عند وصول المستندات")}</legend>
+                  <div className="space-y-3 text-[13.5px]">
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input type="radio" name="sending" checked={!f.auto} onChange={() => set({ auto: false })} className="mt-1 size-4 accent-[#0e2a4f]" />
+                      <span><span className="font-medium text-fg">{tx("You send them on", "ترسلها بنفسك")}</span>
+                        <span className="block text-[12.5px] text-muted">{tx("Each comes to you first; you check it and send it on from the file.", "يصل كل مستند إليك أولاً، فتراجعه وترسله من الملف.")}</span></span>
+                    </label>
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input type="radio" name="sending" checked={!!f.auto} onChange={() => set({ auto: true })} className="mt-1 size-4 accent-[#0e2a4f]" />
+                      <span className="min-w-0"><span className="font-medium text-fg">{tx("Send them on automatically", "أرسلها تلقائياً")}</span>
+                        <span className="block text-[12.5px] text-muted">{tx("Each goes to the parties that use it as soon as it comes in:", "يذهب كل مستند فور وصوله إلى الأطراف التي تستخدمه:")}</span>
+                        <ul className="mt-1 space-y-0.5 text-[12.5px] text-muted">
+                          {sendsTo.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(pst, pv, x.org))}</span>: {x.types.map((t) => L(DOC[t].name)).join(tx(", ", "، "))}</li>)}
+                        </ul>
+                        {!willShare && <span className="block text-[12px] text-faint">{tx("Customs and the agencies get theirs once you send the file to customs.", "تصل الجمارك والجهات مستنداتها بعد إرسال الملف إلى الجمارك.")}</span>}
+                      </span>
+                    </label>
+                  </div>
+                </fieldset>
+              )}
           </div>}
 
           <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
@@ -545,7 +584,7 @@ function Wizard() {
         </div>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Broker", "المخلّص"), value: signing ? L(st.orgs[signing]?.name ?? { en: "", ar: "" }) : "" }, { label: tx("Licence", "الرخصة"), value: st.orgs[signing]?.ids.brokerLicence ?? "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Share with customs", "المشاركة مع الجمارك"), value: f.shareNew ? tx("Yes", "نعم") : tx("No", "لا") }]}
+        fields={[{ label: tx("Broker", "المخلّص"), value: signing ? L(st.orgs[signing]?.name ?? { en: "", ar: "" }) : "" }, { label: tx("Licence", "الرخصة"), value: st.orgs[signing]?.ids.brokerLicence ?? "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: f.shareNew ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={async () => { const state = await appointBroker(me.actor, signing, f.shareNew); await open(signing, state === "active"); }} />
     </>
   );

@@ -44,12 +44,19 @@ let n = 0;
     ok(Object.values(s.orgs).filter((o) => o.email === "info@salmiyahome.com.kw").length === 1, "one company for the invitation");
     ok(s.notices.some((x) => x.org === "mirqab" && /Salmiya Home Furnishings registered on Sila/.test(x.title.en)), "broker told the client registered");
     await shot("client-partners");
+    ok(/Sila is verifying your company/.test(await p.locator("main").innerText()), "until Sila verifies it, the client signs nothing");
+    // 3. Sila admin checks the company and verifies it
+    const back = await p.evaluate(() => localStorage.getItem("sila_session"));
+    await as("admin", "sila", "p-mariam"); await go("/admin/verifications/"); await shot("admin-verif");
+    ok(await p.getByText("Salmiya Home Furnishings").first().isVisible(), "admin sees the new company to check");
+    await p.getByText("Salmiya Home Furnishings").first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300);
+    await p.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(500);
+    ok((await st()).orgs[org.id].verified === "verified", "Sila verified the company");
+    // then the client signs its broker's appointment
+    await p.evaluate((x) => localStorage.setItem("sila_session", x), back); await go("/trade/partners/");
     await p.getByRole("button", { name: "Sign the appointment" }).click(); await sign("Sign appointment");
     s = await st();
     ok(s.mandates.find((m) => m.importer === org.id && m.broker === "mirqab").state === "active", "appointment signed: active");
-    // 3. Sila admin checks the company
-    await as("admin", "sila", "p-mariam"); await go("/admin/verifications/"); await shot("admin-verif");
-    ok(await p.getByText("Salmiya Home Furnishings").first().isVisible(), "admin sees the new company to check");
     // 4. the broker opens the client's first file
     await as("broker", "mirqab", "p-khalid"); await go(`/broker/clients/?id=${org.id}`);
     ok(await p.getByRole("link", { name: "Open a file" }).isVisible(), "broker can open a file for the new client");

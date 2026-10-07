@@ -49,7 +49,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewPack(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not shared with customs", "غير مشارك مع الجمارك")} sub={tx("Customs only sees files the trader shares. A document's QR can still be verified on its own.", "ترى الجمارك الملفات التي يشاركها التاجر فقط. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to customs", "غير مرسل إلى الجمارك")} sub={tx("Customs only sees files the trader sends. A document's QR can still be verified on its own.", "ترى الجمارك الملفات التي يرسلها التاجر فقط. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
   // a signal's link also brings the tab into view
   const go = (t: Tab, reveal = false) => {
     pick(t);
@@ -69,7 +69,7 @@ function Inner() {
   return (
     <>
       <FileHeader s={s} me={me} back={{ href: "/customs/", label: tx("Overview", "نظرة عامة") }} actions={<WcoDownload s={s} st={me.st} />} />
-      <TabBar label={tx("Shared file", "الملف المشارك")} value={tab} onChange={go} barRef={bar} items={tabs} />
+      <TabBar label={tx("File", "الملف")} value={tab} onChange={go} barRef={bar} items={tabs} />
       <div role="tabpanel" className="min-w-0">
         {tab === "review" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -146,7 +146,7 @@ function PackFacts({ s, me }: { s: Shipment; me: Me }) {
   const rows: [string, React.ReactNode][] = [
     [tx("Arrives", "الوصول"), <>{fmtDate(s.eta, lang)}{left === undefined ? "" : ` · ${left >= 0 ? rel(s.eta, lang, now) : tx("arrived", "وصل")}`}</>],
     [tx("Documents in", "المستندات المقدّمة"), tx(`${done} of ${total}`, `${done} من ${total}`)],
-    [tx("Notice given", "مدة الإشعار المسبق"), <>{notice === 1 ? tx("1 day", "يوم واحد") : notice === 2 ? tx("2 days", "يومان") : tx(`${notice} days`, (notice ?? 0) <= 10 ? `${notice} أيام` : `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("shared", "شورك")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
+    [tx("Notice given", "مدة الإشعار المسبق"), <>{notice === 1 ? tx("1 day", "يوم واحد") : notice === 2 ? tx("2 days", "يومان") : tx(`${notice} days`, (notice ?? 0) <= 10 ? `${notice} أيام` : `${notice} يوماً`)}{s.customs.sharedAt ? <span className="text-faint"> · {tx("sent", "أُرسل")} {fmtDate(s.customs.sharedAt, lang)}</span> : null}</>],
     [tx("Terms", "شرط التسليم"), termsIn(s.incoterm, lang)],
   ];
   return (

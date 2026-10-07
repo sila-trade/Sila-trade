@@ -152,7 +152,7 @@ function OtherFile({ s, other, st, me }: { s: Shipment; other: Shipment; st: Sta
   const { L, lang } = useT();
   const tx = useTx();
   const href = hrefFor(other, me);
-  if (!href) return <p className="border-b border-line bg-bad-soft/40 px-3.5 py-2.5 text-fg">{tx("Also on file", "موجودة أيضاً في الملف")} <span className="ltr font-mono font-medium">{other.id}</span> <span className="text-muted">· {tx("not shared with you", "غير مشارك معك")}</span></p>;
+  if (!href) return <p className="border-b border-line bg-bad-soft/40 px-3.5 py-2.5 text-fg">{tx("Also on file", "موجودة أيضاً في الملف")} <span className="ltr font-mono font-medium">{other.id}</span> <span className="text-muted">· {tx("not sent to you", "غير مرسل إليك")}</span></p>;
   const a = docOf(st, s, "INV"), o = docOf(st, other, "INV");
   // narrow columns: names and stages wrap instead of running into each other
   const stageText = (x: Shipment) => { const k = STAGE[stage(x)]; return <span className={cx("font-medium", k.tone === "bad" ? "text-bad" : k.tone === "ok" ? "text-ok" : k.tone === "warn" ? "text-warn" : k.tone === "mark" ? "text-mark" : k.tone === "info" ? "text-info" : "text-muted")}>{L(k.label)}</span>; };

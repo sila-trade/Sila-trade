@@ -128,6 +128,9 @@ export const canPresentSet = (st: St, s: Shipment, a: Actor, set: { org: string;
   isLive(s) && (s.payment === "lc" || s.payment === "cad") && a.org === s.exporter && set.org === a.org && !!s.bank && !set.to && !!person(st, a);
 /** Recording what was done with a presented set: the bank it was presented to, its own people or its desk on the link. */
 export const canActOnSet = (st: St, a: Actor, set: { to?: string }) => !!set.to && set.to === a.org && kind(st, a) === "bank" && !!person(st, a);
+/** Releasing goods consigned to a bank: that bank, once, by its own people or its desk on the link. */
+export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
+  isLive(s) && !!s.bankHold && !s.bankHold.released && s.bankHold.bank === a.org && kind(st, a) === "bank" && !!person(st, a);
 /** Customs releases goods that are here and whose duty is paid (or none is due). */
 export const dutySettled = (s: Shipment) => !s.declaration.duty || s.declaration.duty.amount <= 0 || !!s.declaration.duty.paidAt;
 /** Sila adds the first person at a company it runs on the platform: the head of a customs post, an agency's head. */
@@ -148,6 +151,12 @@ export const canKeepPapers = (st: St, a: Actor) => !!person(st, a) && (st.orgs[a
  */
 export const registersPapers = (o?: Pick<State["orgs"][string], "kind" | "profile" | "country" | "member">) =>
   !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer" && o.country === "KW"));
+
+/**
+ * A Kuwaiti importer or a brokerage registered on Sila acts on shipments only once Sila has verified it: until then it
+ * finishes registering (its papers, its team, its own details) and nothing else.
+ */
+export const awaitsVerification = (st: Pick<State, "orgs">, org: string) => registersPapers(st.orgs[org]) && st.orgs[org].verified !== "verified";
 
 /** The papers a company that registers with them hasn't given yet: missing, or only a number without the paper itself. */
 export function papersMissing(st: Pick<State, "orgs" | "papers" | "docs">, org: string): DocType[] {

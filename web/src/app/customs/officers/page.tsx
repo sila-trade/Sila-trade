@@ -25,7 +25,7 @@ export default function Officers() {
   return (
     <>
       <PageHeader title={tx("Officers and access", "الموظفون والصلاحيات")}
-        sub={tx(`${L(POSTS[postOf(me)].name)} · shared files only, every view logged`, `${L(POSTS[postOf(me)].name)} · الملفات المشاركة فقط، وكل اطلاع مسجّل`)} />
+        sub={tx(`${L(POSTS[postOf(me)].name)} · files sent to the post only, every view logged`, `${L(POSTS[postOf(me)].name)} · الملفات المرسلة إلى المركز فقط، وكل اطلاع مسجّل`)} />
       <TabBar barRef={bar} label={tx("Officers and access", "الموظفون والصلاحيات")} value={tab} onChange={go} items={[
         { value: "officers", label: tx("Officers", "الموظفون"), count: people.length },
         { value: "activity", label: tx("Activity", "النشاط") },

@@ -81,7 +81,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id, forwarder: id.optional(), broker: id.optional(),
     currency: z.string().length(3), incoterm: text(80), termsCode: locode.optional(), invoice: text(80).optional(), lines: z.array(line).max(500).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
     value: money.optional(), share: z.boolean(), transportRef: text(80).optional(), payment: z.enum(["advance", "open", "cad", "lc"]).optional(), importer: id.optional(),
-    awaitingBroker: id.optional(),
+    awaitingBroker: id.optional(), autoRelease: z.boolean().optional(),
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter: string; forwarder?: string; broker?: string; awaitingBroker?: string };
     const importer = d.importer ?? actor.org;
@@ -124,7 +124,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // the bank a credit or a collection goes through: named by the importer, presented to by the seller, and its own record
   nameBank: spec(t(id, z.union([id, newParty])), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1]] : [], partyEmails: partyEmail(a[1], "bank") }), { ws: ["trade"] }),
   presentBankSet: spec(t(id, id, text(200)), onFile, { link: true }),
-  recordBankAct: spec(t(id, id, z.enum(["complying", "discrepant", "presented", "released", "unpaid"]), text(80), text(1000).optional()), onFile, { link: true }),
+  recordBankAct: spec(t(id, id, z.enum(["complying", "discrepant", "presented", "released", "unpaid"]), text(80), text(1000).optional(), z.array(id).max(40).optional()), onFile, { link: true }),
+  releaseGoods: spec(t(id, text(80)), onFile, { link: true }),
   recordPackagePdf: spec(t(id, z.string().regex(/^SCR-[A-Z0-9-]{1,40}$/), pdfMade), onFile, { system: true }),
   recordSetPdf: spec(t(id, id, pdfMade), onFile, { system: true }),
   recordBrief: spec(t(z.string().regex(/^[a-z]{2,20}$/), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), briefFigures, pdfMade), (a) => ({ briefsOf: a[0] as string }), { system: true }),

@@ -77,8 +77,8 @@ async function paperPdf(p: Made, holder: string): Promise<Buffer> {
 
 /**
  * The workflow simulation's companies that register with their papers, with any paper they don't carry yet: made up,
- * stamped as the simulation's, and added to the company's account as its own people would (addPaper). Runs where there
- * is a simulation (a sandbox); a real company is never touched. Returns what was added.
+ * stamped as the simulation's, and added to the company's account as its own people would (addPaper); then verified by
+ * Sila's reviewer. Runs where there is a simulation (a sandbox); a real company is never touched. Returns what was done.
  */
 export async function furnishSimulation(pool: Pool): Promise<string[]> {
   const orgs = (await pool.query<{ id: string; data: Org }>(
@@ -105,6 +105,18 @@ export async function furnishSimulation(pool: Pool): Promise<string[]> {
       await execute(pool, caller, "addPaper", [t, file, entered], `simulation-paper:${o.id}:${t}:${sha256.slice(0, 12)}`);
       added.push(`${o.short.en}: ${DOC[t].name.en} ${p.number}`);
     }
+  }
+  // then Sila verifies them, as its reviewer does a real company: they act on shipments only once verified, and the
+  // simulation's companies are made up, so there is nothing more to check
+  const reviewer = (await pool.query<{ id: string }>(
+    `select p.id from people p join orgs o on o.id = p.org where o.data->>'kind' = 'operator' and (p.data->>'admin')::boolean is true and not p."left" order by p.id limit 1`)).rows[0];
+  for (const o of orgs) {
+    // the simulation's own companies (a scenario's company keeps the standing its story gives it)
+    if (o.verified === "verified" || !o.sim || !reviewer) continue;
+    const v = (await pool.query<{ id: string }>("select id from verifications where org = $1 and state = 'pending_review' and data->>'person' is null order by id limit 1", [o.id])).rows[0];
+    if (!v) continue;
+    await execute(pool, { kind: "system", actor: { org: "sila", person: reviewer.id } }, "decideVerification", [v.id, true, "The workflow simulation's company"], `simulation-verify:${o.id}:${v.id}`);
+    added.push(`${o.short.en}: verified`);
   }
   return added;
 }

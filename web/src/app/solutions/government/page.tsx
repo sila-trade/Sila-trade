@@ -34,6 +34,6 @@ export default function Government() {
         { icon: BarChart3, title: tx("Monthly integrity brief", "الموجز الشهري"), line: tx("For the head of each post: problems caught before filing, in aggregate.", "لرئيس كل منفذ: المشكلات المكتشفة قبل البيان، بأرقام مجمّعة.") },
         { icon: Braces, title: tx("Data in the WCO structure", "بيانات بهيكل منظمة الجمارك العالمية"), line: tx("Each file downloads on the WCO Data Model, ready for a clearance system.", "يُنزَّل كل ملف وفق نموذج بيانات منظمة الجمارك العالمية، جاهزاً لنظام التخليص.") },
       ]}
-      end={{ title: tx("Arrange a briefing for your post", "اطلب إحاطة لمنفذك الجمركي"), sub: tx("We walk your officers through a shared file and its checks.", "نعرض على موظفيك ملفاً مشاركاً وفحوصاته.") }} />
+      end={{ title: tx("Arrange a briefing for your post", "اطلب إحاطة لمنفذك الجمركي"), sub: tx("We walk your officers through a shipment file and its checks.", "نعرض على موظفيك ملف شحنة وفحوصاته.") }} />
   );
 }

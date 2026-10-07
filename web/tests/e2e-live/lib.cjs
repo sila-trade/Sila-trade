@@ -178,35 +178,29 @@ async function start() {
     return true;
   };
   /**
-   * The importer releases every document on the file to its broker and the parties named (docs/adr/0014), signed:
-   * Update parties, every document ticked, the parties ticked, then the signature. Nothing new to release: nothing to sign.
+   * The importer sends what came in on (docs/adr/0014): Documents, "Send documents", then Send; each document goes to
+   * the parties that use it. Nothing waiting: nothing to send.
    */
+  // eslint-disable-next-line no-unused-vars
   const release = async (p, pw, fileId, parties = []) => {
     await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
-    const open = p.getByRole("button", { name: /^Update parties$/ }).first();
-    if (!(await open.count())) return ok(false, `release on ${fileId}: no way to update the parties`);
+    const open = p.getByRole("button", { name: /^Send documents$/ }).first();
+    if (!(await open.count())) return true;
     await open.click(); await p.waitForTimeout(500);
     const dlg = p.getByRole("dialog");
-    for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
-    const to = dlg.locator("section").nth(1);
-    for (const name of parties) {
-      const box = to.getByRole("checkbox", { name });
-      if (!(await box.count())) return ok(false, `release on ${fileId}: ${name} isn't a party to tag (${(await to.innerText()).split("\n").join(" / ")})`);
-      if (!(await box.first().isChecked())) await box.first().check();
-    }
-    const next = dlg.getByRole("button", { name: /^Release$/ });
+    const next = dlg.getByRole("button", { name: /^Send$/ });
     if (await next.isDisabled()) { await dlg.getByRole("button", { name: /^Cancel$/ }).click(); return true; }
     await next.click(); await p.waitForTimeout(1500);
     return true;
   };
   /**
-   * The importer shares the file with its bank (docs/ADR: a bank works through its link): on the file's documents,
-   * "Share" on the bank card (or "Share more" for one already shared with), the bank named by e-mail the first time, what
+   * The importer sends the file to its bank (docs/ADR: a bank works through its link): on the file's documents,
+   * "Send" on the bank card (or "Send more" for one already sent to), the bank named by e-mail the first time, what
    * to ask it for and what to share, then the importer's signature.
    */
   const shareWithBank = async (p, pw, fileId, { name, email, ask = [], share = [], again = false }) => {
     await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
-    const open = p.getByRole("button", { name: again ? /^Share more$/ : /^Share$/ }).first();
+    const open = p.locator("#bank").getByRole("button", { name: again ? /^Send more$/ : /^Send$/ }).first();
     if (!(await open.count())) return ok(false, `share with the bank on ${fileId}: no way to (${(await main(p)).slice(0, 200)})`);
     await open.click(); await p.waitForTimeout(500);
     const dlg = p.getByRole("dialog");
@@ -222,7 +216,7 @@ async function start() {
       const want = ask.some((x) => text.startsWith(x)) || share.some((x) => text.startsWith(x));
       if (want !== (await box.isChecked())) await box.setChecked(want);
     }
-    const next = dlg.getByRole("button", { name: /^Share$/ });
+    const next = dlg.getByRole("button", { name: /^Send$/ });
     if (await next.isDisabled()) return ok(false, `share with the bank on ${fileId}: nothing to share (${(await dlg.innerText()).split("\n").slice(0, 12).join(" / ")})`);
     await next.click(); await p.waitForTimeout(1500);
     return true;

@@ -40,8 +40,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(/The invoice is with Gulf Horizon Trading/.test(await p.locator("main").innerText()), "before the importer releases it, the broker's goods say the invoice is with the importer");
     await as("trade", "gulf", "p-fatima");
     await p.goto(B + "/trade/shipment/?id=SF-26-0412", { waitUntil: "networkidle" }); await p.reload({ waitUntil: "networkidle" });
-    await p.locator("section[aria-label='Next step']").getByRole("button", { name: "Update parties" }).click(); await p.waitForTimeout(400);
-    await p.getByRole("dialog").getByRole("button", { name: "Release", exact: true }).click(); await p.waitForTimeout(800);
+    await p.locator("section[aria-label='Next step']").getByRole("button", { name: "Send", exact: true }).click(); await p.waitForTimeout(800);
     await as("broker", "mirqab", "p-khalid");
     await p.goto(B + "/broker/file/?id=SF-26-0412#goods", { waitUntil: "networkidle" }); await p.reload({ waitUntil: "networkidle" });
     card = await p.locator("h2", { hasText: "Goods and duty" }).locator("xpath=ancestor::div[contains(@class,'rounded')][1]").innerText();

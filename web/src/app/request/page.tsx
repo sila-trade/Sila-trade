@@ -27,7 +27,8 @@ import { onDay } from "@/components/sila/sailing";
 import { answerBl, askLine, claimAccount, eblReady, endorseEbl, openedLink, updateDates, useSila } from "@/lib/sila/store";
 import { BlPaper } from "@/components/sila/bill";
 import { BankSetCard } from "@/components/sila/bank-set";
-import { PresentedToYou } from "@/components/sila/bank-acts";
+import { GoodsAtBank, PresentedToYou } from "@/components/sila/bank-acts";
+import { creditOf } from "@/lib/sila/bank";
 import { SignDrawer } from "@/components/sign-drawer";
 import { DocModal } from "@/components/sila/paper";
 import { DOC } from "@/lib/sila/catalog";
@@ -88,7 +89,8 @@ function Inner() {
   // a bank: the importer's exchange space with it, open until it closes
   const bank = org.kind === "bank";
   const space = bank ? bankSpace(st, s, org.id) : undefined;
-  if (bank && !space) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer].short)} can share the file with you again.`, `يمكن لـ${L(st.orgs[s.importer].short)} مشاركة الملف معكم مجدداً.`)} /></Card>);
+  // a bank the goods are consigned to still releases them after its space closed
+  if (bank && !space && !(s.bankHold?.bank === org.id && !s.bankHold.released)) return frame(<Card><Empty icon="inbox" title={tx("This space is closed", "هذه المساحة مغلقة")} sub={tx(`${L(st.orgs[s.importer].short)} can send you the file again.`, `يمكن لـ${L(st.orgs[s.importer].short)} إرسال الملف إليكم مجدداً.`)} /></Card>);
   // everything this party owes on the file, including what the checklist added after the request went out
   const items = s.checklist.filter((i) => i.owner === org.id);
   const left = items.filter(isOpen).length;
@@ -130,7 +132,7 @@ function Inner() {
         <div className="mb-1 flex items-center gap-1.5 text-[13px] text-muted"><Lock className="size-3.5" />{tx(`Secure link for ${L(org.short)}`, `رابط آمن لـ${L(org.short)}`)}</div>
         <h1 className="title text-[24px] text-fg sm:text-[28px]">{bank ? tx(`Shared with you by ${L(st.orgs[s.importer].short)}`, `مشاركة معكم من ${L(st.orgs[s.importer].short)}`) : issuing ? tx("Arrival notice and delivery order", "إشعار الوصول وإذن التسليم") : tx("Documents for a shipment to Kuwait", "مستندات لشحنة إلى الكويت")}</h1>
         <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
-          {bank ? <>{tx(`The documents shared with you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المشاركة معكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
+          {bank ? <>{tx(`The documents sent to you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المرسلة إليكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? tx(`When the ship is due, upload your arrival notice; ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} sees your charges and the free days. Once they have paid and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}, upload the delivery order. Both go straight into the shipment file.`, `عند قرب وصول السفينة ارفعوا إشعار الوصول، فيرى ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} رسومكم والأيام المجانية. وبعد الدفع و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"} ارفعوا إذن التسليم. يدخل كلاهما مباشرة إلى ملف الشحنة.`)
             : items.length === 1
               ? tx(`${L(from?.short ?? { en: "", ar: "" })} asked for one document. Upload it here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} مستنداً واحداً. ارفعه هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج إلى تصحيح.`)
@@ -150,6 +152,7 @@ function Inner() {
         {(canShip || canArrive) && canDate(s, { org: org.id, person: person.id }) && <DatesUpdate s={s} me={me} ship={canShip} arrive={canArrive} />}
       </Card>
 
+      {bank && <GoodsAtBank s={s} me={me} />}
       {bank && <PresentedToYou s={s} me={me} token={token} />}
       {s.bl?.shipper === org.id && s.bl.state === "checking" && <DraftCheck s={s} me={me} />}
       {/* the shipper answered the draft: where it stands until the bill is issued */}
@@ -161,7 +164,7 @@ function Inner() {
       )}
       {org.id === s.exporter && <EblHeld s={s} me={me} />}
       {(!bank || items.length > 0) && <Card className="mt-6">
-        <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : items.some((i) => i.addedBy === "credit") ? tx("What this shipment needs from you", "ما تحتاجه هذه الشحنة منك") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -170,7 +173,10 @@ function Inner() {
                 <div className="min-w-0 flex-1 basis-64">
                   <div className="flex items-center gap-1 text-[14px] font-semibold">{L(it.label)}<DocHelp type={it.type} /></div>
                   {/* sent: when; still to send: when it's due, once the dates that set it are known */}
-                  <div className="mt-0.5 text-[12px] text-muted">{!isOpen(it) && it.doc && st.docs[it.doc] ? tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}`) : <>{L(MILESTONE[it.due].label)}{it.dueAt ? ` · ${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""}</>}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{!isOpen(it) && it.doc && st.docs[it.doc] ? tx(`Sent ${fmtDate(st.docs[it.doc].at, "en")}`, `أُرسل ${fmtDate(st.docs[it.doc].at, "ar")}`)
+                    // one the letter of credit calls for: presented to the bank, by the last day to present
+                    : it.addedBy === "credit" ? <>{tx(`For the letter of credit ${creditOf(st, s)?.ref ?? ""}`, `للاعتماد المستندي ${creditOf(st, s)?.ref ?? ""}`)}{it.dueAt ? tx(` · present by ${fmtDate(it.dueAt, "en")} (${rel(it.dueAt, "en")})`, ` · يُقدَّم بحلول ${fmtDate(it.dueAt, "ar")} (${rel(it.dueAt, "ar")})`) : ""}</>
+                    : <>{L(MILESTONE[it.due].label)}{it.dueAt ? ` · ${fmtDate(it.dueAt, lang)} (${rel(it.dueAt, lang)})` : ""}</>}</div>
                   {/* what the document must show and how to get it, on demand */}
                   {isOpen(it) && (rule || SHEET[it.type]) && (
                     <>

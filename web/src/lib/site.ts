@@ -24,7 +24,7 @@ export const SITE_NAV: NavMenu[] = [
       { href: "/solutions/exporters/", icon: Ship, title: b("Exporters and suppliers", "المصدّرون والموردون"), desc: b("What the destination requires, checked before you ship", "ما يتطلبه بلد الوصول، مفحوصاً قبل الشحن") },
       { href: "/solutions/logistics/", icon: Truck, title: b("Forwarders and shipping agents", "وكلاء الشحن والوكلاء الملاحيون"), desc: b("Transport documents and delivery orders in the file", "مستندات النقل وأذونات التسليم في الملف") },
       { href: "/solutions/brokers/", icon: BriefcaseBusiness, title: b("Customs brokers", "المخلّصون الجمركيون"), desc: b("Declarations from checked documents", "بيانات من مستندات مفحوصة") },
-      { href: "/solutions/banks/", icon: Banknote, title: b("Banks", "البنوك"), desc: b("Documents signed at the source, shared by link", "مستندات موقّعة من مصدرها تُشارك برابط") },
+      { href: "/solutions/banks/", icon: Banknote, title: b("Banks", "البنوك"), desc: b("Documents signed at the source, sent by link", "مستندات موقّعة من مصدرها تُرسل برابط") },
       { href: "/solutions/government/", icon: Landmark, title: b("Customs and agencies", "الجمارك والجهات"), desc: b("Shipment files reviewed before the goods arrive", "ملفات الشحنات تُراجع قبل وصول البضاعة") },
     ],
   },

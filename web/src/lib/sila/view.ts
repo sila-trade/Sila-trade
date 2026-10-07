@@ -1,6 +1,7 @@
 import { forAgency } from "./agency";
 import { isFiled, isOpen, RELEASED_BY } from "./engine";
 import { CUSTOMS, govNeeds, govSkips, govUses, isGov } from "./gov";
+import { valuationUses } from "./value";
 import { clock } from "./env";
 import type { ChecklistItem, DocType, Shipment, State } from "./types";
 
@@ -67,26 +68,61 @@ export const currentDocs = (st: Pick<State, "docs">, s: Shipment) => {
 export const seesChecklist = (st: St, s: Shipment, org: string) => s.checklist.every((i) => !i.held && (!i.doc || seesDoc(st, s, org, i.doc)));
 
 /**
- * The importer's documents not released yet, and to whom each would go by default: the broker, and every party that
- * had the document's earlier version. Its own company papers are already its broker's.
+ * What the broker works with: everything the declaration, the agencies' applications and collecting the goods take.
+ * Not the banks' papers, the deal's own papers (pro-forma, order, contract), the bookings, or a claim's papers; the
+ * freight invoice and the insurance paper only where they count toward the customs value.
  */
+const BROKER_SKIPS: DocType[] = ["LC", "BOE", "PN", "GUARANTEE", "PAYREQ", "REMIT", "SETTLE", "DCA", "CLAIM", "DMG", "SURVEY",
+  "PROFORMA", "PO", "ORSP", "CONTRACT", "BOM", "BKRQ", "BKCF", "SI", "VGM", "MATE"];
+/** What the shipper hands whoever issues the transport document, to draft it and book the cargo. */
+const SHIPPER_PAPERS: DocType[] = ["INV", "PL", "SI", "BKRQ", "VGM", "DGD"];
+
 /**
- * Who uses a document of this kind on the file, besides the importer: the broker for the declaration; the supplier the
- * credit it ships and presents under, and the transport document it presents to its bank; the forwarder issuing the
- * bill of lading the shipper's invoice and packing list; customs and the file's agencies, once it is shared with
- * customs, the kinds each uses. `id`: a document in already (a question's answer goes to who asked).
+ * Who uses a document of this kind on the file, besides the importer, by Kuwait's procedure (one rule for sending by
+ * hand, sending automatically and sharing with customs):
+ * - the broker: what it declares, applies and collects with (BROKER_SKIPS); of what only the letter of credit calls for
+ *   (it goes to the bank in the seller's set), only what customs uses too;
+ * - the supplier: the credit it ships and presents under, and the transport document it presents to its bank;
+ * - the forwarder issuing the transport document: the shipper's papers it drafts it from, until it has issued it;
+ * - customs and the file's agencies, once it is shared with customs: what each uses (gov.ts);
+ * - whoever asked for it, for a document sent in answer to a question (`id`).
  */
 export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string[] {
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
-  const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "BL" || i.type === "EBL") && isOpen(i) && i.owner === s.forwarder);
-  const shared = s.customs.shared && !isFiled(s) ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : govUses(st, o).includes(type))) : [];
+  // the forwarder drafts the transport document from the shipper's papers: until it has issued it
+  const issuesBl = !!s.forwarder && s.checklist.some((i) => (i.type === "EBL" || CARRIAGE.includes(i.type)) && i.owner === s.forwarder && isOpen(i));
+  const gov = s.customs.shared && !isFiled(s) ? [CUSTOMS, ...agencies].filter((o) => (id ? govNeeds(st, s, o, id) : !govSkips(st, s, o, type))) : [];
   const presents = (s.payment === "lc" || s.payment === "cad") && CARRIAGE.includes(type);
+  const creditOnly = s.checklist.some((i) => i.type === type && i.addedBy === "credit");
+  const broker = !!s.broker && !BROKER_SKIPS.includes(type) && valuationUses(st, s, type) && (!creditOnly || govUses(st, CUSTOMS).includes(type));
   // a document sent in answer to customs' or an agency's question goes to whoever asked, whenever it comes
   const askers = id ? s.checklist.filter((i) => i.doc === id && i.question).map((i) => s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) : [];
-  return [...new Set([...(s.broker ? [s.broker] : []), ...(type === "LC" || presents ? [s.exporter] : []), ...((type === "INV" || type === "PL") && issuesBl ? [s.forwarder!] : []), ...shared, ...askers])]
+  return [...new Set([...(broker ? [s.broker!] : []), ...(type === "LC" || presents ? [s.exporter] : []), ...(issuesBl && SHIPPER_PAPERS.includes(type) ? [s.forwarder!] : []), ...gov, ...askers])]
     .filter((o) => o !== s.importer && !!st.orgs[o]);
 }
 
+/**
+ * Does this party use this document on the file: one it is for (usersOf), whether or not the file is shared with
+ * customs yet (sending to customs shares it), or one that had its earlier version. Nothing goes to anyone else.
+ */
+export function needsDoc(st: St, s: Shipment, org: string, id: string): boolean {
+  const d = st.docs[id];
+  if (!d) return false;
+  if (isGov(st, org)) return govNeeds(st, s, org, id);
+  if (d.supersedes && (s.releases ?? []).some((r) => r.docs.includes(d.supersedes!) && r.to.includes(org))) return true;
+  return usersOf(st, s, d.type, id).includes(org);
+}
+
+/**
+ * Where the file's documents go when it sends them automatically, party by party: the kinds still to come in from the
+ * others, and those in, each to the parties that use it (customs and the agencies once the file is shared with customs).
+ */
+export function autoRoute(st: St, s: Shipment, targets: string[]): { org: string; types: DocType[] }[] {
+  const types = [...new Set(s.checklist.filter((i) => i.owner !== s.importer && (isOpen(i) || !!i.doc)).map((i) => i.type))];
+  return targets.map((org) => ({ org, types: types.filter((t) => usersOf(st, s, t).includes(org)) })).filter((x) => x.types.length);
+}
+
+/** The importer's documents not sent yet, and to whom each goes: the parties that use it, and every party that had its earlier version. */
 export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] {
   const out: { doc: string; to: string[] }[] = [];
   for (const id of currentDocs(st, s)) {

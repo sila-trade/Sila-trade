@@ -56,6 +56,9 @@ describe("an importer registering", () => {
     // the KYB review has each paper beside the line it proves
     const v = st.verifications.find((x) => x.org === reg.org && !x.person)!;
     expect(v.evidence.find((e) => e.label.en === "Import licence")?.doc).toBeTruthy();
+    // and until Sila has verified the company, it opens no file
+    await expect(open()).rejects.toMatchObject({ refused: "not_verified" });
+    await run(seat("admin", "sila", "p-mariam"), "decideVerification", [v.id, true, "Papers match their issuers"]);
   });
 
   it("opens files that list no company papers: they are read from its account", async () => {
@@ -86,6 +89,10 @@ describe("a brokerage registering", () => {
     await expect(run(broker, "acceptAppointment", ["gulf"])).rejects.toMatchObject({ refused: "papers_missing" });
     for (const [t, n] of [["CR", "CR 610044"], ["CBL", "CB-2026-0711"], ["SIG", "KCCI-SA-2026-61004"], ["KCCI", "KCCI-M-610044"]])
       await run(broker, "addPaper", [t, pdf(`jahra-${t.toLowerCase()}`), { number: n, validUntil: day(300) }]);
+    // then Sila verifies it, and it answers
+    await expect(run(broker, "acceptAppointment", ["gulf"])).rejects.toMatchObject({ refused: "not_verified" });
+    const v = (await dbState(pool)).verifications.find((x) => x.org === reg.org && !x.person && x.state === "pending_review")!;
+    await run(seat("admin", "sila", "p-mariam"), "decideVerification", [v.id, true, "Papers match their issuers"]);
     await run(broker, "acceptAppointment", ["gulf"]);
     expect((await dbState(pool)).mandates.find((m) => m.importer === "gulf" && m.broker === reg.org)?.state).toBe("active");
   });

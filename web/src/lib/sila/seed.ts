@@ -413,7 +413,7 @@ export function seed(nowIso = new Date().toISOString()): State {
     { id: "N4", ws: "broker", org: "mirqab", at: at(0, 8), title: b("Declaration waiting for your approval", "بيان بانتظار اعتمادك"), body: b("SF-26-0398 · prepared by Mona Al-Kandari", "SF-26-0398 · أعدّته منى الكندري"), href: "/broker/declaration/?id=SF-26-0398", read: false },
     { id: "N5", ws: "broker", org: "mirqab", at: at(-1, 14), title: b("Weight mismatch on SF-26-0389", "عدم تطابق الوزن في SF-26-0389"), body: b("The road consignment note disagrees with the packing list", "مستند النقل البري لا يطابق قائمة التعبئة"), href: "/broker/file/?id=SF-26-0389", read: false },
     { id: "N6", ws: "broker", org: "mirqab", at: at(-1, 11), title: b("New file from Gulf Horizon Trading", "ملف جديد من الأفق الخليجي"), body: b("SF-26-0412 · LED lamps · sea, Shuwaikh", "SF-26-0412 · مصابيح LED · بحري، الشويخ"), href: "/broker/file/?id=SF-26-0412", read: true },
-    { id: "N7", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-1, 11), title: b("New shared file for Shuwaikh", "ملف مشارك جديد لميناء الشويخ"), body: b("SF-26-0412 · LED lamps · arriving in 19 days", "SF-26-0412 · مصابيح LED · يصل خلال 19 يوماً"), href: "/customs/pack/?id=SF-26-0412", read: false },
+    { id: "N7", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-1, 11), title: b("New file sent in for Shuwaikh", "ملف جديد مرسل لميناء الشويخ"), body: b("SF-26-0412 · LED lamps · arriving in 19 days", "SF-26-0412 · مصابيح LED · يصل خلال 19 يوماً"), href: "/customs/pack/?id=SF-26-0412", read: false },
     { id: "N8", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-2, 9), title: b("Duplicate invoice on a shared file", "فاتورة مكررة في ملف مشارك"), body: b("SF-26-0416 reuses invoice CL-2026-0871 from SF-26-0353", "SF-26-0416 يكرر الفاتورة CL-2026-0871 من SF-26-0353"), href: "/customs/pack/?id=SF-26-0416#checks", read: false },
     { id: "N10", ws: "admin", org: "sila", at: at(-6, 16), title: b("Cerámica Levante changed its bank account", "غيّرت سيراميكا ليفانتي حسابها المصرفي"), body: b("Its bank account check is on hold until it is made again", "فحص حسابها المصرفي معلّق حتى يُعاد"), href: "/admin/monitoring/", read: false },
     { id: "N11", ws: "agency", org: "pai", at: at(-1, 11), title: b("New file for you: LED lamps", "ملف جديد لكم: مصابيح LED"), body: b("SF-26-0412 · KUCAS goods from China, arriving at Shuwaikh Port", "SF-26-0412 · سلع KUCAS من الصين، تصل إلى ميناء الشويخ"), href: "/agency/file/?id=SF-26-0412", read: false },
@@ -537,7 +537,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (d.payment === "lc" || d.payment === "cad") s.originals = { how: "bank" };
   if (d.shared) {
     s.customs.shared = true; s.customs.sharedAt = s.createdAt; s.customs.sharedBy = signer(d.importer);
-    addEvent(s, s.createdAt, b(`Shared with customs (${POSTS[d.post].name.en})`, `شورك مع الجمارك (${POSTS[d.post].name.ar})`), imp.short);
+    addEvent(s, s.createdAt, b(`Sent to customs (${POSTS[d.post].name.en})`, `أُرسل إلى الجمارك (${POSTS[d.post].name.ar})`), imp.short);
   }
   for (const sub of d.submit) {
     const it = s.checklist.find((i) => i.type === sub.type);
@@ -593,8 +593,8 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     const to = [d.broker, ...(s.customs.shared ? ["kgac", ...Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id)] : [])];
     s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
     const n = on.length;
-    addEvent(s, last, b(`Released ${n} document${n === 1 ? "" : "s"} to ${to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)).join(", ")}`,
-      `أفرج عن ${n === 1 ? "مستند واحد" : `${n} مستندات`} إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
+    addEvent(s, last, b(`Sent ${n} document${n === 1 ? "" : "s"} to ${to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)).join(", ")}`,
+      `أرسل ${n === 1 ? "مستنداً واحداً" : `${n} مستندات`} إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

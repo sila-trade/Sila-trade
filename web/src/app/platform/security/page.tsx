@@ -39,7 +39,7 @@ export default function Security() {
           <Card icon={UserCheck} title={tx("Signed by the sender", "موقّع من المرسل")}>{tx("Each document is signed by the sending company's authorised signatory.", "يوقّع كل مستند المفوضُ بالتوقيع لدى الشركة المرسلة.")}</Card>
           <Card icon={BadgeCheck} title={tx("Companies verified", "شركات موثّقة")}>{tx("Registration, licences and signatories checked before a company shows as verified.", "يُتحقق من السجل والتراخيص والمفوضين قبل أن تظهر الشركة موثّقة.")}</Card>
           <Card icon={Radar} title={tx("Suppliers screened", "موردون مفحوصون")}>{tx("Against sanctions lists every morning; a new bank account is held until checked.", "مقابل قوائم العقوبات كل صباح، ويُعلَّق أي حساب مصرفي جديد حتى يُتحقق منه.")}</Card>
-          <Card icon={Eye} title={tx("Only what is shared", "ما يُشارك فقط")}>{tx("Each company sees its own shipments; customs sees only files shared with its post.", "ترى كل شركة شحناتها، ولا ترى الجمارك إلا الملفات المشارَكة مع منفذها.")}</Card>
+          <Card icon={Eye} title={tx("Only what is sent", "ما يُرسل فقط")}>{tx("Each company sees its own shipments; customs sees only files sent to its post.", "ترى كل شركة شحناتها، ولا ترى الجمارك إلا الملفات المرسلة إلى منفذها.")}</Card>
           <Card icon={ScrollText} title={tx("Every action logged", "كل إجراء مسجّل")}>{tx("Who did what and when, including every time a file is opened.", "من فعل ماذا ومتى، بما في ذلك كل مرة يُفتح فيها الملف.")}</Card>
           <Card icon={Server} title={tx("Data kept in Kuwait", "البيانات في الكويت")}>{tx("Trade and customs data will be stored in Kuwait before any company goes live.", "ستُحفظ بيانات التجارة والجمارك في الكويت قبل أن تبدأ أي شركة العمل.")}</Card>
         </div>

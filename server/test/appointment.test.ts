@@ -94,6 +94,12 @@ describe("a broker's appointment, answered by the broker", () => {
   });
 });
 
+/** Sila's reviewer verifies a company that registered: until then it acts on no shipment. */
+const verify = (st: State, org: string) => {
+  const v = st.verifications.find((x) => x.org === org && !x.person && x.state === "pending_review")!;
+  COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Papers match their issuers");
+};
+
 /** The papers a company gives registering's second step (catalog: papersFor), each with its file and number. */
 const givePapers = (st: State, a: { org: string; person: string }) => {
   const o = st.orgs[a.org];
@@ -111,6 +117,9 @@ describe("a brokerage that invited its client", () => {
     // registering is finished with the company's papers; before them it signs nothing
     expect(() => COMMANDS.appointBroker(st, { org: client, person: reg.person }, "bahar", true)).toThrow(expect.objectContaining({ code: "papers_missing" }));
     givePapers(st, { org: client, person: reg.person });
+    // then Sila verifies it: until then it signs nothing either
+    expect(() => COMMANDS.appointBroker(st, { org: client, person: reg.person }, "bahar", true)).toThrow(expect.objectContaining({ code: "not_verified" }));
+    verify(st, client);
     expect(COMMANDS.appointBroker(st, { org: client, person: reg.person }, "bahar", true)).toBe("active");
     expect(st.mandates.find((m) => m.importer === client && m.broker === "bahar")).toMatchObject({ state: "active" });
   });

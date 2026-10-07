@@ -88,9 +88,9 @@ export default function PostSettings() {
             <Card>
               <CardHeader title={tx("Notice", "الإشعار المسبق")} />
               <div className="px-5 py-4 text-[13px]">
-                <label className={label} htmlFor="notice">{tx("Days before arrival a file should be shared", "عدد الأيام قبل الوصول لمشاركة الملف")}</label>
+                <label className={label} htmlFor="notice">{tx("Days before arrival a file should be sent", "عدد الأيام قبل الوصول لإرسال الملف")}</label>
                 <input id="notice" type="number" min={1} max={30} value={c.notice} onChange={(e) => setPostConfig(me.actor, post, { notice: Math.max(1, Math.min(30, Number(e.target.value) || 1)) })} className={cx(field, "w-28")} />
-                <p className="mt-2 text-[12.5px] text-muted">{tx("Files shared later are flagged.", "تُعلَّم الملفات المشاركة بعد ذلك.")}</p>
+                <p className="mt-2 text-[12.5px] text-muted">{tx("Files sent later are flagged.", "تُعلَّم الملفات المرسلة بعد ذلك.")}</p>
               </div>
             </Card>
           </div>

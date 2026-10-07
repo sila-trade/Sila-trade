@@ -31,7 +31,7 @@ export function Owed({ me, limit }: { me: Me; limit?: number }) {
                 <div className="min-w-0 flex-1 basis-60">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[13.5px] font-semibold">{L(it.label)}</span>
-                    {it.state === "needs_correction" && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{tx("Needs correction", "يحتاج تصحيحاً")}</span>}
+                    {it.state === "needs_correction" && <span className="inline-flex items-center gap-1 rounded-md bg-bad-soft px-1.5 py-0.5 text-[12px] font-medium text-bad"><Wrench className="size-3" />{it.returnedBy ? tx("Returned for correction", "أُعيد للتصحيح") : tx("Needs correction", "يحتاج تصحيحاً")}</span>}
                     {it.addedBy === "customs" && <span className="rounded-md bg-mark-soft px-1.5 py-0.5 text-[12px] font-medium text-mark">{L(questionTag(s, me.st, it))}</span>}
                   </div>
                   <div className="mt-0.5 text-[12px] text-muted">

@@ -52,14 +52,14 @@ export default function Brief() {
         actions={<button onClick={() => window.print()} className={btn.secondary}><Printer className="size-4" />{tx("Print", "طباعة")}</button>} />
       <TabBar barRef={bar} label={tx("Integrity brief", "التقرير الرقابي")} value={tab} onChange={go} items={[
         { value: "overview", label: tx("Overview", "نظرة عامة") },
-        { value: "files", label: tx("Shared files", "الملفات المشاركة"), count: live },
+        { value: "files", label: tx("Files sent in", "الملفات المرسلة"), count: live },
         { value: "problems", label: tx("Problems and signals", "المشكلات والمؤشرات"), count: totalCaught, tone: totalCaught ? "warn" : undefined },
         { value: "months", label: tx("Monthly briefs", "التقارير الشهرية"), count: months.length },
       ]} />
       {/* one tab on screen; the whole brief on paper */}
       <section className={cx("space-y-6", tab !== "overview" && "hidden print:block")}>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <Stat label={tx("Files shared, 8 weeks", "ملفات مشاركة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
+          <Stat label={tx("Files sent in, 8 weeks", "ملفات مرسلة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
           <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
           <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={tx(`on ${staked} file${staked === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${staked} ملف، من قيم منخفضة ومنشأ معفى غير مُثبت`)} tone={stake ? "warn" : "ok"} />
           <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("returned for correction", "أُعيدت للتصحيح")} tone="warn" />
@@ -68,7 +68,7 @@ export default function Brief() {
           <Card>
             <CardHeader title={tx("Summary", "الخلاصة")} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
-              <li>· {tx(`Files were shared ${avg} days before arrival on average.`, `شوركت الملفات قبل الوصول بـ${avg} يوماً في المتوسط.`)}</li>
+              <li>· {tx(`Files were sent ${avg} days before arrival on average.`, `أُرسلت الملفات قبل الوصول بـ${avg} يوماً في المتوسط.`)}</li>
               <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيدت ${totalCaught} مشكلة في المستندات للتصحيح قبل البيان.`)}</li>
               {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم تتعلق بـ${staked} ملف: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
               {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${g.invoices} فواتير وقّعها مصدّر موثّق.`)}</li>}
@@ -76,7 +76,7 @@ export default function Brief() {
             </ul>
           </Card>
           <Card>
-            <CardHeader title={tx("Current shared files by stage", "الملفات المشاركة حسب المرحلة")} />
+            <CardHeader title={tx("Current files by stage", "الملفات الحالية حسب المرحلة")} />
             <div className="px-5 py-5"><StackBar parts={[
               { key: "c", label: tx("Collecting", "جمع المستندات"), value: g.stages.collecting, tone: "info" },
               { key: "p", label: tx("Problems", "مشكلات"), value: g.stages.problems, tone: "bad" },
@@ -89,11 +89,11 @@ export default function Brief() {
       </section>
       <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "files" && "hidden print:mt-6 print:grid")}>
         <Card>
-          <CardHeader title={tx("Shared files per week", "الملفات المشاركة أسبوعياً")} sub={tx("By the week shared", "حسب أسبوع المشاركة")} />
+          <CardHeader title={tx("Files sent in per week", "الملفات المرسلة أسبوعياً")} sub={tx("By the week sent", "حسب أسبوع الإرسال")} />
           <div className="px-5 py-5"><DailyBars data={weekly} labels={labels} /></div>
         </Card>
         <Card>
-          <CardHeader title={tx("Where shared files come from", "مصادر الملفات المشاركة")} />
+          <CardHeader title={tx("Where the files come from", "مصادر الملفات")} />
           <div className="px-5 py-5"><ShareRows rows={g.origins.map(([cc, n]) => ({ key: cc, lead: <Flag cc={cc} />, label: L(COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
         </Card>
       </section>
@@ -103,7 +103,7 @@ export default function Brief() {
           <div className="px-5 py-5"><ShareRows rows={counts.map((c) => ({ key: c.k, label: L(PROBLEMS[c.k]), share: c.n, value: String(c.n) }))} /></div>
         </Card>
         <Card>
-          <CardHeader title={tx("Signals on shared files", "المؤشرات على الملفات المشاركة")} sub={tx("Files carrying each signal", "الملفات التي تحمل كل مؤشر")} />
+          <CardHeader title={tx("Signals on the files", "المؤشرات على الملفات")} sub={tx("Files carrying each signal", "الملفات التي تحمل كل مؤشر")} />
           <div className="px-5 py-5"><ShareRows rows={sigKinds.map((k) => ({ key: k.key, label: k.label, share: k.n, value: String(k.n) }))} /></div>
         </Card>
       </section>
@@ -111,7 +111,7 @@ export default function Brief() {
         <Card>
           <CardHeader title={tx("Monthly briefs", "التقارير الشهرية")} count={months.length} />
           {months.length ? <ul className="divide-y divide-line">{months.map((m) => <MonthRow key={m.id} m={m} />)}</ul>
-            : <Empty icon="verify" title={tx("No monthly brief yet", "لا تقرير شهري بعد")} sub={tx("Sila makes each month's brief at the start of the next, from the files shared with the post during it.", "تُعدّ صلة تقرير كل شهر في بداية الشهر التالي من الملفات المشاركة مع المركز خلاله.")} />}
+            : <Empty icon="verify" title={tx("No monthly brief yet", "لا تقرير شهري بعد")} sub={tx("Sila makes each month's brief at the start of the next, from the files sent to the post during it.", "تُعدّ صلة تقرير كل شهر في بداية الشهر التالي من الملفات المرسلة إلى المركز خلاله.")} />}
         </Card>
       </section>
     </>
@@ -129,7 +129,7 @@ function MonthRow({ m }: { m: Kept }) {
       <div className="min-w-0">
         <div className="text-[13.5px] font-semibold">{monthName(m.month, lang)}</div>
         <div className="mt-0.5 text-[12.5px] text-muted">
-          {tx(`${f.files} file${f.files === 1 ? "" : "s"} shared · ${f.caught} problem${f.caught === 1 ? "" : "s"} caught`, `${f.files} ملف مشارك · ${f.caught} مشكلة`)}
+          {tx(`${f.files} file${f.files === 1 ? "" : "s"} sent in · ${f.caught} problem${f.caught === 1 ? "" : "s"} caught`, `${f.files} ملف مرسل · ${f.caught} مشكلة`)}
           {f.stake > 0 && tx(` · KWD ${f.stake.toLocaleString("en-GB")} at stake`, ` · ${f.stake.toLocaleString("en-GB")} د.ك معرّضة`)}
           {" · "}{L(POSTS[m.post]?.name ?? { en: m.post, ar: m.post })} · {tx(`made ${fmtDate(m.at, "en")}`, `أُعدّ ${fmtDate(m.at, "ar")}`)}
         </div>

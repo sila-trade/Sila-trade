@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { isRefusal, outcomeName } from "./agency";
-import { fromFiling, gateOf, hasArrived, isFiled, isOpen, orderWaits, RELEASED_BY, waitsFor } from "./engine";
+import { bankReleasedAt, fromFiling, gateOf, hasArrived, heldByBank, isFiled, isOpen, orderWaits, RELEASED_BY, waitsFor } from "./engine";
 import { dutySettled, isLicensedOn, onImporterSide, type Actor } from "./policy";
 import { blocker, flag, refusals, flags, type Blocker } from "./refuse";
 import type { ChecklistItem, Shipment, State } from "./types";
@@ -38,6 +38,19 @@ const agencyOfItem = (st: Pick<State, "orgs">, it: Pick<ChecklistItem, "type">) 
 
 const cancelled = (s: Shipment): Blocker[] => (s.cancelled ? [blocker("cancelled", "The file was cancelled", "أُلغي الملف")] : []);
 
+/**
+ * Goods consigned to a bank and not released by it yet: the carrier gives them to the importer only on the bank's
+ * release (the bill of lading endorsed to the importer, or the bank's release to the carrier), once the importer has
+ * paid or accepted under the credit or the collection.
+ */
+const bankHolds = (st: Pick<State, "orgs">, s: Shipment, what: "order" | "original" | "collect"): Blocker[] => {
+  if (!s.bankHold || !heldByBank(s)) return [];
+  const bank = short(st, s.bankHold.bank, { en: "the bank", ar: "البنك" }), imp = short(st, s.importer, { en: "the importer", ar: "المستورد" });
+  if (what === "original") return [flag("bank_release", `The bill of lading is made out to ${bank.en}'s order: it endorses it to ${imp.en} when it releases the documents`, `بوليصة الشحن لأمر ${bank.ar}، ويظهّرها إلى ${imp.ar} عند الإفراج عن المستندات`)];
+  if (what === "order") return [flag("bank_release", `The goods are consigned to ${bank.en}: the delivery order follows its release to ${imp.en}`, `البضاعة مرسلة إلى ${bank.ar}: يصدر إذن التسليم بعد إفراجه عنها إلى ${imp.ar}`)];
+  return [flag("bank_release", `The goods are consigned to ${bank.en}, which hasn't released them to ${imp.en} yet`, `البضاعة مرسلة إلى ${bank.ar}، ولم يفرج عنها إلى ${imp.ar} بعد`)];
+};
+
 // ------------------------------------------------------------------ documents
 
 /** What stands before a document can go into its checklist slot (its owner sending it). */
@@ -48,6 +61,7 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   const pre = waitsFor(it, s);
   if (pre) out.push(flag("made_from", `The ${lower(it.label.en)} is made from the ${lower(pre.label.en)}, which isn't in yet`, `تُصدر ${it.label.ar} بناءً على ${pre.label.ar}، ولم تُقدَّم بعد`));
   if (it.type === "DO") {
+    out.push(...bankHolds(st, s, "order"));
     const w = orderWaits(s, st);
     if (w === "charges") out.push(flag("charges_unpaid", "The delivery order follows the shipping agent's charges, which aren't paid yet", "يصدر إذن التسليم بعد دفع رسوم الوكيل الملاحي، ولم تُدفع بعد"));
     if (w === "bill") out.push(flag("bill_not_handed_in", "The delivery order follows the bill of lading: handed in as an original, surrendered as an eBL or released by telex", "يصدر إذن التسليم بعد بوليصة الشحن: تسليم أصلها، أو تسليم البوليصة الإلكترونية، أو الإفراج البرقي"));
@@ -70,7 +84,7 @@ export function prepareBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     const owner = short(st, it.owner, { en: "its sender", ar: "المرسل" });
     if (it.state === "needs_correction") out.push(flag("correction", `The ${lower(it.label.en)} was sent back for correction (${owner.en})`, `أُعيدت ${it.label.ar} للتصحيح (${owner.ar})`));
     else if (gateOf(it) === "release" || fromFiling(it)) continue;
-    else if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to release to you`, `${it.label.ar} مقدّمة، وتنتظر أن يفرج عنها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليك`));
+    else if (it.held || (it.doc && !seesDoc(st, s, a.org, it.doc))) out.push(flag("not_released", `The ${lower(it.label.en)} is in, with ${short(st, s.importer, { en: "the importer", ar: "المستورد" }).en} to send to you`, `${it.label.ar} مقدّمة، وتنتظر أن يرسلها ${short(st, s.importer, { en: "", ar: "المستورد" }).ar} إليك`));
     else if (it.state === "in_review") out.push(flag("to_confirm", `The ${lower(it.label.en)} waits for ${owner.en} to confirm what Sila read`, `${it.label.ar} بانتظار أن يؤكد ${owner.ar} ما قرأته صلة`));
     else if (it.state !== "checked") out.push(flag("missing", `The ${lower(it.label.en)} isn't in yet (${owner.en})`, `${it.label.ar} لم تُقدَّم بعد (${owner.ar})`));
   }
@@ -217,10 +231,12 @@ export function portBlockers(st: Pick<State, "orgs" | "docs">, s: Shipment, a: A
     case "original":
       if (!s.originals || s.originals.how === "telex") out.push(blocker("no_paper_bill", "There is no original bill to hand in: the bill isn't on paper", "لا أصل بوليصة لتسليمه: البوليصة ليست ورقية"));
       else if (!s.originals.receivedAt) out.push(flag("originals_not_received", "The original bills haven't reached you yet", "لم تصلك أصول البوليصة بعد"));
+      else out.push(...bankHolds(st, s, "original"));
       break;
     case "collected":
       if (s.declaration.state !== "released") out.push(flag("not_released", "Customs hasn't released the goods yet", "لم تفرج الجمارك عن البضاعة بعد"));
       if (order && order.state !== "checked") out.push(flag("no_delivery_order", "The goods leave the port with the delivery order, which isn't in yet", "تخرج البضاعة من الميناء بإذن التسليم، ولم يصدر بعد"));
+      out.push(...bankHolds(st, s, "collect"));
       break;
     case "returned":
       if (!ownContainer(s)) out.push(blocker("no_container", "There is no container of this file's own to return", "لا توجد حاوية خاصة بهذا الملف لإعادتها"));
@@ -303,6 +319,12 @@ export function outOfOrder(st: Pick<State, "shipments" | "docs" | "orgs">): OutO
       else if (orderWaits(s, st) || early(orderDoc.at, p.originalAt)) past(["submit:DO"], blocker("order_before_bill", "The delivery order issued before the bill of lading was handed in or surrendered", "صدر إذن التسليم قبل تسليم بوليصة الشحن"));
     }
     if (p.collectedAt && (d.state !== "released" || early(p.collectedAt, d.releasedAt))) past(["port:collected"], blocker("collected_unreleased", "Collected before customs released the goods", "استُلمت قبل إفراج الجمارك"));
+    // goods consigned to a bank: the delivery order and the collection follow the bank's release
+    if (s.bankHold) {
+      const rel = bankReleasedAt(s);
+      if (p.collectedAt && (!rel || early(p.collectedAt, rel))) past(["port:collected"], blocker("collected_before_bank", "Collected before the bank the goods are consigned to released them", "استُلمت قبل أن يفرج عنها البنك المرسلة إليه"));
+      if (orderDoc && orderDoc.submittedBy === s.agent && (!rel || early(orderDoc.at, rel))) past(["submit:DO"], blocker("order_before_bank", "The delivery order issued before the bank the goods are consigned to released them", "صدر إذن التسليم قبل أن يفرج البنك المرسلة إليه البضاعة عنها"));
+    }
     if (p.collectedAt && order && (order.state !== "checked" || early(p.collectedAt, docAt(order)))) past(["port:collected"], blocker("collected_without_order", "Collected before the delivery order was in", "استُلمت قبل صدور إذن التسليم"));
     if (p.returnedAt && (!p.collectedAt || early(p.returnedAt, p.collectedAt))) past(["port:returned"], blocker("returned_before_collected", "The container returned before the goods were collected", "أُعيدت الحاوية قبل استلام البضاعة"));
     if (p.returnedAt && !ownContainer(s)) bad(blocker("returned_without_container", "A container returned on a file without one of its own", "أُعيدت حاوية في ملف بلا حاوية خاصة"));

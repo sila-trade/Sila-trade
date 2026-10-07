@@ -156,21 +156,15 @@ function flows(k) {
     }
   };
 
-  /** the importer's side releases every document it has to its broker and the parties named, signed (ADR 0014) */
+  /** the importer sends what came in on, each document to the parties that use it (ADR 0014) */
+  // eslint-disable-next-line no-unused-vars
   async function release(p, id, parties = []) {
     await go(p, `/trade/shipment/?id=${id}#documents`);
-    const open = p.getByRole("button", { name: /^Update parties$/ }).first();
-    if (!(await open.count())) return ok(false, `release on ${id}: no way to update the parties`);
+    const open = p.getByRole("button", { name: /^Send documents$/ }).first();
+    if (!(await open.count())) return true;
     await open.click(); await p.waitForTimeout(500);
     const dlg = p.getByRole("dialog");
-    for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
-    const to = dlg.locator("section").nth(1);
-    for (const name of parties) {
-      const box = to.getByRole("checkbox", { name });
-      if (!(await box.count())) { ok(false, `release on ${id}: ${name} isn't a party to tag (${(await to.innerText()).split("\n").join(" / ")})`); continue; }
-      if (!(await box.first().isChecked())) await box.first().check();
-    }
-    const next = dlg.getByRole("button", { name: /^Release$/ });
+    const next = dlg.getByRole("button", { name: /^Send$/ });
     if (await next.isDisabled()) { await dlg.getByRole("button", { name: /^Cancel$/ }).click(); return true; }
     await next.click(); await p.waitForTimeout(1500);
     return true;

@@ -76,7 +76,7 @@ export default function CustomsHome() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label={tx("Shared files due", "ملفات مشاركة قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
+        <Stat label={tx("Files due", "ملفات قادمة")} value={open.length} hint={tx(`${arriving7} within 7 days`, `${arriving7} خلال 7 أيام`)} />
         <Stat label={tx("To review before arrival", "للمراجعة قبل الوصول")} value={toReview.length} hint={tx(`${open.length - toReview.length} reviewed`, `${open.length - toReview.length} رُوجعت`)} tone={toReview.length ? "warn" : "ok"} />
         <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={staked.length ? tx(`on ${staked.length} file${staked.length === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${staked.length} ملف، من قيم منخفضة ومنشأ معفى غير مُثبت`) : tx("no low values or unbacked origins", "لا قيم منخفضة ولا منشأ غير مُثبت")} tone={stake ? "warn" : "ok"} />
         {/* the files listed under "Look at first": how many, and how many of them are serious */}
@@ -102,7 +102,7 @@ export default function CustomsHome() {
                   <div className="mt-1 line-clamp-2 text-[12.5px] text-fg">{L(sig[0].text)}</div>
                 </Link></li>
               ))}
-              {flagged.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("No signals on the shared files.", "لا مؤشرات على الملفات المشاركة.")}</li>}
+              {flagged.length === 0 && <li className="px-5 py-4 text-[12.5px] text-muted">{tx("No signals on the files sent in.", "لا مؤشرات على الملفات المرسلة.")}</li>}
             </ul>
             {more(flagged.length - 4, "/customs/arrivals/")}
           </Card>

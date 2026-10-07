@@ -32,7 +32,7 @@ import { type Words } from "./sila/next-step";
 import { liveFiles, needsYou } from "./sila/overview";
 import { requestsOf, toAppointAlone } from "./sila/appoint";
 import { FinishRegistering } from "./sila/finish-registering";
-import { papersMissing } from "@/lib/sila/policy";
+import { awaitsVerification, papersMissing } from "@/lib/sila/policy";
 import { cx, useFocusTrap } from "./ui";
 
 /** `also`: other paths this item stands for (a client's profile belongs to the desk) */
@@ -281,6 +281,10 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
 
   // an importer or a brokerage finishes registering with its papers before anything else (policy: papersMissing)
   const registering = (me.ws === "trade" || me.ws === "broker") && papersMissing(me.st, me.org.id).length > 0;
+  // then Sila verifies it: until it has, the company keeps to its papers, its team and its settings
+  const verifying = !registering && (me.ws === "trade" || me.ws === "broker") && awaitsVerification(me.st, me.org.id);
+  const OWN = ["/trade/settings", "/trade/papers", "/broker/team", "/broker/papers"];
+  const ownPages = OWN.some((p) => path === p || path.startsWith(p + "/"));
   // a product view on the public site: the page itself, without the menus around it (app/show)
   if (SHOWING) return <div className="min-h-screen bg-ice"><main className="mx-auto max-w-[1320px] px-4 pb-10 pt-5 sm:px-6">{children}</main></div>;
 
@@ -296,7 +300,8 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
           {NAV[me.ws].map((g, i) => {
-            const items = g.items.filter((it) => !it.show || it.show(me));
+            // a company being verified sees only what it can use meanwhile: its home, its papers, its team
+            const items = g.items.filter((it) => (!it.show || it.show(me)) && (!verifying || it.href === `/${me.ws}` || OWN.includes(it.href)));
             if (!items.length) return null;
             return (
               <div key={i}>
@@ -344,10 +349,10 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           </div>
         </header>
         <main className="mx-auto max-w-[1320px] px-4 pb-16 pt-7 sm:px-8 print:max-w-none print:p-0">
-          {!registering && me.org.verified === "pending" && (me.ws === "trade" || me.ws === "broker") && (
+          {verifying && ownPages && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-line bg-surface-solid/80 px-4 py-3 text-[13px] text-muted">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sea-600" />
-              <span>{lang === "ar" ? "تتحقق صلة من أوراق شركتك. يمكنك العمل في الأثناء، وتظهر شركتك قيد التحقق في المستندات حتى يكتمل." : "Sila is checking your company's papers. You can work meanwhile; your documents show your company as pending until it's verified."}</span>
+              <span>{lang === "ar" ? "تتحقق صلة من شركتك. تعمل على الشحنات بعد توثيقها." : "Sila is verifying your company. You work on shipments once it is verified."}</span>
             </div>
           )}
           {me.org.suspended ? (
@@ -356,8 +361,37 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
               <p className="mt-1 text-fg">{me.org.suspended.reason}</p>
               <p className="mt-1 text-muted">{lang === "ar" ? "تواصل مع صلة لإعادة تفعيله. تبقى ملفاتك محفوظة كما هي." : "Contact Sila to reinstate it. Your files are kept as they are."}</p>
             </div>
-          ) : registering ? <FinishRegistering me={me} /> : children}
+          ) : registering ? <FinishRegistering me={me} /> : verifying && !ownPages ? <BeingVerified me={me} /> : children}
         </main>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A Kuwaiti importer or a brokerage Sila hasn't verified yet: what happens, and what it can do meanwhile (its papers,
+ * its team). Turned down: the reviewer's note, and how to reach Sila.
+ */
+function BeingVerified({ me }: { me: Me }) {
+  const { lang } = useT();
+  const tx = (en: string, ar: string) => (lang === "ar" ? ar : en);
+  const turned = me.org.verified === "unverified" ? me.st.verifications.filter((v) => v.org === me.org.id && v.state === "rejected").sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""))[0] : undefined;
+  const team = me.ws === "broker" ? "/broker/team/" : "/trade/settings/";
+  const papers = me.ws === "broker" ? "/broker/papers/" : "/trade/papers/";
+  return (
+    <div className="mx-auto max-w-[640px] pt-6">
+      <div className="rounded-2xl border border-line bg-white px-6 py-6">
+        <ShieldCheck className="size-6 text-sea-600" />
+        <h1 className="mt-3 text-[20px] font-semibold text-fg">{turned ? tx("Sila couldn't verify your company", "لم تتمكن صلة من توثيق شركتك") : tx("Sila is verifying your company", "تتحقق صلة من شركتك")}</h1>
+        <p className="mt-2 text-[14px] text-muted">{turned
+          ? tx(`${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}Correct your papers, or write to sila.team.kw@gmail.com.`, `${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}صحّح أوراقك، أو راسلنا على sila.team.kw@gmail.com.`)
+          : me.ws === "broker"
+            ? tx("Sila checks your papers with their issuers. Your clients' appointments and shipments reach you once your brokerage is verified; we e-mail you when it is.", "تتحقق صلة من أوراقك لدى الجهات المصدرة. تصلك تفويضات عملائك وشحناتهم بعد توثيق مكتبك، ونبلغك بالبريد عند ذلك.")
+            : tx("Sila checks your papers with their issuers. You open shipments and appoint your broker once your company is verified; we e-mail you when it is.", "تتحقق صلة من أوراقك لدى الجهات المصدرة. تفتح الشحنات وتفوّض مخلّصك بعد توثيق شركتك، ونبلغك بالبريد عند ذلك.")}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href={papers} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your papers", "أوراقك")}</Link>
+          <Link href={team} className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 text-[13.5px] font-medium text-fg hover:bg-surface-2">{tx("Your team", "فريقك")}</Link>
+        </div>
       </div>
     </div>
   );

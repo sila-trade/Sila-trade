@@ -139,12 +139,12 @@ fs.mkdirSync("cust", { recursive: true });
   await as("customs", "kgac", "p-noura", "/customs/arrivals/");
   ok(await p.getByRole("heading", { name: "Arrivals at every post" }).isVisible(), "pre-arrival desk sees every post");
   await as("customs", "kgac", "p-fahad", "/customs/brief/");
-  ok(await p.getByRole("heading", { name: "Summary" }).isVisible() && !(await p.getByRole("heading", { name: "Signals on shared files" }).isVisible()), "brief: opens on its overview");
+  ok(await p.getByRole("heading", { name: "Summary" }).isVisible() && !(await p.getByRole("heading", { name: "Signals on the files" }).isVisible()), "brief: opens on its overview");
   await p.emulateMedia({ media: "print" });
-  ok(await p.getByRole("heading", { name: "Signals on shared files" }).isVisible() && await p.getByRole("heading", { name: "Where shared files come from" }).isVisible() && !(await p.locator("[role=tablist]").isVisible()), "brief: printing includes every section, without the tabs");
+  ok(await p.getByRole("heading", { name: "Signals on the files" }).isVisible() && await p.getByRole("heading", { name: "Where the files come from" }).isVisible() && !(await p.locator("[role=tablist]").isVisible()), "brief: printing includes every section, without the tabs");
   await p.emulateMedia({ media: "screen" });
   await p.getByRole("tab", { name: /Problems and signals/ }).click(); await p.waitForTimeout(300);
-  ok(await p.getByRole("heading", { name: "Signals on shared files" }).isVisible() && await p.getByText("A check failed").isVisible(), "brief: signals on shared files");
+  ok(await p.getByRole("heading", { name: "Signals on the files" }).isVisible() && await p.getByText("A check failed").isVisible(), "brief: signals on the files");
 
   // 8. phone and Arabic: no sideways scroll
   const ph = await browser.newContext({ viewport: { width: 390, height: 844 } }); const q = await ph.newPage(); q.on("pageerror", (e) => errors.push(e.message));

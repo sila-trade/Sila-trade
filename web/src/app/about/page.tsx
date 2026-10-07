@@ -13,7 +13,7 @@ export default function About() {
       <Section tone="white" title={tx("What we hold ourselves to", "ما نلتزم به")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card icon={Puzzle} title={tx("Alongside existing systems", "إلى جانب الأنظمة القائمة")}>{tx("Sila works with the systems customs and ports run, rather than replacing them.", "تعمل صلة مع أنظمة الجمارك والموانئ بدلاً من أن تحل محلها.")}</Card>
-          <Card icon={Compass} title={tx("A record of every action", "سجل لكل إجراء")}>{tx("Every action leaves a signed, fingerprinted record.", "يترك كل إجراء سجلاً موقّعاً ببصمة رقمية.")}</Card>
+          <Card icon={Compass} title={tx("A record of every action", "سجل لكل إجراء")}>{tx("Every action is recorded in the file's history; legally binding acts are signed.", "يُسجَّل كل إجراء في سجل الملف، وتُوقَّع الإجراءات الملزمة قانونياً.")}</Card>
           <Card icon={ShieldCheck} title={tx("Decisions stay with their owners", "القرار لأصحابه")}>{tx("Customs, the agencies and banks decide in their own systems.", "تقرر الجمارك والجهات والبنوك في أنظمتها.")}</Card>
           <Card icon={Globe2} title={tx("Every mode, every origin", "كل وسيلة نقل وكل منشأ")}>{tx("Sea, air and land, from any origin.", "البحر والجو والبر، ومن أي منشأ.")}</Card>
           <Card icon={Handshake} title={tx("Partners over rivals", "الشراكة لا المنافسة")}>{tx("We connect with carriers, eBL platforms and chambers rather than compete with them.", "نرتبط بالناقلين ومنصات البوالص والغرف بدلاً من منافستها.")}</Card>

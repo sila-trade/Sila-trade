@@ -95,8 +95,8 @@ mail Sila sent; every act is still checked as that seat, the audit names the adm
 |---|---|---|
 | The A–Z scenario's weekly run | GitHub runs schedules from the default branch (`main`, which holds only the first commit); merging `sila-redesign` into `main`, or making it the default, starts the weekly run and the "Run workflow" button. Every night instead of weekly costs about 3,000 Actions minutes a month on a private repository | Owner |
 | KGAC's circulars for the watcher | KGAC's sites answer only from Kuwait: the watcher shows the source unreachable until Sila runs there (gate G1) | Owner |
-| Sending e-mail | The hosted app sends through Sila's Gmail account (Sila.team.kw@gmail.com) once Sila's admin has connected it at `/api/admin/gmail/start`: until then e-mails wait in the outbox and go out when it is connected (`MAIL_TRANSPORT=gmail`; Render's free plan blocks outbound SMTP, so it goes over Gmail's HTTPS API). Every workflow e-mail has its own template (`web/src/lib/sila/mail.ts`, laid out in `server/src/mail/templates.ts`): the people who must act get it at once, the rest goes in the day's e-mail; addresses on reserved domains (`.example`, `example.com`, `.test`) are kept for the sandbox's mail view, never sent. Google's app is unverified (fine under 100 users): a verification review is due before wider use | Owner |
-| Always-on worker | Render's free plan sleeps after 15 minutes idle; mail, screening, batching and anchoring pause while it sleeps (Starter plan or a separate worker) | Owner |
+| Sending e-mail | The hosted app sends through Sila's Gmail account (Sila.team.kw@gmail.com) once Sila's admin has connected it at `/api/admin/gmail/start`: until then e-mails wait in the outbox and go out when it is connected (`MAIL_TRANSPORT=gmail`, over Gmail's HTTPS API). Every workflow e-mail has its own template (`web/src/lib/sila/mail.ts`, laid out in `server/src/mail/templates.ts`): the people who must act get it at once, the rest goes in the day's e-mail; addresses on reserved domains (`.example`, `example.com`, `.test`) are kept for the sandbox's mail view, never sent. Google's app is unverified (fine under 100 users): a verification review is due before wider use | Owner |
+| Always-on worker | Done: the `sila` service runs on Render's Starter plan and stays up, so mail, screening, batching and anchoring run around the clock. `sila-signin` is still on the free plan and sleeps after 15 minutes idle (the first sign-in after a pause is slow) | Owner |
 | Hosting real data in Kuwait | ADR 0006: Neon and Render (Frankfurt) are staging; production data belongs on a Kuwaiti host | Owner |
 | Anchoring, deliveries and eBL titles on a public chain | Which chain (Base recommended; a test network for the sandbox, free), the three contracts deployed, a funded relayer or Coinbase's gas credits, `ANCHOR_*` and `CHAIN_*`; off until set (research/24 §7) | Owner |
 | DCSA platform code | DCSA registers Sila's platform code; until then PINT runs against partners Sila registers itself | Owner, DCSA |
@@ -282,7 +282,7 @@ warehouse); the port's steps out of turn. A step past a flag is fine when the fi
 
 ## Next
 
-1. The hosted sandbox runs (Render `sila` and `sila-signin`, free plan) with the workflow simulation's parties; the
+1. The hosted sandbox runs (Render `sila` on the Starter plan, `sila-signin` on the free plan) with the workflow simulation's parties; the
    decisions it waits on for real users are in `READINESS.md`.
 2. Vessel screening against the SDN list's vessels (the B/L names the vessel), as a signal on the file, if wanted.
 3. #26 plain-language sweep; #23 the platform as a guide through the process.

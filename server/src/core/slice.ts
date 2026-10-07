@@ -1,4 +1,5 @@
 import { docOf } from "@core/engine";
+import { registersPapers } from "@core/policy";
 import type { Org, Person, Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
 import { sha256 } from "./env";
@@ -166,6 +167,13 @@ export class Slice {
   async load(need: Need, actor: { org: string; person: string } | null) {
     await this.base();
     if (actor?.org) await this.orgs([actor.org]);
+    // a company Sila hasn't verified acts on nothing until it is: whether its papers are in decides what it is told
+    const o = actor?.org ? this.st.orgs[actor.org] : undefined;
+    if (o && registersPapers(o) && o.verified !== "verified") {
+      const papers = await this.rows("papers", "org = $1", [o.id]);
+      const docs = papers.map((r) => (r.data as { doc: string }).doc).filter((d) => d && !this.st.docs[d]);
+      if (docs.length) await this.rows("docs", "id = any($1)", [docs]);
+    }
     if (need.orgs?.length) await this.orgs(need.orgs);
     if (need.files?.length) await this.loadFiles(need.files);
     for (const f of need.filesWhere ?? []) await this.filesWhere(f.where, f.params);

@@ -219,7 +219,7 @@ let t;
   ok(dod.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in");
   // the importer's next step names what came in; it releases the arrival notice and the delivery order
   await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/Release 2 documents/.test(await main(col)), `the importer's next step: release what came in (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
+  ok(/Send 2 documents on/.test(await main(col)), `the importer's next step: send what came in on (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
   await release(col, PW.colleague, fileId, [/^Customs/]);
 
   // ================================================================ Part 7: the clerk prepares, the licensed broker approves and files

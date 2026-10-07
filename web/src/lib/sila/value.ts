@@ -28,6 +28,18 @@ export type CustomsValue = {
 
 const FREIGHT_IN = /^(CFR|CIF|CPT|CIP|DAP|DPU|DDP)$/;
 const INSURANCE_IN = /^(CIF|CIP|DAP|DPU|DDP)$/;
+
+/**
+ * Whether the freight invoice or the insurance paper counts toward the customs value: only when the price leaves that
+ * cost out (freight under the E and F terms; insurance under those and CFR and CPT). The invoice's terms, else the
+ * file's; terms not known yet: it counts.
+ */
+export function valuationUses(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: Doc["type"]): boolean {
+  if (type !== "FREIGHT" && type !== "INSCERT" && type !== "INSPOL") return true;
+  const rule = incotermOf(docOf(st, s, "INV")?.incoterm).rule || incotermOf(s.incoterm).rule;
+  if (!rule) return true;
+  return type === "FREIGHT" ? !FREIGHT_IN.test(rule) : !INSURANCE_IN.test(rule);
+}
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 /** The file's document of a kind: its checklist's, else the newest one added to the file (an insurance certificate). */
 const latest = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: Doc["type"]) =>

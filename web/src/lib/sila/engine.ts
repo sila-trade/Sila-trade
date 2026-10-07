@@ -782,6 +782,15 @@ export function readContainers(s: Shipment) {
  * What the delivery order still waits for, by sea: the agent's charges paid, then the bill of lading handed in,
  * surrendered as an eBL or released by telex. Nothing, once both are done (or by air and road).
  */
+/**
+ * Goods consigned to a bank that it hasn't released yet: the bank recorded no release, and the endorsed original bills
+ * of lading it holds haven't reached the importer (handing them over is how a bank releases goods shipped on paper).
+ * When it released them: its record, else the day the importer received the originals from it.
+ */
+export const bankReleasedAt = (s: Shipment): string | undefined =>
+  s.bankHold?.released?.at ?? (s.bankHold && s.originals?.how === "bank" ? s.originals.receivedAt : undefined);
+export const heldByBank = (s: Shipment) => !!s.bankHold && !bankReleasedAt(s);
+
 export function orderWaits(s: Shipment, st: Pick<State, "docs">): "charges" | "bill" | undefined {
   if (s.mode !== "sea") return undefined;
   if (!s.port?.paidAt) return "charges";

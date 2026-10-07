@@ -120,7 +120,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
               </dl>
               <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
                 <button onClick={() => setView(scanned.id)} className={btn.secondary}><FileText className="size-4" />{tx("See the document", "عرض المستند")}</button>
-                {scannedFile && shared.includes(scannedFile) && <Link href={href(scannedFile.id)} className={btn.primary}>{tx("Open the shared file", "فتح الملف المشارك")} · <span className="ltr">{scannedFile.id}</span></Link>}
+                {scannedFile && shared.includes(scannedFile) && <Link href={href(scannedFile.id)} className={btn.primary}>{tx("Open the file", "فتح الملف")} · <span className="ltr">{scannedFile.id}</span></Link>}
               </div>
             </Card>
           ) : foreign ? (
@@ -136,7 +136,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
         <div className="space-y-6">
           <Card>
             <CardHeader title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${files.length} نتيجة لـ "${ran}"`)} />
-            {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{tx("No shared file carries this number.", "لا يحمل أي ملف مشارك هذا الرقم.")}</p><OlderFiles /></div>}
+            {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{tx("No file sent to customs carries this number.", "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم.")}</p><OlderFiles /></div>}
           </Card>
           {docs.length > 0 && (
             <Card>
@@ -148,7 +148,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
                     <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium">{L(DOC[d.type].name)}</span> · <span className="ltr font-mono text-[12px]">{d.number}</span> · {L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" })}</span>
                     {shared.some((x) => x.id === d.shipment) || !d.shipment
                       ? <button onClick={() => setView(d.id)} className={cx(btn.ghost, "px-2.5 py-1.5")}>{tx("View", "عرض")}</button>
-                      : <span className="text-[12px] text-faint">{tx("Genuine; file not shared", "أصلي؛ الملف غير مشارك")}</span>}
+                      : <span className="text-[12px] text-faint">{tx("Genuine; file not sent to customs", "أصلي؛ الملف غير مرسل إلى الجمارك")}</span>}
                   </li>
                 ))}
               </ul>

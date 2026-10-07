@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { DOC } from "./catalog";
-import { bankDocsFor, creditBank, docOf } from "./engine";
+import { addDays, bankDocsFor, creditBank, docOf } from "./engine";
 import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -36,6 +36,33 @@ export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf
 export const BANK_TYPES: DocType[] = ["INV", "PL", "WEIGHT", "COO", "BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM", "INSCERT", "INSPOL", "BOE",
   "INSPECTION", "KTIR", "COA", "COC", "HEALTH", "PHYTO", "VET", "HALAL", "FUMIGATION", "FREESALE"];
 const fits = (t: DocType, d: Pick<Doc, "type">) => d.type === t || (t === "BL" && d.type === "EBL");
+/** Transport documents, any of which answers a credit's call for one; and the insurance papers, either of which answers its call for insurance. */
+const CARRIAGE: DocType[] = ["BL", "EBL", "HBL", "FBL", "SWB", "AWB", "HAWB", "CMR", "CIM"];
+const COVER: DocType[] = ["INSCERT", "INSPOL"];
+const answers = (t: DocType, have: DocType) => have === t || (CARRIAGE.includes(t) && CARRIAGE.includes(have)) || (COVER.includes(t) && COVER.includes(have));
+
+/**
+ * What the credit calls for that the file's checklist doesn't hold: the seller presents it to the bank to be paid, so
+ * it goes on the seller's list (the transport document, the invoice and the packing list are on the checklist already;
+ * an insurance certificate under CIP, an inspection certificate or a draft often aren't).
+ */
+export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
+  const calls = creditOf(st, s)?.calls ?? [];
+  return [...new Set(calls)].filter((t) => !CARRIAGE.includes(t) && !s.checklist.some((i) => i.addedBy !== "credit" && answers(t, i.type)));
+}
+
+/**
+ * The last day the seller presents under the credit: 21 days after the goods were shipped (the transport document's
+ * date, else the credit's latest shipment date) and never after the credit expires (UCP 600 Art. 14 c, 6 d).
+ */
+export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefined {
+  const k = creditOf(st, s);
+  if (!k) return undefined;
+  const shipped = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean)?.date ?? k.latestShipment;
+  const by = shipped ? addDays(shipped, 21) : undefined;
+  return by && k.expiry ? (by < k.expiry ? by : k.expiry) : by ?? k.expiry;
+}
+
 /** What a set for the bank calls for: the credit's list, or what a credit or a collection usually lists. */
 export const bankCalls = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.calls ?? bankDocsFor(s);
 
@@ -130,10 +157,11 @@ export const actName = (s: Pick<Shipment, "payment">, k: BankActKind): Bi => (s.
 /**
  * What the bank a set was presented to may record next. A credit's documents are examined, then released to the
  * applicant (after a refusal, once the applicant waives the discrepancies, at the bank's discretion); a collection's
- * are presented to the drawee, then released against payment or recorded unpaid. Nothing follows a release.
+ * are presented to the drawee, then released against payment or recorded unpaid. Nothing follows a release, and
+ * nothing is recorded on a set the seller replaced with a corrected one.
  */
-export function nextActs(s: Pick<Shipment, "payment">, set: Pick<BankSet, "to" | "acts">): BankActKind[] {
-  if (!set.to) return [];
+export function nextActs(s: Pick<Shipment, "payment">, set: Pick<BankSet, "to" | "acts" | "replacedBy">): BankActKind[] {
+  if (!set.to || set.replacedBy) return [];
   const done = (set.acts ?? []).map((x) => x.kind);
   if (done.includes("released")) return [];
   if (s.payment === "lc") return done.length ? ["released"] : ["complying", "discrepant"];

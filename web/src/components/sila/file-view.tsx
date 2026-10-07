@@ -119,21 +119,21 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o));
   return (
     <Card>
-      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{s.customs.shared ? tx("Shared with customs", "مشارك مع الجمارك") : tx("Not shared", "غير مشارك")} · {post.pilot ? tx(`${L(post.name)} reviews shared files before arrival`, `يراجع ${L(post.name)} الملفات المشاركة قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{s.customs.shared ? tx("Sent to customs", "أُرسل إلى الجمارك") : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · {post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `يراجع ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
       <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
         ) : s.customs.shared ? (
-          <p className="text-muted">{tx("Customs at the post sees this file before arrival, with the documents released to it.", "تطّلع جمارك المنفذ على هذا الملف قبل الوصول، مع المستندات المُفرج عنها إليها.")}</p>
+          <p className="text-muted">{tx("Customs at the post sees this file before arrival, with the documents sent to it.", "تطّلع جمارك المنفذ على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
         ) : (
-          <p className="text-muted">{tx("Share it so the post can review it before arrival (with the importer's consent).", "شاركه ليراجعه المركز قبل الوصول (بموافقة المستورد).")}</p>
+          <p className="text-muted">{tx("Send it so the post can review it before arrival (with the importer's consent).", "أرسله ليراجعه المركز قبل الوصول (بموافقة المستورد).")}</p>
         )}
         {s.customs.shared && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${views} مرات، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
         {s.customs.shared && agencies.length > 0 && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => o.short.en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => o.short.ar).join(" و")} لإفراج البضائع`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {canShare && (
           <button onClick={() => { if (s.customs.shared || !share?.docs.length) setShared(me.actor, s.id, !s.customs.shared); else { releaseDocuments(me.actor, s.id, share.to, share.docs); if (!share.to.includes(CUSTOMS)) setShared(me.actor, s.id, true); } }} className={cx(s.customs.shared ? btn.ghost : btn.secondary, "mt-1 w-full")}>
-            {s.customs.shared ? <><ShieldOff className="size-4" />{tx("Stop sharing", "إيقاف المشاركة")}</> : <><ShieldCheck className="size-4" />{tx("Share with customs", "مشاركة مع الجمارك")}</>}
+            {s.customs.shared ? <><ShieldOff className="size-4" />{tx("Withdraw from customs", "اسحبه من الجمارك")}</> : <><ShieldCheck className="size-4" />{tx("Send to customs", "أرسل إلى الجمارك")}</>}
           </button>
         )}
         {/* what goes with it: the documents in now that the post and the agencies use */}
@@ -448,13 +448,13 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
           )}
         </div>
         {(pick?.how === "sign" || pick?.how === "sila") && (
-          <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Share my files with customs before arrival", "شارك ملفاتي مع الجمارك قبل الوصول")}</label>
+          <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "أرسل ملفاتي إلى الجمارك قبل الوصول")}</label>
         )}
       </div>
       )}
       <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Customs broker appointment", "تفويض المخلّص الجمركي")}
         fields={[{ label: tx("Customs broker", "المخلّص الجمركي"), value: signing ? L(st.orgs[signing].name) : "" }, { label: tx("Licence", "الرخصة"), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : "" },
-          { label: tx("Shipment", "الشحنة"), value: `${s.id} · ${L(s.goods)}` }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Share with customs", "المشاركة مع الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+          { label: tx("Shipment", "الشحنة"), value: `${s.id} · ${L(s.goods)}` }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, signing, share, s.id); onClose(); }} />
     </Modal>
   );

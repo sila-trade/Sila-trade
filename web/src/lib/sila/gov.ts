@@ -1,13 +1,17 @@
 import type { DocType, Shipment, State } from "./types";
+import { valuationUses } from "./value";
 
 // What customs and each agency use from a file, by Kuwait's import procedure. Customs clears the goods on the
 // commercial invoice, the packing list, the certificate of origin, the transport document and the shipping agent's
-// delivery order, under the importer's licence, with the permits and certificates the goods need; it values them CIF,
-// so an insurance certificate too where there is one. The broker's authorization isn't sent per shipment: the importer
-// registers it with customs once, in KGAC's own system. An agency checks the goods it regulates: the invoice, the
-// packing list, the origin, the transport document (container numbers), the delivery order and its own certificates.
-// Nothing else on a file is theirs: not the credit or any bank paper, the bookings, the agent's charges, contracts,
-// notes. They see it only when it answers a question they asked.
+// delivery order, under the importer's licence, with the Kuwaiti approvals the goods need (PAI's certificate of
+// conformity, PAFN's food release, the Ministry of Health's clearance, PAAF's permit, CITRA's type approval, a chemical
+// approval). It values the goods CIF, so the freight invoice and the insurance paper only where the price leaves them
+// out. The technical papers behind an approval (a test report, a health or halal certificate, an analysis) are the
+// approving agency's, not customs'. The broker's authorization and the company papers aren't sent per shipment: they are
+// registered once in KGAC's own system. An agency checks the goods it regulates: the invoice, the packing list, the
+// transport document (container numbers), the delivery order and its own papers, and the origin where it rules on
+// origin (food, agriculture, medicine). Nothing else on a file is theirs: not the credit or any bank paper, the bookings,
+// the agent's charges, contracts, notes. They see it only when it answers a question they asked.
 
 /** Customs, as a party on a file: the post the file arrives at. */
 export const CUSTOMS = "kgac";
@@ -19,27 +23,30 @@ export const CARRIAGE: DocType[] = ["BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "
 const CERTIFICATES: DocType[] = ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY",
   "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE", "DGD"];
 
+/** The Kuwaiti approvals and releases customs checks before it releases the goods. */
+const APPROVALS: DocType[] = ["COC", "FOOD", "MOH", "PAAF", "TYPE", "CHEM", "AGENCY", "DUALUSE", "DGD"];
+
 const CUSTOMS_USES: DocType[] = [
   "INV", "PL", "WEIGHT", "COO", ...CARRIAGE, "MANIFEST", "DO",
-  ...CERTIFICATES,
-  // valuation on CIF: the freight and the insurance the price leaves out
+  ...APPROVALS,
+  // valuation on CIF: the freight and the insurance the price leaves out (valuationUses)
   "FREIGHT", "INSCERT", "INSPOL",
-  // the importer's and the broker's company papers
-  "CR", "IL", "SIG", "CBL",
-  // the declaration and what follows it
+  // the importer's licence for the goods
+  "IL",
+  // the declaration and what follows it, and the exporting country's declaration it is compared with
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
 ];
 
 /** What every agency looks at, before its own certificates: the delivery order too, since it inspects once the goods
  * have landed and the order is how the file knows they have (`hasArrived`). */
-const AGENCY_BASE: DocType[] = ["INV", "PL", "COO", ...CARRIAGE, "DO"];
+const AGENCY_BASE: DocType[] = ["INV", "PL", ...CARRIAGE, "DO"];
 
-/** Each agency's own documents, by its id on Sila. */
+/** Each agency's own documents, by its id on Sila (the origin where it rules on origin). */
 const AGENCY_USES: Record<string, DocType[]> = {
-  pafn: ["HEALTH", "HALAL", "VET", "COA", "FREESALE", "FUMIGATION", "PHYTO", "FOOD"],
-  paaf: ["PHYTO", "PAAF", "VET", "FUMIGATION", "HEALTH"],
+  pafn: ["COO", "HEALTH", "HALAL", "VET", "COA", "FREESALE", "FUMIGATION", "PHYTO", "FOOD"],
+  paaf: ["COO", "PHYTO", "PAAF", "VET", "FUMIGATION", "HEALTH"],
   pai: ["KTIR", "GTEC", "COC", "INSPECTION"],
-  moh: ["MOH", "COA", "FREESALE"],
+  moh: ["COO", "MOH", "COA", "FREESALE"],
   citra: ["TYPE"],
   epa: ["CHEM", "SDS", "DGD"],
 };
@@ -62,13 +69,13 @@ export function govNeeds(st: Pick<State, "docs" | "orgs">, s: Shipment, org: str
   if (!isGov(st, org)) return true;
   const d = st.docs[id];
   if (!d) return false;
-  if (govUses(st, org).includes(d.type)) return true;
+  if (govUses(st, org).includes(d.type) && valuationUses(st, s, d.type)) return true;
   // sent in answer to its own question (a freight invoice for the CIF value, a laboratory report)
   return s.checklist.some((i) => !!i.question && i.doc === id && (s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) === org);
 }
 
 /** A checklist item of a kind this government party has no use for, or another party's question: not shown to it at all. */
-export function govSkips(st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType, question?: string): boolean {
-  if (!isGov(st, org) || govUses(st, org).includes(type)) return false;
+export function govSkips(st: Pick<State, "orgs" | "docs">, s: Shipment, org: string, type: DocType, question?: string): boolean {
+  if (!isGov(st, org) || (govUses(st, org).includes(type) && valuationUses(st, s, type))) return false;
   return !question || (s.customs.questions.find((q) => q.id === question)?.org ?? CUSTOMS) !== org;
 }

@@ -120,6 +120,14 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     ok(s.mandates.filter((m) => m.importer === "gulf" && [broker.id, broker2.id].includes(m.broker) && m.state === "requested").length === 2, "signed: both appointments wait for the brokers' answers");
     await home();
     ok(!(await p.getByText(/confirm the broker for shipment/i).count()), "nothing left to confirm");
+    // Sila verifies the two brokerages: until then they answer nothing
+    await as("admin", "sila", "p-mariam"); await p.goto(B + "/admin/verifications/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+    for (const name of ["Fahaheel Clearing", "Ahmadi Clearing"]) {
+      await p.getByText(name).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300);
+      await p.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(500);
+    }
+    s = await st();
+    ok(s.orgs[broker.id].verified === "verified" && s.orgs[broker2.id].verified === "verified", "Sila verified both brokerages");
     // the brokerages answer in their requests
     const personOf = (org) => Object.values(s.people).find((x) => x.org === org).id;
     await as("broker", broker2.id, personOf(broker2.id));

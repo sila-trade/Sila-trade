@@ -89,7 +89,7 @@ let t;
   // the correction goes to the importer first too; it releases it to the broker, who had the first one
   ok(!!fileOf(await state(brk))?.checklist.find((i) => i.type === "INV")?.held, "the corrected invoice is with the importer, not yet the broker's");
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(/Release the commercial invoice/.test(await main(col)), `the importer's next step: release the corrected invoice (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
+  ok(/Send the commercial invoice on/.test(await main(col)), `the importer's next step: send the corrected invoice on (${(await main(col)).split("\n").slice(0, 6).join(" / ")})`);
   await release(col, PW.colleague, fileId);
   const seen2 = await until(brk, (st) => { const it = fileOf(st)?.checklist.find((i) => i.type === "INV"); return !it?.held && st.docs[it?.doc]?.number === "HD-INV-26-0311-A"; });
   ok(seen2.docs[fileOf(seen2)?.checklist.find((i) => i.type === "INV")?.doc]?.number === "HD-INV-26-0311-A", "released, the broker has the corrected invoice");
@@ -155,7 +155,7 @@ let t;
   // ================================================================ customs asks the broker a question before arrival
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
   // (shared already when the importer's appointment of the broker says so)
-  const share = imp.getByRole("button", { name: "Share with customs" });
+  const share = imp.getByRole("button", { name: "Send to customs" });
   if (await share.count()) {
     // the documents in now that customs uses go with the consent
     await share.click(); await imp.waitForTimeout(1800);

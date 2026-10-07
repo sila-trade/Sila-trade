@@ -138,7 +138,7 @@ export function Checklist({ s, me, onSubmit, onReturn, onRemind, onView, onOpen,
 
       {held.length > 0 && (
         <section>
-          {head(tx(`With ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `لدى ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`), tx("in, not released to you yet", "مقدّمة ولم يُفرج عنها إليك بعد"))}
+          {head(tx(`With ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`, `لدى ${L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" })}`), tx("in, not sent to you yet", "مقدّمة ولم تُرسل إليك بعد"))}
           <ul className="divide-y divide-line">{held.map((i) => row(i, false, true))}</ul>
         </section>
       )}
@@ -182,10 +182,11 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
               : <span className="text-[13.5px] font-semibold text-fg">{L(it.label)}</span>}
             {it.addedBy === "customs" && <Badge tone="mark">{L(questionTag(s, me.st, it))}</Badge>}
             {/* what the document is, and the rule that asks for it on this file */}
-            <Explain title={it.label} body={[...(docHelp(it.type)?.body ?? []), ...(rule ? [rule.note] : [])]} className="-ms-1" />
+            <Explain title={it.label} body={[...(docHelp(it.type)?.body ?? []), ...(rule ? [rule.note] : []), ...(it.addedBy === "credit" ? [{ en: "The letter of credit calls for it: the supplier presents it to the bank to be paid.", ar: "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له." }] : [])]} className="-ms-1" />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
             {owner && <span className="inline-flex items-center gap-1">{mine ? <span className="font-medium text-navy-800">{tx("You", "أنت")}</span> : <OrgLine org={me.st.orgs[it.owner]} />}</span>}
+            {it.addedBy === "credit" && <span>{tx("For the letter of credit", "للاعتماد المستندي")}</span>}
             {doc && !isOpen(it) ? <span>{tx("Submitted", "قُدّم")} {fmtDate(doc.at, lang)}</span>
               : it.held ? null
               : waitsOnBroker ? <span>{tx(`Signed; waiting for ${L(me.st.orgs[s.awaitingBroker!]?.short ?? { en: "the broker", ar: "المخلّص" })} to accept`, `موقّع، بانتظار قبول ${L(me.st.orgs[s.awaitingBroker!]?.short ?? { en: "المخلّص", ar: "المخلّص" })}`)}</span>
@@ -197,7 +198,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, readOnly, la
             {doc && me.org.id === s.importer && !isOpen(it) && (() => {
               // who else sees it: the importer releases each document to the parties (docs/adr/0014)
               const has = seenBy(me.st, s, doc.id, me).map((o) => L(partyLabel(me.st, s, o)));
-              return <span className="text-faint">{has.length ? tx(`Seen by ${has.join(", ")}`, `يطّلع عليه ${has.join("، ")}`) : tx("Not released", "لم يُفرج عنه")}</span>;
+              return <span className="text-faint">{has.length ? tx(`Seen by ${has.join(", ")}`, `يطّلع عليه ${has.join("، ")}`) : tx("Not sent on yet", "لم يُرسل بعد")}</span>;
             })()}
           </div>
           {(it.type === "BL" || it.type === "EBL") && s.bl && s.bl.state !== "issued" && (() => {

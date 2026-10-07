@@ -22,15 +22,17 @@ let n = 0;
   const card = async () => (await p.locator("section[aria-label='Next step']").innerText({ timeout: 2000 }).catch(() => "(no next-step card)")).replace(/\n+/g, " | ");
   const next = (name) => p.locator("section[aria-label='Next step']").getByRole("button", { name });
   const sign = async (confirm) => { const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: confirm }).click(); await p.waitForTimeout(3300); };
-  /** the importer releases what came in (docs/adr/0014): to its broker, and the parties named */
-  const release = async (parties = []) => {
-    let b = next("Update parties");
-    if (!(await b.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(500); b = p.getByRole("button", { name: "Update parties" }); }
-    await b.first().click(); await p.waitForTimeout(400);
-    const dlg = p.getByRole("dialog");
-    for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
-    for (const name of parties) await dlg.locator("section").nth(1).getByRole("checkbox", { name }).first().check();
-    await dlg.getByRole("button", { name: "Release", exact: true }).click(); await p.waitForTimeout(800);
+  /** the importer sends what came in on (docs/adr/0014): each document to the parties that use it */
+  const release = async () => {
+    const b = p.locator("section[aria-label='Next step']").getByRole("button", { name: "Send", exact: true });
+    if (await b.count()) { await b.first().click(); await p.waitForTimeout(800); return; }
+    await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(500);
+    const open = p.getByRole("button", { name: "Send documents" });
+    if (!(await open.count())) return;
+    await open.first().click(); await p.waitForTimeout(400);
+    const go = p.getByRole("dialog").getByRole("button", { name: "Send", exact: true });
+    if (await go.isDisabled()) await p.keyboard.press("Escape"); else await go.click();
+    await p.waitForTimeout(800);
   };
   const upload = async (label, btn = /^(Upload|Fix|Submit|Add)$/) => {
     await p.locator("li", { hasText: label }).getByRole("button", { name: btn }).first().click();

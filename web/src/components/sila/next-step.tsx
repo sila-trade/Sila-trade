@@ -5,25 +5,25 @@ import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hou
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DOC, POSTS, readField } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
-import { containerList, fromFiling, gateOf, hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, remindedToday as askedToday, stage, waitsFor } from "@/lib/sila/engine";
+import { containerList, fromFiling, gateOf, hasArrived, heldByBank, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, remindedToday as askedToday, stage, waitsFor } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
-import { byLink, type PortStep, recordPort, resolveReview, setDistribution } from "@/lib/sila/store";
+import { byLink, type PortStep, recordPort, releaseDocuments, resolveReview, setDistribution } from "@/lib/sila/store";
 import { agencyBlockers, flags, portBlockers, refusals } from "@/lib/sila/procedure";
 import { GoAhead } from "./go-ahead";
 import { SurrenderSign } from "./surrender";
 import { partyLabel, ReleaseModal } from "./release";
-import { CUSTOMS, releasePlan } from "@/lib/sila/view";
+import { autoRoute, CUSTOMS, needsDoc, releasePlan } from "@/lib/sila/view";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
-import { canMakeBankSet, canNameBank, canShare } from "@/lib/sila/policy";
+import { canMakeBankSet, canNameBank, canSetDistribution, canShare, releaseTargets } from "@/lib/sila/policy";
 import { actName, bankSetDocs, creditOf, notIn } from "@/lib/sila/bank";
 import { bankSetHref } from "./bank-set";
 import { NameBank } from "./bank-space";
 import { type Bi, lowerFirst, owns, tidy } from "@/lib/i18n";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
-import { btn, cx } from "../ui";
+import { btn, cx, Switch } from "../ui";
 import { rel, submitOpen, submitWhy, useNow, useTx } from "./bits";
 import { TermHelp } from "./explain";
 import type { Term } from "@/lib/sila/terms";
@@ -36,15 +36,19 @@ type Action =
   | { kind: "sheet"; key: string; label: string }
   | { kind: "surrender"; doc: string; label: string }
   | { kind: "port"; step: PortStep; label: string }
+  /** choose the documents to send, and see who gets each */
   | { kind: "release"; label: string }
-  /** the importer sets the file to send its documents automatically from now on */
-  | { kind: "auto"; label: string }
+  /** send what is waiting, each document to the parties that use it */
+  | { kind: "send"; label: string }
   | { kind: "confirm"; review: string; label: string }
   | { kind: "broker"; label: string }
   | { kind: "bank"; label: string }
 
-/** `help`: a term the step turns on, explained on demand beside its title. */
-export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term };
+/**
+ * `help`: a term the step turns on, explained on demand beside its title. `auto`: the importer's choice, under the step,
+ * to send the file's documents on automatically, with whom they would go to.
+ */
+export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true };
 
 // the earliest deadline first; one not known yet (its dates aren't) last
 const byDue = (a: ChecklistItem, b: ChecklistItem) => (a.dueAt ?? "~").localeCompare(b.dueAt ?? "~");
@@ -81,7 +85,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
     else if (a.kind === "surrender") setSurrender(a.doc);
     else if (a.kind === "port") recordPort(me.actor, s.id, a.step);
     else if (a.kind === "release") setReleasing(true);
-    else if (a.kind === "auto") setDistribution(me.actor, s.id, true);
+    else if (a.kind === "send") sendWaiting(me, s);
     else if (a.kind === "confirm") resolveReview(me.actor, a.review);
     else if (a.kind === "broker") onBroker?.();
     else if (a.kind === "bank") setNaming(true);
@@ -110,6 +114,7 @@ export function NextStep({ s, me, onSubmit, onRemind, onMessage, onOpen, onBroke
         <div className="min-w-0">
           <h2 className="text-[15.5px] font-semibold leading-snug text-fg">{plan.title}{plan.help && <TermHelp term={plan.help} className="ms-1" />}</h2>
           <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{tidy(plan.body)}</p>
+          {plan.auto && canSetDistribution(me.st, me.actor, s) && <AutoSend s={s} me={me} />}
         </div>
       </div>
       {(plan.primary || plan.secondary) && (
@@ -205,11 +210,11 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       const what = names(docs.map((x, n) => { const v = L(docs.length > 2 ? DOC[x.type].short : DOC[x.type].name); return lang === "en" && n > 0 ? lowerFirst(v) : v; }));
       const them = docs.length > 1 ? "them" : "it";
       return {
-        tone: "do", title: docs.length === 1 ? tx(`Release the ${lowerFirst(L(DOC[docs[0].type].name))}`, `أفرج عن ${L(DOC[docs[0].type].name)}`) : tx(`Release ${docs.length} documents`, `أفرج عن ${docs.length} مستندات`),
+        tone: "do", title: docs.length === 1 ? tx(`Send the ${lowerFirst(L(DOC[docs[0].type].name))} on`, `أرسل ${L(DOC[docs[0].type].name)}`) : tx(`Send ${docs.length} documents on`, `أرسل ${docs.length} مستندات`),
         body: `${from.length ? tx(`${what} from ${names(from.map(name))}. `, `${what} من ${names(from.map(name))}. `) : `${what}. `}${same
-          ? tx(`${names(to.map((o) => L(partyLabel(st, s, o))))} ${to.length > 1 ? "see" : "sees"} ${them} once you release ${them}.`, `يطّلع عليها ${names(to.map((o) => L(partyLabel(st, s, o))))} بعد أن تفرج عنها.`)
+          ? tx(`${names(to.map((o) => L(partyLabel(st, s, o))))} ${to.length > 1 ? "use" : "uses"} ${them}.`, `يستخدمها ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)
           : tx(`Each goes to the parties that use it: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`, `يذهب كلٌّ منها إلى الأطراف التي تستخدمه: ${names(to.map((o) => L(partyLabel(st, s, o))))}.`)}`,
-        primary: { kind: "release", label: tx("Update parties", "تحديث الأطراف") }, secondary: { kind: "auto", label: tx("Send automatically from now on", "أرسلها تلقائياً من الآن") }, help: "release",
+        primary: { kind: "send", label: tx("Send", "أرسل") }, secondary: { kind: "release", label: tx("Choose documents", "اختر المستندات") }, help: "release", auto: true,
       };
     }
   }
@@ -217,6 +222,10 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- after release: collecting the goods, and returning the empty container
   if (d.state === "released") {
     const released = tx(`Released on ${day(d.releasedAt!, "en")}.`, `أُفرج عنها في ${day(d.releasedAt!, "ar")}.`);
+    if (!port.collectedAt && heldByBank(s)) {
+      const bank = name(s.bankHold!.bank);
+      return { tone: "wait", title: tx(`Waiting for ${bank} to release the goods`, `بانتظار إفراج ${bank} عن البضاعة`), body: tx(`${released} The goods are consigned to ${bank}: they are collected once it releases them to ${isImporter ? "you" : name(s.importer)}.`, `${released} البضاعة مرسلة إلى ${bank}، وتُستلم بعد إفراجه عنها إلى ${isImporter ? "ك" : name(s.importer)}.`), primary: message(isImporter ? s.bankHold!.bank : s.importer) };
+    }
     if (!port.collectedAt) {
       const by = port.freeUntil;
       return isBroker
@@ -254,8 +263,12 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (!lastAct) return s.payment === "lc"
       ? { tone: "wait", title: tx(`${bankName} is examining the documents`, `يفحص ${bankName} المستندات`), body: tx(`${name(s.exporter)} presented them on ${day(atBank.presentedAt, "en")} under the credit. The bank records its decision here.`, `قدّمتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")} بموجب الاعتماد، ويسجّل البنك قراره هنا.`), primary: message(s.bank) }
       : { tone: "wait", title: tx(`${bankName} has the documents for collection`, `المستندات لدى ${bankName} للتحصيل`), body: tx(`${name(s.exporter)} sent them on ${day(atBank.presentedAt, "en")}. The bank presents them to you for payment, and records it here.`, `أرسلتها ${name(s.exporter)} في ${day(atBank.presentedAt, "ar")}. يقدّمها البنك إليك للسداد ويسجّل ذلك هنا.`), primary: message(s.bank) };
-    if (lastAct.kind === "discrepant") return { tone: "fix", title: tx(`${bankName} found discrepancies`, `وجد ${bankName} أوجه عدم مطابقة`), body: `${sentence(lastAct.note ?? "")}${tx(`Tell your bank whether you accept the documents as they are; it records what it decides here${ref}.`, `أبلغ بنكك إن كنت تقبل المستندات كما هي، ويسجّل قراره هنا${ref}.`)}`, primary: message(s.bank) };
-    if (lastAct.kind === "complying") return { tone: "do", title: tx(`Settle with ${bankName}`, `سدّد لـ${bankName}`), body: tx(`The documents comply${ref}. Pay or accept as your credit says; the bank then releases them to you and records it here.`, `المستندات مطابقة${ref}. سدّد أو اقبل كما ينص اعتمادك، فيفرج البنك عنها إليك ويسجّل ذلك هنا.`), primary: message(s.bank) };
+    if (lastAct.kind === "discrepant") {
+      const back = (lastAct.docs ?? []).map((id) => L(DOC[st.docs[id]?.type ?? "OTHER"]?.name ?? { en: "", ar: "" })).filter(Boolean);
+      return { tone: "fix", title: tx(`${bankName} found discrepancies`, `وجد ${bankName} أوجه عدم مطابقة`),
+        body: `${sentence(lastAct.note ?? "")}${back.length ? tx(`It returned the ${back.map(lowerFirst).join(", ")} to ${name(s.exporter)} for correction. `, `وأعاد ${back.join("، ")} إلى ${name(s.exporter)} للتصحيح. `) : ""}${tx(`Tell your bank whether you accept the documents as they are, or wait for ${name(s.exporter)} to present corrected ones; the bank records what it decides here${ref}.`, `أبلغ بنكك إن كنت تقبل المستندات كما هي، أو انتظر أن تقدّم ${name(s.exporter)} مستندات مصحّحة، ويسجّل البنك قراره هنا${ref}.`)}`, primary: message(s.bank) };
+    }
+    if (lastAct.kind === "complying") return { tone: "do", title: tx(`Settle with ${bankName}`, `سدّد لـ${bankName}`), body: tx(`The documents comply${ref}. Pay or accept as your credit says; the bank then releases them${s.bankHold ? " and the goods consigned to it" : ""} to you and records it here.`, `المستندات مطابقة${ref}. سدّد أو اقبل كما ينص اعتمادك، فيفرج البنك عنها${s.bankHold ? " وعن البضاعة المرسلة إليه" : ""} إليك ويسجّل ذلك هنا.`), primary: message(s.bank) };
     return { tone: "do", title: tx(`Pay ${bankName} against the documents`, `ادفع لـ${bankName} مقابل المستندات`), body: tx(`${lastAct.kind === "unpaid" ? "Recorded unpaid" : "Presented to you for payment"}${ref}. The bank hands you the documents once you pay, and records it here.`, `${lastAct.kind === "unpaid" ? "سُجّلت غير مسددة" : "قُدّمت إليك للسداد"}${ref}. يسلّمك البنك المستندات عند السداد ويسجّل ذلك هنا.`), primary: message(s.bank) };
   };
   const originalsPlan = (): Plan | undefined => {
@@ -289,6 +302,13 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
     if (notice && !port.paidAt) return isBroker
       ? { tone: "do", title: tx(`Pay ${owns(agentName)} charges${charges ? `: ${charges}` : ""}`, `ادفع رسوم ${agentName}${charges ? `: ${charges}` : ""}`), body: tx(`From their arrival notice. Pay them as you usually do, then mark it here.${free}`, `من إشعار الوصول. ادفعها كالمعتاد ثم سجّل ذلك هنا.${free}`), primary: { kind: "port", step: "paid", label: tx("Mark as paid", "سجّل الدفع") }, secondary: { kind: "sheet", key: notice.key, label: tx("The arrival notice", "إشعار الوصول") } }
       : { tone: "wait", title: tx(`${broker} pays ${owns(agentName)} charges`, `يدفع ${broker} رسوم ${agentName}`), body: tx(`${charges ? `${charges}, from` : "From"} the arrival notice.${free}`, `${charges ? `${charges}، من` : "من"} إشعار الوصول.${free}`), primary: message(s.broker) };
+    // goods consigned to the bank: the agent gives them to the importer only on the bank's release
+    if (heldByBank(s)) {
+      const bank = name(s.bankHold!.bank), tr = L(DOC[bl?.type ?? (s.mode === "air" ? "AWB" : s.mode === "land" ? "CMR" : "BL")]?.short ?? { en: "", ar: "" });
+      return { tone: "wait", title: tx(`Waiting for ${bank} to release the goods`, `بانتظار إفراج ${bank} عن البضاعة`),
+        body: tx(`The ${lowerFirst(tr)} names ${bank} as consignee. ${agentName} issues the delivery order once the bank releases the goods to ${isImporter ? "you" : name(s.importer)}${isImporter ? `, after you ${s.payment === "lc" ? "settle under the credit" : "pay against the documents"}` : ""}.`, `يذكر ${tr} ${bank} مرسلاً إليه. تصدر ${agentName} إذن التسليم بعد إفراج البنك عن البضاعة إلى ${isImporter ? "ك" : name(s.importer)}${isImporter ? (s.payment === "lc" ? "، بعد السداد بموجب الاعتماد" : "، بعد السداد مقابل المستندات") : ""}.`),
+        primary: message(isImporter ? s.bankHold!.bank : s.importer) };
+    }
     if (holder === s.exporter) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to transfer the eBL`, `بانتظار نقل ${name(holder)} للبوليصة الإلكترونية`), body: tx(`They hold title until paid, then transfer it ${isImporter ? "to you" : `to ${name(s.importer)}`}; it is then surrendered to ${agentName} for the delivery order.`, `يحتفظون بالملكية حتى الدفع ثم ينقلونها ${isImporter ? "إليك" : `إلى ${name(s.importer)}`}، وتُسلَّم بعدها إلى ${agentName} لإذن التسليم.`), primary: message(holder) };
     if (holder) return { tone: "wait", title: tx(`Waiting for ${name(holder)} to surrender the eBL`, `بانتظار تسليم ${name(holder)} للبوليصة الإلكترونية`), body: tx(`${agentName} issues the delivery order once it is surrendered.`, `تصدر ${agentName} إذن التسليم بعد تسليمها.`), primary: message(holder) };
     // a sea waybill, like a telex release, needs no original
@@ -360,6 +380,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // ---- the documents
   if (fix) {
     const theirs = fix.owner !== me.org.id;
+    // the bank refused them: the importer decides with its bank whether to take the documents as they are or wait
+    if (lastAct?.kind === "discrepant") { const p = bankPlan(); if (p) return p; }
     if (!theirs) return { tone: "fix", title: tx(`Fix ${doc(fix)}`, `صحّح ${doc(fix)}`), body: `${fix.reason ? sentence(L(fix.reason)) : ""}${tx("Send a corrected version; the first one stays on the record.", "أرسل نسخة مصححة، وتبقى الأولى في السجل.")}`, primary: { kind: "submit", key: fix.key, label: tx("Send a correction", "أرسل التصحيح") } };
     // several out for correction: who corrects what, in one card
     const fixing = open.filter((i) => i.state === "needs_correction" && i.owner !== me.org.id);
@@ -509,14 +531,16 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       body: `${list(theirs)}, ${due(theirs[0].dueAt)}. ${viaLink ? (req?.sent ? tx(`Request e-mailed ${day(req.sent, "en")}`, `أُرسل الطلب بالبريد في ${day(req.sent, "ar")}`) : tx("They have a link to the request", "لديهم رابط للطلب")) + (req?.opened ? tx(", opened. ", "، وقد فُتح. ") : tx(", not opened yet. ", "، ولم يُفتح بعد. ")) : asked ? tx("The request went to them today. ", "أُرسل إليهم الطلب اليوم. ") : ""}${reminded ? tx("Reminded today. ", "ذُكّروا اليوم. ") : ""}${thenYou}${rest.length ? tx(`Also waiting on ${rest.map(name).join(", ")}. `, `وبانتظار ${rest.map(name).join("، ")} أيضاً. `) : ""}${theirs.some((i) => !!i.dueAt && new Date(i.dueAt).getTime() < now) && canRemind ? tx("It's overdue: a reminder may help.", "متأخر، وقد يفيد التذكير.") : tx("Nothing for you to do yet.", "لا شيء عليك الآن.")}`,
       primary: canRemind ? { kind: "remind", owner, keys: theirs.map((i) => i.key), label: tx(`Remind ${name(owner)}`, `ذكّر ${name(owner)}`) } : message(owner),
       // while waiting, the one thing worth doing: let customs review the file before the goods arrive
-      secondary: shareNow ? { kind: "link", href: "#customs", label: tx("Share with customs", "شارك مع الجمارك") } : undefined,
+      secondary: shareNow ? { kind: "link", href: "#customs", label: tx("Send to customs", "أرسل إلى الجمارك") } : undefined,
+      // and whether what comes in goes on by itself, and to whom
+      ...(isImporter ? { auto: true as const } : {}),
     };
   }
-  // the broker: documents in, which the importer hasn't released to it yet
+  // the broker: documents in, which the importer hasn't sent on to it yet
   const held = s.checklist.filter((i) => i.held);
   if (isBroker && held.length && d.state === "not_ready") return {
-    tone: "wait", title: tx(`Waiting for ${name(s.importer)} to release ${held.length === 1 ? doc(held[0]) : `${held.length} documents`}`, `بانتظار إفراج ${name(s.importer)} عن ${held.length === 1 ? doc(held[0]) : `${held.length} مستندات`}`),
-    body: tx(`${list(held)} ${held.length > 1 ? "are" : "is"} in, with ${name(s.importer)}. You see ${held.length > 1 ? "them" : "it"} once they release ${held.length > 1 ? "them" : "it"} to you.`, `${list(held)} مقدّمة ولدى ${name(s.importer)}، وتطّلع عليها بعد أن يفرج عنها إليك.`),
+    tone: "wait", title: tx(`Waiting for ${name(s.importer)} to send ${held.length === 1 ? doc(held[0]) : `${held.length} documents`} on`, `بانتظار أن يرسل ${name(s.importer)} ${held.length === 1 ? doc(held[0]) : `${held.length} مستندات`}`),
+    body: tx(`${list(held)} ${held.length > 1 ? "are" : "is"} in, with ${name(s.importer)}. You see ${held.length > 1 ? "them" : "it"} once they send ${held.length > 1 ? "them" : "it"} to you.`, `${list(held)} مقدّمة ولدى ${name(s.importer)}، وتطّلع عليها بعد أن يرسلها إليك.`),
     primary: message(s.importer),
   };
   if (later.length) {
@@ -552,4 +576,43 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   return isBroker
     ? { tone: "do", title: tx("Prepare the declaration", "أعدّ البيان"), body: tx("Every document is in and checked.", "كل المستندات مقدّمة ومفحوصة."), primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Prepare the declaration", "أعدّ البيان") } }
     : { tone: "done", title: tx("Every document is in", "كل المستندات مقدّمة"), body: d.state === "approved" ? tx(`${broker} has approved the declaration and is filing it in the customs system.`, `اعتمد ${broker} البيان ويقدّمه في النظام الجمركي.`) : tx(`${broker} declares it in the customs system${s.eta && new Date(s.eta).getTime() > now ? ` when the goods arrive on ${fmtDate(s.eta, "en")}` : ""}.`, `يقدّم ${broker} البيان في النظام الجمركي${s.eta && new Date(s.eta).getTime() > now ? ` عند وصول البضاعة في ${fmtDate(s.eta, "ar")}` : ""}.`), primary: message(s.broker) };
+}
+
+/** Send what is waiting on the file, each document to the parties that use it (and nobody else). */
+function sendWaiting(me: Me, s: Shipment) {
+  const targets = releaseTargets(me.st, me.actor, s);
+  const plan = (releasePlan(me.st, s)?.plan ?? []).map((x) => ({ doc: x.doc, to: x.to.filter((o) => targets.includes(o) && needsDoc(me.st, s, o, x.doc)) })).filter((x) => x.to.length);
+  if (plan.length) releaseDocuments(me.actor, s.id, [...new Set(plan.flatMap((x) => x.to))], plan.map((x) => x.doc), plan);
+}
+
+/**
+ * The importer's choice, under the step: documents go on by hand, or automatically as they come in. Who they go to,
+ * party by party, and what each gets.
+ */
+function AutoSend({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const on = !!s.autoRelease;
+  const route = autoRoute(me.st, s, releaseTargets(me.st, me.actor, s));
+  const who = route.map((x) => L(partyLabel(me.st, s, x.org)));
+  const label = on ? tx("Sent on automatically as they come in", "تُرسل تلقائياً عند وصولها") : tx("Send them on automatically as they come in", "أرسلها تلقائياً عند وصولها");
+  return (
+    <div className="mt-3 rounded-lg border border-line bg-surface-2/60 px-3 py-2.5 text-[12.5px]">
+      <div className="flex items-start gap-3">
+        <Switch checked={on} onChange={(v) => setDistribution(me.actor, s.id, v)} label={label} />
+        <div className="min-w-0">
+          <div className="font-medium text-fg">{label}</div>
+          {who.length > 0 && <div className="text-muted">{tx(`To ${who.join(", ")}`, `إلى ${who.join("، ")}`)}{!s.customs.shared && tx(". Customs and the agencies once you share the file", ". والجمارك والجهات بعد مشاركة الملف")}</div>}
+          {route.length > 0 && (
+            <details className="mt-1">
+              <summary className="cursor-pointer text-accent-text">{tx("What each gets", "ما يصل إلى كل طرف")}</summary>
+              <ul className="mt-1 space-y-0.5 text-muted">
+                {route.map((x) => <li key={x.org}><span className="text-fg">{L(partyLabel(me.st, s, x.org))}</span>: {x.types.map((t) => L(DOC[t].name)).join(tx(", ", "، "))}</li>)}
+              </ul>
+            </details>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }

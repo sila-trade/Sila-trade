@@ -39,7 +39,7 @@ export default function Partners() {
   return (
     <>
       <PageHeader title={tx("Partners and broker", "الشركاء والمخلّص")}
-        sub={importer ? tx("Signing the appointment gives your broker your letter of representation and end-user letter, and shares your company papers with them.", "يمنح توقيعُ التفويض مخلّصك خطاب التمثيل وإقرار المستخدم النهائي، ويشارك أوراق شركتك معه.")
+        sub={importer ? tx("Signing the appointment gives your broker your letter of representation and end-user letter, and sends your company papers to them.", "يمنح توقيعُ التفويض مخلّصك خطاب التمثيل وإقرار المستخدم النهائي، ويرسل إليه أوراق شركتك.")
           : tx("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسل إليها المستندات.")} />
       {importer && draft && (
         <Link href="/trade/new/" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-sea-300 bg-white px-4 py-3 text-[13.5px] font-medium text-fg hover:border-sea-400">
@@ -68,7 +68,7 @@ export default function Partners() {
                         {m.state === "active" && (
                           <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
                             <input type="checkbox" checked={m.shareWithCustoms} onChange={(e) => setMandateSharing(me.actor, m.id, e.target.checked)} className="size-4 accent-[#0e2a4f]" />
-                            <ShieldCheck className="size-3.5" />{tx("Share files with customs", "مشاركة الملفات مع الجمارك")}
+                            <ShieldCheck className="size-3.5" />{tx("Send files to customs", "إرسال الملفات إلى الجمارك")}
                           </label>
                         )}
                         {m.state === "active" && <button onClick={() => endMandate(me.actor, m.id)} className={cx(btn.ghost, "px-3 py-1.5 text-[12px]")}>{tx("End", "إنهاء")}</button>}
@@ -98,7 +98,7 @@ export default function Partners() {
                     <div className="mb-2 text-[13px] font-semibold">{tx("Appoint a broker", "تفويض مخلّص")}</div>
                     <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label={tx("Licensed brokerage", "مكتب التخليص المرخّص")} className={field}><option value="">{tx("Choose a licensed brokerage", "اختر مكتب تخليص مرخّصاً")}</option>{brokers.map((o) => <option key={o.id} value={o.id}>{L(o.short)} · {o.ids.brokerLicence}{o.verified === "verified" ? "" : tx(" (papers being checked)", " (أوراقه قيد التحقق)")}</option>)}</select>
                   </div>
-                  <label className="flex items-center gap-2 pb-2.5 text-[12px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Share files with customs", "مشاركة الملفات مع الجمارك")}</label>
+                  <label className="flex items-center gap-2 pb-2.5 text-[12px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send files to customs", "إرسال الملفات إلى الجمارك")}</label>
                   <button disabled={!pick} onClick={() => setSign(true)} className={btn.primary}><Handshake className="size-4" />{tx("Sign appointment", "توقيع التفويض")}</button>
                 </div>
               )}
@@ -127,13 +127,13 @@ export default function Partners() {
           <ol className="mt-3 space-y-3 text-[12.5px] leading-relaxed text-muted">
             <li><b className="text-fg">1.</b> {tx("You sign the appointment once (it carries the end-user letter).", "توقّع التفويض مرة (ويتضمن إقرار المستخدم النهائي).")}</li>
             <li><b className="text-fg">2.</b> {tx("Your broker sees your company papers on every file.", "يرى مخلّصك أوراق شركتك في كل ملف.")}</li>
-            <li><b className="text-fg">3.</b> {tx("Files for ports on the pre-arrival lane are shared with customs before arrival.", "تُشارك ملفات المنافذ في مسار ما قبل الوصول مع الجمارك قبل الوصول.")}</li>
+            <li><b className="text-fg">3.</b> {tx("Files for ports on the pre-arrival lane are sent to customs before arrival.", "تُرسل ملفات المنافذ في مسار ما قبل الوصول إلى الجمارك قبل الوصول.")}</li>
             <li><b className="text-fg">4.</b> {tx("The broker still files the declaration in MicroClear.", "يبقى المخلّص من يقدّم البيان في مايكروكلير.")}</li>
           </ol>
         </Card>
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Broker appointment", "تفويض المخلّص الجمركي")}
-        fields={[{ label: tx("Broker", "المخلّص"), value: pick ? L(st.orgs[pick].name) : "" }, { label: tx("Licence", "الرخصة"), value: pick ? st.orgs[pick].ids.brokerLicence ?? "" : "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Share with customs", "المشاركة مع الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
+        fields={[{ label: tx("Broker", "المخلّص"), value: pick ? L(st.orgs[pick].name) : "" }, { label: tx("Licence", "الرخصة"), value: pick ? st.orgs[pick].ids.brokerLicence ?? "" : "" }, { label: tx("Period", "المدة"), value: tx("12 months", "12 شهراً") }, { label: tx("Send files to customs", "إرسال الملفات إلى الجمارك"), value: share ? tx("Yes", "نعم") : tx("No", "لا") }]}
         confirmLabel={tx("Sign appointment", "توقيع التفويض")} onSigned={() => { appointBroker(me.actor, pick, share); setPick(""); }} />
     </>
   );

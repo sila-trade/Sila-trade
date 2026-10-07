@@ -7,6 +7,7 @@ import { buildApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
+import { execute } from "../src/core/execute";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { startSimulation } from "../src/ops/simulation";
 import { browsers } from "./browser";
@@ -121,7 +122,9 @@ describe("a sandbox", () => {
     const { added } = await startSimulation(pool, { ...config, SANDBOX: "on" });
     // the two companies and the seven officers, and the papers each company registered with (four each), made up for it
     expect(added.filter((x) => !/: /.test(x))).toHaveLength(9);
-    expect(added.filter((x) => /: /.test(x))).toHaveLength(8);
+    expect(added.filter((x) => /: /.test(x) && !/: verified$/.test(x))).toHaveLength(8);
+    // and Sila verified each of the two companies
+    expect(added.filter((x) => /: verified$/.test(x))).toHaveLength(2);
     expect((await startSimulation(pool, { ...config, SANDBOX: "on" })).added).toEqual([]);
     const count = async (sql: string) => Number((await pool.query<{ n: string }>(sql)).rows[0].n);
     const files = await count("select count(*) as n from shipments"), people = await count("select count(*) as n from people");
@@ -194,8 +197,15 @@ describe("a sandbox", () => {
     await admin.call("POST", "/api/sandbox/back");
     expect(((await admin.call("GET", "/api/sandbox/parties")).json().orgs as { id: string }[]).some((o) => o.id === sim)).toBe(true);
 
-    // the real brokerage works on its own: a colleague, a client it invites
+    // the real brokerage works on its own: a colleague at once; a client once its papers are in and Sila has verified it
     expect((await real.cmd("addMember", [{ name: "Huda Al-Ali", email: "huda@real-clearing.example", title: "Clearance", admin: false }])).statusCode).toBe(200);
+    expect((await real.cmd("inviteClient", ["Real Trading Co.", "info@real-trading.example"])).json().refused).toBe("papers_missing");
+    const seat = { kind: "seat" as const, userId: "00000000-0000-0000-0000-000000000000", sessionId: "test", ws: "broker" as const, actor: { org: org.id, person } };
+    for (const t of ["CR", "CBL", "SIG", "KCCI"])
+      await execute(pool, seat, "addPaper", [t, { name: `${t}.pdf`, size: 40_000, sha256: t.toLowerCase().padEnd(64, "0").replace(/[^0-9a-f]/g, "a") }, { number: `${t}-771020`, validUntil: new Date(Date.now() + 300 * 864e5).toISOString() }], `real-paper-${t}`);
+    expect((await real.cmd("inviteClient", ["Real Trading Co.", "info@real-trading.example"])).json().refused).toBe("not_verified");
+    const v = (await pool.query<{ id: string }>("select id from verifications where org = $1 and state = 'pending_review' and data->>'person' is null", [org.id])).rows[0].id;
+    expect((await admin.cmd("decideVerification", [v, true, "Papers match their issuers"])).statusCode).toBe(200);
     const client = (await real.cmd("inviteClient", ["Real Trading Co.", "info@real-trading.example"])).json().result as string;
     expect(await count("select count(*) as n from orgs where id = $1 and data->>'sim' is null", [client])).toBe(1);
 

@@ -45,7 +45,17 @@ const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
     s = await st();
     ok(["CR", "IL", "SIG", "KCCI"].every((t) => s.papers.some((x) => x.org === org.id && x.type === t && s.docs[x.doc]?.file)), "each paper is on the company's account, with its file");
     ok(s.papers.find((x) => x.org === org.id && x.type === "IL")?.number === "IL-2026-120044", "the import licence's number is the one it registered with");
-    ok(!(await p.getByRole("heading", { name: "Finish registering" }).count()), "registered: the workspace opens");
+    ok(!(await p.getByRole("heading", { name: "Finish registering" }).count()), "registered: the papers are in");
+    // then Sila verifies the company: until it has, no shipment either
+    await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(400);
+    ok(/Sila is verifying your company/.test(await p.locator("main").innerText()), "no shipment before Sila has verified the company");
+    const session = await p.evaluate(() => localStorage.getItem("sila_session"));
+    await p.evaluate(() => localStorage.setItem("sila_session", JSON.stringify({ user: "demo", ws: "admin", org: "sila", person: "p-mariam", exp: Date.now() + 36e5 })));
+    await p.goto(B + "/admin/verifications/", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+    await p.getByText("Bayan Foods Trading Co.").first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(300);
+    await p.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await p.waitForTimeout(500);
+    ok((await st()).orgs[org.id].verified === "verified", "Sila verified it");
+    await p.evaluate((x) => localStorage.setItem("sila_session", x), session);
     // a shipment now: it lists no company papers
     await p.goto(B + "/trade/new/", { waitUntil: "networkidle" }); await p.waitForTimeout(400);
     const cont = p.getByRole("button", { name: "Continue" });

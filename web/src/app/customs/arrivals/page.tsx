@@ -54,7 +54,7 @@ export default function Arrivals() {
   return (
     <>
       <PageHeader title={many ? tx("Arrivals at every post", "الوصول في كل المنافذ") : tx(`Arrivals at ${L(POSTS[covered[0]].name)}`, `الوصول إلى ${L(POSTS[covered[0]].name)}`)}
-        sub={tx("Shared files by arrival date, the most serious signals first.", "الملفات المشاركة حسب تاريخ الوصول، والأهم أولاً.")}
+        sub={tx("Files sent before arrival, by arrival date, the most serious signals first.", "الملفات المرسلة قبل الوصول حسب تاريخ الوصول، والأهم أولاً.")}
         actions={many && (
           <select aria-label={tx("Customs post", "المنفذ الجمركي")} value={sel} onChange={(e) => setSel(e.target.value)} className={cx(field, "w-auto")}>
             <option value="all">{tx("All posts", "كل المنافذ")} ({sharedAt(st, covered).filter(isOpenForCustoms).length})</option>

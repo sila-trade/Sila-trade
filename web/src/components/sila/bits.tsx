@@ -176,6 +176,8 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   if (quiet && it.state === "to_submit") return null;
   // with the importer, not released to this party: its heading says so
   if (it.held) return null;
+  // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so
+  if (it.state === "needs_correction" && it.returnedBy) return <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
 

@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { applyCredit, COMMANDS } from "@core/actions";
+import { presentBy } from "@core/bank";
+import { resetEnv } from "@core/env";
+import { flags, portBlockers, submitBlockers } from "@core/procedure";
+import { seed } from "@core/seed";
+import type { State } from "@core/types";
+import { usersOf } from "@core/view";
+
+// Paid under a letter of credit, by Kuwait's practice and the ICC rules: the documents the credit calls for go on the
+// seller's list, due by the last day to present; goods consigned to the bank are released to the importer only on the
+// bank's word; a refusal sends the documents it names back to their sender, and a corrected set replaces the refused one.
+
+const AT = "2026-10-01T09:00:00.000Z";
+const FILE = "SF-26-0415";
+const imp = { org: "kap", person: "p-kap" }, seller = { org: "siam", person: "p-somchai" }, bank = { org: "qibla", person: "p-dalal" }, broker = { org: "bahar", person: "p-ali" };
+let st: State;
+const file = () => st.shipments.find((s) => s.id === FILE)!;
+const itemOf = (type: string) => file().checklist.find((i) => i.type === type)!;
+const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000 });
+
+beforeEach(() => { resetEnv(); st = seed(AT); });
+
+describe("the documents a letter of credit calls for", () => {
+  it("go on the seller's list, due by the last day to present, and come off when the credit stops calling for them", () => {
+    const lc = st.docs[itemOf("LC").doc!];
+    lc.calls = [...(lc.calls ?? []), "INSPECTION", "INSCERT"];
+    applyCredit(st, file());
+    const insp = itemOf("INSPECTION"), ins = itemOf("INSCERT");
+    expect(insp.addedBy).toBe("credit");
+    expect(insp.owner).toBe("siam");
+    expect(ins.owner).toBe("siam");
+    expect(insp.dueAt).toBe(presentBy(st, file()));
+    expect(st.requests.some((r) => r.shipment === FILE && r.to === "siam" && r.state === "open" && r.keys.includes(insp.key))).toBe(true);
+    expect(file().events.some((e) => /^Called for by the letter of credit/.test(e.action.en))).toBe(true);
+    // the bank gets them in the seller's set; the broker has no use for an inspection certificate
+    expect(usersOf(st, file(), "INSPECTION")).not.toContain("bahar");
+    lc.calls = lc.calls.filter((t) => t !== "INSPECTION");
+    applyCredit(st, file());
+    expect(file().checklist.some((i) => i.type === "INSPECTION")).toBe(false);
+    expect(file().checklist.some((i) => i.type === "INSCERT")).toBe(true);
+  });
+
+  it("are never asked twice: what the checklist holds already isn't added", () => {
+    const before = file().checklist.length;
+    applyCredit(st, file());
+    expect(file().checklist.length).toBe(before);
+  });
+});
+
+describe("goods consigned to the bank", () => {
+  const consignToBank = () => {
+    COMMANDS.returnItem(st, imp, FILE, itemOf("BL").key, { en: "Made out to the bank's order, as the credit says", ar: "لأمر البنك كما ينص الاعتماد" });
+    COMMANDS.submitDocument(st, seller, FILE, itemOf("BL").key, pdf("BL"), "link", undefined, { number: "BL-0415-2", consignee: "qibla" });
+  };
+
+  it("wait for the bank's release before the delivery order and the collection", () => {
+    consignToBank();
+    expect(file().bankHold?.bank).toBe("qibla");
+    expect(flags(submitBlockers(st, file(), broker, itemOf("DO"))).map((f) => f.code)).toContain("bank_release");
+    expect(flags(portBlockers(st, file(), broker, "collected")).map((f) => f.code)).toContain("bank_release");
+    expect(() => COMMANDS.releaseGoods(st, imp, FILE, "REL-1")).toThrow(/Only the bank/);
+    COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-77");
+    expect(file().bankHold?.released?.ref).toBe("QB-REL-77");
+    expect(flags(submitBlockers(st, file(), broker, itemOf("DO"))).map((f) => f.code)).not.toContain("bank_release");
+    expect(file().events.some((e) => /^Goods released by Qibla Bank/.test(e.action.en))).toBe(true);
+    expect(() => COMMANDS.releaseGoods(st, bank, FILE, "QB-REL-78")).toThrow(/once/);
+  });
+
+  it("are released when the bank releases the documents presented to it", () => {
+    consignToBank();
+    const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, set, "");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "complying", "QB-EX-1");
+    COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-2");
+    expect(file().bankHold?.released?.ref).toBe("QB-REL-2");
+  });
+});
+
+describe("a refusal", () => {
+  it("returns the documents it names to their sender, and the corrected set replaces the refused one", () => {
+    const inv = itemOf("INV").doc!;
+    const first = COMMANDS.makeBankSet(st, seller, FILE, [inv, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, first, "");
+    expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "complying", "QB-1", "", [inv])).toThrow(/only with a refusal/);
+    COMMANDS.recordBankAct(st, bank, FILE, first, "discrepant", "QB-DISC-1", "Invoice exceeds the credit amount", [inv]);
+    expect(itemOf("INV").state).toBe("needs_correction");
+    expect(itemOf("INV").returnedBy).toBe("p-dalal");
+    expect(itemOf("INV").reason?.en).toMatch(/Invoice exceeds the credit amount/);
+    // the seller works from its link: it hears by e-mail, with the bank's words
+    const told = [...st.mails, ...st.notices.map((n) => ({ to: n.org, subject: n.title }))];
+    expect(told.some((m) => m.to === "siam" && /returned for correction by Qibla Bank/.test(m.subject.en))).toBe(true);
+    // the seller corrects it and presents again
+    COMMANDS.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2" });
+    expect(itemOf("INV").state).not.toBe("needs_correction");
+    const second = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    COMMANDS.presentBankSet(st, seller, FILE, second, "");
+    const old = st.bankSets!.find((x) => x.id === first)!;
+    expect(old.replacedBy).toBe(second);
+    expect(() => COMMANDS.recordBankAct(st, bank, FILE, first, "released", "QB-2")).toThrow(/next step/);
+    COMMANDS.recordBankAct(st, bank, FILE, second, "complying", "QB-EX-2");
+    // a presentation the bank took up isn't presented again
+    const third = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
+    expect(() => COMMANDS.presentBankSet(st, seller, FILE, third, "")).toThrow(/already took up/);
+  });
+});
+
+describe("a company Sila hasn't verified", () => {
+  it("finishes registering and nothing else", () => {
+    st.orgs.kap.verified = "pending";
+    expect(() => COMMANDS.cancelShipment(st, imp, FILE, "No longer needed")).toThrow(/verifying your company/);
+    expect(() => COMMANDS.setDistribution(st, imp, FILE, true)).toThrow(/verifying your company/);
+    st.orgs.bahar.verified = "pending";
+    expect(() => COMMANDS.prepareDeclaration(st, broker, FILE)).toThrow(/verifying your company/);
+    // its own details stay its to keep
+    expect(() => COMMANDS.markRead(st, imp, "trade")).not.toThrow();
+    st.orgs.kap.verified = "verified";
+    expect(() => COMMANDS.setDistribution(st, imp, FILE, true)).not.toThrow();
+  });
+});

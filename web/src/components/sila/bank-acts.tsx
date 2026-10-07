@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { FileStack, Landmark, Send } from "lucide-react";
+import { FileStack, Landmark, PackageCheck, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { actName, nextActs } from "@/lib/sila/bank";
+import { DOC } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { canActOnSet, canPresentSet } from "@/lib/sila/policy";
-import { presentBankSet, recordBankAct } from "@/lib/sila/store";
+import { canActOnSet, canPresentSet, canReleaseGoods } from "@/lib/sila/policy";
+import { presentBankSet, recordBankAct, releaseGoods } from "@/lib/sila/store";
 import type { BankActKind, BankSet, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -19,6 +20,7 @@ const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: m
 export function setStanding(me: Me, s: Shipment, set: BankSet, lang: "en" | "ar") {
   const L = (x: { en: string; ar: string }) => x[lang];
   if (!set.to) return "";
+  if (set.replacedBy) return lang === "en" ? `Replaced by ${set.replacedBy}` : `حلّت محلها ${set.replacedBy}`;
   const bank = L(me.st.orgs[set.to]?.short ?? { en: "", ar: "" });
   const last = set.acts?.[set.acts.length - 1];
   if (!last) return lang === "en" ? `Presented to ${bank} ${fmtDate(set.presentedAt, "en")}` : `قُدّمت إلى ${bank} ${fmtDate(set.presentedAt, "ar")}`;
@@ -62,9 +64,16 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
                 </div>
                 <div className="text-[12.5px] text-muted"><span className="ltr font-mono">{x.ref}</span> · {L(st.orgs[set.to!]?.short ?? { en: "", ar: "" })} · {fmtDate(x.at, lang, true)}</div>
                 {x.note && <p className="mt-1 text-[12.5px] text-fg">{x.note}</p>}
+                {x.docs?.length ? <p className="mt-1 text-[12.5px] text-muted">{tx("Returned for correction", "أُعيدت للتصحيح")}: {x.docs.map((d) => L(DOC[st.docs[d]?.type ?? "OTHER"]?.name ?? { en: d, ar: d })).join(tx(", ", "، "))}</p> : null}
               </div>
             </li>
           ))}
+          {set.replacedBy && (
+            <li className="flex items-start gap-3 px-5 py-3 text-[13px]">
+              <FileStack className="mt-0.5 size-4 shrink-0 text-faint" />
+              <div className="min-w-0 flex-1 text-muted">{tx(`Replaced by ${set.replacedBy}, presented in its place`, `حلّت محلها ${set.replacedBy}، المقدّمة بدلاً منها`)}</div>
+            </li>
+          )}
         </ol>
       )}
       {acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={acts} />}
@@ -117,9 +126,14 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
   const [kind, setKind] = useState<BankActKind>(acts[0]);
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
+  const [back, setBack] = useState<string[]>([]);
   const [signing, setSigning] = useState(false);
   const pick = acts.includes(kind) ? kind : acts[0];
   const ok = !!ref.trim() && (pick !== "discrepant" || !!note.trim());
+  // a refusal can send the documents the discrepancies are on back to whoever sent them: those still the file's latest
+  const st = me.st;
+  const returnable = set.docs.filter((id) => s.checklist.some((i) => i.doc === id));
+  const sent = pick === "discrepant" ? back.filter((id) => returnable.includes(id)) : [];
   return (
     <div className="border-t border-line px-5 py-4">
       <h3 className="text-[13.5px] font-semibold">{tx("Record what you did", "سجّلوا ما قمتم به")}</h3>
@@ -135,6 +149,20 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
         <div className="sm:col-span-2"><label className={label} htmlFor={`note-${set.id}`}>{pick === "discrepant" ? tx("The discrepancies", "أوجه عدم المطابقة") : tx("Note (optional)", "ملاحظة (اختيارية)")}</label>
           <textarea id={`note-${set.id}`} rows={pick === "discrepant" ? 3 : 2} value={note} onChange={(e) => setNote(e.target.value)} className={field} /></div>
       </div>
+      {pick === "discrepant" && returnable.length > 0 && (
+        <fieldset className="mt-3">
+          <legend className={label}>{tx("Return for correction", "أعيدوها للتصحيح")}</legend>
+          <div className="space-y-1.5">
+            {returnable.map((id) => (
+              <label key={id} className="flex cursor-pointer items-center gap-2.5 text-[13px]">
+                <input type="checkbox" checked={back.includes(id)} onChange={() => setBack(back.includes(id) ? back.filter((x) => x !== id) : [...back, id])} className="size-4 accent-sea-500" />
+                <span>{L(DOC[st.docs[id]?.type ?? "OTHER"]?.name ?? { en: id, ar: id })}</span>
+                <span className="text-[12px] text-muted">{L(st.orgs[st.docs[id]?.submittedBy ?? ""]?.short ?? { en: "", ar: "" })}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <button disabled={!ok} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{tx("Review and sign", "راجع ووقّع")}</button>
       <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)}
         title={tx(`${L(actName(s, pick))}: set ${set.id}`, `${L(actName(s, pick))}: المجموعة ${set.id}`)}
@@ -144,9 +172,10 @@ function RecordAct({ s, me, set, acts }: { s: Shipment; me: Me; set: BankSet; ac
           { label: tx("Recorded", "المسجّل"), value: L(actName(s, pick)) },
           { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
           ...(note.trim() ? [{ label: pick === "discrepant" ? tx("Discrepancies", "أوجه عدم المطابقة") : tx("Note", "ملاحظة"), value: note.trim() }] : []),
+          ...(sent.length ? [{ label: tx("Returned for correction", "تُعاد للتصحيح"), value: sent.map((id) => L(DOC[st.docs[id]?.type ?? "OTHER"]?.name ?? { en: id, ar: id })).join(tx(", ", "، ")) }] : []),
         ]}
         confirmLabel={tx("Sign and record", "وقّع وسجّل")}
-        onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, note); setSigning(false); setRef(""); setNote(""); }} />
+        onSigned={() => { recordBankAct(me.actor, s.id, set.id, pick, ref, note, sent); setSigning(false); setRef(""); setNote(""); setBack([]); }} />
     </div>
   );
 }
@@ -177,6 +206,46 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
           );
         })}
       </ul>
+    </Card>
+  );
+}
+
+/**
+ * On the bank's link, for goods consigned to it: release them to the importer, with the bank's own reference, once
+ * the importer has paid or accepted. The carrier's agent issues the delivery order on it.
+ */
+export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const [ref, setRef] = useState("");
+  const [signing, setSigning] = useState(false);
+  const hold = s.bankHold;
+  if (!hold || hold.bank !== me.org.id) return null;
+  const imp = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
+  const can = canReleaseGoods(me.st, s, me.actor);
+  return (
+    <Card className="mt-6">
+      <CardHeader title={tx("Goods consigned to you", "بضاعة مرسلة إليكم")}
+        sub={hold.released ? undefined : tx("The transport document names you as consignee.", "يذكركم مستند النقل مرسلاً إليه.")}
+        action={hold.released ? <Badge tone="ok">{tx("Released", "أُفرج عنها")}</Badge> : undefined} />
+      {hold.released ? (
+        <p className="flex items-start gap-3 px-5 py-3.5 text-[13px] text-muted"><PackageCheck className="mt-0.5 size-4 shrink-0 text-faint" />{tx(`Released to ${imp}`, `أُفرج عنها إلى ${imp}`)} · <span className="ltr font-mono">{hold.released.ref}</span> · {fmtDate(hold.released.at, lang)}</p>
+      ) : can ? (
+        <div className="space-y-3 px-5 py-4 text-[13px]">
+          <p className="text-muted">{tx(`Release them to ${imp} once it has paid or accepted. ${s.mode === "sea" ? "You endorse the bill of lading to it" : "You give the carrier your release"}; its shipping agent issues the delivery order on it.`, `أفرجوا عنها إلى ${imp} بعد السداد أو القبول. ${s.mode === "sea" ? "تظهّرون بوليصة الشحن إليه" : "تعطون الناقل إفراجكم"}، ويصدر وكيله الملاحي إذن التسليم بناءً عليه.`)}</p>
+          <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{tx("Your reference", "مرجعكم")}</label><input id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
+          <button disabled={!ref.trim()} onClick={() => setSigning(true)} className={btn.primary}><PackageCheck className="size-4" />{tx(`Release the goods to ${imp}`, `أفرجوا عن البضاعة إلى ${imp}`)}</button>
+          <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)}
+            title={tx(`Release the goods on ${s.id} to ${imp}`, `الإفراج عن البضاعة في ${s.id} إلى ${imp}`)}
+            fields={[
+              { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
+              { label: tx("Released to", "إلى"), value: imp },
+              { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
+            ]}
+            confirmLabel={tx("Sign and release", "وقّع وأفرج")}
+            onSigned={() => { releaseGoods(me.actor, s.id, ref.trim()); setSigning(false); setRef(""); }} />
+        </div>
+      ) : null}
     </Card>
   );
 }

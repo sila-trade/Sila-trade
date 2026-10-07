@@ -71,7 +71,7 @@ stage("exceptions", async (k) => {
   // the order in doubt, the importer stops sharing the file with customs: the post no longer sees it
   const seenBefore = F.fileOf(await k.state(officer), id);
   await go(col, `/trade/shipment/?id=${id}#customs`, 2000);
-  const stop = col.getByRole("button", { name: "Stop sharing" });
+  const stop = col.getByRole("button", { name: "Withdraw from customs" });
   if (await stop.count()) {
     await stop.first().click(); await col.waitForTimeout(1200);
     const unshared = await until(col, (st) => F.fileOf(st, id)?.customs?.shared === false);

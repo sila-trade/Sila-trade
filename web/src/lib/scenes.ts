@@ -47,7 +47,7 @@ export const SCENES = {
   package: { title: { en: "A filing package", ar: "حزمة تقديم" }, page: "broker/package", params: { id: "SF-26-0398" }, as: BROKER, height: 600 },
   customs: { title: { en: "Customs before arrival", ar: "الجمارك قبل الوصول" }, page: "customs/home", as: CUSTOMS, height: 600 },
   arrivals: { title: { en: "Arrivals at a customs post", ar: "الواصلات إلى منفذ جمركي" }, page: "customs/arrivals", as: CUSTOMS, height: 560 },
-  pack: { title: { en: "A shared file at customs", ar: "ملف مشارك لدى الجمارك" }, page: "customs/pack", params: { id: "SF-26-0412" }, as: CUSTOMS, height: 620 },
+  pack: { title: { en: "A file at customs", ar: "ملف لدى الجمارك" }, page: "customs/pack", params: { id: "SF-26-0412" }, as: CUSTOMS, height: 620 },
   brief: { title: { en: "A post's integrity brief", ar: "الموجز الرقابي لمنفذ" }, page: "customs/brief", as: HEAD, height: 600 },
   agency: { title: { en: "An agency before arrival", ar: "جهة حكومية قبل الوصول" }, page: "agency/home", as: PAI, height: 600 },
   "agency-file": { title: { en: "A regulated shipment at an agency", ar: "شحنة خاضعة للرقابة لدى جهة حكومية" }, page: "agency/file", params: { id: "SF-26-0412" }, as: PAI, height: 620 },

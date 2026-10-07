@@ -352,7 +352,8 @@ export type ChecklistItem = {
   doc?: string;
   rule?: string; // rule id it came from
   layer?: Layer; // which layer of the rules added it
-  addedBy: "rules" | "broker" | "customs";
+  /** where it came from: the rules, the broker, a customs or agency question, or the letter of credit (it calls for it) */
+  addedBy: "rules" | "broker" | "customs" | "credit";
   reason?: Bi; // why it needs correction, or the customs question
   question?: string; // customs question id that created it
   returnedBy?: string; // person who sent it back for correction by hand
@@ -558,6 +559,12 @@ export type Shipment = {
   openedGoods?: Bi;
   /** Paid through the banks: the importer's bank, named by the importer, that issues its credit or collects against documents. */
   bank?: string;
+  /**
+   * Goods consigned to a bank (the transport document names it): the carrier gives them to the importer only on that
+   * bank's release (it endorses the bill of lading, or gives the carrier its release for an air waybill or a truck
+   * consignment note), which the bank records here with its own reference.
+   */
+  bankHold?: { bank: string; released?: { at: string; ref: string; by: string } };
   /** Steps taken while the procedure still had something open, at the discretion of whoever took them (docs/adr/0018). */
   wentAhead?: WentAhead[];
 };
@@ -780,6 +787,8 @@ export type BankSet = {
   presentedAt?: string;
   /** what that bank recorded on it, each with the bank's own reference */
   acts?: BankAct[];
+  /** a later set the seller presented in its place (corrected after a refusal): this one is closed */
+  replacedBy?: string;
 };
 
 /**
@@ -790,7 +799,7 @@ export type BankSet = {
  * (URC 522).
  */
 export type BankActKind = "complying" | "discrepant" | "presented" | "released" | "unpaid";
-export type BankAct = { kind: BankActKind; ref: string; at: string; by: string; note?: string };
+export type BankAct = { kind: BankActKind; ref: string; at: string; by: string; note?: string; /** refused: the documents the discrepancies are on, returned to their senders for correction */ docs?: string[] };
 
 /**
  * An agency's precautionary measure (PAFN Resolution 6/2023 Art. 57–58): imports of a product suspended, or every

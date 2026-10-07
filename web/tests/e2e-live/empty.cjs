@@ -260,14 +260,11 @@ const out = [];
     await pay.first().click(); await brk.waitForTimeout(1200);
   }
 
-  // ---- what came in reaches the importer first: it releases every document to its broker (docs/adr/0014), signed
-  const release = async (parties = []) => {
+  // ---- what came in reaches the importer first: it sends each document on to the parties that use it (docs/adr/0014)
+  const release = async () => {
     await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await imp.waitForTimeout(1800);
-    await imp.getByRole("button", { name: /^Update parties$/ }).first().click(); await imp.waitForTimeout(500);
-    const dlg = imp.getByRole("dialog");
-    for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
-    for (const name of parties) await dlg.locator("section").nth(1).getByRole("checkbox", { name }).first().check();
-    await dlg.getByRole("button", { name: /^Release$/ }).click(); await imp.waitForTimeout(1500);
+    await imp.getByRole("button", { name: /^Send documents$/ }).first().click(); await imp.waitForTimeout(500);
+    await imp.getByRole("dialog").getByRole("button", { name: /^Send$/ }).click(); await imp.waitForTimeout(1500);
   };
   const held = (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.held).length ?? 0;
   ok(held(await until(brk, (st) => held(st) > 0)) > 0, "the supplier's documents are with the importer: the broker doesn't see them yet");
@@ -298,11 +295,11 @@ const out = [];
   // ---- the importer shares the file with customs; the head of the post sees it before the goods are cleared
   await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
   // the appointment shares the importer's files with customs; otherwise it shares this one here
-  const share = imp.getByRole("button", { name: /^Share with customs$/ });
+  const share = imp.getByRole("button", { name: /^Send to customs$/ });
   // one step: the documents in now that customs uses go with it
   let sharedHere = false;
   if (await share.count()) { await share.click(); await imp.waitForTimeout(2300); sharedHere = true; }
-  ok(/Shared with customs/.test(await main(imp)), "the file is shared with customs, with the importer's consent");
+  ok(/Sent to customs/.test(await main(imp)), "the file is shared with customs, with the importer's consent");
   if (!sharedHere) await release([/^Customs/]);
   await head.goto(`${B}/customs/pack/?id=${fileId}`); await head.waitForTimeout(2200);
   const pack = await main(head);

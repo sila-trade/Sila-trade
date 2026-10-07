@@ -41,7 +41,7 @@ function Inner() {
   const meId = me?.person.id;
   useEffect(() => { if (s && me) viewAgencyFile(me.actor, s.id); }, [s?.id, meId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!me) return null;
-  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not shared with you", "غير مشارك معكم")} sub={tx("You see the files traders share before arrival whose goods you approve. A document's QR can still be verified on its own.", "تطّلعون على الملفات التي يشاركها التجار قبل الوصول وتعتمدون بضائعها. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
+  if (!s) return waiting ? null : <Card><Empty icon="verify" title={tx("Not sent to you", "غير مرسل إليكم")} sub={tx("You see the files traders send before arrival whose goods you approve. A document's QR can still be verified on its own.", "تطّلعون على الملفات التي يرسلها التجار قبل الوصول وتعتمدون بضائعها. يمكن التحقق من رمز أي مستند منفرداً.")} /></Card>;
   const openQs = s.customs.questions.filter((q) => q.org === me.org.id && q.state === "open").length;
   const tabs: { value: Tab; label: React.ReactNode; count?: number; tone?: "warn" | "bad" | "mark" }[] = [
     { value: "review", label: tx("Review", "المراجعة") },
@@ -53,7 +53,7 @@ function Inner() {
   return (
     <>
       <FileHeader s={s} me={me} back={{ href: "/agency/", label: tx("Overview", "نظرة عامة") }} />
-      <TabBar label={tx("Shared file", "الملف المشارك")} value={tab} onChange={go} barRef={bar} items={tabs} />
+      <TabBar label={tx("File", "الملف")} value={tab} onChange={go} barRef={bar} items={tabs} />
       <div role="tabpanel" className="min-w-0">
         {tab === "review" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
