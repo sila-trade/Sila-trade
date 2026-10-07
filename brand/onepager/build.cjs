@@ -29,20 +29,20 @@ const TEXT = {
     dir: "ltr",
     plate: "onepager-right-print.jpg",
     title: "Every shipment’s documents, checks and customs review, in one file",
-    lead: "Sila is a trade and customs platform. Each party sends its documents to the shipment’s file, Sila checks them against the tariff and against each other, and customs and the agencies review what they use before the goods arrive.",
+    lead: "Sila is a trade and customs platform. Each party sends its documents to the shipment’s file, Sila checks them against the tariff and against each other, and customs and the agencies review what they use long before the goods arrive.",
     doesH: "What Sila does",
     does: [
       ["folder-open", "One file per shipment", "The supplier, forwarder, bank and shipping agent each send their documents through their own link. Nothing travels by e-mail or chat."],
       ["list-checks", "The checklist the goods call for", "Built from the customs tariff, the origin, the transport and the terms: what is needed, who owes it, and by when."],
       ["shield-check", "Checks before filing", "Values, weights, origin, dates and certificates are compared across the documents. A mismatch goes back to its sender."],
       ["file-spreadsheet", "The declaration, ready to file", "The broker gets the declaration values and a filing package with the check report, to enter in MicroClear."],
-      ["landmark", "Review before arrival", "With the importer’s consent, customs and the agencies see the documents they use, ask questions and record their own decisions."],
+      ["landmark", "Review long before arrival", "With the importer’s consent, customs and the agencies see the documents while the goods are on their way, and settle questions and plan checks early."],
       ["ship", "Title and trade finance", "Electronic bills of lading over DCSA, letters of credit and collections, with the document set built from the file."],
     ],
     screens: [
       ["request-en.jpg", "A party’s link: what is asked of it, uploaded and checked in one place."],
       ["checks-en.jpg", "A file’s checks: a failed check names the rule and who is correcting it."],
-      ["customs-en.jpg", "Customs’ pre-arrival desk: files shared before arrival, duty at stake, what to look at first."],
+      ["customs-en.jpg", "Customs’ pre-arrival desk: files shared long before arrival, and the duty at stake."],
     ],
     stepsH: "How a shipment moves",
     steps: [
@@ -50,7 +50,7 @@ const TEXT = {
       ["Collect", "Each party sends its documents through its own link."],
       ["Check", "Sila checks each document as it arrives; the sender corrects."],
       ["Declare", "The broker files in MicroClear from Sila’s sheet."],
-      ["Review", "Customs and the agencies review before arrival."],
+      ["Review", "Customs and the agencies review long before the goods arrive."],
       ["Release", "Delivery order, duty and release, with customs’ reference."],
     ],
     whoH: "Who works in Sila",
@@ -58,8 +58,8 @@ const TEXT = {
       ["Importers", "Every shipment in one place, with the next step for each party."],
       ["Exporters", "Invoices, packing lists and certificates sent through a link. No account needed."],
       ["Forwarders", "The bill of lading or eBL drafted and issued from the file’s documents."],
-      ["Brokers", "Free. The declaration values and the filing package for every client."],
-      ["Customs and agencies", "Free, with no integration: review before arrival, QR verification, a monthly integrity brief."],
+      ["Brokers", "The declaration values and the filing package for every client."],
+      ["Customs and agencies", "Early notice of each shared file, with no integration; QR verification and a monthly integrity brief."],
       ["Banks", "Letters of credit and collections, with the presented set built from the file."],
     ],
     proof: "Every act in Sila is signed and kept in a tamper-evident record. Any document Sila holds can be verified by its fingerprint.",
@@ -69,20 +69,20 @@ const TEXT = {
     dir: "rtl",
     plate: "onepager-left-print.jpg",
     title: "مستندات كل شحنة وتدقيقها ومراجعة الجمارك لها، في ملف واحد",
-    lead: "صلة منصة للتجارة والجمارك. يرسل كل طرف مستنداته إلى ملف الشحنة، وتدققها صلة مقابل التعرفة الجمركية ومقابل بعضها، وتراجع الجمارك والجهات الرقابية ما تستخدمه منها قبل وصول البضاعة.",
+    lead: "صلة منصة للتجارة والجمارك. يرسل كل طرف مستنداته إلى ملف الشحنة، وتدققها صلة مقابل التعرفة الجمركية ومقابل بعضها، وتراجع الجمارك والجهات الرقابية ما تستخدمه منها قبل وصول البضاعة بوقت طويل.",
     doesH: "ما تقوم به صلة",
     does: [
       ["folder-open", "ملف واحد لكل شحنة", "يرسل المورد ووكيل الشحن والبنك والوكيل الملاحي مستنداتهم، كلٌّ عبر رابطه الخاص. لا شيء يُتداول بالبريد الإلكتروني أو المحادثات."],
       ["list-checks", "المستندات التي تتطلبها البضاعة", "قائمة تُبنى من التعرفة الجمركية والمنشأ ووسيلة النقل وشروط التسليم: ما المطلوب، ومن يقدّمه، ومتى."],
       ["shield-check", "تدقيق قبل التقديم", "تُقارَن القيم والأوزان والمنشأ والتواريخ والشهادات بين المستندات، ويعود أي اختلاف إلى مرسله."],
       ["file-spreadsheet", "البيان الجمركي جاهز للتقديم", "يحصل المخلّص على قيم البيان وحزمة المستندات مع تقرير التدقيق، لإدخالها في نظام MicroClear."],
-      ["landmark", "مراجعة قبل الوصول", "بموافقة المستورد، تطّلع الجمارك والجهات الرقابية على المستندات التي تستخدمها، وتطرح أسئلتها، وتسجّل قراراتها بنفسها."],
+      ["landmark", "مراجعة مبكرة قبل الوصول", "بموافقة المستورد، تطّلع الجمارك والجهات الرقابية على المستندات والبضاعة في الطريق، فتُحسم الأسئلة ويُخطَّط للفحص مبكراً."],
       ["ship", "سندات الملكية وتمويل التجارة", "بوالص شحن إلكترونية وفق معيار DCSA، والاعتمادات والتحصيل المستندي، مع مجموعة المستندات المعدّة من الملف."],
     ],
     screens: [
       ["request-ar.jpg", "رابط الطرف: ما طُلب منه، يُرفع ويُدقَّق في مكان واحد."],
       ["checks-ar.jpg", "تدقيق الملف: التدقيق غير المطابق يذكر القاعدة ومن يصحّحه."],
-      ["customs-ar.jpg", "مكتب ما قبل الوصول في الجمارك: الملفات المشاركة، والرسوم المعرّضة للخطر، وما يُنظر فيه أولاً."],
+      ["customs-ar.jpg", "مكتب ما قبل الوصول في الجمارك: الملفات المشاركة مبكراً، والرسوم المعرّضة للخطر، وما يُنظر فيه أولاً."],
     ],
     stepsH: "مسار الشحنة",
     steps: [
@@ -90,7 +90,7 @@ const TEXT = {
       ["الجمع", "يرسل كل طرف مستنداته عبر رابطه الخاص."],
       ["التدقيق", "تدقق صلة كل مستند عند وصوله، ويصحّح المرسل ما يلزم."],
       ["التصريح", "يقدّم المخلّص البيان في MicroClear من ورقة صلة."],
-      ["المراجعة", "تراجع الجمارك والجهات الرقابية قبل الوصول."],
+      ["المراجعة", "تراجع الجمارك والجهات الرقابية قبل وصول البضاعة بوقت طويل."],
       ["الإفراج", "إذن التسليم والرسوم والإفراج، برقم مرجع الجمارك."],
     ],
     whoH: "من يعمل في صلة",
@@ -98,8 +98,8 @@ const TEXT = {
       ["المستوردون", "كل الشحنات في مكان واحد، مع الخطوة التالية لكل طرف."],
       ["المصدّرون", "الفواتير وقوائم التعبئة والشهادات تُرسل عبر رابط، دون حساب."],
       ["وكلاء الشحن", "بوليصة الشحن الورقية أو الإلكترونية تُعدّ وتصدر من مستندات الملف."],
-      ["المخلّصون الجمركيون", "مجاناً. قيم البيان وحزمة المستندات لكل عميل."],
-      ["الجمارك والجهات الرقابية", "مجاناً ودون ربط تقني: مراجعة قبل الوصول، وتحقق برمز QR، وتقرير نزاهة شهري."],
+      ["المخلّصون الجمركيون", "قيم البيان وحزمة المستندات لكل عميل."],
+      ["الجمارك والجهات الرقابية", "إشعار مبكر بكل ملف مشارك دون ربط تقني، وتحقق برمز QR، وتقرير نزاهة شهري."],
       ["البنوك", "الاعتمادات والتحصيل المستندي، مع مجموعة المستندات المقدَّمة المعدّة من الملف."],
     ],
     proof: "كل إجراء في صلة موقَّع ومحفوظ في سجل يكشف أي تلاعب، ويمكن التحقق من أي مستند لدى صلة ببصمته الرقمية.",
@@ -144,7 +144,7 @@ figure{margin:0}
 figure .frame{border-radius:2.2mm;overflow:hidden;background:#fff;border:.3mm solid #c9d6e8}
 figure img{display:block;width:100%;aspect-ratio:980/582;object-fit:cover}
 figcaption{margin-top:2mm;font-size:${ar ? 7.8 : 7.4}pt;line-height:${ar ? 1.55 : 1.4};color:var(--muted)}
-section{margin-top:5.5mm}
+section{margin-top:5mm}
 .steps{display:grid;grid-template-columns:repeat(6,1fr);gap:3.5mm}
 .step i{display:flex;align-items:center;justify-content:center;width:5.4mm;height:5.4mm;border-radius:50%;background:var(--navy);color:#fff;font-style:normal;font-family:Inter;font-weight:600;font-size:7.6pt}
 .step b{display:block;margin-top:1.8mm;font-weight:600;font-size:${ar ? 9 : 8.8}pt;color:var(--navy)}
@@ -177,7 +177,7 @@ footer .c img{height:5.5mm}
     <div class="who">${t.who.map(([h, p]) => `<div><b>${h}</b><p>${p}</p></div>`).join("")}</div>
   </section>
 </main>
-<footer><p>${t.proof} ${t.langs}.</p><div class="c"><img src="${img("mark.png")}" alt=""><span class="ltr">hello@sila.kw</span></div></footer>
+<footer><p>${t.proof} ${t.langs}.</p><div class="c"><img src="${img("mark.png")}" alt=""><span class="ltr">sila.team.kw@gmail.com</span></div></footer>
 </body></html>`;
 }
 
