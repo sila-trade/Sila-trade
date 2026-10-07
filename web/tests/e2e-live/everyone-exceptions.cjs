@@ -157,10 +157,8 @@ let t;
   // (shared already when the importer's appointment of the broker says so)
   const share = imp.getByRole("button", { name: "Share with customs" });
   if (await share.count()) {
-    await share.click(); await imp.waitForTimeout(800);
-    // the documents in now that customs uses go with the consent, signed
-    if (await imp.getByLabel("Review and sign").count()) await signHere(imp, PW.imp, /Sign and share/);
-    await imp.waitForTimeout(1000);
+    // the documents in now that customs uses go with the consent
+    await share.click(); await imp.waitForTimeout(1800);
   }
   ok(fileOf(await until(imp, (st) => !!fileOf(st)?.customs?.shared))?.customs?.shared && /Customs at the post sees this file before arrival/.test(await main(imp)), "the file is shared with customs before arrival");
   await officer.goto("about:blank"); await officer.goto(`${B}/customs/pack/?id=${fileId}#questions`); await officer.waitForTimeout(2000);

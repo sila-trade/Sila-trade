@@ -47,8 +47,7 @@ stage("rice", async (k) => {
     const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
     if (!(await row.count())) { ok(false, `Sila has no ${name} to verify: ${await seen(adm)}`); continue; }
     await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
-    await adm.getByRole("button", { name: "Continue to sign" }).click();
-    await signHere(adm, k.PW);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }
   const ver = await until(col, (st) => [o.sup?.id, o.fwd?.id].every((x) => st.orgs[x]?.verified === "verified"));
   ok([o.sup?.id, o.fwd?.id].every((x) => ver.orgs[x]?.verified === "verified"), "Sila verifies the supplier and the forwarder, signed");
@@ -63,8 +62,7 @@ stage("rice", async (k) => {
     await mark.first().click(); await adm.waitForTimeout(400);
     await adm.getByLabel("Note").fill(note);
     if (activity && (await adm.locator("#kyb-activity").count())) await adm.selectOption("#kyb-activity", activity);
-    await adm.getByRole("button", { name: "Continue to sign" }).click();
-    await signHere(adm, k.PW);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
     const key = check === "Company registry" ? "registry" : check === "Chamber of commerce" ? "chamber" : check === "Signatory" ? "signatory" : "bank";
     const made = await until(adm, (st) => Object.values(st.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok");
     return ok(Object.values(made.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok", `Sila checks the supplier's ${check.toLowerCase()}, signed`);
@@ -151,7 +149,7 @@ stage("rice", async (k) => {
   await go(pafn, `/agency/file/?id=${id}`, 2000);
   await shot(pafn, "rice-pafn-file");
   const check = pafn.getByRole("button", { name: /Mark documents checked/ });
-  if (await check.count() && await check.isEnabled()) { await check.click(); await pafn.waitForTimeout(400); await signHere(pafn, k.PW); }
+  if (await check.count() && await check.isEnabled()) { await check.click(); await pafn.waitForTimeout(1200); }
   else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
   await go(pafn, `/agency/file/?id=${id}`, 1800);
   const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();
@@ -195,8 +193,7 @@ stage("rice", async (k) => {
   ok(/milled rice/i.test(await main(officer)), "the officer opens the shared file before arrival (the importer sees the visit)");
   const review = officer.getByRole("button", { name: /Mark reviewed|Review before arrival|Reviewed/ });
   if (await review.count()) {
-    await review.first().click(); await officer.waitForTimeout(400);
-    await signHere(officer, k.PW, /Sign review/);
+    await review.first().click(); await officer.waitForTimeout(1200);
     const rv = await until(col, (st) => !!F.fileOf(st, id)?.customs?.reviewed);
     ok(!!F.fileOf(rv, id)?.customs?.reviewed, "the officer marks it reviewed before arrival, signed; the importer is told");
   } else ok(false, `the officer can't mark it reviewed: ${await seen(officer)}`);

@@ -38,7 +38,7 @@ stage("breakers", async (k) => {
   const sp = await F.claim(o.supTok, f.supplier, { title: "Handelsregisterauszug (commercial register extract)", number: f.supplier.reg, date: day(-30), issuer: "Amtsgericht Köln, Handelsregister B", place: "Cologne, Germany", activity: "manufacture of electrical installation equipment" });
   await go(adm, "/admin/verifications/", 1500);
   const row = adm.locator("div").filter({ has: adm.getByText(f.supplier.name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
-  if (await row.count()) { await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300); await adm.getByRole("button", { name: "Continue to sign" }).click(); await signHere(adm, k.PW); }
+  if (await row.count()) { await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300); await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200); }
   else ok(false, `Sila has no ${f.supplier.name} to verify: ${await seen(adm)}`);
   await until(fan, (st) => st.orgs[o.sup?.id]?.verified === "verified");
   for (const [check, note] of [["Company registry", `Handelsregister Köln ${f.supplier.reg}: GmbH, active, electrical installation equipment`], ["Signatory", "Katrin Vogel, Prokuristin, entered in the register 2021"], ["Bank account", "Sparkasse KölnBonn confirms DE44 3705 0198 0012 8841 77 is held by Rheinwerk Elektrotechnik GmbH"], ["Chamber of commerce", "IHK Köln member 4471882"]]) {
@@ -51,8 +51,7 @@ stage("breakers", async (k) => {
     await mark.first().click(); await adm.waitForTimeout(400);
     await adm.getByLabel("Note").fill(note);
     if (check === "Company registry" && (await adm.locator("#kyb-activity").count())) await adm.selectOption("#kyb-activity", "maker");
-    await adm.getByRole("button", { name: "Continue to sign" }).click();
-    await signHere(adm, k.PW);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }
   const checked = await until(fan, (st) => ["registry", "signatory", "bank", "chamber"].every((x) => st.orgs[o.sup?.id]?.kyb?.checks?.[x]?.state === "ok"));
   ok(["registry", "signatory", "bank", "chamber"].every((x) => checked.orgs[o.sup?.id]?.kyb?.checks?.[x]?.state === "ok"), "Sila checks the supplier's registry, signatory, bank account and chamber, each signed with where it was checked");
@@ -78,7 +77,7 @@ stage("breakers", async (k) => {
     if (await alert.count()) {
       await alert.first().click(); await adm.waitForTimeout(400);
       const note = adm.getByLabel("Note"); if (await note.count()) await note.fill("Called Rheinwerk's finance desk (number from the register, not the e-mail): the move to Commerzbank is genuine; Commerzbank confirms the holder.");
-      await adm.getByRole("button", { name: "Continue to sign" }).click(); await signHere(adm, k.PW);
+      await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
       const cleared = await until(fan, (st) => (st.orgs[o.sup?.id]?.kyb?.alerts ?? []).every((a) => a.state !== "open"));
       ok((cleared.orgs[o.sup?.id]?.kyb?.alerts ?? []).every((a) => a.state !== "open"), "Sila confirms the new account with the supplier and clears the alert, signed");
     } else ok(false, `Sila has no alert to clear: ${await seen(adm, 40)}`);
@@ -136,7 +135,7 @@ stage("breakers", async (k) => {
   await go(pai, `/agency/file/?id=${id}`, 2200);
   await shot(pai, "breakers-pai-file");
   const check = pai.getByRole("button", { name: /Mark documents checked/ });
-  if (await check.count() && await check.isEnabled()) { await check.click(); await pai.waitForTimeout(400); await signHere(pai, k.PW); }
+  if (await check.count() && await check.isEnabled()) { await check.click(); await pai.waitForTimeout(1200); }
   else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
   await go(pai, `/agency/file/?id=${id}`, 1800);
   const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();

@@ -16,10 +16,8 @@ import { DocModal } from "@/components/sila/paper";
 import { ExporterCard } from "@/components/sila/kyb";
 import { AgenciesCard } from "@/components/sila/agency";
 import { Questions } from "@/components/sila/questions";
-import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, TabBar, useHashTab } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
-import { POSTS } from "@/lib/sila/catalog";
 import { isOpen, progress, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
 import { assignFile, markReviewed, viewPack } from "@/lib/sila/store";
@@ -118,7 +116,6 @@ function Inner() {
 function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const [sign, setSign] = useState(false);
   const before = ["collecting", "problems", "ready"].includes(stage(s));
   return (
     <Card>
@@ -130,13 +127,10 @@ function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
           <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
         ) : before ? (
           <>
-            <button onClick={() => setSign(true)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّم كمراجَع قبل الوصول")}</button>
+            <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّم كمراجَع قبل الوصول")}</button>
           </>
         ) : <p className="text-muted">{tx("Declared in MicroClear.", "قُدّم البيان في مايكروكلير.")}</p>}
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Pre-arrival review of ${s.id}`, `مراجعة قبل الوصول للملف ${s.id}`)}
-        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Post", "المركز"), value: L(POSTS[s.post].name) }, { label: tx("Meaning", "المعنى"), value: tx("Documents reviewed before arrival. Not a clearance decision.", "رُوجعت المستندات قبل الوصول. ليس قرار إفراج.") }]}
-        confirmLabel={tx("Sign review", "توقيع المراجعة")} onSigned={() => markReviewed(me.actor, s.id)} />
     </Card>
   );
 }

@@ -66,8 +66,7 @@ stage("dairy", async (k) => {
     await mark.first().click(); await adm.waitForTimeout(400);
     await adm.getByLabel("Note").fill(note);
     if (activity && (await adm.locator("#kyb-activity").count())) await adm.selectOption("#kyb-activity", activity);
-    await adm.getByRole("button", { name: "Continue to sign" }).click();
-    await signHere(adm, k.PW);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
     const key = check === "Company registry" ? "registry" : check === "Chamber of commerce" ? "chamber" : check === "Signatory" ? "signatory" : "bank";
     const made = await until(adm, (st) => Object.values(st.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok");
     return ok(Object.values(made.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok", `Sila checks the producer's ${check.toLowerCase()}, signed`);
@@ -116,7 +115,7 @@ stage("dairy", async (k) => {
   await shot(pafn, "dairy-pafn-file");
   ok(/PAFN-PM-26-044|Sample every consignment|precautionary/i.test(await main(pafn)), "PAFN's file shows the measure that covers the cheese");
   const check = pafn.getByRole("button", { name: /Mark documents checked/ });
-  if (await check.count() && await check.isEnabled()) { await check.click(); await pafn.waitForTimeout(400); await signHere(pafn, k.PW); }
+  if (await check.count() && await check.isEnabled()) { await check.click(); await pafn.waitForTimeout(1200); }
   else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
   await go(pafn, `/agency/file/?id=${id}`, 1800);
   const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();

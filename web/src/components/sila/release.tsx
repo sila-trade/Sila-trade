@@ -10,7 +10,6 @@ import type { Bi } from "@/lib/i18n";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { CUSTOMS, currentDocs, releaseGroup, releasePlan, seesDoc, toRelease, usersOf } from "@/lib/sila/view";
 import { govNeeds, isGov } from "@/lib/sila/gov";
-import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, Modal } from "../ui";
 import { useTx } from "./bits";
@@ -50,9 +49,9 @@ export function seenBy(st: State, s: Shipment, docId: string, me: Me): string[] 
 }
 
 /**
- * Update parties (docs/adr/0014): the documents to release, the parties to release them to, then the signature. It
- * opens on the documents waiting for release, each with the parties that use it, signed once; the importer can choose
- * documents and parties itself instead.
+ * Update parties (docs/adr/0014): the documents to release and the parties to release them to. It opens on the
+ * documents waiting for release, each with the parties that use it, released in one go; the importer can choose
+ * documents and parties itself instead. Sharing isn't a signed act: who released what, and when, is in the file's history.
  */
 export function ReleaseModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   return open ? <Picker s={s} me={me} onClose={onClose} /> : null;
@@ -70,7 +69,6 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const docs = currentDocs(st, s).map((id) => st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
   const [picked, setPicked] = useState<string[]>(() => (group?.docs ?? []).filter((id) => docs.some((d) => d.id === id)));
   const [to, setTo] = useState<string[]>(() => (group?.to ?? []).filter((o) => targets.includes(o)));
-  const [signing, setSigning] = useState(false);
   const routed = !byHand && plan ? new Map(plan.plan.map((x) => [x.doc, x.to.filter((o) => targets.includes(o))] as const).filter(([, xs]) => xs.length)) : undefined;
   const route = routed?.size ? routed : undefined;
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
@@ -83,38 +81,12 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const idle = to.filter((o) => !gets(o).length);
   // only what reaches someone new
   const reaches = to.some((o) => gets(o).some((d) => !seesDoc(st, s, o, d)));
-  const label = (d: string) => `${L(DOC[st.docs[d].type].name)} ${st.docs[d].number}${st.docs[d].version > 1 ? ` v${st.docs[d].version}` : ""}`;
-  const uneven = to.some((o) => gets(o).length !== picked.length);
-  if (signing && route) return (
-    <SignDrawer open onClose={() => setSigning(false)} tone={me.ws === "broker" ? "broker" : "company"}
-      title={tx(`Release documents on ${s.id}`, `الإفراج عن مستندات في ${s.id}`)}
-      fields={[
-        { label: tx("File", "الملف"), value: s.id, mono: true },
-        ...planTo.map((o) => ({ label: name(o), value: join(gets(o).map(label)) })),
-        { label: tx("Meaning", "المعنى"), value: tx("These parties see these documents on the file from now on", "تطّلع هذه الأطراف على هذه المستندات في الملف من الآن") },
-      ]}
-      confirmLabel={tx("Sign and release", "وقّع وأفرج")}
-      onSigned={() => { releaseDocuments(me.actor, s.id, planTo, [...route.keys()], [...route].map(([doc, xs]) => ({ doc, to: xs }))); onClose(); }} />
-  );
-  if (signing) return (
-    <SignDrawer open onClose={() => setSigning(false)} tone={me.ws === "broker" ? "broker" : "company"}
-      title={tx(`Release documents on ${s.id}`, `الإفراج عن مستندات في ${s.id}`)}
-      fields={[
-        { label: tx("File", "الملف"), value: s.id, mono: true },
-        // the statement signed is what each party gets
-        ...(uneven ? to.map((o) => ({ label: name(o), value: join(gets(o).map(label)) }))
-          : [{ label: tx("Documents", "المستندات"), value: join(picked.map(label)) }, { label: tx("Released to", "إلى"), value: join(to.map(name)) }]),
-        { label: tx("Meaning", "المعنى"), value: tx("These parties see these documents on the file from now on", "تطّلع هذه الأطراف على هذه المستندات في الملف من الآن") },
-      ]}
-      confirmLabel={tx("Sign and release", "وقّع وأفرج")}
-      onSigned={() => { releaseDocuments(me.actor, s.id, to, picked); onClose(); }} />
-  );
   if (route) return (
     <Modal open wide onClose={onClose} title={tx("Update parties", "تحديث الأطراف")}
       footer={<>
         <button onClick={() => setByHand(true)} className={cx(btn.ghost, "me-auto")}>{tx("Choose yourself", "اختر بنفسك")}</button>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
+        <button onClick={() => { releaseDocuments(me.actor, s.id, planTo, [...route.keys()], [...route].map(([doc, xs]) => ({ doc, to: xs }))); onClose(); }} className={btn.primary}>{tx("Release", "أفرج")}</button>
       </>}>
       <p className="mb-3 text-[13px] text-muted">{tx("Each document goes only to the parties that use it.", "يذهب كل مستند إلى الأطراف التي تستخدمه فقط.")}</p>
       <ul className="divide-y divide-line rounded-xl border border-line">
@@ -135,7 +107,7 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
     <Modal open wide onClose={onClose} title={tx("Update parties", "تحديث الأطراف")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!picked.length || !to.length || !reaches || !!idle.length} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
+        <button disabled={!picked.length || !to.length || !reaches || !!idle.length} onClick={() => { releaseDocuments(me.actor, s.id, to, picked); onClose(); }} className={btn.primary}>{tx("Release", "أفرج")}</button>
       </>}>
       {idle.length > 0 && picked.length > 0 && <p className="mb-3 rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] text-warn">{tx(`${join(idle.map(name))} ${idle.length > 1 ? "don't" : "doesn't"} use the documents picked.`, `لا تستخدم ${join(idle.map(name))} المستندات المختارة.`)}</p>}
       <div className="space-y-5">

@@ -18,7 +18,6 @@ import { acceptedFor, standingOf, type Proof } from "@/lib/sila/conformity";
 import type { Bi } from "@/lib/i18n";
 import type { AgencyPath, ChecklistItem, DocType, Measure, Org, Outcome, Shipment, State } from "@/lib/sila/types";
 import { useMe } from "@/lib/sila/me";
-import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, Modal, More } from "../ui";
 import { ItemBadge, OrgLine, useNow, useTx } from "./bits";
@@ -183,7 +182,6 @@ function checkWords(sum: ReturnType<typeof checkSummary>, tx: (en: string, ar: s
 export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const tx = useTx();
-  const [sign, setSign] = useState(false);
   const [editingPlan, setEditingPlan] = useState(false);
   const st = me.st;
   const side = s.agencies?.[me.org.id];
@@ -227,7 +225,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
         {waits.map(([what, n]) => <p key={what.en} className="flex items-center gap-2 text-muted"><CircleDashed className="size-4 shrink-0 text-faint" />{L(what)}{n > 1 ? tx(` (${n} checks)`, ` (${n} فحوصات)`) : ""}</p>)}
         {fine.length > 0 && <div><More show={tx(`Show the ${fine.length} that agree`, `اعرض المطابقة (${fine.length})`)} hide={tx("Hide them", "أخفِها")}><div className="my-2"><CheckRows s={s} me={me} checks={fine} before={before} /></div></More></div>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <button disabled={sum.fail > 0 || sum.pending > 0} onClick={() => setSign(true)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark documents checked", "علّم المستندات كمراجَعة")}</button>
+          <button disabled={sum.fail > 0 || sum.pending > 0} onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark documents checked", "علّم المستندات كمراجَعة")}</button>
           {(sum.fail > 0 || sum.pending > 0) && <span className="text-muted">{sum.fail ? tx("Once the problems are corrected", "بعد تصحيح المشكلات") : tx("Once every document is in", "بعد وصول كل المستندات")}</span>}
         </div>
       </>,
@@ -263,9 +261,6 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   return (
     <>
       <StepList title={tx("Steps", "الخطوات")} status={status} steps={steps} />
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Documents checked on ${s.id}`, `مراجعة مستندات الملف ${s.id}`)}
-        fields={[{ label: tx("File", "الملف"), value: s.id, mono: true }, { label: tx("Goods", "البضائع"), value: L(s.goods) }, { label: tx("Agency", "الجهة"), value: L(me.org.name) }, { label: tx("Meaning", "المعنى"), value: hasArrived(s) ? tx("Documents checked. Not a release.", "رُوجعت المستندات. ليس إفراجاً.") : tx("Documents checked before arrival. Not a release.", "رُوجعت المستندات قبل الوصول. ليس إفراجاً.") }]}
-        confirmLabel={tx("Sign", "توقيع")} onSigned={() => markAgencyChecked(me.actor, s.id)} />
     </>
   );
 }

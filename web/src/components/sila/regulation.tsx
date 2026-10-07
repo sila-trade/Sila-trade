@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
-import { SignDrawer } from "@/components/sign-drawer";
 import { useTx } from "@/components/sila/bits";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
@@ -26,9 +25,8 @@ export function RegChanges({ st }: { st: State }) {
   const [deciding, setDeciding] = useState<{ c: RegChange; outcome: "no_change" | "rules_changed" } | null>(null);
   const [note, setNote] = useState("");
   const [rules, setRules] = useState<string[]>([]);
-  const [sign, setSign] = useState(false);
   if (!me || !open.length) return null;
-  const close = () => { setDeciding(null); setSign(false); setNote(""); setRules([]); };
+  const close = () => { setDeciding(null); setNote(""); setRules([]); };
   const ruleName = (id: string) => { const r = st.rules.find((x) => x.id === id); return r ? `${id} · ${L(r.label ?? DOC[r.type].name)}` : id; };
   const ok = !!note.trim() && (deciding?.outcome !== "rules_changed" || rules.length > 0);
   return (
@@ -61,9 +59,9 @@ export function RegChanges({ st }: { st: State }) {
           </li>
         ))}
       </ul>
-      <Modal open={!!deciding && !sign} onClose={close} wide
+      <Modal open={!!deciding} onClose={close} wide
         title={deciding?.outcome === "rules_changed" ? tx("The rules changed for it", "تغيّرت القواعد بسببه") : tx("No change to the rules", "لا تغيير في القواعد")}
-        footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={() => setSign(true)} className={btn.primary}>{tx("Continue to sign", "متابعة للتوقيع")}</button></>}>
+        footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ok} onClick={() => { if (deciding) decideRegChange(me.actor, deciding.c.id, deciding.outcome, note.trim(), deciding.outcome === "rules_changed" ? rules : undefined); close(); }} className={btn.primary}>{tx("Save", "حفظ")}</button></>}>
         {deciding?.outcome === "rules_changed" && (
           <fieldset className="mb-3">
             <legend className={label}>{tx("The rules changed (in the rules editor, or in a release)", "القواعد التي تغيّرت (في محرر القواعد أو في إصدار)")}</legend>
@@ -80,15 +78,6 @@ export function RegChanges({ st }: { st: State }) {
         <label htmlFor="reg-note" className={label}>{tx("What changed, and why it does or doesn't touch the rules", "ما الذي تغيّر، ولماذا يمسّ القواعد أو لا يمسّها")}</label>
         <textarea id="reg-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={field} />
       </Modal>
-      <SignDrawer open={sign} onClose={close} tone="admin"
-        title={deciding?.outcome === "rules_changed" ? tx(`Rules changed for ${deciding ? deciding.c.title.en : ""}`, `تغيّرت القواعد بسبب ${deciding ? deciding.c.title.ar : ""}`) : tx(`No change to the rules for ${deciding ? deciding.c.title.en : ""}`, `لا تغيير في القواعد بسبب ${deciding ? deciding.c.title.ar : ""}`)}
-        fields={[
-          { label: tx("Source", "المصدر"), value: deciding ? `${L(deciding.c.title)} · ${L(deciding.c.publisher)}` : "" },
-          { label: tx("Found", "رُصد"), value: deciding ? fmtDate(deciding.c.at, lang) : "" },
-          ...(deciding?.outcome === "rules_changed" ? [{ label: tx("Rules", "القواعد"), value: rules.join(", ") }] : []),
-          { label: tx("Note", "ملاحظة"), value: note.trim() },
-        ]}
-        onSigned={() => { if (deciding) decideRegChange(me.actor, deciding.c.id, deciding.outcome, note.trim(), deciding.outcome === "rules_changed" ? rules : undefined); close(); }} />
     </Card>
   );
 }

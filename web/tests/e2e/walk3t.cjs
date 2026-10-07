@@ -30,8 +30,7 @@ let n = 0;
     const dlg = p.getByRole("dialog");
     for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
     for (const name of parties) await dlg.locator("section").nth(1).getByRole("checkbox", { name }).first().check();
-    await dlg.getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
-    await sign("Sign and release");
+    await dlg.getByRole("button", { name: "Release", exact: true }).click(); await p.waitForTimeout(800);
   };
   const upload = async (label, btn = /^(Upload|Fix|Submit|Add)$/) => {
     await p.locator("li", { hasText: label }).getByRole("button", { name: btn }).first().click();

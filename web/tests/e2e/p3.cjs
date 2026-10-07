@@ -93,8 +93,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       if (!(await up.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600); up = p.getByRole("button", { name: "Update parties" }); }
       await up.first().click(); await p.waitForTimeout(400);
       for (const box of await p.getByRole("dialog").locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
-      await p.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
-      const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and release" }).click(); await p.waitForTimeout(3300);
+      await p.getByRole("dialog").getByRole("button", { name: "Release", exact: true }).click(); await p.waitForTimeout(800);
     }
     // the certificate of conformity: the importer applies to PAI now with the supplier's report; PAI decides after the
     // declaration is filed, so the next step leads with applying (sending one early stays on the checklist, the importer's call)

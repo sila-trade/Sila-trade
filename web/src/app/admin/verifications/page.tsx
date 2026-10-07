@@ -3,7 +3,6 @@ import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX } from "lucide-react";
 import { Badge, btn, Card, CardHeader, Empty, field, Modal, More, PageHeader, Tabs } from "@/components/ui";
 import { OrgLine, useTx } from "@/components/sila/bits";
-import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -23,7 +22,6 @@ export default function Verifications() {
   const [tab, setTab] = useState<"pending" | "done">("pending");
   const [decide, setDecide] = useState<{ id: string; approve: boolean } | null>(null);
   const [note, setNote] = useState("");
-  const [sign, setSign] = useState(false);
   const [view, setView] = useState<string | null>(null);
   if (!me) return null;
   const st = me.st;
@@ -66,15 +64,11 @@ export default function Verifications() {
         </div>
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
-      <Modal open={!!decide && !sign} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? tx("Confirm the licence", "اعتماد الرخصة") : tx("Don't confirm the licence", "عدم اعتماد الرخصة")) : decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}
-        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!decide?.approve && !note.trim()} onClick={() => setSign(true)} className={decide?.approve ? btn.primary : btn.danger}>{tx("Continue to sign", "متابعة للتوقيع")}</button></>}>
+      <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? tx("Confirm the licence", "اعتماد الرخصة") : tx("Don't confirm the licence", "عدم اعتماد الرخصة")) : decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}
+        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!decide?.approve && !note.trim()} onClick={() => { if (decide) decideVerification(me.actor, decide.id, decide.approve, note); setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")) : tx("Reject", "رفض")}</button></>}>
         <p className="mb-3 text-[12.5px] text-muted">{target?.person ? (decide?.approve ? tx("They can approve declarations from now on.", "يمكنه اعتماد البيانات من الآن.") : tx("They keep working on files without approving declarations, and the company sees your reason.", "يواصل العمل على الملفات دون اعتماد البيانات، وترى الشركة السبب.")) : decide?.approve ? tx("Every document this company signs will show as coming from a verified company.", "ستظهر كل مستندات هذه الشركة صادرة عن شركة موثّقة.") : tx("The company sees your reason and can resubmit.", "ترى الشركة السبب ويمكنها إعادة التقديم.")}</p>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? tx("Note", "ملاحظة") : tx("Reason", "السبب")} className={field} placeholder={decide?.approve ? tx("Optional note", "ملاحظة اختيارية") : tx("Reason the company will see", "السبب الذي ستراه الشركة")} />
       </Modal>
-      <SignDrawer open={sign} onClose={() => { setSign(false); setDecide(null); }} tone={decide?.approve ? "admin" : "danger"}
-        title={decide && target?.person ? `${decide.approve ? tx("Confirm", "اعتماد") : tx("Don't confirm", "عدم اعتماد")} ${L(st.people[target.person]?.name ?? { en: "", ar: "" })}` : decide ? (decide.approve ? tx(`Verify ${target ? L(st.orgs[target.org].short) : ""}`, `توثيق ${target ? L(st.orgs[target.org].short) : ""}`) : tx(`Reject ${target ? L(st.orgs[target.org].short) : ""}`, `رفض ${target ? L(st.orgs[target.org].short) : ""}`)) : ""}
-        fields={target ? [{ label: tx("Company", "الشركة"), value: L(st.orgs[target.org].name) }, ...(target.person ? [{ label: tx("Person", "الشخص"), value: L(st.people[target.person]?.name ?? { en: "", ar: "" }) }] : []), { label: tx("Case", "الحالة"), value: target.id, mono: true }, { label: tx("Decision", "القرار"), value: target.person ? (decide?.approve ? tx("Confirmed", "معتمد") : tx("Not confirmed", "غير معتمد")) : decide?.approve ? tx("Verified", "موثّقة") : tx("Rejected", "مرفوضة") }, ...(note ? [{ label: tx("Note", "ملاحظة"), value: note }] : [])] : []}
-        onSigned={() => decide && decideVerification(me.actor, decide.id, decide.approve, note)} />
     </>
   );
 }

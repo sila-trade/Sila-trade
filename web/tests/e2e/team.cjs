@@ -65,8 +65,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await as("admin", "sila", "p-mariam", "/admin/verifications/");
   ok(await p.getByText(/Faisal Al-Saleh.s broker licence/).isVisible(), "admin sees the licence check");
   await p.locator("div").filter({ hasText: /Faisal Al-Saleh.s broker licence/ }).getByRole("button", { name: "Confirm", exact: true }).last().click();
-  await p.getByRole("button", { name: "Continue to sign" }).click(); await p.waitForTimeout(300);
-  const d = p.getByRole("dialog", { name: "Review and sign" }); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: /^Sign/ }).click(); await p.waitForTimeout(3300);
+  await p.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click(); await p.waitForTimeout(600);
   s = await st();
   ok(!s.people[fid].checking && s.people[fid].licence === "CB-2231-07", "Faisal's licence confirmed");
   await as("broker", "mirqab", fid, "/broker/declaration/?id=SF-26-0398");

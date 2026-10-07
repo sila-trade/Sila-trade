@@ -17,7 +17,6 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     const go = async (u) => { await p.goto(B + u, { waitUntil: "networkidle" }); await p.waitForTimeout(700); };
     const body = () => p.locator("main").innerText();
     const flat = async () => !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1));
-    const sign = async (label) => { const d = p.getByLabel(t("Review and sign", "المراجعة والتوقيع")); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: label }).click(); await p.waitForTimeout(3300); };
     const file = async () => (await st()).shipments.find((x) => x.id === "SF-26-0415");
     await p.goto(B + "/login/"); await p.evaluate((l) => { localStorage.removeItem("sila_state"); localStorage.setItem("lang", l); localStorage.removeItem("sila_session"); }, lang);
     await go("/trade/");
@@ -45,8 +44,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await as("trade", "kap", "p-kap"); await go("/trade/shipment/?id=SF-26-0415#documents");
     await p.getByRole("button", { name: t("Share more", "شارك المزيد") }).click(); await p.waitForTimeout(400);
     await p.getByRole("dialog").locator("label", { hasText: t("Certificate of origin", "شهادة المنشأ") }).locator("input").check();
-    await p.getByRole("button", { name: t("Review and sign", "راجع ووقّع") }).click(); await p.waitForTimeout(400);
-    await sign(t("Sign and share", "وقّع وشارك"));
+    await p.getByRole("dialog").getByRole("button", { name: t("Share", "شارك"), exact: true }).click(); await p.waitForTimeout(800);
     let s = await file();
     const coo = s.checklist.find((i) => i.type === "COO").doc;
     ok(s.releases.some((r) => r.to.includes("qibla") && r.docs.includes(coo) && r.until), `${lang} shared: the certificate of origin goes to the bank until the space closes`);
@@ -71,8 +69,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     if (await dlg.locator("#bs-which").count()) await dlg.locator("#bs-which").selectOption("__new");
     await dlg.locator("#bs-name").selectOption("Gulf Bank"); await dlg.locator("#bs-email").fill("lc.desk@gulftrade.example");
     await dlg.locator("label", { hasText: t("Packing list", "قائمة التعبئة") }).locator("input").check();
-    await p.getByRole("button", { name: t("Review and sign", "راجع ووقّع") }).click(); await p.waitForTimeout(400);
-    await sign(t("Sign and share", "وقّع وشارك"));
+    await p.getByRole("dialog").getByRole("button", { name: t("Share", "شارك"), exact: true }).click(); await p.waitForTimeout(800);
     const x = await st();
     const gtb = Object.values(x.orgs).find((o) => o.kind === "bank" && o.email === "lc.desk@gulftrade.example");
     ok(!!gtb && x.mails.some((m) => m.to === gtb.id && m.email === "lc.desk@gulftrade.example" && m.token), `${lang} the new bank is named by e-mail and gets its link`);

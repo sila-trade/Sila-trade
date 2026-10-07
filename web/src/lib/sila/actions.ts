@@ -2934,10 +2934,15 @@ export const noticesFor = (st: State, ws: Ws, org: string, person?: Person): Not
  * Consequential acts, signed by the person (or the link's party) who takes them. The live product sends these only with
  * a signature made for them (server: auth/signing.ts), used once inside the command's transaction.
  */
+/**
+ * The acts signed, because they bind someone in law: a document sent into a file (its sender attests it), the broker's
+ * appointment, the licensed broker's approval of the declaration, issuing, transferring and surrendering title (eBL),
+ * presenting documents to a bank and the bank's decision on them, and a customs post's head approving the post's
+ * document rules. Everything else is a plain act, kept in the file's history with who did it and when.
+ */
 export const SIGNED = [
   "submitDocument", "addDocument", "addPaper", "renewPaper", "appointBroker", "approveDeclaration", "issueBl", "endorseEbl", "surrenderEbl", "eblToPaper",
-  "sendEblAway", "surrenderElsewhere", "askSurrender", "shareWithBank", "markAgencyChecked", "markReviewed", "approvePostRules",
-  "decideVerification", "decideAlert", "makeCheck", "releaseDocuments", "decideRegChange", "presentBankSet", "recordBankAct",
+  "sendEblAway", "surrenderElsewhere", "askSurrender", "presentBankSet", "recordBankAct", "approvePostRules",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
 

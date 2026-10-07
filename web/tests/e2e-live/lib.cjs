@@ -194,10 +194,9 @@ async function start() {
       if (!(await box.count())) return ok(false, `release on ${fileId}: ${name} isn't a party to tag (${(await to.innerText()).split("\n").join(" / ")})`);
       if (!(await box.first().isChecked())) await box.first().check();
     }
-    const next = dlg.getByRole("button", { name: /^Review and sign$/ });
+    const next = dlg.getByRole("button", { name: /^Release$/ });
     if (await next.isDisabled()) { await dlg.getByRole("button", { name: /^Cancel$/ }).click(); return true; }
-    await next.click(); await p.waitForTimeout(400);
-    await signHere(p, pw, /Sign and release/);
+    await next.click(); await p.waitForTimeout(1500);
     return true;
   };
   /**
@@ -223,10 +222,9 @@ async function start() {
       const want = ask.some((x) => text.startsWith(x)) || share.some((x) => text.startsWith(x));
       if (want !== (await box.isChecked())) await box.setChecked(want);
     }
-    const next = dlg.getByRole("button", { name: /^Review and sign$/ });
-    if (await next.isDisabled()) return ok(false, `share with the bank on ${fileId}: nothing to sign (${(await dlg.innerText()).split("\n").slice(0, 12).join(" / ")})`);
-    await next.click(); await p.waitForTimeout(400);
-    await signHereImpl(p, pw, /Sign and share/);
+    const next = dlg.getByRole("button", { name: /^Share$/ });
+    if (await next.isDisabled()) return ok(false, `share with the bank on ${fileId}: nothing to share (${(await dlg.innerText()).split("\n").slice(0, 12).join(" / ")})`);
+    await next.click(); await p.waitForTimeout(1500);
     return true;
   };
   /** the bank uploads the letter of credit from its link, stating what the credit says */

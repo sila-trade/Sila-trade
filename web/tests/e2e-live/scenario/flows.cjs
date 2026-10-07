@@ -170,10 +170,9 @@ function flows(k) {
       if (!(await box.count())) { ok(false, `release on ${id}: ${name} isn't a party to tag (${(await to.innerText()).split("\n").join(" / ")})`); continue; }
       if (!(await box.first().isChecked())) await box.first().check();
     }
-    const next = dlg.getByRole("button", { name: /^Review and sign$/ });
+    const next = dlg.getByRole("button", { name: /^Release$/ });
     if (await next.isDisabled()) { await dlg.getByRole("button", { name: /^Cancel$/ }).click(); return true; }
-    await next.click(); await p.waitForTimeout(400);
-    await signHere(p, PW, /Sign and release/);
+    await next.click(); await p.waitForTimeout(1500);
     return true;
   }
 

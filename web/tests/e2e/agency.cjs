@@ -16,7 +16,6 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   };
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("sila_state")));
   const ship = async (id) => (await state()).shipments.find((s) => s.id === id);
-  const sign = async () => { const d = page.getByRole("dialog", { name: "Review and sign" }); await d.locator("input[type=checkbox]").check(); await d.locator("button").filter({ hasText: /^Sign|Sign$/ }).last().click(); await page.waitForTimeout(3300); };
   const text = () => page.locator("main").innerText();
 
   await page.goto(base + "/login/"); await page.evaluate(() => localStorage.clear());
@@ -160,8 +159,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(/Changed the bank account on its invoices/.test(t) && /Possible match with a name on a sanctions list/.test(t), "admin: open and cleared alerts listed");
   await page.locator("li", { hasText: "Changed the bank account on its invoices" }).getByRole("button", { name: "Clear" }).click(); await page.waitForTimeout(300);
   await page.getByRole("dialog").locator("textarea").fill("Bank letter for the new account checked: CaixaBank, in the company's name");
-  await page.getByRole("dialog").getByRole("button", { name: "Continue to sign" }).click(); await page.waitForTimeout(500);
-  await sign();
+  await page.getByRole("dialog").getByRole("button", { name: "Clear the alert" }).click(); await page.waitForTimeout(500);
   let lev = (await state()).orgs.levante;
   ok(lev.kyb.checks.bank.state === "ok" && lev.kyb.alerts.find((a) => a.id === "KA-CL-2").state === "cleared", "admin clears it: the bank check stands again");
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416");
@@ -191,10 +189,9 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(/Due diligence found|Contact domain/.test(t) && /jadist\.ae, registered 41 days ago/.test(t), "admin: due diligence's finding is listed with what it found");
   await page.locator("li", { hasText: "jadist.ae, registered 41 days ago" }).getByRole("button", { name: "Not relevant" }).click(); await page.waitForTimeout(300);
   await page.getByRole("dialog").locator("textarea").fill("Domain moved from jebelalidist.com in August; the trade licence and bank letter name the new one");
-  await page.getByRole("dialog").getByRole("button", { name: "Continue to sign" }).click(); await page.waitForTimeout(500);
-  await sign();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click(); await page.waitForTimeout(500);
   const jebel = (await state()).orgs.jebel;
-  ok(jebel.dd.checks.find((c) => c.key === "domain").review?.relevant === false, "admin reviews it: not relevant, signed, with the reason");
+  ok(jebel.dd.checks.find((c) => c.key === "domain").review?.relevant === false, "admin reviews it: not relevant, with the reason");
 
   // a check still to make
   await page.getByRole("tab", { name: /Parties/ }).click(); await page.waitForTimeout(300);
@@ -203,8 +200,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const izmir = page.locator("div", { has: page.getByText("Izmir Steel Profiles", { exact: true }) }).filter({ has: page.getByRole("button", { name: "Mark checked" }) }).last();
   await izmir.getByRole("button", { name: "Mark checked" }).first().click(); await page.waitForTimeout(300);
   await page.getByRole("dialog").locator("textarea").fill("Signature circular checked against MERSIS");
-  await page.getByRole("dialog").getByRole("button", { name: "Continue to sign" }).click(); await page.waitForTimeout(500);
-  await sign();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click(); await page.waitForTimeout(500);
   ok((await state()).orgs.izmir.kyb.checks.signatory.state === "ok", "admin makes Izmir's signatory check");
 
   // Arabic and the phone

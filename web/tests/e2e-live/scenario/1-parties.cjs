@@ -199,8 +199,7 @@ stage("parties", async (k) => {
     const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
     if (!(await row.count())) return ok(false, `Sila has no ${name} to verify: ${await seen(adm)}`);
     await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
-    await adm.getByRole("button", { name: "Continue to sign" }).click();
-    await signHere(adm, PW);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   };
   for (const co of [C.BROKER, C.SANABEL, C.RAWABI]) await verify(co.name);
   const v = await until(adm, (st) => [C.BROKER, C.SANABEL, C.RAWABI].every((co) => Object.values(st.orgs).some((o) => o.name.en === co.name && o.verified === "verified")));
@@ -212,7 +211,7 @@ stage("parties", async (k) => {
   if (lic) {
     await go(adm, "/admin/verifications/", 1500);
     const btn = adm.getByRole("button", { name: /Confirm|Verify/ }).first();
-    if (await btn.count()) { await btn.click(); await adm.waitForTimeout(300); const go2 = adm.getByRole("button", { name: "Continue to sign" }); if (await go2.count()) { await go2.click(); await signHere(adm, PW); } }
+    if (await btn.count()) { await btn.click(); await adm.waitForTimeout(300); await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200); }
   }
 
   // ---------------------------------------------------------------- each importer appoints the brokerage, with consent to share with customs

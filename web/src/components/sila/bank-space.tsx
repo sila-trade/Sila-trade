@@ -12,7 +12,6 @@ import { KW_BANKS } from "@/lib/sila/banks";
 import { canNameBank } from "@/lib/sila/policy";
 import type { Shipment } from "@/lib/sila/types";
 import { bankSpace, currentDocs, released } from "@/lib/sila/view";
-import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
@@ -93,29 +92,14 @@ function ShareWithBank({ s, me, bank: given, onClose }: { s: Shipment; me: Me; b
   const askable = s.checklist.filter((i) => i.owner === s.importer && isOpen(i) && BANK_DOCS.includes(i.type));
   const [picked, setPicked] = useState<string[]>([]);
   const [ask, setAsk] = useState<string[]>(() => askable.filter((i) => i.type === "LC").map((i) => i.key));
-  const [signing, setSigning] = useState(false);
   const toggle = (xs: string[], set: (v: string[]) => void, x: string) => set(xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
   const bankOk = bank !== "__new" || (!!name.trim() && isEmail(email));
-  const bankName = bank === "__new" ? name.trim() : L(st.orgs[bank]?.short ?? { en: "", ar: "" });
-  const join = (xs: string[]) => (lang === "ar" ? xs.join("، ") : xs.join(", "));
   const send = () => { shareWithBank(me.actor, s.id, bank === "__new" ? { name: name.trim(), email: email.trim(), country: "KW" } : bank, picked, ask); onClose(); };
-  if (signing) return (
-    <SignDrawer open onClose={() => setSigning(false)} tone="company"
-      title={tx(`Share ${s.id} with ${bankName}`, `مشاركة ${s.id} مع ${bankName}`)}
-      fields={[
-        { label: tx("Bank", "البنك"), value: bank === "__new" ? `${bankName} · ${email.trim()}` : bankName },
-        ...(picked.length ? [{ label: tx("Shared", "المشاركة"), value: join(picked.map((d) => `${L(DOC[st.docs[d].type].name)} ${st.docs[d].number}`)) }] : []),
-        ...(ask.length ? [{ label: tx("Asked for", "المطلوب"), value: join(ask.map((k) => L(s.checklist.find((i) => i.key === k)!.label))) }] : []),
-        { label: tx("Meaning", "المعنى"), value: tx("The bank sees these documents through its link until the space closes, and uploads what you ask for", "يطّلع البنك على هذه المستندات عبر رابطه حتى تُغلق المساحة، ويرفع ما تطلبه") },
-      ]}
-      confirmLabel={tx("Sign and share", "وقّع وشارك")}
-      onSigned={send} />
-  );
   return (
     <Modal open wide onClose={onClose} title={tx("Share with your bank", "شارك مع بنكك")}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button>
-        <button disabled={!bankOk || (!picked.length && !ask.length)} onClick={() => setSigning(true)} className={btn.primary}>{tx("Review and sign", "راجع ووقّع")}</button>
+        <button disabled={!bankOk || (!picked.length && !ask.length)} onClick={send} className={btn.primary}>{tx("Share", "شارك")}</button>
       </>}>
       <div className="space-y-5">
         <section className="grid gap-3 sm:grid-cols-2">

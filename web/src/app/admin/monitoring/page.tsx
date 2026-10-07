@@ -5,7 +5,6 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
-import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Stat, Tabs } from "@/components/ui";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { api } from "@/lib/live/api";
@@ -36,7 +35,6 @@ export default function MonitoringPage() {
   const [ref, setRef] = useState("");
   // what the registry says the company is registered to do
   const [activity, setActivity] = useState<"" | "maker" | "trader">("");
-  const [sign, setSign] = useState(false);
   if (!me) return null;
   const st = me.st;
   // every party Sila checks, the riskiest first
@@ -52,7 +50,8 @@ export default function MonitoringPage() {
   const target = decide ? alerts.find((x) => x.a.id === decide.alert) : undefined;
   const checkOrg = check ? st.orgs[check.org] : undefined;
   const reviewOrg = review ? st.orgs[review.org] : undefined;
-  const close = () => { setDecide(null); setCheck(null); setReview(null); setSign(false); setNote(""); setRef(""); setActivity(""); };
+  const close = () => { setDecide(null); setCheck(null); setReview(null); setNote(""); setRef(""); setActivity(""); };
+  const save = () => { if (review) reviewFinding(me.actor, review.org, review.key, review.relevant, note.trim()); else if (check) makeCheck(me.actor, check.org, check.key, note.trim(), ref || undefined, check.key === "registry" && activity ? activity : undefined); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); };
   return (
     <>
       <PageHeader title={tx("Monitoring", "المراقبة")} sub={tx("Every party: screened every day, checked when it comes into play and every month, watched for changes.", "كل طرف: فحص يومي، وتحقق عند دخوله وكل شهر، ومراقبة تغيّراته.")} />
@@ -137,9 +136,9 @@ export default function MonitoringPage() {
         </div>
       )}
 
-      <Modal open={(!!decide || !!check || !!review) && !sign} onClose={close}
-        title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : check ? tx(`${KYB_NAME[check.key].en}: ${checkOrg ? checkOrg.short.en : ""}`, `${KYB_NAME[check.key].ar}: ${checkOrg ? checkOrg.short.ar : ""}`) : decide?.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx("Suspend the company", "تعليق الشركة")}
-        footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={() => setSign(true)} className={decide && !decide.clear ? btn.danger : btn.primary}>{tx("Continue to sign", "متابعة للتوقيع")}</button></>}>
+      <Modal open={!!decide || !!check || !!review} onClose={close}
+        title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : check ? tx(`${KYB_NAME[check.key].en}: ${checkOrg ? checkOrg.short.en : ""}`, `${KYB_NAME[check.key].ar}: ${checkOrg ? checkOrg.short.ar : ""}`) : decide?.clear ? tx(`Clear the alert: ${target ? target.o.short.en : ""}`, `إغلاق التنبيه: ${target ? target.o.short.ar : ""}`) : tx(`Suspend ${target ? target.o.short.en : "the company"}`, `تعليق ${target ? target.o.short.ar : "الشركة"}`)}
+        footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={save} className={decide && !decide.clear ? btn.danger : btn.primary}>{decide ? (decide.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx("Suspend", "تعليق")) : tx("Save", "حفظ")}</button></>}>
         <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Relevant: it counts in the party's risk, and enhanced diligence applies.", "ذات صلة: تُحتسب في مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not relevant: it no longer counts in the party's risk while the finding stays the same.", "ليست ذات صلة: لا تُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : check ? tx("Record where the check was made. It shows on every file the company is on.", "سجّل أين تم الفحص. يظهر في كل ملف للشركة.") : decide?.clear ? tx("The check it held stands again, and the files it is on show it.", "يعود الفحص المعلّق سارياً وتظهر ذلك ملفاتها.") : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
         {LIVE && check?.key === "registry" && checkOrg && <LeiLookup name={checkOrg.name.en} onUse={(n, r) => { setNote(n); setRef(r); }} />}
         {check?.key === "registry" && <div className="mb-3"><label htmlFor="kyb-activity" className={label}>{tx("Registered to", "مسجّلة لـ")}</label>
@@ -151,15 +150,6 @@ export default function MonitoringPage() {
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={tx("Note", "ملاحظة")} className={field}
           placeholder={review ? tx("e.g. A different person: date of birth and civil ID don't match", "مثال: شخص آخر: تاريخ الميلاد والرقم المدني لا يتطابقان") : check ? tx("e.g. Bank letter: account in the company's name", "مثال: خطاب بنكي: حساب باسم الشركة") : decide?.clear ? tx("e.g. Bank letter for the new account checked", "مثال: تم التحقق من خطاب البنك للحساب الجديد") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
       </Modal>
-      <SignDrawer open={sign} onClose={close} tone={(decide && !decide.clear) || review?.relevant ? "danger" : "admin"}
-        title={review ? tx(`${review.relevant ? "Relevant" : "Not relevant"}: ${DD_NAME[review.key].en.toLowerCase()}`, `${review.relevant ? "ذات صلة" : "ليست ذات صلة"}: ${DD_NAME[review.key].ar}`) : check ? tx(`Check made: ${KYB_NAME[check.key].en.toLowerCase()}`, `تم الفحص: ${KYB_NAME[check.key].ar}`) : decide?.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx(`Suspend ${target ? target.o.short.en : ""}`, `تعليق ${target ? target.o.short.ar : ""}`)}
-        fields={[
-          { label: tx("Company", "الشركة"), value: L((reviewOrg ?? checkOrg ?? target?.o)?.name ?? { en: "", ar: "" }) },
-          ...(target ? [{ label: tx("Alert", "التنبيه"), value: L(target.a.text) }] : []),
-          { label: tx("Note", "ملاحظة"), value: note },
-          ...(ref ? [{ label: tx("Reference", "المرجع"), value: ref }] : []),
-        ]}
-        onSigned={() => { if (review) reviewFinding(me.actor, review.org, review.key, review.relevant, note.trim()); else if (check) makeCheck(me.actor, check.org, check.key, note.trim(), ref || undefined, check.key === "registry" && activity ? activity : undefined); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); }} />
     </>
   );
 }

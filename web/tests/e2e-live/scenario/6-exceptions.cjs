@@ -104,7 +104,7 @@ stage("exceptions", async (k) => {
     const row = adm.locator("div").filter({ hasText: "CB-2026-0731" }).filter({ has: adm.getByRole("button", { name: /Confirm|Verify/ }) }).last();
     if (await row.count()) {
       await row.getByRole("button", { name: /Confirm|Verify/ }).first().click(); await adm.waitForTimeout(300);
-      await adm.getByRole("button", { name: "Continue to sign" }).click(); await signHere(adm, k.PW);
+      await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
       const lst = await until(brk, (st) => Object.values(st.people).some((p) => p.name.en === C.BROKER.clerk.name && p.licence && !p.checking));
       ok(Object.values(lst.people).some((p) => p.name.en === C.BROKER.clerk.name && p.licence && !p.checking), "Sila confirms the licence against KGAC's register, signed: the clerk can now approve declarations");
     } else ok(false, `Sila has no licence to check: ${await seen(adm, 30)}`);
@@ -184,7 +184,7 @@ stage("exceptions", async (k) => {
     await rowBad.getByRole("button", { name: /Reject|Decline/ }).first().click(); await adm.waitForTimeout(300);
     const why = adm.getByRole("dialog").locator("textarea, input[type=text]").first();
     if (await why.count()) await why.fill("The commercial registration uploaded is CR 600113 for Gulf Star Contracting Co., a contracting company: it doesn't match CR 600112 or an import licence holder.");
-    await adm.getByRole("button", { name: "Continue to sign" }).click(); await signHere(adm, k.PW);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
     const rej = await until(adm, (st) => Object.values(st.orgs).some((o2) => o2.name.en === "Gulf Star General Trading" && o2.verified !== "pending"));
     ok(Object.values(rej.orgs).some((o2) => o2.name.en === "Gulf Star General Trading" && o2.verified === "unverified"), "Sila's reviewer rejects a registration whose papers name another company, signed, with the reason");
   } else ok(false, `Sila has no way to reject the registration: ${await seen(adm, 40)}`);
@@ -275,8 +275,7 @@ stage("exceptions", async (k) => {
       await shot(adm, "sila-regulation-change");
       await card.getByRole("button", { name: "No change to the rules" }).click(); await adm.waitForTimeout(300);
       await adm.fill("#reg-note", "PAFN's new guide to importing dairy products asks for the health certificate, the halal certificate and the certificate of origin: what G-FOOD and G-HALAL already ask of dairy. Nothing to change.");
-      await adm.getByRole("button", { name: "Continue to sign" }).click(); await adm.waitForTimeout(300);
-      await signHere(adm, k.PW);
+      await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
       const dec = await until(adm, (st) => (st.regChanges ?? []).some((c) => c.id === change?.id && c.state !== "open"), 20000);
       const d = (dec.regChanges ?? []).find((c) => c.id === change?.id);
       await adm.getByRole("tab", { name: /^Sources/ }).click(); await adm.waitForTimeout(500);

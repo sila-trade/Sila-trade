@@ -38,10 +38,8 @@ import { RequirementSheet } from "./sheet";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
-import { partyLabel } from "./release";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { CUSTOMS, govShare } from "@/lib/sila/view";
-import { govNeeds } from "@/lib/sila/gov";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ReleaseCard } from "./release";
 import { Explain, IncotermHelp, TermHelp } from "./explain";
@@ -111,10 +109,8 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const post = POSTS[s.post];
   const canShare = mayShare(me.st, me.actor, s);
-  // sharing is one signed step: the documents in now that the post and the agencies use go with it
+  // sharing is one step: the documents in now that the post and the agencies use go with it
   const share = canShare && !s.customs.shared ? govShare(me.st, s, me.org.id) : undefined;
-  const [signing, setSigning] = useState(false);
-  const label = (id: string) => { const d = me.st.docs[id]; return `${L(DOC[d.type].name)} ${d.number}`; };
   const views = s.customs.views.length;
   // the agencies that approve the goods see a shared file too
   const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o));
@@ -133,22 +129,12 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {s.customs.shared && agencies.length > 0 && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => o.short.en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => o.short.ar).join(" و")} لإفراج البضائع`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {canShare && (
-          <button onClick={() => (s.customs.shared || !share?.docs.length ? setShared(me.actor, s.id, !s.customs.shared) : setSigning(true))} className={cx(s.customs.shared ? btn.ghost : btn.secondary, "mt-1 w-full")}>
+          <button onClick={() => { if (s.customs.shared || !share?.docs.length) setShared(me.actor, s.id, !s.customs.shared); else { releaseDocuments(me.actor, s.id, share.to, share.docs); if (!share.to.includes(CUSTOMS)) setShared(me.actor, s.id, true); } }} className={cx(s.customs.shared ? btn.ghost : btn.secondary, "mt-1 w-full")}>
             {s.customs.shared ? <><ShieldOff className="size-4" />{tx("Stop sharing", "إيقاف المشاركة")}</> : <><ShieldCheck className="size-4" />{tx("Share with customs", "مشاركة مع الجمارك")}</>}
           </button>
         )}
-        {share && share.docs.length > 0 && (
-          <SignDrawer open={signing} onClose={() => setSigning(false)} tone={me.ws === "broker" ? "broker" : "company"}
-            title={tx(`Share ${s.id} with customs`, `مشاركة ${s.id} مع الجمارك`)}
-            fields={[
-              { label: tx("File", "الملف"), value: s.id, mono: true },
-              // each party gets only the documents it uses
-              ...share.to.map((o) => ({ label: L(partyLabel(me.st, s, o)), value: share.docs.filter((d) => govNeeds(me.st, s, o, d)).map(label).join(lang === "ar" ? "، " : ", ") })),
-              { label: tx("Meaning", "المعنى"), value: tx("These parties review these documents before the goods arrive. Documents that come in later wait for you to share them.", "تراجع هذه الجهات هذه المستندات قبل وصول البضاعة. والمستندات التي تصل لاحقاً تنتظر مشاركتك لها.") },
-            ]}
-            confirmLabel={tx("Sign and share", "وقّع وشارك")}
-            onSigned={() => { releaseDocuments(me.actor, s.id, share.to, share.docs); if (!share.to.includes(CUSTOMS)) setShared(me.actor, s.id, true); setSigning(false); }} />
-        )}
+        {/* what goes with it: the documents in now that the post and the agencies use */}
+        {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join(", ")}; documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
       </div>
     </Card>
   );

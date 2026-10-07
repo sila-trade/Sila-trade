@@ -159,7 +159,7 @@ let t;
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(2000);
   await pai.screenshot({ path: `${t.OUT}/everyone-7-pai.png`, fullPage: true });
   const checkDocs = pai.getByRole("button", { name: /Mark documents checked/ });
-  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(400); await signHere(pai, PW.pai); }
+  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(1200); }
   else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
   const paiChecked = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.agencies?.pai?.checked);
   ok(!!paiChecked.shipments.find((x) => x.id === fileId)?.agencies?.pai?.checked, "PAI checks the documents before arrival, signed (not a release)");

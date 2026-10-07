@@ -77,8 +77,7 @@ async function parties(t) {
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
   for (const name of ["Bayan Foods Trading", "Al-Waha Customs Clearance"]) {
     await adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last().getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
-    await adm.getByRole("button", { name: "Continue to sign" }).click();
-    await signHere(adm, PW.staff);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }
   const v = await until(imp, (st) => ["Bayan Foods Trading", "Al-Waha Customs Clearance"].every((n) => Object.values(st.orgs).some((o) => o.name.en === n && o.verified === "verified")));
   const brokerOrg = Object.values(v.orgs).find((o) => o.name.en === "Al-Waha Customs Clearance");

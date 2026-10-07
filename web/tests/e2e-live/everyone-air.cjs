@@ -101,7 +101,7 @@ let t;
   ok(!!rel1 && Object.values(rel1.docs).some((d) => d.type === "AWB" && d.shipment === fileId), "the importer's colleague releases what came in to the broker, customs and PAI, signed");
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(2000);
   const checkDocs = pai.getByRole("button", { name: /Mark documents checked/ });
-  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(400); await signHere(pai, PW.pai); }
+  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pai.waitForTimeout(1200); }
   else ok(false, `PAI can't mark the documents checked: ${(await main(pai)).split("\n").slice(0, 40).join(" / ")}`);
   await pai.goto(`${B}/agency/file/?id=${fileId}`); await pai.waitForTimeout(1800);
   const docsOnly = pai.locator("label").filter({ hasText: /Clearance on the inspection report/ }).first();

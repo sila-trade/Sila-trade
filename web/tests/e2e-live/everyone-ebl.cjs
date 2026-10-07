@@ -72,8 +72,7 @@ let t;
     const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
     if (!(await row.count())) { ok(false, `Sila's reviewer has no ${name} to verify: ${(await main(adm)).slice(0, 400)}`); continue; }
     await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
-    await adm.getByRole("button", { name: "Continue to sign" }).click();
-    await signHere(adm, PW.staff);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }
   const verified = await until(col, (st) => [sup.id, fwd.id].every((id) => st.orgs[id]?.verified === "verified"));
   ok([sup.id, fwd.id].every((id) => verified.orgs[id]?.verified === "verified"), "Sila verifies the supplier and the forwarder, signed");
@@ -172,7 +171,7 @@ let t;
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(2000);
   await pafn.screenshot({ path: `${t.OUT}/ebl-3-pafn.png`, fullPage: true });
   const checkDocs = pafn.getByRole("button", { name: /Mark documents checked/ });
-  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pafn.waitForTimeout(400); await signHere(pafn, PW.pafn); }
+  if (await checkDocs.count() && await checkDocs.isEnabled()) { await checkDocs.click(); await pafn.waitForTimeout(1200); }
   else ok(false, `PAFN can't mark the documents checked: ${(await main(pafn)).split("\n").slice(0, 40).join(" / ")}`);
   await pafn.goto(`${B}/agency/file/?id=${fileId}`); await pafn.waitForTimeout(1800);
   const sample = pafn.locator("label").filter({ hasText: /Samples for the lab/ }).first();

@@ -29,8 +29,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
       if (!(await up.count())) { await p.goto(p.url().split("#")[0] + "#documents"); await p.waitForTimeout(600); up = p.getByRole("button", { name: "Update parties" }); }
       await up.first().click(); await p.waitForTimeout(400);
       for (const box of await p.getByRole("dialog").locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
-      await p.getByRole("dialog").getByRole("button", { name: "Review and sign" }).click(); await p.waitForTimeout(300);
-      const d = p.getByLabel("Review and sign"); await d.locator("input[type=checkbox]").check(); await d.getByRole("button", { name: "Sign and release" }).click(); await p.waitForTimeout(3300);
+      await p.getByRole("dialog").getByRole("button", { name: "Release", exact: true }).click(); await p.waitForTimeout(800);
     }
     c = await card(); console.log("1b:", c); ok(/Apply and track it/.test(c), "the certificate is applied for and tracked");
     await next("Apply and track it").click(); await p.waitForTimeout(400);

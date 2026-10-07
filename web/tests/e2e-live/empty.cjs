@@ -97,8 +97,7 @@ const out = [];
 
   for (const name of ["Bayan Foods Trading", "Al-Waha Customs Clearance"]) {
     await adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last().getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
-    await adm.getByRole("button", { name: "Continue to sign" }).click();
-    await signHere(adm, STAFF); await adm.waitForTimeout(1500);
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
   }
   const verified = await until(imp, (st) => Object.values(st.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"));
   ok(Object.values(verified.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"), "Sila verifies the importer, signed");
@@ -268,8 +267,7 @@ const out = [];
     const dlg = imp.getByRole("dialog");
     for (const box of await dlg.locator("section").first().locator("input[type=checkbox]").all()) if (!(await box.isChecked())) await box.check();
     for (const name of parties) await dlg.locator("section").nth(1).getByRole("checkbox", { name }).first().check();
-    await dlg.getByRole("button", { name: /^Review and sign$/ }).click(); await imp.waitForTimeout(400);
-    await signHere(imp, IMP, /Sign and release/); await imp.waitForTimeout(1500);
+    await dlg.getByRole("button", { name: /^Release$/ }).click(); await imp.waitForTimeout(1500);
   };
   const held = (st) => st.shipments.find((x) => x.id === fileId)?.checklist.filter((i) => i.held).length ?? 0;
   ok(held(await until(brk, (st) => held(st) > 0)) > 0, "the supplier's documents are with the importer: the broker doesn't see them yet");
@@ -301,15 +299,11 @@ const out = [];
   await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
   // the appointment shares the importer's files with customs; otherwise it shares this one here
   const share = imp.getByRole("button", { name: /^Share with customs$/ });
-  // sharing is one signed step: the documents in now that customs uses go with it
-  let signedShare = false;
-  if (await share.count()) {
-    await share.click(); await imp.waitForTimeout(800);
-    if (await imp.getByLabel("Review and sign").count()) { await signHere(imp, IMP, /Sign and share/); signedShare = true; }
-    await imp.waitForTimeout(1500);
-  }
+  // one step: the documents in now that customs uses go with it
+  let sharedHere = false;
+  if (await share.count()) { await share.click(); await imp.waitForTimeout(2300); sharedHere = true; }
   ok(/Shared with customs/.test(await main(imp)), "the file is shared with customs, with the importer's consent");
-  if (!signedShare) await release([/^Customs/]);
+  if (!sharedHere) await release([/^Customs/]);
   await head.goto(`${B}/customs/pack/?id=${fileId}`); await head.waitForTimeout(2200);
   const pack = await main(head);
   ok(/LED panel lights|Luminaires/.test(pack) && /Bayan Foods Trading/.test(pack) && /Ningbo Brightway/.test(pack), "customs at the post sees the shared file, its parties and its goods");
