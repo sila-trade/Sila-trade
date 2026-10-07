@@ -123,10 +123,15 @@ export function autoRoute(st: St, s: Shipment, targets: string[]): { org: string
   return targets.map((org) => ({ org, types: types.filter((t) => usersOf(st, s, t).includes(org)) })).filter((x) => x.types.length);
 }
 
-/** The parties that had the earlier version of document `id`: a new version goes to each of them, whether or not it uses it. */
+/**
+ * The parties that saw the earlier version of document `id`: a new version goes to each of them. Sent one isn't enough:
+ * customs and the agencies see only what they use, whatever was sent to them.
+ */
 export function hadEarlier(st: St, s: Shipment, id: string): string[] {
   const d = st.docs[id];
-  return d?.supersedes ? [...new Set((s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to))] : [];
+  if (!d?.supersedes) return [];
+  const sent = new Set((s.releases ?? []).filter((r) => r.docs.includes(d.supersedes!)).flatMap((r) => r.to));
+  return [...sent].filter((o) => seesDoc(st, s, o, d.supersedes!));
 }
 
 /** The importer's documents not sent yet, and to whom each goes: the parties that use it, and every party that had its earlier version. */
