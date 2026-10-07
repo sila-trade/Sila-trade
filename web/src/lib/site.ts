@@ -43,4 +43,4 @@ export const PRICING = b(
   "يعتمد السعر على دورك والشحنات التي تتولاها. تواصل معنا لنعرض عليك الشروط المناسبة لعملك.",
 );
 
-export const CONTACT_EMAIL = "hello@sila.kw";
+export const CONTACT_EMAIL = "sila.team.kw@gmail.com";

@@ -142,7 +142,7 @@ export const DOC_TYPES = [
   "BL", "EBL", "HBL", "FBL", "BIMCO", "SWB", "TELEX", "AWB", "HAWB", "CMR", "CIM", "MANIFEST", "ARRIVAL", "DO", "WR",
   "BKRQ", "BKCF", "SI", "VGM", "DGD", "MATE", "LOI", "DN", "DMG", "SURVEY",
   // commercial
-  "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM",
+  "INV", "PROFORMA", "PL", "WEIGHT", "PO", "ORSP", "CONTRACT", "BOM", "FREIGHT",
   // origin (the GCC and Arab certificates are forms of COO)
   "COO",
   // certificates, permits and approvals
@@ -220,6 +220,8 @@ export type Doc = {
   calls?: DocType[];
   /** an invoice under a letter of credit: the credit's number, as the invoice states it */
   creditRef?: string;
+  /** an insurance certificate or policy: the premium paid for the cover (in `currency`), which customs adds to the value */
+  premium?: number;
   vessel?: string;
   voyage?: string;
   flight?: string;
@@ -511,7 +513,12 @@ export type Shipment = {
   /** a brokerage the importer invited and is waiting for: the file goes to it when the importer signs its appointment */
   awaitingBroker?: string;
   currency: string;
+  /** the Incoterms 2020 rule and its named place ("FOB Ningbo"); the place alone may wait for the supplier's invoice */
   incoterm: string;
+  /** the named place's UN/LOCODE, when it was picked from the list */
+  termsCode?: string;
+  /** the named place came from the supplier's invoice (the importer didn't name one): a corrected invoice updates it */
+  termsFrom?: "invoice";
   lines: Line[]; // the true goods (seed only; documents carry what was read)
   refs: { bl?: string; awb?: string; cmr?: string; invoice?: string; do?: string; container?: string; plate?: string; pre?: string; vessel?: string; voyage?: string; flight?: string };
   payment?: Payment;

@@ -15,6 +15,7 @@ import { filingDocs, reportIdOf, sheetRows } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
 import { dutyEstimate, lineName } from "@/lib/sila/tariff";
+import { customsValue, valueUplift } from "@/lib/sila/value";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
 import { docOf, hash, hasArrived } from "@/lib/sila/engine";
 import { fabricating } from "@/lib/sila/env";
@@ -82,7 +83,7 @@ function Inner() {
   const digits = (salt: string) => String(parseInt(hash(salt + s.id).slice(-7), 16) % 10_000_000).padStart(7, "0");
   const tempNo = temp ?? (fabricating() ? `TD-26-${digits("temp")}` : "");
   // the duty for the payment request is MicroClear's figure, typed by the broker; Sila's estimate is shown beside it
-  const est = dutyEstimate(lines, { currency: inv?.currency?.trim().toUpperCase() || s.currency });
+  const est = dutyEstimate(lines, { currency: inv?.currency?.trim().toUpperCase() || s.currency }, valueUplift(customsValue(st, s)));
   const dutyKwd = duty ?? "";
   const inspectOn = inspect ?? kwDay(Math.max(now, s.eta ? new Date(s.eta).getTime() : now) + 86_400_000);
   const finalNo = final ?? (fabricating() ? `${POST_CODE[s.post] ?? "KWT"}-26-${digits("final")}` : "");

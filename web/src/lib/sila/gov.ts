@@ -22,8 +22,8 @@ const CERTIFICATES: DocType[] = ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAA
 const CUSTOMS_USES: DocType[] = [
   "INV", "PL", "WEIGHT", "COO", ...CARRIAGE, "MANIFEST", "DO",
   ...CERTIFICATES,
-  // valuation on CIF
-  "INSCERT", "INSPOL",
+  // valuation on CIF: the freight and the insurance the price leaves out
+  "FREIGHT", "INSCERT", "INSPOL",
   // the importer's and the broker's company papers
   "CR", "IL", "SIG", "CBL",
   // the declaration and what follows it

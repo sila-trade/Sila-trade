@@ -1,6 +1,6 @@
 import type { Bi } from "../i18n";
 import { clock, demoHash, digest, fabricating, newId } from "./env";
-import { COUNTRY, DOC, GCC, GOODS, originGroup, PAPER_TYPES, RULES } from "./catalog";
+import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 
@@ -153,6 +153,13 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (s.cancelled || ["filed", "audited", "released"].includes(s.declaration.state)) return out;
   const inv = docOf(st, s, "INV");
+  // the delivery terms' named place, when the importer didn't name one, is the invoice's (a corrected invoice updates it)
+  if (inv?.incoterm) {
+    const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
+    if (i.rule && i.rule === f.rule && i.place && (!f.place || s.termsFrom === "invoice") && i.place !== f.place) {
+      s.incoterm = `${f.rule} ${i.place}`; s.termsFrom = "invoice"; delete s.termsCode;
+    }
+  }
   const kw = tariffLines(inv?.lines?.length ? inv.lines : s.lines);
   if (!kw) return out;
   // what the file carries is named from its goods as they stand: the lines chosen, then, once the supplier's invoice
@@ -174,6 +181,21 @@ export function retariff(st: Pick<State, "docs" | "rules" | "posts">, s: Shipmen
     out.added.push(add);
   }
   const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === "goods" && i.state === "to_submit" && !i.doc && !i.progress && !want.some((r) => r.id === i.rule);
+  out.dropped = s.checklist.filter(drop);
+  if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
+  return out;
+}
+
+/**
+ * The documents the delivery terms call for (the freight invoice under E and F terms): added when the terms come to call
+ * for one, and dropped while still unsent when they no longer do. Before the declaration only.
+ */
+export function reterms(st: Pick<State, "rules" | "posts">, s: Shipment, rules: Rule[] = rulesAt(st, s.post)) {
+  const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
+  if (s.cancelled || ["filed", "audited", "released"].includes(s.declaration.state)) return out;
+  const want = rules.filter((r) => r.layer === "terms" && ruleApplies(r, s));
+  for (const r of want) if (!s.checklist.some((i) => i.rule === r.id)) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
+  const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === "terms" && i.state === "to_submit" && !i.doc && !i.progress && !want.some((r) => r.id === i.rule);
   out.dropped = s.checklist.filter(drop);
   if (out.dropped.length) s.checklist = s.checklist.filter((i) => !drop(i));
   return out;
@@ -427,6 +449,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const c = exportCheck(st, s, inv);
     if (c) checks.push(c);
   }
+  // 8b. the invoice is on the deal's delivery terms (rule and named place)
+  checks.push(termsCheck(s, inv));
   // 9. under a letter of credit, each document against the credit's terms as it arrives: the invoice within the credit's
   //    amount, in its currency, stating its number; the goods shipped by its latest shipment date (UCP 600 Art. 18, 20)
   {
@@ -446,6 +470,40 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
 }
 
 /** The documents against the letter of credit's terms, once the credit is in: only what its fields state is compared. */
+const GENERIC_PLACE = /\b(port|seaport|airport|international|intl|terminal|city|border|container|the|of)\b/g;
+const placeWords = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ")
+  .replace(GENERIC_PLACE, " ").split(/\s+/).filter((w) => w.length > 1);
+const isCountry = (x: string) => {
+  const t = x.trim().toLowerCase();
+  return Object.entries(COUNTRY).some(([k, v]) => k.toLowerCase() === t || v.en.toLowerCase() === t || v.ar === x.trim());
+};
+/**
+ * Two ways of naming the same place: "Jebel Ali" and "Jebel Ali Port", "Shuwaikh" and "Shuwaikh Port". A country
+ * stands for any place in it ("FCA Germany" for "FCA Hamburg").
+ */
+export function samePlace(a: string, b: string) {
+  if (isCountry(a) || isCountry(b)) return true;
+  const x = placeWords(a), y = placeWords(b);
+  return !x.length || !y.length || x.some((w) => y.includes(w));
+}
+
+/**
+ * The supplier's invoice is on the deal's delivery terms: the same Incoterms rule, and the same named place where the
+ * importer named one (which decides who pays the transport and the insurance, and so the value customs charges duty on).
+ */
+function termsCheck(s: Shipment, inv?: Doc): Check {
+  const label = b("Invoice on the deal's terms", "الفاتورة على شروط الصفقة");
+  if (!inv) return { key: "terms", label, state: "pending", detail: b("Waiting for the invoice", "بانتظار الفاتورة"), docs: [] };
+  const f = incotermOf(s.incoterm), i = incotermOf(inv.incoterm);
+  if (!i.rule) return { key: "terms", label, state: "warn", docs: [inv.id],
+    detail: b(`The invoice doesn't state its delivery terms; the file's ${s.incoterm} applies`, `لا تذكر الفاتورة شرط التسليم؛ ويسري شرط الملف ${s.incoterm}`) };
+  if (f.rule && i.rule !== f.rule) return { key: "terms", label, state: "fail", docs: [inv.id],
+    detail: b(`The invoice says ${inv.incoterm?.trim()}; the file was opened on ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، وفُتح الملف على ${s.incoterm}`) };
+  if (f.place && i.place && s.termsFrom !== "invoice" && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
+    detail: b(`The invoice names ${inv.incoterm?.trim()}; the file says ${s.incoterm}`, `تذكر الفاتورة ${inv.incoterm?.trim()}، والملف على ${s.incoterm}`) };
+  return { key: "terms", label, state: "pass", docs: [inv.id], detail: b(`${s.incoterm} on the file and the invoice`, `${s.incoterm} في الملف والفاتورة`) };
+}
+
 function creditCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
   if (s.payment !== "lc") return undefined;
   const lc = docOf(st, s, "LC");
@@ -629,7 +687,7 @@ function exportCheck(st: Pick<State, "docs">, s: Shipment, inv?: Doc): Check | u
 /** Which checklist item a failed check sends back for correction. */
 function blame(st: Pick<State, "docs">, s: Shipment, c: Check): DocType[] {
   if (c.state !== "fail") return [];
-  if (c.key === "hs" || c.key === "math" || c.key === "duplicate") return ["INV"];
+  if (c.key === "hs" || c.key === "math" || c.key === "duplicate" || c.key === "terms") return ["INV"];
   if (c.key === "consignee") return TRANSPORT.filter((t) => s.checklist.some((i) => i.type === t));
   // the documents that differ from what the file declares, or don't back its origin
   if (c.key === "declared" || c.key === "origin") return c.docs.map((id) => st.docs[id]?.type).filter((t): t is DocType => !!t);
@@ -835,6 +893,9 @@ export function readDocument(
     // the importer's copy of its credit: a little over the goods' value, shipment soon after the sailing, expiry after arrival
     case "LC": return { ...base, issuingBody: b("Qibla Bank K.S.C.P.", "بنك القبلة ش.م.ك.ع"), currency: s.currency, total: Math.ceil((total * 1.05) / 100) * 100,
       latestShipment: addDays(etd, 2), validUntil: addDays(eta, 15), calls: bankDocsFor(s), ...opts.extra };
+    // the forwarder's freight to Kuwait, in the file's currency: a share of the goods' value (illustrative)
+    case "FREIGHT": return { ...base, issuingBody: b("Al-Wafra Logistics", "الوفرة للخدمات اللوجستية"), currency: s.currency, total: Math.round(total * (s.mode === "air" ? 0.12 : 0.06)), ...opts.extra };
+    case "INSCERT": case "INSPOL": return { ...base, currency: s.currency, premium: Math.round(total * 1.1 * 0.0015 * 100) / 100, ...opts.extra };
     case "ARRIVAL": {
       const boxes = (s.refs.container ?? "").split(",").filter((x) => x.trim()).length || 1;
       const fils = (parseInt(hash(s.id + "an").slice(0, 4), 16) % 40) * 250; // the agent's figure, to the fils

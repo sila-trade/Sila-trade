@@ -1,6 +1,8 @@
 "use client";
 import { CircleCheck, TriangleAlert } from "lucide-react";
-import { fmtDate, fmtFils } from "@/lib/format";
+import { fmtDate, fmtFils, fmtNum } from "@/lib/format";
+import { DOC } from "@/lib/sila/catalog";
+import { customsValue, valueUplift, type ValuePart } from "@/lib/sila/value";
 import type { Me } from "@/lib/sila/me";
 import { confirmCodes } from "@/lib/sila/store";
 import { conformityOf, dutyEstimate, dutyGap, lineName } from "@/lib/sila/tariff";
@@ -14,12 +16,23 @@ import { useTariff } from "./tariff-codes";
  * The goods as the supplier's invoice lists them, against the GCC tariff: what each code is, its duty rate here, the
  * agency it needs, and an estimate of the duty. The broker confirms the codes; MicroClear makes the final calculation.
  */
-/** Customs values goods with the freight and insurance to Kuwait: what the invoice's terms already include. */
-function valueNote(incoterm: string) {
-  const t = incoterm.toUpperCase();
-  if (/^(CIF|CIP|DAP|DPU|DDP)/.test(t)) return { en: "Under these terms the invoice already includes the freight and insurance to Kuwait, which customs values the goods with.", ar: "بهذه الشروط تشمل الفاتورة الشحن والتأمين حتى الكويت، وعليهما تُقيّم الجمارك البضاعة." };
-  if (/^(CFR|CPT)/.test(t)) return { en: "Customs values the goods with insurance as well; under these terms the invoice includes the freight but not the insurance.", ar: "تُقيّم الجمارك البضاعة مع التأمين أيضاً؛ وبهذه الشروط تشمل الفاتورة الشحن دون التأمين." };
-  return { en: "Customs values the goods with the freight and insurance to Kuwait, which these terms leave out of the invoice, so the duty will be higher.", ar: "تُقيّم الجمارك البضاعة مع الشحن والتأمين حتى الكويت، وهما خارج الفاتورة بهذه الشروط، فتكون الرسوم أعلى." };
+/**
+ * One part of the customs value, as a line: in the price already, its figure and the document it comes from, owed, or
+ * none on the file.
+ */
+function PartLine({ name, p, rule, kind }: { name: string; p: ValuePart; rule: string; kind: "freight" | "insurance" }) {
+  const { L, lang } = useT();
+  const tx = useTx();
+  const what = p.state === "included" ? tx(`in the ${rule} price`, `ضمن سعر ${rule}`)
+    : p.state === "in" ? `${p.currency} ${fmtNum(p.amount ?? 0, lang)} · ${L(DOC[p.doc!.type].name)} ${p.doc!.number}`
+    : p.state === "owed" ? tx("waiting for the freight invoice", "بانتظار فاتورة الشحن")
+    : p.doc ? tx("the document doesn't state the premium", "لا يذكر المستند قسط التأمين") : tx("none on the file", "لا يوجد في الملف");
+  return (
+    <li className="flex items-baseline justify-between gap-3">
+      <span className={cx("min-w-0", p.state === "owed" && "text-warn")}>{name} · {what}</span>
+      <span className="shrink-0 tabular-nums">{p.state === "in" ? fmtFils(p.kwd, lang) : kind === "freight" && p.state === "owed" ? "—" : fmtFils(0, lang)}</span>
+    </li>
+  );
 }
 
 export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
@@ -46,7 +59,9 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
     </Card>
   );
   const currency = me.st.docs[inv?.doc ?? ""]?.currency?.trim().toUpperCase() || s.currency;
-  const est = dutyEstimate(lines, { currency });
+  // the value customs charges duty on: the invoice, with the freight and insurance its terms leave out
+  const v = customsValue(me.st, s);
+  const est = dutyEstimate(lines, { currency }, valueUplift(v));
   const gap = s.declaration.duty && est.rated ? dutyGap(s.declaration.duty.amount, est.kwd) : undefined;
   const broker = me.ws === "broker" && s.broker === me.org.id;
   const by = s.codes ? me.st.people[s.codes.by] : undefined;
@@ -73,8 +88,15 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         })}
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
-        <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
-        <p className="mt-1 leading-relaxed text-faint">{est.rated ? <>{tx("On the invoice value at an approximate exchange rate.", "على قيمة الفاتورة بسعر صرف تقريبي.")} {L(valueNote(s.incoterm))}</> : tx(`No exchange rate for ${currency}, so no estimate.`, `لا سعر صرف لـ${currency}، فلا تقدير.`)} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
+        <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (سيف)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
+        <ul className="mt-1 space-y-0.5 text-muted">
+          {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{tx("Invoice", "الفاتورة")} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{fmtFils(v.invoice.kwd, lang)}</span></li>}
+          <PartLine name={tx("Freight", "الشحن")} p={v.freight} rule={v.rule} kind="freight" />
+          <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" />
+        </ul>
+        <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>
+        <p className="mt-1 leading-relaxed text-faint">{!v.rated || !est.rated ? tx("No exchange rate for one of the currencies, so no estimate.", "لا سعر صرف لإحدى العملات، فلا تقدير.")
+          : <>{!v.complete && tx("Without the freight, still to come, so the duty will be higher. ", "دون أجور الشحن التي لم تصل بعد، فستكون الرسوم أعلى. ")}{v.insurance.state === "none" && !v.insurance.doc && tx("If the goods are insured, add the insurance certificate with its premium. ", "إن كانت البضاعة مؤمّنة، أضف شهادة التأمين مع قسطها. ")}{tx("At approximate exchange rates.", "بأسعار صرف تقريبية.")}</>} {tx("MicroClear makes the final calculation.", "ويجري مايكروكلير الحساب النهائي.")}</p>
         {s.declaration.duty && (
           <div className="mt-2 flex items-baseline justify-between gap-3"><span className="text-muted">{tx("MicroClear's figure", "رقم مايكروكلير")}</span><span className="tabular-nums text-fg">{fmtFils(s.declaration.duty.amount, lang)}</span></div>
         )}

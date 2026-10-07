@@ -120,7 +120,14 @@ Kept as they are:
 - A certificate keeps the goods lines, prefilled from the invoice: they catch a certificate issued for other goods.
 - Who releases the goods in Kuwait comes from the transport document (the bill names who to apply to for delivery): no new question.
 
-Still open (owner's call):
-- Ask the Incoterm's named place (UN/LOCODE) rather than the country.
-- Consenting to pre-arrival review shares the documents with customs and the agencies in the same signed step.
-- Under F terms, the duty estimate and the declaration sheet add the freight and insurance to reach the CIF value.
+Decided and built (7 October, second round):
+- The Incoterm's named place is optional when the file opens (picked from UN/LOCODE, under C terms the arrival port);
+  otherwise it comes from the supplier's invoice. An invoice on another rule or place is flagged ("Invoice on the deal's
+  terms") and goes back to the supplier; the importer can correct the file's terms if the deal changed.
+- Sharing a file with customs is one signed step that sends what customs and each agency use under Kuwait's procedure
+  (gov.ts) and nothing else; what they ask for reaches them when it is answered; later documents wait for the importer.
+- The customs value is CIF at Kuwait's port or place of import, from the documents' own figures (GCC Common Customs
+  Law, implementing rules on customs value): under EXW, FCA, FAS and FOB the freight invoice (now on the checklist,
+  owed by the importer) is added; the insurance premium where the buyer insured; C and D terms include what their
+  price covers. The duty estimate, the key facts and the declaration sheet use it, and say when the freight is still to
+  come.

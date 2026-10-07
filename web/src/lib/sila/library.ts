@@ -192,6 +192,9 @@ export const LIBRARY: LibraryEntry[] = [
     b("A transferable promise to pay.", "تعهد بالدفع قابل للتداول."), undefined, STAGE3),
   E("GUARANTEE", "finance", "signed", b("Bank guarantee", "خطاب الضمان"), b("Guarantee", "خطاب الضمان"),
     b("A bank's guarantee of a party's performance or payment.", "ضمان بنك لأداء طرف أو دفعه."), undefined, STAGE3),
+  E("FREIGHT", "commercial", "checked", b("Freight invoice", "فاتورة الشحن"), b("Freight invoice", "فاتورة الشحن"),
+    b("The forwarder's or carrier's invoice for carrying the goods to Kuwait.", "فاتورة وكيل الشحن أو الناقل عن نقل البضاعة حتى الكويت."),
+    b("Under EXW, FCA, FAS and FOB: customs adds the freight to the price for the value it charges duty on.", "بشروط EXW وFCA وFAS وFOB: تضيف الجمارك أجور الشحن إلى السعر في القيمة التي تُحتسب عليها الرسوم.")),
   E("INSCERT", "finance", "signed", b("Insurance certificate", "شهادة التأمين"), b("Insurance cert.", "شهادة التأمين"),
     b("Proof of cargo insurance for a shipment.", "إثبات تأمين البضاعة لشحنة."),
     b("From the seller under CIF and CIP; otherwise the buyer insures.", "من البائع بشرطي CIF وCIP، وإلا فالمشتري يؤمّن.")),
@@ -293,7 +296,7 @@ export type FileRole = "importer" | "exporter" | "forwarder" | "broker";
  */
 const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
   PO: ["importer"], CONTRACT: ["importer", "exporter"], INTENT: ["importer", "exporter"],
-  INSCERT: ["importer", "exporter"], REMIT: ["importer"], LOI: ["importer"],
+  INSCERT: ["importer", "exporter"], FREIGHT: ["importer", "forwarder", "broker"], REMIT: ["importer"], LOI: ["importer"],
   INSPECTION: ["importer", "exporter"], SURVEY: ["importer", "forwarder"], DMG: ["importer", "broker", "forwarder"], CLAIM: ["importer"],
   PROFORMA: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
   DUALUSE: ["exporter"], FREESALE: ["exporter"], SDS: ["exporter"], WARRANTY: ["exporter"], DGD: ["exporter"], PAYREQ: ["exporter"],
@@ -326,6 +329,8 @@ function inTime(t: DocType, s: Shipment, role: FileRole, now: number) {
   // who insures: the buyer, unless the seller does under CIF or CIP
   const sellerInsures = /^(CIF|CIP)/.test(s.incoterm);
   if (t === "INSPOL" || t === "INSCERT") return role === "importer" ? !sellerInsures : sellerInsures;
+  // the freight is the buyer's to pay under E and F terms: its forwarder's invoice for it
+  if (t === "FREIGHT") return /^(EXW|FCA|FAS|FOB)/.test(s.incoterm);
   if (t === "REMIT") return s.payment === "advance";
   // an indemnity to the carrier stands in for an original bill of lading that hasn't reached Kuwait by arrival
   if (t === "LOI") return !!s.eta && new Date(s.eta).getTime() - now <= 7 * 86_400_000;

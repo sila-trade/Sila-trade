@@ -1,9 +1,10 @@
-import { fmtDate, fmtNum } from "../format";
+import { fmtDate, fmtFils, fmtNum } from "../format";
 import type { Bi, Lang } from "../i18n";
 import { COUNTRY, MODE, POSTS } from "./catalog";
 import { docOf, hash } from "./engine";
 import { CUSTOMS, govNeeds } from "./gov";
 import type { Doc, Org, Shipment, State } from "./types";
+import { customsValue, type ValuePart } from "./value";
 
 /** One value of the declaration, with the checked document it comes from. `id` marks real identifiers (set in mono). */
 export type SheetRow = { k: string; v: string; from?: Doc; id?: boolean };
@@ -21,6 +22,11 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
   const tr = (["BL", "AWB", "CMR"] as const).map((t) => docOf(st, s, t)).find(Boolean);
   const dO = docOf(st, s, "DO"), pre = docOf(st, s, "PRE");
   const n = (x: number) => fmtNum(x, lang);
+  // the value customs charges duty on: the invoice, with the freight and insurance its terms leave out (value.ts)
+  const v = customsValue(st, s);
+  const part = (p: ValuePart): SheetRow => p.state === "in" ? { k: "", v: `${p.currency} ${n(p.amount ?? 0)}`, from: p.doc }
+    : { k: "", v: p.state === "included" ? tx(`In the ${v.rule} price`, `ضمن سعر ${v.rule}`) : p.state === "owed" ? tx("Waiting for the freight invoice", "بانتظار فاتورة الشحن")
+      : p.doc ? tx("Not stated on the insurance document", "غير مذكور في مستند التأمين") : tx("None on the file", "لا يوجد في الملف"), from: p.doc };
   return [
     { k: tx("Declaration type", "نوع البيان"), v: tx("Import for home use", "استيراد للاستهلاك المحلي") },
     { k: tx("Customs post", "المركز الجمركي"), v: L(POSTS[s.post].name) },
@@ -38,6 +44,10 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     { k: tx("Invoice number", "رقم الفاتورة"), v: inv?.number ?? "—", from: inv, id: true },
     { k: tx("Invoice date", "تاريخ الفاتورة"), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
     { k: tx("Terms · currency", "الشروط · العملة"), v: inv ? `${inv.incoterm} · ${inv.currency}` : "—", from: inv },
+    { k: tx("Invoice value", "قيمة الفاتورة"), v: v.invoice ? `${v.invoice.currency} ${n(v.invoice.amount)}` : "—", from: inv },
+    { ...part(v.freight), k: tx("Freight", "أجور الشحن") },
+    { ...part(v.insurance), k: tx("Insurance", "التأمين") },
+    { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (سيف)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}` : "—" },
     { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${n(pl.packages ?? 0)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
     // in the declaration's remarks: any officer gets from the declaration back to the file and its checked documents
     { k: tx("Sila reference (remarks)", "مرجع صلة (الملاحظات)"), v: s.id, id: true },

@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CalendarClock, Check, Copy, Eye, FileSignature, Mail, MessagesSquare, PencilLine, Plus, ShieldCheck, ShieldOff, XCircle } from "lucide-react";
 import { fmtDate, fmtFils, kwDay, kwDayOf, kwStart } from "@/lib/format";
-import { DECL_STATE, DOC, GOODS, PAYMENTS, POSTS } from "@/lib/sila/catalog";
+import { DECL_STATE, DOC, GOODS, INCOTERMS, incotermOf, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { requestMessage } from "@/lib/sila/request-message";
-import { appointBroker, cancelShipment, correctDetails, inviteBroker, recordPort, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { appointBroker, cancelShipment, correctDetails, inviteBroker, recordPort, releaseDocuments, requestItems, returnItem, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { portBlockers, refusals } from "@/lib/sila/procedure";
 import { SignDrawer } from "../sign-drawer";
 import { canAmend as mayAmend, canDate as mayDate, canShare as mayShare } from "@/lib/sila/policy";
@@ -38,6 +38,11 @@ import { RequirementSheet } from "./sheet";
 import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
+import { partyLabel } from "./release";
+import { PlacePicker, type PickedPlace } from "./place-picker";
+import { CUSTOMS, govShare } from "@/lib/sila/view";
+import { govNeeds } from "@/lib/sila/gov";
+import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ReleaseCard } from "./release";
 import { Explain, IncotermHelp, TermHelp } from "./explain";
 import { TERM } from "@/lib/sila/terms";
@@ -106,6 +111,10 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const tx = useTx();
   const post = POSTS[s.post];
   const canShare = mayShare(me.st, me.actor, s);
+  // sharing is one signed step: the documents in now that the post and the agencies use go with it
+  const share = canShare && !s.customs.shared ? govShare(me.st, s, me.org.id) : undefined;
+  const [signing, setSigning] = useState(false);
+  const label = (id: string) => { const d = me.st.docs[id]; return `${L(DOC[d.type].name)} ${d.number}`; };
   const views = s.customs.views.length;
   // the agencies that approve the goods see a shared file too
   const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o));
@@ -124,9 +133,21 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
         {s.customs.shared && agencies.length > 0 && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => o.short.en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => o.short.ar).join(" و")} لإفراج البضائع`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
         {canShare && (
-          <button onClick={() => setShared(me.actor, s.id, !s.customs.shared)} className={cx(s.customs.shared ? btn.ghost : btn.secondary, "mt-1 w-full")}>
+          <button onClick={() => (s.customs.shared || !share?.docs.length ? setShared(me.actor, s.id, !s.customs.shared) : setSigning(true))} className={cx(s.customs.shared ? btn.ghost : btn.secondary, "mt-1 w-full")}>
             {s.customs.shared ? <><ShieldOff className="size-4" />{tx("Stop sharing", "إيقاف المشاركة")}</> : <><ShieldCheck className="size-4" />{tx("Share with customs", "مشاركة مع الجمارك")}</>}
           </button>
+        )}
+        {share && share.docs.length > 0 && (
+          <SignDrawer open={signing} onClose={() => setSigning(false)} tone={me.ws === "broker" ? "broker" : "company"}
+            title={tx(`Share ${s.id} with customs`, `مشاركة ${s.id} مع الجمارك`)}
+            fields={[
+              { label: tx("File", "الملف"), value: s.id, mono: true },
+              // each party gets only the documents it uses
+              ...share.to.map((o) => ({ label: L(partyLabel(me.st, s, o)), value: share.docs.filter((d) => govNeeds(me.st, s, o, d)).map(label).join(lang === "ar" ? "، " : ", ") })),
+              { label: tx("Meaning", "المعنى"), value: tx("These parties review these documents before the goods arrive. Documents that come in later wait for you to share them.", "تراجع هذه الجهات هذه المستندات قبل وصول البضاعة. والمستندات التي تصل لاحقاً تنتظر مشاركتك لها.") },
+            ]}
+            confirmLabel={tx("Sign and share", "وقّع وشارك")}
+            onSigned={() => { releaseDocuments(me.actor, s.id, share.to, share.docs); if (!share.to.includes(CUSTOMS)) setShared(me.actor, s.id, true); setSigning(false); }} />
         )}
       </div>
     </Card>
@@ -221,7 +242,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const credit = creditOf(me.st, s);
   // the duty estimate from the supplier's invoice, until MicroClear's figure is in
   const invLines = docOf(me.st, s, "INV")?.lines ?? [];
-  const est = invLines.length ? dutyEstimate(invLines, { currency: invoiceCurrency(me.st, s) }) : undefined;
+  const est = invLines.length ? dutyEstimate(invLines, { currency: invoiceCurrency(me.st, s) }, valueUplift(customsValue(me.st, s))) : undefined;
   // duty-free on a GCC or Arab origin only once its certificate backs the claim: until then, what it would cost without
   const claim = est && est.kwd === 0 ? originClaim(me.st, s) : undefined;
   const unbacked = claim && claim.state !== "pass" && claim.state !== "warn" && claim.stake > 0 ? claim.stake : 0;
@@ -462,8 +483,15 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
   const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
+  // the delivery terms, if the deal changed: the rule, and its place where the contract names one (E and F terms in the
+  // country the goods leave, C and D terms in Kuwait)
+  const was = incotermOf(s.incoterm);
+  const [terms, setTerms] = useState<{ rule: string; place: PickedPlace | null }>({ rule: was.rule, place: s.termsCode ? { code: s.termsCode, name: was.place } : null });
+  const placeIn = /^[EF]/.test(terms.rule) ? s.origin.from ?? s.origin.country : "KW";
+  const termsChanged = !!terms.rule && (terms.rule !== was.rule || (!!terms.place && terms.place.code !== s.termsCode));
   const save = () => {
-    correctDetails(me.actor, s.id, { codes: fromInvoice ? undefined : f.codes, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined });
+    correctDetails(me.actor, s.id, { codes: fromInvoice ? undefined : f.codes, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined,
+      ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}) });
     onClose();
   };
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[], fixed?: string) => (
@@ -479,6 +507,9 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           ? <p className="text-[13px] text-muted">{tx(`Goods: ${L(s.goods)}, as the supplier's invoice lists them. The broker confirms their codes from it.`, `البضاعة: ${L(s.goods)} كما تذكرها فاتورة المورد، ويؤكد المخلّص رموزها منها.`)}</p>
           : <GoodsPicker codes={f.codes} onChange={(codes) => setF({ ...f, codes })} label={tx("Add goods", "أضف بضاعة")} />}
         <div className="grid gap-4 sm:grid-cols-2">
+          {sel("cd-terms", tx("Delivery terms", "شروط التسليم"), terms.rule, (v) => setTerms({ rule: v, place: null }), INCOTERMS.map((t) => ({ v: t, l: t })))}
+          <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
+            label={was.place && !terms.place && terms.rule === was.rule ? tx(`Its place: ${was.place}`, `مكانه: ${was.place}`) : tx("Its place, if the contract names it", "مكانه، إن ذكره العقد")} />
           {sel("cd-payment", tx("Payment", "الدفع"), f.payment, (v) => setF({ ...f, payment: v as Payment }), [{ v: "", l: "—" }, ...PAYMENTS.map((p) => ({ v: p.k, l: L(p.name) }))])}
           {sel("cd-supplier", tx("Supplier", "المورد"), f.exporter, (v) => setF({ ...f, exporter: v }), exporters.map((o) => ({ v: o.id, l: L(o.short) })), supplierFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) }))], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}

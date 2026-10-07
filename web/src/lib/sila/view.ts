@@ -89,6 +89,19 @@ export function toRelease(st: St, s: Shipment): { doc: string; to: string[] }[] 
 }
 
 /**
+ * What sharing a file with customs sends in the same signed step: each document in now that the post or one of the
+ * file's agencies uses (gov.ts: their standard requirements, and what they asked for), that the sharer sees and that
+ * isn't back with its sender for correction. Documents that come in later wait for the importer to share them.
+ */
+export function govShare(st: St, s: Shipment, by: string): { to: string[]; docs: string[] } {
+  const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
+  const gov = [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o]);
+  const docs = currentDocs(st, s).filter((id) => seesDoc(st, s, by, id) && s.checklist.find((i) => i.doc === id)?.state !== "needs_correction"
+    && gov.some((o) => govNeeds(st, s, o, id) && !seesDoc(st, s, o, id)));
+  return { to: gov.filter((o) => docs.some((d) => govNeeds(st, s, o, d))), docs };
+}
+
+/**
  * The next release to sign: the documents that go to the same parties, the largest such group first. One signature
  * releases its documents to all its parties, so documents bound for different parties go in separate releases (the
  * credit to the supplier, the trade documents to customs).

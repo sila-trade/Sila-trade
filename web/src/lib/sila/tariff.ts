@@ -357,9 +357,10 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">) {
 /**
  * The duty on all the lines, as an estimate on the invoice value, in the invoice's currency (`s.currency`: pass the
  * invoice's own when the lines are its). Without a rate for the currency there is no estimate (`rated` false).
+ * `uplift`: what the freight and insurance the price leaves out add to it (value.ts), spread over the lines by value.
  */
-export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">) {
-  const each = lines.map((l) => dutyLine(l, s));
+export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1) {
+  const each = lines.map((l) => { const x = dutyLine(l, s); return uplift === 1 ? x : { ...x, kwd: Math.round(x.kwd * uplift * 1000) / 1000 }; });
   return { kwd: Math.round(each.reduce((a, x) => a + x.kwd, 0) * 1000) / 1000, unknown: each.filter((x) => !x.tariff).length, each, rated: hasRate(s.currency) };
 }
 

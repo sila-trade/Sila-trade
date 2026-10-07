@@ -300,9 +300,15 @@ const out = [];
   await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
   // the appointment shares the importer's files with customs; otherwise it shares this one here
   const share = imp.getByRole("button", { name: /^Share with customs$/ });
-  if (await share.count()) { await share.click(); await imp.waitForTimeout(1200); }
+  // sharing is one signed step: the documents in now that customs uses go with it
+  let signedShare = false;
+  if (await share.count()) {
+    await share.click(); await imp.waitForTimeout(800);
+    if (await imp.getByLabel("Review and sign").count()) { await signHere(imp, IMP, /Sign and share/); signedShare = true; }
+    await imp.waitForTimeout(1500);
+  }
   ok(/Shared with customs/.test(await main(imp)), "the file is shared with customs, with the importer's consent");
-  await release([/^Customs/]);
+  if (!signedShare) await release([/^Customs/]);
   await head.goto(`${B}/customs/pack/?id=${fileId}`); await head.waitForTimeout(2200);
   const pack = await main(head);
   ok(/LED panel lights|Luminaires/.test(pack) && /Bayan Foods Trading/.test(pack) && /Ningbo Brightway/.test(pack), "customs at the post sees the shared file, its parties and its goods");

@@ -12,7 +12,7 @@ export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPric
 export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "batches", ReadValue>> };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
-  | "pol" | "pod" | "consigneeName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment";
+  | "pol" | "pod" | "consigneeName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "premium";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -20,7 +20,8 @@ const F: Record<Scalar, Spec> = {
   date: { type: "string", format: "date", about: "the date the document was issued (YYYY-MM-DD)" },
   currency: { type: "string", about: "the ISO 4217 currency code of the amounts (USD, EUR, CNY…)" },
   incoterm: { type: "string", about: "the Incoterm and its place, as printed (e.g. FOB Ningbo)" },
-  total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount)" },
+  total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount, a freight invoice's charges)" },
+  premium: { type: "number", about: "the insurance premium paid for the cover, when the document states it (not the insured amount)" },
   packages: { type: "number", about: "the total number of packages" },
   grossKg: { type: "number", about: "the total gross weight in kilograms" },
   netKg: { type: "number", about: "the total net weight in kilograms" },
@@ -48,6 +49,7 @@ const SCALARS: Record<EntryKind, Scalar[]> = {
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil"],
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil"],
+  charges: ["number", "date", "issuingBody", "currency", "total", "premium"],
 };
 const LINE_FIELDS: Record<"invoice" | "packing" | "origin", (keyof ReadLine)[]> = {
   invoice: ["desc", "hs", "qty", "unit", "unitPrice", "value", "origin"],

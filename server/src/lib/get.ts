@@ -25,7 +25,7 @@ export const get: Getter = async (url, opts = {}) => {
   for (let hop = 0; hop < 6; hop++) {
     const lib = at.protocol === "http:" ? http : https;
     const res = await new Promise<http.IncomingMessage>(async (resolve, reject) => {
-      const req = lib.get(at, { agent: at.protocol === "https:" ? await proxyAgent(at.hostname) : undefined, headers: { "user-agent": "Sila/1 (reference data and due diligence; hello@sila.kw)", accept: opts.accept ?? "*/*" }, timeout }, resolve);
+      const req = lib.get(at, { agent: at.protocol === "https:" ? await proxyAgent(at.hostname) : undefined, headers: { "user-agent": "Sila/1 (reference data and due diligence; sila.team.kw@gmail.com)", accept: opts.accept ?? "*/*" }, timeout }, resolve);
       req.on("timeout", () => req.destroy(new Error(`timed out after ${timeout} ms: ${at.host}`)));
       req.on("error", reject);
     });

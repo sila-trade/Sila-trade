@@ -1,0 +1,63 @@
+import { incotermOf } from "./catalog";
+import { docOf } from "./engine";
+import { hasRate, toKwd } from "./tariff";
+import type { Doc, Shipment, State } from "./types";
+
+// The value customs charges duty on: the price on the supplier's invoice, plus what the price leaves out of the cost of
+// bringing the goods to Kuwait's port or place of import, the freight and the insurance (CIF). Each addition is an
+// actual figure on a document, never a percentage (GCC Common Customs Law, implementing rules on customs value: the
+// freight, and the loading, handling and insurance, to the port or place of import). Which of them the price already
+// includes follows the invoice's Incoterm: C terms the freight, CIF and CIP the insurance too, D terms both. A buyer
+// that didn't insure the goods has no insurance to add.
+
+/** One part of the value: in the price already, in from its document, owed (the freight under E and F terms), or none. */
+export type ValuePart = { state: "included" | "in" | "owed" | "none"; kwd: number; doc?: Doc; amount?: number; currency?: string };
+export type CustomsValue = {
+  /** the Incoterms rule the price is on: the invoice's, else the file's */
+  rule: string;
+  invoice?: { kwd: number; amount: number; currency: string; doc: Doc };
+  freight: ValuePart;
+  insurance: ValuePart;
+  /** the customs value in KWD, at approximate exchange rates */
+  kwd: number;
+  /** every part is known: the invoice is in and, where the price leaves the freight out, its freight invoice */
+  complete: boolean;
+  /** every amount is in a currency Sila has a rate for */
+  rated: boolean;
+};
+
+const FREIGHT_IN = /^(CFR|CIF|CPT|CIP|DAP|DPU|DDP)$/;
+const INSURANCE_IN = /^(CIF|CIP|DAP|DPU|DDP)$/;
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+/** The file's document of a kind: its checklist's, else the newest one added to the file (an insurance certificate). */
+const latest = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: Doc["type"]) =>
+  docOf(st, s, type) ?? s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === type).sort((a, b) => b.at.localeCompare(a.at))[0];
+
+export function customsValue(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {
+  const inv = docOf(st, s, "INV");
+  const rule = incotermOf(inv?.incoterm).rule || incotermOf(s.incoterm).rule;
+  const cur = (d: Doc) => d.currency?.trim().toUpperCase() || s.currency;
+  let rated = true;
+  const kwdOf = (amount: number, currency: string) => {
+    const k = toKwd(amount, currency);
+    if (!hasRate(currency) || !Number.isFinite(k)) { rated = false; return 0; }
+    return round3(k);
+  };
+  const amount = inv ? inv.total ?? (inv.lines ?? []).reduce((n, l) => n + (l.value || 0), 0) : 0;
+  const invoice = inv ? { kwd: kwdOf(amount, cur(inv)), amount, currency: cur(inv), doc: inv } : undefined;
+  const part = (included: boolean, d: Doc | undefined, figure: number | undefined, owed: boolean): ValuePart => {
+    if (included) return { state: "included", kwd: 0 };
+    if (d && figure !== undefined && figure >= 0) return { state: "in", kwd: kwdOf(figure, cur(d)), doc: d, amount: figure, currency: cur(d) };
+    return { state: owed ? "owed" : "none", kwd: 0, doc: d };
+  };
+  const fr = latest(st, s, "FREIGHT");
+  // the insurance's premium, from whichever of the certificate and the policy states it
+  const covers = [latest(st, s, "INSCERT"), latest(st, s, "INSPOL")].filter((d): d is Doc => !!d);
+  const ins = covers.find((d) => d.premium !== undefined) ?? covers[0];
+  const freight = part(FREIGHT_IN.test(rule), fr, fr?.total, true);
+  const insurance = part(INSURANCE_IN.test(rule), ins, ins?.premium, false);
+  return { rule, invoice, freight, insurance, kwd: round3((invoice?.kwd ?? 0) + freight.kwd + insurance.kwd), complete: !!invoice && freight.state !== "owed", rated };
+}
+
+/** How much the freight and insurance add to the invoice's value: what each line's duty is multiplied by, apportioned by value. */
+export const valueUplift = (v: CustomsValue) => (v.invoice && v.invoice.kwd > 0 ? v.kwd / v.invoice.kwd : 1);

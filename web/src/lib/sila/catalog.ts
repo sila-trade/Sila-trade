@@ -218,9 +218,13 @@ export const RULES: Rule[] = [
     note: b("The shipping agent's charges and the free days at the port", "رسوم الوكيل الملاحي والأيام المجانية في الميناء") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.kgac,
     note: b("Issued by the shipping agent after arrival; the declaration is made against it", "يصدره الوكيل الملاحي بعد الوصول؛ يُقدَّم البيان مقابله") },
-  // terms of sale: the seller insures the goods
-  // no insurance certificate on the checklist: Kuwait values goods CIF from the invoice and doesn't ask for one; a credit
-  // that calls for it says so in its own terms (the bank set), and the seller may add it to any file
+  // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the
+  // insurance it leaves out, from actual figures (GCC Common Customs Law, implementing rules on customs value). Under E
+  // and F terms the buyer pays the freight: its forwarder's freight invoice. No insurance certificate on the checklist:
+  // a buyer that insured adds its certificate with the premium; one that didn't has nothing to add
+  { id: "T-FREIGHT", layer: "terms", type: "FREIGHT", owner: "importer", due: "before_declaration", when: { incoterms: ["EXW", "FCA", "FAS", "FOB"] }, active: true,
+    source: b("GCC Common Customs Law, implementing rules on customs value: the freight to the port or place of import is added to the price", "اللائحة التنفيذية لقانون الجمارك الموحد، القيمة الجمركية: تُضاف أجور شحن البضائع إلى ميناء أو مكان الاستيراد"),
+    note: b("The freight to Kuwait, which customs adds to the price for the value it charges duty on", "أجور الشحن حتى الكويت، تضيفها الجمارك إلى السعر في القيمة التي تُحتسب عليها الرسوم") },
   // payment: under a letter of credit the documents have to comply with its terms, so the credit is in the file
   { id: "P-LC", layer: "payment", type: "LC", owner: "importer", due: "before_shipping", when: { payments: ["lc"] }, active: true, source: b("ICC Uniform Customs and Practice for Documentary Credits (UCP 600)", "الأصول والأعراف الموحدة للاعتمادات المستندية (UCP 600) الصادرة عن غرفة التجارة الدولية"),
     note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
@@ -282,12 +286,14 @@ export const DOC_GROUPS = {
   sea: ["BL", "EBL", "HBL", "FBL", "SWB", "BIMCO"],
   air: ["AWB", "HAWB"],
   road: ["CMR", "TIR"],
-  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "INSCERT"],
+  certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE"],
+  /** what the goods cost to carry and insure to Kuwait, which customs adds to the price where the price leaves it out */
+  charges: ["FREIGHT", "INSCERT", "INSPOL"],
   paper: ["IL", "CR", "KCCI", "SIG", "CBL", "EXTRACT"],
   /** certificates that cover the consignment's packages, weight and batches */
   coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],
 } satisfies Record<string, DocType[]>;
-export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "certificate" | "paper" | "credit";
+export type EntryKind = "invoice" | "packing" | "origin" | "transport" | "certificate" | "paper" | "credit" | "charges";
 /** How a document type is entered or read; none for a type that states nothing beyond its number and date. */
 export function entryKind(t: DocType): EntryKind | undefined {
   const g = DOC_GROUPS as Record<string, DocType[]>;
@@ -296,6 +302,7 @@ export function entryKind(t: DocType): EntryKind | undefined {
   if (t === "COO") return "origin";
   if (g.sea.includes(t) || g.air.includes(t) || g.road.includes(t)) return "transport";
   if (g.certificate.includes(t)) return "certificate";
+  if (g.charges.includes(t)) return "charges";
   if (g.paper.includes(t)) return "paper";
   if (t === "LC") return "credit";
   return undefined;

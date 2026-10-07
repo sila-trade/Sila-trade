@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, FilePlus2, Plane, Ship, Truc
 import { useT } from "../i18n-provider";
 import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
+import { PlacePicker, type PickedPlace } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
 import type { Bi } from "@/lib/i18n";
 import { countriesBy, COUNTRY, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
@@ -59,12 +60,14 @@ const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
 type Form = {
   exporter: string; newName: string; newEmail: string; newCountry: string; origin: string; forwarder: string; fwdName: string; fwdEmail: string; fwdCountry: string; payment: Payment | "";
   codes: string[]; value: string; currency: string; mode: Mode | ""; post: string; incoterm: string;
+  /** the Incoterm's named place, when the proforma names it (UN/LOCODE); otherwise it comes from the invoice */
+  place: PickedPlace | null;
   // the broker: one appointed ("<id>"), one invited and awaited ("wait:<id>"), a brokerage on Sila to appoint now ("sila"), one to invite ("invite"), or later
   broker: string; onSila: string; shareNew: boolean; ibName: string; ibEmail: string; share: boolean; client: string;
 };
 const empty = (client: string): Form => ({
   exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "",
-  codes: [], value: "", currency: "USD", mode: "", post: "", incoterm: "",
+  codes: [], value: "", currency: "USD", mode: "", post: "", incoterm: "", place: null,
   broker: "", onSila: "", shareNew: true, ibName: "", ibEmail: "", share: true, client,
 });
 
@@ -155,6 +158,10 @@ function Wizard() {
   const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
   const terms = mode ? TERMS[mode] : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
+  // the named place: under E and F terms where the supplier hands over, in its country; under D terms where in Kuwait it
+  // delivers. Asked only if the proforma names it; under C terms it is where the goods arrive
+  const placeIn = youBook(incoterm) ? supplierCountry || country : "KW";
+  const place = f.place && (youBook(incoterm) || /^D/.test(incoterm)) && f.place.code.slice(0, 2) === placeIn ? f.place : null;
   const supplierName = f.exporter === "__new" ? f.newName.trim() : L(st.orgs[f.exporter]?.short ?? { en: "", ar: "" });
   // where the request goes, for a supplier not on Sila: the address shows before the file opens
   const supplierEmail = f.exporter === "__new" ? f.newEmail.trim() : st.orgs[f.exporter]?.member ? "" : st.orgs[f.exporter]?.email ?? "";
@@ -202,8 +209,10 @@ function Wizard() {
 
   // `appointed`: the brokerage whose appointment was just signed; `inForce`: it took effect (else it waits for their answer)
   const open = async (appointed?: string, inForce = false) => {
-    // the named place: where the seller hands over (E and F terms) or where it pays the carriage to (C and D terms)
-    const named = youBook(incoterm) ? (COUNTRY[supplierCountry || country]?.en ?? country) : POSTS[post].name.en.split(" ")[0];
+    // the named place: the one the proforma names, if given; under C terms the port or place the goods arrive at; else
+    // none yet: the supplier's invoice gives it
+    const arrival = /^C/.test(incoterm) ? POSTS[post] : undefined;
+    const named = place?.name ?? arrival?.name.en ?? "";
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = f.forwarder === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : f.forwarder || undefined;
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
@@ -213,7 +222,7 @@ function Wizard() {
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     const id = await createShipment(me.actor, {
       mode: mode!, country, from: supplierCountry, post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
-      currency: f.currency, incoterm: `${incoterm} ${named}`, codes: f.codes, value: Number(f.value) || undefined,
+      currency: f.currency, incoterm: `${incoterm} ${named}`.trim(), ...(place ? { termsCode: place.code } : arrival?.locode ? { termsCode: arrival.locode } : {}), codes: f.codes, value: Number(f.value) || undefined,
       // with a broker still to accept, the file is shared once they do
       share: (!!to || !!waiting) && f.share && (appointed ? f.shareNew : !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       importer: forBroker ? importer : undefined,
@@ -363,6 +372,13 @@ function Wizard() {
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => youBook(t.k)).map(termButton)}</div>
                   <h3 className="mt-4 text-[13px] font-semibold text-muted">{tx("The supplier books the transport", "يحجز المورد النقل")}</h3>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">{terms.filter((t) => !youBook(t.k)).map(termButton)}</div>
+                  {incoterm && (youBook(incoterm) || /^D/.test(incoterm)) && !!placeIn && (
+                    <div className="mt-4 max-w-md">
+                      <PlacePicker id="terms-place" country={placeIn} mode={mode} value={place} onChange={(p) => set({ place: p })}
+                        label={youBook(incoterm) ? tx(`${incoterm} where, if the proforma names it`, `مكان ${incoterm}، إن ذكرته الفاتورة المبدئية`) : tx(`${incoterm} where in Kuwait, if the proforma names it`, `مكان ${incoterm} في الكويت، إن ذكرته الفاتورة المبدئية`)} />
+                      <p className="mt-1 text-[12px] text-faint">{tx("Otherwise Sila takes it from the supplier's invoice.", "وإلا تأخذه صلة من فاتورة المورد.")}</p>
+                    </div>
+                  )}
                 </div>
                 {incoterm && <div>
                   <h2 className="text-[17px] font-semibold">{forBroker ? tx(`How does ${clientName} pay ${supplier}?`, `كيف يدفع ${clientName} إلى ${supplier}؟`) : tx(`How do you pay ${supplier}?`, `كيف تدفع إلى ${supplier}؟`)}</h2>

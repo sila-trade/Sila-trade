@@ -72,7 +72,7 @@ fs.mkdirSync("cust", { recursive: true });
   // 4. the head's post settings: notice and rules
   ok(await p.getByRole("link", { name: "Post settings" }).isVisible(), "the head has Post settings");
   await p.getByRole("link", { name: "Post settings" }).click(); await p.waitForURL(/customs\/post/); await p.waitForTimeout(700);
-  ok(await p.getByText(/Signed by Fahad Al-Rashidi/).isVisible() && await p.getByText(/Signed by Fahad Al-Rashidi on .*: 23 rules/).isVisible(), "the post's rules were signed by its head (the 23 that apply here)");
+  ok(await p.getByText(/Signed by Fahad Al-Rashidi/).isVisible() && await p.getByText(/Signed by Fahad Al-Rashidi on .*: 24 rules/).isVisible(), "the post's rules were signed by its head (the 24 that apply here)");
   ok(await p.getByRole("tab", { name: /Overview/ }).getAttribute("aria-selected") === "true", "post settings open on the overview");
   await p.getByRole("tab", { name: /Baseline/ }).click(); await p.waitForTimeout(200);
   ok(await p.getByText("Always on").first().isVisible(), "baseline rules are always on");

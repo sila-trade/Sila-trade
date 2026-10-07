@@ -49,8 +49,8 @@ declaration, an agency records its decision with its reference); each removes ty
    `.com.kw` domain, KNET, CITRA, government agreements.
 2. **The name.** Register "Sila / صلة" as a trademark at MOCI's trademark office.
 3. **The domain.** Second-level `.kw` names (`sila.kw`) have been open to everyone since 24 October 2025, through a
-   CITRA-accredited registrar; `.com.kw` needs a commercial licence whose name matches the domain. The site already
-   shows `hello@sila.kw`: until the domain is registered, that address doesn't receive mail.
+   CITRA-accredited registrar; `.com.kw` needs a commercial licence whose name matches the domain. Until then the site
+   and the one-pagers show Sila's Gmail address, `sila.team.kw@gmail.com`.
 4. **E-mail on the domain.** A business mailbox provider for `sila.kw`, with SPF, DKIM and DMARC published in DNS, and
    the app sending through the provider's API. This retires the Gmail account and its unverified-app limit.
 5. **Hosting in Kuwait.** A CITRA-licensed cloud provider with data centres in Kuwait (CITRA licenses the providers

@@ -1,7 +1,7 @@
 import { kwDay } from "../format";
 import { type Bi, owns, lowerFirst } from "../i18n";
 import { DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
-import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, RELEASED_BY, partiesOf, postRule, readDocument, recheck, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
+import { addDays, addEvent, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
@@ -172,6 +172,8 @@ export type NewShipment = {
   /** when the goods ship and arrive, if the importer knows them yet: a booking or the transport document gives them later */
   etd?: string; eta?: string;
   exporter: string; forwarder?: string; broker?: string; currency: string; incoterm: string; invoice?: string; lines?: Line[];
+  /** the Incoterm's named place as a UN/LOCODE, when the importer picked it */
+  termsCode?: string;
   /** the goods' 12-digit lines in Kuwait's tariff, and the approximate value: the goods lines until the supplier's invoice */
   codes?: string[]; value?: number;
   share: boolean; transportRef?: string; payment?: Payment;
@@ -240,6 +242,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const at = d.locode ? placeOf(d.locode) : undefined;
   need(!d.locode || !!at, "place_from_list", "Pick where the goods leave from in UN/LOCODE's list of places", "اختر مكان مغادرة البضاعة من قائمة الأماكن الدولية (UN/LOCODE)");
   need(!d.locode || d.locode.slice(0, 2) === (d.from ?? d.country), "place_country", "That place isn't in the country the goods leave from", "هذا المكان ليس في البلد الذي تغادر منه البضاعة");
+  // the delivery terms are one of Incoterms 2020's rules; their named place, when given from the list, is one of its places
+  need(!!incotermOf(d.incoterm).rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
+  need(!d.termsCode || placeCheck(d.termsCode) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
   if (!id) {
@@ -250,7 +255,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   const s: Shipment = {
     id, goods, category: kw ? goodsOf(kw) : d.category ?? "general", mode: d.mode, origin: { country: d.country, ...(at ? { place: { en: at.name, ar: at.name }, locode: at.code } : {}), ...(d.from && d.from !== d.country ? { from: d.from } : {}) }, post: d.post,
     ...(d.etd ? { etd: d.etd } : {}), ...(d.eta ? { eta: d.eta } : {}),
-    importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm, payment: d.payment,
+    importer, exporter: d.exporter, forwarder: d.forwarder, broker: d.broker, ...(d.awaitingBroker ? { awaitingBroker: d.awaitingBroker } : {}), currency: d.currency, incoterm: d.incoterm.trim(), ...(d.termsCode ? { termsCode: d.termsCode } : {}), payment: d.payment,
     lines: d.lines ?? (d.codes?.length ? standInLines(id, goods, d.country, d.codes, d.value) : []),
     refs: { ...(d.invoice ? { invoice: d.invoice } : {}), ...(d.mode === "sea" ? { bl: d.transportRef } : d.mode === "air" ? { awb: d.transportRef } : { cmr: d.transportRef }) },
     checklist: [], docs: [], checks: [], declaration: { state: "not_ready" }, customs: { shared: false, questions: [], notes: [], views: [] },
@@ -310,7 +315,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "covers" | "legalised" | "holder" | "producer" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls" | "creditRef">> & {
+  | "inspectedAt" | "ter" | "gcc" | "latestShipment" | "calls" | "creditRef" | "premium">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
   /** the ports or places of loading and discharge: picked from UN/LOCODE's list (the codes), or as the document words them */
@@ -1089,7 +1094,9 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
 }
 
 /** `awaiting`: a brokerage the importer invited, not on Sila yet, that the file is to wait for */
-export type Correction = { codes?: string[]; payment?: Payment; exporter?: string; forwarder?: string | null; broker?: string; awaiting?: string };
+export type Correction = { codes?: string[]; payment?: Payment; exporter?: string; forwarder?: string | null; broker?: string; awaiting?: string;
+  /** the delivery terms, when the deal changed: the Incoterms rule, and its named place from UN/LOCODE's list if the contract names one */
+  terms?: { rule: string; place?: string; code?: string } };
 
 /**
  * Correcting a file's details after it was opened. The goods are corrected as their lines in Kuwait's tariff, until the
@@ -1131,6 +1138,24 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.push(b("goods", "البضاعة"));
   }
   if (c.payment && c.payment !== s.payment) { s.payment = c.payment; changed.push(b("payment", "الدفع")); }
+  if (c.terms) {
+    const rule = incotermOf(c.terms.rule).rule;
+    need(!!rule, "incoterm_rule", "Name one of the Incoterms 2020 rules, then its place", "اذكر أحد شروط إنكوترمز 2020 ثم مكانه");
+    need(!c.terms.code || placeCheck(c.terms.code) !== null, "place_from_list", "Pick the delivery terms' place in UN/LOCODE's list of places", "اختر مكان شرط التسليم من قائمة الأماكن الدولية (UN/LOCODE)");
+    // under C terms without a place given, the port or place the goods arrive at
+    const arrival = !c.terms.code && /^C/.test(rule) ? POSTS[s.post] : undefined;
+    const code = c.terms.code ?? arrival?.locode;
+    const place = (c.terms.code ? placeOf(c.terms.code)?.name : undefined) ?? c.terms.place?.trim() ?? arrival?.name.en ?? "";
+    const next = `${rule} ${place}`.trim();
+    if (next !== s.incoterm) {
+      s.incoterm = next; delete s.termsFrom;
+      if (code) s.termsCode = code; else delete s.termsCode;
+      const moved = reterms(st, s);
+      for (const it of moved.added) addEvent(s, now(), b(`Added for the ${rule} terms: ${it.label.en}`, `أُضيف لشرط ${rule}: ${it.label.ar}`), b("Sila", "صلة"));
+      for (const it of moved.dropped) addEvent(s, now(), b(`No longer needed under ${rule}: ${it.label.en}`, `لم يعد مطلوباً بشرط ${rule}: ${it.label.ar}`), b("Sila", "صلة"));
+      changed.push(b("delivery terms", "شروط التسليم"));
+    }
+  }
   if (c.exporter && c.exporter !== s.exporter && untouched(s, s.exporter)) {
     swap(s.exporter, c.exporter); s.exporter = c.exporter; ask(c.exporter); changed.push(b("supplier", "المورد"));
   }

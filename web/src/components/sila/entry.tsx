@@ -19,7 +19,7 @@ import { TermHelp } from "./explain";
 // states (the goods, the parties, the ports); the document's own number and date are always the sender's. A reader
 // that clears the bar for a type fills the same form later, and the sender still confirms it.
 
-const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, road: ROAD, certificate: CERTIFICATE, paper: PAPER, coversGoods: COVERS_GOODS } = DOC_GROUPS as Record<string, DocType[]>;
+const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, road: ROAD, certificate: CERTIFICATE, paper: PAPER, coversGoods: COVERS_GOODS, charges: CHARGES } = DOC_GROUPS as Record<string, DocType[]>;
 const TRANSPORT = [...SEA, ...AIR, ...ROAD];
 
 type Kind = "invoice" | "packing" | "origin";
@@ -50,6 +50,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
     ...(SEA.includes(type) ? { vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "" } : {}), ...(AIR.includes(type) ? { flight: s.refs.flight ?? "" } : {}), ...(ROAD.includes(type) ? { plate: s.refs.plate ?? "" } : {}),
   });
   if (CERTIFICATE.includes(type)) Object.assign(e, { issuingBody: "", validUntil: "" });
+  // the freight and the insurance premium, in the currency their own invoice or policy states
+  if (CHARGES.includes(type)) Object.assign(e, { issuingBody: "", currency: s.currency });
   if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: { packages: pl?.packages, netKg: pl?.netKg, batches: (pl?.lines ?? []).map((l) => l.batch).filter((x): x is string => !!x) } });
   if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
   if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x) } });
@@ -65,7 +67,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   const out: Record<string, unknown> = { ...e };
   const was = prev as unknown as Record<string, unknown>;
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "container", "issuedIn", "form", "lines",
-    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef"]) {
+    "consignee", "covers", "legalised", "holder", "producer", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "creditRef", "premium"]) {
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
   }
@@ -92,6 +94,8 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
   if (type === "KTIR" && !e.body?.trim()) return tx("Name the inspection body.", "اذكر جهة الفحص.");
   if (type === "KTIR" && e.ter?.number?.trim() && !e.ter.tested) return tx("Enter the date the technical evaluation was tested.", "أدخل تاريخ اختبار التقييم الفني.");
   if (type === "LC" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the credit's currency and amount.", "أدخل عملة الاعتماد ومبلغه.");
+  if (type === "FREIGHT" && (!e.currency || !(Number(e.total) > 0))) return tx("Enter the freight's currency and amount.", "أدخل عملة أجور الشحن ومبلغها.");
+  if ((type === "INSCERT" || type === "INSPOL") && e.premium !== undefined && (!e.currency || !(Number(e.premium) >= 0))) return tx("Enter the premium's currency and amount.", "أدخل عملة قسط التأمين ومبلغه.");
   if (type === "LC" && !e.validUntil) return tx("Enter the credit's expiry date.", "أدخل تاريخ انتهاء الاعتماد.");
   if (type === "LC" && e.latestShipment && e.latestShipment > e.validUntil!) return tx("The latest shipment date is after the expiry.", "آخر موعد للشحن بعد تاريخ الانتهاء.");
   if (type === "LC" && !e.calls?.length) return tx("Tick the documents the credit calls for.", "حدّد المستندات التي يطلبها الاعتماد.");
@@ -236,6 +240,11 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
           {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{tx("Tested on", "تاريخ الاختبار")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={field} /></div>}</>}
         {PAPER.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
+        {CHARGES.includes(type) && <>
+          {text("issuingBody", type === "FREIGHT" ? tx("Issued by (the forwarder or carrier)", "الجهة المصدرة (وكيل الشحن أو الناقل)") : tx("Insurer", "شركة التأمين"))}
+          {currency(tx("Currency", "العملة"))}
+          {type === "FREIGHT" ? num("total", tx("Freight to Kuwait", "أجور الشحن حتى الكويت")) : num("premium", tx("Premium paid, if it states it", "قسط التأمين المدفوع، إن ذكره"))}
+        </>}
         {type === "LC" && <>
           {text("issuingBody", tx("Issuing bank", "البنك المصدر"))}
           {currency(tx("Currency", "العملة"))}
