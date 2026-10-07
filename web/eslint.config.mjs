@@ -12,8 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // browser tests: plain Node scripts run against the build
+    // browser tests and screenshot scripts: plain Node scripts run against the build
     "tests/**",
+    "scripts/**/*.cjs",
   ]),
 ]);
 
