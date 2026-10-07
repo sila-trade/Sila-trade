@@ -97,11 +97,16 @@ customs, PAFN or PAI.
 | B12 | Preparing a signature took over 10 seconds on the third signature in a row (free plan). | Hosting (LAUNCH.md, section 1). | Open |
 | B13 | The CMR, air waybill or bill of lading form threw "Invalid time value" while its ship or arrival date was still empty (a file with no dates yet). | The dates are taken only once both are given. | Done |
 | B14 | On an air file the new-file checklist said the delivery order comes from "the carrier's shipping agent". | "The airline's cargo agent". | Done |
+| B15 | The GCC certificate was then sent back because the producer's chamber "isn't confirmed yet": Sila's own check still running. | A caution; only a suspended membership fails the claim. | Done |
+| B16 | On the road file the broker's card led with "apply for the food release" (due 12 Oct) though the truck arrives on 9 Oct. | Once its documents are in, a road file's declaration comes first: "the declaration, before the truck reaches the border". | Done |
+| B17 | After paying the duty the importer read "Waiting for the customs check" while it still owed the KUCAS certificate of conformity, applied for on the filed declaration. | The certificate is its next step; then the wait. | Done |
+| B18 | The supplier's collection set listed the air waybill as "Not in the file yet": it was in the file, not shared with the supplier. | "In the file; Al-Sanabel hasn't shared it with you yet". | Done |
 
 ### Open design decisions from the road and air files (owner's call)
 
-15. Name the collecting bank on a cash-against-documents file, as for a credit, so the supplier's set reaches it in Sila and the bank records handing over the documents against payment (its own act).
-16. Ask the named place of the Incoterm (the airport or port, from UN/LOCODE) rather than prefilling the country ("FCA Germany").
+15. Name the collecting bank on a cash-against-documents file, as for a credit, so the supplier's set reaches it in Sila and the bank records handing over the documents against payment (its own act). On SF-26-01007 the goods were released and collected with no bank step at all.
+16. The transport document reaches the shipper without a release: it is a party to it and presents it to its bank under a collection or a credit (with item 3, the carrier gets the invoice and packing list the same way).
+17. Ask the named place of the Incoterm (the airport or port, from UN/LOCODE) rather than prefilling the country ("FCA Germany").
 
 ### Open design decisions from SF-26-01005 (owner's call)
 

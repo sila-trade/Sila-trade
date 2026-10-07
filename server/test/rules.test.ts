@@ -111,6 +111,15 @@ describe("a duty-free origin through a free zone", () => {
     expect(c.state).toBe("warn");
     expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/hasn't confirmed yet that Jebel Ali Distribution makes them/);
   });
+  it("a maker whose chamber Sila hasn't confirmed yet is worth a check, not a correction", () => {
+    const { st, s } = desks();
+    const j = st.orgs.jebel;
+    st.orgs.jebel = { ...j, activity: "maker", freeZone: undefined, kyb: j.kyb && { ...j.kyb, checks: { ...j.kyb.checks, chamber: { ...j.kyb.checks.chamber, state: "pending" } } } };
+    const c = originClaim(st, s)!;
+    expect(c.problems).toEqual([]);
+    expect(c.state).toBe("warn");
+    expect(c.cautions.map((p) => p.en).join(" ")).toMatch(/chamber isn't confirmed yet/);
+  });
   it("fails for a factory registered to make goods inside the free zone too: what comes out of one is foreign", () => {
     const { st, s } = desks();
     st.orgs.jebel = { ...st.orgs.jebel, activity: "maker" };

@@ -5,7 +5,7 @@ import { ArrowRightLeft, ArrowUpRight, BellRing, Check, CircleCheck, FileUp, Hou
 import { fmtDate, fmtFils } from "@/lib/format";
 import { DOC, POSTS, readField } from "@/lib/sila/catalog";
 import { sheetFor } from "@/lib/sila/guide";
-import { gateOf, hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, remindedToday as askedToday, stage, waitsFor } from "@/lib/sila/engine";
+import { fromFiling, gateOf, hasArrived, isActionable, isDueSoon, isLater, isOpen, justAsked, orderWaits, remindedToday as askedToday, stage, waitsFor } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { agencyOf, isApproval } from "@/lib/sila/process";
 import { reachable } from "./messages";
@@ -292,7 +292,9 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
         : { tone: "wait", title: tx(`Waiting for ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })} to approve`, `بانتظار اعتماد ${L(licensed?.name ?? { en: "the licensed broker", ar: "المخلّص المرخّص" })}`), body: tx("The declaration is prepared. Only the licensed broker can approve it.", "البيان مُعدّ، ولا يعتمده إلا المخلّص المرخّص."), primary: { kind: "link", href: sheet, label: tx("Open the declaration sheet", "افتح ورقة البيان") } };
     }
     if (k === "ready") return { tone: "do", title: tx("Prepare the declaration", "أعدّ البيان"), body: tx("Every document is in and checked. Each value comes from a checked document, so there is nothing to retype.", "كل المستندات مقدّمة ومفحوصة، وكل قيمة تأتي من مستند مفحوص فلا حاجة لإعادة الكتابة."), primary: { kind: "link", href: sheet, label: tx("Prepare the declaration", "أعدّ البيان") }, secondary: message(s.importer) };
-  } else {
+  } else if (!((d.state === "filed" || d.state === "audited") && (!d.duty || !!d.duty.paidAt) && mineNow.some((i) => gateOf(i) === "release" && isApproval(i.type)))) {
+    // (an approval the importer applies for on the filed declaration, KUCAS' certificate of conformity say, is its turn
+    // before waiting on customs: the documents below show it)
     // customs checked it but releases only once the duty is paid: the importer pays first
     if (d.state === "audited" && isImporter && d.duty && d.duty.amount > 0 && !d.duty.paidAt) return { tone: "do", title: tx(`Pay the duty: ${fmtFils(d.duty.amount, "en")}`, `ادفع الرسوم: ${fmtFils(d.duty.amount, "ar")}`), body: tx(`Customs checked declaration ${d.finalNo} and releases the goods once the duty is paid. Pay it on the customs eServices by KNET, then mark it paid here.`, `فحصت الجمارك البيان ${d.finalNo}، وتفرج عن البضاعة بعد دفع الرسوم. ادفعها في الخدمات الإلكترونية للجمارك عبر كي نت، ثم سجّل الدفع هنا.`), primary: { kind: "link", href: "https://eservices.kgac.gov.kw", external: true, label: tx("Open the customs eServices", "افتح الخدمات الإلكترونية للجمارك") }, secondary: { kind: "port", step: "duty", label: tx("Mark as paid", "سجّل الدفع") } };
     if (d.state === "audited") {
@@ -341,6 +343,14 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
   // the appointment is signed and the broker hasn't answered: the shipment goes to them once they accept
   const asking = !s.broker && s.awaitingBroker && s.importer === me.org.id
     && st.mandates.some((m) => m.importer === me.org.id && m.broker === s.awaitingBroker && m.state === "requested") ? s.awaitingBroker : "";
+  // by land the declaration is the pre-clearance, filed before the truck reaches the border: once what it is made from
+  // is in, it comes before an agency's release applied for early (which is given on the declaration)
+  const preclear = isBroker && s.broker === me.org.id && s.mode === "land" && s.declaration.state === "not_ready" && s.checklist.some(fromFiling)
+    && !s.checklist.some((i) => isOpen(i) && gateOf(i) === "declaration" && !fromFiling(i));
+  if (preclear) return { tone: "do", title: tx("Your turn: the declaration, before the truck reaches the border", "دورك: البيان قبل وصول الشاحنة إلى الحدود"),
+    body: s.eta ? tx(`Every document it is made from is in. File it in MicroClear before ${fmtDate(s.eta, "en")}: its number is the pre-clearance reference, so the truck isn't held at the border.`, `كل المستندات التي يُعدّ منها مقدّمة. قدّمه في مايكروكلير قبل ${fmtDate(s.eta, "ar")}: رقمه هو رقم التخليص المسبق، فلا تُحتجز الشاحنة في المنفذ.`)
+      : tx("Every document it is made from is in. File it in MicroClear before the truck reaches the border: its number is the pre-clearance reference.", "كل المستندات التي يُعدّ منها مقدّمة. قدّمه في مايكروكلير قبل وصول الشاحنة إلى الحدود: رقمه هو رقم التخليص المسبق."),
+    primary: { kind: "link", href: `/broker/declaration/?id=${s.id}`, label: tx("Prepare the declaration", "أعدّ البيان") } };
   if (mineNow.length) {
     // only an early application left: the originals, which the delivery order needs, come before it
     if (early(mineNow[0])) { const o = originalsPlan(); if (o) return o; }
