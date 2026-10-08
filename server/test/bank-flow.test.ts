@@ -50,7 +50,7 @@ describe("the documents a letter of credit calls for", () => {
     const bl = st.docs[itemOf("BL").doc!];
     expect(Date.parse(presentBy(st, f)!) - Date.parse(bl.date!)).toBe(21 * 86_400_000);
     // before there is one, the planned ship date; one after the latest shipment day counts for nothing
-    for (const t of ["BL", "EBL", "AWB", "CMR"] as const) { const d = docOf(st, f, t); if (d) delete d.date; }
+    for (const t of ["BL", "EBL", "AWB", "CMR"] as const) { const d = docOf(st, f, t); if (d) Reflect.deleteProperty(d, "date"); }
     expect(presentBy(st, f)).toMatch(/^2026-11-10/);
     f.etd = "2026-12-15";
     expect(presentBy(st, f)).toMatch(/^2026-12-21/);
