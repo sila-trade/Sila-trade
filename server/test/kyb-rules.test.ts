@@ -215,6 +215,22 @@ describe("found on a live run", () => {
     const declared = runChecks(st, s).find((c) => c.key === "declared")!;
     expect(declared.detail.en).not.toMatch(/on the packing list/);
   });
+  it("the importer names the shipping agent in Kuwait where the file had a forwarder abroad issuing the delivery order", () => {
+    const abroad = COMMANDS.inviteOrg(st, fatima, "Busan Agent Test Co., Ltd.", "KR", "ops@busan-agent-test.example", "forwarder") as string;
+    const id = COMMANDS.createShipment(st, fatima, { mode: "sea", country: "KR", post: "shuwaikh", exporter: "ningbo", forwarder: abroad, currency: "USD", incoterm: "CFR Shuwaikh Port",
+      codes: ["940330100000"], share: false, payment: "open" } as never) as string;
+    const s = st.shipments.find((x) => x.id === id)!;
+    // as a file opened before: the forwarder abroad holds the arrival notice and the delivery order
+    s.agent = abroad;
+    for (const i of s.checklist) if (i.type === "ARRIVAL" || i.type === "DO") i.owner = abroad;
+    COMMANDS.correctDetails(st, fatima, id, { agent: { name: "Shuwaikh Test Maritime Agencies", email: "do@shuwaikh-test.example", country: "KW" } });
+    const agent = s.agent!;
+    expect(agent).not.toBe(abroad);
+    expect(st.orgs[agent].kind).toBe("carrier");
+    expect(s.checklist.filter((i) => i.type === "ARRIVAL" || i.type === "DO").every((i) => i.owner === agent)).toBe(true);
+    expect(st.requests.some((r) => r.shipment === id && r.to === agent && r.state === "open")).toBe(true);
+    expect(st.requests.filter((r) => r.shipment === id && r.to === abroad && r.state === "open").every((r) => !r.keys.some((k) => s.checklist.find((i) => i.key === k)?.owner === agent))).toBe(true);
+  });
   it("a shipped bill of lading is issued once the goods are on board, not before", () => {
     const day = (d: number) => new Date(clock() + d * 864e5).toISOString().slice(0, 10);
     expect(onBoardYet({ onBoard: day(0) })).toBe(true);

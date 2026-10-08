@@ -22,8 +22,8 @@ supplier sends its documents; the forwarder drafts the house bill in Sila, the s
 on paper (an eBL is offered only between verified companies); the importer asks Burgan Bank for the credit through a
 link, the bank uploads it there, and the importer shares the shipping documents with it (the bank decides in its own
 systems); PAI checks the documents and plans its check
-before arrival and records its outcome after; the forwarder moves the arrival date, sends its arrival notice and,
-once its charges are paid and the original handed in, the delivery order; the clerk prepares the declaration and the
+before arrival and records its outcome after; the forwarder moves the arrival date, and the agent it named at Shuwaikh
+on the bill sends its arrival notice and, once its charges are paid and the original handed in, the delivery order; the clerk prepares the declaration and the
 licensed broker approves and files it; customs (officer, desk, head) sees it; the duty is paid, the release recorded,
 the goods collected.
 

@@ -995,10 +995,11 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   }
   // paper travels as originals, by courier or through the banks; an eBL or a sea waybill needs none
   s.originals = kind === "paper" ? { how: s.payment === "cad" || s.payment === "lc" ? "bank" : "courier" } : undefined;
-  // the forwarder issues the delivery order for its house bill; for the line's bill, the agent the line names at the
-  // port of discharge (the demo has its own)
-  const lineAgent = agent ? partyFor(st, agent, "carrier", simOf(st, a)) : fabricating() ? AGENT : undefined;
-  if (s.mode === "sea" && (bl.house || lineAgent)) setAgent(st, s, bl.house ? a.org : lineAgent!, s.importer);
+  // the delivery order is issued at the port of discharge: a forwarder in Kuwait issues it for its house bill; a
+  // forwarder abroad, like the line, through the agent it names there (the demo has its own)
+  const ownOrder = bl.house && st.orgs[a.org]?.country === "KW";
+  const lineAgent = agent ? partyFor(st, agent, "carrier", simOf(st, a)) : fabricating() && !ownOrder ? AGENT : undefined;
+  if (s.mode === "sea" && (ownOrder || lineAgent)) setAgent(st, s, ownOrder ? a.org : lineAgent!, s.importer);
   addEvent(s, t, kind === "ebl" ? b(`eBL ${bl.number} issued in Sila to ${orgName(st, holder).en}`, `صدرت البوليصة الإلكترونية ${bl.number} في صلة إلى ${orgName(st, holder).ar}`)
     : kind === "swb" ? b(`Sea waybill ${bl.number} issued in Sila, consigned to ${orgName(st, bl.consignee).en}`, `صدرت البوليصة البحرية غير القابلة للتداول ${bl.number} في صلة باسم ${orgName(st, bl.consignee).ar}`)
     : b(`Paper bill of lading ${bl.number} issued; the originals travel ${s.originals?.how === "bank" ? "through the banks" : "by courier"}`, `صدرت بوليصة ورقية ${bl.number}، وتُرسل الأصول ${s.originals?.how === "bank" ? "عبر البنوك" : "بالبريد السريع"}`), nameOf(st, a));
@@ -1206,6 +1207,8 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
 
 /** `awaiting`: a brokerage the importer invited, not on Sila yet, that the file is to wait for */
 export type Correction = { codes?: string[]; payment?: Payment; exporter?: string; forwarder?: string | null; broker?: string; awaiting?: string;
+  /** by sea, the agent at the port of discharge who issues the delivery order: one on Sila, or a company named by e-mail */
+  agent?: string | NewParty;
   /** the delivery terms, when the deal changed: the Incoterms rule, and its named place from UN/LOCODE's list if the contract names one */
   terms?: { rule: string; place?: string; code?: string } };
 
@@ -1222,11 +1225,15 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter), "supplier_sent", "The supplier has sent documents on this file already: it stays", "أرسل المورد مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder), "forwarder_sent", "The forwarder has sent documents on this file already: it stays", "أرسل وكيل الشحن مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.broker || c.broker === s.broker || st.mandates.some((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active"), "not_appointed", "That broker isn't appointed by the importer", "هذا المخلّص غير مفوَّض من المستورد");
+  // what the shipping agent issues: the arrival notice and the delivery order
+  const agentItem = (i: ChecklistItem) => st.rules.find((r) => r.id === i.rule)?.owner === "agent";
+  need(!c.agent || s.mode === "sea", "not_by_sea", "Only a shipment by sea has a shipping agent", "لا وكيل ملاحياً إلا للشحن البحري");
+  need(!c.agent || !s.agent || !s.checklist.some((i) => i.owner === s.agent && agentItem(i) && !!i.doc), "agent_sent", "The shipping agent has sent documents on this file already: it stays", "أرسل الوكيل الملاحي مستندات في هذا الملف بالفعل: يبقى كما هو");
   need(!c.awaiting || (!s.broker && !c.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.awaiting && (m.state === "requested" || (m.state === "pending" && !st.orgs[c.awaiting!]?.member)))), "not_invited",
     "A file waits only for a brokerage you invited or asked, while it has no broker", "لا ينتظر الملف إلا مكتب تخليص دعوته أو طلبته، ما دام بلا مخلّص");
   const changed: Bi[] = [];
   // what it was, to say each change from what to what
-  const before = { goods: s.goods, payment: s.payment, exporter: s.exporter, forwarder: s.forwarder, broker: s.broker ?? s.awaitingBroker };
+  const before = { goods: s.goods, payment: s.payment, exporter: s.exporter, forwarder: s.forwarder, agent: s.agent, broker: s.broker ?? s.awaitingBroker };
   const swap = (from: string, to: string) => handOver(st, s, from, to);
   const ask = (to: string) => {
     const keys = s.checklist.filter((i) => i.owner === to && isOpen(i)).map((i) => i.key);
@@ -1284,6 +1291,22 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     if (next) ask(next);
     changed.push(b("forwarder", "وكيل الشحن"));
   }
+  if (c.agent) {
+    const next = partyFor(st, c.agent, "carrier", simOf(st, a));
+    need(next && (st.orgs[next].kind === "carrier" || next === s.forwarder), "no_agent", "Name the shipping agent: one on Sila, or its company and e-mail", "سمِّ الوكيل الملاحي: جهة على صلة، أو اسم شركته وبريدها");
+    if (next !== s.agent) {
+      const old = s.agent;
+      for (const i of s.checklist) if (isOpen(i) && !i.doc && agentItem(i)) i.owner = next;
+      // the old agent's link stops asking for them; a forwarder keeps what else it owes
+      if (old) for (const r of st.requests) if (r.shipment === s.id && r.to === old && r.state === "open") {
+        r.keys = r.keys.filter((k) => s.checklist.find((i) => i.key === k)?.owner === old);
+        if (!r.keys.length) r.state = "done";
+      }
+      s.agent = next;
+      ask(next);
+      changed.push(b("shipping agent", "الوكيل الملاحي"));
+    }
+  }
   const was = s.broker;
   if (c.broker && c.broker !== s.broker && st.mandates.some((m) => m.importer === s.importer && m.broker === c.broker && m.state === "active")) {
     giveToBroker(st, s, c.broker);
@@ -1311,6 +1334,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.some((x) => x.en === "payment") && line(b("Payment", "الدفع"), pay(before.payment), pay(s.payment)),
     changed.some((x) => x.en === "supplier") && line(b("Supplier", "المورد"), name(before.exporter), name(s.exporter)),
     changed.some((x) => x.en === "forwarder") && line(b("Forwarder", "وكيل الشحن"), name(before.forwarder), name(s.forwarder)),
+    changed.some((x) => x.en === "shipping agent") && line(b("Shipping agent", "الوكيل الملاحي"), name(before.agent), name(s.agent)),
     which === "all" && changed.some((x) => x.en === "broker") && line(b("Customs broker", "المخلّص الجمركي"), name(before.broker), name(s.broker ?? s.awaitingBroker)),
   ].filter((x): x is Bi => !!x);
   const shared = changed.filter((x) => x.en !== "broker"), brokers = [...new Set([was, s.broker].filter((x): x is string => !!x))];
@@ -2436,7 +2460,7 @@ export function assignFile(st: State, a: Actor, shipId: string, officer: string 
   need(s.customs.shared && s.post === by.post, "not_at_post", "The file isn't sent to your post", "الملف غير مرسل إلى مركزك");
   need(!officer || (p && !p.left && p.post === by.post), "not_here", "That officer doesn't work at your post", "هذا الموظف لا يعمل في مركزك");
   s.customs.assignee = officer ?? undefined;
-  if (p) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), s.eta ? b(`${s.goods.en}, arriving ${kwDay(s.eta)}. From ${by.name.en}.`, `${s.goods.ar}، يصل ${kwDay(s.eta)}. من ${by.name.ar}.`) : b(`${s.goods.en}, arrival date not known yet. From ${by.name.en}.`, `${s.goods.ar}، لم يُعرف موعد وصولها بعد. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id, mail: "assigned" });
+  if (p && p.id !== a.person) notify(st, "customs", a.org, b(`Assigned to you · ${s.id}`, `أُسند إليك · ${s.id}`), s.eta ? b(`${s.goods.en}, arriving ${kwDay(s.eta)}. From ${by.name.en}.`, `${s.goods.ar}، يصل ${kwDay(s.eta)}. من ${by.name.ar}.`) : b(`${s.goods.en}, arrival date not known yet. From ${by.name.en}.`, `${s.goods.ar}، لم يُعرف موعد وصولها بعد. من ${by.name.ar}.`), `/customs/pack/?id=${s.id}`, { post: s.post, person: p.id, mail: "assigned" });
   audit(st, a, "customs", officer && p ? b(`Assigned ${s.id} to ${p.name.en}`, `أسند ${s.id} إلى ${p.name.ar}`) : b(`Took back ${s.id}`, `استعاد ${s.id}`), s.post);
 }
 

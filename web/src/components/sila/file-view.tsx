@@ -39,6 +39,8 @@ import { DocModal } from "./paper";
 import { Questions } from "./questions";
 import { SubmitModal } from "./submit";
 import { PlacePicker, type PickedPlace } from "./place-picker";
+import { AgentPicker, partyOk } from "./sailing";
+import type { NewParty } from "@/lib/sila/actions";
 import { CUSTOMS, govShare } from "@/lib/sila/view";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { ReleaseCard } from "./release";
@@ -523,6 +525,10 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder");
   const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
+  // by sea, the agent at the port of discharge who issues the delivery order, until it has sent something
+  const [agent, setAgent] = useState<string | NewParty | undefined>(s.agent);
+  const agentFixed = !!s.agent && s.checklist.some((i) => i.owner === s.agent && (i.type === "ARRIVAL" || i.type === "DO") && !!i.doc);
+  const agentChanged = s.mode === "sea" && !agentFixed && !!agent && agent !== s.agent;
   // the delivery terms, if the deal changed: the rule, and its place where the contract names one (E and F terms in the
   // country the goods leave, C and D terms in Kuwait)
   const was = incotermOf(s.incoterm);
@@ -531,7 +537,8 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   const termsChanged = !!terms.rule && (terms.rule !== was.rule || (!!terms.place && terms.place.code !== s.termsCode));
   const save = () => {
     correctDetails(me.actor, s.id, { codes: fromInvoice ? undefined : f.codes, payment: f.payment || undefined, exporter: f.exporter, forwarder: f.forwarder === (s.forwarder ?? "") ? undefined : f.forwarder || null, broker: f.broker || undefined,
-      ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}) });
+      ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
+      ...(agentChanged ? { agent } : {}) });
     onClose();
   };
   const sel = (id: string, lab: string, value: string, on: (v: string) => void, opts: { v: string; l: string }[], fixed?: string) => (
@@ -541,7 +548,7 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
   );
   return (
     <Modal open onClose={onClose} title={tx("Correct the details", "صحّح التفاصيل")}
-      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
+      footer={<><button onClick={onClose} className={btn.secondary}>{tx("Cancel", "إلغاء")}</button><button disabled={!goodsOk || !partyOk(agent)} onClick={save} className={btn.primary}>{tx("Save the corrections", "احفظ التصحيحات")}</button></>}>
       <div className="space-y-4">
         {fromInvoice
           ? <p className="text-[13px] text-muted">{tx(`Goods: ${L(s.goods)}, as the supplier's invoice lists them. The broker confirms their codes from it.`, `البضاعة: ${L(s.goods)} كما تذكرها فاتورة المورد، ويؤكد المخلّص رموزها منها.`)}</p>
@@ -555,6 +562,9 @@ function DetailsModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => 
           {sel("cd-forwarder", tx("Forwarder", "وكيل الشحن"), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: tx("None", "لا يوجد") }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) }))], forwarderFixed ? tx("They've already sent documents, so they stay.", "أرسلوا مستندات بالفعل، فيبقون.") : undefined)}
           {brokers.length > 0 && sel("cd-broker", tx("Broker", "المخلّص"), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}
         </div>
+        {s.mode === "sea" && (agentFixed
+          ? <p className="text-[13px] text-muted">{tx(`Shipping agent: ${L(st.orgs[s.agent!]?.short ?? { en: "", ar: "" })}. It has sent documents, so it stays.`, `الوكيل الملاحي: ${L(st.orgs[s.agent!]?.short ?? { en: "", ar: "" })}. أرسل مستندات، فيبقى.`)}</p>
+          : <AgentPicker id="cd-agent" value={agent} onChange={setAgent} st={st} title={tx("Shipping agent at the port of discharge (issues the delivery order)", "الوكيل الملاحي في ميناء التفريغ (يصدر إذن التسليم)")} />)}
         <p className="text-[13px] leading-relaxed text-muted">{tx("A new supplier or forwarder gets its own link and the old one stops working. Other goods bring the approvals they need, and everything already sent stays. Everyone on the file is told.", "يصل المورد أو وكيل الشحن الجديد رابطه الخاص ويتوقف الرابط القديم. وتأتي البضاعة الأخرى بالموافقات التي تحتاجها، ويبقى كل ما أُرسل. ويُبلَّغ كل أطراف الملف.")}</p>
       </div>
     </Modal>

@@ -61,6 +61,8 @@ const RICE = {
     addr: ["Office 402, Seawoods Grand Central", "Navi Mumbai 400706, India"], reg: "U63090MH2011PTC215880" },
   pol: "Nhava Sheva (JNPT)", pod: "Shuwaikh Port", place: "Nhava Sheva", incoterm: "CFR Shuwaikh", currency: "USD",
   lines: [{ desc: "Basmati rice 1121, steam, 25 kg PP bags", hs: "100630000000", qty: 24000, unit: "kg", price: 1.18, origin: "IN", packages: 960, net: 24000, gross: 24288, batch: "SAA-2609-B14", producedDays: -24, expiresDays: 700 }],
+  // the forwarder's agent at Shuwaikh, who issues the delivery order for its house bill there
+  agent: { name: "Gulf Bridge Shipping Agencies", email: "do@gulfbridge.example", contact: "Talal Al-Mutairi", color: "#1d5c63", addr: ["Shuwaikh Port, Gate 1, Office 7", "Kuwait"] },
   vessel: "MAERSK KENSINGTON", voyage: "641W", container: "MRKU5308412", seal: "IN7781204", bl: "WCFF2609881", booking: "WCFF-BK-9881",
 };
 const DESKS = {

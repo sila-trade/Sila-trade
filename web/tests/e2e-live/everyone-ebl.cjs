@@ -141,6 +141,8 @@ let t;
   await fw.goto("about:blank"); await fw.goto(`${B}/request/bl/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
   ok(!(await fw.locator("input[name=bl-kind]").first().isDisabled()), "with both companies verified, an eBL can be issued (suggested for open account)");
   await fw.locator("label").filter({ hasText: "eBL to order" }).click();
+  // a forwarder abroad names its agent at Shuwaikh, who issues the delivery order there
+  await fw.selectOption("#bl-agent", "__new"); await fw.fill("#bl-agent-name", "Gulf Gateway Shipping Agencies"); await fw.fill("#bl-agent-email", "do@gulfgateway-kw.example");
   const terms = fw.getByText("We accept Sila's eBL terms", { exact: false });
   if (await terms.count()) await terms.first().click();
   await fw.getByRole("button", { name: /Sign and issue/ }).click(); await fw.waitForTimeout(400);
@@ -208,18 +210,23 @@ let t;
   ok(appliedSt.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "FOOD")?.progress?.ref === "PAFN-IMP-26-60412", "and notes the application with PAFN's reference");
 
   // ================================================================ arrival: the notice, the charges, the eBL surrendered, the delivery order
+  // the agent the forwarder named at Shuwaikh sends the arrival notice and the delivery order, from its own link
+  const named = await until(col, (st) => st.requests.some((r) => r.shipment === fileId && st.orgs[r.to]?.email === "do@gulfgateway-kw.example"));
+  const agentReq = named.requests.find((r) => r.shipment === fileId && named.orgs[r.to]?.email === "do@gulfgateway-kw.example");
+  ok(named.shipments.find((x) => x.id === fileId)?.agent === agentReq?.to, "the forwarder's agent at Shuwaikh is the file's shipping agent, with its own request link");
+  const ag = await page("agent");
   const fwdDoc = async (name, number, extra) => {
-    await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
-    const row = fw.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
-    if (!(await row.count())) return ok(false, `the forwarder's link has no ${name.toLowerCase()} to send: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
-    await row.first().click(); await fw.waitForTimeout(500);
-    await fw.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await fw.waitForTimeout(1500);
-    await fw.fill("#e-number", number);
+    await ag.goto("about:blank"); await ag.goto(`${B}/request/?t=${agentReq?.token}`); await ag.waitForTimeout(1800);
+    const row = ag.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
+    if (!(await row.count())) return ok(false, `the agent's link has no ${name.toLowerCase()} to send: ${(await main(ag)).split("\n").slice(0, 30).join(" / ")}`);
+    await row.first().click(); await ag.waitForTimeout(500);
+    await ag.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await ag.waitForTimeout(1500);
+    await ag.fill("#e-number", number);
     if (extra) await extra();
-    const b = fw.getByRole("button", { name: /Sign and (send into the file|add)/ });
-    if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await fw.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
-    await b.click(); await fw.waitForTimeout(400); await sign(fw, FWD_PW);
-    return ok(true, `the forwarder sends the ${name.toLowerCase()}, signed`);
+    const b = ag.getByRole("button", { name: /Sign and (send into the file|add)/ });
+    if (await b.isDisabled()) return ok(false, `${name}: can't be signed: ${(await ag.locator("[role=dialog]").innerText()).split("\n").slice(-4).join(" / ")}`);
+    await b.click(); await ag.waitForTimeout(400); await signHere(ag, "Khaled Al-Enezi");
+    return ok(true, `the agent sends the ${name.toLowerCase()}, signed`);
   };
   // the vessel is two days out: the forwarder updates the arrival date on its link, and everyone on the file is told
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
@@ -228,25 +235,25 @@ let t;
   const kwd = (iso) => (iso ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuwait" }).format(new Date(iso)) : "");
   const moved = await until(col, (st) => kwd(st.shipments.find((x) => x.id === fileId)?.eta) === day(2));
   ok(kwd(moved.shipments.find((x) => x.id === fileId)?.eta) === day(2), "the forwarder updates the arrival date as the vessel's ETA firms up");
-  await fwdDoc("Arrival notice", "NSCM-AN-26-9881", async () => { await fw.fill("#n-charges", "96.25"); await fw.fill("#n-free", day(9)); if (await fw.locator("#n-return").count()) await fw.fill("#n-return", day(14)); });
+  await fwdDoc("Arrival notice", "NSCM-AN-26-9881", async () => { await ag.fill("#n-charges", "96.25"); await ag.fill("#n-free", day(9)); if (await ag.locator("#n-return").count()) await ag.fill("#n-return", day(14)); });
   await until(brk, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "ARRIVAL")?.state === "checked");
   await brk.goto("about:blank"); await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
   const pay = brk.getByRole("button", { name: /Mark as paid/ });
   await pay.first().waitFor({ timeout: 10000 }).catch(() => {});
   if (!(await pay.count())) { console.error("BRK AT", brk.url(), JSON.stringify(await brk.locator("main button").allInnerTexts())); await brk.screenshot({ path: `${t.OUT}/ebl-debug-pay.png`, fullPage: true }); }
-  ok(await pay.count() > 0, "the broker's next step: pay the forwarder's charges from its arrival notice");
+  ok(await pay.count() > 0, "the broker's next step: pay the agent's charges from its arrival notice");
   if (await pay.count()) { await pay.first().click(); await brk.waitForTimeout(1500); }
   // the arrival notice reached the importer first: it releases it to the broker and customs
   await release(col, PW.colleague, fileId, [/^Customs/]);
-  // the importer holds the eBL: it surrenders it to the forwarder, the agent at Shuwaikh, for the delivery order
+  // the importer holds the eBL: it surrenders it to the agent at Shuwaikh for the delivery order
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  const surrender = col.getByRole("button", { name: /^Surrender to Nhava Sheva/ });
+  const surrender = col.getByRole("button", { name: /^Surrender to Gulf Gateway/ });
   await surrender.first().waitFor({ timeout: 10000 }).catch(() => {});
   ok(await surrender.count() > 0, `the importer's next step: surrender the eBL for delivery (${(await main(col)).split("\n").slice(12, 20).join(" / ")})`);
   if (await surrender.count()) { await surrender.first().click(); await col.waitForTimeout(400); await signHere(col, PW.colleague, "Surrender for delivery"); await col.waitForTimeout(1500); }
   const gone = await until(col, (st) => Object.values(st.docs).find((d) => d.number === "NSCM2609881")?.ebl?.state !== "active", 20000);
   const e3 = Object.values(gone.docs).find((d) => d.number === "NSCM2609881");
-  ok(e3?.ebl?.state !== "active" && e3?.ebl?.steps.some((x) => x.kind === "surrendered"), `the importer surrenders the eBL to the forwarder (${e3?.ebl?.state})`);
+  ok(e3?.ebl?.state !== "active" && e3?.ebl?.steps.some((x) => x.kind === "surrendered"), `the importer surrenders the eBL to the agent (${e3?.ebl?.state})`);
   await fwdDoc("Delivery order", "NSCM-DO-26-9881");
   const dod = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked");
   ok(dod.shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "DO")?.state === "checked", "the delivery order is in: the goods are here");

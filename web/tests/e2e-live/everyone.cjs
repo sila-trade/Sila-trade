@@ -121,6 +121,8 @@ let t;
   const eblOff = await fw.locator("input[name=bl-kind]").first().isDisabled();
   ok(eblOff, "an eBL is off while the forwarder isn't verified on Sila (the screen says why)");
   await fw.locator("label").filter({ hasText: "Paper bill of lading" }).click();
+  // a forwarder abroad names its agent at Shuwaikh, who issues the delivery order there
+  await fw.selectOption("#bl-agent", "__new"); await fw.fill("#bl-agent-name", "Ocean Link Kuwait Shipping Agencies"); await fw.fill("#bl-agent-email", "do@oceanlink-kw.example");
   const issue = fw.getByRole("button", { name: /Sign and issue/ });
   if (await issue.isEnabled()) { await issue.click(); await fw.waitForTimeout(400); await signHere(fw, "Li Ming"); }
   else ok(false, `the forwarder can't issue: ${(await main(fw)).split("\n").slice(-8).join(" / ")}`);
@@ -182,16 +184,19 @@ let t;
   ok(Object.values(rel2.docs).some((d) => d.number === "OLKNB2604417"), "the importer releases the bill of lading and its own documents to the broker and customs");
 
   // ================================================================ Part 6: arrival, the agent's charges, the original, the delivery order
-  // the forwarder is the agent at Shuwaikh for its house bill: its arrival notice, from the same link
+  // the agent the forwarder named at Shuwaikh issues the arrival notice and the delivery order, from its own link
+  const named = await until(col, (st) => st.requests.some((r) => r.shipment === fileId && st.orgs[r.to]?.email === "do@oceanlink-kw.example"));
+  const agentReq = named.requests.find((r) => r.shipment === fileId && named.orgs[r.to]?.email === "do@oceanlink-kw.example");
+  ok(named.shipments.find((x) => x.id === fileId)?.agent === agentReq?.to, "the forwarder's agent at Shuwaikh is the file's shipping agent, with its own request link");
   const fwdDoc = async (name, number, extra) => {
-    await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
+    await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${agentReq?.token}`); await fw.waitForTimeout(1800);
     const row = fw.locator("li").filter({ hasText: name }).getByRole("button", { name: /^(Upload|Send a correction)$/ });
-    if (!(await row.count())) return ok(false, `the forwarder's link has no ${name.toLowerCase()} to send: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
+    if (!(await row.count())) return ok(false, `the agent's link has no ${name.toLowerCase()} to send: ${(await main(fw)).split("\n").slice(0, 30).join(" / ")}`);
     await row.first().click(); await fw.waitForTimeout(500);
     await fw.locator("input[type=file]").first().setInputFiles(t.file(`${name.replace(/\W+/g, "-")}.pdf`, name)); await fw.waitForTimeout(1500);
     await fw.fill("#e-number", number);
     if (extra) await extra();
-    return ok(await send(fw, "Li Ming", name), `the forwarder sends the ${name.toLowerCase()}, signed`);
+    return ok(await send(fw, "Fahad Al-Azmi", name), `the agent sends the ${name.toLowerCase()}, signed`);
   };
   // the vessel is two days out: the forwarder updates the arrival date on its link, and everyone on the file is told
   await fw.goto("about:blank"); await fw.goto(`${B}/request/?t=${tok(fwd)}`); await fw.waitForTimeout(1800);
@@ -204,7 +209,7 @@ let t;
   // the broker's next step: pay the agent's charges, then hand in the original bill the importer collected
   await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);
   const brkNext = await main(brk);
-  ok(/Pay Ningbo Ocean Link Logistics.{0,3}charges: KWD.142\.750/.test(brkNext), "the broker's next step: pay the agent's charges from its arrival notice");
+  ok(/Pay Ocean Link Kuwait Shipping Agencies.{0,3}charges: KWD.142\.750/.test(brkNext), "the broker's next step: pay the agent's charges from its arrival notice");
   const pay = brk.getByRole("button", { name: /Mark as paid/ });
   if (await pay.count()) { await pay.first().click(); await brk.waitForTimeout(1500); }
   await brk.goto(`${B}/broker/file/?id=${fileId}`); await brk.waitForTimeout(1800);

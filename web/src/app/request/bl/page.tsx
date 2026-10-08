@@ -129,9 +129,10 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
   const [saved, setSaved] = useState(false);
   // issuing before the shipper approved the draft: the issuer's call, recorded on the file
   const [early, setEarly] = useState(false);
-  // the line names its agent at the port of discharge, who issues the delivery order (a house bill's is its forwarder)
+  // the agent at the port of discharge, who issues the delivery order: the line's, or a forwarder abroad's (a forwarder
+  // in Kuwait issues its house bill's itself)
   const [agent, setAgent] = useState<string | NewParty | undefined>(undefined);
-  const asksAgent = LIVE && s.mode === "sea" && !bl.house && !s.agent;
+  const asksAgent = LIVE && s.mode === "sea" && !(bl.house && st.orgs[org].country === "KW") && !s.agent;
   const person = Object.values(st.people).find((p) => p.org === org && !p.left)!;
   const actor = { org, person: person.id };
   const set = (p: Partial<BlForm>) => { setF((x) => ({ ...x, ...p })); setSaved(false); };

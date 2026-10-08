@@ -25,7 +25,10 @@ export const partyOk = (x: string | NewParty | undefined) => typeof x !== "objec
 export function AgentPicker({ id, value, onChange, st, title }: { id: string; value: string | NewParty | undefined; onChange: (v: string | NewParty | undefined) => void; st: Pick<State, "orgs">; title: string }) {
   const { L } = useT();
   const tx = useTx();
-  const agents = Object.values(st.orgs).filter((o) => o.kind === "carrier" && o.country === "KW" && o.verified === "verified");
+  // Sila's directory of shipping agents in Kuwait, and the one the file names now if it isn't one of them
+  const listed = Object.values(st.orgs).filter((o) => o.kind === "carrier" && o.country === "KW" && o.verified === "verified");
+  const now = typeof value === "string" && st.orgs[value] && !listed.some((o) => o.id === value) ? [st.orgs[value]] : [];
+  const agents = [...now, ...listed];
   const other = typeof value === "object";
   return (
     <div className="space-y-2">

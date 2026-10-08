@@ -109,6 +109,8 @@ stage("desks", async (k) => {
   else ok(false, `no corrected draft to approve: ${await seen(sp)}`);
   await go(fw, `/request/bl/?t=${o.fwdTok}`);
   await fw.locator("label").filter({ hasText: "Paper bill of lading" }).click();
+  // a forwarder abroad names its agent at Shuwaikh, from Sila's directory: it issues the delivery order there
+  await fw.selectOption("#bl-agent", ctx.orgs.shamiya);
   const issue = fw.getByRole("button", { name: /Sign and issue/ });
   if (await issue.isEnabled()) { await issue.click(); await fw.waitForTimeout(400); await signHere(fw, f.forwarder.contact); }
   else ok(false, `the forwarder can't issue: ${(await main(fw)).split("\n").slice(-8).join(" / ")}`);
@@ -190,15 +192,20 @@ stage("desks", async (k) => {
   await go(fw, `/request/?t=${o.fwdTok}`);
   await fw.getByLabel("New arrival date").fill(day(2));
   await fw.getByRole("button", { name: /^Update$/ }).click(); await fw.waitForTimeout(1500);
-  const an = C.certificate(null, { title: "Arrival notice", number: "PDL-AN-26-5120", date: day(0), issuer: f.forwarder.name, issuerColor: f.forwarder.color, lines: f.forwarder.addr,
+  // the agent at Shuwaikh the forwarder named: the arrival notice and the delivery order, from its own link
+  const named = await until(col, (st) => st.requests.some((r) => r.shipment === id && r.to === ctx.orgs.shamiya));
+  const agReq = named.requests.find((r) => r.shipment === id && r.to === ctx.orgs.shamiya);
+  ok(F.fileOf(named, id)?.agent === ctx.orgs.shamiya, `${f.agent.name}, from Sila's directory, is the file's shipping agent with its own link`);
+  const ag = await k.page("agent");
+  const an = C.certificate(null, { title: "Arrival notice", number: "SMA-AN-26-5120", date: day(0), issuer: f.agent.name, lines: ["Shuwaikh Port", "Kuwait"],
     text: `${f.vessel} voyage ${f.voyage} arrives at Shuwaikh Port. Container ${f.container} for ${C.RAWABI.name}. Charges KWD 142.750; free time until ${day(9)}; empty return by ${day(16)}.` });
-  await F.onLink(fw, o.fwdTok, "Arrival notice", await k.pdf("desks-arrival.pdf", an), async (p) => { await p.fill("#e-number", "PDL-AN-26-5120"); await p.fill("#n-charges", "142.75"); await p.fill("#n-free", day(9)); if (await p.locator("#n-return").count()) await p.fill("#n-return", day(16)); }, f.forwarder.contact);
+  await F.onLink(ag, agReq?.token, "Arrival notice", await k.pdf("desks-arrival.pdf", an), async (p) => { await p.fill("#e-number", "SMA-AN-26-5120"); await p.fill("#n-charges", "142.75"); await p.fill("#n-free", day(9)); if (await p.locator("#n-return").count()) await p.fill("#n-return", day(16)); }, f.agent.contact);
   await until(brk, (st) => F.item(st, id, "ARRIVAL")?.state === "checked");
-  if (await F.press(brk, `/broker/file/?id=${id}`, /Mark as paid/)) { const pd = await until(brk, (st) => !!F.fileOf(st, id)?.port?.paidAt); ok(!!F.fileOf(pd, id)?.port?.paidAt, "the broker pays the forwarder's charges"); }
+  if (await F.press(brk, `/broker/file/?id=${id}`, /Mark as paid/)) { const pd = await until(brk, (st) => !!F.fileOf(st, id)?.port?.paidAt); ok(!!F.fileOf(pd, id)?.port?.paidAt, "the broker pays the agent's charges"); }
   else ok(false, `the broker can't mark the charges paid: ${await seen(brk, 30)}`);
   if (await F.press(brk, `/broker/file/?id=${id}`, /^Mark handed in/)) { const hi = await until(brk, (st) => !!F.fileOf(st, id)?.port?.originalAt); ok(!!F.fileOf(hi, id)?.port?.originalAt, "and hands in the original bill Rawabi collected from its bank"); }
   else ok(false, `the broker can't mark the original bill handed in: ${await seen(brk, 30)}`);
-  await F.onLink(fw, o.fwdTok, "Delivery order", await k.pdf("desks-do.pdf", C.certificate(null, { title: "Delivery order", number: "PDL-DO-26-5120", date: day(0), issuer: f.forwarder.name, issuerColor: f.forwarder.color, lines: f.forwarder.addr, text: `Deliver container ${f.container} to ${C.RAWABI.name} or ${C.BROKER.name}.` })), async (p) => { await p.fill("#e-number", "PDL-DO-26-5120"); }, f.forwarder.contact);
+  await F.onLink(ag, agReq?.token, "Delivery order", await k.pdf("desks-do.pdf", C.certificate(null, { title: "Delivery order", number: "SMA-DO-26-5120", date: day(0), issuer: f.agent.name, lines: ["Shuwaikh Port", "Kuwait"], text: `Deliver container ${f.container} to ${C.RAWABI.name} or ${C.BROKER.name}.` })), async (p) => { await p.fill("#e-number", "SMA-DO-26-5120"); }, f.agent.contact);
   await until(col, (st) => F.item(st, id, "DO")?.state === "checked");
   await F.release(col, id, [/^Customs/]);
   const ready = await until(brk, (st) => F.fileOf(st, id)?.checklist.every((i) => i.state === "checked"), 20000);

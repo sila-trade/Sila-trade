@@ -213,7 +213,9 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
 function Assign({ s, me }: { s: Shipment; me: Me }) {
   const { L } = useT();
   const tx = useTx();
-  const officers = teamOf(me.st, me.person).filter((p) => !p.admin);
+  // its officers; a post with none yet is worked by its head
+  const staff = teamOf(me.st, me.person).filter((p) => !p.admin);
+  const officers = staff.length ? staff : [me.person];
   const who = s.customs.assignee ? me.st.people[s.customs.assignee] : undefined;
   if (!me.admin) return <p className="text-muted">{who ? (who.id === me.person.id ? tx("Assigned to you.", "مُسند إليك.") : tx(`Assigned to ${L(who.name)}.`, `مُسند إلى ${L(who.name)}.`)) : tx("Not assigned yet.", "لم يُسند بعد.")}</p>;
   return (

@@ -178,6 +178,8 @@ export function ItemBadge({ it, arrives, quiet }: { it: ChecklistItem; arrives?:
   if (it.held) return null;
   // sent back by someone (the importer, the broker, the bank) rather than flagged by a check: say so
   if (it.state === "needs_correction" && it.returnedBy) return <Badge tone="bad">{tx("Returned for correction", "أُعيد للتصحيح")}</Badge>;
+  // an agency's release applied for: with the agency now, not waiting to be submitted
+  if (it.state === "to_submit" && it.progress && gateOf(it) === "release") return <Badge tone="neutral">{tx("Applied", "قُدّم الطلب")}</Badge>;
   return <Badge tone={ITEM_STATE[it.state].tone}>{L(ITEM_STATE[it.state].label)}</Badge>;
 }
 
