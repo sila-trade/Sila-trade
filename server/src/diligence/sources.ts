@@ -100,6 +100,25 @@ export async function domainAge(src: Sources, domain: string, now = Date.now()):
 
 // ---------------------------------------------------------------- whether a domain exists (DNS over HTTPS)
 
+/**
+ * The mail servers of throwaway mail services (mail.tm, Mailinator, Guerrilla Mail, YOPmail, Maildrop, Dispostable,
+ * TrashMail, Nada, Mailnesia, Spamgourmet), as their own domains' MX records name them: each takes the mail of every
+ * domain the service hands out, so a domain whose mail goes to one is no company's.
+ */
+const THROWAWAY_MX = new Set(["in.mail.tm", "mail.mailinator.com", "mail2.mailinator.com", "mail.guerrillamail.com", "smtp.yopmail.com", "mx.maildrop.cc",
+  "mail.dispostable.com", "smtp.trashmail.com", "mail.getnada.com", "mailnesia.com", "gourmet7.spamgourmet.com"]);
+
+/** The throwaway mail service's server a domain's mail goes to, from its MX records; undefined when none (or unread). */
+export async function throwawayHost(src: Sources, domain: string): Promise<string | undefined> {
+  if (!src.doh) return undefined;
+  try {
+    const r = await json(src.get, `${src.doh}?name=${encodeURIComponent(domain)}&type=MX`, "application/dns-json", 256 * 1024);
+    if (r.status !== 200) return undefined;
+    const answers = (JSON.parse(r.body) as { Answer?: { type: number; data: string }[] }).Answer ?? [];
+    return answers.filter((a) => a.type === 15).map((a) => a.data.trim().split(/\s+/).pop()!.replace(/\.$/, "").toLowerCase()).find((h) => THROWAWAY_MX.has(h));
+  } catch { return undefined; }
+}
+
 /** Domains reserved for examples and tests (RFC 2606, RFC 6761): no company can hold one. */
 export const RESERVED = /(^|\.)(example|test|invalid|localhost)$|(^|\.)example\.(com|net|org)$/i;
 

@@ -345,8 +345,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     events: [], createdAt: now(), createdBy: a.org,
     ...(d.autoRelease && importer === a.org ? { autoRelease: { by: a.person, at: now() } } : {}),
   };
-  // by sea, a forwarder consolidating the cargo issues the house bill and, at arrival, the delivery order
-  if (d.mode === "sea" && d.forwarder) s.agent = d.forwarder;
+  // by sea, a forwarder in Kuwait issues the delivery order at arrival; one abroad has an agent here, whom the bill of
+  // lading names
+  if (d.mode === "sea" && d.forwarder && st.orgs[d.forwarder]?.country === "KW") s.agent = d.forwarder;
   s.checklist = buildChecklist(s, rulesAt(st, s.post));
   addEvent(s, now(), b("Shipment file opened; checklist built from Kuwait's document rules", "فُتح ملف الشحنة وبُنيت القائمة من قواعد المستندات"), nameOf(st, a));
   // the broker's appointment is its paper on the file (the company's own papers are its account's, not the file's)
@@ -907,6 +908,8 @@ export function answerBl(st: State, a: Actor, shipId: string, approve: boolean, 
 
 /** Can this company hold or issue an eBL: verified, having accepted Sila's eBL terms (or accepting them now). */
 export const eblReady = (st: State, org: string) => st.orgs[org]?.verified === "verified";
+// a shipped bill is issued once the goods are on board (a day's grace for a port ahead of Kuwait)
+export const onBoardYet = (bl: { onBoard?: string }) => !bl.onBoard || kwDay(bl.onBoard) <= kwDay(new Date(clock() + 864e5).toISOString());
 
 /**
  * The issuer signs the bill of lading: an eBL to order issued to the shipper, a sea waybill to the consignee, or a
@@ -950,6 +953,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   need(fabricating() || blComplete(bl), "bill_incomplete", "The bill isn't complete: its number, booking, vessel, voyage, date on board, the goods, and the containers with their seals or that the goods share one", "البوليصة غير مكتملة: رقمها والحجز والسفينة والرحلة وتاريخ الشحن والبضاعة والحاويات بأختامها أو أنها ضمن حاوية مشتركة");
   const amending = !!bl.doc && bl.state !== "issued";
   need(amending || bl.state !== "issued", "already_issued", "The bill of lading is already issued", "صدرت بوليصة الشحن بالفعل");
+  need(onBoardYet(bl), "not_on_board", `The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر البوليصة بعد شحنها`);
   // the shipper's approval of the draft: the issuer may issue without it, at its discretion (recorded)
   const open = amending || bl.state === "approved" ? [] : [flag("not_approved", "The shipper hasn't approved the draft yet", "لم يعتمد الشاحن المسودة بعد")];
   need(kind !== "ebl" || (eblReady(st, a.org) && eblReady(st, bl.toOrder ? bl.shipper : bl.consignee)), "not_verified", "An eBL is issued only between companies Sila has verified", "لا تصدر البوليصة الإلكترونية إلا بين شركات وثّقتها صلة");
@@ -2819,8 +2823,11 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
       : b(`Possible match with ${top.listed} on the ${SANCTION_LIST[top.list].en} (${top.ref})${more.en}`, `تطابق محتمل مع ${top.listed} في ${SANCTION_LIST[top.list].ar} (${top.ref})${more.ar}`);
   if (pending) {
     const line = pending.evidence.find((e) => e.label.en === SCREENING.en);
-    if (!line) pending.evidence.push({ label: SCREENING, ok: !top, note: text });
-    else if (top) { line.note = line.ok === false ? b(`${line.note.en}. ${text.en}`, `${line.note.ar}. ${text.ar}`) : text; line.ok = false; }
+    if (!line) pending.evidence.push({ label: SCREENING, ok: !top, note: text, ...(top ? { matches: ms } : {}) });
+    else if (top) {
+      line.note = line.ok === false ? b(`${line.note.en}. ${text.en}`, `${line.note.ar}. ${text.ar}`) : text; line.ok = false;
+      line.matches = [...(line.matches ?? []), ...ms].sort((x, y) => y.score - x.score).filter((m, i, all) => all.findIndex((n) => n.list === m.list && n.ref === m.ref) === i).slice(0, 20);
+    }
     else if (line.ok === null) { line.ok = true; line.note = text; }
     if (top) notify(st, "admin", "sila", b(`Possible sanctions match: ${o.short.en}`, `تطابق محتمل في قوائم العقوبات: ${o.short.ar}`), text, "/admin/verifications/");
     return;
@@ -2939,7 +2946,7 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
   if (open("registry")) {
     if (r.vat?.valid && r.vat.fits) make("registry", b(`EU VAT register (VIES): ${r.vat.number}, valid, ${r.vat.name}`, `سجل ضريبة القيمة المضافة الأوروبي (VIES): ${r.vat.number}، صالح، ${r.vat.name}`), `VAT ${r.vat.number}`);
     else if (x?.read && x.number && x.name && usable && !found("old"))
-      make("registry", b(`${g.authority}, no. ${g.registryNo}: printed on the extract issued ${fmtDate(doc?.date ?? g.at, "en")}, under the company's name`, `${g.authority}، رقم ${g.registryNo}: مطبوع في المستخرج الصادر ${fmtDate(doc?.date ?? g.at, "ar")} باسم الشركة`), g.registryNo);
+      make("registry", b(`${g.authority}, no. ${g.registryNo}: printed on the extract issued ${fmtDate(g.issued ?? doc?.date ?? g.at, "en")}, under the company's name`, `${g.authority}، رقم ${g.registryNo}: مطبوع في المستخرج الصادر ${fmtDate(g.issued ?? doc?.date ?? g.at, "ar")} باسم الشركة`), g.registryNo);
     else if (x && !x.read) ask("registry", unread, "medium");
     else if (x && !x.number) ask("registry", b(`The registration number given, ${g.registryNo}, isn't on the extract`, `رقم التسجيل المقدَّم، ${g.registryNo}، غير موجود في المستخرج`), "high");
     else if (x && !x.name) ask("registry", b(`The extract doesn't name ${o.name.en}`, `لا يذكر المستخرج اسم ${o.name.ar}`), "high");

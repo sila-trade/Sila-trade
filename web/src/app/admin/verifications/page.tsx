@@ -3,6 +3,7 @@ import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX } from "lucide-react";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Tabs } from "@/components/ui";
 import { OrgLine, useTx } from "@/components/sila/bits";
+import { Matches } from "@/components/sila/kyb";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -123,6 +124,7 @@ function Review({ st, checks, done, running, kw, onView }: { st: State; checks: 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{L(c.label)}{c.state === "issue" && <Badge tone={c.severity === "high" ? "bad" : "warn"}>{c.severity === "high" ? tx("High", "عالية") : tx("Medium", "متوسطة")}</Badge>}</div>
         <div className="text-[12px] text-muted">{L(c.note)}</div>
+        {c.matches && <Matches matches={c.matches} />}
       </div>
       {c.doc && st.docs[c.doc] && (LIVE && st.docs[c.doc].file?.sha256
         ? <OpenFile sha256={st.docs[c.doc].file!.sha256!} label={tx("Open", "فتح")} />

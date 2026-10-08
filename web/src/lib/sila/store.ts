@@ -16,7 +16,7 @@ import { setEnv } from "./env";
 
 export type { Actor } from "./policy";
 export type { Confirmed, Correction, NewMember, NewShipment, OrgDetails, PortStep, Registration } from "./actions";
-export { AGENT, byLink, eblReady, messagesBetween, noticesFor, unreadFor, untouched } from "./actions";
+export { AGENT, byLink, eblReady, messagesBetween, onBoardYet, noticesFor, unreadFor, untouched } from "./actions";
 
 // the live product never makes anything up (docs/adr/0007): the same rule the server runs with
 if (LIVE) setEnv({ fabricate: false });

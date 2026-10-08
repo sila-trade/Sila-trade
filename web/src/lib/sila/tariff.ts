@@ -346,7 +346,8 @@ export function goodsName(kw: KwLine[]): Bi {
 export function conformityOf(l: KwLine): Bi | undefined {
   if (l.decree === undefined) return undefined;
   const d = /^[\d/ ,orو،]+$/.test(l.decree) && l.decree ? l.decree.replace(" or ", ", ") : "";
-  return d ? { en: `KUCAS conformity, decree ${d}`, ar: `مطابقة KUCAS، القرار ${d}` } : { en: "KUCAS conformity", ar: "مطابقة KUCAS" };
+  // the decrees as the tariff lists them, joined with an Arabic comma; English takes its own
+  return d ? { en: `KUCAS conformity, decree ${d.replace(/\s*[،,]\s*/g, ", ")}`, ar: `مطابقة KUCAS، القرار ${d.replace(/\s*[،,]\s*/g, "، ")}` } : { en: "KUCAS conformity", ar: "مطابقة KUCAS" };
 }
 
 /** An agency named in a sentence: "the Ministry of Health", "Kuwait Petroleum Corporation", "another government agency". */

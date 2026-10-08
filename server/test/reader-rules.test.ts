@@ -93,6 +93,18 @@ describe("a document's fields and goods, read where they are printed", () => {
     });
   });
 
+  it("a reference the line wrapped at a hyphen: read whole", async () => {
+    const bytes = await pdf([
+      { x: 48, y: 50, s: "TUV Rheinland Korea Ltd.", size: 14 },
+      ...row(100, [[48, "Report no."], [200, "Date"]]),
+      ...row(114, [[48, "TUVR-KR-KUCAS-26-"], [200, "7 October 2026"]]),
+      ...row(126, [[48, "31087"]]),
+      ...row(160, [[48, "Inspection body"], [250, "Result"]]),
+    ]);
+    const { reading: r } = await readWithRules("KTIR", bytes);
+    expect(r.number?.value).toBe("TUVR-KR-KUCAS-26-31087");
+  });
+
   it("a scan has no text to read: the sender types it", async () => {
     await expect(readWithRules("INV", Buffer.from("%PDF-1.4 a scan"))).rejects.toThrow(/no text to read/);
     await expect(readWithRules("INV", Buffer.from([0xff, 0xd8, 0xff]))).rejects.toThrow(/no text to read/);

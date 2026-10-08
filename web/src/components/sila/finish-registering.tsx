@@ -29,7 +29,7 @@ export function FinishRegistering({ me }: { me: Me }) {
           ? tx(`${L(me.org.name)}'s papers, given once. Your clients' appointments and files reach you once they are in.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تصلك تفويضات عملائك وملفاتهم بعد إضافتها.`)
           : tx(`${L(me.org.name)}'s papers, given once. Every shipment, your broker and customs use them from your account.`, `أوراق ${L(me.org.name)}، تُقدَّم مرة واحدة. تستخدمها كل شحنة ومخلّصك والجمارك من حسابك.`)} />
       <Card>
-        <CardHeader title={tx("Your company's papers", "أوراق شركتك")} count={missing.length || undefined} sub={tx("Sila checks each one with its issuer.", "تتحقق صلة من كل منها لدى الجهة المصدرة.")} />
+        <CardHeader title={tx("Your company's papers", "أوراق شركتك")} count={missing.length || undefined} sub={tx("Sila's reviewer checks each one.", "يراجع مراجع صلة كل واحدة منها.")} />
         <ul className="divide-y divide-line">
           {all.map((t) => {
             const p = me.st.papers.find((x) => x.org === me.org.id && x.type === t);

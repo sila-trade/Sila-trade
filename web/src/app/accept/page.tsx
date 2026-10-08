@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
@@ -20,8 +20,11 @@ function Inner() {
   const [invite, setInvite] = useState<Invite | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // the invitation is read once: asked again after it was accepted, it is gone
+  const asked = useRef("");
   useEffect(() => {
-    if (!token) return;
+    if (!token || asked.current === token) return;
+    asked.current = token;
     api<Invite>("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)
       .then((i) => (i.kind === "client" || i.kind === "broker" ? router.replace(`/register/?invite=${encodeURIComponent(token)}`) : setInvite(i)))
       .catch((e) => setProblem(problemText(e, tx)));

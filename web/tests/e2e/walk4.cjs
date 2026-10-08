@@ -33,7 +33,7 @@ let n = 0;
     // 2. the client opens the invitation and registers
     await p.getByRole("link", { name: /See their invitation/ }).click(); await p.waitForURL(/register/); await p.waitForTimeout(700);
     await shot("client-register");
-    ok(await p.getByText(/Al-Mirqab Customs Brokerage invited Salmiya Home Furnishings to Sila/).isVisible(), "registration explains the invitation");
+    ok(await p.getByText(/Al-Mirqab Customs Brokerage invited you to Sila/).isVisible(), "registration explains the invitation");
     ok(await p.locator("#r-name").inputValue() === "Salmiya Home Furnishings" && await p.locator("#r-email").inputValue() === "info@salmiyahome.com.kw", "company name and e-mail pre-filled");
     await p.fill("#r-cr", "CR 448812"); await p.fill("#r-licence", "IL-2026-188410"); await p.fill("#r-person", "Huda Al-Sabah"); await p.fill("#r-role", "General manager"); await p.fill("#r-personEmail", "huda@salmiyahome.com.kw");
     await p.getByRole("button", { name: "Register and start" }).click(); await p.waitForURL(/trade\/partners/); await p.waitForTimeout(800);

@@ -116,8 +116,9 @@ export type DdCheck = {
   /** ownership: the parents' countries (ISO codes) */
   countries?: string[];
   /** domain: the address is on a free mail service; how many days ago the domain was registered; reserved for examples
-   * (example.com, .test), so no company holds it; doesn't exist in the DNS */
-  freeMail?: boolean; ageDays?: number; reserved?: boolean; exists?: boolean;
+   * (example.com, .test), so no company holds it; doesn't exist in the DNS; its mail goes to a throwaway mail service
+   * (the mail server that takes it) */
+  freeMail?: boolean; ageDays?: number; reserved?: boolean; exists?: boolean; throwaway?: string;
   /** papers: the papers (their documents' ids) whose number is printed in the file's own text, as Sila read it; and
    * those that carry no text to read (a scan or a photo) */
   read?: string[]; scans?: string[];
@@ -638,7 +639,8 @@ export type Verification = {
   /** A person's check (a broker's own licence, at a company already in Sila), not the company's. */
   person?: string;
   /** what was checked; `doc`: the paper the company uploaded for it, to open beside the decision */
-  evidence: { label: Bi; ok: boolean | null; note: Bi; doc?: string }[];
+  /** `matches`: the sanctions screening's possible matches, closest first, for the reviewer to compare */
+  evidence: { label: Bi; ok: boolean | null; note: Bi; doc?: string; matches?: SanctionMatch[] }[];
   note?: string;
   /** refused by Sila's automatic checks, not a reviewer, for these reasons (before Sila's reviewer decided every application) */
   auto?: true; reasons?: Bi[];

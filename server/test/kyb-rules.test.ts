@@ -1,7 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS, type Diligenced } from "@core/actions";
+import { COMMANDS, onBoardYet, type Diligenced } from "@core/actions";
+import { docOf, runChecks } from "@core/engine";
 import { accountOf, bicOf } from "@core/diligence";
-import { resetEnv } from "@core/env";
+import { clock, resetEnv } from "@core/env";
 import { kybStatus, UNCHECKED } from "@core/kyb";
 import { reviewOf, reviewSummary } from "@core/review";
 import { seed } from "@core/seed";
@@ -188,5 +189,36 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(k.alerts.filter((x) => x.state === "open")).toEqual([]);
     expect(kybStatus(nb())).toBe("verified");
     expect(st.notices.length).toBe(notices);
+  });
+});
+
+describe("found on a live run", () => {
+  const fatima = { org: "gulf", person: "p-fatima" };
+  it("the registry check says when the extract was issued, as the supplier gave it", () => {
+    COMMANDS.giveKyb(st, chen, { ...given, issued: "2026-09-13T00:00:00.000Z" }, pdf("extract.pdf"), pdf("letter.pdf"));
+    ran({ extract: { read: true, number: true, name: true, signatory: true } });
+    expect(nb().kyb!.checks.registry.source.en).toMatch(/: printed on the extract issued 13 Sept? 2026, under the company's name$/);
+  });
+  it("by sea, a forwarder in Kuwait issues the delivery order; one abroad leaves it to the agent the bill of lading names", () => {
+    const open = (forwarder: string) => {
+      const id = COMMANDS.createShipment(st, fatima, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", forwarder, currency: "USD", incoterm: "CFR Shuwaikh Port",
+        codes: ["940330100000"], share: false, payment: "open" } as never);
+      return st.shipments.find((x) => x.id === id)!;
+    };
+    const abroad = COMMANDS.inviteOrg(st, fatima, "Busan Test Freight Co., Ltd.", "KR", "ops@busan-test-freight.example", "forwarder") as string;
+    expect(open(abroad).agent).toBeUndefined();
+    expect(open("wafra").agent).toBe("wafra");
+  });
+  it("a packing list states packages and weights: its lines' quantities aren't compared with the file", () => {
+    const s = st.shipments.find((x) => docOf(st, x, "PL")?.lines?.length && docOf(st, x, "INV")?.lines?.length)!;
+    for (const l of docOf(st, s, "PL")!.lines!) l.qty = 0;
+    const declared = runChecks(st, s).find((c) => c.key === "declared")!;
+    expect(declared.detail.en).not.toMatch(/on the packing list/);
+  });
+  it("a shipped bill of lading is issued once the goods are on board, not before", () => {
+    const day = (d: number) => new Date(clock() + d * 864e5).toISOString().slice(0, 10);
+    expect(onBoardYet({ onBoard: day(0) })).toBe(true);
+    expect(onBoardYet({ onBoard: day(-3) })).toBe(true);
+    expect(onBoardYet({ onBoard: day(2) })).toBe(false);
   });
 });

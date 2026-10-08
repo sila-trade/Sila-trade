@@ -17,7 +17,7 @@ import { readExtract, readLetter } from "./extract";
 import { arN } from "../../../web/src/lib/i18n";
 import { fold, score, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
-import { domainAge, domainExists, parents, peps, RESERVED, type Sources } from "./sources";
+import { domainAge, domainExists, parents, peps, RESERVED, type Sources, throwawayHost } from "./sources";
 
 // Due diligence on every party, by one method (docs/adr/0021). The moment a party comes into play (a company registers,
 // an importer names a supplier, a forwarder, a line or agent, a bank) or changes what it gave, and every
@@ -60,7 +60,7 @@ export function diligenceFrom(config: Config, raw: Getter = httpGet, pause = (ms
 type Party = { org: Org; people: { id: string; en: string; ar: string }[]; papers: string[]; real: boolean };
 const leiOf = (o: Org) => /^LEI\s+([A-Z0-9]{18}[0-9]{2})$/.exec(o.kyb?.checks.registry.ref?.trim() ?? "")?.[1];
 /** the checks' own version: a change to what they read or how makes every party due once */
-const CHECKS_VERSION = "6";
+const CHECKS_VERSION = "7";
 /** what a run is made on: when it changes, the party is checked again */
 const inputOf = (p: Party) => createHash("sha256").update(JSON.stringify([CHECKS_VERSION, p.org.name.en, p.org.name.ar, p.org.email, p.org.country, leiOf(p.org) ?? "", p.people.map((x) => [x.en, x.ar]).sort(),
   [...p.papers].sort(), p.org.kyb?.given?.at ?? "", p.org.ids ?? {}])).digest("hex").slice(0, 32);
@@ -206,6 +206,9 @@ async function domainCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "
     try {
       if (!await domainExists(ctx.src, domain)) return { key: "domain", state: "found", at, source: DOMAIN_SRC, exists: false, note: b(`${domain} doesn't exist in the DNS`, `${domain} غير موجود في نظام أسماء النطاقات`) };
     } catch (e) { return failed("domain", DOMAIN_SRC, e); }
+    // its mail goes to a throwaway mail service: an inbox anyone can make, not a company's
+    const host = await throwawayHost(ctx.src, domain);
+    if (host) return { key: "domain", state: "found", at, source: DOMAIN_SRC, throwaway: host, note: b(`Mail for ${domain} goes to ${host}, a throwaway mail service`, `يصل بريد ${domain} إلى ${host}، وهي خدمة بريد مؤقت`) };
   }
   try {
     const age = await domainAge(ctx.src, domain);

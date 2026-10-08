@@ -88,7 +88,7 @@ function under(rows: Row[], at: number, h: Cell, more: boolean): string | undefi
       // a line that runs on: its cells all sit under the value row's cells, and one under this heading
       const next = rows[n].cells.find((x) => overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 4);
       if (!next || rows[n].cells.length > rows[r].cells.length || !rows[n].cells.every((x) => rows[r].cells.some((y) => overlap(x, y) > 0))) break;
-      s = s.endsWith("-") ? s + next.s : `${s} ${next.s}`;
+      s = /[-/]$/.test(s) ? s + next.s : `${s} ${next.s}`;
     }
     return s;
   }
@@ -286,7 +286,12 @@ export function readRows(kind: EntryKind, lines: TextLine[]): Reading {
   const r: Reading = {};
   const put = (k: Scalar, v: unknown, conf: number) => { if (v !== undefined && v !== "" && !(k in r)) (r as Record<string, ReadValue>)[k] = rv(v, conf); };
 
-  const no = labeled(rows, NUMBER[kind]);
+  let no = labeled(rows, NUMBER[kind]);
+  // a reference the line wrapped at a hyphen or a slash runs on to the line under it
+  if (no && /[-/]$/.test(no.s.trim())) {
+    const on = labeled(rows, NUMBER[kind], true);
+    if (on?.s.startsWith(no.s)) no = { ...no, s: no.s + on.s.slice(no.s.length).split(/\s+/)[0] };
+  }
   if (no) put("number", no.s.split(/\s{2,}|\t/)[0].trim(), no.conf);
   const date = labeled(rows, LABEL.date!);
   const d = date && dateIn(date.s);

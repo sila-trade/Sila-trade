@@ -19,7 +19,7 @@ import { btn, Card, CardHeader, cx, Empty } from "@/components/ui";
 import { fmtDate } from "@/lib/format";
 import { PAYMENTS } from "@/lib/sila/catalog";
 import { blComplete, suggestKind } from "@/lib/sila/engine";
-import { eblReady, issueBl, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
+import { eblReady, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { blEdits } from "@/lib/sila/actions";
 import type { BlForm, BlKind, Shipment, State } from "@/lib/sila/types";
 
@@ -174,7 +174,8 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
                 })}
                 {asksAgent && <div className="pt-2"><AgentPicker id="bl-agent" value={agent} onChange={setAgent} st={st} title={tx("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)")} /></div>}
                 {kind === "ebl" && !st.orgs[org].eblTerms && <label className="flex items-start gap-2.5 pt-1 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
-                <button disabled={(kind === "ebl" && (!terms || !!eblBlocked)) || !partyOk(agent)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
+                <button disabled={(kind === "ebl" && (!terms || !!eblBlocked)) || !partyOk(agent) || !onBoardYet(bl)} onClick={() => setSign(true)} className={cx(btn.primary, "mt-2 w-full")}>{tx("Sign and issue", "وقّعوا وأصدروا")}</button>
+                {!onBoardYet(bl) && <p className="text-[12.5px] text-muted">{tx(`The goods go on board on ${fmtDate(bl.onBoard, "en")}: the bill is issued once they are.`, `تُشحن البضاعة في ${fmtDate(bl.onBoard, "ar")}: تصدر البوليصة بعد شحنها.`)}</p>}
               </div>
             </Card>
           )}

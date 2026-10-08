@@ -56,7 +56,13 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (COVERS_GOODS.includes(type)) Object.assign(e, { covers: { packages: pl?.packages, netKg: pl?.netKg, batches: (pl?.lines ?? []).map((l) => l.batch).filter((x): x is string => !!x) } });
   if (type === "HEALTH") Object.assign(e, { verifyRef: "", produced: "" });
   if (type === "GTEC") Object.assign(e, { verifyRef: "", covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x) } });
-  if (type === "KTIR") Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: fileLines.map((l) => l.model).filter((x): x is string => !!x), qty: fileLines.reduce((n, l) => n + l.qty, 0) || undefined } });
+  if (type === "KTIR") {
+    // the report covers the lines KUCAS regulates, not the file's other goods
+    const pai = st.orgs.pai;
+    const kucas = fileLines.filter((l) => { const kw = lineOf(l.hs); return (kw?.agencies ?? []).some((x) => pai?.agencies?.includes(x)) || kw?.decree !== undefined; });
+    const under = kucas.length ? kucas : fileLines;
+    Object.assign(e, { body: "", inspectedAt: "", ter: { number: "", tested: "" }, covers: { models: under.map((l) => l.model).filter((x): x is string => !!x), qty: under.reduce((n, l) => n + l.qty, 0) || undefined } });
+  }
   if (PAPER.includes(type) && org) Object.assign(e, { holder: org, issuingBody: "", validUntil: "" });
   // a letter of credit states its own terms: nothing is taken from the file, but a bank uploading it is its issuer
   if (type === "LC") Object.assign(e, { issuingBody: org && st.orgs[org]?.kind === "bank" ? st.orgs[org].name.en : "", currency: "", latestShipment: "", validUntil: "", calls: [] });

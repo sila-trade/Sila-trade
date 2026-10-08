@@ -68,6 +68,8 @@ const sources: Getter = async (url) => {
     return { status: 404, body: Buffer.from('{"errorCode":404}'), type: "application/rdap+json", url };
   }
   // the DNS over HTTPS: every domain is there but the one made up for the test
+  // (and its mail servers: inboxly.com's mail goes to a throwaway mail service's)
+  if (u.host === "dns.test" && u.searchParams.get("type") === "MX") return ok(/inboxly/.test(u.searchParams.get("name") ?? "") ? '{"Status":0,"Answer":[{"name":"inboxly.com.","type":15,"data":"10 in.mail.tm."}]}' : '{"Status":0}', "application/dns-json");
   if (u.host === "dns.test") return ok(/ghost/.test(u.searchParams.get("name") ?? "") ? '{"Status":3}' : '{"Status":0}', "application/dns-json");
   throw new Error(`no stand-in for ${url}`);
 };
@@ -265,6 +267,13 @@ describe("a company that can't be what it says", () => {
     const st = await admin.state(), v = await verification(org);
     expect(v.state).toBe("pending_review");
     expect(weighs(st, v).filter(([, sev]) => sev === "high").map(([, , note]) => note)).toEqual(["The e-mail domain ghost-trading.com.kw doesn't exist"]);
+  });
+
+  it("writing from a domain whose mail goes to a throwaway mail service: weighs high", async () => {
+    const org = await register("Inboxly Trading Co.", "inboxly.com", "CR 600009");
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const st = await admin.state(), v = await verification(org);
+    expect(weighs(st, v).filter(([, sev]) => sev === "high").map(([, , note]) => note)).toEqual(["Mail for inboxly.com goes to in.mail.tm, a throwaway mail service: not an address a company holds"]);
   });
 
   it("giving another company's paper as its own: weighs high on that paper; the company that gave it first is clear of it", async () => {

@@ -432,8 +432,9 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     checks.push({ key: "duplicate", label: b("Invoice not used on another file", "الفاتورة غير مستخدمة في ملف آخر"), state: other ? "fail" : "pass",
       detail: other ? b(`Invoice ${inv.number} is also on file ${other.id}`, `الفاتورة ${inv.number} موجودة أيضاً في الملف ${other.id}`) : b(`${inv.number} appears only on this file`, `${inv.number} لا تظهر إلا في هذا الملف`), docs: [inv.id] });
   }
-  // 6. the documents say what the file declares: each line's code and quantity, on the invoice, the packing list and the
-  //    certificate of origin (codes only, where the importer gave estimates when opening the file)
+  // 6. the documents say what the file declares: each line's code on the invoice, the packing list and the certificate
+  //    of origin, and its quantity on the invoice (the others state packages and weights; no quantity where the importer
+  //    gave estimates when opening the file)
   {
     const label = b("Documents match what the file declares", "المستندات تطابق ما يصرّح به الملف");
     const coo = docOf(st, s, "COO");
@@ -449,7 +450,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           const x = d.lines![i];
           if (!x) return;
           if (six(x.hs) !== six(l.hs)) diffs.push({ doc: d.id, text: b(`${l.desc.en}: HS ${six(l.hs)} on the file, ${six(x.hs)} on ${on.en}`, `${l.desc.ar}: الرمز ${six(l.hs)} في الملف و${six(x.hs)} في ${on.ar}`) });
-          if (!l.estimate && d.type !== "COO" && x.qty !== l.qty) diffs.push({ doc: d.id, text: b(`${l.desc.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${l.desc.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
+          if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: d.id, text: b(`${l.desc.en}: ${fmt(l.qty)} ${l.unit} on the file, ${fmt(x.qty)} on ${on.en}`, `${l.desc.ar}: ${fmt(l.qty)} ${l.unit} في الملف و${fmt(x.qty)} في ${on.ar}`) });
         });
       }
       const shown = diffs.slice(0, 2), more = diffs.length - shown.length;

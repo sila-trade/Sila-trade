@@ -21,7 +21,9 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   const { consigneeName, lines, ...read } = r.entered;
   const doubt = [...(r.doubt ?? [])];
   const entered: Entered = { ...start, ...Object.fromEntries(Object.entries(read).filter(([, v]) => v !== undefined && v !== "")) };
-  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...(start.lines?.[i] ?? {}), ...l, desc: { en: l.desc.en, ar: l.desc.ar || l.desc.en }, origin: l.origin || start.lines?.[i]?.origin || "" }));
+  // what the document doesn't state (a packing list's HS codes, say) stays as the file holds it for that line
+  const stated = (l: Line) => Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined && v !== "" && v !== 0)) as Partial<Line>;
+  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: l.desc.en, ar: l.desc.ar || l.desc.en }, origin: l.origin || start.lines?.[i]?.origin || "" }) as Line);
   if (consigneeName) {
     const n = consigneeName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     const hit = parties.find((p) => { const m = p.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); return m && (m === n || n.includes(m) || m.includes(n)); });

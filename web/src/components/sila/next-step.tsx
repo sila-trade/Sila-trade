@@ -554,8 +554,8 @@ export function planFor(s: Shipment, me: Me, now: number, { L, lang, tx }: Words
       ...(isImporter ? { auto: true as const } : {}),
     };
   }
-  // the broker: documents in, which the importer hasn't sent on to it yet
-  const held = s.checklist.filter((i) => i.held);
+  // the broker: documents in, which the importer hasn't sent on to it yet (one sent back for correction is with its sender)
+  const held = s.checklist.filter((i) => i.held && i.state !== "needs_correction");
   if (isBroker && held.length && d.state === "not_ready") return {
     tone: "wait", title: tx(`Waiting for ${name(s.importer)} to send ${held.length === 1 ? doc(held[0]) : `${held.length} documents`} on`, `بانتظار أن يرسل ${name(s.importer)} ${held.length === 1 ? doc(held[0]) : arDocsOf(held.length, true)}`),
     body: tx(`${list(held)} ${held.length > 1 ? "are" : "is"} in, with ${name(s.importer)}. You see ${held.length > 1 ? "them" : "it"} once they send ${held.length > 1 ? "them" : "it"} to you.`, `${list(held)} مقدّمة ولدى ${name(s.importer)}، وتطّلع عليها بعد أن يرسلها إليك.`),

@@ -3,7 +3,7 @@ import { type Bi, lowerFirst } from "../i18n";
 import { DOC } from "./catalog";
 import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
 import { alertsOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
-import type { DocType, Org, Severity, State, Verification } from "./types";
+import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -16,7 +16,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 // no public lookup, so neither is checked here: the review says so.
 
 export type ReviewState = "pass" | "issue" | "waiting";
-export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string };
+/** `matches`: a sanctions line's possible matches, for the reviewer to compare */
+export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string; matches?: SanctionMatch[] };
 
 /** A number as written on a paper and as registered: the same, whatever the spaces, dashes and case. */
 const norm = (x?: string) => (x ?? "").replace(/[\s\-–./]/g, "").toUpperCase();
@@ -113,10 +114,13 @@ const SANCTIONS = b("Sanctions lists", "قوائم العقوبات");
 function sanctionsLine(st: State, o: Org, v: Verification | undefined, now: number): ReviewCheck {
   const hits = alertsOf(o).filter((a) => a.kind === "sanctions" && a.state !== "cleared");
   const hit = hits.find((a) => !usListsOnly(a)) ?? hits[0];
-  if (hit) return issue("sanctions", SANCTIONS, usListsOnly(hit) ? "medium" : "high", hit.state === "confirmed" ? b(`${hit.text.en} (confirmed by Sila's reviewer)`, `${hit.text.ar} (أكّده مراجع صلة)`) : hit.text);
-  // a registration's own line, from its screening
+  if (hit) return { ...issue("sanctions", SANCTIONS, usListsOnly(hit) ? "medium" : "high", hit.state === "confirmed" ? b(`${hit.text.en} (confirmed by Sila's reviewer)`, `${hit.text.ar} (أكّده مراجع صلة)`) : hit.text), ...(hit.matches?.length ? { matches: hit.matches } : {}) };
+  // a registration's own line, from its screening: as an alert would weigh it (a US export-control list alone, medium)
   const line = v?.evidence.find((e) => e.label.en === SANCTIONS.en);
-  if (line?.ok === false) return issue("sanctions", SANCTIONS, "high", line.note);
+  if (line?.ok === false) {
+    const us = !!line.matches?.length && line.matches.every((m) => m.list === "us");
+    return { ...issue("sanctions", SANCTIONS, us ? "medium" : "high", line.note), ...(line.matches?.length ? { matches: line.matches } : {}) };
+  }
   // the server's screening (the demo screens its own suppliers every morning; a registration waits for its own line)
   const on = st.screening || !v ? screenedOn(st, o, now) : undefined;
   if (line?.ok === true || on) return pass("sanctions", SANCTIONS, on

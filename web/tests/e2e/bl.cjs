@@ -44,7 +44,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   ok(bl && bl.issuer === "wafra" && bl.house && bl.shipper === "ningbo" && bl.consignee === "gulf" && bl.toOrder && bl.kind === "ebl", "draft pre-filled from the file: house bill, to order, eBL suggested");
   ok(await p.getByRole("button", { name: /Send to Ningbo/ }).isDisabled(), "can't send before the vessel and voyage are in");
   // the booking's facts the file didn't have: the date the goods go on board
-  await p.fill("#bl-onboard", new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10));
+  await p.fill("#bl-onboard", new Date(Date.now()).toISOString().slice(0, 10));
   await p.fill("#bl-vessel", "Gulf Pearl"); await p.fill("#bl-voyage", "GP214E"); await p.fill("#bl-p0", "120"); await p.fill("#bl-w0", "1850"); await p.fill("#bl-m0", "9.6");
   await p.screenshot({ path: "bl/1-editor.png", fullPage: true });
   await p.getByRole("button", { name: /Send to Ningbo/ }).click(); await p.waitForTimeout(500);

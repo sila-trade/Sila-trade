@@ -7,7 +7,7 @@ import { fmtDate } from "@/lib/format";
 import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn } from "@/lib/sila/kyb";
 import { useMe, type Me } from "@/lib/sila/me";
 import { changeAccount } from "@/lib/sila/store";
-import type { KybAlert, KybCheck, Org } from "@/lib/sila/types";
+import type { KybAlert, KybCheck, Org, SanctionMatch } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
 import { useNow, useTx } from "./bits";
@@ -73,14 +73,15 @@ export function Monitoring({ o, className }: { o: Org; className?: string }) {
 }
 
 /** A sanctions alert's possible matches, for the reviewer to compare: the list, the reference, the name and how close. */
-export function Matches({ a }: { a: KybAlert }) {
+export function Matches({ a, matches }: { a?: KybAlert; matches?: SanctionMatch[] }) {
   const { L } = useT();
   const tx = useTx();
-  if (!a.matches?.length) return null;
+  const ms = matches ?? a?.matches;
+  if (!ms?.length) return null;
   return (
-    <More show={tx(`Show the ${a.matches.length === 1 ? "match" : `${a.matches.length} matches`}`, `اعرض ${a.matches.length === 1 ? "التطابق" : `التطابقات (${a.matches.length})`}`)} hide={tx("Hide the matches", "أخفِ التطابقات")} className="mt-1">
+    <More show={tx(`Show the ${ms.length === 1 ? "match" : `${ms.length} matches`}`, `اعرض ${ms.length === 1 ? "التطابق" : `التطابقات (${ms.length})`}`)} hide={tx("Hide the matches", "أخفِ التطابقات")} className="mt-1">
       <ul className="mt-2 space-y-1.5 rounded-lg border border-line px-3 py-2 text-[12.5px]">
-        {a.matches.map((m) => (
+        {ms.map((m) => (
           <li key={`${m.list}:${m.ref}`}>
             <span className="font-medium">{m.listed}</span>
             <span className="text-muted"> · {L(SANCTION_LIST[m.list])} <span className="ltr font-mono">{m.ref}</span> · {tx(`${Math.round(m.score * 100)}% of the name`, `${Math.round(m.score * 100)}% من الاسم`)}</span>

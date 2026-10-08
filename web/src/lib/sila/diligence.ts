@@ -196,6 +196,7 @@ export function paperNote(finding: PaperFinding): Bi {
 const domainFail = (o: Org, c: DdCheck): Bi => {
   const d = domainOf(o.email);
   return c.reserved ? b(`The e-mail address is on ${d}, a domain reserved for examples that no company can hold`, `البريد على ${d}، نطاق محجوز للأمثلة لا تملكه أي شركة`)
+    : c.throwaway ? b(`Mail for ${d} goes to ${c.throwaway}, a throwaway mail service: not an address a company holds`, `يصل بريد ${d} إلى ${c.throwaway}، وهي خدمة بريد مؤقت: ليس عنواناً تملكه شركة`)
     : b(`The e-mail domain ${d} doesn't exist`, `نطاق البريد ${d} غير موجود`);
 };
 
@@ -209,7 +210,7 @@ export const KYB_DAYS = 14;
  */
 export const RULES: { refuse: Bi[]; confirm: Bi[]; review: Bi[] } = {
   refuse: [
-    b("An e-mail domain reserved for examples, or one that doesn't exist", "نطاق بريد محجوز للأمثلة، أو غير موجود"),
+    b("An e-mail domain reserved for examples, one that doesn't exist, or one whose mail goes to a throwaway mail service", "نطاق بريد محجوز للأمثلة، أو غير موجود، أو يصل بريده إلى خدمة بريد مؤقت"),
     b("Papers Sila made, or the same file another company gave first", "أوراق صنعتها صلة، أو الملف نفسه الذي قدّمته شركة أخرى أولاً"),
     b("A paper whose number isn't the one registered, or one out of date; a registration or licence another company on Sila holds", "ورقة رقمها غير المسجّل، أو منتهية؛ أو سجل أو رخصة تحملها شركة أخرى في صلة"),
     b("A registration number not in its register's form (Saudi Arabia, China, the UK), or not on the registry extract given", "رقم تسجيل ليس بصيغة سجله (السعودية، الصين، المملكة المتحدة)، أو غير موجود في المستخرج المقدَّم"),
@@ -242,7 +243,7 @@ export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
   const fail: Bi[] = [], review: Bi[] = [];
   if (!o || !checked(o)) return { fail, review };
   const dom = check(o, "domain");
-  if (dom && !dismissed(dom) && (dom.reserved || dom.exists === false)) fail.push(domainFail(o, dom));
+  if (dom && !dismissed(dom) && (dom.reserved || dom.exists === false || dom.throwaway)) fail.push(domainFail(o, dom));
   const papers = check(o, "papers");
   if (!dismissed(papers)) for (const it of papers?.items ?? []) if (it.finding && it.paper && PAPER_FINDING[it.finding].fail) fail.push(paperText(it.paper, it.finding, it.detail));
   const given = givenProblems(o);
@@ -346,7 +347,7 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   // the contact domain
   const dom = check(o, "domain");
   if (dismissed(dom)) { /* the reviewer looked: not a concern */ }
-  else if (dom?.reserved || dom?.exists === false) f.push({ risk: "high", on: "domain", text: domainFail(o, dom) });
+  else if (dom?.reserved || dom?.exists === false || dom?.throwaway) f.push({ risk: "high", on: "domain", text: domainFail(o, dom) });
   else if (dom?.freeMail) f.push({ risk: "medium", on: "domain", text: b("It writes from a free mail service, not a company domain", "تراسل من خدمة بريد مجانية لا من نطاق شركة") });
   else if (dom?.ageDays !== undefined && dom.ageDays < 183) f.push({ risk: "medium", on: "domain", text: b(`Its e-mail domain was registered ${dom.ageDays} days ago`, `سُجّل نطاق بريدها قبل ${arDaysOf(dom.ageDays)}`) });
 
