@@ -265,7 +265,7 @@ export function headingsIn(chapter: string): { code: string; name: Bi; lines: nu
 export function lineName(l: KwLine, underHeading = false): Bi {
   // a name that says little alone: "Other", a state ("Fresh", "Crushed or ground"), or a fragment that continues
   // its parent ("of a kind used for…")
-  const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || onlyState(x);
+  const vague = (x?: string) => !x || /^other\b/i.test(x) || /^[a-z(\d]/.test(x) || /^(of|in|for|with|not|neither|containing|weighing|measuring|exceeding|having|put up)\b/i.test(x) || /^\S+-type\b/i.test(x) || onlyState(x);
   // a state and nothing else ("Frozen", "Fresh or chilled", "Dried, whether or not sliced"); "Frozen uncut fowls" names its goods
   const onlyState = (x: string) => /^(fresh|frozen|chilled|dried|crushed|ground|pressed|mixed|whole|dyed|bleached|unbleached|printed|plain|single|multiple)\b/i.test(x)
     && (x.toLowerCase().match(/[a-z]+/g) ?? []).every((w) => /ed$/.test(w) || /^(fresh|frozen|chilled|ground|whole|plain|single|multiple|uncut|cut|or|and|nor|whether|not|neither|in|the|of|a|an|but|than)$/.test(w));
@@ -327,10 +327,12 @@ export function goodsName(kw: KwLine[]): Bi {
     return t.length > 48 ? `${t.slice(0, 48).replace(/[\s,،]+\S*$/, "")}…` : t;
   };
   // in Arabic a line that is only a qualifier ("غيرها", "بنسج تويل", "يزن…") takes its heading's name
-  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|مصبوغ|مبيض|غير مبيض|مطبوع|معامل)/.test(x);
+  const arVague = (x: string) => x.length < 5 || /^(غيرها|غير ذلك|أخرى|الأخرى|من |بنسج|ذات |تزيد|لا تزيد|يزن|يزيد|مصبوغ|مبيض|غير مبيض|مطبوع|معامل|تعمل|بالضغط)/.test(x);
   const name = (l: KwLine): Bi => {
     const n = lineName(l);
-    return { en: short(n.en), ar: short(arVague(l.desc.ar.trim()) ? l.heading.ar : l.desc.ar) };
+    // "من كاميرات فيديو" ("of video cameras") names its goods once the "of" is set aside
+    const a = l.desc.ar.trim().replace(/^من\s+(?=\S{3,})/, "");
+    return { en: short(n.en), ar: short(arVague(a) ? l.heading.ar : a) };
   };
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
   const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];

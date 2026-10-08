@@ -1144,6 +1144,8 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   const was = { etd: s.etd, eta: s.eta };
   s.etd = etd; s.eta = eta;
   for (const it of s.checklist) if (it.addedBy === "rules") it.dueAt = dueAt(it.due, s);
+  // the credit's documents are due 21 days from the ship date
+  applyCredit(st, s);
   const day = (iso: string, lang: "en" | "ar") => new Intl.DateTimeFormat(lang === "ar" ? "ar-KW-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kuwait" }).format(new Date(iso));
   const what = b(
     [etd && was.etd !== etd && `ships ${day(etd, "en")}`, eta && was.eta !== eta && `arrives ${day(eta, "en")}`].filter(Boolean).join(", "),
@@ -1307,9 +1309,12 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.some((x) => x.en === "forwarder") && line(b("Forwarder", "وكيل الشحن"), name(before.forwarder), name(s.forwarder)),
     which === "all" && changed.some((x) => x.en === "broker") && line(b("Customs broker", "المخلّص الجمركي"), name(before.broker), name(s.broker ?? s.awaitingBroker)),
   ].filter((x): x is Bi => !!x);
-  const title = b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`), by = b(`${orgName(st, a.org).en} corrected the shipment's details.`, `صحّحت ${orgName(st, a.org).ar} تفاصيل الشحنة.`);
-  const tell = (org: string, which: "shared" | "all") => notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) });
   const shared = changed.filter((x) => x.en !== "broker"), brokers = [...new Set([was, s.broker].filter((x): x is string => !!x))];
+  // only the broker changed: the broker it was taken from reads that, not a correction
+  const moved = !shared.length && !!was && was !== s.broker;
+  const title = moved ? b(`Shipment ${s.id} went to another broker`, `انتقلت الشحنة ${s.id} إلى مخلّص آخر`) : b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`);
+  const by = moved ? b(`${orgName(st, a.org).en} gave the shipment to another broker.`, `سلّمت ${orgName(st, a.org).ar} الشحنة إلى مخلّص آخر.`) : b(`${orgName(st, a.org).en} corrected the shipment's details.`, `صحّحت ${orgName(st, a.org).ar} تفاصيل الشحنة.`);
+  const tell = (org: string, which: "shared" | "all") => notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) });
   if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p)) tell(p, "shared");
   for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, "all");
   audit(st, a, wsOf(st, a.org), b(`Corrected ${list.en} on ${s.id}`, `صحّح ${list.ar} في ${s.id}`));

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyCredit, COMMANDS } from "@core/actions";
 import { presentBy } from "@core/bank";
+import { docOf } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { flags, portBlockers, submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
@@ -39,6 +40,22 @@ describe("the documents a letter of credit calls for", () => {
     applyCredit(st, file());
     expect(file().checklist.some((i) => i.type === "INSPECTION")).toBe(false);
     expect(file().checklist.some((i) => i.type === "INSCERT")).toBe(true);
+  });
+
+  it("are due 21 days from the ship date: the transport document's, before it the file's planned one, never after the credit expires", () => {
+    const f = file(), lc = st.docs[itemOf("LC").doc!];
+    // the transport document's date, 21 days on, whatever the plan said
+    lc.latestShipment = "2026-11-30"; lc.validUntil = "2026-12-31";
+    f.etd = "2026-10-20";
+    const bl = st.docs[itemOf("BL").doc!];
+    expect(Date.parse(presentBy(st, f)!) - Date.parse(bl.date!)).toBe(21 * 86_400_000);
+    // before there is one, the planned ship date; one after the latest shipment day counts for nothing
+    for (const t of ["BL", "EBL", "AWB", "CMR"] as const) { const d = docOf(st, f, t); if (d) delete d.date; }
+    expect(presentBy(st, f)).toMatch(/^2026-11-10/);
+    f.etd = "2026-12-15";
+    expect(presentBy(st, f)).toMatch(/^2026-12-21/);
+    lc.validUntil = "2026-12-01";
+    expect(presentBy(st, f)).toMatch(/^2026-12-01/);
   });
 
   it("are never asked twice: what the checklist holds already isn't added", () => {

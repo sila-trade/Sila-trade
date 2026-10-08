@@ -53,12 +53,14 @@ export function creditAsks(st: Pick<State, "docs">, s: Shipment): DocType[] {
 
 /**
  * The last day the seller presents under the credit: 21 days after the goods were shipped (the transport document's
- * date, else the credit's latest shipment date) and never after the credit expires (UCP 600 Art. 14 c, 6 d).
+ * date; before it, the day the file says they ship, else the credit's latest shipment date) and never after the credit
+ * expires (UCP 600 Art. 14 c, 6 d). A ship date that moves moves it.
  */
 export function presentBy(st: Pick<State, "docs">, s: Shipment): string | undefined {
   const k = creditOf(st, s);
   if (!k) return undefined;
-  const shipped = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean)?.date ?? k.latestShipment;
+  const planned = s.etd && (!k.latestShipment || s.etd <= k.latestShipment) ? s.etd : undefined;
+  const shipped = TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean)?.date ?? planned ?? k.latestShipment;
   const by = shipped ? addDays(shipped, 21) : undefined;
   return by && k.expiry ? (by < k.expiry ? by : k.expiry) : by ?? k.expiry;
 }
