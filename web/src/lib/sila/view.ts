@@ -85,7 +85,8 @@ const SHIPPER_PAPERS: DocType[] = ["INV", "PL", "SI", "BKRQ", "VGM", "DGD"];
  * - the supplier: the credit it ships and presents under, and the transport document it presents to its bank;
  * - the forwarder issuing the transport document: the shipper's papers it drafts it from, until it has issued it;
  * - customs and the file's agencies, once it is shared with customs: what each uses (gov.ts);
- * - whoever asked for it, for a document sent in answer to a question (`id`).
+ * - whoever asked for it, for a document sent in answer to a question (`id`);
+ * - never the party that sends it.
  */
 export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string[] {
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st, s, o)).map((o) => o.id);
@@ -97,8 +98,10 @@ export function usersOf(st: St, s: Shipment, type: DocType, id?: string): string
   const broker = !!s.broker && !BROKER_SKIPS.includes(type) && valuationUses(st, s, type) && (!creditOnly || govUses(st, CUSTOMS).includes(type));
   // a document sent in answer to customs' or an agency's question goes to whoever asked, whenever it comes
   const askers = id ? s.checklist.filter((i) => i.doc === id && i.question).map((i) => s.customs.questions.find((q) => q.id === i.question)?.org ?? CUSTOMS) : [];
+  // nobody is sent what it sends itself (a supplier that issues its own transport document presents it as it is)
+  const sender = id ? st.docs[id]?.submittedBy : s.checklist.find((i) => i.type === type)?.owner;
   return [...new Set([...(broker ? [s.broker!] : []), ...(type === "LC" || presents ? [s.exporter] : []), ...(issuesBl && SHIPPER_PAPERS.includes(type) ? [s.forwarder!] : []), ...gov, ...askers])]
-    .filter((o) => o !== s.importer && !!st.orgs[o]);
+    .filter((o) => o !== s.importer && o !== sender && !!st.orgs[o]);
 }
 
 /**

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv } from "@core/env";
+import { riskOf, verdict } from "@core/diligence";
 import { kybStatus } from "@core/kyb";
 import type { Org, State } from "@core/types";
 import { buildApp } from "../src/app";
@@ -190,6 +191,24 @@ describe("screening on Sila", () => {
     expect((await admin.state()).orgs[org].kyb!.alerts.filter((a) => a.kind === "sanctions")).toHaveLength(1);
   });
 
+  it("a supplier on a US export-control list only: confirmed, it stays on its record and raises its risk; nothing is suspended or refused", async () => {
+    const org = (await imp.cmd("inviteOrg", ["China Telecom Corp. Ltd", "CN", "trade@chinatelecom.example", "exporter"])).json().result as string;
+    expect((await screenDue(pool, quiet)).raised).toBe(1);
+    let o = (await admin.state()).orgs[org];
+    const alert = o.kyb!.alerts.find((a) => a.kind === "sanctions")!;
+    expect(alert.matches!.every((m) => m.list === "us")).toBe(true);
+    expect(riskOf(o)?.factors[0].text.en).toBe("A possible match on the US Chinese Military-Industrial Complex Companies List, not yet reviewed");
+    expect(kybStatus(o)).toBe("hold");
+    expect((await admin.cmd("decideAlert", [org, alert.id, false, "Same company: name and address match the CMIC entry"])).json().changed).toBe(true);
+    const st = await admin.state();
+    o = st.orgs[org];
+    expect(o.suspended).toBeUndefined();
+    expect(kybStatus(o)).not.toBe("hold");
+    expect(verdict(o).fail).toEqual([]);
+    expect(riskOf(o)).toMatchObject({ risk: "high", level: "enhanced", factors: [{ text: { en: "On the US Chinese Military-Industrial Complex Companies List (US export controls), confirmed by Sila's reviewer" } }] });
+    expect(st.audit.some((a) => a.what.en === "Confirmed China Telecom Corp. Ltd is on the US Chinese Military-Industrial Complex Companies List: Same company: name and address match the CMIC entry")).toBe(true);
+  });
+
   it("the person who signs for a company is screened too; a company Sila doesn't verify as foreign carries the alert itself", async () => {
     expect((await imp.cmd("addMember", [{ name: "Usama Bin Ladin", email: "u.bl@gulfhorizon.com.kw", title: "Director", admin: true }])).json().changed).toBe(true);
     expect((await screenDue(pool, quiet)).raised).toBe(1);
@@ -222,8 +241,8 @@ describe("screening on Sila", () => {
     expect(await refreshLists(pool, ctx, quiet, true)).toEqual({ changed: [], failed: ["ofac"] });
     const s = (await admin.call("GET", "/api/screening")).json();
     expect(s.lists.find((l: { id: string }) => l.id === "ofac")).toMatchObject({ entries: 7, error: "only 1 listed (was 7)" });
-    // Al Rasheed Trust (UN), Mahan Air (EU and US), Usama Bin Ladin (US)
-    expect(s).toMatchObject({ on: true, hits: 4 });
+    // Al Rasheed Trust (UN), Mahan Air (EU and US), China Telecom (US CMIC), Usama Bin Ladin (US)
+    expect(s).toMatchObject({ on: true, hits: 5 });
     expect((await imp.call("GET", "/api/screening")).statusCode).toBe(403);
   });
 

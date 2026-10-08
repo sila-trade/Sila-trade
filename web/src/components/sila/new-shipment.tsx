@@ -146,7 +146,8 @@ function Wizard() {
   // brokerages the importer invited that haven't registered yet, or asked and that haven't answered: a file can wait
   // for one, and goes to it once it has registered, the importer signed and it accepted
   const invited = forBroker ? [] : st.mandates.filter((m) => m.importer === me.org.id && st.orgs[m.broker] && ((m.state === "pending" && !st.orgs[m.broker].member) || m.state === "requested"));
-  const pick = forBroker ? me.org.id : f.broker || brokers[0]?.broker || "later";
+  // one appointed broker is the file's unless another is chosen; with more than one, the importer picks
+  const pick = forBroker ? me.org.id : f.broker || (brokers.length === 1 ? brokers[0].broker : brokers.length ? "" : "later");
   const mandate = brokers.find((m) => m.broker === pick);
   const broker = mandate ? pick : "";
   const awaited = pick.startsWith("wait:") && invited.some((m) => `wait:${m.broker}` === pick) ? pick.slice(5) : "";
@@ -266,7 +267,7 @@ function Wizard() {
     ...(f.exporter === "__new" ? stand("__new_supplier", f.newName.trim() || tx("Your supplier", "مورّدك"), f.newName.trim() || "مورّدك", "trading") : {}),
     ...(f.forwarder === "__new" ? stand("__new_forwarder", f.fwdName.trim() || tx("Your forwarder", "وكيل شحنك"), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
   } } as State;
-  const pv: Shipment = { ...draft, broker: pick !== "later" ? "__broker" : undefined, checklist, customs: { ...draft.customs, shared: willShare } };
+  const pv: Shipment = { ...draft, broker: pick && pick !== "later" ? "__broker" : undefined, checklist, customs: { ...draft.customs, shared: willShare } };
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder, CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o): o is string => !!o));
   const brokerName = signing ? L(st.orgs[signing]?.short ?? { en: "", ar: "" }) : pick === "invite" ? f.ibName.trim() : broker || awaited ? L(st.orgs[broker || awaited]?.short ?? { en: "", ar: "" }) : "";
 
@@ -513,6 +514,7 @@ function Wizard() {
                     : pick === "invite" ? tx(`Sila e-mails ${brokerName} an invitation, and the file waits for them.`, `ترسل صلة دعوة إلى ${brokerName}، وينتظرهم الملف.`)
                     : awaited ? tx(`The file waits for ${brokerName}.`, `ينتظر الملف ${brokerName}.`)
                     : broker ? tx(`Your broker, ${brokerName}, gets the file and prepares the declaration from the checked documents.`, `يصل الملف إلى مخلّصك ${brokerName}، ويُعدّ البيان من المستندات المفحوصة.`)
+                    : !pick ? tx("Choose which of your brokers clears it.", "اختر أيّ مخلّصيك يخلّصها.")
                     : tx("No broker yet: choose one from the file before the goods arrive.", "لا مخلّص بعد: اختر مخلّصك من الملف قبل وصول البضاعة.")}</li>
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}
                   {f.payment === "lc" && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker

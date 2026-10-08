@@ -229,7 +229,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
       source: bi, note: bi,
       items: z.array(z.object({ label: text(300), detail: text(500).optional(), url: z.string().url().max(500).optional(), paper: docType.optional(),
         finding: z.enum(["made", "copied", "old"]).optional() }).strict()).max(30).optional(),
-      lei: text(20).optional(), entity: text(40).optional(), registration: text(40).optional(),
+      lei: text(20).optional(), entity: text(40).optional(), registration: text(40).optional(), registeredAs: text(80).optional(),
       countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20).optional(), freeMail: z.boolean().optional(), ageDays: z.number().int().min(0).max(100_000).optional(),
       reserved: z.boolean().optional(), exists: z.boolean().optional(),
     }).strict()).max(6),

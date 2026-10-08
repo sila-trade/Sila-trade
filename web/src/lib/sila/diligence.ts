@@ -1,6 +1,6 @@
 import { type Bi, arDaysOf } from "../i18n";
 import { COUNTRY, DOC } from "./catalog";
-import { alertsOf } from "./kyb";
+import { alertsOf, usListsOf, usListsOnly } from "./kyb";
 import type { DdCheck, DdKey, Org, PaperFinding } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -175,18 +175,23 @@ const domainFail = (o: Org, c: DdCheck): Bi => {
 export const KYB_DAYS = 14;
 
 /** The fixed rules, as Sila's admin reads them: what refuses a party at once, and what waits for Sila's reviewer. */
-export const RULES: { refuse: Bi[]; review: Bi[] } = {
+export const RULES: { refuse: Bi[]; confirm: Bi[]; review: Bi[] } = {
   refuse: [
     b("An e-mail domain reserved for examples, or one that doesn't exist", "نطاق بريد محجوز للأمثلة، أو غير موجود"),
     b("Papers Sila made, or the same file another company gave first", "أوراق صنعتها صلة، أو الملف نفسه الذي قدّمته شركة أخرى أولاً"),
     b("A registration number not in its register's form (Saudi Arabia, China, the UK)", "رقم تسجيل ليس بصيغة سجله (السعودية، الصين، المملكة المتحدة)"),
     b("An account number that fails its check digits, or is SWIFT's example IBAN", "رقم حساب لا تصح أرقام تحققه، أو هو رقم الآيبان المثال لدى سويفت"),
-    b("A sanctions match Sila's reviewer confirmed", "تطابق في قائمة عقوبات أكّده مراجع صلة"),
+    b("A match on the UN, EU, UK or US SDN sanctions lists that Sila's reviewer confirmed", "تطابق في قوائم عقوبات الأمم المتحدة أو الاتحاد الأوروبي أو المملكة المتحدة أو قائمة SDN الأمريكية أكّده مراجع صلة"),
     b(`A supplier that gives nothing to verify it within ${KYB_DAYS} days of being asked`, `مورد لا يقدّم ما يوثّقه خلال ${KYB_DAYS} يوماً من طلبه`),
+  ],
+  confirm: [
+    b("A supplier's registration number held by an active record at the Global LEI register, under its name: its registry check is made", "رقم تسجيل المورد يحمله سجل نشط في السجل العالمي لمعرّفات LEI باسمه: يُستوفى فحص سجله"),
   ],
   review: [
     b("A free mail service, or a domain registered in the last six months", "خدمة بريد مجانية، أو نطاق سُجّل في الأشهر الستة الأخيرة"),
+    b("An LEI record under the registration number given but another name, or under its name but another number", "سجل LEI برقم التسجيل المقدَّم لكن باسم آخر، أو باسمها لكن برقم آخر"),
     b("A politically exposed person, or news naming it with a financial-crime term", "شخص معرّض سياسياً، أو أخبار تذكرها مع عبارة جريمة مالية"),
+    b("A match on a US export-control or investment list (Entity List, CMIC list): confirmed, it raises the risk and refuses nothing, as these lists don't bar importing into Kuwait", "تطابق في قائمة أمريكية لضوابط التصدير أو الاستثمار (قائمة الكيانات، قائمة CMIC): إذا تأكّد يرفع المخاطر ولا يرفض شيئاً، إذ لا تمنع هذه القوائم الاستيراد إلى الكويت"),
     b("A country on FATF's lists or under embargo", "بلد على قوائم مجموعة العمل المالي أو تحت حظر"),
     b("A registry extract older than six months", "مستخرج سجل أقدم من ستة أشهر"),
     b("A bank account changed after it was confirmed", "حساب مصرفي تغيّر بعد تأكيده"),
@@ -208,10 +213,24 @@ export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
   if (reg) fail.push(reg);
   const acct = o.kyb?.given?.iban ? accountProblem(o.kyb.given.iban, o.country) : undefined;
   if (acct) fail.push(acct);
-  if (alertsOf(o).some((a) => a.kind === "sanctions" && a.state === "confirmed")) fail.push(b("A sanctions match Sila's reviewer confirmed", "تطابق في قائمة عقوبات أكّده مراجع صلة"));
+  if (alertsOf(o).some((a) => a.kind === "sanctions" && a.state === "confirmed" && !usListsOnly(a))) fail.push(b("A sanctions match Sila's reviewer confirmed", "تطابق في قائمة عقوبات أكّده مراجع صلة"));
   const said = new Set(fail.map((x) => x.en));
   for (const x of riskOf(o)?.factors ?? []) if (!said.has(x.text.en)) { said.add(x.text.en); review.push(x.text); }
   return { fail, review };
+}
+
+/** What an LEI record that isn't kept up says: the company no longer active, its LEI lapsed (not renewed) or retired. */
+const LEI_STATUS: Record<string, Bi> = {
+  LAPSED: b("lapsed (not renewed)", "منتهٍ لعدم التجديد"), RETIRED: b("retired", "متوقف"), ANNULLED: b("annulled", "ملغى"),
+  MERGED: b("merged into another", "مدموج في غيره"), DUPLICATE: b("a duplicate", "مكرر"), INACTIVE: b("inactive", "غير نشطة"),
+};
+function leiState(entity?: string, registration?: string): Bi {
+  const said = (x: string) => LEI_STATUS[x] ?? b(x.toLowerCase().replace(/_/g, " "), x);
+  const parts: Bi[] = [];
+  if (entity && entity !== "ACTIVE") parts.push(b(`the register shows the company ${said(entity).en}`, `يُظهر السجل الشركة ${said(entity).ar}`));
+  if (registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(registration)) parts.push(b(`its LEI is ${said(registration).en}`, `معرّف LEI الخاص بها ${said(registration).ar}`));
+  const en = parts.map((p) => p.en).join("; "), ar = parts.map((p) => p.ar).join("؛ ");
+  return b(en.charAt(0).toUpperCase() + en.slice(1), ar);
 }
 
 export const RISK_NAME: Record<Risk, Bi> = { low: b("Low risk", "مخاطر منخفضة"), medium: b("Medium risk", "مخاطر متوسطة"), high: b("High risk", "مخاطر عالية") };
@@ -237,8 +256,13 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   if (!o || !checked(o)) return undefined;
   const f: Factor[] = [];
   // the sanctions and restricted-party lists: an open or confirmed possible match
-  for (const a of alertsOf(o).filter((x) => x.kind === "sanctions" && x.state !== "cleared"))
-    f.push({ risk: "high", on: "lists", text: a.state === "open" ? b("A possible match on a sanctions list, not yet reviewed", "تطابق محتمل في قائمة عقوبات لم يُراجع بعد") : b("A sanctions match confirmed by Sila's reviewer", "تطابق في قائمة عقوبات أكّده مراجع صلة") });
+  for (const a of alertsOf(o).filter((x) => x.kind === "sanctions" && x.state !== "cleared")) {
+    // the US export-control and investment lists: a risk, not a sanctions match (kyb.ts usListsOnly)
+    const us = usListsOnly(a), on = us ? usListsOf(a) : undefined;
+    f.push({ risk: "high", on: "lists", text: a.state === "open"
+      ? (on ? b(`A possible match on ${on.en}, not yet reviewed`, `تطابق محتمل في ${on.ar} لم يُراجع بعد`) : b("A possible match on a sanctions list, not yet reviewed", "تطابق محتمل في قائمة عقوبات لم يُراجع بعد"))
+      : (on ? b(`On ${on.en} (US export controls), confirmed by Sila's reviewer`, `مدرجة في ${on.ar} (ضوابط التصدير الأمريكية)، أكّد ذلك مراجع صلة`) : b("A sanctions match confirmed by Sila's reviewer", "تطابق في قائمة عقوبات أكّده مراجع صلة")) });
+  }
   // the company's own country
   const cr = countryRisk(o.country);
   if (cr) f.push({ risk: cr === "monitored" ? "medium" : "high", on: "country", text: b(`${countryName(o.country).en} is ${RISK_TEXT[cr].en}`, `${countryName(o.country).ar} ${RISK_TEXT[cr].ar}`) });
@@ -257,7 +281,9 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   // the registry: a record that isn't kept up
   const reg = check(o, "registry");
   if (reg?.lei && !dismissed(reg) && ((reg.entity && reg.entity !== "ACTIVE") || (reg.registration && !["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(reg.registration))))
-    f.push({ risk: "medium", on: "registry", text: b(`Its LEI record is ${[reg.entity, reg.registration].filter(Boolean).join(", ").toLowerCase()}`, `سجل LEI الخاص بها ${[reg.entity, reg.registration].filter(Boolean).join("، ")}`) });
+    f.push({ risk: "medium", on: "registry", text: leiState(reg.entity, reg.registration) });
+  // a record under the number it gave but another name, or under its name but another number
+  else if (open(reg) || relevant(reg)) f.push({ risk: "medium", on: "registry", text: b("Its LEI record doesn't match the name or registration number it gave", "سجل LEI الخاص بها لا يطابق الاسم أو رقم التسجيل الذي قدّمته") });
   // ownership: a parent on a list, or in a high-risk country
   const own = check(o, "ownership");
   if (open(own)) f.push({ risk: "high", on: "ownership", text: b("A parent company may be on a sanctions list, not yet reviewed", "قد تكون شركة أم في قائمة عقوبات، لم يُراجع بعد") });

@@ -48,11 +48,20 @@ export function leiRecord(x: any): LeiRecord {
   };
 }
 
-/** Records for a company's name (best first) or its LEI, at most ten, each with its registration authority named. */
-export async function lookUpLei(q: string, get: Getter = httpGet, base = GLEIF): Promise<LeiRecord[]> {
+/** What narrows a look-up: the country of the legal address (ISO code), the number the company is registered under. */
+export type LeiFilter = { country?: string; registeredAs?: string };
+
+/**
+ * Records for a company's name (best first), its LEI, or the number it is registered under, at most ten, each with its
+ * registration authority named. With a country, only records whose legal address is there: a common name abroad
+ * otherwise fills the ten before the company's own record.
+ */
+export async function lookUpLei(q: string, get: Getter = httpGet, base = GLEIF, by: LeiFilter = {}): Promise<LeiRecord[]> {
   const term = q.trim();
-  if (term.length < 3) return [];
-  const url = LEI.test(term.toUpperCase()) ? `${base}/lei-records/${term.toUpperCase()}` : `${base}/lei-records?filter%5Bfulltext%5D=${encodeURIComponent(term)}&page%5Bsize%5D=10`;
+  if (term.length < 3 && !by.registeredAs) return [];
+  const country = by.country && /^[A-Z]{2}$/.test(by.country) ? `&filter%5Bentity.legalAddress.country%5D=${by.country}` : "";
+  const url = by.registeredAs ? `${base}/lei-records?filter%5Bentity.registeredAs%5D=${encodeURIComponent(by.registeredAs.trim())}${country}&page%5Bsize%5D=10`
+    : LEI.test(term.toUpperCase()) ? `${base}/lei-records/${term.toUpperCase()}` : `${base}/lei-records?filter%5Bfulltext%5D=${encodeURIComponent(term)}${country}&page%5Bsize%5D=10`;
   const r = await get(url, { maxBytes: 4 * 1024 * 1024, timeoutMs: 20_000, accept: "application/vnd.api+json" });
   if (r.status === 404) return [];
   if (r.status !== 200) throw new Error(`GLEIF answered ${r.status}`);

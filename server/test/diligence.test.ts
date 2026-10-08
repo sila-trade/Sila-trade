@@ -15,6 +15,7 @@ import { loadScenario } from "../src/core/fixtures";
 import { diligenceDue, diligenceFrom, type DiligenceCtx } from "../src/diligence/diligence";
 import { importTariff } from "../src/reference/tariff";
 import { refreshLists, screeningFrom } from "../src/screening/screening";
+import { score, words } from "../src/screening/match";
 import type { Getter } from "../src/lib/get";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
@@ -46,6 +47,13 @@ const sources: Getter = async (url) => {
     return ok(/Khalid Al-Rashidi|خالد الرشيدي/.test(q) ? read("diligence/wikidata.json") : '{"head":{"vars":[]},"results":{"bindings":[]}}', "application/sparql-results+json");
   }
   if (u.host === "gleif.test") {
+    const q = decodeURIComponent(u.search);
+    // records as the register keeps them: a Saudi company under its commercial registration, its English name among the
+    // other names; a Brazilian one whose short name is its whole name
+    if (/filter\[entity\.registeredAs\]=1010445566&filter\[entity\.legalAddress\.country\]=SA/.test(q)) return ok(leiJson("5493000NAJDPALM00012", "شركة نخيل نجد للتمور", ["NAJD PALM DATES COMPANY"], "SA", "1010445566"));
+    // a name searched with its legal form finds nothing at the register; its own words find it
+    if (/filter\[fulltext\]=arcelik&filter\[entity\.legalAddress\.country\]=TR/.test(q)) return ok(leiJson("789000748KTQCUMJ0R25", "ARÇELİK ANONİM ŞİRKETİ", ["Arçelik Anonim Şirketi"], "TR", "54957"));
+    if (/filter\[fulltext\]=BRF S\.A\.&filter\[entity\.legalAddress\.country\]=BR/.test(q)) return ok(leiJson("254900MTXR9LUVQFU480", "BRF S.A.", [], "BR", "01838723000127"));
     if (u.pathname.endsWith("/direct-parent")) return u.pathname.includes("549300C16Q6C2NMAI063") ? ok(read("diligence/parent.json")) : { status: 404, body: Buffer.from("{}"), type: "application/json", url };
     if (u.pathname.endsWith("/ultimate-parent")) return { status: 404, body: Buffer.from("{}"), type: "application/json", url };
     if (u.pathname.includes("/registration-authorities/")) return ok(read("gleif/ra.json"));
@@ -64,6 +72,10 @@ const sources: Getter = async (url) => {
   if (u.host === "dns.test") return ok(/ghost/.test(u.searchParams.get("name") ?? "") ? '{"Status":3}' : '{"Status":0}', "application/dns-json");
   throw new Error(`no stand-in for ${url}`);
 };
+/** one record as GLEIF answers a search with it */
+const leiJson = (lei: string, name: string, other: string[], country: string, number: string) => JSON.stringify({ data: [{ type: "lei-records", id: lei, attributes: { lei,
+  entity: { legalName: { name }, otherNames: other.map((n) => ({ name: n })), legalAddress: { addressLines: ["PO Box 1"], city: "Riyadh", country, postalCode: "11411" }, registeredAt: { id: "RA000420" }, registeredAs: number, legalForm: { id: "8888" }, status: "ACTIVE" },
+  registration: { status: "ISSUED", lastUpdateDate: "2026-05-01T00:00:00Z", nextRenewalDate: "2027-05-01T00:00:00Z" } } }] });
 const config = loadConfig({
   ...process.env, SCREENING: "on", SANCTIONS_MIRROR: "http://mirror.test/lists", DILIGENCE: "on",
   WIKIDATA_SPARQL: "https://wikidata.test/sparql", GDELT_DOC: "https://gdelt.test/api/v2/doc/doc", RDAP_BASE: "https://rdap.test", GLEIF_BASE: "https://gleif.test/api/v1", DOH_BASE: "https://dns.test/resolve",
@@ -110,6 +122,11 @@ describe("the rules", () => {
     expect(registryProblem("SC123456", "GB")).toBeUndefined();
     // a register with no one form: its own check, once Sila reads it
     expect(registryProblem("55512", "QA")).toBeUndefined();
+  });
+  it("a company's name against its register's: the legal form in any language set aside", () => {
+    expect(score("company", words("Arçelik A.Ş."), words("ARÇELİK ANONİM ŞİRKETİ"))).toBe(1);
+    expect(score("company", words("Porcelanosa S.A."), words("PORCELANOSA SOCIEDAD ANONIMA"))).toBe(1);
+    expect(score("company", words("Opple Lighting Co., Ltd."), words("Opple Lighting Youxian Gongsi"))).toBe(1);
   });
   it("country risk: FATF's lists and comprehensive embargoes; Sila's home jurisdiction is its own assessment's", () => {
     expect(countryRisk("IR")).toBe("embargo");
@@ -279,6 +296,48 @@ describe("a company that can't be what it says", () => {
     o = (await admin.state()).orgs[org];
     expect(o.kyb?.refused).toBeUndefined();
     expect(o.kyb?.given).toMatchObject({ iban: "SA3510000000123456789012", signatory: "Faisal Al-Harbi" });
+  });
+
+  it("the register confirms what a supplier gave: its number held by an active LEI record under its name makes the registry check", async () => {
+    const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
+    const org = (await imp.cmd("inviteOrg", ["Najd Palm Dates Company", "SA", "export@najdpalm.com.sa", "exporter"])).json().result as string;
+    const extract = await pdf("najd-palm-cr", "upload:test");
+    await execute(pool, { kind: "system", actor: { org, person: `p-${org}` } }, "giveKyb", [{ registryNo: "1010 445566", authority: "Ministry of Commerce, Saudi Arabia", signatory: "Saad Al-Otaibi", iban: "SA35 1000 0000 1234 5678 9012", bank: "Al Rajhi Bank" }, extract], "t-najd");
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const st = await admin.state(), o = st.orgs[org];
+    // found by the number, in its country; the register's English name shown, not its Arabic legal name
+    expect(asked.some((u) => u.includes("filter%5Bentity.registeredAs%5D=1010445566&filter%5Bentity.legalAddress.country%5D=SA"))).toBe(true);
+    expect(o.dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "clear", lei: "5493000NAJDPALM00012", registeredAs: "1010445566", note: { en: expect.stringMatching(/^LEI 5493000NAJDPALM00012: NAJD PALM DATES COMPANY, registered at/) } });
+    expect(o.kyb!.checks.registry).toMatchObject({ state: "ok", ref: "LEI 5493000NAJDPALM00012", source: { en: "Global LEI register: registered as 1010445566, active, LEI 5493000NAJDPALM00012" } });
+    expect(o.kyb!.checks.signatory.state).toBe("pending");
+    expect(st.audit.some((a) => a.who.en === "Sila's automatic checks" && a.what.en === "Registry confirmed for Najd Palm Dates Company at the Global LEI register (1010445566)")).toBe(true);
+    expect(riskOf(o)?.factors.some((f) => f.on === "registry")).toBe(false);
+  });
+
+  it("a number the register holds under another company's name: for Sila's reviewer, never confirmed, not refused", async () => {
+    const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
+    const org = (await imp.cmd("inviteOrg", ["Qassim Gold Dates", "SA", "sales@qassimgold.com.sa", "exporter"])).json().result as string;
+    await execute(pool, { kind: "system", actor: { org, person: `p-${org}` } }, "giveKyb", [{ registryNo: "1010445566", authority: "Ministry of Commerce, Saudi Arabia", signatory: "Fahad Al-Qahtani", iban: "SA35 1000 0000 1234 5678 9012" }, await pdf("qassim-cr", "upload:test")], "t-qassim");
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const o = (await admin.state()).orgs[org];
+    expect(o.dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "found", note: { en: expect.stringMatching(/^The registration number given, 1010445566, is NAJD PALM DATES COMPANY's at the LEI register/) } });
+    expect(o.kyb!.checks.registry.state).toBe("pending");
+    expect(o.kyb!.refused).toBeUndefined();
+    expect(riskOf(o)?.factors.find((f) => f.on === "registry")?.text.en).toBe("Its LEI record doesn't match the name or registration number it gave");
+  });
+
+  it("a name that is only its legal form and three letters (BRF S.A.): found at the register in its own country", async () => {
+    const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
+    const org = (await imp.cmd("inviteOrg", ["BRF S.A.", "BR", "export@brf-global.com", "exporter"])).json().result as string;
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    expect((await admin.state()).orgs[org].dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "clear", lei: "254900MTXR9LUVQFU480" });
+  });
+
+  it("a name the register's search misses with its legal form (Arçelik A.Ş.): found by its own words", async () => {
+    const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
+    const org = (await imp.cmd("inviteOrg", ["Arçelik A.Ş.", "TR", "export@arcelik.com.tr", "exporter"])).json().result as string;
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    expect((await admin.state()).orgs[org].dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "clear", lei: "789000748KTQCUMJ0R25", registeredAs: "54957" });
   });
 
   it("a supplier on two files gives what verifies it from its link on one: refused at once, and Sila carries it to the other", async () => {

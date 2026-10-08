@@ -36,6 +36,32 @@ export const SANCTION_LIST: Record<SanctionMatch["list"], Bi> = {
   us: b("US Consolidated Screening List", "القائمة الأمريكية الموحدة للفحص"),
 };
 
+/** The US export-control and investment lists on the Consolidated Screening List, by the code Sila keeps for each. */
+const US_LIST: Record<string, Bi> = {
+  EL: b("Entity List", "قائمة الكيانات"),
+  MEU: b("Military End-User List", "قائمة المستخدمين النهائيين العسكريين"),
+  UVL: b("Unverified List", "القائمة غير المتحقق منها"),
+  DPL: b("Denied Persons List", "قائمة الأشخاص المحرومين"),
+  CMIC: b("Chinese Military-Industrial Complex Companies List", "قائمة شركات المجمع الصناعي العسكري الصيني"),
+  SSI: b("Sectoral Sanctions Identifications List", "قائمة العقوبات القطاعية"),
+};
+
+/**
+ * A possible match only on the US export-control and investment lists (the Commerce Department's Entity List, the
+ * Treasury's CMIC list and the like). They govern US-origin goods and US persons; they don't bar a Kuwaiti company from
+ * buying from the party, so a confirmed match raises its risk and stays on its record, and suspends nothing. A match on
+ * the UN, EU, UK or SDN lists is a sanctions match.
+ */
+export const usListsOnly = (a: KybAlert) => a.kind === "sanctions" && !!a.matches?.length && a.matches.every((m) => m.list === "us");
+
+/** Which US lists an alert's matches are on, by name: "Entity List and CMIC list". */
+export function usListsOf(a: KybAlert): Bi {
+  const codes = [...new Set((a.matches ?? []).filter((m) => m.list === "us").map((m) => m.programs?.[0] ?? /^US-([A-Z-]+?)-/.exec(m.ref)?.[1] ?? ""))].filter(Boolean);
+  const names = codes.map((c) => US_LIST[c] ?? b(c, c));
+  const join = (xs: string[], and: string) => (xs.length < 2 ? xs[0] ?? "" : `${xs.slice(0, -1).join(and === " و" ? "، " : ", ")}${and}${xs[xs.length - 1]}`);
+  return names.length ? { en: `the US ${join(names.map((n) => n.en), " and the ")}`, ar: join(names.map((n) => `${n.ar} الأمريكية`), " و") } : SANCTION_LIST.us;
+}
+
 /**
  * The lists a company was screened against and when: what the server last checked (the real product), or the
  * morning's run (the demo). Undefined when it hasn't been screened yet.

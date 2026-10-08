@@ -323,6 +323,13 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
         {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
         {canAmend && <CustomsSwitch s={s} me={me} />}
+        {/* a broker on the file is changed to another appointed one until the declaration is approved */}
+        {s.broker && me.org.id === s.importer && canAmend && (s.declaration.state === "not_ready" || s.declaration.state === "draft")
+          && me.st.mandates.some((m) => m.importer === s.importer && m.broker !== s.broker && m.state === "active" && me.st.orgs[m.broker] && !me.st.orgs[m.broker].suspended) && (
+          <div className="flex justify-end border-t border-line px-5 py-2.5">
+            <button onClick={() => setFix("broker")} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{tx("Change the broker", "غيّر المخلّص")}</button>
+          </div>
+        )}
         {!s.broker && me.org.id === s.importer && canAmend && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
             <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{awaited
@@ -396,14 +403,16 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   const mine = st.mandates.filter((m) => m.importer === s.importer);
   const broker = (id: string) => st.orgs[id];
   const usable = (id: string) => !!broker(id) && !broker(id).suspended;
-  const appointed = [...new Set(mine.filter((m) => m.state === "active").map((m) => m.broker))].filter(usable);
+  // a file with its broker goes to another appointed broker; one without may also wait for, or sign, another
+  const changing = !!s.broker;
+  const appointed = [...new Set(mine.filter((m) => m.state === "active").map((m) => m.broker))].filter((id) => usable(id) && id !== s.broker);
   // registered and waiting for the importer's signature, or its broker before: signed again here
   // asked: signed, waiting for the broker's answer
-  const asked = [...new Set(mine.filter((m) => m.state === "requested").map((m) => m.broker))].filter(usable);
-  const toSign = [...new Set(mine.filter((m) => (m.state === "pending" || m.state === "ended") && broker(m.broker)?.member).map((m) => m.broker))].filter((id) => usable(id) && !appointed.includes(id) && !asked.includes(id));
-  const invited = [...new Set(mine.filter((m) => m.state === "pending" && !broker(m.broker)?.member).map((m) => m.broker))].filter((id) => !!broker(id));
+  const asked = changing ? [] : [...new Set(mine.filter((m) => m.state === "requested").map((m) => m.broker))].filter(usable);
+  const toSign = changing ? [] : [...new Set(mine.filter((m) => (m.state === "pending" || m.state === "ended") && broker(m.broker)?.member).map((m) => m.broker))].filter((id) => usable(id) && !appointed.includes(id) && !asked.includes(id));
+  const invited = changing ? [] : [...new Set(mine.filter((m) => m.state === "pending" && !broker(m.broker)?.member).map((m) => m.broker))].filter((id) => !!broker(id));
   const known = new Set([...appointed, ...asked, ...toSign, ...invited]);
-  const onSila = Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !known.has(o.id));
+  const onSila = changing ? [] : Object.values(st.orgs).filter((o) => o.kind === "broker" && o.member && !o.suspended && !known.has(o.id) && o.id !== s.broker);
   type Pick = { how: "give" | "sign" | "wait"; id: string } | { how: "sila" } | { how: "invite" };
   const [pick, setPick] = useState<Pick | null>(() => s.awaitingBroker && known.has(s.awaitingBroker)
     ? { how: toSign.includes(s.awaitingBroker) ? "sign" : "wait", id: s.awaitingBroker }
@@ -434,7 +443,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
     : pick.how === "wait" ? tx("This shipment waits for them", "تنتظرهم هذه الشحنة") : tx("Send the invitation", "أرسل الدعوة");
   const ready = !!pick && !invited_ && !waitingNow && (pick.how !== "sila" || !!other) && (pick.how !== "invite" || (!!invite.name.trim() && invite.email.includes("@")));
   return (
-    <Modal open onClose={onClose} title={tx(`Broker for shipment ${s.id}`, `المخلّص للشحنة ${s.id}`)}
+    <Modal open onClose={onClose} title={changing ? tx(`Change the broker for shipment ${s.id}`, `تغيير المخلّص للشحنة ${s.id}`) : tx(`Broker for shipment ${s.id}`, `المخلّص للشحنة ${s.id}`)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{invited_ ? tx("Done", "تم") : tx("Close", "إغلاق")}</button>
         {!invited_ && pick && !waitingNow && <button disabled={!ready} onClick={go} className={btn.primary}>{pick.how === "sign" || pick.how === "sila" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</button>}
@@ -471,6 +480,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
             )}
           </div>
         )}
+        {!changing && (
         <div className={choice(on({ how: "invite" }))}>
           <button onClick={() => setPick({ how: "invite" })} className="w-full text-start">
             <span className="block font-medium text-fg">{tx("Invite my broker", "ادعُ مخلّصي")}</span>
@@ -483,6 +493,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
             </div>
           )}
         </div>
+        )}
         {(pick?.how === "sign" || pick?.how === "sila") && (
           <label className="flex items-center gap-2 pt-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{tx("Send my files to customs before arrival", "أرسل ملفاتي إلى الجمارك قبل الوصول")}</label>
         )}

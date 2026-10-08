@@ -11,7 +11,7 @@ import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { COUNTRY } from "@/lib/sila/catalog";
 import { checked as ddChecked, DD_NAME, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
-import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST } from "@/lib/sila/kyb";
+import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST, usListsOf, usListsOnly } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { PENDING } from "@/lib/sila/connections";
 import { OpenFile } from "@/components/live/file";
@@ -53,6 +53,8 @@ export default function MonitoringPage() {
   const checked = st.screening ? st.screening.lists.map((l) => l.checked ?? "").sort().pop() || undefined : lastScreening(now);
   const open = alerts.filter((x) => x.a.state === "open").length + findings.length;
   const target = decide ? alerts.find((x) => x.a.id === decide.alert) : undefined;
+  // confirming a match on a US export-control list records it; it suspends nothing
+  const listing = !!decide && !decide.clear && !!target && usListsOnly(target.a);
   const checkOrg = check ? st.orgs[check.org] : undefined;
   const reviewOrg = review ? st.orgs[review.org] : undefined;
   const close = () => { setDecide(null); setCheck(null); setReview(null); setNote(""); setRef(""); setActivity(""); };
@@ -100,7 +102,9 @@ export default function MonitoringPage() {
                   {a.state === "open" && (
                     <div className="flex gap-2">
                       <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: true }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Clear", "إغلاق")}</button>
-                      {a.kind !== "pattern" && <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{tx("Suspend company", "تعليق الشركة")}</button>}
+                      {a.kind !== "pattern" && (usListsOnly(a)
+                        ? <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Confirm the listing", "تأكيد الإدراج")}</button>
+                        : <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{tx("Suspend company", "تعليق الشركة")}</button>)}
                     </div>
                   )}
                 </li>
@@ -158,9 +162,11 @@ export default function MonitoringPage() {
       )}
 
       <Modal open={!!decide || !!check || !!review} onClose={close}
-        title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : check ? tx(`${KYB_NAME[check.key].en}: ${checkOrg ? checkOrg.short.en : ""}`, `${KYB_NAME[check.key].ar}: ${checkOrg ? checkOrg.short.ar : ""}`) : decide?.clear ? tx(`Clear the alert: ${target ? target.o.short.en : ""}`, `إغلاق التنبيه: ${target ? target.o.short.ar : ""}`) : tx(`Suspend ${target ? target.o.short.en : "the company"}`, `تعليق ${target ? target.o.short.ar : "الشركة"}`)}
-        footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={save} className={decide && !decide.clear ? btn.danger : btn.primary}>{decide ? (decide.clear ? tx("Clear the alert", "إغلاق التنبيه") : tx("Suspend", "تعليق")) : tx("Save", "حفظ")}</button></>}>
-        <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Relevant: it counts in the party's risk, and enhanced diligence applies.", "ذات صلة: تُحتسب في مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not relevant: it no longer counts in the party's risk while the finding stays the same.", "ليست ذات صلة: لا تُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : check ? tx("Record where the check was made. It shows on every file the company is on.", "سجّل أين تم الفحص. يظهر في كل ملف للشركة.") : decide?.clear ? tx("The check it held stands again, and the files it is on show it.", "يعود الفحص المعلّق سارياً وتظهر ذلك ملفاتها.") : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
+        title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : check ? tx(`${KYB_NAME[check.key].en}: ${checkOrg ? checkOrg.short.en : ""}`, `${KYB_NAME[check.key].ar}: ${checkOrg ? checkOrg.short.ar : ""}`) : decide?.clear ? tx(`Clear the alert: ${target ? target.o.short.en : ""}`, `إغلاق التنبيه: ${target ? target.o.short.ar : ""}`) : listing ? tx(`Confirm the listing: ${target!.o.short.en}`, `تأكيد الإدراج: ${target!.o.short.ar}`) : tx(`Suspend ${target ? target.o.short.en : "the company"}`, `تعليق ${target ? target.o.short.ar : "الشركة"}`)}
+        footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={save} className={decide && !decide.clear && !listing ? btn.danger : btn.primary}>{decide ? (decide.clear ? tx("Clear the alert", "إغلاق التنبيه") : listing ? tx("Confirm", "تأكيد") : tx("Suspend", "تعليق")) : tx("Save", "حفظ")}</button></>}>
+        <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Relevant: it counts in the party's risk, and enhanced diligence applies.", "ذات صلة: تُحتسب في مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not relevant: it no longer counts in the party's risk while the finding stays the same.", "ليست ذات صلة: لا تُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : check ? tx("Record where the check was made. It shows on every file the company is on.", "سجّل أين تم الفحص. يظهر في كل ملف للشركة.") : decide?.clear ? tx("The check it held stands again, and the files it is on show it.", "يعود الفحص المعلّق سارياً وتظهر ذلك ملفاتها.")
+          : listing ? tx(`The same company, on ${usListsOf(target!.a).en}. It stays on its record and raises its risk; nothing is suspended, as US export controls don't bar importing into Kuwait. Its buyers are told on each file.`, `الشركة نفسها، مدرجة في ${usListsOf(target!.a).ar}. يبقى ذلك في سجلها ويرفع مخاطرها، ولا يُعلَّق شيء إذ لا تمنع ضوابط التصدير الأمريكية الاستيراد إلى الكويت. ويُبلَّغ مشتروها في كل ملف.`)
+          : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
         {LIVE && check?.key === "registry" && checkOrg && <LeiLookup name={checkOrg.name.en} onUse={(n, r) => { setNote(n); setRef(r); }} />}
         {check?.key === "registry" && <div className="mb-3"><label htmlFor="kyb-activity" className={label}>{tx("Registered to", "مسجّلة لـ")}</label>
           <select id="kyb-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
@@ -169,7 +175,7 @@ export default function MonitoringPage() {
             <option value="trader">{tx("Trade goods", "تجارة البضائع")}</option>
           </select></div>}
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={tx("Note", "ملاحظة")} className={field}
-          placeholder={review ? tx("e.g. A different person: date of birth and civil ID don't match", "مثال: شخص آخر: تاريخ الميلاد والرقم المدني لا يتطابقان") : check ? tx("e.g. Bank letter: account in the company's name", "مثال: خطاب بنكي: حساب باسم الشركة") : decide?.clear ? tx("e.g. Bank letter for the new account checked", "مثال: تم التحقق من خطاب البنك للحساب الجديد") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
+          placeholder={review ? tx("e.g. A different person: date of birth and civil ID don't match", "مثال: شخص آخر: تاريخ الميلاد والرقم المدني لا يتطابقان") : check ? tx("e.g. Bank letter: account in the company's name", "مثال: خطاب بنكي: حساب باسم الشركة") : decide?.clear ? tx("e.g. Bank letter for the new account checked", "مثال: تم التحقق من خطاب البنك للحساب الجديد") : listing ? tx("e.g. Same name, address and registration number as the listed entry", "مثال: الاسم والعنوان ورقم التسجيل نفسها في القيد المدرج") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
       </Modal>
       <DocModal docId={view} st={me.st} onClose={() => setView(null)} />
     </>
@@ -269,7 +275,7 @@ function System() {
       </Card>
       <Card>
         <CardHeader title={tx("The rules the checks apply", "القواعد التي تطبّقها الفحوص")} sub={tx("Fixed rules on what each party gives and what the sources say", "قواعد ثابتة على ما يقدّمه كل طرف وما تقوله المصادر")} />
-        {([["Refuses the party at once", "ترفض الطرف فوراً", RULES.refuse], ["Goes to Sila's reviewer", "تُحال إلى مراجع صلة", RULES.review]] as const).map(([en, ar, list]) => (
+        {([["Refuses the party at once", "ترفض الطرف فوراً", RULES.refuse], ["Makes a check without a reviewer", "تستوفي فحصاً دون مراجع", RULES.confirm], ["Goes to Sila's reviewer", "تُحال إلى مراجع صلة", RULES.review]] as const).map(([en, ar, list]) => (
           <div key={en} className="border-b border-line last:border-b-0">
             <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(en, ar)}</h3>
             <ul className="divide-y divide-line">{list.map((r) => <li key={r.en} className="px-5 py-2.5 text-[13px]">{L(r)}</li>)}</ul>

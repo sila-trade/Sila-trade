@@ -107,8 +107,9 @@ export type DdCheck = {
   source: Bi;
   note: Bi;
   items?: DdItem[];
-  /** registry: the record's LEI, entity status (ACTIVE, INACTIVE) and LEI status (ISSUED, LAPSED, …) */
-  lei?: string; entity?: string; registration?: string;
+  /** registry: the record's LEI, entity status (ACTIVE, INACTIVE) and LEI status (ISSUED, LAPSED, …), and the number
+   * it is registered under at its registration authority */
+  lei?: string; entity?: string; registration?: string; registeredAs?: string;
   /** ownership: the parents' countries (ISO codes) */
   countries?: string[];
   /** domain: the address is on a free mail service; how many days ago the domain was registered; reserved for examples

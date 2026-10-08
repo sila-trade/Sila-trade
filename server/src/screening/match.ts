@@ -9,13 +9,15 @@ import type { ListId, Listed } from "./lists";
 /** Legal forms, joining words and name particles: never what makes a name. */
 const STOP = new Set(("co company companies corp corporation inc incorporated ltd limited llc llp lp plc wll spc sae saog saoc pjsc psc jsc ojsc cjsc ooo oao zao pao ao "
   + "sa sas sarl srl spa sl bv nv ag gmbh kg ohg as asa ab oy kk pte pvt private public est establishment fze fzco fzc fz fzllc "
+  + "anonim sirketi sti sociedad sociedade anonima anonyme societe limitada ltda cia aie mbh gesellschaft beschrankter haftung aktiengesellschaft "
+  + "youxian gongsi gufen kabushiki kaisha bhd berhad sdn tbk pt "
   + "and the of for de del la le les du des da van von der den et y e al el ul bin ibn bint ben "
   + "ش م ك م ذ ذم ذمم شركه مؤسسه و").split(" "));
 /** Words many company names share: they count, but a match needs more than these. */
 const COMMON = new Set(("trading trade general international global group holding holdings industries industrial industry enterprise enterprises "
   + "import export services service logistics shipping commercial company commerce investment investments development "
   + "manufacturing factory products systems solutions technology technologies engineering construction contracting "
-  + "middle east gulf united national new sons brothers partners").split(" "));
+  + "middle east gulf united national new sons brothers partners ticaret sanayi sanayii comercio comercial industria industrias").split(" "));
 
 export function fold(s: string): string {
   return s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()

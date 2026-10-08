@@ -7,7 +7,7 @@ import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
-import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
+import { KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { checked as ddChecked, DD_NAME, findingKey, KYB_DAYS, verdict } from "./diligence";
 import { refusalOf } from "./review";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, nextActs, presentBy } from "./bank";
@@ -2706,6 +2706,18 @@ export function decideAlert(st: State, a: Actor, org: string, alert: string, cle
   al.state = clear ? "cleared" : "confirmed";
   al.decided = { by: a.person, at: now(), note };
   if (clear && al.check && o.kyb && o.kyb.checks[al.check].state === "suspended") o.kyb.checks[al.check] = { ...o.kyb.checks[al.check], state: "ok", at: now(), source: note ? { en: note, ar: note } : o.kyb.checks[al.check].source };
+  // the same company, on a US export-control list only: on its record and in its risk, suspending nothing; its buyers
+  // hear it on each file, as the public fact it is
+  if (!clear && usListsOnly(al)) {
+    const on = usListsOf(al);
+    for (const s of st.shipments) if (partiesOf(s).includes(org)) {
+      recheck(st, s);
+      tellParties(st, s, org, b(`${o.short.en} is on ${on.en} · ${s.id}`, `${o.short.ar} مدرجة في ${on.ar} · ${s.id}`),
+        b("A US export-control list, confirmed by Sila. It governs US-origin goods and US persons; it doesn't bar importing into Kuwait.", "قائمة أمريكية لضوابط التصدير، أكّدتها صلة. تحكم السلع ذات المنشأ الأمريكي والأشخاص الأمريكيين، ولا تمنع الاستيراد إلى الكويت."), "update");
+    }
+    audit(st, a, "admin", b(`Confirmed ${o.short.en} is on ${on.en}: ${note}`, `أكّد إدراج ${o.short.ar} في ${on.ar}: ${note}`));
+    return;
+  }
   if (!clear) o.suspended = { at: now(), reason: note };
   for (const s of st.shipments) if (partiesOf(s).includes(org)) {
     recheck(st, s);
@@ -2728,10 +2740,8 @@ export function makeCheck(st: State, a: Actor, org: string, key: KybKey, source:
   o.kyb.checks[key] = made;
   // the registry says what the company is registered to do: make goods, or trade them (a duty-free origin needs a maker)
   if (key === "registry" && activity) o.activity = activity;
-  const all = Object.values(o.kyb.checks).every((c) => c.state === "ok");
-  if (all && !o.kyb.since) o.kyb.since = now();
   // the reviewer made every check: what the automatic checks refused is the reviewer's call now
-  if (all && o.kyb.refused) { delete o.kyb.refused; for (const s of st.shipments) if (partiesOf(s).includes(org)) recheck(st, s); }
+  kybMade(st, o);
   audit(st, a, "admin", b(`${KYB_NAME[key].en} checked for ${o.short.en}`, `تحقق من ${KYB_NAME[key].ar} لـ${o.short.ar}`));
 }
 
@@ -2833,11 +2843,37 @@ export function diligenced(st: State, _a: Actor | null, org: string, r: Diligenc
   });
   const fresh = checks.filter((c) => c.state === "found" && !c.review && findingKey(c) !== (was.get(c.key) ? findingKey(was.get(c.key)!) : ""));
   o.dd = { at: now(), checks };
+  registryConfirmed(st, o);
   actOnVerdict(st, o);
   if (fresh.length) {
     const list = (lang: "en" | "ar") => fresh.map((c) => DD_NAME[c.key][lang].toLowerCase()).join(lang === "ar" ? "، " : ", ");
     notify(st, "admin", "sila", b(`Due diligence found something: ${o.short.en}`, `وجدت العناية الواجبة أمراً: ${o.short.ar}`), b(`To review: ${list("en")}`, `للمراجعة: ${list("ar")}`), "/admin/monitoring/");
   }
+}
+
+/**
+ * The register confirms a foreign supplier's registration, by a fixed rule on the number: the registration number it
+ * gave Sila is the one an active record at the Global LEI register holds, under its name (LEI issuers check each record
+ * against the official registry). The registry check is made, with the record's LEI as its reference, so the registry
+ * watch follows it from then on. A check on hold stays for Sila's reviewer.
+ */
+function registryConfirmed(st: State, o: Org) {
+  const reg = o.dd?.checks.find((c) => c.key === "registry"), given = o.kyb?.given?.registryNo;
+  const plain = (x?: string) => (x ?? "").replace(/[\s\-–./]/g, "").toUpperCase();
+  if (!o.kyb || !given || reg?.state !== "clear" || !reg.lei || !reg.registeredAs || plain(reg.registeredAs) !== plain(given)) return;
+  if (o.kyb.checks.registry.state === "ok" || o.kyb.checks.registry.state === "suspended") return;
+  o.kyb.checks.registry = { state: "ok", at: now(), ref: `LEI ${reg.lei}`,
+    source: b(`Global LEI register: registered as ${reg.registeredAs}, active, LEI ${reg.lei}`, `السجل العالمي لمعرّفات LEI: مسجّلة برقم ${reg.registeredAs}، نشطة، LEI ${reg.lei}`) };
+  kybMade(st, o);
+  st.audit.unshift({ at: now(), who: AUTO, what: b(`Registry confirmed for ${o.short.en} at the Global LEI register (${reg.registeredAs})`, `تأكّد سجل ${o.short.ar} في السجل العالمي لمعرّفات LEI (${reg.registeredAs})`), ws: "admin", org: "sila", id: uid("AU") });
+  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
+}
+
+/** Every check made: the supplier is verified from now, and what the automatic checks refused is settled by them. */
+function kybMade(st: State, o: Org) {
+  if (!o.kyb || !Object.values(o.kyb.checks).every((c) => c.state === "ok")) return;
+  if (!o.kyb.since) o.kyb.since = now();
+  if (o.kyb.refused) { delete o.kyb.refused; for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s); }
 }
 
 /**

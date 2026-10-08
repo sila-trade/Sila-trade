@@ -11,7 +11,7 @@ import type { Change } from "../http/bus";
 import { get as httpGet, type Getter } from "../lib/get";
 import { lookUpLei, type LeiRecord } from "../registries/gleif";
 import { arN } from "../../../web/src/lib/i18n";
-import { score, words } from "../screening/match";
+import { fold, score, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
 import { domainAge, domainExists, news, parents, peps, RESERVED, type Sources } from "./sources";
 
@@ -110,25 +110,54 @@ async function pepCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "rev
   } catch (e) { return failed("pep", WIKIDATA, e); }
 }
 
-/** The company's record at the Global LEI register: the one its registry check rests on, or the best by name and country. */
+/** A registration number as written: the same whatever its spaces, dashes, dots and case. */
+const plainNo = (x?: string) => (x ?? "").replace(/[\s\-–./]/g, "").toUpperCase();
+
+/**
+ * The company's record at the Global LEI register: the one its registry check rests on, else the one holding the number
+ * the company gave Sila in its country, else the best by name in its country. A record found by the number given but
+ * under another name, or by the name but under another number, is for Sila's reviewer.
+ */
 async function registryCheck(ctx: DiligenceCtx, p: Party): Promise<{ check: Omit<DdCheck, "review">; record?: LeiRecord }> {
   const at = new Date().toISOString(), o = p.org;
   try {
-    const lei = leiOf(o);
-    const found = await lookUpLei(lei ?? o.name.en, ctx.src.get, ctx.src.gleif);
-    const ours = words(o.name.en);
-    const fit = (r: LeiRecord) => Math.max(score("company", ours, words(r.legalName)) ?? 0, ...r.otherNames.map((n) => score("company", ours, words(n)) ?? 0));
-    const record = lei ? found.find((r) => r.lei === lei) : found.filter((r) => (!o.country || r.country === o.country) && fit(r) > 0).sort((x, y) => fit(y) - fit(x))[0];
+    const lei = leiOf(o), given = o.kyb?.given?.registryNo?.trim();
+    const ours = words(o.name.en), same = ours.join(" ");
+    // how well a record's name is the company's: the same words outright (a short name like BRF too), else the match rule
+    const fitOf = (n: string) => (same && words(n).join(" ") === same ? 1 : score("company", ours, words(n)) ?? 0);
+    const fit = (r: LeiRecord) => Math.max(fitOf(r.legalName), ...r.otherNames.map(fitOf));
+    const kept = (r: LeiRecord) => r.status === "ACTIVE" && ["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(r.registration.status);
+    const best = (rs: LeiRecord[]) => rs.filter((r) => (!o.country || r.country === o.country) && fit(r) > 0).sort((x, y) => fit(y) - fit(x) || Number(kept(y)) - Number(kept(x)))[0];
+    let record: LeiRecord | undefined, byNumber = false;
+    if (lei) record = (await lookUpLei(lei, ctx.src.get, ctx.src.gleif)).find((r) => r.lei === lei);
+    if (!record && given) for (const n of new Set([given, plainNo(given)])) {
+      const rs = (await lookUpLei(n, ctx.src.get, ctx.src.gleif, { registeredAs: n, country: o.country })).filter((r) => plainNo(r.registeredAs) === plainNo(given));
+      if (rs.length) { record = best(rs) ?? rs[0]; byNumber = true; break; }
+    }
+    if (!record) record = best(await lookUpLei(o.name.en, ctx.src.get, ctx.src.gleif, { country: o.country }));
+    // the register's search takes the words as written: with the legal form ("Arçelik A.Ş.") it may find nothing, so the
+    // name's own words are searched too
+    if (!record && same.length >= 3 && same !== fold(o.name.en)) record = best(await lookUpLei(same, ctx.src.get, ctx.src.gleif, { country: o.country }));
     if (!record) return { check: { key: "registry", state: "none", at, source: GLEIF_SRC, note: b("No record at the Global LEI register (most small companies have none)", "لا سجل لها في السجل العالمي (لا سجل لمعظم الشركات الصغيرة)") } };
-    const kept = record.status === "ACTIVE" && ["ISSUED", "PENDING_TRANSFER", "PENDING_ARCHIVAL"].includes(record.registration.status);
+    // the record's name that is the company's (a register may keep the English name among its other names), else one in
+    // Latin letters, as the company's own is written
+    const all = [record.legalName, ...record.otherNames].filter(Boolean);
+    const name = all.filter((n) => fitOf(n) > 0).sort((x, y) => fitOf(y) - fitOf(x))[0] ?? all.find((n) => /\p{Script=Latin}/u.test(n)) ?? record.legalName;
     const where = record.registeredAt ? `${record.registeredAt.name ?? record.registeredAt.code}${record.registeredAs ? ` as ${record.registeredAs}` : ""}` : "";
+    const whereAr = record.registeredAt ? `${record.registeredAt.name ?? record.registeredAt.code}${record.registeredAs ? ` برقم ${record.registeredAs}` : ""}` : "";
+    const otherName = byNumber && !fit(record), otherNumber = !byNumber && !!given && !!record.registeredAs && plainNo(record.registeredAs) !== plainNo(given);
+    const said = b(`LEI ${record.lei}: ${name}${where ? `, registered at ${where}` : ""}; ${record.status.toLowerCase()}, LEI ${record.registration.status.toLowerCase()}`,
+      `LEI ${record.lei}: ${name}${whereAr ? `، مسجّلة لدى ${whereAr}` : ""}؛ ${record.status}، ${record.registration.status}`);
+    const note = otherName ? b(`The registration number given, ${given}, is ${name}'s at the LEI register. ${said.en}`, `رقم التسجيل المقدَّم، ${given}، مسجّل باسم ${name} في سجل LEI. ${said.ar}`)
+      : otherNumber ? b(`The register holds ${name} under ${record.registeredAs}; the company gave ${given}. ${said.en}`, `يحفظ السجل ${name} برقم ${record.registeredAs}، وقدّمت الشركة ${given}. ${said.ar}`)
+        : said;
     return {
       record,
       check: {
-        key: "registry", state: kept ? "clear" : "found", at, source: GLEIF_SRC, lei: record.lei, entity: record.status, registration: record.registration.status,
-        note: b(`LEI ${record.lei}: ${record.legalName}${where ? `, registered at ${where}` : ""}; ${record.status.toLowerCase()}, LEI ${record.registration.status.toLowerCase()}`.slice(0, 900),
-          `LEI ${record.lei}: ${record.legalName}${where ? `، مسجّلة لدى ${where}` : ""}؛ ${record.status}، ${record.registration.status}`.slice(0, 900)),
-        items: [{ label: record.legalName, detail: record.address.slice(0, 500), url: `https://search.gleif.org/#/record/${record.lei}` }],
+        key: "registry", state: kept(record) && !otherName && !otherNumber ? "clear" : "found", at, source: GLEIF_SRC, lei: record.lei, entity: record.status, registration: record.registration.status,
+        ...(record.registeredAs ? { registeredAs: record.registeredAs.slice(0, 80) } : {}),
+        note: b(note.en.slice(0, 900), note.ar.slice(0, 900)),
+        items: [{ label: name, detail: record.address.slice(0, 500), url: `https://search.gleif.org/#/record/${record.lei}` }],
       },
     };
   } catch (e) { return { check: failed("registry", GLEIF_SRC, e) }; }
