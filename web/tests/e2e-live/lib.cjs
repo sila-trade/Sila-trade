@@ -232,15 +232,31 @@ async function start() {
    */
   const shareWithBank = async (p, pw, fileId, { name, email, ask = [], share = [], again = false }) => {
     await p.goto("about:blank"); await p.goto(`${B}/trade/shipment/?id=${fileId}#documents`); await p.waitForTimeout(1800);
-    const open = p.locator("#bank").getByRole("button", { name: again ? /^Send more$/ : /^Send$/ }).first();
-    if (!(await open.count())) return ok(false, `share with the bank on ${fileId}: no way to (${(await main(p)).slice(0, 200)})`);
-    await open.click(); await p.waitForTimeout(500);
+    const exact = (x) => new RegExp(`^${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+    // paid through the banks with no bank named yet: the importer names it first (a credit's dialog to send follows)
+    const naming = again ? null : p.locator("#bank").getByRole("button", { name: /^Name your bank$/ }).first();
+    let named = false;
+    if (naming && (await naming.count())) {
+      await naming.click(); await p.waitForTimeout(500);
+      const nd = p.getByRole("dialog");
+      if (await nd.locator("#nb-which").count()) await nd.locator("#nb-which").selectOption("__new");
+      if (await nd.locator("#nb-name option").filter({ hasText: exact(name) }).count()) await nd.locator("#nb-name").selectOption({ label: name }); else await nd.locator("#nb-name").selectOption({ index: 1 });
+      await nd.locator("#nb-email").fill(email);
+      await nd.getByRole("button", { name: /^Name (it and ask for the credit|the bank)$/ }).click(); await p.waitForTimeout(1500);
+      named = true;
+      if (!(await p.getByRole("dialog").count())) { const send = p.locator("#bank").getByRole("button", { name: /^Send$/ }).first(); if (await send.count()) { await send.click(); await p.waitForTimeout(500); } }
+    } else {
+      const open = p.locator("#bank").getByRole("button", { name: again ? /^Send more$/ : /^Send$/ }).first();
+      if (!(await open.count())) return ok(false, `share with the bank on ${fileId}: no way to (${(await main(p)).slice(0, 200)})`);
+      await open.click(); await p.waitForTimeout(500);
+    }
     const dlg = p.getByRole("dialog");
-    if (!again) {
+    if (!(await dlg.count())) return ok(false, `share with the bank on ${fileId}: no dialog to send (${(await main(p)).slice(0, 200)})`);
+    if (!again && !named && (await dlg.locator("#bs-name").count())) {
       if (await dlg.locator("#bs-which").count()) await dlg.locator("#bs-which").selectOption("__new");
       // the bank is one licensed in Kuwait, picked from the list; a made-up name falls back to the first listed
-      const named = await dlg.locator("#bs-name option").filter({ hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) }).count();
-      if (named) await dlg.locator("#bs-name").selectOption({ label: name }); else await dlg.locator("#bs-name").selectOption({ index: 1 });
+      const listed = await dlg.locator("#bs-name option").filter({ hasText: exact(name) }).count();
+      if (listed) await dlg.locator("#bs-name").selectOption({ label: name }); else await dlg.locator("#bs-name").selectOption({ index: 1 });
       await dlg.locator("#bs-email").fill(email);
     }
     for (const box of await dlg.locator("input[type=checkbox]").all()) {

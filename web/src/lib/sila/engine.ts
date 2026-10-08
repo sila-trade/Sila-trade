@@ -802,7 +802,10 @@ export function orderWaits(s: Shipment, st: Pick<State, "docs">): "charges" | "b
   if (!s.port?.paidAt) return "charges";
   const bl = s.checklist.find((i) => (i.type === "BL" || i.type === "EBL") && i.doc);
   const doc = bl?.doc ? st.docs[bl.doc] : undefined;
-  return doc?.type === "SWB" || doc?.ebl?.state === "surrendered" || s.port?.originalAt || s.originals?.how === "telex" ? undefined : "bill";
+  // a sea waybill needs no original: as the document says, or as the file issued it (a party that doesn't see the
+  // document itself, like the agent on its link, still knows)
+  const waybill = doc?.type === "SWB" || (s.bl?.state === "issued" && s.bl.kind === "swb");
+  return waybill || doc?.ebl?.state === "surrendered" || s.port?.originalAt || s.originals?.how === "telex" ? undefined : "bill";
 }
 
 /**

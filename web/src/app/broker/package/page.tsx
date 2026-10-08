@@ -135,7 +135,7 @@ function Inner() {
                     <td className="py-1 pe-3 tabular-nums text-muted">{i + 3}</td>
                     <td className="py-1 pe-3">{L(DOC[doc.type].name)}{doc.version > 1 ? ` v${doc.version}` : ""}</td>
                     <td className="ltr py-1 pe-3 text-start font-mono">{doc.number}</td>
-                    <td className="py-1 pe-3">{L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
+                    <td className="py-1 pe-3">{doc.issuingBody?.en ? L(doc.issuingBody) : L(st.orgs[doc.issuer]?.short ?? { en: "—", ar: "—" })}</td>
                     <td className="ltr py-1 text-start font-mono text-muted">{short(doc.fingerprint)}</td>
                   </tr>
                 ))}

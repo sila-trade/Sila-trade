@@ -13,7 +13,7 @@ import { HashGlyph } from "@/components/sila/paper";
 import { StepList } from "@/components/sila/steps";
 import { filingDocs, reportIdOf, sheetRows } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
-import { fmtDate, fmtFils, fmtNum, kwDay } from "@/lib/format";
+import { fmtDate, fmtFils, fmtFilsNum, fmtNum, kwDay } from "@/lib/format";
 import { dutyEstimate, lineName } from "@/lib/sila/tariff";
 import { customsValue, valueUplift } from "@/lib/sila/value";
 import { COUNTRY, DOC } from "@/lib/sila/catalog";
@@ -275,7 +275,7 @@ function Inner() {
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.grossKg ?? l.grossKg)}</td>
                       <td className="px-4 py-3 text-end tabular-nums"><div className="flex items-center justify-end gap-1">{n(l.value)}<CopyBtn value={String(l.value)} /></div></td>
                       <td className={cx("px-4 py-3 text-end tabular-nums", !est.each[i].free && (!est.each[i].tariff || est.each[i].specific) && "text-warn")} title={est.each[i].tariff ? L(lineName(est.each[i].tariff!)) : undefined}>{est.each[i].gcc ? tx("0% GCC", "0% خليجي") : `${est.each[i].rate}%${!est.each[i].tariff || est.each[i].specific ? "?" : ""}`}</td>
-                      <td className="px-4 py-3 text-end tabular-nums">{fmtNum(est.each[i].kwd, lang)}</td>
+                      <td className="px-4 py-3 text-end tabular-nums">{fmtFilsNum(est.each[i].kwd, lang)}</td>
                     </tr>
                   );
                 })}
@@ -286,7 +286,7 @@ function Inner() {
                 <td className="px-4 py-3 text-end tabular-nums">{n(pl?.grossKg ?? lines.reduce((a, l) => a + l.grossKg, 0))}</td>
                 <td className="px-4 py-3 text-end tabular-nums">{n(inv?.total ?? 0)}</td>
                 <td />
-                <td className="px-4 py-3 text-end tabular-nums">{fmtNum(est.kwd, lang)}</td>
+                <td className="px-4 py-3 text-end tabular-nums">{fmtFilsNum(est.kwd, lang)}</td>
               </tr></tfoot>
             </table>
           </div>

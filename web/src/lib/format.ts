@@ -54,6 +54,11 @@ export function fmtFils(n: number, lang: Lang) {
   return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { style: "currency", currency: "KWD", minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n) : "—";
 }
 
+/** Kuwaiti dinars to the fils, where the heading already names the currency. */
+export function fmtFilsNum(n: number, lang: Lang) {
+  return Number.isFinite(n) ? new Intl.NumberFormat(loc(lang), { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n) : "—";
+}
+
 export function short(hash: string) {
   return `${hash.slice(0, 10)}…${hash.slice(-6)}`;
 }

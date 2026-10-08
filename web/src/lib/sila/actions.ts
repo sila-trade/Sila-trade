@@ -1235,7 +1235,10 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   // what it was, to say each change from what to what
   const before = { goods: s.goods, payment: s.payment, exporter: s.exporter, forwarder: s.forwarder, agent: s.agent, broker: s.broker ?? s.awaitingBroker };
   const swap = (from: string, to: string) => handOver(st, s, from, to);
+  // a party the correction brings in hears of the file from its own request, not as a correction
+  const fresh = new Set<string>();
   const ask = (to: string) => {
+    fresh.add(to);
     const keys = s.checklist.filter((i) => i.owner === to && isOpen(i)).map((i) => i.key);
     if (!keys.length) return;
     st.requests.push({ id: uid("REQ"), shipment: s.id, from: a.org, to, keys, at: now(), token: newToken(), via: st.orgs[to]?.member ? "sila" : "link", state: "open" });
@@ -1343,7 +1346,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const title = moved ? b(`Shipment ${s.id} went to another broker`, `انتقلت الشحنة ${s.id} إلى مخلّص آخر`) : b(`Details corrected · ${s.id}`, `صُحّحت التفاصيل · ${s.id}`);
   const by = moved ? b(`${orgName(st, a.org).en} gave the shipment to another broker.`, `سلّمت ${orgName(st, a.org).ar} الشحنة إلى مخلّص آخر.`) : b(`${orgName(st, a.org).en} corrected the shipment's details.`, `صحّحت ${orgName(st, a.org).ar} تفاصيل الشحنة.`);
   const tell = (org: string, which: "shared" | "all") => notify(st, wsOf(st, org), org, title, by, fileHref(wsOf(st, org), s.id), { mail: "update", lines: lines(which) });
-  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p)) tell(p, "shared");
+  if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p)) tell(p, "shared");
   for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tell(p, "all");
   audit(st, a, wsOf(st, a.org), b(`Corrected ${list.en} on ${s.id}`, `صحّح ${list.ar} في ${s.id}`));
 }

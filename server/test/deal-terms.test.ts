@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { runChecks, samePlace } from "@core/engine";
+import { filingDocs } from "@core/filing";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -109,6 +110,8 @@ describe("the value customs charges duty on", () => {
     expect(v.insurance).toMatchObject({ state: "in", amount: 45 });
     expect(v.kwd).toBeCloseTo(v.invoice!.kwd * (31845 / 30000), 2);
     expect(valueUplift(v)).toBeCloseTo(31845 / 30000, 4);
+    // the filing package carries the documents the value rests on, the insurance certificate among them
+    expect(filingDocs(st, file(id)).map((d) => d.type)).toEqual(expect.arrayContaining(["FREIGHT", "INSCERT"]));
   });
 
   it("under CFR the freight is in the price; under CIF the insurance too", () => {

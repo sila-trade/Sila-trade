@@ -50,7 +50,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     { t: String(starts[i] ?? ""), x: cols[0].x, w: cols[0].w },
     { t: `${DOC[doc.type]?.name.en ?? doc.type}${doc.version > 1 ? ` v${doc.version}` : ""}`, x: cols[1].x, w: cols[1].w },
     { t: doc.number || "-", x: cols[2].x, w: cols[2].w, font: f.m },
-    { t: st.orgs[doc.issuer]?.short.en ?? "-", x: cols[3].x, w: cols[3].w },
+    { t: doc.issuingBody?.en || (st.orgs[doc.issuer]?.short.en ?? "-"), x: cols[3].x, w: cols[3].w },
     { t: shortHash(doc.file?.sha256 ?? doc.fingerprint), x: cols[4].x, w: cols[4].w, font: f.m, color: MUTED },
   ], 8));
   w.rule(8);
