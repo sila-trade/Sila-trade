@@ -28,8 +28,24 @@ const b = (en: string, ar: string) => ({ en, ar });
 
 export type DiligenceCtx = { everyDays: number; retryHours: number; src: Sources };
 
-export function diligenceFrom(config: Config, get: Getter = httpGet, pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): DiligenceCtx | null {
+/**
+ * A public source asked again when it stumbles (the network, a busy answer, its own error): twice more, after 6 and then
+ * 15 seconds, before the check says it couldn't be read. A shared host's address often shares a source's limit too.
+ */
+const patient = (get: Getter, pause: (ms: number) => Promise<void>): Getter => async (url, opts) => {
+  for (let i = 0; ; i++) {
+    const wait = i ? 15_000 : 6_000;
+    try {
+      const r = await get(url, opts);
+      if ((r.status === 429 || r.status >= 500) && i < 2) { await pause(wait); continue; }
+      return r;
+    } catch (e) { if (i >= 2) throw e; await pause(wait); }
+  }
+};
+
+export function diligenceFrom(config: Config, raw: Getter = httpGet, pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): DiligenceCtx | null {
   if (config.DILIGENCE !== "on") return null;
+  const get = patient(raw, pause);
   return { everyDays: config.DILIGENCE_EVERY_DAYS, retryHours: config.DILIGENCE_RETRY_HOURS, src: { get, pause, wikidata: config.WIKIDATA_SPARQL, gdelt: config.GDELT_DOC, rdap: config.RDAP_BASE, gleif: config.GLEIF_BASE, doh: config.DOH_BASE } };
 }
 
@@ -61,8 +77,13 @@ async function partiesDue(pool: Pool, ctx: DiligenceCtx, only?: string): Promise
   }).sort((x, y) => Number(runs.has(x.org.id)) - Number(runs.has(y.org.id)) || (runs.get(x.org.id)?.at ?? "").localeCompare(runs.get(y.org.id)?.at ?? ""));
 }
 
+/** Why a source couldn't be read, in words: a connection that failed on every address says so by its codes, not by its message. */
+const why = (e: unknown) => {
+  const x = e as Error & { code?: string; errors?: { code?: string }[] };
+  return x.message || [...new Set((x.errors ?? []).map((y) => y.code).filter(Boolean))].join(", ") || x.code || x.name || "no answer";
+};
 const failed = (key: DdCheck["key"], source: { en: string; ar: string }, e: unknown): Omit<DdCheck, "review"> =>
-  ({ key, state: "failed", at: new Date().toISOString(), source, note: b(`Couldn't be read: ${(e as Error).message}`.slice(0, 300), `تعذّرت القراءة: ${(e as Error).message}`.slice(0, 300)) });
+  ({ key, state: "failed", at: new Date().toISOString(), source, note: b(`Couldn't be read: ${why(e)}`.slice(0, 300), `تعذّرت القراءة: ${why(e)}`.slice(0, 300)) });
 const span = (p: { start?: string; end?: string }) => (p.start || p.end ? ` (${(p.start ?? "").slice(0, 4)}–${(p.end ?? "").slice(0, 4)})` : "");
 
 const WIKIDATA = b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً");

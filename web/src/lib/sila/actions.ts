@@ -2903,7 +2903,7 @@ function kybRefusalTold(st: State, o: Org, refused: boolean) {
     const file = lastFileOf(st, o.id);
     if (file) notify(st, wsOf(st, o.id), o.id, b("Sila couldn't verify your company", "تعذّر على صلة توثيق شركتكم"), b(`${why.en}. Give what verifies your company from your link.`, `${why.ar}. قدّموا ما يوثّق شركتكم من رابطكم.`), fileHref("trade", file), { mail: "verification" });
   }
-  if (o.kyb?.refused) o.kyb.refused.told = [];
+  if (o.kyb?.refused) Object.assign(o.kyb.refused, { told: [], importers: [] });
   carryKyb(st, o, true);
   st.audit.unshift({ at: now(), who: AUTO, what: refused ? b(`Couldn't verify ${o.short.en}: ${why.en}`, `تعذّر توثيق ${o.short.ar}: ${why.ar}`) : b(`Lifted the refusal of ${o.short.en}`, `رفع الرفض عن ${o.short.ar}`), ws: "admin", org: "sila", id: uid("AU") });
 }
@@ -2924,6 +2924,13 @@ function carryKyb(st: State, o: Org, changed = false) {
       const why = sentence(refused!.reasons);
       addEvent(s, now(), b(`Sila couldn't verify ${o.short.en}: ${why.en}`, `تعذّر على صلة توثيق ${o.short.ar}: ${why.ar}`), AUTO);
       refused!.told!.push(s.id);
+      // the buyer hears it once, whichever of its files it comes through
+      if (!refused!.importers?.includes(s.importer)) {
+        refused!.importers = [...(refused!.importers ?? []), s.importer];
+        notify(st, wsOf(st, s.importer), s.importer, b(`Sila couldn't verify ${o.short.en}`, `تعذّر على صلة توثيق ${o.short.ar}`),
+          b(`${why.en}. ${o.short.en} has been asked to correct it. Every shipment with it shows this until it is verified.`, `${why.ar}. طُلب من ${o.short.ar} تصحيح ذلك، ويظهر هذا في كل شحنة معها حتى توثيقها.`),
+          fileHref(wsOf(st, s.importer), s.id), { mail: "update" });
+      }
     }
   }
 }

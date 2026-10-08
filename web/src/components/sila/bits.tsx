@@ -188,12 +188,12 @@ export function questionTag(s: Shipment, st: State, it: ChecklistItem): Bi {
   return a ? { en: `${a.en} question`, ar: `سؤال ${a.ar}` } : { en: "Customs question", ar: "سؤال الجمارك" };
 }
 
-/** A mark next to a company that isn't fully verified: amber while checks are still to make, red when on hold. */
+/** A mark next to a company that isn't fully verified: amber while checks are still to make, red when on hold or refused. */
 export function TrustMark({ org, className }: { org?: Org; className?: string }) {
   const { L } = useT();
   const status = kybStatus(org);
   if (!org || status === "verified") return null;
-  return <CircleAlert className={cx("size-3.5 shrink-0", status === "hold" ? "text-bad" : "text-warn", className)} aria-label={L(KYB_STATUS[status])} role="img" />;
+  return <CircleAlert className={cx("size-3.5 shrink-0", status === "hold" || status === "refused" ? "text-bad" : "text-warn", className)} aria-label={L(KYB_STATUS[status])} role="img" />;
 }
 
 /** A party by name, or "You" for the company looking; its verification mark when it isn't verified. */

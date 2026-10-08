@@ -101,8 +101,11 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
       `select count(*) filter (where state = 'pending_review')::int as waiting, min(created_at) filter (where state = 'pending_review') as oldest,
               count(*) filter (where state = 'rejected' and (data->>'auto')::boolean and (data->>'decidedAt')::timestamptz > now() - interval '30 days')::int as refused
          from verifications`)).rows[0];
+    // and the foreign suppliers they refused (from a link, or for giving nothing by the day)
+    const sup = (await pool.query<{ n: number }>(
+      "select count(*)::int as n from orgs where (data->'kyb'->'refused'->>'at')::timestamptz > now() - interval '30 days'")).rows[0].n;
     const old = ago(v.oldest) ?? 0;
-    checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}; ${v.refused} refused by the automatic checks in the last 30 days` });
+    checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}; ${v.refused + sup} refused by the automatic checks in the last 30 days${sup ? ` (${sup} of them foreign suppliers)` : ""}` });
   }
   // the tariff the rules check against: the active version, from which file and when it was retrieved
   // (KGAC and PAI change it a few times a year: a copy read more than four months ago is due a refresh)

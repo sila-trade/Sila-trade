@@ -300,6 +300,9 @@ describe("a company that can't be what it says", () => {
       expect(said, id).toHaveLength(1);
     }
     expect([...st.orgs.ningbo.kyb!.refused!.told!].sort()).toEqual(["SF-26-0361", "SF-26-0412"]);
+    // its buyer hears it once, though both files are its
+    const fatima = new Browser(); await fatima.login("fatima@gulfhorizon.com.kw");
+    expect((await fatima.state()).notices.filter((n) => n.title.en === "Sila couldn't verify Ningbo Everbright Lighting")).toHaveLength(1);
     // the background checks run again: nothing is said twice
     await diligenceDue(pool, ctx, quiet, undefined, 50);
     const again = await admin.state();
