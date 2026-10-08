@@ -135,7 +135,7 @@ export function refusalOf(st: State, v: Verification): Bi[] {
   const o = st.orgs[v.org];
   if (!o || v.person) return [];
   // a Kuwaiti registration's papers are on its review's lines, each with the paper's name
-  const out = verdict(o).fail.filter((r) => !reviewed(st, v) || !/^Its .* (is a file Sila made|is the same file another company gave)/.test(r.en));
+  const out = verdict(o).fail.filter((r) => !reviewed(st, v) || !/^The .* given (is a file Sila made|is the same file another company gave)/.test(r.en));
   if (reviewed(st, v)) for (const c of reviewOf(st, v)) if (c.state === "fail") out.push(b(`${c.label.en}: ${lowerFirst(c.note.en)}`, `${c.label.ar}: ${c.note.ar}`));
   return out.filter((r, i) => out.findIndex((x) => x.en === r.en) === i);
 }

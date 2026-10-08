@@ -1576,7 +1576,7 @@ export function recordBankAct(st: State, a: Actor, shipId: string, setId: string
   const set = (st.bankSets ?? []).find((x) => x.id === setId && x.shipment === s.id);
   need(set, "no_set", "There is no such document set on the file", "لا توجد هذه المجموعة في الملف");
   need(canActOnSet(st, a, set), "not_the_bank", "Only the bank the set was presented to records what it did with it", "لا يسجّل ما تم بالمجموعة إلا البنك الذي قُدّمت إليه");
-  need(nextActs(s, set).includes(kind), "not_now", "That isn't the next step on these documents", "ليست هذه الخطوة التالية على هذه المستندات");
+  need(nextActs(s, set, st.bankSets).includes(kind), "not_now", "That isn't the next step on these documents", "ليست هذه الخطوة التالية على هذه المستندات");
   need(ref.trim(), "no_ref", "Give your own reference for it", "أدخل مرجعكم الخاص بها");
   need(kind !== "discrepant" || note.trim(), "no_discrepancies", "List the discrepancies", "اذكر أوجه عدم المطابقة");
   // the documents the discrepancies are on: of this set, and still the file's latest version

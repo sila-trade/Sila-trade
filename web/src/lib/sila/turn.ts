@@ -45,7 +45,7 @@ export function whoseTurn(st: Pick<State, "docs" | "orgs" | "mandates" | "bankSe
   if ((s.payment === "lc" || s.payment === "cad") && !s.bank && d.state === "not_ready") add(s.importer, b("Name its bank", "تسمية البنك"));
   for (const set of (st.bankSets ?? []).filter((x) => x.shipment === s.id)) {
     if (!set.to && s.bank && set.org === s.exporter) add(s.exporter, b("Present the documents to the bank", "تقديم المستندات إلى البنك"));
-    if (set.to && nextActs(s, set).length) add(set.to, s.payment === "lc" ? b("Examine the documents presented", "فحص المستندات المقدّمة") : b("Record the collection", "تسجيل التحصيل"));
+    if (set.to && nextActs(s, set, st.bankSets).length) add(set.to, s.payment === "lc" ? b("Examine the documents presented", "فحص المستندات المقدّمة") : b("Record the collection", "تسجيل التحصيل"));
   }
   // the declaration, then customs' check and the release, then the goods out of the port
   if (s.broker) {

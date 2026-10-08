@@ -114,7 +114,7 @@ const REGISTRY_FORM: Record<string, { ok: (s: string) => boolean; what: Bi }> = 
 export function registryProblem(given: string, country: string): Bi | undefined {
   const s = given.replace(/[\s-]/g, "").toUpperCase(), form = REGISTRY_FORM[country];
   if (!form || form.ok(s)) return undefined;
-  return b(`The registration number it gave, ${given.trim()}, isn't ${form.what.en}`, `رقم التسجيل الذي قدّمته، ${given.trim()}، ليس ${form.what.ar}`);
+  return b(`The registration number given, ${given.trim()}, isn't ${form.what.en}`, `رقم التسجيل المقدَّم، ${given.trim()}، ليس ${form.what.ar}`);
 }
 
 /**
@@ -126,11 +126,11 @@ export function accountProblem(given: string, country: string): Bi | undefined {
   const s = given.replace(/[\s-]/g, "").toUpperCase();
   if (/^[A-Z]{2}\d{2}/.test(s) || IBAN_LENGTH[country]) {
     const a = iban(s);
-    if (!a || !a.valid || a.iban !== s) return b(`The account number it gave, ${s}, isn't a valid IBAN`, `رقم الحساب الذي قدّمته، ${s}، ليس رقم آيبان صحيحاً`);
-    if (EXAMPLE_IBANS.has(s)) return b(`The account number it gave, ${s}, is the example IBAN SWIFT publishes, not an account`, `رقم الحساب الذي قدّمته، ${s}، هو رقم الآيبان المثال الذي تنشره سويفت، وليس حساباً`);
+    if (!a || !a.valid || a.iban !== s) return b(`The account number given, ${s}, isn't a valid IBAN`, `رقم الحساب المقدَّم، ${s}، ليس رقم آيبان صحيحاً`);
+    if (EXAMPLE_IBANS.has(s)) return b(`The account number given, ${s}, is the example IBAN SWIFT publishes, not an account`, `رقم الحساب المقدَّم، ${s}، هو رقم الآيبان المثال الذي تنشره سويفت، وليس حساباً`);
     return undefined;
   }
-  if (!/^[A-Z0-9]{6,34}$/.test(s) || !/\d{6}/.test(s)) return b(`What it gave as its account, ${s}, isn't an account number`, `ما قدّمته حساباً، ${s}، ليس رقم حساب`);
+  if (!/^[A-Z0-9]{6,34}$/.test(s) || !/\d{6}/.test(s)) return b(`The account given, ${s}, isn't an account number`, `الحساب المقدَّم، ${s}، ليس رقم حساب`);
   return undefined;
 }
 
@@ -148,11 +148,13 @@ export type Factor = { risk: "medium" | "high"; on: DdKey | "lists" | "country" 
 const PAPER_FINDING: Record<PaperFinding, { fail: boolean }> = { made: { fail: true }, copied: { fail: true }, old: { fail: false } };
 const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 export function paperText(paper: keyof typeof DOC, finding: PaperFinding, detail = ""): Bi {
-  const n = DOC[paper]?.name ?? b(paper, paper);
+  // read by the company itself, its buyers and Sila's reviewer alike: about the paper given, not "its"
+  const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, "");
+  const n = DOC[paper]?.name ? b(bare(DOC[paper].name.en), bare(DOC[paper].name.ar)) : b(paper, paper);
   switch (finding) {
-    case "made": return b(`Its ${lower(n.en)} is a file Sila made, not one its issuer issued`, `${n.ar} ملف أنشأته صلة، لا ملف أصدرته جهته`);
-    case "copied": return b(`Its ${lower(n.en)} is the same file another company gave Sila first`, `${n.ar} هو الملف نفسه الذي قدّمته شركة أخرى إلى صلة قبلها`);
-    case "old": return b(`Its ${lower(n.en)} was issued more than six months ago${detail ? ` (${detail})` : ""}`, `صدر ${n.ar} قبل أكثر من ستة أشهر${detail ? ` (${detail})` : ""}`);
+    case "made": return b(`The ${lower(n.en)} given is a file Sila made, not one its issuer issued`, `${n.ar}: الملف المقدَّم أنشأته صلة، لا جهة إصداره`);
+    case "copied": return b(`The ${lower(n.en)} given is the same file another company gave Sila first`, `${n.ar}: الملف المقدَّم هو الملف نفسه الذي قدّمته شركة أخرى إلى صلة قبلها`);
+    case "old": return b(`The ${lower(n.en)} given was issued more than six months ago${detail ? ` (${detail})` : ""}`, `${n.ar}: صدر الملف المقدَّم قبل أكثر من ستة أشهر${detail ? ` (${detail})` : ""}`);
   }
 }
 /** The same, on the paper's own line (the registration review names the paper beside it). */
@@ -165,8 +167,8 @@ export function paperNote(finding: PaperFinding): Bi {
 }
 const domainFail = (o: Org, c: DdCheck): Bi => {
   const d = domainOf(o.email);
-  return c.reserved ? b(`Its e-mail address is on ${d}, a domain reserved for examples that no company can hold`, `بريدها على ${d}، نطاق محجوز للأمثلة لا تملكه أي شركة`)
-    : b(`Its e-mail domain ${d} doesn't exist`, `نطاق بريدها ${d} غير موجود`);
+  return c.reserved ? b(`The e-mail address is on ${d}, a domain reserved for examples that no company can hold`, `البريد على ${d}، نطاق محجوز للأمثلة لا تملكه أي شركة`)
+    : b(`The e-mail domain ${d} doesn't exist`, `نطاق البريد ${d} غير موجود`);
 };
 
 /** Days a foreign supplier has to give what verifies it, once Sila asks. */

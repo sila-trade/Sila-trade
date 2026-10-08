@@ -160,8 +160,10 @@ export const actName = (s: Pick<Shipment, "payment">, k: BankActKind): Bi => (s.
  * are presented to the drawee, then released against payment or recorded unpaid. Nothing follows a release, and
  * nothing is recorded on a set the seller replaced with a corrected one.
  */
-export function nextActs(s: Pick<Shipment, "payment">, set: Pick<BankSet, "to" | "acts" | "replacedBy">): BankActKind[] {
-  if (!set.to || set.replacedBy) return [];
+export function nextActs(s: Pick<Shipment, "payment">, set: Pick<BankSet, "id" | "shipment" | "to" | "acts" | "replacedBy" | "presentedAt">, all: Pick<BankSet, "id" | "shipment" | "to" | "presentedAt">[] = []): BankActKind[] {
+  // a set a later one was presented in place of is closed (sets presented before `replacedBy` was kept, too)
+  const later = all.some((x) => x.id !== set.id && x.shipment === set.shipment && x.to === set.to && (x.presentedAt ?? "") > (set.presentedAt ?? ""));
+  if (!set.to || set.replacedBy || later) return [];
   const done = (set.acts ?? []).map((x) => x.kind);
   if (done.includes("released")) return [];
   if (s.payment === "lc") return done.length ? ["released"] : ["complying", "discrepant"];

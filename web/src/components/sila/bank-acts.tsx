@@ -37,7 +37,7 @@ export function SetAtBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet })
   const tx = useTx();
   const st = me.st;
   const present = canPresentSet(st, s, me.actor, set);
-  const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set) : [];
+  const acts = canActOnSet(st, me.actor, set) ? nextActs(s, set, st.bankSets) : [];
   if (!set.to && !present && !(set.org === me.org.id && me.org.id === s.exporter)) return null;
   const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
   return (
@@ -192,7 +192,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
       <CardHeader title={s.payment === "lc" ? tx("Presented under the credit", "مقدّمة بموجب الاعتماد") : tx("For collection", "للتحصيل")} count={sets.length} />
       <ul className="divide-y divide-line">
         {sets.map((x) => {
-          const todo = nextActs(s, x).length > 0;
+          const todo = nextActs(s, x, me.st.bankSets).length > 0;
           return (
             <li key={x.id}>
               <Link href={`/request/bank-set/?t=${token}&set=${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2">

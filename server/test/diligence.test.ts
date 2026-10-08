@@ -97,14 +97,14 @@ describe("the rules", () => {
   });
   it("a supplier's account: an IBAN by its digits and never SWIFT's example; where banks use no IBAN, the bank's number", () => {
     expect(accountProblem("SA35 1000 0000 1234 5678 9012", "SA")).toBeUndefined();
-    expect(accountProblem("SA03 8000 0000 6080 1016 7519", "SA")?.en).toBe("The account number it gave, SA0380000000608010167519, is the example IBAN SWIFT publishes, not an account");
+    expect(accountProblem("SA03 8000 0000 6080 1016 7519", "SA")?.en).toBe("The account number given, SA0380000000608010167519, is the example IBAN SWIFT publishes, not an account");
     expect(accountProblem("1234 5678 9012", "SA")?.en).toMatch(/isn't a valid IBAN$/);
     expect(accountProblem("6222 0210 0112 3456 789", "CN")).toBeUndefined();
     expect(accountProblem("BANK OF CHINA", "CN")?.en).toMatch(/isn't an account number$/);
   });
   it("a registration number in its register's form: Saudi Arabia's ten digits, China's credit code by its check, the UK's eight", () => {
     expect(registryProblem("1010 123456", "SA")).toBeUndefined();
-    expect(registryProblem("CR-55512", "SA")?.en).toBe("The registration number it gave, CR-55512, isn't a Saudi commercial registration number (ten digits)");
+    expect(registryProblem("CR-55512", "SA")?.en).toBe("The registration number given, CR-55512, isn't a Saudi commercial registration number (ten digits)");
     expect(registryProblem("91330100799655058B", "CN")).toBeUndefined();
     expect(registryProblem("91330100799655058C", "CN")?.en).toMatch(/isn't a Chinese unified social credit code/);
     expect(registryProblem("SC123456", "GB")).toBeUndefined();
@@ -246,7 +246,7 @@ describe("a company that can't be what it says", () => {
     await diligenceDue(pool, ctx, quiet, undefined, 50);
     const v = await verification(org);
     expect(v).toMatchObject({ state: "rejected", auto: true });
-    expect(v.reasons?.map((r) => r.en)).toEqual(["Its e-mail domain ghost-trading.com.kw doesn't exist"]);
+    expect(v.reasons?.map((r) => r.en)).toEqual(["The e-mail domain ghost-trading.com.kw doesn't exist"]);
   });
 
   it("giving another company's paper as its own: refused; the company that gave it first is not", async () => {
@@ -273,7 +273,7 @@ describe("a company that can't be what it says", () => {
     const give = (iban: string, key: string) => execute(pool, as, "giveKyb", [{ registryNo: "1010998877", authority: "Ministry of Commerce, Saudi Arabia", signatory: "Faisal Al-Harbi", title: "General manager", iban, bank: "Al Rajhi Bank" }, extract], key);
     await give("SA00 1234 5678 9012 3456 7890", "t-kyb-1");
     let o = (await admin.state()).orgs[org];
-    expect(o.kyb?.refused?.reasons.map((r) => r.en)).toEqual(["The account number it gave, SA0012345678901234567890, isn't a valid IBAN"]);
+    expect(o.kyb?.refused?.reasons.map((r) => r.en)).toEqual(["The account number given, SA0012345678901234567890, isn't a valid IBAN"]);
     expect(o.kyb?.checks.registry).toMatchObject({ state: "pending" });
     await give("SA35 1000 0000 1234 5678 9012", "t-kyb-2");
     o = (await admin.state()).orgs[org];
@@ -293,7 +293,7 @@ describe("a company that can't be what it says", () => {
     const r = await sup.cmd("giveKyb", [given, { name: "extract.pdf", size: f.size, sha256: f.sha256, mime: "application/pdf" }]);
     expect(r.statusCode).toBe(200);
     const st = await admin.state();
-    expect(st.orgs.ningbo.kyb?.refused?.reasons.map((x) => x.en)).toEqual(["The account number it gave, GB00BARC20000012345678, isn't a valid IBAN"]);
+    expect(st.orgs.ningbo.kyb?.refused?.reasons.map((x) => x.en)).toEqual(["The account number given, GB00BARC20000012345678, isn't a valid IBAN"]);
     // both of its files say so, once each: the link's own, and the one Sila carried it to
     for (const id of ["SF-26-0412", "SF-26-0361"]) {
       const said = st.shipments.find((s) => s.id === id)!.events.filter((e) => /^Sila couldn't verify Ningbo Everbright Lighting/.test(e.action.en));

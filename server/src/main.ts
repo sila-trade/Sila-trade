@@ -221,10 +221,10 @@ if (config.ROLE !== "web") {
     void round(); void screen(); void diligenceRun(); void rate(); void value(); void watch(); void reread(); void work();
   }, 60_000) : undefined;
   // the evidence ledger: waiting events into a Merkle batch every few minutes
-  const batch = config.LEDGER_BATCH_SECONDS > 0 ? setInterval(() => {
-    if (!awake()) return;
-    void buildBatch(pool).then((b) => b && log.info({ batch: b.n, size: b.size, root: b.root }, "ledger batch")).catch((e) => log.error({ err: (e as Error).message }, "ledger batch"));
-  }, config.LEDGER_BATCH_SECONDS * 1000) : undefined;
+  const batchNow = () => void buildBatch(pool).then((b) => b && log.info({ batch: b.n, size: b.size, root: b.root }, "ledger batch")).catch((e) => log.error({ err: (e as Error).message }, "ledger batch"));
+  const batch = config.LEDGER_BATCH_SECONDS > 0 ? setInterval(() => { if (awake()) batchNow(); }, config.LEDGER_BATCH_SECONDS * 1000) : undefined;
+  // and once shortly after starting, so a run of restarts (deploys) doesn't keep events waiting
+  if (config.LEDGER_BATCH_SECONDS > 0) setTimeout(batchNow, 30_000).unref();
   // and each batch's root onto the public chain, in order, when anchoring is configured
   const anchoring = anchoringFrom(config);
   const anchor = anchoring ? setInterval(() => {

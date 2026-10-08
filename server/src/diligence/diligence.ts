@@ -10,6 +10,7 @@ import { execute, type Caller } from "../core/execute";
 import type { Change } from "../http/bus";
 import { get as httpGet, type Getter } from "../lib/get";
 import { lookUpLei, type LeiRecord } from "../registries/gleif";
+import { arN } from "../../../web/src/lib/i18n";
 import { score, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
 import { domainAge, domainExists, news, parents, peps, RESERVED, type Sources } from "./sources";
@@ -159,7 +160,7 @@ async function mediaCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "r
     const found = await news(ctx.src, p.org.name.en);
     if (!found) return { key: "media", state: "none", at, source: GDELT_SRC, note: b("The name is too plain to search the news on", "الاسم أعمّ من أن يُبحث عنه في الأخبار") };
     if (!found.length) return { key: "media", state: "clear", at, source: GDELT_SRC, note: b("No news report names it with a financial-crime term", "لا تقرير إخبارياً يذكرها مع عبارة جريمة مالية") };
-    return { key: "media", state: "found", at, source: GDELT_SRC, note: b(`${found.length} news ${found.length === 1 ? "report names" : "reports name"} it with a financial-crime term`, `${found.length} من التقارير الإخبارية تذكرها مع عبارة جريمة مالية`),
+    return { key: "media", state: "found", at, source: GDELT_SRC, note: b(`${found.length} news ${found.length === 1 ? "report names" : "reports name"} it with a financial-crime term`, `${arN(found.length, ["تقرير إخباري واحد يذكرها", "تقريران إخباريان يذكرانها", "تقارير إخبارية تذكرها", "تقريراً إخبارياً يذكرها"])} مع عبارة جريمة مالية`),
       items: found.map((a) => ({ label: a.title || a.url, detail: [a.domain, a.date && `${a.date.slice(0, 4)}-${a.date.slice(4, 6)}-${a.date.slice(6, 8)}`].filter(Boolean).join(" · "), url: a.url })) };
   } catch (e) { return failed("media", GDELT_SRC, e); }
 }
@@ -179,7 +180,7 @@ async function domainCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "
   try {
     const age = await domainAge(ctx.src, domain);
     if (age === undefined) return { key: "domain", state: "clear", at, source: DOMAIN_SRC, note: b(`${domain}: its registry publishes no registration date`, `${domain}: لا ينشر سجله تاريخ التسجيل`) };
-    return { key: "domain", state: age < 183 ? "found" : "clear", at, source: DOMAIN_SRC, ageDays: age, note: b(`${domain}, registered ${age} days ago`, `${domain}، سُجّل قبل ${age} يوماً`) };
+    return { key: "domain", state: age < 183 ? "found" : "clear", at, source: DOMAIN_SRC, ageDays: age, note: b(`${domain}, registered ${age} days ago`, `${domain}، سُجّل قبل ${arN(age, ["يوم واحد", "يومين", "أيام", "يوماً"])}`) };
   } catch (e) { return failed("domain", DOMAIN_SRC, e); }
 }
 
@@ -208,8 +209,8 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
       if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, finding: "old", detail: d.date.slice(0, 10) });
     }
     return items.length
-      ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: b(`${items.length} thing${items.length === 1 ? "" : "s"} found on ${rows.length} paper${rows.length === 1 ? "" : "s"}`, `${items.length} من الملاحظات على ${rows.length} من الأوراق`), items }
-      : { key: "papers", state: "clear", at, source: PAPERS_SRC, note: b(`${rows.length} paper${rows.length === 1 ? "" : "s"}, each the company's own file`, `${rows.length} من الأوراق، كلٌّ منها ملف الشركة نفسها`) };
+      ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: b(`${items.length} thing${items.length === 1 ? "" : "s"} found on ${rows.length} paper${rows.length === 1 ? "" : "s"}`, `${arN(items.length, ["ملاحظة واحدة", "ملاحظتان", "ملاحظات", "ملاحظة"])} على ${arN(rows.length, ["ورقة واحدة", "ورقتين", "أوراق", "ورقة"])}`), items }
+      : { key: "papers", state: "clear", at, source: PAPERS_SRC, note: b(`${rows.length} paper${rows.length === 1 ? "" : "s"}, each the company's own file`, `${arN(rows.length, ["ورقة واحدة", "ورقتان", "أوراق", "ورقة"])}، كلٌّ منها ملف الشركة نفسها`) };
   } catch (e) { return failed("papers", PAPERS_SRC, e); }
 }
 
