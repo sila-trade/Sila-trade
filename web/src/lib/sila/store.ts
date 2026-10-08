@@ -277,7 +277,7 @@ export const liftMeasure = (a: Actor, ...args: Args<"liftMeasure">) => { command
 export const decideAlert = (a: Actor, ...args: Args<"decideAlert">) => { command("decideAlert", a, ...args); };
 export const reviewFinding = (a: Actor, ...args: Args<"reviewFinding">) => { command("reviewFinding", a, ...args); };
 export const makeCheck = (a: Actor, ...args: Args<"makeCheck">) => { command("makeCheck", a, ...args); };
-export const changeDetails = (a: Actor, ...args: Args<"changeDetails">) => { command("changeDetails", a, ...args); };
+export const changeAccount = (a: Actor, ...args: Args<"changeAccount">) => { command("changeAccount", a, ...args); };
 export const decideVerification = (a: Actor, ...args: Args<"decideVerification">) => { command("decideVerification", a, ...args); };
 export const resolveReview = (a: Actor, ...args: Args<"resolveReview">) => { command("resolveReview", a, ...args); };
 export const suspendOrg = (a: Actor, ...args: Args<"suspendOrg">) => { command("suspendOrg", a, ...args); };

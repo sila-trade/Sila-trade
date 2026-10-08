@@ -71,7 +71,7 @@ export const FAQ: FaqItem[] = [
     link: { href: "/platform/checks/", label: b("Checks", "الفحوصات") } },
   { id: "supplier-checks", for: ["importers", "exporters", "customs", "banks"],
     q: b("How does Sila know a supplier is genuine?", "كيف تعرف صلة أن المورد حقيقي؟"),
-    a: b("Each foreign supplier is checked at its company registry, signatory, bank account and chamber of commerce, and screened against sanctions lists every morning. A new bank account is held until Sila confirms it.", "يُتحقق من كل مورد أجنبي في سجله التجاري ومن المفوض بالتوقيع وحسابه المصرفي وغرفته التجارية، ويُفحص كل صباح مقابل قوائم العقوبات. ويُعلَّق أي حساب مصرفي جديد حتى تتحقق منه صلة."),
+    a: b("Each foreign supplier gives its registry extract, who signs for it and its bank account. Sila checks them, screens the supplier against sanctions lists every morning, and Sila's reviewer verifies it.", "يقدّم كل مورد أجنبي مستخرج سجله التجاري والمفوض بالتوقيع عنه وحسابه المصرفي. وتتحقق صلة منها، وتفحص المورد كل صباح مقابل قوائم العقوبات، ثم يوثّقه مراجع صلة."),
     link: { href: "/platform/security/", label: b("Security and trust", "الأمان والثقة") } },
   { id: "requirements", for: ["general", "importers"],
     q: b("How does Sila know which documents my goods need?", "كيف تعرف صلة المستندات التي تحتاجها بضاعتي؟"),

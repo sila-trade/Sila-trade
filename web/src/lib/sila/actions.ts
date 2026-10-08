@@ -2779,28 +2779,29 @@ export function makeCheck(st: State, a: Actor, org: string, key: KybKey, source:
 }
 
 /**
- * A company changes what Sila checked: a new bank account or signer. The check holds until Sila makes it again, and
- * Sila's reviewers get an alert. Files the company is on show the change straight away.
+ * A supplier changes the account its invoices are paid to, in its workspace (never from a request link: whoever holds a
+ * link must not redirect a buyer's payments). It is the account on its record from then; where and how its buyers pay
+ * is between them and their banks, so nothing is held and no one is alerted. Before Sila's reviewer has verified the
+ * supplier, the account is checked by the same rules as the one it gave first.
  */
-export function changeDetails(st: State, a: Actor, kind: "bank" | "signer", detail: string, letterFile?: DocFile) {
+export function changeAccount(st: State, a: Actor, account: string, bank = "") {
   const o = st.orgs[a.org];
-  need(o?.kyb, "not_monitored", "Sila checks the bank account and signer of foreign suppliers; this company has none on record", "تتحقق صلة من الحساب المصرفي والمفوض بالتوقيع للموردين الأجانب، ولا يوجد لهذه الشركة سجل منها");
-  need(detail.trim(), "no_detail", "Give the new details", "أدخل التفاصيل الجديدة");
-  const key: KybKey = kind === "bank" ? "bank" : "signatory";
-  if (kind === "bank") {
-    // "bank and SWIFT code, account": the new account by the same rules at once, its bank's letter kept to confirm it
-    const cut = detail.lastIndexOf(","), bank = cut > 0 ? detail.slice(0, cut).trim() : "", acct = (cut > 0 ? detail.slice(cut + 1) : detail).replace(/\s+/g, "").toUpperCase();
-    const bad = accountProblem(acct, o.country) ?? accountOf(acct, bank).problem;
-    need(!bad, "account_bank", bad?.en ?? "", bad?.ar ?? "");
-    const letter = letterFile ? bankLetter(st, a, o, acct, bank, letterFile) : undefined;
-    o.kyb.given = { ...(o.kyb.given ?? { at: now() }), iban: acct, bank: bank || undefined, letter };
+  need(o?.kyb, "not_monitored", "Only a foreign supplier keeps the account its invoices are paid to on Sila", "لا يحفظ الحساب الذي تُدفع إليه الفواتير في صلة إلا المورد الأجنبي");
+  const acct = account.replace(/\s+/g, "").toUpperCase();
+  need(acct, "no_detail", "Give the new account", "أدخل الحساب الجديد");
+  // a typo caught as it is typed: an IBAN by its own digits, another account with its bank's SWIFT code
+  const bad = accountProblem(acct, o.country) ?? accountOf(acct, bank).problem;
+  need(!bad, "account_bank", bad?.en ?? "", bad?.ar ?? "");
+  const at = accountOf(acct, bank);
+  o.kyb.given = { ...(o.kyb.given ?? { at: now() }), iban: acct, bank: bank.trim() || undefined };
+  if (o.kyb.since) {
+    o.kyb.checks.bank = { state: "ok", at: now(), ref: acct, source: b(`${acct}${at.bic ? ` · ${at.bic}` : ""}: the company's account, changed by it on ${fmtDate(now(), "en")}`, `${acct}${at.bic ? ` · ${at.bic}` : ""}: حساب الشركة، غيّرته في ${fmtDate(now(), "ar")}`) };
+  } else {
+    delete o.kyb.given.letter;
+    o.kyb.checks.bank = { state: "pending", at: now(), source: b(`${acct}${bank.trim() ? ` (${bank.trim()})` : ""}: to be checked against the bank's letter`, `${acct}${bank.trim() ? ` (${bank.trim()})` : ""}: للتحقق مقابل خطاب البنك`) };
+    bankByRules(st, o);
   }
-  o.kyb.checks[key] = { ...o.kyb.checks[key], state: "suspended", at: now(), source: { en: detail, ar: detail } };
-  o.kyb.alerts.unshift({ id: uid("KA"), at: now(), kind, check: key, state: "open",
-    text: kind === "bank" ? b("Changed the bank account on its invoices", "غيّرت الحساب المصرفي في فواتيرها") : b("Added a new signer", "أضافت مفوضاً جديداً بالتوقيع") });
-  notify(st, "admin", "sila", b(`${o.short.en} changed its ${kind === "bank" ? "bank account" : "signer"}`, `غيّرت ${o.short.ar} ${kind === "bank" ? "حسابها المصرفي" : "المفوض بالتوقيع"}`), b(`Its ${KYB_NAME[key].en.toLowerCase()} check is on hold until it is made again`, `فحص ${KYB_NAME[key].ar} معلّق حتى يُعاد`), "/admin/monitoring/");
-  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
-  audit(st, a, wsOf(st, a.org), b(`Changed its ${kind === "bank" ? "bank account" : "signer"}`, `غيّر ${kind === "bank" ? "الحساب المصرفي" : "المفوض بالتوقيع"}`));
+  audit(st, a, wsOf(st, a.org), b("Changed the account its invoices are paid to", "غيّر الحساب الذي تُدفع إليه الفواتير"));
 }
 
 /** The letter from a supplier's bank, kept as a document of the company's, for the bank account check to read. */
@@ -2922,6 +2923,11 @@ export function diligenced(st: State, _a: Actor | null, org: string, r: Diligenc
  * Kuwaiti company's registration opens again with the papers it gave).
  */
 function reopenAutoRefusals(st: State, o: Org) {
+  // a changed bank account or a new signer held and alerted before: Sila tracks neither now
+  if (o.kyb) {
+    for (const x of o.kyb.alerts) if ((x.kind === "bank" || x.kind === "signer") && x.state === "open") Object.assign(x, { state: "cleared", decided: { by: "", at: now(), note: "Sila no longer tracks a supplier's bank account or signers" } });
+    for (const key of ["bank", "signatory"] as const) if (o.kyb.checks[key].state === "suspended" && !o.kyb.alerts.some((x) => x.check === key && x.state === "open")) o.kyb.checks[key] = { ...o.kyb.checks[key], state: "ok" };
+  }
   if (o.kyb?.refused && !o.kyb.refused.by) {
     delete o.kyb.refused;
     carryKyb(st, o, true);
@@ -3003,17 +3009,15 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
  * The account a supplier's invoices are paid to, by fixed rules: it passes its own check digits (or, where banks don't
  * use IBANs, comes with its bank's SWIFT code, the two naming one country), and the letter its bank gave carries the
  * account and the company's name, read from the letter's own text (and the letter is the company's own file: the
- * papers check). What doesn't says why, with its weight for Sila's reviewer. A changed account stays on hold, with what
- * its letter says beside it, until Sila's reviewer confirms it (decideAlert). Returns the check if it made it.
+ * papers check). What doesn't says why, with its weight for Sila's reviewer. Returns the check if it made it.
  */
 function bankByRules(st: State, o: Org, letter?: LetterRead): KybKey[] {
   const k = o.kyb, g = k?.given, c0 = k?.checks.bank;
-  const held = c0?.state === "suspended" && !!k?.alerts.some((x) => x.kind === "bank" && x.state === "open");
-  if (!k || !g?.iban || !c0 || (c0.state !== "pending" && c0.state !== "missing" && !held)) return [];
+  if (!k || !g?.iban || !c0 || (c0.state !== "pending" && c0.state !== "missing")) return [];
   // an account failing its own digits weighs high on the application as it is (diligence.ts givenProblems)
   if (accountProblem(g.iban, o.country)) return [];
-  // what isn't so: a held account stays held, saying so
-  const ask = (source: Bi, severity: "high" | "medium") => { if (c0.source.en !== source.en || c0.severity !== severity) k.checks.bank = { ...c0, state: held ? "suspended" : "missing", at: now(), source, severity }; return []; };
+  // what isn't so, saying why
+  const ask = (source: Bi, severity: "high" | "medium") => { if (c0.source.en !== source.en || c0.severity !== severity) k.checks.bank = { ...c0, state: "missing", at: now(), source, severity }; return []; };
   const at = accountOf(g.iban, g.bank);
   if (at.problem || !at.country) return ask(at.problem ?? b("", ""), at.country ? "high" : "medium");
   if (!g.letter) return ask(b("Give the letter from your bank that confirms the account is in the company's name", "قدّموا خطاب البنك الذي يؤكد أن الحساب باسم الشركة"), "medium");
@@ -3025,8 +3029,6 @@ function bankByRules(st: State, o: Org, letter?: LetterRead): KybKey[] {
   if (!letter.name) return ask(b(`The bank's letter doesn't name ${o.name.en}`, `لا يذكر خطاب البنك اسم ${o.name.ar}`), "high");
   const c = COUNTRY[at.country] ?? b(at.country, at.country);
   const source = b(`${g.iban}${at.bic ? ` · ${at.bic}` : ""}: an account in ${c.en} in the company's name, on its bank's letter`, `${g.iban}${at.bic ? ` · ${at.bic}` : ""}: حساب في ${c.ar} باسم الشركة، في خطاب بنكها`);
-  // a changed account: the letter's reading beside the hold, for Sila's reviewer to confirm
-  if (held) { if (c0.source.en !== source.en || c0.severity) k.checks.bank = { state: "suspended", at: now(), ref: g.iban, source }; return []; }
   k.checks.bank = { state: "ok", at: now(), ref: g.iban, source };
   return ["bank"];
 }
@@ -3498,7 +3500,7 @@ const RAW = {
   prepareDeclaration, approveDeclaration, recordFiled, recordAudited, recordPort,
   makeBankSet, nameBank, presentBankSet, recordBankAct, recordSetPdf, recordPackagePdf, recordBrief, recordReleased, answerQuestion, replyQuestion, simulateArrival, viewPack, assignFile, setDigest, setPostConfig,
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
-  recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, diligenced, reviewFinding, changeDetails,
+  recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, diligenced, reviewFinding, changeAccount,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, registryChanged, setDistribution, giveKyb, kybCarried,
 } as const;

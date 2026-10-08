@@ -200,7 +200,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   removeMember: spec(t(id), () => ({})),
   joined: spec(t(), () => ({})),
-  changeDetails: spec(t(z.enum(["bank", "signer"]), text(500), file.optional()), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
+  changeAccount: spec(t(text(64), text(200).optional()), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
 
   // ---- messages and notices
   sendMessage: spec(t(id, bi, id.optional(), docType.optional()), (a, actor) => a[2]

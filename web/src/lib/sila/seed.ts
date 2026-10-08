@@ -240,7 +240,7 @@ const KYB: Record<string, KybDef> = {
     signatory: ["ok", -200, b("Chen Wei, legal representative on the registry extract", "تشن وي، الممثل القانوني في مستخرج السجل")],
     bank: ["ok", -199, b("Bank letter: Bank of Ningbo, account in the company's name", "خطاب بنكي: بنك نينغبو، حساب باسم الشركة")],
     chamber: ["ok", -198, b("CCPIT Ningbo: certificate of origin numbers confirmed", "مجلس الصين لتعزيز التجارة الدولية في نينغبو: أُكّدت أرقام شهادات المنشأ")] },
-    alerts: [{ id: "KA-NB-1", day: -40, kind: "signer", text: b("Li Na added as a person who sends documents for the company", "أُضيفت لي نا ممن يرسلون المستندات عن الشركة"), cleared: { day: -40, note: "Authority from Chen Wei, the legal representative, checked." } }] },
+ },
   mumbai: { since: -147, checks: {
     registry: ["ok", -150, b("Ministry of Corporate Affairs, India, with the exporter's DGFT code", "وزارة شؤون الشركات في الهند، مع رمز المصدّر لدى المديرية العامة للتجارة الخارجية"), "IEC 0312004417"],
     signatory: ["ok", -150, b("Priya Sharma, by board resolution", "بريا شارما، بقرار من مجلس الإدارة")],
@@ -276,11 +276,10 @@ const KYB: Record<string, KybDef> = {
   levante: { since: -118, checks: {
     registry: ["ok", -120, b("Registro Mercantil, Castellón", "السجل التجاري، كاستيون"), "B12448017"],
     signatory: ["ok", -120, b("Elena Ruiz, by power of attorney on the register", "إيلينا رويث، بوكالة مقيدة في السجل")],
-    bank: ["suspended", -6, b("A new account replaced the one confirmed by bank letter", "حلّ حساب جديد محل الحساب المؤكد بخطاب بنكي")],
+    bank: ["ok", -119, letter],
     chamber: ["ok", -118, b("Castellón Chamber of Commerce: certificates confirmed", "غرفة تجارة كاستيون: أُكّدت الشهادات")] },
     alerts: [
       { id: "KA-CL-1", day: -18, hour: 11, kind: "pattern", text: b("Invoice CL-2026-0871 sent on two files at different prices (SF-26-0353 at EUR 8.40 a square metre, SF-26-0416 at EUR 6.10)", "الفاتورة CL-2026-0871 أُرسلت في ملفين بسعرين مختلفين (SF-26-0353 بسعر 8.40 يورو للمتر المربع، وSF-26-0416 بسعر 6.10 يورو)") },
-      { id: "KA-CL-2", day: -6, hour: 16, kind: "bank", check: "bank", text: b("Changed the bank account on its invoices to an account at another bank", "غيّرت الحساب المصرفي في فواتيرها إلى حساب في بنك آخر") },
     ] },
 };
 
@@ -414,7 +413,6 @@ export function seed(nowIso = new Date().toISOString()): State {
     { id: "N6", ws: "broker", org: "mirqab", at: at(-1, 11), title: b("New file from Gulf Horizon Trading", "ملف جديد من الأفق الخليجي"), body: b("SF-26-0412 · LED lamps · sea, Shuwaikh", "SF-26-0412 · مصابيح LED · بحري، الشويخ"), href: "/broker/file/?id=SF-26-0412", read: true },
     { id: "N7", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-1, 11), title: b("New file sent in for Shuwaikh", "ملف جديد مرسل لميناء الشويخ"), body: b("SF-26-0412 · LED lamps · arriving in 19 days", "SF-26-0412 · مصابيح LED · يصل خلال 19 يوماً"), href: "/customs/pack/?id=SF-26-0412", read: false },
     { id: "N8", ws: "customs", org: "kgac", post: "shuwaikh", at: at(-2, 9), title: b("Duplicate invoice on a shared file", "فاتورة مكررة في ملف مشارك"), body: b("SF-26-0416 reuses invoice CL-2026-0871 from SF-26-0353", "SF-26-0416 يكرر الفاتورة CL-2026-0871 من SF-26-0353"), href: "/customs/pack/?id=SF-26-0416#checks", read: false },
-    { id: "N10", ws: "admin", org: "sila", at: at(-6, 16), title: b("Cerámica Levante changed its bank account", "غيّرت سيراميكا ليفانتي حسابها المصرفي"), body: b("Its bank account check is on hold until it is made again", "فحص حسابها المصرفي معلّق حتى يُعاد"), href: "/admin/monitoring/", read: false },
     { id: "N11", ws: "agency", org: "pai", at: at(-1, 11), title: b("New file for you: LED lamps", "ملف جديد لكم: مصابيح LED"), body: b("SF-26-0412 · KUCAS goods from China, arriving at Shuwaikh Port", "SF-26-0412 · سلع KUCAS من الصين، تصل إلى ميناء الشويخ"), href: "/agency/file/?id=SF-26-0412", read: false },
     { id: "N12", ws: "agency", org: "pafn", at: at(-2, 9), title: b("New file for you: turmeric and dried chillies", "ملف جديد لكم: كركم وفلفل حار مجفف"), body: b("SF-26-0398 · food from India, arriving at Shuwaikh Port", "SF-26-0398 · أغذية من الهند، تصل إلى ميناء الشويخ"), href: "/agency/file/?id=SF-26-0398", read: false },
     { id: "N9", ws: "admin", org: "sila", at: at(-2, 16), title: b("New verification to review", "توثيق جديد للمراجعة"), body: b("Izmir Steel Profiles · invited through a request link", "إزمير للصلب · عبر رابط طلب"), href: "/admin/verifications/", read: false },

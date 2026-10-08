@@ -57,12 +57,10 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   if (exp?.suspended) out.push({ key: "unverified", level: "high", text: b(`${exp.short.en} is suspended on Sila`, `${exp.short.ar} معلّقة في صلة`) });
   else if (exp?.kyb?.refused) out.push({ key: "unverified", level: "high", text: b(`Sila couldn't verify ${exp.short.en}: ${exp.kyb.refused.reasons.map((r) => r.en).join("; ")}`, `تعذّر على صلة توثيق ${exp.short.ar}: ${exp.kyb.refused.reasons.map((r) => r.ar).join("؛ ")}`) });
   else if (exp?.kyb && status === "hold") {
-    const held = exp.kyb.checks.bank.state === "suspended" ? "bank" : exp.kyb.checks.signatory.state === "suspended" ? "signatory" : exp.kyb.checks.registry.state === "suspended" ? "registry" : undefined;
-    const alert = exp.kyb.alerts.find((a) => a.state === "open" && a.kind !== "pattern");
-    out.push({ key: "unverified", level: "high", text: held === "bank"
-      ? b(`${exp.short.en} changed the bank account on its invoices; the account isn't verified yet`, `غيّرت ${exp.short.ar} الحساب المصرفي في فواتيرها، والحساب الجديد لم يُوثّق بعد`)
-      : held ? b(`${exp.short.en}: ${KYB_NAME[held].en.toLowerCase()} changed and is being checked again`, `${exp.short.ar}: تغيّر ${KYB_NAME[held].ar} ويُعاد التحقق منه`)
-        : b(`${exp.short.en}: ${alert ? alert.text.en.charAt(0).toLowerCase() + alert.text.en.slice(1) : "verification on hold"}`, `${exp.short.ar}: ${alert ? alert.text.ar : "التوثيق معلّق"}`) });
+    const alert = exp.kyb.alerts.find((a) => a.state === "open" && (a.kind === "sanctions" || a.kind === "registry"));
+    out.push({ key: "unverified", level: "high", text: !alert && exp.kyb.checks.registry.state === "suspended"
+      ? b(`${exp.short.en}: ${KYB_NAME.registry.en.toLowerCase()} changed and is being checked again`, `${exp.short.ar}: تغيّر ${KYB_NAME.registry.ar} ويُعاد التحقق منه`)
+      : b(`${exp.short.en}: ${alert ? alert.text.en.charAt(0).toLowerCase() + alert.text.en.slice(1) : "verification on hold"}`, `${exp.short.ar}: ${alert ? alert.text.ar : "التوثيق معلّق"}`) });
   } else if (exp?.kyb && status !== "verified") {
     out.push({ key: "unverified", level: "medium", text: status === "review" ? b(`${exp.short.en}: Sila is verifying the company`, `${exp.short.ar}: تتحقق صلة من الشركة`) : b(`${exp.short.en} hasn't given what verifies it yet`, `${exp.short.ar} لم تقدّم ما يوثّقها بعد`) });
   } else if (exp && !exp.kyb && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });

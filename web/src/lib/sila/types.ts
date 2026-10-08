@@ -65,7 +65,8 @@ export type KybCheck = { state: "ok" | "pending" | "suspended" | "missing"; at?:
 /** How much a finding weighs for Sila's reviewer: high, it can't be right as given; medium, it needs a look. */
 export type Severity = "high" | "medium";
 /**
- * What monitoring found: a change at the registry, a new bank account or signer, a possible match on a sanctions list,
+ * What monitoring found: a change at the registry, a possible match on a sanctions list (`bank` and `signer`: a change
+ * Sila tracked before; no longer),
  * or a pattern across its files. Open until a Sila reviewer clears it or confirms the problem.
  */
 export type KybAlert = {

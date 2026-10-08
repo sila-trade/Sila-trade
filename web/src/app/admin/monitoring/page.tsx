@@ -22,7 +22,7 @@ import { arN } from "@/lib/i18n";
 
 /**
  * Every party Sila deals with, watched all the time (docs/adr/0021): what monitoring and due diligence found (a registry
- * change, a new bank account or signer, a possible sanctions match, a pattern across files, a possible politically
+ * change, a possible sanctions match, a pattern across files, a possible politically
  * exposed person), for a reviewer to decide; and each party's risk, its checks and, for a foreign
  * company, the four checks made from its papers.
  */

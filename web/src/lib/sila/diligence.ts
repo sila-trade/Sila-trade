@@ -231,7 +231,6 @@ export const RULES: { refuse: Bi[]; confirm: Bi[]; review: Bi[] } = {
     b("A match on a US export-control or investment list (Entity List, CMIC list): it doesn't bar importing into Kuwait", "تطابق في قائمة أمريكية لضوابط التصدير أو الاستثمار (قائمة الكيانات، قائمة CMIC): لا تمنع الاستيراد إلى الكويت"),
     b("A country on FATF's lists", "بلد على قوائم مجموعة العمل المالي"),
     b("A registry extract older than six months; a signatory the extract doesn't name; no bank letter", "مستخرج سجل أقدم من ستة أشهر؛ أو مفوض لا يذكره المستخرج؛ أو لا خطاب بنكي"),
-    b("A bank account changed after it was confirmed (held until Sila's reviewer confirms the new one)", "حساب مصرفي تغيّر بعد تأكيده (معلّق حتى يؤكد مراجع صلة الجديد)"),
   ],
 };
 /**

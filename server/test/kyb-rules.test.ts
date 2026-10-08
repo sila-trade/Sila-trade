@@ -196,26 +196,19 @@ describe("a supplier's four checks, made by the rules", () => {
     expect(nb().kyb!.refused).toBeUndefined();
   });
 
-  it("a changed bank account holds, its bank's letter read beside it, until Sila's reviewer confirms the new account", () => {
+  it("a verified supplier changes its account in its workspace: the account on its record from then, nothing held, no one alerted", () => {
     COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
     ran({ letter: { read: true, account: true, name: true } });
-    expect(nb().kyb!.checks.bank.state).toBe("ok");
-    expect(() => COMMANDS.changeDetails(st, chen, "bank", "Barclays, GB00 BARC 2000 0012 3456 78")).toThrow(expect.objectContaining({ code: "account_bank" }));
-    COMMANDS.changeDetails(st, chen, "bank", "Bank of Hangzhou, HZCBCN2H, 6222 0210 0998 7654 321", pdf("letter-2.pdf"));
-    let k = nb().kyb!;
-    expect(k.checks.bank.state).toBe("suspended");
-    expect(k.alerts[0]).toMatchObject({ kind: "bank", state: "open" });
-    expect(kybStatus(nb())).toBe("hold");
-    // the letter read, but not naming the new account: still held, saying why
-    ran({ letter: { read: true, account: false, name: true } });
-    k = nb().kyb!;
-    expect(k.checks.bank).toMatchObject({ state: "suspended", source: { en: "The account given, 6222021009987654321, isn't on the bank's letter" } });
-    ran({ letter: { read: true, account: true, name: true } });
-    k = nb().kyb!;
-    // the letter shows the new account in the company's name: still held, for the reviewer to confirm
-    expect(k.checks.bank).toMatchObject({ state: "suspended", ref: "6222021009987654321", source: { en: expect.stringMatching(/^6222021009987654321 · HZCBCN2H: an account in China/) } });
-    expect(k.alerts[0]).toMatchObject({ kind: "bank", state: "open" });
-    COMMANDS.decideAlert(st, mariam, "ningbo", k.alerts[0].id, true, "The bank's letter shows the account in the company's name");
-    expect(nb().kyb!.checks.bank.state).toBe("ok");
+    COMMANDS.decideVerification(st, mariam, application()!.id, true, "");
+    const notices = st.notices.length;
+    // a typo is caught as it is typed
+    expect(() => COMMANDS.changeAccount(st, chen, "GB00 BARC 2000 0012 3456 78", "Barclays")).toThrow(expect.objectContaining({ code: "account_bank" }));
+    COMMANDS.changeAccount(st, chen, "6222 0210 0998 7654 321", "Bank of Hangzhou, HZCBCN2H");
+    const k = nb().kyb!;
+    expect(k.given).toMatchObject({ iban: "6222021009987654321", bank: "Bank of Hangzhou, HZCBCN2H" });
+    expect(k.checks.bank).toMatchObject({ state: "ok", ref: "6222021009987654321" });
+    expect(k.alerts.filter((x) => x.state === "open")).toEqual([]);
+    expect(kybStatus(nb())).toBe("verified");
+    expect(st.notices.length).toBe(notices);
   });
 });

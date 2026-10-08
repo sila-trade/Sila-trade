@@ -4,8 +4,8 @@ import type { KybAlert, KybKey, Org, SanctionMatch, State } from "./types";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 // A foreign company's verification, kept up to date all the time (research/18 §6): four checks, each with where it
-// was made; a sanctions screening every morning; its registry watched for changes; and any change it makes in Sila
-// (a new bank account or signer) holding the check until Sila makes it again.
+// was made; a sanctions screening every morning; and its registry watched for changes. The account its invoices are
+// paid to is its own to change: where and how its buyers pay is between them and their banks.
 
 export const KYB_KEYS: KybKey[] = ["registry", "signatory", "bank", "chamber"];
 
@@ -82,8 +82,9 @@ export function screenedOn(st: Pick<State, "screening">, o: Org, now: number): {
  */
 export type KybStatus = "verified" | "hold" | "review" | "none" | "refused";
 
-/** Alerts that put verification on hold until a reviewer looks at them (a pattern across files is for review only). */
-const holds = (a: KybAlert) => a.state === "open" && a.kind !== "pattern";
+/** Alerts that put verification on hold until a reviewer looks at them (a pattern across files is for review only; a bank
+ * account or signer changed is no longer tracked). */
+const holds = (a: KybAlert) => a.state === "open" && (a.kind === "sanctions" || a.kind === "registry");
 
 export function kybStatus(o?: Org): KybStatus {
   if (!o) return "none";
@@ -92,7 +93,7 @@ export function kybStatus(o?: Org): KybStatus {
   if (o.kyb?.refused?.by) return "refused";
   if (!o.kyb) return o.alerts?.some(holds) ? "hold" : o.verified === "verified" ? "verified" : "none";
   const states = KYB_KEYS.map((k) => o.kyb!.checks[k].state);
-  if (states.includes("suspended") || o.kyb.alerts.some(holds)) return "hold";
+  if (o.kyb.checks.registry.state === "suspended" || o.kyb.alerts.some(holds)) return "hold";
   if (o.kyb.since) return "verified";
   return o.kyb.given || states.some((x) => x !== "missing") ? "review" : "none";
 }

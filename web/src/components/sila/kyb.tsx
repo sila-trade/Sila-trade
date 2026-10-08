@@ -6,8 +6,7 @@ import { CircleAlert, CircleCheck, CircleDashed, CirclePause } from "lucide-reac
 import { fmtDate } from "@/lib/format";
 import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn } from "@/lib/sila/kyb";
 import { useMe, type Me } from "@/lib/sila/me";
-import { changeDetails } from "@/lib/sila/store";
-import { uploadFile } from "@/lib/live/state";
+import { changeAccount } from "@/lib/sila/store";
 import type { KybAlert, KybCheck, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
@@ -131,9 +130,6 @@ export function SupplierLine({ o }: { o: Org }) {
   const tx = useTx();
   if (!o.kyb) return null;
   const status = kybStatus(o);
-  const bank = o.kyb.checks.bank;
-  if (status === "hold" && bank.state === "suspended")
-    return <p className="mt-1 text-[12px] font-medium text-bad">{tx(`Changed the bank account on its invoices on ${fmtDate(bank.at ?? "", "en")}. Don't pay the new account until Sila confirms it's theirs.`, `غيّرت الحساب المصرفي في فواتيرها في ${fmtDate(bank.at ?? "", "ar")}. لا تدفع إلى الحساب الجديد حتى تؤكد صلة أنه حسابها.`)}</p>;
   if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{L(openAlerts(o)[0]?.text ?? KYB_STATUS.hold)}</p>;
   if (status === "verified") return <p className="mt-1 text-[12px] text-muted">{tx("Verified by Sila", "وثّقتها صلة")} · {tx("screened daily", "تُفحص يومياً")}</p>;
   if (status === "refused") return <p className="mt-1 text-[12px] font-medium text-bad">{tx("Sila couldn't verify it", "تعذّر على صلة توثيقها")}: {o.kyb.refused?.reasons.map((r) => L(r)).join("; ")}</p>;
@@ -141,10 +137,8 @@ export function SupplierLine({ o }: { o: Org }) {
 }
 
 /**
- * For a supplier: how Sila knows its company, and changing the bank account on its invoices, with its bank's letter:
- * the check holds (its buyers see the change straight away) until Sila's fixed rules read the new account and the
- * company's name on the letter. The change is made signed in to its workspace, never from a request link: whoever
- * holds a link must not be able to redirect a buyer's payments.
+ * For a supplier: how Sila knows its company, and the account its invoices are paid to, which it changes itself in its
+ * workspace (never from a request link: whoever holds a link must not redirect a buyer's payments).
  */
 export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
   const { L } = useT();
@@ -153,43 +147,27 @@ export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
   const [open, setOpen] = useState(false);
   const [bank, setBank] = useState("");
   const [iban, setIban] = useState("");
-  const [letter, setLetter] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
-  const [failed, setFailed] = useState(false);
   const o = me.org;
   if (!o.kyb) return null;
   const status = kybStatus(o);
-  const held = o.kyb.checks.bank.state === "suspended";
   return (
     <Card className="mt-6">
       <CardHeader title={ta("Your company on Sila", "شركتكم في صلة", "شركتك في صلة")} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
       <div className="py-1.5"><KybChecks o={o} /></div>
       <div className="border-t border-line px-5 py-4">
-        {held ? <p className="text-[12.5px] text-muted">{ta("Sila is checking your new bank account. Your buyers see that it changed until it's confirmed.", "تتحقق صلة من حسابكم المصرفي الجديد. يرى مشتروكم أنه تغيّر حتى يُؤكَّد.", "تتحقق صلة من حسابك المصرفي الجديد. يرى مشتروك أنه تغيّر حتى يُؤكَّد.")}</p>
-          : open ? (
-            <div className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div><label htmlFor="kyb-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
-                <div><label htmlFor="kyb-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
-              </div>
-              <div>
-                <label htmlFor="kyb-letter" className={label}>{tx("Letter from your bank, confirming the account is in the company's name", "خطاب من البنك يؤكد أن الحساب باسم الشركة")}</label>
-                <input id="kyb-letter" type="file" accept=".pdf,image/*" className="block text-[12.5px]" onChange={async (e) => {
-                  const x = e.target.files?.[0];
-                  if (!x) return;
-                  if (!LIVE) { setLetter({ name: x.name }); return; }
-                  setFailed(false);
-                  try { setLetter(await uploadFile(x)); } catch { setFailed(true); }
-                }} />
-                {failed && <p role="alert" className="mt-1 text-[12px] text-bad">{tx("That file couldn't be uploaded. Use a PDF or a photo under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة أقل من 25 ميغابايت.")}</p>}
-              </div>
-              <p className="text-[12px] text-muted">{ta("Your buyers see the change at once. Sila confirms the new account from your bank's letter.", "يرى مشتروكم التغيير فوراً، وتؤكد صلة الحساب الجديد من خطاب بنككم.", "يرى مشتروك التغيير فوراً، وتؤكد صلة الحساب الجديد من خطاب بنكك.")}</p>
-              <div className="flex flex-wrap gap-2">
-                <button disabled={!bank.trim() || !iban.trim() || !letter} onClick={() => { changeDetails(me.actor, "bank", `${bank.trim()}, ${iban.trim()}`, { name: letter!.name, size: letter!.size ?? 48_000, ...(letter!.sha256 ? { sha256: letter!.sha256, mime: letter!.mime } : {}) }); setOpen(false); }} className={btn.primary}>{ta("Change the account", "غيّروا الحساب", "غيّر الحساب")}</button>
-                <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
-              </div>
+        {open ? (
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label htmlFor="kyb-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
+              <div><label htmlFor="kyb-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
             </div>
-          ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيركم، ", "لتغيير الحساب المصرفي في فواتيرك، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{ta("sign in to your workspace", "سجّلوا الدخول إلى مساحة عملكم", "سجّل الدخول إلى مساحة عملك")}</Link>.</p>
-          : <button onClick={() => setOpen(true)} className={btn.secondary}>{ta("Change the bank account on your invoices", "غيّروا الحساب المصرفي في فواتيركم", "غيّر الحساب المصرفي في فواتيرك")}</button>}
+            <div className="flex flex-wrap gap-2">
+              <button disabled={!iban.trim()} onClick={() => { changeAccount(me.actor, iban.trim(), bank.trim()); setOpen(false); }} className={btn.primary}>{ta("Change the account", "غيّروا الحساب", "غيّر الحساب")}</button>
+              <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
+            </div>
+          </div>
+        ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيركم، ", "لتغيير الحساب المصرفي في فواتيرك، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{ta("sign in to your workspace", "سجّلوا الدخول إلى مساحة عملكم", "سجّل الدخول إلى مساحة عملك")}</Link>.</p>
+          : <button onClick={() => { setBank(o.kyb?.given?.bank ?? ""); setIban(o.kyb?.given?.iban ?? ""); setOpen(true); }} className={btn.secondary}>{ta("Change the bank account on your invoices", "غيّروا الحساب المصرفي في فواتيركم", "غيّر الحساب المصرفي في فواتيرك")}</button>}
       </div>
     </Card>
   );

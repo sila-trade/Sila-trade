@@ -34,7 +34,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   // the goods are named by their tariff line
   ok(/Inspection · \d+ \w+ 20\d\d/.test(t) && /pneumatic tires/i.test(t), "PAI's booked inspection on the tyres is listed");
   ok(/1 document problem/.test(t) && /To plan/.test(t), "rows show document problems and what's still to plan");
-  ok(/On hold/.test(t) && /Being verified/.test(t), "exporter status shows on the rows (Levante on hold, Izmir being verified)");
+  ok(/Being verified/.test(t), "exporter status shows on the rows (Izmir being verified)");
 
   // the LED lamps: no inspection report yet, so the documents can't be signed off; plan an inspection and book it
   await page.goto(base + "/agency/file/?id=SF-26-0412"); await page.waitForTimeout(900);
@@ -149,42 +149,30 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.goto(base + "/trade/shipment/?id=SF-26-0412#customs"); await page.waitForTimeout(800);
   ok(/Customs at Shuwaikh Port and PAI see it and the documents they use/.test(await page.locator("body").innerText()), "importer: told PAI also sees the shared file, where it can turn that off");
 
-  // monitoring: Levante's new bank account holds its check; customs sees it on the tiles
+  // monitoring: Levante's pattern across files stays with Sila's reviewers; customs sees Levante verified
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416");
   t = await text();
-  ok(/Cerámica Levante changed the bank account on its invoices/.test(t) && /On hold/.test(t), "customs: signal and exporter card show the bank change");
+  ok(/Verified/.test(t) && !/changed the bank account/.test(t), "customs: Levante verified, no bank-account signal");
   ok(!/Pattern across files/.test(t), "customs: patterns across files stay with Sila's reviewers");
   await as("admin", "sila", "p-mariam", "/admin/monitoring/");
   t = await text();
-  ok(/Changed the bank account on its invoices/.test(t) && /Possible match with a name on a sanctions list/.test(t), "admin: open and cleared alerts listed");
-  await page.locator("li", { hasText: "Changed the bank account on its invoices" }).getByRole("button", { name: "Clear" }).click(); await page.waitForTimeout(300);
-  await page.getByRole("dialog").locator("textarea").fill("Bank letter for the new account checked: CaixaBank, in the company's name");
-  await page.getByRole("dialog").getByRole("button", { name: "Clear the alert" }).click(); await page.waitForTimeout(500);
-  let lev = (await state()).orgs.levante;
-  ok(lev.kyb.checks.bank.state === "ok" && lev.kyb.alerts.find((a) => a.id === "KA-CL-2").state === "cleared", "admin clears it: the bank check stands again");
-  await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416");
-  t = await text();
-  ok(!/changed the bank account/.test(t) && /Verified/.test(t), "customs: the bank signal is gone, Levante verified");
+  ok(/Invoice CL-2026-0871 sent on two files at different prices/.test(t) && /Possible match with a name on a sanctions list/.test(t), "admin: open and cleared alerts listed");
 
-  // a supplier changes its bank account from its link: verification holds, everyone sees it
+  // a supplier changes its bank account: the account on its record from then, nothing held, no one alerted
   await page.goto(base + "/request/?t=t-0412"); await page.waitForTimeout(1000);
   ok(/Your company on Sila/.test(await page.locator("body").innerText()), "Ningbo's link shows its company checks");
   await page.getByRole("button", { name: "Change the bank account on your invoices" }).click();
   await page.getByLabel("Bank and SWIFT code").fill("Bank of Hangzhou, HZCBCN2H"); await page.getByLabel("IBAN or account number").fill("6222 0210 0112 3456 789");
-  await page.setInputFiles("#kyb-letter", { name: "bank-letter.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 bank letter") });
   await page.getByRole("button", { name: "Change the account" }).click(); await page.waitForTimeout(600);
   const nb = (await state()).orgs.ningbo;
-  ok(nb.kyb.checks.bank.state === "suspended" && nb.kyb.alerts[0].state === "open" && nb.kyb.alerts[0].kind === "bank", "the bank check holds and an alert opens");
-  ok(/Sila is checking your new bank account/.test(await page.locator("body").innerText()), "the supplier is told Sila is checking it");
+  ok(nb.kyb.checks.bank.state === "ok" && nb.kyb.given.iban === "6222021001123456789" && !nb.kyb.alerts.some((x) => x.state === "open"), "the account is changed: nothing held, no alert");
   await as("trade", "gulf", "p-fatima", "/trade/partners/");
-  ok(/Don't pay the new account until Sila confirms it's theirs/.test(await text()), "importer: warned not to pay the new account");
-  await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0412");
-  ok(/Ningbo Everbright Lighting changed the bank account on its invoices/.test(await text()), "customs: signal on the LED lamps");
+  ok(!/Don't pay the new account/.test(await text()), "importer: no warning");
   await as("admin", "sila", "p-mariam", "/admin/monitoring/");
   const badgeCount = await page.locator("nav a", { hasText: "Monitoring" }).innerText();
   // what waits for a reviewer: open alerts (on a foreign company's checks or on the company) and due diligence's findings
   const waiting = Object.values((await state()).orgs).reduce((n, o) => n + [...(o.kyb?.alerts ?? []), ...(o.alerts ?? [])].filter((a) => a.state === "open").length + (o.dd?.checks ?? []).filter((c) => c.state === "found" && !c.review).length, 0);
-  ok(waiting === 3 && new RegExp(`\\b${waiting}\\b`).test(badgeCount), `admin: Monitoring counts what waits for a reviewer (${badgeCount.replace(/\s+/g, " ")}; ${waiting})`);
+  ok(waiting === 2 && new RegExp(`\\b${waiting}\\b`).test(badgeCount), `admin: Monitoring counts what waits for a reviewer (${badgeCount.replace(/\s+/g, " ")}; ${waiting})`);
   // due diligence on every party: Jebel Ali's domain, registered last month, waits for the reviewer
   t = await text();
   ok(/Due diligence found|Contact domain/.test(t) && /jadist\.ae, registered 41 days ago/.test(t), "admin: due diligence's finding is listed with what it found");
