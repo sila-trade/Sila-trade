@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv, setEnv } from "@core/env";
-import { countryRisk, iban, riskOf } from "@core/diligence";
+import { accountProblem, countryRisk, iban, registryProblem, riskOf } from "@core/diligence";
 import type { Org, State } from "@core/types";
 import { buildApp } from "../src/app";
 import { storeBlob } from "../src/core/blobs";
@@ -94,6 +94,22 @@ describe("the rules", () => {
     expect(iban("IBAN KW81 CBKU 0000 0000 0000 1234 5601 01 at Gulf Bank")).toEqual({ iban: "KW81CBKU0000000000001234560101", country: "KW", valid: true });
     expect(iban("GB82 WEST 1234 5698 7654 33")?.valid).toBe(false);
     expect(iban("Account 12345 at Bank of China")).toBeUndefined();
+  });
+  it("a supplier's account: an IBAN by its digits and never SWIFT's example; where banks use no IBAN, the bank's number", () => {
+    expect(accountProblem("SA35 1000 0000 1234 5678 9012", "SA")).toBeUndefined();
+    expect(accountProblem("SA03 8000 0000 6080 1016 7519", "SA")?.en).toBe("The account number it gave, SA0380000000608010167519, is the example IBAN SWIFT publishes, not an account");
+    expect(accountProblem("1234 5678 9012", "SA")?.en).toMatch(/isn't a valid IBAN$/);
+    expect(accountProblem("6222 0210 0112 3456 789", "CN")).toBeUndefined();
+    expect(accountProblem("BANK OF CHINA", "CN")?.en).toMatch(/isn't an account number$/);
+  });
+  it("a registration number in its register's form: Saudi Arabia's ten digits, China's credit code by its check, the UK's eight", () => {
+    expect(registryProblem("1010 123456", "SA")).toBeUndefined();
+    expect(registryProblem("CR-55512", "SA")?.en).toBe("The registration number it gave, CR-55512, isn't a Saudi commercial registration number (ten digits)");
+    expect(registryProblem("91330100799655058B", "CN")).toBeUndefined();
+    expect(registryProblem("91330100799655058C", "CN")?.en).toMatch(/isn't a Chinese unified social credit code/);
+    expect(registryProblem("SC123456", "GB")).toBeUndefined();
+    // a register with no one form: its own check, once Sila reads it
+    expect(registryProblem("55512", "QA")).toBeUndefined();
   });
   it("country risk: FATF's lists and comprehensive embargoes; Sila's home jurisdiction is its own assessment's", () => {
     expect(countryRisk("IR")).toBe("embargo");
@@ -259,10 +275,40 @@ describe("a company that can't be what it says", () => {
     let o = (await admin.state()).orgs[org];
     expect(o.kyb?.refused?.reasons.map((r) => r.en)).toEqual(["The account number it gave, SA0012345678901234567890, isn't a valid IBAN"]);
     expect(o.kyb?.checks.registry).toMatchObject({ state: "pending" });
-    await give("SA03 8000 0000 6080 1016 7519", "t-kyb-2");
+    await give("SA35 1000 0000 1234 5678 9012", "t-kyb-2");
     o = (await admin.state()).orgs[org];
     expect(o.kyb?.refused).toBeUndefined();
-    expect(o.kyb?.given).toMatchObject({ iban: "SA0380000000608010167519", signatory: "Faisal Al-Harbi" });
+    expect(o.kyb?.given).toMatchObject({ iban: "SA3510000000123456789012", signatory: "Faisal Al-Harbi" });
+  });
+
+  it("a supplier on two files gives what verifies it from its link on one: refused at once, and Sila carries it to the other", async () => {
+    const sup = new Browser(); sup.link = "t-0412";
+    const upload = async (seed: string) => (await sup.call("POST", "/api/blobs", Buffer.from(`%PDF-1.4 ${seed}`), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
+    // China's banks use no IBAN: an account number there is the bank's own; one written as an IBAN must pass its digits
+    const given = { registryNo: "91330212MA2H000006", authority: "Ningbo Administration for Market Regulation", signatory: "Chen Wei", title: "Export manager", iban: "GB00 BARC 2000 0012 3456 78", bank: "Barclays, BARCGB22" };
+    // a file Sila holds from someone else isn't this link's to give
+    const other = await pdf("someone-elses-extract", "upload:test");
+    expect((await sup.cmd("giveKyb", [given, { name: "x.pdf", size: other.size, sha256: other.sha256, mime: "application/pdf" }])).json().error).toBe("unknown_file");
+    const f = await upload("ningbo-extract");
+    const r = await sup.cmd("giveKyb", [given, { name: "extract.pdf", size: f.size, sha256: f.sha256, mime: "application/pdf" }]);
+    expect(r.statusCode).toBe(200);
+    const st = await admin.state();
+    expect(st.orgs.ningbo.kyb?.refused?.reasons.map((x) => x.en)).toEqual(["The account number it gave, GB00BARC20000012345678, isn't a valid IBAN"]);
+    // both of its files say so, once each: the link's own, and the one Sila carried it to
+    for (const id of ["SF-26-0412", "SF-26-0361"]) {
+      const said = st.shipments.find((s) => s.id === id)!.events.filter((e) => /^Sila couldn't verify Ningbo Everbright Lighting/.test(e.action.en));
+      expect(said, id).toHaveLength(1);
+    }
+    expect([...st.orgs.ningbo.kyb!.refused!.told!].sort()).toEqual(["SF-26-0361", "SF-26-0412"]);
+    // the background checks run again: nothing is said twice
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const again = await admin.state();
+    for (const id of ["SF-26-0412", "SF-26-0361"]) expect(again.shipments.find((s) => s.id === id)!.events.filter((e) => /^Sila couldn't verify Ningbo/.test(e.action.en))).toHaveLength(1);
+    // corrected to its Chinese account (the bank's number, its SWIFT code beside it): the refusal lifts on both files
+    expect((await sup.cmd("giveKyb", [{ ...given, iban: "6222 0210 0112 3456 789", bank: "Bank of Ningbo, BKNBCN2N" }])).statusCode).toBe(200);
+    const lifted = await admin.state();
+    expect(lifted.orgs.ningbo.kyb?.refused).toBeUndefined();
+    expect(lifted.orgs.ningbo.kyb?.given?.iban).toBe("6222021001123456789");
   });
 
   it("a supplier asked for what verifies it and giving nothing by the day: refused in the daily round", async () => {

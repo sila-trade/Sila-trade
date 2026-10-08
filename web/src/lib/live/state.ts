@@ -4,6 +4,7 @@ import { replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { State } from "../sila/types";
+import type { Bi } from "../i18n";
 import { api, ApiError, linkToken } from "./api";
 import { takeSignature } from "./sign";
 
@@ -83,6 +84,31 @@ function listen() {
 /** A problem the screen should show (a command the server refused, the connection lost). */
 export const reportError = reportProblem;
 
+/** Why the server didn't take a change, said plainly (its codes are for the logs). */
+const SAID: Record<string, Bi> = {
+  signed_out: { en: "You were signed out. Sign in again and repeat the change.", ar: "انتهت جلستك. سجّل الدخول مجدداً وأعد التغيير." },
+  second_factor_needed: { en: "Sign in again and repeat the change.", ar: "سجّل الدخول مجدداً وأعد التغيير." },
+  csrf: { en: "This page was open too long. Reload it and repeat the change.", ar: "بقيت الصفحة مفتوحة طويلاً. أعد تحميلها وأعد التغيير." },
+  seat_gone: { en: "You no longer work in this company on Sila.", ar: "لم تعد تعمل في هذه الشركة على صلة." },
+  no_seat: { en: "You no longer work in this company on Sila.", ar: "لم تعد تعمل في هذه الشركة على صلة." },
+  no_seat_chosen: { en: "Choose the company you work in, then repeat the change.", ar: "اختر الشركة التي تعمل فيها ثم أعد التغيير." },
+  no_company: { en: "This company isn't on Sila.", ar: "هذه الشركة غير موجودة على صلة." },
+  company_suspended: { en: "Sila has suspended this company. Write to sila.team.kw@gmail.com.", ar: "علّقت صلة هذه الشركة. راسلنا على sila.team.kw@gmail.com." },
+  not_for_this_workspace: { en: "Your company can't take this step.", ar: "لا يمكن لشركتك اتخاذ هذه الخطوة." },
+  not_from_a_link: { en: "This step is taken signed in to Sila, not from a request link.", ar: "تُتخذ هذه الخطوة بعد تسجيل الدخول إلى صلة، لا من رابط طلب." },
+  outside_the_link: { en: "This link covers only its own shipment.", ar: "يقتصر هذا الرابط على شحنته." },
+  link_not_found: { en: "This link has ended. Ask the sender for a new one.", ar: "انتهى هذا الرابط. اطلب رابطاً جديداً من المرسل." },
+  signature_required: { en: "Sign this step, then send it.", ar: "وقّع هذه الخطوة ثم أرسلها." },
+  too_many_attempts: { en: "Too many tries. Wait a minute and try again.", ar: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً." },
+  conflict: { en: "Someone changed this at the same time. Look again and repeat the change.", ar: "غيّر شخص آخر هذا في الوقت نفسه. راجع الصفحة وأعد التغيير." },
+  not_found: { en: "What this change is about is no longer there. Reload the page.", ar: "لم يعد ما يتعلق به هذا التغيير موجوداً. أعد تحميل الصفحة." },
+  unknown_file: { en: "Upload the file again, then send.", ar: "ارفع الملف مجدداً ثم أرسل." },
+  invalid_arguments: { en: "Something entered isn't in the form Sila expects. Check the fields and try again.", ar: "بعض المدخلات ليست بالصيغة المطلوبة. راجع الحقول وحاول مجدداً." },
+  unknown_platform: { en: "Sila isn't connected to that platform.", ar: "صلة غير متصلة بتلك المنصة." },
+  unknown_carrier: { en: "Sila can't reach this eBL's carrier.", ar: "لا تصل صلة إلى ناقل بوليصة الشحن الإلكترونية هذه." },
+};
+const said = (e: ApiError): Bi => SAID[e.code] ?? { en: "Sila couldn't save this. Try again, or write to sila.team.kw@gmail.com.", ar: "تعذّر على صلة حفظ هذا. حاول مجدداً أو راسلنا على sila.team.kw@gmail.com." };
+
 /** the commands on their way to the server, in order */
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -108,7 +134,7 @@ export function ensureState(force = false): Promise<void> {
             return out.result;
           } catch (e) {
             await refetch().catch(() => {});
-            reportError(e instanceof ApiError ? e.reason ?? e.message : { en: "The change didn't reach Sila. Check the connection and try again.", ar: "لم يصل التغيير إلى صلة. تحقق من الاتصال وحاول مجدداً." });
+            reportError(e instanceof ApiError ? e.reason ?? said(e) : { en: "The change didn't reach Sila. Check the connection and try again.", ar: "لم يصل التغيير إلى صلة. تحقق من الاتصال وحاول مجدداً." });
             return undefined;
           }
         };

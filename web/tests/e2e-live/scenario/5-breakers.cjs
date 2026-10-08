@@ -63,7 +63,7 @@ stage("breakers", async (k) => {
   const changeAcct = sp.getByRole("button", { name: /Change the bank account on your invoices/ });
   if (await changeAcct.count()) {
     await changeAcct.first().click(); await sp.waitForTimeout(300);
-    await sp.getByLabel("Bank").fill("Commerzbank AG, Cologne"); await sp.getByLabel("Account number (IBAN)").fill("DE91 3704 0044 0532 0130 00");
+    await sp.getByLabel("Bank").fill("Commerzbank AG, Cologne"); await sp.getByLabel("IBAN or account number").fill("DE91 3704 0044 0532 0130 00");
     await sp.getByRole("button", { name: "Change the account" }).last().click(); await sp.waitForTimeout(1200);
     const held = await until(fan, (st) => st.orgs[o.sup?.id]?.kyb?.checks?.bank?.state === "suspended");
     ok(held.orgs[o.sup?.id]?.kyb?.checks?.bank?.state === "suspended" && (held.orgs[o.sup?.id]?.kyb?.alerts ?? []).some((a) => a.state === "open"), `the supplier changes its bank account: the check is held, Sila has an alert, and the buyer sees it changed (${held.orgs[o.sup?.id]?.kyb?.checks?.bank?.state})`);

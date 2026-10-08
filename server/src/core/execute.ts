@@ -95,7 +95,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
     try {
       return await tx(pool, async (q) => {
         const slice = new Slice(q);
-        await slice.load(spec.need(args as never[], caller.actor), caller.actor);
+        await slice.load(spec.need(args as never[], caller.actor, caller.kind === "link" ? caller.shipment : undefined), caller.actor);
         checkActor(slice.st, caller);
         checkLinkScope(slice, caller);
         const ref = name === "createShipment" ? await nextFileRef(q) : undefined;

@@ -10,7 +10,7 @@ import { fmtDate, fmtTime } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
 import { COUNTRY } from "@/lib/sila/catalog";
-import { checked as ddChecked, DD_NAME, openFindings, riskOf } from "@/lib/sila/diligence";
+import { checked as ddChecked, DD_NAME, openFindings, riskOf, RULES } from "@/lib/sila/diligence";
 import { ALERT_KIND, alertsOf, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, lastScreening, SANCTION_LIST } from "@/lib/sila/kyb";
 import { useMe } from "@/lib/sila/me";
 import { PENDING } from "@/lib/sila/connections";
@@ -266,6 +266,15 @@ function System() {
             </div>
           );
         })}
+      </Card>
+      <Card>
+        <CardHeader title={tx("The rules the checks apply", "القواعد التي تطبّقها الفحوص")} sub={tx("Fixed rules on what each party gives and what the sources say", "قواعد ثابتة على ما يقدّمه كل طرف وما تقوله المصادر")} />
+        {([["Refuses the party at once", "ترفض الطرف فوراً", RULES.refuse], ["Goes to Sila's reviewer", "تُحال إلى مراجع صلة", RULES.review]] as const).map(([en, ar, list]) => (
+          <div key={en} className="border-b border-line last:border-b-0">
+            <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(en, ar)}</h3>
+            <ul className="divide-y divide-line">{list.map((r) => <li key={r.en} className="px-5 py-2.5 text-[13px]">{L(r)}</li>)}</ul>
+          </div>
+        ))}
       </Card>
       <Card>
         <CardHeader title={tx("Not connected yet", "لم يُربط بعد")} count={PENDING.length} sub={tx("The sources Sila should be fed by, and what connecting each takes.", "المصادر التي ينبغي أن تغذّي صلة، وما يتطلبه ربط كل منها.")} />

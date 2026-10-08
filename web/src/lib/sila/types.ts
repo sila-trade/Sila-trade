@@ -80,7 +80,7 @@ export type SanctionMatch = { list: SanctionList; ref: string; listed: string; s
  * `given`: what the supplier gave. `refused`: Sila's automatic checks found it can't be verified, and why (a reviewer's
  * checks made afterwards lift it).
  */
-export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[] } };
+export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; told?: string[] } };
 /** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, the account. */
 export type KybGiven = { at: string; extract?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 

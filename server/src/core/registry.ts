@@ -52,7 +52,8 @@ const partyEmail = (x: unknown, kind: "carrier" | "bank") => (x && typeof x === 
 
 type Spec = {
   args: z.ZodType<unknown[]>;
-  need: (args: never[], actor: { org: string; person: string }) => Need;
+  /** what the command loads; `link` is the file a request link is for, when a link sends it */
+  need: (args: never[], actor: { org: string; person: string }, link?: string) => Need;
   /** a request link may send it, on its own file */
   link?: boolean;
   /** workspaces whose people may send it (all when absent) */
@@ -236,7 +237,10 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // a foreign supplier gives what verifies it (its registry extract, its signatory, its account), on its link or in its workspace
   giveKyb: spec(t(z.object({ registryNo: text(80).optional(), authority: text(200).optional(), issued: iso.optional(), signatory: text(200).optional(), title: text(120).optional(),
-    iban: text(60).optional(), bank: text(200).optional() }).strict(), file.optional()), (_a, actor) => ({ orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { ws: ["trade"], link: true }),
+    iban: text(60).optional(), bank: text(200).optional() }).strict(), file.optional()),
+    // from a link it changes only the link's file; Sila carries the outcome to the company's other files (kybCarried)
+    (_a, actor, link) => (link ? { orgs: [actor.org], files: [link] } : { orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { ws: ["trade"], link: true }),
+  kybCarried: spec(t(id), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
   // ---- eBLs between platforms (DCSA PINT): the holder sends one away; the server records the answer and what arrives
   sendEblAway: spec(t(id, id, otherParty), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   attachEbl: spec(t(id, id), (a) => ({ docs: [a[0] as string], files: [a[1] as string] }), { ws: ["trade", "broker"] }),

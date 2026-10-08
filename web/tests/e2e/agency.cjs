@@ -170,7 +170,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.goto(base + "/request/?t=t-0412"); await page.waitForTimeout(1000);
   ok(/Your company on Sila/.test(await page.locator("body").innerText()), "Ningbo's link shows its company checks");
   await page.getByRole("button", { name: "Change the bank account on your invoices" }).click();
-  await page.getByLabel("Bank").fill("Bank of Hangzhou"); await page.getByLabel("Account number (IBAN)").fill("CN61 1234 5678 9012");
+  await page.getByLabel("Bank").fill("Bank of Hangzhou"); await page.getByLabel("IBAN or account number").fill("CN61 1234 5678 9012");
   await page.getByRole("button", { name: "Change the account" }).click(); await page.waitForTimeout(600);
   const nb = (await state()).orgs.ningbo;
   ok(nb.kyb.checks.bank.state === "suspended" && nb.kyb.alerts[0].state === "open" && nb.kyb.alerts[0].kind === "bank", "the bank check holds and an alert opens");

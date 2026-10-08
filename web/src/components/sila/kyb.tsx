@@ -147,6 +147,7 @@ export function SupplierLine({ o }: { o: Org }) {
 export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
   const { L } = useT();
   const tx = useTx();
+  const ta = (en: string, plural: string, one: string) => tx(en, onLink ? plural : one);
   const [open, setOpen] = useState(false);
   const [bank, setBank] = useState("");
   const [iban, setIban] = useState("");
@@ -156,24 +157,24 @@ export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
   const held = o.kyb.checks.bank.state === "suspended";
   return (
     <Card className="mt-6">
-      <CardHeader title={tx("Your company on Sila", "شركتك في صلة")} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
+      <CardHeader title={ta("Your company on Sila", "شركتكم في صلة", "شركتك في صلة")} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
       <div className="py-1.5"><KybChecks o={o} /></div>
       <div className="border-t border-line px-5 py-4">
-        {held ? <p className="text-[12.5px] text-muted">{tx("Sila is checking your new bank account. Your buyers see that it changed until it's confirmed.", "تتحقق صلة من حسابك المصرفي الجديد. يرى مشتروك أنه تغيّر حتى يُؤكَّد.")}</p>
+        {held ? <p className="text-[12.5px] text-muted">{ta("Sila is checking your new bank account. Your buyers see that it changed until it's confirmed.", "تتحقق صلة من حسابكم المصرفي الجديد. يرى مشتروكم أنه تغيّر حتى يُؤكَّد.", "تتحقق صلة من حسابك المصرفي الجديد. يرى مشتروك أنه تغيّر حتى يُؤكَّد.")}</p>
           : open ? (
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
-                <div><label htmlFor="kyb-bank" className={label}>{tx("Bank", "البنك")}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
-                <div><label htmlFor="kyb-iban" className={label}>{tx("Account number (IBAN)", "رقم الحساب (IBAN)")}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
+                <div><label htmlFor="kyb-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
+                <div><label htmlFor="kyb-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
               </div>
-              <p className="text-[12px] text-muted">{tx("Your buyers see the change at once, and Sila checks the new account with your bank before it shows as verified.", "يرى مشتروك التغيير فوراً، وتتحقق صلة من الحساب الجديد لدى بنكك قبل أن يظهر موثّقاً.")}</p>
+              <p className="text-[12px] text-muted">{ta("Your buyers see the change at once, and Sila checks the new account with your bank before it shows as verified.", "يرى مشتروكم التغيير فوراً، وتتحقق صلة من الحساب الجديد لدى بنككم قبل أن يظهر موثّقاً.", "يرى مشتروك التغيير فوراً، وتتحقق صلة من الحساب الجديد لدى بنكك قبل أن يظهر موثّقاً.")}</p>
               <div className="flex flex-wrap gap-2">
-                <button disabled={!bank.trim() || !iban.trim()} onClick={() => { changeDetails(me.actor, "bank", `${bank.trim()}, ${iban.trim()}`); setOpen(false); }} className={btn.primary}>{tx("Change the account", "غيّر الحساب")}</button>
+                <button disabled={!bank.trim() || !iban.trim()} onClick={() => { changeDetails(me.actor, "bank", `${bank.trim()}, ${iban.trim()}`); setOpen(false); }} className={btn.primary}>{ta("Change the account", "غيّروا الحساب", "غيّر الحساب")}</button>
                 <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
               </div>
             </div>
-          ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{tx("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيرك، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{tx("sign in to your workspace", "سجّل الدخول إلى مساحة عملك")}</Link>.</p>
-          : <button onClick={() => setOpen(true)} className={btn.secondary}>{tx("Change the bank account on your invoices", "غيّر الحساب المصرفي في فواتيرك")}</button>}
+          ) : onLink && LIVE ? <p className="text-[12.5px] text-muted">{ta("To change the bank account on your invoices, ", "لتغيير الحساب المصرفي في فواتيركم، ", "لتغيير الحساب المصرفي في فواتيرك، ")}<Link href="/trade/settings/" className="font-medium text-accent-text">{ta("sign in to your workspace", "سجّلوا الدخول إلى مساحة عملكم", "سجّل الدخول إلى مساحة عملك")}</Link>.</p>
+          : <button onClick={() => setOpen(true)} className={btn.secondary}>{ta("Change the bank account on your invoices", "غيّروا الحساب المصرفي في فواتيركم", "غيّر الحساب المصرفي في فواتيرك")}</button>}
       </div>
     </Card>
   );

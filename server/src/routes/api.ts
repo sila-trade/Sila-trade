@@ -58,8 +58,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key, signature? }");
     const { name, args } = parseArgs((req.params as { name: string }).name, b.data.args, w.caller);
     // an uploaded file named in a command must be one this caller uploaded
-    if (name === "submitDocument" || name === "addDocument" || name === "renewPaper") {
-      const f = args[name === "renewPaper" ? 1 : 2] as { sha256?: string } | undefined;
+    if (name === "submitDocument" || name === "addDocument" || name === "renewPaper" || name === "addPaper" || name === "giveKyb") {
+      const f = args[name === "submitDocument" || name === "addDocument" ? 2 : 1] as { sha256?: string } | undefined;
       if (f?.sha256) {
         const r = await pool.query("select 1 from blobs where sha256 = $1 and created_by = $2", [f.sha256, uploader(w)]);
         if (!r.rowCount) throw new HttpError(422, "unknown_file");
@@ -80,6 +80,11 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (isSigned(name) && !b.data.signature) throw new HttpError(428, "signature_required", "sign the act first");
     const out = await execute(pool, w.caller, name, args, b.data.key, { publicUrl: config.PUBLIC_URL, signature: isSigned(name) ? b.data.signature : undefined });
     if (out.changed && !out.quiet) bus.publish({ orgs: out.orgs, shipments: out.shipments });
+    // a supplier verified from a link changed only the link's file: Sila carries where it stands to its other files
+    if (name === "giveKyb" && w.caller.kind === "link" && out.changed && !out.replay) {
+      const carried = await execute(pool, { kind: "system", actor: w.caller.actor }, "kybCarried", [w.caller.actor.org], `kyb-carried:${b.data.key}`, { publicUrl: config.PUBLIC_URL });
+      if (carried.changed) bus.publish({ orgs: carried.orgs, shipments: carried.shipments });
+    }
     if (out.mails.length || (["sendEblAway", "surrenderElsewhere", "askSurrender"].includes(name) && out.changed)) bus.wakeMailer();
     return { result: out.result, changed: out.changed, replay: !!out.replay };
   });

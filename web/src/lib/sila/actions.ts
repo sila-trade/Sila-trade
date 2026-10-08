@@ -8,7 +8,7 @@ import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME, SANCTION_LIST, UNCHECKED } from "./kyb";
-import { checked as ddChecked, DD_NAME, findingKey, verdict } from "./diligence";
+import { checked as ddChecked, DD_NAME, findingKey, KYB_DAYS, verdict } from "./diligence";
 import { refusalOf } from "./review";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, nextActs, presentBy } from "./bank";
 import { kwBank } from "./banks";
@@ -2858,8 +2858,6 @@ export function reviewFinding(st: State, a: Actor, org: string, key: DdKey, rele
 // ------------------------------------------------------------------ Sila's automatic checks: the verdict acted on
 
 const AUTO = b("Sila's automatic checks", "فحوص صلة الآلية");
-/** Days a foreign supplier has to give what verifies it, once Sila asks. */
-export const KYB_DAYS = 14;
 const sentence = (xs: Bi[]) => b(xs.map((x) => x.en).join(". "), xs.map((x) => x.ar).join(". "));
 /** A link party's latest file, so what Sila e-mails it carries its link. */
 const lastFileOf = (st: State, org: string) => [...st.requests].reverse().find((r) => r.to === org)?.shipment;
@@ -2887,10 +2885,10 @@ function actOnVerdict(st: State, o: Org) {
   }
   if (!o.kyb) return;
   const was = o.kyb.refused;
-  if (fail.length) o.kyb.refused = { at: was?.at ?? now(), reasons: fail };
+  if (fail.length) o.kyb.refused = { ...was, at: was?.at ?? now(), reasons: fail };
   else if (was && !overdue(o)) delete o.kyb.refused;
   else return;
-  if (!!was === !!o.kyb.refused && (!was || sentence(was.reasons).en === sentence(fail).en)) return;
+  if (!!was === !!o.kyb.refused && (!was || sentence(was.reasons).en === sentence(fail).en)) return carryKyb(st, o);
   kybRefusalTold(st, o, !!o.kyb.refused);
 }
 
@@ -2905,11 +2903,35 @@ function kybRefusalTold(st: State, o: Org, refused: boolean) {
     const file = lastFileOf(st, o.id);
     if (file) notify(st, wsOf(st, o.id), o.id, b("Sila couldn't verify your company", "تعذّر على صلة توثيق شركتكم"), b(`${why.en}. Give what verifies your company from your link.`, `${why.ar}. قدّموا ما يوثّق شركتكم من رابطكم.`), fileHref("trade", file), { mail: "verification" });
   }
-  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) {
-    recheck(st, s);
-    if (refused) addEvent(s, now(), b(`Sila couldn't verify ${o.short.en}: ${why.en}`, `تعذّر على صلة توثيق ${o.short.ar}: ${why.ar}`), AUTO);
-  }
+  if (o.kyb?.refused) o.kyb.refused.told = [];
+  carryKyb(st, o, true);
   st.audit.unshift({ at: now(), who: AUTO, what: refused ? b(`Couldn't verify ${o.short.en}: ${why.en}`, `تعذّر توثيق ${o.short.ar}: ${why.ar}`) : b(`Lifted the refusal of ${o.short.en}`, `رفع الرفض عن ${o.short.ar}`), ws: "admin", org: "sila", id: uid("AU") });
+}
+
+/**
+ * Where a supplier stands, carried to each file it is on that Sila has loaded: checked again (all of them when the
+ * standing just changed), and a refusal noted once in each file's history. A request link changes only its own file, so
+ * Sila then carries it to the supplier's other files itself (kybCarried).
+ */
+function carryKyb(st: State, o: Org, changed = false) {
+  const refused = o.kyb?.refused;
+  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) {
+    // a refusal from before Sila kept who was told counts as told
+    const tell = !!refused?.told && !refused.told.includes(s.id);
+    if (!changed && !tell) continue;
+    recheck(st, s);
+    if (tell) {
+      const why = sentence(refused!.reasons);
+      addEvent(s, now(), b(`Sila couldn't verify ${o.short.en}: ${why.en}`, `تعذّر على صلة توثيق ${o.short.ar}: ${why.ar}`), AUTO);
+      refused!.told!.push(s.id);
+    }
+  }
+}
+
+/** Sila carries a supplier's standing to every file it is on (after the supplier acted from a link on one of them). */
+export function kybCarried(st: State, _a: Actor | null, org: string) {
+  const o = st.orgs[org];
+  if (o?.kyb) carryKyb(st, o, true);
 }
 
 /**
@@ -3234,7 +3256,7 @@ const RAW = {
   approvePostRules, markReviewed, askQuestion, viewAgencyFile, markAgencyChecked, planAgency, askRelease,
   recordReleaseDecision, recordOutcome, addMeasure, liftMeasure, decideAlert, makeCheck, screened, diligenced, reviewFinding, changeDetails,
   decideVerification, resolveReview, suspendOrg, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
-  regulationChanged, decideRegChange, registryChanged, setDistribution, giveKyb,
+  regulationChanged, decideRegChange, registryChanged, setDistribution, giveKyb, kybCarried,
 } as const;
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */

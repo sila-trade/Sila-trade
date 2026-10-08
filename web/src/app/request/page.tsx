@@ -36,7 +36,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { bankSpace, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { arDocs, tidy, arDocsOf } from "@/lib/i18n";
+import { tidy, arDocsOf } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
 
 /**
@@ -165,7 +165,7 @@ function Inner() {
       )}
       {org.id === s.exporter && <EblHeld s={s} me={me} />}
       {/* Sila couldn't verify the company: what to correct comes before anything else */}
-      {org.kyb?.refused && <VerifyCompany me={me} className="mt-6" />}
+      {org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink />}
       {(!bank || items.length > 0) && <Card className="mt-6">
         <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : items.some((i) => i.addedBy === "credit") ? tx("What this shipment needs from you", "ما تحتاجه هذه الشحنة منكم") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منكم")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل مستند ملف الشحنة فور توقيعكم.") : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
@@ -217,7 +217,7 @@ function Inner() {
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <SentByYou s={s} me={me} />
-      {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" />}
+      {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" onLink />}
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />

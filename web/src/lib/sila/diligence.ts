@@ -83,6 +83,57 @@ export function iban(text: string): { iban: string; country: string; valid: bool
   return all.length >= 15 ? { iban: all, country, valid: false } : undefined;
 }
 
+/** The example IBANs SWIFT's IBAN registry publishes for each country: valid by their digits, and no one's account. */
+const EXAMPLE_IBANS = new Set(("GB29NWBK60161331926819 GB82WEST12345698765432 DE89370400440532013000 SA0380000000608010167519 QA58DOHB00001234567890ABCDEFG "
+  + "KW81CBKU0000000000001234560101 AE070331234567890123456 BH67BMAG00001299123456 OM810180000001299123456 JO94CBJO0010000000000131000302 "
+  + "EG380019000500000000263180002 TR330006100519786457841326 FR1420041010050500013M02606 NL91ABNA0417164300 IT60X0542811101000000123456 "
+  + "ES9121000418450200051332 CH9300762011623852957 LB62099900000001001901229114 IQ98NBIQ850123456789012 PK36SCBL0000001123456702 BE68539007547034 "
+  + "AT611904300234573201 PL61109010140000071219812874 PT50000201231234567890154 IE29AIBK93115212345678 SE4550000000058398257466 DK5000400440116243 "
+  + "NO9386011117947 FI2112345600000785 LU280019400644750000 GR1601101250000000012300695 CY17002001280000001200527600 MT84MALT011000012345MTLCAST001S "
+  + "IL620108000000099999999 TN5910006035183598478831 MA64011519000001205000534921 AZ21NABZ00000000137010001944 GE29NB0000000101904917 KZ86125KZT5004100100 "
+  + "BR1800360305000010009795493C1 MU17BOMM0101101030300200000MUR SC18SSCB11010000000000001497USD UA213223130000026007233566001 "
+  + "RU0304452522540817810538091310419 CZ6508000000192000145399 RO49AAAA1B31007593840000 HU42117730161111101800000000 BG80BNBG96611020345678 "
+  + "HR1210010051863000160 SI56263300012039086 SK3112000000198742637541 LT121000011101001000 LV80BANK0000435195001 EE382200221020145685").split(" "));
+
+/** China's unified social credit code (GB 32100-2015): eighteen characters, the last a check on the other seventeen. */
+const USCC_CHARS = "0123456789ABCDEFGHJKLMNPQRTUWXY";
+const USCC_WEIGHTS = [1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28];
+const uscc = (c: string) => {
+  if (!/^[0-9A-HJ-NPQRTUWXY]{18}$/.test(c)) return false;
+  let sum = 0;
+  for (let i = 0; i < 17; i++) sum += USCC_CHARS.indexOf(c[i]) * USCC_WEIGHTS[i];
+  return USCC_CHARS[(31 - (sum % 31)) % 31] === c[17];
+};
+/** The form a country's register gives its companies' numbers, where it has one fixed form (others: the register's own check). */
+const REGISTRY_FORM: Record<string, { ok: (s: string) => boolean; what: Bi }> = {
+  SA: { ok: (s) => /^[1-7]\d{9}$/.test(s), what: b("a Saudi commercial registration number (ten digits)", "رقم سجل تجاري سعودي (عشرة أرقام)") },
+  CN: { ok: uscc, what: b("a Chinese unified social credit code (eighteen characters, the last a check)", "رمز ائتمان اجتماعي موحّد صيني (ثمانية عشر حرفاً، آخرها للتحقق)") },
+  GB: { ok: (s) => /^(\d{8}|[A-Z]{2}\d{6})$/.test(s), what: b("a UK company number (eight characters)", "رقم شركة بريطانية (ثمانية أحرف)") },
+};
+/** The registration number a supplier gave, against the form its country's register gives every company's number. */
+export function registryProblem(given: string, country: string): Bi | undefined {
+  const s = given.replace(/[\s-]/g, "").toUpperCase(), form = REGISTRY_FORM[country];
+  if (!form || form.ok(s)) return undefined;
+  return b(`The registration number it gave, ${given.trim()}, isn't ${form.what.en}`, `رقم التسجيل الذي قدّمته، ${given.trim()}، ليس ${form.what.ar}`);
+}
+
+/**
+ * The account a supplier's invoices are paid to, read by fixed rules: an IBAN, or any account where the banks use IBANs,
+ * passes its own check digits whole; elsewhere (China, India, the United States…) it is the bank's account number, with
+ * the bank's SWIFT code beside it.
+ */
+export function accountProblem(given: string, country: string): Bi | undefined {
+  const s = given.replace(/[\s-]/g, "").toUpperCase();
+  if (/^[A-Z]{2}\d{2}/.test(s) || IBAN_LENGTH[country]) {
+    const a = iban(s);
+    if (!a || !a.valid || a.iban !== s) return b(`The account number it gave, ${s}, isn't a valid IBAN`, `رقم الحساب الذي قدّمته، ${s}، ليس رقم آيبان صحيحاً`);
+    if (EXAMPLE_IBANS.has(s)) return b(`The account number it gave, ${s}, is the example IBAN SWIFT publishes, not an account`, `رقم الحساب الذي قدّمته، ${s}، هو رقم الآيبان المثال الذي تنشره سويفت، وليس حساباً`);
+    return undefined;
+  }
+  if (!/^[A-Z0-9]{6,34}$/.test(s) || !/\d{6}/.test(s)) return b(`What it gave as its account, ${s}, isn't an account number`, `ما قدّمته حساباً، ${s}، ليس رقم حساب`);
+  return undefined;
+}
+
 /** Free mail services: a company that writes from one is a risk factor (a front company's mark). */
 export const FREE_MAIL = new Set(("gmail.com googlemail.com yahoo.com yahoo.co.uk ymail.com hotmail.com outlook.com live.com msn.com aol.com icloud.com me.com "
   + "mail.com gmx.com gmx.de gmx.net web.de proton.me protonmail.com zoho.com yandex.com yandex.ru mail.ru inbox.ru bk.ru list.ru rambler.ru "
@@ -118,10 +169,31 @@ const domainFail = (o: Org, c: DdCheck): Bi => {
     : b(`Its e-mail domain ${d} doesn't exist`, `نطاق بريدها ${d} غير موجود`);
 };
 
+/** Days a foreign supplier has to give what verifies it, once Sila asks. */
+export const KYB_DAYS = 14;
+
+/** The fixed rules, as Sila's admin reads them: what refuses a party at once, and what waits for Sila's reviewer. */
+export const RULES: { refuse: Bi[]; review: Bi[] } = {
+  refuse: [
+    b("An e-mail domain reserved for examples, or one that doesn't exist", "نطاق بريد محجوز للأمثلة، أو غير موجود"),
+    b("Papers Sila made, or the same file another company gave first", "أوراق صنعتها صلة، أو الملف نفسه الذي قدّمته شركة أخرى أولاً"),
+    b("A registration number not in its register's form (Saudi Arabia, China, the UK)", "رقم تسجيل ليس بصيغة سجله (السعودية، الصين، المملكة المتحدة)"),
+    b("An account number that fails its check digits, or is SWIFT's example IBAN", "رقم حساب لا تصح أرقام تحققه، أو هو رقم الآيبان المثال لدى سويفت"),
+    b("A sanctions match Sila's reviewer confirmed", "تطابق في قائمة عقوبات أكّده مراجع صلة"),
+    b(`A supplier that gives nothing to verify it within ${KYB_DAYS} days of being asked`, `مورد لا يقدّم ما يوثّقه خلال ${KYB_DAYS} يوماً من طلبه`),
+  ],
+  review: [
+    b("A free mail service, or a domain registered in the last six months", "خدمة بريد مجانية، أو نطاق سُجّل في الأشهر الستة الأخيرة"),
+    b("A politically exposed person, or news naming it with a financial-crime term", "شخص معرّض سياسياً، أو أخبار تذكرها مع عبارة جريمة مالية"),
+    b("A country on FATF's lists or under embargo", "بلد على قوائم مجموعة العمل المالي أو تحت حظر"),
+    b("A registry extract older than six months", "مستخرج سجل أقدم من ستة أشهر"),
+    b("A bank account changed after it was confirmed", "حساب مصرفي تغيّر بعد تأكيده"),
+  ],
+};
 /**
  * Where Sila's automatic checks leave a party, by fixed rules: what can't be so (`fail`: a domain no company can hold or
- * that doesn't exist, papers Sila made or another company's, an account number that fails its own digits, a sanctions
- * match a reviewer confirmed), which refuses it without waiting for anyone; and what a reviewer looks at (`review`).
+ * that doesn't exist, papers Sila made or another company's, a registration number not in its register's form, an
+ * account number that fails its own digits or is SWIFT's example, a sanctions match a reviewer confirmed), which refuses it without waiting for anyone; and what a reviewer looks at (`review`).
  */
 export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
   const fail: Bi[] = [], review: Bi[] = [];
@@ -130,8 +202,10 @@ export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
   if (dom && !dismissed(dom) && (dom.reserved || dom.exists === false)) fail.push(domainFail(o, dom));
   const papers = check(o, "papers");
   if (!dismissed(papers)) for (const it of papers?.items ?? []) if (it.finding && it.paper && PAPER_FINDING[it.finding].fail) fail.push(paperText(it.paper, it.finding, it.detail));
-  const acct = o.kyb?.given?.iban ? iban(o.kyb.given.iban) : undefined;
-  if (o.kyb?.given?.iban && (!acct || !acct.valid)) fail.push(b(`The account number it gave, ${o.kyb.given.iban}, isn't a valid IBAN`, `رقم الحساب الذي قدّمته، ${o.kyb.given.iban}، ليس رقم آيبان صحيحاً`));
+  const reg = o.kyb?.given?.registryNo ? registryProblem(o.kyb.given.registryNo, o.country) : undefined;
+  if (reg) fail.push(reg);
+  const acct = o.kyb?.given?.iban ? accountProblem(o.kyb.given.iban, o.country) : undefined;
+  if (acct) fail.push(acct);
   if (alertsOf(o).some((a) => a.kind === "sanctions" && a.state === "confirmed")) fail.push(b("A sanctions match Sila's reviewer confirmed", "تطابق في قائمة عقوبات أكّده مراجع صلة"));
   const said = new Set(fail.map((x) => x.en));
   for (const x of riskOf(o)?.factors ?? []) if (!said.has(x.text.en)) { said.add(x.text.en); review.push(x.text); }
