@@ -26,7 +26,7 @@ export default function Home() {
       line: tx("Sila knows which documents each shipment needs, requests each one from the company that issues it, and catches errors as they arrive, not at the port.",
         "تعرف صلة المستندات التي تحتاجها كل شحنة، وتطلب كلاً منها من الشركة التي تصدره، وتكتشف الأخطاء فور وصولها، لا في الميناء.") },
     { scene: "desk", href: "/solutions/brokers/",
-      title: tx("Declarations from checked data", "بيانات جمركية من بيانات مفحوصة"),
+      title: tx("Declarations from checked data", "بيانات جمركية من معلومات مفحوصة"),
       line: tx("Customs brokers declare from values already checked against the documents, with every client's files on one desk.",
         "يقدّم المخلّصون الجمركيون البيانات من قيم سبق فحصها مقابل المستندات، وملفات كل عملائهم في مكتب واحد.") },
     { scene: "customs", href: "/solutions/government/",

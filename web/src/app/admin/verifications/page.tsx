@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX } from "lucide-react";
-import { Badge, btn, Card, CardHeader, Empty, field, Modal, More, PageHeader, Tabs } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, More, PageHeader, Tabs } from "@/components/ui";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
@@ -57,6 +57,13 @@ export default function Verifications() {
                     <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: true }); }} className={btn.ok}>{v.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")}</button>
                     <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: false }); }} className={btn.danger}>{tx("Reject", "رفض")}</button>
                   </div>
+                ) : v.auto && v.decidedAt ? (
+                  // refused by Sila's automatic checks: why, in the words the company read, and the reviewer's to overturn
+                  <div className="border-t border-line px-5 py-3 text-[12.5px]">
+                    <div className="font-medium text-bad">{tx("Refused by the automatic checks", "رفضتها الفحوص الآلية")} · <span className="font-normal text-muted">{fmtDate(v.decidedAt, lang)}</span></div>
+                    <ul className="mt-1 list-disc ps-5 text-muted">{(v.reasons ?? []).map((r, i) => <li key={i}>{L(r)}</li>)}</ul>
+                    <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: true }); }} className={cx(btn.secondary, "mt-3 px-3 py-1.5 text-[12.5px]")}>{tx("Overturn and verify", "إلغاء الرفض والتوثيق")}</button>
+                  </div>
                 ) : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{L(st.people[v.decidedBy ?? ""]?.name ?? { en: "", ar: "" })} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
               </Card>
             );
@@ -65,8 +72,8 @@ export default function Verifications() {
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? tx("Confirm the licence", "اعتماد الرخصة") : tx("Don't confirm the licence", "عدم اعتماد الرخصة")) : decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}
-        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!decide?.approve && !note.trim()} onClick={() => { if (decide) decideVerification(me.actor, decide.id, decide.approve, note); setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")) : tx("Reject", "رفض")}</button></>}>
-        <p className="mb-3 text-[12.5px] text-muted">{target?.person ? (decide?.approve ? tx("They can approve declarations from now on.", "يمكنه اعتماد البيانات من الآن.") : tx("They keep working on files without approving declarations, and the company sees your reason.", "يواصل العمل على الملفات دون اعتماد البيانات، وترى الشركة السبب.")) : decide?.approve ? tx("Every document this company signs will show as coming from a verified company.", "ستظهر كل مستندات هذه الشركة صادرة عن شركة موثّقة.") : tx("The company sees your reason and can resubmit.", "ترى الشركة السبب ويمكنها إعادة التقديم.")}</p>
+        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={(!decide?.approve || !!target?.auto) && !note.trim()} onClick={() => { if (decide) decideVerification(me.actor, decide.id, decide.approve, note); setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")) : tx("Reject", "رفض")}</button></>}>
+        <p className="mb-3 text-[12.5px] text-muted">{target?.auto ? tx("Say why the automatic checks were wrong here; it stays on the record with your name.", "اذكر سبب خطأ الفحوص الآلية هنا، ويبقى في السجل باسمك.") : target?.person ? (decide?.approve ? tx("They can approve declarations from now on.", "يمكنه اعتماد البيانات من الآن.") : tx("They keep working on files without approving declarations, and the company sees your reason.", "يواصل العمل على الملفات دون اعتماد البيانات، وترى الشركة السبب.")) : decide?.approve ? tx("Every document this company signs will show as coming from a verified company.", "ستظهر كل مستندات هذه الشركة صادرة عن شركة موثّقة.") : tx("The company sees your reason and can resubmit.", "ترى الشركة السبب ويمكنها إعادة التقديم.")}</p>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? tx("Note", "ملاحظة") : tx("Reason", "السبب")} className={field} placeholder={decide?.approve ? tx("Optional note", "ملاحظة اختيارية") : tx("Reason the company will see", "السبب الذي ستراه الشركة")} />
       </Modal>
     </>

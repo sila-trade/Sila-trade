@@ -9,6 +9,7 @@ import type { Me } from "@/lib/sila/me";
 import type { ChecklistItem, Shipment } from "@/lib/sila/types";
 import { questionTag, rel, useNow, useTx } from "./bits";
 import { SubmitModal } from "./submit";
+import { arDocs } from "@/lib/i18n";
 
 /** Every checklist item this company owes, overdue first. */
 export function Owed({ me, limit }: { me: Me; limit?: number }) {
@@ -21,8 +22,8 @@ export function Owed({ me, limit }: { me: Me; limit?: number }) {
   const shown = limit ? rows.slice(0, limit) : rows;
   return (
     <Card>
-      <CardHeader title={rows.length ? tx(`You owe ${rows.length} document${rows.length > 1 ? "s" : ""}`, `عليك ${rows.length} مستند`) : tx("Nothing owed", "لا شيء مستحق")} sub={tx("Across every shipment you are on. Submit straight from here.", "في كل الشحنات التي تشارك فيها. قدّم من هنا مباشرة.")} />
-      {rows.length === 0 ? <Empty icon="documents" title={tx("All caught up", "لا شيء متأخر")} sub={tx("New requests appear here the moment a file needs something from you.", "تظهر الطلبات الجديدة هنا فور حاجة أي ملف إليك.")} /> : (
+      <CardHeader title={rows.length ? tx(`You owe ${rows.length} document${rows.length > 1 ? "s" : ""}`, `عليك ${arDocs(rows.length)}`) : tx("Nothing owed", "لا شيء مستحق")} sub={tx("Across every shipment you are on. Submit straight from here.", "في كل الشحنات التي تشارك فيها. قدّم من هنا مباشرة.")} />
+      {rows.length === 0 ? <Empty icon="documents" title={tx("All caught up", "لا شيء مطلوب منك")} sub={tx("New requests appear here the moment a file needs something from you.", "تظهر الطلبات الجديدة هنا فور حاجة أي ملف إليك.")} /> : (
         <ul className="divide-y divide-line">
           {shown.map(({ s, it }) => {
             const overdue = isOverdue(it, now);

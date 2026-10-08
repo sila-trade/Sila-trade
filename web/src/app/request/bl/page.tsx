@@ -54,7 +54,7 @@ function Inner() {
   );
   if (LIVE && !link.ready && !link.failed) return <Loading />;
 
-  if (!req || !s || !org || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن إصدار البوليصة ليس من شأنكم.")} /></Card>);
+  if (!req || !s || !org || !item || item.owner !== org.id && s.bl?.issuer !== org.id) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired, or the bill of lading isn't yours to issue.", "ربما انتهت صلاحيته، أو أن هذه البوليصة لا تصدر عنكم.")} /></Card>);
   return frame(<>
     <Link href={`/request/?t=${token}`} className="-mt-2 mb-2 inline-flex items-center gap-1.5 py-2 text-[13px] text-muted hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{tx("Back to the request", "العودة إلى الطلب")}</Link>
     {s.bl ? <Editor key={`${s.bl.state}-${s.bl.version}`} s={s} st={st} org={org.id} /> : <Start s={s} st={st} org={org.id} />}
@@ -82,7 +82,7 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
   return (
     <div className="mx-auto max-w-[760px]">
       <h1 className="title text-[24px] sm:text-[28px]">{tx(`Issue the bill of lading for ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`, `أصدر بوليصة الشحن لـ${L(st.orgs[s.exporter]?.short ?? { en: "", ar: "" })}`)}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضف السفينة والحاويات والأختام، وأرسلها إلى الشاحن للمراجعة، ثم أصدرها.")}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-muted">{tx("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها.")}</p>
       {reading ? (
         <Card className="mt-6 flex flex-col items-center gap-3 py-10 text-center">
           <span className="relative grid size-16 place-items-center"><span className="absolute inset-0 animate-ping rounded-full bg-sea-300/30" /><ScanText className="relative size-8 text-sea-600" strokeWidth={1.4} /></span>
@@ -93,16 +93,16 @@ function Start({ s, st, org }: { s: Shipment; st: State; org: string }) {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <button onClick={() => startBl({ org, person: person.id }, s.id, "form")} className="flex flex-col items-start gap-2 rounded-xl border border-sea-300 bg-white p-5 text-start shadow-[0_8px_24px_-18px_rgb(6_18_42/0.35)] hover:border-sea-400">
             <FilePen className="size-6 text-sea-600" strokeWidth={1.6} />
-            <span className="text-[15px] font-semibold">{tx("Fill in the form", "املأ النموذج")}</span>
+            <span className="text-[15px] font-semibold">{tx("Fill in the form", "املأوا النموذج")}</span>
             <span className="text-[13px] text-muted">{tx("Pre-filled from the file. Most of it is already there.", "معبّأ من الملف، ومعظمه جاهز.")}</span>
           </button>
           {!LIVE && <div className="flex flex-col items-start gap-2 rounded-xl border border-line bg-surface-solid/70 p-5">
             <FileUp className="size-6 text-sea-600" strokeWidth={1.6} />
-            <span className="text-[15px] font-semibold">{tx("Start from your own PDF", "ابدأ من ملفكم")}</span>
+            <span className="text-[15px] font-semibold">{tx("Start from your own PDF", "ابدأوا من ملف PDF لديكم")}</span>
             <span className="text-[13px] text-muted">{tx("The bill your system prints. Sila reads it into the same form for you to check.", "البوليصة التي يطبعها نظامكم، تقرؤها صلة في النموذج نفسه لتراجعوه.")}</span>
             <div className="mt-1 flex flex-wrap gap-2">
-              <label className={cx(btn.secondary, "cursor-pointer px-3 py-1.5")}><FileUp className="size-4" />{tx("Choose the file", "اختر الملف")}<input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) setReading(true); }} /></label>
-              <button onClick={() => setReading(true)} className={cx(btn.ghost, "px-3 py-1.5")}><Sparkles className="size-4" />{tx("Use an example", "استخدم مثالاً")}</button>
+              <label className={cx(btn.secondary, "cursor-pointer px-3 py-1.5")}><FileUp className="size-4" />{tx("Choose the file", "اختاروا الملف")}<input type="file" accept=".pdf,image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) setReading(true); }} /></label>
+              <button onClick={() => setReading(true)} className={cx(btn.ghost, "px-3 py-1.5")}><Sparkles className="size-4" />{tx("Use an example", "استخدموا مثالاً")}</button>
             </div>
           </div>}
         </div>
@@ -148,12 +148,12 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
     : bl.state === "changes" ? tx(`${shipper} asked for a change${lastNote ? `: "${lastNote.text}"` : ""}. Edit and send it again.`, `طلب ${shipper} تعديلاً${lastNote ? `: «${lastNote.text}»` : ""}. عدّلوها وأرسلوها مجدداً.`)
     : bl.state === "approved" ? tx(`${shipper} approved the draft. Choose how to issue it.`, `اعتمد ${shipper} المسودة. اختاروا طريقة الإصدار.`)
     : bl.state === "issued" ? tx(`Issued ${{ ebl: "as an eBL to order", swb: "as a sea waybill", paper: "on paper" }[bl.kind ?? "ebl"]} on ${fmtDate(issuedDoc?.at ?? "", "en")}.${issuedDoc?.ebl ? ` Held by ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`, `صدرت ${kinds[bl.kind ?? "ebl"].name} في ${fmtDate(issuedDoc?.at ?? "", "ar")}.${issuedDoc?.ebl ? ` لدى ${L(st.orgs[issuedDoc.ebl.holder]?.short ?? { en: "", ar: "" })}.` : ""}`)
-    : amending ? tx(`Amendment asked${bl.amend ? `: "${bl.amend.text}"` : ""}. Make it, then reissue as version ${bl.version + 1}.`, `طُلب تعديل${bl.amend ? `: «${bl.amend.text}»` : ""}. أجروه ثم أعيدوا الإصدار بالإصدار ${bl.version + 1}.`)
+    : amending ? tx(`Amendment asked${bl.amend ? `: "${bl.amend.text}"` : ""}. Make it, then reissue as version ${bl.version + 1}.`, `طُلب تعديل${bl.amend ? `: «${bl.amend.text}»` : ""}. أجروه ثم أعيدوا إصدارها (الإصدار ${bl.version + 1}).`)
     : tx(`Draft${bl.source === "pdf" ? ", read from your PDF" : ""}. Check it, add the vessel, containers and seals, then send it to ${shipper} to check.`, `مسودة${bl.source === "pdf" ? " مقروءة من ملفكم" : ""}. راجعوها وأضيفوا السفينة والحاويات والأختام ثم أرسلوها إلى ${shipper} للمراجعة.`));
 
   return (
     <>
-      <h1 className="title text-[22px] sm:text-[26px]">{amending ? tx("Amend the bill of lading", "عدّل بوليصة الشحن") : tx("Bill of lading", "بوليصة الشحن")} <span className="ltr font-mono text-[15px] font-normal text-muted">{bl.number}</span></h1>
+      <h1 className="title text-[22px] sm:text-[26px]">{amending ? tx("Amend the bill of lading", "عدّلوا بوليصة الشحن") : tx("Bill of lading", "بوليصة الشحن")} <span className="ltr font-mono text-[15px] font-normal text-muted">{bl.number}</span></h1>
       <p className="mt-1 text-[13.5px] text-muted"><span className="ltr font-mono">{s.id}</span> · {L(s.goods)}</p>
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
         <div className="min-w-0 space-y-5">
@@ -168,7 +168,7 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
                   return (
                     <label key={k} className={cx("flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px]", off ? "cursor-not-allowed opacity-60" : "cursor-pointer", kind === k ? "border-sea-400 bg-white ring-2 ring-sea-400/15" : "border-line bg-surface-solid/60")}>
                       <input type="radio" name="bl-kind" disabled={off} checked={kind === k} onChange={() => setKind(k)} className="mt-0.5 accent-sea-500" />
-                      <span><span className="block font-semibold">{kinds[k].name}{k === suggested ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}. ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا بوليصة شحن بحري أو ورقية في الأثناء.")}` : kinds[k].hint}</span></span>
+                      <span><span className="block font-semibold">{kinds[k].name}{k === suggested ? <span className="font-normal text-muted"> · {tx("suggested", "مقترحة")}</span> : null}</span><span className="text-muted">{off ? `${eblBlocked}. ${tx("Issue a sea waybill or paper meanwhile.", "أصدروا بوليصة غير قابلة للتداول أو ورقية في الأثناء.")}` : kinds[k].hint}</span></span>
                     </label>
                   );
                 })}
@@ -183,9 +183,9 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
             <BlFields f={f} set={set} s={s} st={st} readOnly={!editable} />
             {editable && (
               <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
-                <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظ")}</button>
+                <button onClick={() => { saveBl(actor, s.id, blEdits(f)); setSaved(true); }} className={btn.secondary}>{saved ? tx("Saved", "حُفظت") : tx("Save", "احفظوا")}</button>
                 {amending
-                  ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); setSign(true); }} className={btn.primary}>{tx(`Reissue as version ${bl.version + 1}`, `أعيدوا الإصدار بالإصدار ${bl.version + 1}`)}</button>
+                  ? <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); setSign(true); }} className={btn.primary}>{tx(`Reissue as version ${bl.version + 1}`, `أعيدوا إصدارها (الإصدار ${bl.version + 1})`)}</button>
                   : <button disabled={!ok} onClick={() => { saveBl(actor, s.id, blEdits(f)); sendBlForCheck(actor, s.id); }} className={btn.primary}><Send className="size-4" />{tx(`Send to ${shipper} to check`, `أرسلوها إلى ${shipper} للمراجعة`)}</button>}
                 {!ok && <span className="text-[12.5px] text-muted">{tx("Number, booking, vessel, voyage, on-board date, packages, containers and seals first.", "الرقم والحجز والسفينة والرحلة وتاريخ الشحن والطرود والحاويات والأختام أولاً.")}</span>}
               </div>
@@ -199,8 +199,8 @@ function Editor({ s, st, org }: { s: Shipment; st: State; org: string }) {
       </div>
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company"
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}
-        title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} بالإصدار ${bl.version + 1}`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
-        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "تصدر"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
+        title={amending ? tx(`Reissue ${bl.number} as version ${bl.version + 1}`, `إعادة إصدار ${bl.number} (الإصدار ${bl.version + 1})`) : tx(`Issue ${bl.number}: ${kinds[kind].name}`, `إصدار ${bl.number}: ${kinds[kind].name}`)}
+        fields={[{ label: tx("Number", "الرقم"), value: bl.number, mono: true }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }, { label: tx("Issued as", "نوع الإصدار"), value: kinds[amending ? bl.kind ?? kind : kind].name }, ...(!amending && bl.state !== "approved" ? [{ label: tx("Draft", "المسودة"), value: tx(`Not approved by ${shipper}`, `لم يعتمدها ${shipper}`) }] : []), { label: tx("To", "إلى"), value: L(st.orgs[holder]?.name ?? { en: "", ar: "" }) }, { label: tx("Vessel", "السفينة"), value: `${f.vessel} · ${f.voyage}` }]}
         confirmLabel={amending ? tx("Reissue", "أعيدوا الإصدار") : tx("Issue", "أصدروا")}
         onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, terms, asksAgent ? agent : undefined)} />
     </>

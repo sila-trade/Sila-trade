@@ -54,8 +54,8 @@ export const STAGE: Record<Stage, { label: Bi; tone: Tone; hint: Bi }> = {
   problems: { label: b("Problems to fix", "مشكلات للتصحيح"), tone: "bad", hint: b("A document failed a check or was returned", "مستند لم يجتز التحقق أو أُعيد للتصحيح") },
   ready: { label: b("Ready to declare", "جاهز للبيان"), tone: "ok", hint: b("Every document is in and checked", "جميع المستندات مقدّمة ومتحقق منها") },
   declared: { label: b("Declared", "تم تقديم البيان"), tone: "mark", hint: b("Filed in MicroClear by the broker", "قدّمه المخلّص في مايكروكلير") },
-  released: { label: b("Released", "تم الإفراج"), tone: "neutral", hint: b("Released by customs", "أفرجت عنه الجمارك") },
-  closed: { label: b("Closed", "مغلق"), tone: "neutral", hint: b("Released, collected and the containers back: archived", "أُفرج عنه واستُلم وأُعيدت الحاويات: مؤرشف") },
+  released: { label: b("Released", "تم الإفراج"), tone: "neutral", hint: b("Released by customs", "أفرجت الجمارك عن البضاعة") },
+  closed: { label: b("Closed", "مغلق"), tone: "neutral", hint: b("Released, collected and the containers back: archived", "أُفرج عن البضاعة واستُلمت وأُعيدت الحاويات: مؤرشف") },
   cancelled: { label: b("Cancelled", "أُلغي"), tone: "neutral", hint: b("Cancelled before it was declared", "أُلغي قبل تقديم البيان") },
 };
 export const STAGES: Stage[] = ["collecting", "problems", "ready", "declared", "released"];
@@ -65,7 +65,7 @@ export const ARCHIVED: Stage[] = ["closed", "cancelled"];
 export const CHECK_STATE: Record<CheckState, { label: Bi; tone: Tone }> = {
   pass: { label: b("Pass", "ناجح"), tone: "ok" },
   warn: { label: b("Review", "للمراجعة"), tone: "warn" },
-  fail: { label: b("Fail", "غير مطابق"), tone: "bad" },
+  fail: { label: b("Fail", "لم ينجح"), tone: "bad" },
   pending: { label: b("Waiting for documents", "بانتظار المستندات"), tone: "neutral" },
 };
 
@@ -233,10 +233,10 @@ export const RULES: Rule[] = [
     note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
   // goods: the agencies Kuwait's tariff names for each line (by KGAC's numbers); the type of goods until the codes are known
   { id: "G-FOOD", layer: "goods", type: "FOOD", owner: "broker", due: "before_release", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
-    note: b("PAFN food import and release procedure", "إجراء استيراد وإفراج الأغذية لدى الهيئة") },
+    note: b("PAFN food import and release procedure", "إجراء استيراد الأغذية والإفراج عنها لدى هيئة الغذاء") },
   { id: "G-HEALTH", layer: "goods", type: "HEALTH", owner: "exporter", due: "before_shipping", when: { goods: ["food", "meat"], agencies: [2] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's authority", "تصدرها جهة الدولة المصدّرة") },
-  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"], hs: ["0201", "0202", "0204", "0206", "0207", "0208", "0210", "1601", "1602"] }, active: true, source: b("PAFN halal food import guide, Aug 2025", "دليل استيراد الأغذية الحلال، أغسطس 2025"),
+  { id: "G-HALAL", layer: "goods", type: "HALAL", owner: "exporter", due: "before_shipping", when: { goods: ["meat"], hs: ["0201", "0202", "0204", "0206", "0207", "0208", "0210", "1601", "1602"] }, active: true, source: b("PAFN halal food import guide, Aug 2025", "دليل هيئة الغذاء لاستيراد الأغذية الحلال، أغسطس 2025"),
     note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها") },
   { id: "G-PHYTO", layer: "goods", type: "PHYTO", owner: "exporter", due: "before_shipping", when: { goods: ["agri"], agencies: [26] }, active: true, source: S.tariff,
     note: b("Issued by the exporting country's plant protection authority", "تصدرها جهة وقاية النبات في الدولة المصدّرة") },
@@ -246,12 +246,12 @@ export const RULES: Rule[] = [
     note: b("PAAF's animal health or plant resources release", "إفراج إدارة الصحة الحيوانية أو قطاع الثروة النباتية") },
   { id: "G-MOH", layer: "goods", type: "MOH", owner: "broker", due: "before_declaration", when: { goods: ["medical"], agencies: [4, 29, 37, 38] }, active: true, source: b("Kuwait's customs tariff, and MOH's customs clearance e-service", "التعرفة الجمركية الكويتية، وخدمة التخليص لدى وزارة الصحة"),
     note: b("Clearance for medicines, medical devices, tobacco and radiation sources", "تخليص الأدوية والأجهزة الطبية والتبغ والمصادر المشعة") },
-  { id: "G-KTIR", layer: "goods", type: "KTIR", owner: "exporter", due: "before_shipping", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى الهيئة"),
-    note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة") },
+  { id: "G-KTIR", layer: "goods", type: "KTIR", owner: "exporter", due: "before_shipping", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("KUCAS: technical inspection report from a PAI-approved certification and inspection body", "KUCAS: تقرير الفحص الفني من جهة اعتماد وفحص معتمدة لدى هيئة الصناعة"),
+    note: b("From a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV), before the goods ship", "من جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV)، قبل شحن البضاعة") },
   { id: "G-GTEC", layer: "goods", type: "GTEC", owner: "exporter", due: "before_shipping", when: { hs: GMARK_LIST2 }, active: true, source: b("GSO Technical Regulation BD-142004-01 on low-voltage equipment, List (2) TC143307-01; KUCAS: List 2 goods bear the GCC mark", "اللائحة الفنية الخليجية BD-142004-01 للأجهزة منخفضة الجهد، القائمة (2) TC143307-01؛ وفق KUCAS تحمل سلع القائمة 2 علامة المطابقة الخليجية"),
     note: b("From a GSO notified body, for the models on the invoice; the product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") },
   { id: "G-COC", layer: "goods", type: "COC", owner: "importer", due: "before_release", when: { goods: ["regulated"], agencies: [5, 51, 52, 53], conformity: true }, active: true, source: b("PAI's list of goods under conformity, with the ministerial decrees (ksm.pai.gov.kw); KUCAS digital since Dec 2024", "قائمة الهيئة العامة للصناعة للسلع الخاضعة للمطابقة مع القرارات الوزارية؛ KUCAS رقمية منذ ديسمبر 2024"),
-    note: b("PAI's certificate, applied for with the exporter's technical inspection report", "شهادة الهيئة، يُتقدَّم لها بتقرير الفحص الفني من المصدّر") },
+    note: b("PAI's certificate, applied for with the exporter's technical inspection report", "شهادة هيئة الصناعة، يُتقدَّم لها بتقرير الفحص الفني من المصدّر") },
   { id: "G-TYPE", layer: "goods", type: "TYPE", owner: "importer", due: "before_declaration", when: { goods: ["radio"], agencies: [28] }, active: true, source: S.tariff,
     note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") },
   { id: "G-CHEM", layer: "goods", type: "CHEM", owner: "importer", due: "before_declaration", when: { goods: ["chemicals"], agencies: [14, 30, 32, 81, 88] }, active: true, source: S.tariff,

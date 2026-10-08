@@ -14,6 +14,7 @@ import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
 import { QrCamera } from "./qr-camera";
 import type { Doc, Shipment, State } from "@/lib/sila/types";
+import { arN } from "@/lib/i18n";
 
 /**
  * One search box for every identifier customs already uses, plus scan-to-verify for inspectors on a phone. Customs and
@@ -59,7 +60,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
   return (
     <>
       <PageHeader title={tx("Look up and verify", "ابحث وتحقق")}
-        sub={tx("Declaration, B/L, AWB, road note, container, plate or document number, or a document's QR code.", "رقم البيان أو البوليصة أو بوليصة الشحن الجوي أو سند الطريق أو الحاوية أو اللوحة أو المستند، أو رمز QR على المستند.")} />
+        sub={tx("Declaration, B/L, AWB, road note, container, plate or document number, or a document's QR code.", "رقم البيان أو البوليصة أو بوليصة الشحن الجوي أو سند النقل البري أو الحاوية أو اللوحة أو المستند، أو رمز QR على المستند.")} />
       <TabBar barRef={bar} label={tx("Look up and verify", "البحث والتحقق")} value={tab} onChange={go} items={[
         { value: "lookup", label: tx("Look up a number", "البحث برقم") },
         { value: "scan", label: tx("Scan a QR", "مسح رمز QR") },
@@ -71,7 +72,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-faint" />
               <input value={q} onChange={(e) => setQ(e.target.value)} aria-label={tx("Number to look up", "الرقم المطلوب")} className="w-full rounded-xl border border-line bg-surface-solid/80 py-3 pe-3 ps-10 text-[14px] outline-none placeholder:text-faint focus:border-sea-400 max-sm:text-[16px]"
-                placeholder={tx("e.g. TD-26-0884731, PGLU2690551, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690551")} />
+                placeholder={tx("e.g. TD-26-0884731, PGLU2690551, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690551 أو CMAU 301877-2 أو KSA 7734 TRD")} />
             </div>
             <button disabled={!q.trim()} className={btn.primary}><Search className="size-4" />{tx("Look up", "بحث")}</button>
           </form>
@@ -125,7 +126,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
             </Card>
           ) : foreign ? (
             <Card>
-              <CardHeader title={<span className="inline-flex items-center gap-2 text-bad"><CircleAlert className="size-5" />{tx("Not a Sila document's code", "ليس رمز مستند من صلة")}</span>} sub={tx("A Sila document's QR leads to Sila's verify page. This one reads:", "يقود رمز QR لمستند صلة إلى صفحة التحقق في صلة. هذا الرمز يقرأ:")} />
+              <CardHeader title={<span className="inline-flex items-center gap-2 text-bad"><CircleAlert className="size-5" />{tx("Not a Sila document's code", "ليس رمز مستند من صلة")}</span>} sub={tx("A Sila document's QR leads to Sila's verify page. This one reads:", "يقود رمز QR لمستند صلة إلى صفحة التحقق في صلة. ومحتوى هذا الرمز:")} />
               <p className="ltr break-all px-5 pb-5 text-start font-mono text-[12px] text-muted">{foreign.slice(0, 300)}</p>
             </Card>
           ) : <Card><Empty icon="verify" title={tx("Scan a document's QR code", "امسح رمز QR على المستند")} /></Card>}
@@ -135,7 +136,7 @@ export function Lookup({ files: visible, Row, href, examples }: { files: Shipmen
       {!scan && k && (
         <div className="space-y-6">
           <Card>
-            <CardHeader title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${files.length} نتيجة لـ "${ran}"`)} />
+            <CardHeader title={tx(`${files.length} match${files.length === 1 ? "" : "es"} for "${ran}"`, `${arN(files.length, ["نتيجة واحدة", "نتيجتان", "نتائج", "نتيجة"])} لـ"${ran}"`)} />
             {files.length ? <div className="divide-y divide-line">{files.map((s) => <Row key={s.id} s={s} st={st} />)}</div> : <div className="space-y-1 px-5 py-4"><p className="text-[12.5px] text-muted">{tx("No file sent to customs carries this number.", "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم.")}</p><OlderFiles /></div>}
           </Card>
           {docs.length > 0 && (

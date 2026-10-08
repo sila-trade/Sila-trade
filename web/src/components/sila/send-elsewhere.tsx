@@ -14,7 +14,7 @@ type Platform = { platform: string; name: string };
 /** How the receiving party is named: the other platform's own code, or a code every platform knows. */
 const LISTS = [
   { value: "own", en: "Party code on that platform", ar: "رمز الطرف على تلك المنصة" },
-  { value: "lei", en: "LEI", ar: "رمز LEI" },
+  { value: "lei", en: "LEI", ar: "معرّف LEI" },
   { value: "duns", en: "D-U-N-S number", ar: "رقم D-U-N-S" },
 ] as const;
 const listOf = (v: string, platform: string) => (v === "lei" ? { codeList: "GLEIF", codeListName: "LEI" } : v === "duns" ? { codeList: "DNB", codeListName: "DUNS" } : { codeList: platform });

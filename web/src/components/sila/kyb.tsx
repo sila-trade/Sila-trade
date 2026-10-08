@@ -72,7 +72,7 @@ export function Monitoring({ o, className }: { o: Org; className?: string }) {
     <p className={cx("text-[12px] text-muted", className)}>
       {on ? <>{tx("Screened", "فُحص")} {fmtDate(on.at, lang, true)} {tx("against the", "مقابل")} {L(on.lists)}.</> : tx("Not screened against the sanctions lists yet.", "لم تُفحص مقابل قوائم العقوبات بعد.")}
       {watched ? tx(" Registry watched daily.", " ويُراقب السجل يومياً.") : ""}
-      {reread ? <> {tx("Its record at the Global LEI register read again", "قُرئ سجلها في السجل العالمي لرموز LEI مجدداً")} {fmtDate(reread, lang, true)}.</> : ""}
+      {reread ? <> {tx("Its record at the Global LEI register read again", "أُعيدت قراءة سجلها في سجل LEI العالمي في")} {fmtDate(reread, lang, true)}.</> : ""}
     </p>
   );
 }
@@ -88,7 +88,7 @@ export function Matches({ a }: { a: KybAlert }) {
         {a.matches.map((m) => (
           <li key={`${m.list}:${m.ref}`}>
             <span className="font-medium">{m.listed}</span>
-            <span className="text-muted"> · {L(SANCTION_LIST[m.list])} <span className="ltr font-mono">{m.ref}</span> · {tx(`${Math.round(m.score * 100)}% of the name`, `${Math.round(m.score * 100)}٪ من الاسم`)}</span>
+            <span className="text-muted"> · {L(SANCTION_LIST[m.list])} <span className="ltr font-mono">{m.ref}</span> · {tx(`${Math.round(m.score * 100)}% of the name`, `${Math.round(m.score * 100)}% من الاسم`)}</span>
             {(m.countries?.length || m.programs?.length) ? <span className="block text-[12px] text-faint">{[...(m.countries ?? []), ...(m.programs ?? [])].join(" · ")}</span> : null}
           </li>
         ))}

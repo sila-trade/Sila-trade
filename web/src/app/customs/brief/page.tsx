@@ -14,6 +14,7 @@ import { useMe } from "@/lib/sila/me";
 import type { Brief as Kept } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { TermHelp } from "@/components/sila/explain";
+import { arDaysOf, arFilesOf, arN, arProblems } from "@/lib/i18n";
 
 /**
  * The integrity brief for the head of the post: numbers Kuwait doesn't have today (07 §8.2). Every figure is counted
@@ -60,18 +61,18 @@ export default function Brief() {
       <section className={cx("space-y-6", tab !== "overview" && "hidden print:block")}>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Stat label={tx("Files sent in, 8 weeks", "ملفات مرسلة، 8 أسابيع")} value={weekly.reduce((a, b) => a + b, 0)} hint={tx(`${weekly[7]} this week`, `${weekly[7]} هذا الأسبوع`)} />
-          <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${live} ملفات حالية`)} />
-          <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={tx(`on ${staked} file${staked === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${staked} ملف، من قيم منخفضة ومنشأ معفى غير مُثبت`)} tone={stake ? "warn" : "ok"} />
-          <Stat label={tx("Problems caught before filing", "مشكلات قبل البيان")} value={totalCaught} hint={tx("returned for correction", "أُعيدت للتصحيح")} tone="warn" />
+          <Stat label={tx("Reviewed before arrival", "رُوجعت قبل الوصول")} value={`${Math.round((reviewed / Math.max(1, live)) * 100)}%`} hint={tx(`${reviewed} of ${live} current files`, `${reviewed} من ${arN(live, ["ملف حالي واحد", "ملفين حاليين", "ملفات حالية", "ملفاً حالياً"])}`)} />
+          <Stat label={<span className="inline-flex items-center gap-1">{tx("Duty at stake", "الرسوم المعرّضة للخطر")}<TermHelp term="dutyAtStake" /></span>} value={<><span className="text-[18px] text-muted">{tx("KWD", "د.ك")} </span>{stake.toLocaleString("en-GB")}</>} hint={tx(`on ${staked} file${staked === 1 ? "" : "s"}, from low values and unbacked duty-free origins`, `في ${arFilesOf(staked)}، من قيم منخفضة ومنشأ معفى غير مُثبت`)} tone={stake ? "warn" : "ok"} />
+          <Stat label={tx("Problems caught before filing", "مشكلات اكتُشفت قبل البيان")} value={totalCaught} hint={tx("returned for correction", "أُعيدت للتصحيح")} tone="warn" />
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader title={tx("Summary", "الخلاصة")} />
             <ul className="space-y-2 px-5 py-4 text-[13.5px] leading-relaxed text-fg">
-              <li>· {tx(`Files were sent ${avg} days before arrival on average.`, `أُرسلت الملفات قبل الوصول بـ${avg} يوماً في المتوسط.`)}</li>
-              <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيدت ${totalCaught} مشكلة في المستندات للتصحيح قبل البيان.`)}</li>
-              {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم تتعلق بـ${staked} ملف: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
-              {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${g.invoices} فواتير وقّعها مصدّر موثّق.`)}</li>}
+              <li>· {tx(`Files were sent ${avg} days before arrival on average.`, `أُرسلت الملفات قبل الوصول بمتوسط ${arDaysOf(avg)}.`)}</li>
+              <li>· {tx(`${totalCaught} document problem${totalCaught === 1 ? " was" : "s were"} returned for correction before declaration.`, `أُعيد للتصحيح قبل البيان ${arProblems(totalCaught)} في المستندات.`)}</li>
+              {stake > 0 && <li>· {tx(`About KWD ${stake.toLocaleString("en-GB")} of duty rests on ${staked} file${staked === 1 ? "" : "s"}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the export declaration, and duty-free origins the certificate doesn't back.`, `نحو ${stake.toLocaleString("en-GB")} د.ك من الرسوم في ${arFilesOf(staked)}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون بيان التصدير، ومنشأ معفى لا تُثبته الشهادة.`)}</li>}
+              {g.invoices > 0 && <li>· {tx(`${g.signedByVerified} of ${g.invoices} invoices were signed by a verified exporter.`, `${g.signedByVerified} من ${arN(g.invoices, ["فاتورة واحدة", "فاتورتين", "فواتير", "فاتورة"])} وقّعها مصدّر موثّق.`)}</li>}
               {onHold.length > 0 && <li>· {tx(`Verification on hold: ${onHold.map((o) => o.short.en).join(", ")}, after a change Sila is checking again.`, `التوثيق معلّق: ${onHold.map((o) => o.short.ar).join("، ")}، بعد تغيير تعيد صلة التحقق منه.`)}</li>}
             </ul>
           </Card>
@@ -129,8 +130,8 @@ function MonthRow({ m }: { m: Kept }) {
       <div className="min-w-0">
         <div className="text-[13.5px] font-semibold">{monthName(m.month, lang)}</div>
         <div className="mt-0.5 text-[12.5px] text-muted">
-          {tx(`${f.files} file${f.files === 1 ? "" : "s"} sent in · ${f.caught} problem${f.caught === 1 ? "" : "s"} caught`, `${f.files} ملف مرسل · ${f.caught} مشكلة`)}
-          {f.stake > 0 && tx(` · KWD ${f.stake.toLocaleString("en-GB")} at stake`, ` · ${f.stake.toLocaleString("en-GB")} د.ك معرّضة`)}
+          {tx(`${f.files} file${f.files === 1 ? "" : "s"} sent in · ${f.caught} problem${f.caught === 1 ? "" : "s"} caught`, `${arN(f.files, ["ملف مرسل واحد", "ملفان مرسلان", "ملفات مرسلة", "ملفاً مرسلاً"])} · ${arN(f.caught, ["مشكلة واحدة اكتُشفت", "مشكلتان اكتُشفتا", "مشكلات اكتُشفت", "مشكلة اكتُشفت"])}`)}
+          {f.stake > 0 && tx(` · KWD ${f.stake.toLocaleString("en-GB")} at stake`, ` · ${f.stake.toLocaleString("en-GB")} د.ك معرّضة للخطر`)}
           {" · "}{L(POSTS[m.post]?.name ?? { en: m.post, ar: m.post })} · {tx(`made ${fmtDate(m.at, "en")}`, `أُعدّ ${fmtDate(m.at, "ar")}`)}
         </div>
         {failed && <p role="alert" className="mt-1 text-[12px] text-bad">{tx("The PDF couldn't be fetched. Try again.", "تعذّر جلب الملف. حاول مجدداً.")}</p>}

@@ -21,11 +21,11 @@ export const ACCESS: Record<Ws, Access> = {
     licensed: { name: b("Licensed broker", "مخلّص مرخّص"), can: b("Also approves declarations. Needs their own customs broker licence, which Sila checks.", "ويعتمد البيانات أيضاً، ويلزمه رخصة تخليص جمركي باسمه تتحقق منها صلة.") },
   },
   customs: {
-    member: { name: b("Officer", "موظف جمركي"), can: b("Looks up and verifies, reviews the files shared for the post, asks brokers.", "يبحث ويتحقق ويراجع الملفات المشاركة للمركز ويسأل المخلّصين.") },
+    member: { name: b("Officer", "موظف جمركي"), can: b("Looks up and verifies, reviews the files shared for the post, asks brokers.", "يبحث ويتحقق ويراجع الملفات المرسلة إلى المركز ويسأل المخلّصين.") },
     admin: { name: b("Head of post", "رئيس المركز"), can: b("Also signs the post's document rules and notice, assigns files to officers, sees the post's numbers and brief, and gives and removes officers' access. Appointed by the customs administration.", "ويوقّع قواعد المستندات والإشعار المسبق للمركز، ويُسند الملفات إلى الموظفين، ويطّلع على أرقام المركز وتقريره، ويمنح صلاحيات الموظفين ويلغيها. ويعيّنه قطاع الجمارك.") },
   },
   agency: {
-    member: { name: b("Inspector", "مفتش"), can: b("Sees the shared files whose goods the agency approves, checks their certificates, plans sampling or inspection, records the agency's decisions and asks the broker.", "يطّلع على الملفات المشاركة التي تعتمد الجهة بضائعها، ويراجع شهاداتها، ويخطط للعينات أو المعاينة، ويسجّل قرارات الجهة، ويسأل المخلّص.") },
+    member: { name: b("Inspector", "مفتش"), can: b("Sees the shared files whose goods the agency approves, checks their certificates, plans sampling or inspection, records the agency's decisions and asks the broker.", "يطّلع على الملفات المرسلة التي تعتمد الجهة بضائعها، ويراجع شهاداتها، ويخطط للعينات أو المعاينة، ويسجّل قرارات الجهة، ويسأل المخلّص.") },
     admin: { name: b("Head", "رئيس"), can: b("Also adds and removes people.", "ويضيف الأشخاص ويزيلهم أيضاً.") },
   },
   admin: {

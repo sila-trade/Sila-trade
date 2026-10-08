@@ -6,7 +6,7 @@ import { DOC, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { canSetDistribution, releaseTargets } from "@/lib/sila/policy";
 import { releaseDocuments, setDistribution } from "@/lib/sila/store";
-import type { Bi } from "@/lib/i18n";
+import { type Bi, arDocs } from "@/lib/i18n";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { CUSTOMS, currentDocs, needsDoc, releasePlan, seesDoc, toRelease, usersOf } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
@@ -19,11 +19,11 @@ export function roleOn(st: Pick<State, "orgs">, s: Shipment, org: string): Bi {
   if (org === s.importer) return { en: "Importer", ar: "المستورد" };
   if (org === s.broker) return { en: "Customs broker", ar: "المخلّص الجمركي" };
   if (org === s.exporter) return { en: "Supplier", ar: "المورد" };
-  if (org === s.forwarder && org === s.agent) return { en: "Forwarder and agent at the port", ar: "وكيل الشحن والوكيل في الميناء" };
+  if (org === s.forwarder && org === s.agent) return { en: "Forwarder and agent at the port", ar: "وكيل الشحن والوكيل الملاحي في الميناء" };
   if (org === s.forwarder) return { en: "Forwarder", ar: "وكيل الشحن" };
   if (org === s.agent) return { en: "Shipping agent", ar: "الوكيل الملاحي" };
   if (org === s.line) return { en: "Shipping line", ar: "الخط الملاحي" };
-  if (st.orgs[org]?.kind === "agency") return { en: "Approves the goods", ar: "تُفرج عن البضاعة" };
+  if (st.orgs[org]?.kind === "agency") return { en: "Approves the goods", ar: "تعتمد البضاعة" };
   return { en: "", ar: "" };
 }
 
@@ -177,7 +177,7 @@ export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
   const parties = targets.filter((o) => o !== CUSTOMS || s.customs.shared).map((o) => ({ o, n: docs.filter((d) => seesDoc(st, s, o, d)).length, of: docs.filter((d) => seesDoc(st, s, o, d) || uses(o, d)).length }));
   return (
     <Card>
-      <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={waiting ? tx(`${waiting} document${waiting > 1 ? "s" : ""} not sent on yet`, `${waiting} لم تُرسل بعد`) : undefined}
+      <CardHeader title={tx("Parties", "الأطراف")} count={waiting || undefined} sub={waiting ? tx(`${waiting} document${waiting > 1 ? "s" : ""} not sent on yet`, `لم يُرسل بعد: ${arDocs(waiting)}`) : undefined}
         action={<button onClick={() => setOpen(true)} className={cx(waiting ? btn.primary : btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Share2 className="size-4" />{tx("Send documents", "إرسال المستندات")}</button>} />
       <ul className="divide-y divide-line text-[12.5px]">
         {parties.map(({ o, n, of }) => (
@@ -193,7 +193,7 @@ export function ReleaseCard({ s, me }: { s: Shipment; me: Me }) {
             <div className="font-medium text-fg">{tx("Send documents automatically", "إرسال المستندات تلقائياً")}</div>
             <div className="text-muted">{auto
               ? tx("Each document goes to the parties that use it as soon as it comes in.", "يذهب كل مستند إلى الأطراف التي تستخدمه فور وصوله.")
-              : tx("Documents wait for you to send them on.", "تنتظر المستندات أن ترسلها.")}</div>
+              : tx("Documents wait for you to send them on.", "تنتظر المستندات حتى ترسلها أنت.")}</div>
           </div>
           <Switch checked={auto} onChange={(on) => setDistribution(me.actor, s.id, on)} label={tx("Send documents automatically", "إرسال المستندات تلقائياً")} />
         </div>

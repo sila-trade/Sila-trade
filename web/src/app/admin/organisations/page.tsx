@@ -8,6 +8,7 @@ import { addOrg, addPersonAt, editOrg, suspendOrg } from "@/lib/sila/store";
 import type { Org, OrgKind } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
 import { partiesOf } from "@/lib/sila/engine";
+import { arFiles, arN } from "@/lib/i18n";
 
 /** Every organisation on Sila: trading companies, brokerages, customs and the operator. */
 export default function Organisations() {
@@ -56,7 +57,7 @@ export default function Organisations() {
                 <OrgLine org={o} className="min-w-0 font-medium" />
                 <span className="flex shrink-0 flex-wrap justify-end gap-1">{o.suspended ? <Badge tone="bad">{tx("Suspended", "معلّق")}</Badge> : o.verified !== "verified" && <Badge tone={o.verified === "pending" ? "warn" : "neutral"}>{o.verified === "pending" ? tx("Pending", "قيد المراجعة") : tx("Not verified", "غير موثّقة")}</Badge>}</span>
               </div>
-              <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""} · {tx(`${files(o.id)} files`, `${files(o.id)} ملفات`)}{staffed(o) ? tx(` · ${people(o.id)} people`, ` · ${people(o.id)} أشخاص`) : ""}{!o.member ? tx(" · request link only", " · رابط طلب فقط") : ""}</div>
+              <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""} · {tx(`${files(o.id)} files`, `${arFiles(files(o.id))}`)}{staffed(o) ? tx(` · ${people(o.id)} people`, ` · ${arN(people(o.id), ["شخص واحد", "شخصان", "أشخاص", "شخصاً"])}`) : ""}{!o.member ? tx(" · request link only", " · رابط طلب فقط") : ""}</div>
               {staffed(o) && <button onClick={() => { setM({ name: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className="mt-1 font-medium text-accent-text">{tx("Add a person", "أضف شخصاً")}</button>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
               {o.kind !== "operator" && o.kind !== "customs" && <div className="mt-1 flex gap-4">
@@ -132,7 +133,7 @@ export default function Organisations() {
           <div><label className={label} htmlFor="m-title">{tx("Title", "المسمى")}</label><input id="m-title" value={m.title} onChange={(e) => setM({ ...m, title: e.target.value })} className={field} /></div>
           {at?.kind === "customs" && <div><label className={label} htmlFor="m-post">{tx("Customs post", "المركز الجمركي")}</label>
             <select id="m-post" value={m.post} onChange={(e) => setM({ ...m, post: e.target.value })} className={field}>
-              {Object.entries(POSTS).map(([k, x]) => <option key={k} value={k}>{L(x.name)}</option>)}<option value="">{tx("Pre-arrival desk, all posts", "مكتب ما قبل الوصول، كل المنافذ")}</option>
+              {Object.entries(POSTS).map(([k, x]) => <option key={k} value={k}>{L(x.name)}</option>)}<option value="">{tx("Pre-arrival desk, all posts", "مكتب ما قبل الوصول، كل المراكز")}</option>
             </select></div>}
         </div>
       </Modal>

@@ -63,7 +63,7 @@ export function BankSpaceCard({ s, me }: { s: Shipment; me: Me }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   {space && <button onClick={() => setSharing(bank)} className="font-medium text-accent-text">{tx("Send more", "أرسل المزيد")}</button>}
-                  {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
+                  {last && <Link href={`/request/?t=${last.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx("See what the bank sees", "اعرض ما يراه البنك")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
                   {(space || owed.length > 0) && <button onClick={() => closeBankSpace(me.actor, s.id, bank)} className="font-medium text-muted hover:text-fg">{tx("Close the space", "أغلق المساحة")}</button>}
                 </div>
                 {!space && last?.until && <div className="text-faint">{tx(`Closed ${fmtDate(last.until, lang)}`, `أُغلقت ${fmtDate(last.until, lang)}`)}</div>}

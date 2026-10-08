@@ -39,7 +39,7 @@ export default function BrokerQuestions() {
                     <Badge tone={q.state === "open" ? "warn" : "ok"} className="ms-auto">{q.state === "open" ? tx("Open", "مفتوح") : tx("Answered", "تمت الإجابة")}</Badge>
                   </div>
                   <p className="mt-1.5 text-[13.5px]">{L(q.text)}</p>
-                  {item && isOpen(item) && <p className="mt-1 text-[12px] text-muted">{tx("On the checklist of", "في قائمة")} {L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}</p>}
+                  {item && isOpen(item) && <p className="mt-1 text-[12px] text-muted">{tx("On the checklist of", "في قائمة مستندات")} {L(st.orgs[item.owner]?.short ?? { en: "", ar: "" })}</p>}
                   {q.answer && <p className="mt-2 rounded-xl bg-ok-soft px-3 py-2 text-[12.5px]"><span className="font-medium text-ok">{L(st.people[q.answer.by]?.name ?? { en: "", ar: "" })}:</span> {L(q.answer.text)}</p>}
                   {q.state === "open" && (
                     <div className="mt-2 flex gap-2">

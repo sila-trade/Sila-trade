@@ -71,8 +71,8 @@ export function Questions({ s, me }: { s: Shipment; me: Me }) {
               </ol>
               {canReplyQuestion(me.st, me.actor, s, q) && (
                 <form onSubmit={(e) => { e.preventDefault(); send(q.id); }} className="mt-2.5 flex gap-2">
-                  <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={tx("Reply", "رد")}
-                    placeholder={gov ? tx("Reply", "رد") : q.type ? tx("Reply, or send the document from the checklist", "رد، أو أرسل المستند من القائمة") : tx("Your answer", "إجابتك")} className={cx(field, "py-2")} />
+                  <input value={reply[q.id] ?? ""} onChange={(e) => setReply({ ...reply, [q.id]: e.target.value })} aria-label={tx("Reply", "ردّ")}
+                    placeholder={gov ? tx("Reply", "ردّ") : q.type ? tx("Reply, or send the document from the checklist", "ردّ، أو أرسل المستند من القائمة") : tx("Your answer", "إجابتك")} className={cx(field, "py-2")} />
                   <button disabled={!reply[q.id]?.trim()} className={cx(btn.primary, "py-2")}><Send className="size-4 rtl:-scale-x-100" />{tx("Send", "أرسل")}</button>
                 </form>
               )}

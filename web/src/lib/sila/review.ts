@@ -1,7 +1,7 @@
 import { fmtDate } from "../format";
-import type { Bi } from "../i18n";
+import { type Bi, lowerFirst } from "../i18n";
 import { DOC } from "./catalog";
-import { DD_NAME } from "./diligence";
+import { DD_NAME, paperNote, verdict } from "./diligence";
 import { alertsOf } from "./kyb";
 import type { DocType, Org, State, Verification } from "./types";
 
@@ -40,8 +40,11 @@ export function reviewOf(st: State, v: Verification, today = new Date().toISOStr
     const p = found && st.docs[found.doc]?.file ? found : undefined;
     if (!p) return out.push({ key, label: name, state: "waiting", note: registered ? b(`${registered} registered; the paper isn't uploaded yet`, `${registered} مسجّل؛ لم تُرفع الورقة بعد`) : b("Not uploaded yet", "لم تُرفع بعد") });
     const d = st.docs[p.doc];
+    // what the files Sila holds say about it: one Sila made itself, or another company gave first
+    const file = o.dd?.checks.find((c) => c.key === "papers" && !c.review)?.items?.find((i) => i.paper === type && (i.finding === "made" || i.finding === "copied"));
+    if (file?.finding) return out.push({ key, label: name, state: "fail", doc: p.doc, note: paperNote(file.finding) });
     if (registered && !sameNumber(p.number, registered))
-      return out.push({ key, label: name, state: "fail", doc: p.doc, note: b(`The paper says ${p.number}; the company registered ${registered}`, `الورقة تقول ${p.number}، والشركة سجّلت ${registered}`) });
+      return out.push({ key, label: name, state: "fail", doc: p.doc, note: b(`The paper says ${p.number}; the company registered ${registered}`, `الرقم في الورقة ${p.number}، والشركة سجّلت ${registered}`) });
     if (p.validUntil && dayOf(p.validUntil) < dayOf(today))
       return out.push({ key, label: name, state: "fail", doc: p.doc, note: b(`Expired on ${fmtDate(p.validUntil, "en")}`, `انتهت في ${fmtDate(p.validUntil, "ar")}`) });
     const by = d?.issuingBody?.en ? ` · ${d.issuingBody.en}` : "", byAr = d?.issuingBody?.ar ? ` · ${d.issuingBody.ar}` : "";
@@ -120,3 +123,19 @@ export const UNREACHABLE: Bi = b(
   "Not checked against the official registers: MOCI's commercial registry has no public lookup, and KGAC's list of licensed brokers is inside its e-services.",
   "لم يُطابَق مع السجلات الرسمية: لا يتيح السجل التجاري لوزارة التجارة استعلاماً عاماً، وقائمة المخلّصين المرخّصين لدى الجمارك داخل خدماتها الإلكترونية.",
 );
+
+/**
+ * Why Sila's automatic checks refuse a registration at once, if they do: what can't be so for any party (diligence.ts
+ * `verdict`: a domain no company holds, an account number failing its own digits, a confirmed sanctions match), and for
+ * a Kuwaiti company's registration what its review failed (a paper Sila made or another company's, a number other than
+ * the one registered, a paper out of date, a registration another company holds). Each reason said as the company reads
+ * it; nothing that only needs a look is among them.
+ */
+export function refusalOf(st: State, v: Verification): Bi[] {
+  const o = st.orgs[v.org];
+  if (!o || v.person) return [];
+  // a Kuwaiti registration's papers are on its review's lines, each with the paper's name
+  const out = verdict(o).fail.filter((r) => !reviewed(st, v) || !/^Its .* (is a file Sila made|is the same file another company gave)/.test(r.en));
+  if (reviewed(st, v)) for (const c of reviewOf(st, v)) if (c.state === "fail") out.push(b(`${c.label.en}: ${lowerFirst(c.note.en)}`, `${c.label.ar}: ${c.note.ar}`));
+  return out.filter((r, i) => out.findIndex((x) => x.en === r.en) === i);
+}

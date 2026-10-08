@@ -1,4 +1,4 @@
-import type { Bi } from "../i18n";
+import { type Bi, arDocsOf } from "../i18n";
 import { nextActs } from "./bank";
 import { DOC } from "./catalog";
 import { clock } from "./env";
@@ -25,7 +25,7 @@ export function whoseTurn(st: Pick<State, "docs" | "orgs" | "mandates" | "bankSe
   if (q) add(side, q.org ? b(`Answer ${st.orgs[q.org]?.short.en ?? "the agency"}'s question`, `الرد على سؤال ${st.orgs[q.org]?.short.ar ?? "الجهة"}`) : b("Answer customs' question", "الرد على سؤال الجمارك"));
   // documents that came in, with the importer until it shares them
   const group = releasePlan(st, s);
-  if (group) add(s.importer, group.docs.length === 1 ? b(`Share the ${lower(DOC[st.docs[group.docs[0]].type].name.en)}`, `مشاركة ${DOC[st.docs[group.docs[0]].type].name.ar}`) : b(`Share ${group.docs.length} documents`, `مشاركة ${group.docs.length} مستندات`));
+  if (group) add(s.importer, group.docs.length === 1 ? b(`Send the ${lower(DOC[st.docs[group.docs[0]].type].name.en)} on`, `إرسال ${DOC[st.docs[group.docs[0]].type].name.ar} إلى الأطراف`) : b(`Send ${group.docs.length} documents on`, `إرسال ${arDocsOf(group.docs.length)} إلى الأطراف`));
   // documents owed now, the earliest first; the broker's appointment as the parties' own screens put it: the importer
   // chooses its broker, a brokerage asked accepts, one invited registers, and the importer signs once it has
   for (const it of s.checklist.filter((i) => isOpen(i) && isActionable(i, s, now)).sort((x, y) => (x.dueAt ?? "~").localeCompare(y.dueAt ?? "~"))) {

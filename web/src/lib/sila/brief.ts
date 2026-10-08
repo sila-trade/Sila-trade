@@ -30,8 +30,8 @@ export const SIGNALS = {
   value: b("Value per kilo far below other shipments", "قيمة الكيلو أقل بكثير من شحنات أخرى"),
   unverified: b("Sender not verified", "مرسل غير موثّق"),
   approval: b("Approval missing near arrival", "موافقة ناقصة قرب الوصول"),
-  notice: b("Shared later than the post asks", "شورك متأخراً عمّا يطلبه المركز"),
-  check: b("A check failed", "فشل تحقق"),
+  notice: b("Sent later than the post asks", "أُرسل متأخراً عمّا يطلبه المركز"),
+  check: b("A check failed", "فحص لم ينجح"),
 } satisfies Record<string, Bi>;
 export type SignalKind = keyof typeof SIGNALS;
 

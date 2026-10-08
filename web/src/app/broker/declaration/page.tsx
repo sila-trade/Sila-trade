@@ -23,7 +23,7 @@ import { useMe } from "@/lib/sila/me";
 import { isLicensed, teamOf } from "@/lib/sila/roles";
 import { approveDeclaration, prepareDeclaration, recordAudited, recordFiled, recordReleased } from "@/lib/sila/store";
 import type { Doc } from "@/lib/sila/types";
-import { unitIn } from "@/lib/i18n";
+import { unitIn, arN } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { useFileById } from "@/lib/live/state";
 import { TermHelp } from "@/components/sila/explain";
@@ -142,7 +142,7 @@ function Inner() {
         <div><label className={label} htmlFor="d-temp">{tx("Temporary declaration number", "رقم البيان المؤقت")}</label><input id="d-temp" value={tempNo} onChange={(e) => setTemp(e.target.value)} className={cx(field, "ltr font-mono")} /></div>
         <div><label className={label} htmlFor="d-duty">{tx("Duty MicroClear calculated (KWD)", "الرسوم التي حسبها مايكروكلير (د.ك)")}</label><input id="d-duty" inputMode="decimal" value={dutyKwd} onChange={(e) => setDuty(e.target.value)} className={cx(field, "ltr tabular-nums")} />
           {/* duty-free goods: nothing to pay, so no one is told to pay it */}
-          <p className="mt-1 text-faint">{est.rated && est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("Sila's estimate: none, as the goods are duty-free.", "تقدير صلة: لا رسوم، فالبضاعة معفاة.") : tx(`${est.rated ? `Sila's estimate: ${fmtFils(est.kwd, "en")}. ` : ""}${importer} pays it on the customs eServices.`, `${est.rated ? `تقدير صلة: ${fmtFils(est.kwd, "ar")}. ` : ""}وتدفعها ${importer} في الخدمات الإلكترونية للجمارك.`)}</p></div>
+          <p className="mt-1 text-faint">{est.rated && est.kwd === 0 && !est.each.some((x) => !x.tariff) ? tx("Sila's estimate: none, as the goods are duty-free.", "تقدير صلة: لا رسوم، فالبضاعة معفاة.") : tx(`${est.rated ? `Sila's estimate: ${fmtFils(est.kwd, "en")}. ` : ""}${importer} pays it on the customs eServices.`, `${est.rated ? `تقدير صلة: ${fmtFils(est.kwd, "ar")}. ` : ""}تدفعها ${importer} في الخدمات الإلكترونية للجمارك.`)}</p></div>
         <button disabled={!tempNo.trim() || !(Number(dutyKwd) >= 0) || !dutyKwd.trim()} onClick={() => recordFiled(me.actor, s.id, tempNo.trim(), Number(dutyKwd))} className={cx(btn.primary, "w-full")}>{tx("Record the declaration", "سجّل البيان")}</button>
       </>,
     },
@@ -222,7 +222,7 @@ function Inner() {
 
         <div className="space-y-6 xl:col-start-2 xl:row-start-2">
           <Card>
-            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in MicroClear: the check report, the values and the ${attached.length} signed documents. Officers scan the QR to see the documents.`, `ملف PDF واحد يُرفق في مايكروكلير: تقرير الفحص والقيم و${attached.length} مستندات موقّعة. يمسح الموظفون الرمز لرؤية المستندات.`)} />
+            <CardHeader title={<span className="inline-flex items-center gap-1">{tx("Filing package", "ملف التقديم")}<TermHelp term="filingPackage" /></span>} sub={tx(`One PDF to attach in MicroClear: the check report, the values and the ${attached.length} signed documents. Officers scan the QR to see the documents.`, `ملف PDF واحد يُرفق في مايكروكلير: تقرير الفحص والقيم والمستندات الموقّعة (${attached.length}). يمسح الموظفون الرمز لرؤية المستندات.`)} />
             <div className="flex items-start gap-4 px-5 py-4">
               <div className="shrink-0 text-center"><HashGlyph value={reportId} className="size-24" /><div className="ltr mt-1 font-mono text-[11px] text-muted">{reportId}</div></div>
               <ul className="space-y-1.5 text-[12px]">
@@ -234,7 +234,7 @@ function Inner() {
         </div>
       </div>
       <Card className="mt-6">
-        <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes from the exporter's invoice, checked against Kuwait's tariff.", "الرموز من فاتورة المصدّر، مُتحقق منها مقابل التعرفة الكويتية.")} />
+        <CardHeader title={tx("Items", "البنود")} count={lines.length} sub={tx("HS codes from the exporter's invoice, checked against Kuwait's tariff.", "رموز النظام المنسّق من فاتورة المصدّر، مطابَقة مع التعرفة الكويتية.")} />
         {lines.length > 0 && (
           // on a phone, each line as a short block with the values to copy; the full table from md
           <ul className="divide-y divide-line text-[12.5px] md:hidden">
@@ -268,7 +268,7 @@ function Inner() {
                     <tr key={i}>
                       <td className="px-4 py-3 text-faint">{i + 1}</td>
                       <td className="min-w-[220px] px-4 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div></td>
-                      <td className="px-4 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[12px] text-ok">{tx(`used on ${used} earlier file${used > 1 ? "s" : ""}`, `استُخدم في ${used} ملفات سابقة`)}</div>}</td>
+                      <td className="px-4 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[12px] text-ok">{tx(`used on ${used} earlier file${used > 1 ? "s" : ""}`, `استُخدم في ${arN(used, ["ملف سابق واحد", "ملفين سابقين", "ملفات سابقة", "ملفاً سابقاً"])}`)}</div>}</td>
                       <td className="px-4 py-3">{L(COUNTRY[l.origin] ?? { en: l.origin, ar: l.origin })}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(l.qty)} {unitIn(l.unit, lang)}</td>
                       <td className="px-4 py-3 text-end tabular-nums">{n(plLine?.netKg ?? l.netKg)}</td>

@@ -111,9 +111,9 @@ function Benchmark({ l, s, priced }: { l: Line; s: Shipment; priced?: boolean })
   const n = (x: number) => x.toLocaleString(lang === "ar" ? "ar-KW" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, numberingSystem: "latn" } as Intl.NumberFormatOptions);
   return (
     <span className={cx("block text-[12px]", v.ratio < WORTH_A_CHECK ? "font-medium text-warn" : "text-muted")}>
-      {tx(`KWD ${n(v.declared)} ${v.per.en}; Kuwait's imports from ${c}: KWD ${n(v.benchmark)} (UN Comtrade, ${v.years}, CIF) · ${Math.round(v.ratio * 100)}%`, `${n(v.declared)} د.ك ${v.per.ar}؛ واردات الكويت من ${c}: ${n(v.benchmark)} د.ك (UN Comtrade، ${v.years}، سيف) · ${Math.round(v.ratio * 100)}%`)}
+      {tx(`KWD ${n(v.declared)} ${v.per.en}; Kuwait's imports from ${c}: KWD ${n(v.benchmark)} (UN Comtrade, ${v.years}, CIF) · ${Math.round(v.ratio * 100)}%`, `${n(v.declared)} د.ك ${v.per.ar}؛ واردات الكويت من ${c}: ${n(v.benchmark)} د.ك (UN Comtrade، ${v.years}، CIF) · ${Math.round(v.ratio * 100)}%`)}
       {/* the export declaration, when it prices the line, gives the duty at stake instead */}
-      {!priced && v.stake > 0 && v.ratio < WORTH_A_CHECK && tx(` · about KWD ${fmtNum(Math.round(v.stake), lang)} of duty at stake`, ` · نحو ${fmtNum(Math.round(v.stake), lang)} د.ك من الرسوم معرّضة`)}
+      {!priced && v.stake > 0 && v.ratio < WORTH_A_CHECK && tx(` · about KWD ${fmtNum(Math.round(v.stake), lang)} of duty at stake`, ` · نحو ${fmtNum(Math.round(v.stake), lang)} د.ك من الرسوم معرّضة للخطر`)}
     </span>
   );
 }
@@ -169,7 +169,7 @@ export function InvoiceCompare({ s, st }: { s: Shipment; st: State }) {
         {gap !== null && (
           <div className={cx("mt-2.5 flex items-start gap-2 rounded-xl px-3 py-2 text-[12.5px]", gap > 5 ? "bg-bad-soft text-bad" : gap < -5 ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok")}>
             {gap > 5 ? <ShieldAlert className="mt-0.5 size-4 shrink-0" /> : <ShieldCheck className="mt-0.5 size-4 shrink-0" />}
-            <span>{gap > 5 ? tx(`Declared ${gap}% below the exporter's invoice. Possible undervaluation.`, `مصرّح به أقل بنسبة ${gap}% من فاتورة المصدّر. احتمال خفض القيمة.`)
+            <span>{gap > 5 ? tx(`Declared ${gap}% below the exporter's invoice. Possible undervaluation.`, `مصرّح به أقل بنسبة ${gap}% من فاتورة المصدّر. احتمال تخفيض القيمة.`)
               : gap < -5 ? tx(`Declared ${-gap}% above the invoice. Freight or insurance may be included.`, `مصرّح به أعلى بنسبة ${-gap}% من الفاتورة. قد يشمل الشحن أو التأمين.`)
                 : tx("Matches the exporter's invoice.", "يطابق فاتورة المصدّر.")}</span>
           </div>
@@ -227,9 +227,9 @@ export function OriginCard({ s, st }: { s: Shipment; st: State }) {
         {s.origin.from && s.origin.from !== s.origin.country && <Fact k={tx("Shipped from", "شُحنت من")}>{name(s.origin.from)}{s.origin.place && <> · {L(s.origin.place)}</>}</Fact>}
         {claim && (
           <Fact k={tx("Duty-free entry", "الإعفاء من الرسوم")}>
-            {claim.state === "warn" ? <span className="font-medium text-warn">{known ? tx(`Claimed · worth a check · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب · يستحق المراجعة · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`) : tx("Claimed · worth a check", "مطلوب · يستحق المراجعة")}</span>
+            {claim.state === "warn" ? <span className="font-medium text-warn">{known ? tx(`Claimed · worth a check · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب · يستحق المراجعة · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة للخطر`) : tx("Claimed · worth a check", "مطلوب · يستحق المراجعة")}</span>
               : claim.state === "fail"
-              ? <span className="font-medium text-bad">{known ? tx(`Claimed, not backed · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب وغير مُثبت · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة`) : tx("Claimed, not backed", "مطلوب وغير مُثبت")}</span>
+              ? <span className="font-medium text-bad">{known ? tx(`Claimed, not backed · about KWD ${fmtNum(claim.stake, lang)} of duty at stake`, `مطلوب وغير مُثبت · نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معرّضة للخطر`) : tx("Claimed, not backed", "مطلوب وغير مُثبت")}</span>
               : claim.state === "pass" ? <>{claim.group === "gcc" ? tx("GCC customs union", "الاتحاد الجمركي الخليجي") : tx("Greater Arab Free Trade Area", "منطقة التجارة الحرة العربية الكبرى")}{known && <span className="block text-[12px] text-faint">{tx(`About KWD ${fmtNum(claim.stake, lang)} of duty waived`, `نحو ${fmtNum(claim.stake, lang)} د.ك من الرسوم معفاة`)}</span>}</>
                 : tx("Waiting for the certificate of origin", "بانتظار شهادة المنشأ")}
           </Fact>
@@ -275,7 +275,7 @@ export function ExportCard({ s, st, me }: { s: Shipment; st: State; me?: Me }) {
               <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
                 <span>{tx("Export", "التصدير")}: {fmtNum(x.exportQty, lang)} {x.unit} · <span className="ltr">{money(x.exportValue, g.doc.currency)}</span></span>
                 <span className={cx(under && "font-medium text-bad")}>{tx("Invoice", "الفاتورة")}: {fmtNum(x.invoiceQty, lang)} {x.unit} · <span className="ltr">{money(x.invoiceValue, g.inv.currency)}</span></span>
-                {under && x.stake > 0 && <span className="font-medium text-warn">{tx(`about KWD ${fmtNum(Math.round(x.stake), lang)} of duty at stake`, `نحو ${fmtNum(Math.round(x.stake), lang)} د.ك من الرسوم معرّضة`)}</span>}
+                {under && x.stake > 0 && <span className="font-medium text-warn">{tx(`about KWD ${fmtNum(Math.round(x.stake), lang)} of duty at stake`, `نحو ${fmtNum(Math.round(x.stake), lang)} د.ك من الرسوم معرّضة للخطر`)}</span>}
               </span>
             </li>
           );

@@ -78,7 +78,7 @@ export default function Account() {
             </ul>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href={step("code")} className={creds?.codes.length ? btn.secondary : btn.primary}><KeyRound className="size-4" />{creds?.codes.length ? tx("Add another app", "أضف تطبيقاً آخر") : tx("Set it up", "إعداده")}</a>
+            <a href={step("code")} className={creds?.codes.length ? btn.secondary : btn.primary}><KeyRound className="size-4" />{creds?.codes.length ? tx("Add another app", "أضف تطبيقاً آخر") : tx("Set it up", "أعدّه")}</a>
             {!!creds?.codes.length && <a href={step("recovery")} className={btn.secondary}>{creds.recovery ? tx("New recovery codes", "رموز استرداد جديدة") : tx("Recovery codes", "رموز الاسترداد")}</a>}
           </div>
           {!!creds?.codes.length && <p className="mt-2 text-[12px] text-muted">{tx("Recovery codes sign you in if you lose your phone. Each works once.", "تُدخلك رموز الاسترداد إن فقدت هاتفك. يعمل كل منها مرة واحدة.")}</p>}

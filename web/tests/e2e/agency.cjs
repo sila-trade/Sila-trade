@@ -147,7 +147,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   t = await text();
   ok(/PAI: Technical inspection at the port · Inspection expected 23 Oct 2026, Inspection yard, Shuwaikh Port/.test(t), "importer: the plan and its expected day show on the conformity certificate");
   await page.goto(base + "/trade/shipment/?id=SF-26-0412#customs"); await page.waitForTimeout(800);
-  ok(/Also seen before arrival by PAI/.test(await page.locator("body").innerText()), "importer: told PAI also sees the shared file");
+  ok(/Customs at Shuwaikh Port and PAI see it and the documents they use/.test(await page.locator("body").innerText()), "importer: told PAI also sees the shared file, where it can turn that off");
 
   // monitoring: Levante's new bank account holds its check; customs sees it on the tiles
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416");

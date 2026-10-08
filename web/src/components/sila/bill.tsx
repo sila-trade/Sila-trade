@@ -15,7 +15,7 @@ export function useKinds() {
   const tx = useTx();
   return {
     ebl: { name: tx("eBL to order", "بوليصة إلكترونية لأمر"), hint: tx("Title passes by transfer in Sila: the shipper holds it until paid, then transfers it to the buyer.", "تنتقل الملكية بالتحويل في صلة: يحتفظ بها الشاحن حتى الدفع ثم يحوّلها إلى المشتري.") },
-    swb: { name: tx("Sea waybill", "بوليصة شحن بحري"), hint: tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة للمرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
+    swb: { name: tx("Sea waybill", "بوليصة بحرية غير قابلة للتداول"), hint: tx("No title and no originals: the agent releases to the named consignee. For goods already paid for.", "لا ملكية ولا أصول: يسلّم الوكيل البضاعة للمرسل إليه المسمّى. للبضاعة المدفوعة مسبقاً.") },
     paper: { name: tx("Paper bill of lading", "بوليصة ورقية"), hint: tx("Printed for you to sign; the originals travel by courier or through the banks, tracked in the file.", "تُطبع لتوقّعها، وتنتقل الأصول بالبريد السريع أو عبر البنوك، ويتابعها الملف.") },
   } satisfies Record<BlKind, { name: string; hint: string }>;
 }
@@ -34,7 +34,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
     return `${order ? tx("To the order of ", "لأمر ") : ""}${L(o.name)}${city ? `, ${city}` : ""}${country && !city.includes(country) ? `, ${country}` : ""}`;
   };
   const k = kind ?? f.kind ?? "ebl";
-  const title = k === "swb" ? tx("Sea waybill", "بوليصة شحن بحري") : f.house ? tx("House bill of lading", "بوليصة شحن فرعية") : tx("Bill of lading", "بوليصة شحن");
+  const title = k === "swb" ? tx("Sea waybill", "بوليصة بحرية غير قابلة للتداول") : f.house ? tx("House bill of lading", "بوليصة شحن فرعية") : tx("Bill of lading", "بوليصة شحن");
   const box = (head: string, body: React.ReactNode, wide = false) => (
     <div className={cx("border-line-strong px-3 py-2", wide && "col-span-2")}><div className="text-[10.5px] font-medium text-muted">{head}</div><div className="mt-0.5 text-[12px] leading-snug text-fg">{body}</div></div>
   );
@@ -74,7 +74,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
               </tr>
             ))}
           </tbody>
-          <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{tx(`${n(pkgs)} packages`, `${n(pkgs)} طرد`)}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
+          <tfoot className="border-t border-line-strong font-semibold"><tr><td className="px-3 py-1.5" /><td className="px-3 py-1.5">{tx(`${n(pkgs)} packages`, `الطرود: ${n(pkgs)}`)}</td><td className="px-3 py-1.5 text-end tabular-nums">{n(gross)}</td><td /></tr></tfoot>
         </table>
       </div>
       <div className="grid grid-cols-2 divide-x divide-line-strong border-t border-line-strong rtl:divide-x-reverse">
@@ -84,7 +84,7 @@ export function BlPaper({ f, st, kind, className }: { f: BlForm; st: State; kind
       <div className="border-t border-line-strong px-3 py-2 text-[10.5px] leading-relaxed text-muted">
         {k === "ebl" ? tx("Issued electronically in Sila under Sila's eBL terms. Not valid on paper unless switched to paper by the carrier.", "صدرت إلكترونياً في صلة وفق شروط صلة للبوليصة الإلكترونية، ولا تصح ورقياً ما لم يحوّلها الناقل.")
           : k === "swb" ? tx("Non-negotiable. Goods are delivered to the named consignee without surrender of an original.", "غير قابلة للتداول، وتُسلَّم البضاعة للمرسل إليه المسمّى دون تسليم أصل.")
-          : tx("Shipped on board in apparent good order. One original, duly endorsed, to be surrendered for delivery.", "شُحنت على متن السفينة بحالة ظاهرية سليمة، ويُسلَّم أصل واحد مظهّر مقابل التسليم.")}
+          : tx("Shipped on board in apparent good order. One original, duly endorsed, to be surrendered for delivery.", "شُحنت على متن السفينة بحالة ظاهرية سليمة، ويُسلَّم أصل واحد مظهّر لاستلام البضاعة.")}
       </div>
     </div>
   );

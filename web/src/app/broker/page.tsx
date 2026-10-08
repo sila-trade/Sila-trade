@@ -12,6 +12,7 @@ import { DAY, isActionable, isClosed, isOpen, owedNow, stage } from "@/lib/sila/
 import { useMe, type Me } from "@/lib/sila/me";
 import { inviteClient } from "@/lib/sila/store";
 import { requestsOf } from "@/components/sila/appoint";
+import { arDocs, arN, arOpenFiles } from "@/lib/i18n";
 
 /**
  * The broker's desk: one card per client, the ones that need the broker first. A card shows the client's open files
@@ -34,7 +35,7 @@ export default function Desk() {
   const dueCount = live.flatMap((s) => s.checklist.filter((i) => isActionable(i, s, now) && !!i.dueAt && new Date(i.dueAt).getTime() - now < 14 * DAY)).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
-    [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, "مستندات عليك"), "text-warn"],
+    [myItems, tx(`document${myItems === 1 ? "" : "s"} you owe`, myItems === 1 ? "مستند عليك" : "مستندات عليك"), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
     [count("collecting"), tx("collecting", "قيد الجمع"), "text-fg"],
     [count("declared"), tx("declared", "مقدّم البيان"), "text-fg"],
@@ -58,7 +59,7 @@ export default function Desk() {
             <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
               <Link href="/broker/requests/" className="group min-w-0 flex-1 basis-60">
                 <span className="block text-[14px] font-semibold text-fg group-hover:underline">{tx(`${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} asks you to be its customs broker`, `تطلب ${L(me.st.orgs[m.importer]?.short ?? { en: "", ar: "" })} أن تكونوا مخلّصها الجمركي`)}</span>
-                <span className="mt-0.5 block text-[12.5px] text-muted">{files.length === 1 ? tx(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? tx(`${files.length} shipments`, `${files.length} شحنات`) : tx("No shipment yet", "لا شحنة بعد")}</span>
+                <span className="mt-0.5 block text-[12.5px] text-muted">{files.length === 1 ? tx(`Shipment ${files[0].id}`, `الشحنة ${files[0].id}`) : files.length ? tx(`${files.length} shipments`, `${arN(files.length, ["شحنة واحدة", "شحنتان", "شحنات", "شحنة"])}`) : tx("No shipment yet", "لا شحنة بعد")}</span>
               </Link>
               <Link href="/broker/requests/" className={cx(btn.primary, "px-3 py-1.5")}>{tx("Answer", "أجب")}<ChevronRight className="size-4 rtl:-scale-x-100" /></Link>
             </li>
@@ -67,7 +68,7 @@ export default function Desk() {
             <TabBar label={tx("Desk", "المكتب")} value={view} onChange={setView} items={[
               { value: "clients", label: tx("Clients", "العملاء"), count: clients.length },
               { value: "arriving", label: tx("Arriving", "الوصول"), count: live.length || undefined },
-              { value: "due", label: tx("Due soon", "قريباً"), count: dueCount || undefined },
+              { value: "due", label: tx("Due soon", "المستحق قريباً"), count: dueCount || undefined },
             ]} />
           </div>
           <section className={cx(view !== "clients" && "max-xl:hidden")}>
@@ -109,9 +110,9 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
   const unread = me.st.messages.filter((m) => m.from === c.id && m.to === me.org.id && !m.read).length;
   const needs: [number, string, string][] = [
     [fix, tx("to fix", "للتصحيح"), "text-bad"],
-    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, "مستندات عليك"), "text-warn"],
+    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليك" : "مستندات عليك"), "text-warn"],
     [ready, tx("ready to declare", "جاهز للبيان"), "text-ok"],
-    [unread, tx(`new message${unread === 1 ? "" : "s"}`, "رسائل جديدة"), "text-sea-600"],
+    [unread, tx(`new message${unread === 1 ? "" : "s"}`, unread === 1 ? "رسالة جديدة" : "رسائل جديدة"), "text-sea-600"],
   ];
   const shown = c.open.slice(0, 3);
   return (
@@ -121,8 +122,8 @@ function ClientCard({ me, c }: { me: Me; c: Client }) {
         <div className="min-w-0">
           <div className="flex min-w-0 text-[16px] font-semibold text-fg"><OrgLine org={org} /></div>
           <div className="mt-0.5 text-[12.5px] text-muted">
-            {c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : tx(`${c.open.length} open file${c.open.length === 1 ? "" : "s"}`, `${c.open.length} ملفات مفتوحة`)}
-            {c.open.length > 0 && <> · {outstanding ? tx(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `${outstanding} مستندات ما زالت مطلوبة`) : tx("nothing outstanding", "لا شيء مطلوب")}</>}
+            {c.open.length === 0 ? tx("No open files", "لا ملفات مفتوحة") : tx(`${c.open.length} open file${c.open.length === 1 ? "" : "s"}`, `${arOpenFiles(c.open.length)}`)}
+            {c.open.length > 0 && <> · {outstanding ? tx(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`) : tx("nothing outstanding", "لا شيء مطلوب")}</>}
           </div>
         </div>
         <ChevronRight className="mt-1 size-5 shrink-0 text-faint transition group-hover:text-accent-text rtl:-scale-x-100" />

@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckCheck, ChevronRight, Eye } from "lucide-react";
-import { termsIn } from "@/lib/i18n";
+import { termsIn, arN } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { LedgerTimeline } from "@/components/ledger";
 import { OnChain } from "@/components/sila/on-chain";
@@ -127,7 +127,7 @@ function ReviewCard({ s, me }: { s: Shipment; me: Me }) {
           <p className="rounded-xl bg-ok-soft px-3 py-2 text-ok">{L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang, true)}</p>
         ) : before ? (
           <>
-            <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّم كمراجَع قبل الوصول")}</button>
+            <button onClick={() => markReviewed(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark reviewed before arrival", "علّمه مراجَعاً قبل الوصول")}</button>
           </>
         ) : <p className="text-muted">{tx("Declared in MicroClear.", "قُدّم البيان في مايكروكلير.")}</p>}
       </div>
@@ -203,7 +203,7 @@ function SignalsCard({ s, me, onGo }: { s: Shipment; me: Me; onGo: (t: Tab) => v
           })}
         </ul>
       ) : <p className="px-5 py-4 text-[13px] text-muted">{waiting
-        ? tx(`No signals so far. ${waiting} of the ${s.checks.length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${s.checks.length} فحوصات بانتظار المستندات.`)
+        ? tx(`No signals so far. ${waiting} of the ${s.checks.length} checks are waiting for documents.`, `لا مؤشرات حتى الآن. ${waiting} من ${arN(s.checks.length, ["فحص واحد", "فحصين", "فحوص", "فحصاً"])} بانتظار المستندات.`)
         : tx("No signals. The checks pass and the senders are verified.", "لا مؤشرات. الفحوصات سليمة والمرسلون موثّقون.")}</p>}
     </Card>
   );

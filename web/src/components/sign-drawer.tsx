@@ -197,7 +197,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
                 {LIVE && !begun && !error && <p className="text-[12.5px] text-muted">{tx("Preparing the statement…", "جارٍ تجهيز البيان…")}</p>}
                 <div className="grid gap-2">
                   {methods.map((k) => {
-                    const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · المعلومات المدنية")] as const
+                    const [Icon, label, sub] = k === "mobileid" ? [Smartphone, t("signingMobileId"), tx("Qualified certificate · PACI", "شهادة معتمدة · الهيئة العامة للمعلومات المدنية")] as const
                       : LIVE && k !== "passkey" ? [LIVE_METHODS[k][0], L(LIVE_METHODS[k][1]), L(LIVE_METHODS[k][2])] as const
                       : [Fingerprint, t("signingPasskey"), tx("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز")] as const;
                     return (

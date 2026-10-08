@@ -155,12 +155,12 @@ let t;
   // ================================================================ customs asks the broker a question before arrival
   await imp.goto("about:blank"); await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
   // (shared already when the importer's appointment of the broker says so)
-  const share = imp.getByRole("button", { name: "Send to customs" });
-  if (await share.count()) {
+  const share = imp.getByRole("switch", { name: "Customs sees this file before arrival" }).first();
+  if (await share.count() && (await share.getAttribute("aria-checked")) !== "true") {
     // the documents in now that customs uses go with the consent
     await share.click(); await imp.waitForTimeout(1800);
   }
-  ok(fileOf(await until(imp, (st) => !!fileOf(st)?.customs?.shared))?.customs?.shared && /Customs at the post sees this file before arrival/.test(await main(imp)), "the file is shared with customs before arrival");
+  ok(fileOf(await until(imp, (st) => !!fileOf(st)?.customs?.shared))?.customs?.shared && (await share.getAttribute("aria-checked")) === "true", "the file is shared with customs before arrival");
   await officer.goto("about:blank"); await officer.goto(`${B}/customs/pack/?id=${fileId}#questions`); await officer.waitForTimeout(2000);
   await officer.locator("main textarea").first().fill("Please confirm the desks are flat-packed, and the number of cartons per desk.");
   await officer.getByRole("button", { name: "Send", exact: true }).last().click(); await officer.waitForTimeout(1000);

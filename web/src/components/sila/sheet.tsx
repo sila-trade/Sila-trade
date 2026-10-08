@@ -84,7 +84,7 @@ export function RequirementSheet({ s, me, itemKey, onClose, onSubmit, onRemind, 
     CMR: tx("Presented at the border post when the truck arrives", "يُقدَّم في المنفذ البري عند وصول الشاحنة"),
     PRE: tx("The truck clears the border without waiting", "تعبر الشاحنة المنفذ دون انتظار"),
     LC: tx("The bank examines the supplier's documents against it before paying", "يفحص البنك مستندات المورد مقابله قبل الدفع"),
-    KTIR: s.importer === me.org.id ? tx("You apply to PAI with it for the certificate of conformity", "تتقدّم به إلى الهيئة لشهادة المطابقة") : tx(`${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "المستورد" })} applies to PAI with it for the certificate of conformity`, `يتقدّم به ${L(me.st.orgs[s.importer]?.short ?? { en: "المستورد", ar: "المستورد" })} إلى الهيئة لشهادة المطابقة`),
+    KTIR: s.importer === me.org.id ? tx("You apply to PAI with it for the certificate of conformity", "تتقدّم به إلى هيئة الصناعة لشهادة المطابقة") : tx(`${L(me.st.orgs[s.importer]?.short ?? { en: "The importer", ar: "المستورد" })} applies to PAI with it for the certificate of conformity`, `يتقدّم به ${L(me.st.orgs[s.importer]?.short ?? { en: "المستورد", ar: "المستورد" })} إلى هيئة الصناعة لشهادة المطابقة`),
   };
   const use = uses[it.type] ?? (brokerIsMe ? tx("You declare with it in MicroClear", "تقدّم البيان بموجبه في مايكروكلير") : tx(`${brokerName} declares with it in MicroClear`, `يقدّم ${brokerName} البيان بموجبه في مايكروكلير`));
 
@@ -229,7 +229,7 @@ function Progress({ s, me, itemKey, mine }: { s: Shipment; me: Me; itemKey: stri
         </div>
       ) : mine ? (
         <div className="mt-1 space-y-2">
-          <p className="text-muted">{tx(`Applied to ${agency} already? Note it, so everyone on the file can see where it stands.`, `قدّمت الطلب إلى ${agency}؟ سجّله ليرى كل أطراف الملف أين وصل.`)}</p>
+          <p className="text-muted">{tx(`Applied to ${agency} already? Note it, so everyone on the file can see where it stands.`, `هل قدّمت الطلب إلى ${agency}؟ سجّله ليرى كل أطراف الملف أين وصل.`)}</p>
           <div className="flex flex-wrap items-end gap-2">
             <div className="min-w-0 flex-1"><label className={label}>{tx("Application reference", "مرجع الطلب")}</label><input value={ref} onChange={(e) => setRef(e.target.value)} aria-label={tx("Application reference", "مرجع الطلب")} className={cx(field, "ltr")} /></div>
             <button onClick={() => trackApproval(me.actor, s.id, it.key, { ref: ref.trim() })} className={btn.secondary}>{tx("Mark applied", "سجّل التقديم")}</button>

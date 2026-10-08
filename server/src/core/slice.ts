@@ -46,6 +46,10 @@ export type Need = {
   briefsOf?: string;
   /** changes the regulation watcher found, by id */
   regChanges?: string[];
+  /** the companies holding the same registration or broker licence as these (a registration review's duplicates) */
+  twinsOf?: string[];
+  /** the foreign suppliers Sila verifies (the daily round asks them, and refuses those that gave nothing by the day) */
+  kybOrgs?: boolean;
   /** carriers or banks with these e-mail addresses (a party named by e-mail on a file is found, not made twice) */
   partyEmails?: { email: string; kind: "carrier" | "bank" }[];
 };
@@ -212,6 +216,19 @@ export class Slice {
     const onFiles = docRows.map((r) => (r.data as { shipment?: string }).shipment).filter((x): x is string => !!x);
     if (onFiles.length) await this.loadFiles([...new Set(onFiles)]);
     if (docRows.length) await this.orgs(docRows.flatMap((r) => { const d = r.data as { issuer?: string; submittedBy?: string; ebl?: { holder?: string; carrier?: string } }; return [d.issuer, d.submittedBy, d.ebl?.holder, d.ebl?.carrier].filter((x): x is string => !!x); }));
+    for (const id of need.twinsOf ?? []) {
+      const o = this.st.orgs[id];
+      const keys = [o?.ids?.cr, o?.ids?.brokerLicence].filter((x): x is string => !!x).map((x) => x.replace(/[\s\-–./]/g, "").toUpperCase());
+      if (!keys.length) continue;
+      const norm = (f: string) => `upper(regexp_replace(coalesce(data->'ids'->>'${f}', ''), '[[:space:]./–-]', '', 'g'))`;
+      const twins = await this.q.query<{ id: string }>(`select id from orgs where id <> $2 and (${norm("cr")} = any($1) or ${norm("brokerLicence")} = any($1))`, [keys, id]);
+      if (twins.rows.length) await this.orgs(twins.rows.map((r) => r.id));
+    }
+    if (need.kybOrgs) {
+      await this.orgs((await this.q.query<{ id: string }>("select id from orgs where data ? 'kyb'")).rows.map((r) => r.id));
+      // the files they are on, for what a refusal shows there, and the requests that carry their links
+      for (const id of Object.keys(this.st.orgs).filter((x) => this.st.orgs[x].kyb)) await this.filesWhere("$1 = any(parties)", [id]);
+    }
     if (need.carrierCode) await this.orgs((await this.rows("orgs", "kind = 'carrier' and data->'carrier'->>'code' = $1", [need.carrierCode])).map((r) => r.id));
     for (const p of need.partyEmails ?? []) {
       const found = await this.rows("orgs", "kind = $1 and lower(email) = lower($2)", [p.kind, p.email]);

@@ -1,6 +1,6 @@
 import { kwDay } from "../format";
 import { checked as ddChecked, domainOf } from "./diligence";
-import { type Bi, owns } from "../i18n";
+import { type Bi, owns, arDocsOf } from "../i18n";
 import { DOC, POSTS, RULES } from "./catalog";
 import { forAgency } from "./agency";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck } from "./engine";
@@ -69,7 +69,7 @@ const PEOPLE: Person[] = [
   { id: "p-mona", org: "mirqab", name: b("Mona Al-Kandari", "منى الكندري"), role: b("Declarations", "البيانات"), email: "mona@almirqab.com.kw" },
   { id: "p-ravi", org: "mirqab", name: b("Ravi Menon", "رافي مينون"), role: b("Port representative", "مندوب الميناء"), email: "ravi@almirqab.com.kw" },
   { id: "p-ali", org: "bahar", name: b("Ali Al-Bahar", "علي البحر"), role: b("Licensed broker", "مخلّص مرخّص"), admin: true, email: "ali@albaharclearing.com.kw", licence: "CB-1874-01" },
-  { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Pre-arrival desk, all posts", "موظفة جمركية · مكتب ما قبل الوصول، كل المنافذ"), email: "n.almutairi@customs.gov.kw" },
+  { id: "p-noura", org: "kgac", name: b("Noura Al-Mutairi", "نورة المطيري"), role: b("Officer · Pre-arrival desk, all posts", "موظفة جمركية · مكتب ما قبل الوصول، كل المراكز"), email: "n.almutairi@customs.gov.kw" },
   { id: "p-enezi", org: "kgac", name: b("Abdullah Al-Enezi", "عبدالله العنزي"), role: b("Officer · inspection, Shuwaikh", "موظف جمركي · المعاينة، الشويخ"), email: "a.alenezi@customs.gov.kw", post: "shuwaikh" },
   { id: "p-fahad", org: "kgac", name: b("Fahad Al-Rashidi", "فهد الرشيدي"), role: b("Head · Shuwaikh Port customs", "رئيس جمرك ميناء الشويخ"), admin: true, email: "f.alrashidi@customs.gov.kw", post: "shuwaikh" },
   { id: "p-shuaiba", org: "kgac", name: b("Mishari Al-Dousari", "مشاري الدوسري"), role: b("Head · Shuaiba Port customs", "رئيس جمرك ميناء الشعيبة"), admin: true, email: "m.aldousari@customs.gov.kw", post: "shuaiba" },
@@ -319,8 +319,8 @@ export function seed(nowIso = new Date().toISOString()): State {
       people
         ? { key: "pep", state: "clear", at: ddAt, source: b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً"), note: b(`None of the ${people} people who act for it holds or recently held a public position there`, `لا أحد من ${people} يعملون لديها يشغل أو شغل مؤخراً منصباً عاماً فيها`) }
         : { key: "pep", state: "none", at: ddAt, source: b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً"), note: b("No one acts for it on Sila yet", "لا يعمل أحد لديها في صلة بعد") },
-      { key: "registry", state: "none", at: ddAt, source: b("Global LEI register (GLEIF)", "السجل العالمي لرموز الكيانات القانونية (GLEIF)"), note: b("No record at the Global LEI register (most small companies have none)", "لا سجل لها في السجل العالمي (لا سجل لمعظم الشركات الصغيرة)") },
-      { key: "ownership", state: "none", at: ddAt, source: b("GLEIF's relationship records, the parents screened against the sanctions lists", "سجلات العلاقات لدى GLEIF، مع فحص الشركات الأم في قوائم العقوبات"), note: b("No ownership record without an LEI", "لا سجل ملكية دون رمز LEI") },
+      { key: "registry", state: "none", at: ddAt, source: b("Global LEI register (GLEIF)", "السجل العالمي لمعرّفات الكيانات القانونية (GLEIF)"), note: b("No record at the Global LEI register (most small companies have none)", "لا سجل لها في السجل العالمي (لا سجل لمعظم الشركات الصغيرة)") },
+      { key: "ownership", state: "none", at: ddAt, source: b("GLEIF's relationship records, the parents screened against the sanctions lists", "سجلات العلاقات لدى GLEIF، مع فحص الشركات الأم في قوائم العقوبات"), note: b("No ownership record without an LEI", "لا سجل ملكية دون معرّف LEI") },
       { key: "media", state: "clear", at: ddAt, source: b("GDELT's index of the world's news, the last three months", "فهرس GDELT للأخبار العالمية، آخر ثلاثة أشهر"), note: b("No news report names it with a financial-crime term", "لا تقرير إخبارياً يذكرها مع عبارة جريمة مالية") },
       fresh
         ? { key: "domain", state: "found", at: ddAt, ageDays: 41, source: b("The company's e-mail address; the domain's RDAP record", "بريد الشركة؛ سجل RDAP للنطاق"), note: b(`${domain}, registered 41 days ago`, `${domain}، سُجّل قبل 41 يوماً`) }
@@ -382,9 +382,9 @@ export function seed(nowIso = new Date().toISOString()): State {
     st.mails.push({ id, at: at(day, hour), to, email, subject, shipment, token });
   // the count is the request's own: what the supplier owes on the file
   const asked = (id: string) => st.requests.find((r) => r.id === id)!.keys.length;
-  mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b(`Gulf Horizon Trading is waiting for ${asked("REQ-0412")} documents · SF-26-0412`, `الأفق الخليجي بانتظار ${asked("REQ-0412")} مستندات · SF-26-0412`), "SF-26-0412", "t-0412");
+  mail("ML-01", "ningbo", "chen.wei@everbright-light.cn", -1, 11, b(`Gulf Horizon Trading is waiting for ${asked("REQ-0412")} documents · SF-26-0412`, `الأفق الخليجي بانتظار ${arDocsOf(asked("REQ-0412"))} · SF-26-0412`), "SF-26-0412", "t-0412");
   mail("ML-02", "gma", "do@gulfmaritime.com.kw", -1, 11, b("Gulf Horizon Trading is waiting for 2 documents · SF-26-0412", "الأفق الخليجي بانتظار مستندين · SF-26-0412"), "SF-26-0412", "t-0412-a");
-  mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b(`Al-Mirqab Brokerage is waiting for ${asked("REQ-0405")} documents · SF-26-0405`, `المرقاب للتخليص بانتظار ${asked("REQ-0405")} مستندات · SF-26-0405`), "SF-26-0405", "izm-7f3k2");
+  mail("ML-03", "izmir", "export@izmirsteel.com.tr", -6, 10, b(`Al-Mirqab Brokerage is waiting for ${asked("REQ-0405")} documents · SF-26-0405`, `المرقاب للتخليص بانتظار ${arDocsOf(asked("REQ-0405"))} · SF-26-0405`), "SF-26-0405", "izm-7f3k2");
   mail("ML-05", "qibla", "d.alajmi@qiblabank.com.kw", -16, 12, b("Kuwait Auto Parts asks you for the letter of credit · SF-26-0415", "الكويت لقطع الغيار تطلب منكم الاعتماد المستندي · SF-26-0415"), "SF-26-0415", "t-0415-bank");
   mail("ML-04", "wafra", "bader@alwafra.com.kw", -2, 15, b("Al-Mirqab Brokerage is waiting for the air waybill · SF-26-0409", "المرقاب للتخليص بانتظار بوليصة الشحن الجوي · SF-26-0409"), "SF-26-0409", "t-0409");
   st.mails.sort((x, y) => y.at.localeCompare(x.at));
@@ -594,7 +594,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
     s.releases = [{ id: `RL-${s.id.slice(-4)}`, at: last, org: d.importer, by: signer(d.importer), to, docs: on }];
     const n = on.length;
     addEvent(s, last, b(`Sent ${n} document${n === 1 ? "" : "s"} to ${to.map((o) => (o === "kgac" ? `Customs (${POSTS[s.post].name.en})` : st.orgs[o].short.en)).join(", ")}`,
-      `أرسل ${n === 1 ? "مستنداً واحداً" : `${n} مستندات`} إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
+      `أرسل ${arDocsOf(n, true)} إلى ${to.map((o) => (o === "kgac" ? `الجمارك (${POSTS[s.post].name.ar})` : st.orgs[o].short.ar)).join("، ")}`), imp.short);
   }
   if (d.reviewed !== undefined) {
     s.customs.reviewed = { by: "p-noura", at: at(d.reviewed, 10) };

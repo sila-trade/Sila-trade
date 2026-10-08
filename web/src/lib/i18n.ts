@@ -170,7 +170,35 @@ const UNIT_AR: Record<string, string> = { pcs: "قطعة", bags: "كيس", ctn: 
 /** A unit of quantity in the reader's language; the supplier's own documents keep theirs. */
 export const unitIn = (unit: string, lang: Lang) => (lang === "ar" ? UNIT_AR[unit] ?? unit : unit);
 
+/**
+ * A count in Arabic as the number takes it: one and two have their own words, three to ten the plural, eleven to
+ * ninety-nine the singular ("3 ملفات", "11 ملفاً", "100 ملف"). The forms are [one, two, plural, singular after
+ * eleven], each with the word's adjectives and in the sentence's case ("ملفين" after a preposition).
+ */
+export function arN(n: number, [one, two, few, many]: readonly [string, string, string, string]) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  const r = n % 100;
+  if (n === 0 || (r >= 3 && r <= 10)) return `${n} ${few}`;
+  return `${n} ${r >= 11 ? many : many.replace(/اً(?=\s|$)/g, "")}`;
+}
+/** "n documents" in Arabic, as a subject or a label ("مستندان"). */
+export const arDocs = (n: number) => arN(n, ["مستند واحد", "مستندان", "مستندات", "مستنداً"]);
+/** "n documents" after a preposition ("بانتظار مستندين"), or as a verb's object ("تطلب مستنداً واحداً"). */
+export const arDocsOf = (n: number, object = false) => arN(n, [object ? "مستنداً واحداً" : "مستند واحد", "مستندين", "مستندات", "مستنداً"]);
+/** "n files" in Arabic, as a subject or a label. */
+export const arFiles = (n: number) => arN(n, ["ملف واحد", "ملفان", "ملفات", "ملفاً"]);
+/** "n files" after a preposition ("في ملفين"). */
+export const arFilesOf = (n: number) => arN(n, ["ملف واحد", "ملفين", "ملفات", "ملفاً"]);
+/** "n open files", as a label. */
+export const arOpenFiles = (n: number) => arN(n, ["ملف مفتوح واحد", "ملفان مفتوحان", "ملفات مفتوحة", "ملفاً مفتوحاً"]);
+/** "n days", as a label. */
+export const arDays = (n: number) => arN(n, ["يوم واحد", "يومان", "أيام", "يوماً"]);
+/** "n days" after a preposition or a word it belongs to ("بعد يومين", "إشعار يومين"). */
+export const arDaysOf = (n: number) => arN(n, ["يوم واحد", "يومين", "أيام", "يوماً"]);
+/** "n problems", as a subject or a label. */
+export const arProblems = (n: number) => arN(n, ["مشكلة واحدة", "مشكلتان", "مشكلات", "مشكلة"]);
+/** "n steps", as a subject or a label. */
+export const arSteps = (n: number) => arN(n, ["خطوة واحدة", "خطوتان", "خطوات", "خطوة"]);
 /** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
-/** "n documents" in Arabic, with the number's agreement: one, two, three to ten, eleven and more. */
-export const arDocs = (n: number) => (n === 1 ? "مستند واحد" : n === 2 ? "مستندان" : n <= 10 ? `${n} مستندات` : `${n} مستنداً`);
 export const tidy = (s: string) => s.replace(/(?<!\.)\.\.(?!\.)(?=[\s"'”)]|$)/g, ".").replace(/([.!?؟])(["'”»])\./g, "$1$2");

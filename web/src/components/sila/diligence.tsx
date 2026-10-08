@@ -10,6 +10,7 @@ import { useT } from "../i18n-provider";
 import { Badge, btn, cx } from "../ui";
 import { useTx } from "./bits";
 import { TermHelp } from "./explain";
+import { arN } from "@/lib/i18n";
 
 /** A check's mark: nothing found, something to review, nothing held there, or the source couldn't be read. */
 function Mark({ c }: { c: DdCheck }) {
@@ -100,8 +101,8 @@ export function Diligence({ o, onReview }: { o: Org; onReview: (key: DdKey, rele
         <details className="group mt-2">
           <summary className="cursor-pointer list-none text-[12px] text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
             {attention.length
-              ? tx(`${quiet.length} more ${quiet.length === 1 ? "check" : "checks"}: nothing found`, `${quiet.length} فحوص أخرى: لا شيء`)
-              : tx(`${quiet.length} ${quiet.length === 1 ? "check" : "checks"}: nothing found`, `${quiet.length} فحوص: لا شيء`)}
+              ? tx(`${quiet.length} more ${quiet.length === 1 ? "check" : "checks"}: nothing found`, `${arN(quiet.length, ["فحص آخر", "فحصان آخران", "فحوص أخرى", "فحصاً آخر"])}: لم يُعثر على شيء`)
+              : tx(`${quiet.length} ${quiet.length === 1 ? "check" : "checks"}: nothing found`, `${arN(quiet.length, ["فحص واحد", "فحصان", "فحوص", "فحصاً"])}: لم يُعثر على شيء`)}
           </summary>
           <ul className="mt-1.5 space-y-1.5">
             {quiet.map((c) => (

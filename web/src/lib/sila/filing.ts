@@ -47,7 +47,7 @@ export function sheetRows(st: State, s: Shipment, broker: Org, { L, tx, lang }: 
     { k: tx("Invoice value", "قيمة الفاتورة"), v: v.invoice ? `${v.invoice.currency} ${n(v.invoice.amount)}` : "—", from: inv },
     { ...part(v.freight), k: tx("Freight", "أجور الشحن") },
     { ...part(v.insurance), k: tx("Insurance", "التأمين") },
-    { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (سيف)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}` : "—" },
+    { k: tx("Customs value (CIF), approximate", "القيمة الجمركية (CIF)، تقريبية"), v: v.invoice && v.rated ? `${fmtFils(v.kwd, lang)}${v.complete ? "" : tx(" without the freight", " دون أجور الشحن")}` : "—" },
     { k: tx("Packages · gross · net", "الطرود · القائم · الصافي"), v: pl ? `${n(pl.packages ?? 0)} · ${n(pl.grossKg ?? 0)} kg · ${n(pl.netKg ?? 0)} kg` : "—", from: pl },
     // in the declaration's remarks: any officer gets from the declaration back to the file and its checked documents
     { k: tx("Sila reference (remarks)", "مرجع صلة (الملاحظات)"), v: s.id, id: true },

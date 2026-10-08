@@ -1,7 +1,7 @@
-import type { Bi } from "../i18n";
-import { COUNTRY } from "./catalog";
+import { type Bi, arDaysOf } from "../i18n";
+import { COUNTRY, DOC } from "./catalog";
 import { alertsOf } from "./kyb";
-import type { DdCheck, DdKey, Org } from "./types";
+import type { DdCheck, DdKey, Org, PaperFinding } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -20,6 +20,7 @@ export const DD_NAME: Record<DdKey, Bi> = {
   ownership: b("Ownership", "الملكية"),
   media: b("Adverse media", "الأخبار السلبية"),
   domain: b("Contact domain", "نطاق البريد"),
+  papers: b("Company papers", "أوراق الشركة"),
 };
 
 /**
@@ -92,6 +93,51 @@ export type Risk = "low" | "medium" | "high";
 export type DdLevel = "simplified" | "standard" | "enhanced";
 export type Factor = { risk: "medium" | "high"; on: DdKey | "lists" | "country" | "bank"; text: Bi };
 
+/** What the papers check found, as fixed rules: a file Sila made, or another company's, is no paper of the company's. */
+const PAPER_FINDING: Record<PaperFinding, { fail: boolean }> = { made: { fail: true }, copied: { fail: true }, old: { fail: false } };
+const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+export function paperText(paper: keyof typeof DOC, finding: PaperFinding, detail = ""): Bi {
+  const n = DOC[paper]?.name ?? b(paper, paper);
+  switch (finding) {
+    case "made": return b(`Its ${lower(n.en)} is a file Sila made, not one its issuer issued`, `${n.ar} ملف أنشأته صلة، لا ملف أصدرته جهته`);
+    case "copied": return b(`Its ${lower(n.en)} is the same file another company gave Sila first`, `${n.ar} هو الملف نفسه الذي قدّمته شركة أخرى إلى صلة قبلها`);
+    case "old": return b(`Its ${lower(n.en)} was issued more than six months ago${detail ? ` (${detail})` : ""}`, `صدر ${n.ar} قبل أكثر من ستة أشهر${detail ? ` (${detail})` : ""}`);
+  }
+}
+/** The same, on the paper's own line (the registration review names the paper beside it). */
+export function paperNote(finding: PaperFinding): Bi {
+  switch (finding) {
+    case "made": return b("A file Sila made, not one its issuer issued", "ملف أنشأته صلة، لا ملف أصدرته جهته");
+    case "copied": return b("The same file another company gave Sila first", "الملف نفسه الذي قدّمته شركة أخرى إلى صلة قبلها");
+    case "old": return b("Issued more than six months ago", "صدر قبل أكثر من ستة أشهر");
+  }
+}
+const domainFail = (o: Org, c: DdCheck): Bi => {
+  const d = domainOf(o.email);
+  return c.reserved ? b(`Its e-mail address is on ${d}, a domain reserved for examples that no company can hold`, `بريدها على ${d}، نطاق محجوز للأمثلة لا تملكه أي شركة`)
+    : b(`Its e-mail domain ${d} doesn't exist`, `نطاق بريدها ${d} غير موجود`);
+};
+
+/**
+ * Where Sila's automatic checks leave a party, by fixed rules: what can't be so (`fail`: a domain no company can hold or
+ * that doesn't exist, papers Sila made or another company's, an account number that fails its own digits, a sanctions
+ * match a reviewer confirmed), which refuses it without waiting for anyone; and what a reviewer looks at (`review`).
+ */
+export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
+  const fail: Bi[] = [], review: Bi[] = [];
+  if (!o || !checked(o)) return { fail, review };
+  const dom = check(o, "domain");
+  if (dom && !dismissed(dom) && (dom.reserved || dom.exists === false)) fail.push(domainFail(o, dom));
+  const papers = check(o, "papers");
+  if (!dismissed(papers)) for (const it of papers?.items ?? []) if (it.finding && it.paper && PAPER_FINDING[it.finding].fail) fail.push(paperText(it.paper, it.finding, it.detail));
+  const acct = o.kyb?.given?.iban ? iban(o.kyb.given.iban) : undefined;
+  if (o.kyb?.given?.iban && (!acct || !acct.valid)) fail.push(b(`The account number it gave, ${o.kyb.given.iban}, isn't a valid IBAN`, `رقم الحساب الذي قدّمته، ${o.kyb.given.iban}، ليس رقم آيبان صحيحاً`));
+  if (alertsOf(o).some((a) => a.kind === "sanctions" && a.state === "confirmed")) fail.push(b("A sanctions match Sila's reviewer confirmed", "تطابق في قائمة عقوبات أكّده مراجع صلة"));
+  const said = new Set(fail.map((x) => x.en));
+  for (const x of riskOf(o)?.factors ?? []) if (!said.has(x.text.en)) { said.add(x.text.en); review.push(x.text); }
+  return { fail, review };
+}
+
 export const RISK_NAME: Record<Risk, Bi> = { low: b("Low risk", "مخاطر منخفضة"), medium: b("Medium risk", "مخاطر متوسطة"), high: b("High risk", "مخاطر عالية") };
 export const LEVEL_NAME: Record<DdLevel, Bi> = {
   simplified: b("Simplified diligence", "عناية مبسّطة"),
@@ -151,8 +197,14 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
   // the contact domain
   const dom = check(o, "domain");
   if (dismissed(dom)) { /* the reviewer looked: not a concern */ }
+  else if (dom?.reserved || dom?.exists === false) f.push({ risk: "high", on: "domain", text: domainFail(o, dom) });
   else if (dom?.freeMail) f.push({ risk: "medium", on: "domain", text: b("It writes from a free mail service, not a company domain", "تراسل من خدمة بريد مجانية لا من نطاق شركة") });
-  else if (dom?.ageDays !== undefined && dom.ageDays < 183) f.push({ risk: "medium", on: "domain", text: b(`Its e-mail domain was registered ${dom.ageDays} days ago`, `سُجّل نطاق بريدها قبل ${dom.ageDays} يوماً`) });
+  else if (dom?.ageDays !== undefined && dom.ageDays < 183) f.push({ risk: "medium", on: "domain", text: b(`Its e-mail domain was registered ${dom.ageDays} days ago`, `سُجّل نطاق بريدها قبل ${arDaysOf(dom.ageDays)}`) });
+
+  // the papers it gave: each thing found on them
+  const papers = check(o, "papers");
+  if (!dismissed(papers)) for (const it of papers?.items ?? []) if (it.finding && it.paper)
+    f.push({ risk: PAPER_FINDING[it.finding].fail ? "high" : "medium", on: "papers", text: paperText(it.paper, it.finding, it.detail) });
 
   const risk: Risk = f.some((x) => x.risk === "high") ? "high" : f.length ? "medium" : "low";
   // a bank with a kept-up LEI and nothing against it: simplified, as a regulated institution

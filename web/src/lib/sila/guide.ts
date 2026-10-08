@@ -55,7 +55,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     ],
     who: b("The shipping line issues it. When a forwarder consolidates the cargo, the forwarder issues you a house bill under the line's master bill, and at arrival sends the arrival notice and the delivery order.", "يصدرها الخط الملاحي. وعندما يجمّع وكيل الشحن البضاعة يصدر لك بوليصة فرعية تحت البوليصة الرئيسية للخط، ويرسل عند الوصول إشعار الوصول وإذن التسليم."),
     when: b("When the goods are loaded. The originals then travel to the buyer by courier or through the bank, unless it is electronic.", "عند تحميل البضاعة، ثم تُرسل الأصول إلى المشتري بالبريد السريع أو عبر البنك، ما لم تكن إلكترونية."),
-    tip: b("Issued in Sila as an eBL, title passes to you inside the file, with nothing to courier. Paid in advance, a sea waybill needs no originals at all.", "إذا صدرت في صلة إلكترونياً تنتقل الملكية إليك داخل الملف دون بريد. وإذا دُفعت مقدماً فبوليصة الشحن البحري لا تحتاج أصولاً أصلاً."),
+    tip: b("Issued in Sila as an eBL, title passes to you inside the file, with nothing to courier. Paid in advance, a sea waybill needs no originals at all.", "إذا صدرت في صلة إلكترونياً تنتقل الملكية إليك داخل الملف دون بريد. وإذا دُفعت مقدماً فالبوليصة البحرية غير القابلة للتداول لا تحتاج أصولاً أصلاً."),
   },
   EBL: {
     what: b("An electronic bill of lading: the document of title, issued and passed on in Sila instead of by courier.", "بوليصة شحن إلكترونية: سند الملكية يصدر ويُنقل في صلة بدل البريد."),
@@ -123,20 +123,20 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Covers every file until you end it.", "يغطي كل ملف حتى تنهيه."),
   },
   KTIR: {
-    what: b("A PAI-approved inspection body's report that this shipment conforms to Kuwait's standards. PAI issues the certificate of conformity on it.", "تقرير جهة فحص معتمدة لدى الهيئة العامة للصناعة بمطابقة هذه الشحنة للمواصفات الكويتية، وتصدر الهيئة شهادة المطابقة بناءً عليه."),
+    what: b("A PAI-approved inspection body's report that this shipment conforms to Kuwait's standards. PAI issues the certificate of conformity on it.", "تقرير جهة فحص معتمدة لدى الهيئة العامة للصناعة بمطابقة هذه الشحنة للمواصفات الكويتية، وتصدر هيئة الصناعة شهادة المطابقة بناءً عليه."),
     shows: [
       b("The exporter, the importer and the goods, matching the invoice", "المصدّر والمستورد والبضاعة، مطابقين للفاتورة"),
       b("The product's registration with the inspection body", "تسجيل المنتج لدى جهة الفحص"),
-      b("The inspection date and the inspection body's PAI approval", "تاريخ الفحص واعتماد جهة الفحص لدى الهيئة"),
+      b("The inspection date and the inspection body's PAI approval", "تاريخ الفحص واعتماد جهة الفحص لدى هيئة الصناعة"),
     ],
-    who: b("The exporter books a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV): the product is tested and registered once, then each shipment is inspected before it leaves.", "يحجز المصدّر جهة فحص معتمدة لدى الهيئة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV): يُختبر المنتج ويُسجّل مرة واحدة، ثم تُفحص كل شحنة قبل مغادرتها."),
+    who: b("The exporter books a PAI-approved inspection body (SGS, Bureau Veritas, Intertek or TÜV): the product is tested and registered once, then each shipment is inspected before it leaves.", "يحجز المصدّر جهة فحص معتمدة لدى هيئة الصناعة (SGS أو بيرو فيريتاس أو إنترتك أو TÜV): يُختبر المنتج ويُسجّل مرة واحدة، ثم تُفحص كل شحنة قبل مغادرتها."),
     when: b("Before the goods ship.", "قبل شحن البضاعة."),
-    tip: b("Without it, PAI inspects and samples the goods at the Kuwaiti port, and they wait there for the lab results.", "من دونه تفحص الهيئة البضاعة وتأخذ عينات في الميناء الكويتي، وتنتظر البضاعة نتائج المختبر."),
+    tip: b("Without it, PAI inspects and samples the goods at the Kuwaiti port, and they wait there for the lab results.", "من دونه تفحص هيئة الصناعة البضاعة وتأخذ عينات في الميناء الكويتي، وتنتظر البضاعة نتائج المختبر."),
   },
   COC: {
     what: b("The Public Authority for Industry's certificate that releases regulated goods at the port: electrical goods, tyres, steel, tiles and more, each under a ministerial decree. Digital since December 2024.", "شهادة الهيئة العامة للصناعة التي تُفرج عن السلع الخاضعة في الميناء: الأجهزة الكهربائية والإطارات والحديد والبلاط وغيرها، كلٌّ بقرار وزاري. رقمية منذ ديسمبر 2024."),
     who: b("The importer, or its broker, applies to the Public Authority for Industry with the exporter's technical inspection report.", "يتقدّم المستورد أو مخلّصه إلى الهيئة العامة للصناعة بتقرير الفحص الفني من المصدّر."),
-    where: b("PAI standards and conformity services (ksm.pai.gov.kw)", "خدمات المواصفات والمطابقة لدى الهيئة (ksm.pai.gov.kw)"),
+    where: b("PAI standards and conformity services (ksm.pai.gov.kw)", "خدمات المواصفات والمطابقة لدى هيئة الصناعة (ksm.pai.gov.kw)"),
     when: b("Once the inspection report is in, before the declaration.", "بعد وصول تقرير الفحص، وقبل البيان."),
   },
   TYPE: {
@@ -190,7 +190,7 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Before the goods arrive.", "قبل وصول البضاعة."),
   },
   MOH: {
-    what: b("The Ministry of Health's clearance: medicines and herbal products, medical devices, tobacco, pest control products and radiation sources, as Kuwait's tariff lists them.", "تخليص وزارة الصحة: الأدوية والمنتجات العشبية والأجهزة الطبية والتبغ ومبيدات القوارض والمصادر المشعة، كما تدرجها التعرفة الكويتية."),
+    what: b("The Ministry of Health's clearance: medicines and herbal products, medical devices, tobacco, pest control products and radiation sources, as Kuwait's tariff lists them.", "تخليص وزارة الصحة: الأدوية والمنتجات العشبية والأجهزة الطبية والتبغ ومبيدات الآفات والمصادر المشعة، كما تدرجها التعرفة الكويتية."),
     who: b("Applied for by the importer or its broker through the Ministry of Health's clearance e-service.", "يتقدم بطلبه المستورد أو مخلّصه عبر خدمة التخليص الإلكترونية لوزارة الصحة."),
     when: b("Before the declaration.", "قبل البيان."),
   },
@@ -220,7 +220,7 @@ export function sheetFor(type: DocType, mode: string): Sheet | undefined {
 export function blPreference(s: { mode: string; payment?: string }): Bi | undefined {
   if (s.mode !== "sea") return undefined;
   return s.payment === "advance"
-    ? b("As the goods are paid in advance, a sea waybill is enough: ask the line or forwarder to issue it in Sila. No originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة شحن بحري: اطلب من الخط أو وكيل الشحن إصدارها في صلة، دون أصول للإرسال.")
+    ? b("As the goods are paid in advance, a sea waybill is enough: ask the line or forwarder to issue it in Sila. No originals to courier.", "بما أن البضاعة مدفوعة مقدماً تكفي بوليصة بحرية غير قابلة للتداول: اطلب من الخط أو وكيل الشحن إصدارها في صلة، دون أصول للإرسال.")
     : s.payment === "cad" || s.payment === "lc"
       ? b("Paid through the banks: the line or forwarder issues a paper bill of lading, and the originals go through the banks.", "الدفع عبر البنوك: يصدر الخط أو وكيل الشحن بوليصة ورقية، وتمر الأصول عبر البنوك.")
       : b("Ask the line or forwarder to issue an electronic bill of lading in Sila: you hold it until paid, then transfer it to the buyer.", "اطلب من الخط أو وكيل الشحن إصدار بوليصة إلكترونية في صلة: تحتفظ بها حتى الدفع ثم تنقلها إلى المشتري.");

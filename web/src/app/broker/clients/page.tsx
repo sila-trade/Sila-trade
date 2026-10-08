@@ -15,6 +15,7 @@ import { lineName, lineOf } from "@/lib/sila/tariff";
 import { dotted, useTariff } from "@/components/sila/tariff-codes";
 import { DAY, isOpen, owedNow, stage } from "@/lib/sila/engine";
 import { useMe } from "@/lib/sila/me";
+import { arDocs, arFiles, arOpenFiles } from "@/lib/i18n";
 
 /**
  * A client's profile: who they are and what they signed, their files with what each still needs (worked from here),
@@ -48,10 +49,10 @@ function Profile() {
   const owe = owedNow(c.open, me.org.id, now).length;
   const summary: [number, string, string][] = [
     [count("problems"), tx("to fix", "للتصحيح"), "text-bad"],
-    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, "مستندات عليك"), "text-warn"],
+    [owe, tx(`document${owe === 1 ? "" : "s"} you owe`, owe === 1 ? "مستند عليك" : "مستندات عليك"), "text-warn"],
     [count("ready"), tx("ready to declare", "جاهز للبيان"), "text-ok"],
     [count("collecting"), tx("collecting", "قيد الجمع"), "text-fg"],
-    [count("declared"), tx("declared", "مقدّم البيان"), "text-fg"],
+    [count("declared"), tx("declared", "قُدّم البيان"), "text-fg"],
   ];
   const selFile = sel ? st.shipments.find((x) => x.id === sel.id) : undefined;
   const unread = st.messages.filter((x) => x.from === id && x.to === me.org.id && !x.read).length;
@@ -63,13 +64,13 @@ function Profile() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="title text-[22px] text-fg sm:text-[26px]"><OrgLine org={org} /></h1>
           {m && <Badge tone={m.state === "active" ? "ok" : m.state === "pending" ? "warn" : "neutral"}>{m.state === "active" ? tx("Appointed", "مفوَّض") : m.state === "pending" ? (org.member ? tx("Waiting for the client's signature", "بانتظار توقيع العميل") : tx("Invited", "مدعوّ")) : tx("Appointment ended", "انتهى التفويض")}</Badge>}
-          {m?.state === "pending" && !org.member && <Link href={`/register/?invite=${org.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-text">{tx("See their invitation", "ما تلقّوه")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
+          {m?.state === "pending" && !org.member && <Link href={`/register/?invite=${org.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-accent-text">{tx("See their invitation", "اطّلع على دعوتهم")}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
         </div>
         <div className="mt-1.5 text-[13px] text-muted">
           {[org.ids.cr, org.ids.importLicence && `${tx("Import licence", "رخصة الاستيراد")} ${org.ids.importLicence}`, L(org.city ?? { en: "", ar: "" })].filter(Boolean).join(" · ")}
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] text-muted">
-          <span>{tx(`${c.open.length} open file${c.open.length === 1 ? "" : "s"}`, `${c.open.length} ملفات مفتوحة`)}{outstanding > 0 && <> · {tx(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `${outstanding} مستندات ما زالت مطلوبة`)}</>}</span>
+          <span>{tx(`${c.open.length} open file${c.open.length === 1 ? "" : "s"}`, `${arOpenFiles(c.open.length)}`)}{outstanding > 0 && <> · {tx(`${outstanding} document${outstanding === 1 ? "" : "s"} still needed`, `مطلوب بعد: ${arDocs(outstanding)}`)}</>}</span>
           {summary.filter(([n]) => n > 0).map(([n, label, tone]) => <span key={label}><span className={cx("font-semibold tabular-nums", tone)}>{n}</span> {label}</span>)}
         </div>
       </div>
@@ -138,7 +139,7 @@ function Profile() {
                 {[...hs].map(([code, n]) => (
                   <li key={code} className="flex items-center justify-between gap-3 px-5 py-2.5">
                     <span className="min-w-0"><span className="ltr font-mono text-[12px]">{dotted(code)}</span> <span className="text-muted">{L(lineOf(code) ? lineName(lineOf(code)!) : HS_NAME[code.slice(0, 4)] ?? { en: "", ar: "" })}</span></span>
-                    <span className="shrink-0 text-faint">{tx(`${n} file${n === 1 ? "" : "s"}`, `${n} ملفات`)}</span>
+                    <span className="shrink-0 text-faint">{tx(`${n} file${n === 1 ? "" : "s"}`, `${arFiles(n)}`)}</span>
                   </li>
                 ))}
               </ul>

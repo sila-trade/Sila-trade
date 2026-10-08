@@ -12,6 +12,7 @@ import { useT } from "@/components/i18n-provider";
 import { btn, cx } from "@/components/ui";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
+import { arN } from "@/lib/i18n";
 
 type MailStatus = { transport: string; gmail?: { ready: boolean; account: { email: string; at: string } | null }; replyTo: string | null; counts: Record<string, number>; lastError: string | null };
 
@@ -74,7 +75,7 @@ function ChainCard() {
       <div className="space-y-1 px-5 py-3.5 text-[12.5px] text-muted">
         <div>{tx(`${sum("delivery", "pending", "sent", "done", "failed")} deliveries and ${sum("title", "pending", "sent", "done", "failed")} title moves recorded`, `${sum("delivery", "pending", "sent", "done", "failed")} تسليماً و${sum("title", "pending", "sent", "done", "failed")} نقلة ملكية مسجّلة`)}
           {c.connected && tx(` · ${done} on chain · ${recorded - done - failed} waiting`, ` · ${done} على السلسلة · ${recorded - done - failed} بالانتظار`)}</div>
-        {c.connected && <div>{tx(`${c.tokens} tokens · ${c.companies} companies · ${c.keys.approved} keys approved, ${c.keys.disabled} disabled`, `${c.tokens} رمزاً · ${c.companies} شركة · ${c.keys.approved} مفتاحاً معتمداً، ${c.keys.disabled} معطّلاً`)}</div>}
+        {c.connected && <div>{tx(`${c.tokens} tokens · ${c.companies} companies · ${c.keys.approved} keys approved, ${c.keys.disabled} disabled`, `${arN(c.tokens, ["رمز واحد", "رمزان", "رموز", "رمزاً"])} · ${arN(c.companies, ["شركة واحدة", "شركتان", "شركات", "شركة"])} · المفاتيح المعتمدة ${c.keys.approved}، والمعطّلة ${c.keys.disabled}`)}</div>}
         {c.relayer && <div>{tx("Relayer", "المُرحِّل")} <span className="ltr font-mono text-[11.5px]">{c.relayer.address.slice(0, 10)}…</span>{c.relayer.balance && <> · {c.relayer.balance} {c.network?.currency ?? ""}</>}</div>}
         {failed > 0 && <div className="text-bad">{tx(`${failed} refused by the contract: see the server log`, `${failed} رفضها العقد: راجع سجل الخادم`)}</div>}
       </div>
@@ -108,13 +109,13 @@ export default function AdminHome() {
   ];
   return (
     <>
-      <PageHeader title={tx("Operations overview", "نظرة عامة")}
+      <PageHeader title={tx("Operations overview", "نظرة عامة على التشغيل")}
         />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={tx("Verifications to review", "توثيقات للمراجعة")} value={st.verifications.filter((v) => v.state === "pending_review").length} hint={tx("companies and brokers", "شركات ومخلّصون")} tone="warn" href="/admin/verifications" />
         <Stat label={tx("Uncertain reads", "قراءات غير مؤكدة")} value={st.reviews.filter((r) => r.state === "open").length} hint={tx("waiting for the sender to confirm", "بانتظار تأكيد المرسل")} href="/admin/reviews" />
-        <Stat label={tx("Open shipment files", "ملفات مفتوحة")} value={live.length} hint={tx(`${shared} sent to customs`, `${shared} مرسلة إلى الجمارك`)} />
-        <Stat label={tx("Sent by exporters directly", "أرسلها المصدّرون مباشرة")} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={tx("of documents, not forwarded by brokers", "من المستندات دون وسيط")} tone="ok" />
+        <Stat label={tx("Open shipment files", "ملفات شحن مفتوحة")} value={live.length} hint={tx(`${shared} sent to customs`, `${shared} مرسلة إلى الجمارك`)} />
+        <Stat label={tx("Sent by exporters directly", "أرسلها المصدّرون مباشرة")} value={`${Math.round((direct / Math.max(1, docs.length)) * 100)}%`} hint={tx("of documents, not forwarded by brokers", "من المستندات، لا عبر المخلّصين")} tone="ok" />
       </div>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">

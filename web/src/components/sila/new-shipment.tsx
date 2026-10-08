@@ -7,7 +7,7 @@ import { OrgLine, useTx } from "./bits";
 import { GoodsPicker, useTariff } from "./tariff-codes";
 import { PlacePicker, type PickedPlace } from "./place-picker";
 import { btn, Card, CardHeader, cx, field, label, PageHeader } from "../ui";
-import type { Bi } from "@/lib/i18n";
+import { type Bi, arDocs } from "@/lib/i18n";
 import { countriesBy, COUNTRY, DOC, GOODS, MILESTONE, originGroup, PAYMENTS, POSTS } from "@/lib/sila/catalog";
 import { buildChecklist, goodsOf, rulesAt, standInLines } from "@/lib/sila/engine";
 import { currencies, goodsName, tariffLines } from "@/lib/sila/tariff";
@@ -60,7 +60,7 @@ const clientVoice = (h: Bi): Bi => ({
 });
 /** E and F terms: the importer books the main transport. */
 const youBook = (term: string) => /^[EF]/.test(term);
-const TRANSPORT_DOC: Record<Mode, Bi> = { sea: b("bill of lading", "بوليصة الشحن"), air: b("air waybill", "بوليصة الشحن الجوي"), land: b("CMR consignment note", "إشعار النقل البري (CMR)") };
+const TRANSPORT_DOC: Record<Mode, Bi> = { sea: b("bill of lading", "بوليصة الشحن"), air: b("air waybill", "بوليصة الشحن الجوي"), land: b("CMR consignment note", "سند النقل البري (CMR)") };
 type Step = "client" | "supplier" | "goods" | "deal" | "transport" | "broker";
 const STEP_NAME: Record<Step, Bi> = { client: b("Client", "العميل"), supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 const isEmail = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.trim());
@@ -264,7 +264,7 @@ function Wizard() {
   const pst = { ...st, orgs: { ...st.orgs,
     ...stand("__broker", broker ? L(st.orgs[broker].short) : tx("Your broker", "مخلّصك"), broker ? L(st.orgs[broker].short) : "مخلّصك", "broker"),
     ...(f.exporter === "__new" ? stand("__new_supplier", f.newName.trim() || tx("Your supplier", "مورّدك"), f.newName.trim() || "مورّدك", "trading") : {}),
-    ...(f.forwarder === "__new" ? stand("__new_forwarder", f.fwdName.trim() || tx("Your forwarder", "وكيل الشحن"), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
+    ...(f.forwarder === "__new" ? stand("__new_forwarder", f.fwdName.trim() || tx("Your forwarder", "وكيل شحنك"), f.fwdName.trim() || "وكيل الشحن", "trading") : {}),
   } } as State;
   const pv: Shipment = { ...draft, broker: pick !== "later" ? "__broker" : undefined, checklist, customs: { ...draft.customs, shared: willShare } };
   const sendsTo = autoRoute(pst, pv, [pv.broker, pv.exporter, pv.forwarder, CUSTOMS, ...Object.values(st.orgs).filter((o) => o.kind === "agency").map((o) => o.id)].filter((o): o is string => !!o));
@@ -344,7 +344,7 @@ function Wizard() {
                   {suppliers.map((o) => (
                     <button key={o.id} onClick={() => set({ exporter: o.id, origin: "" })} className={choice(f.exporter === o.id)}>
                       <OrgLine org={o} className="font-medium text-fg" />
-                      <span className="mt-0.5 block text-[12px] text-muted">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}{usual.has(o.id) ? (forBroker ? tx(" · shipped with them before", " · شحن معهم من قبل") : tx(" · you've shipped with them", " · شحنت معهم من قبل")) : ""}{o.member ? "" : tx(" · not on Sila yet", " · غير مسجّل بعد")}</span>
+                      <span className="mt-0.5 block text-[12px] text-muted">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}{usual.has(o.id) ? (forBroker ? tx(" · shipped with them before", " · شحن معهم من قبل") : tx(" · you've shipped with them", " · شحنت معهم من قبل")) : ""}{o.member ? "" : tx(" · not on Sila yet", " · غير مسجّل في صلة بعد")}</span>
                       {!o.member && o.email && <span className="ltr mt-0.5 block truncate text-[12px] text-faint">{o.email}</span>}
                     </button>
                   ))}
@@ -480,7 +480,7 @@ function Wizard() {
                   <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
                     <input type="checkbox" checked={f.shareNew} onChange={(e) => set({ shareNew: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
                     <span><span className="font-medium text-fg">{tx("Let customs see the file before the goods arrive", "اسمح للجمارك برؤية الملف قبل وصول البضاعة")}</span>
-                      <span className="block text-[12.5px] text-muted">{tx("Only the customs post at the arrival port, once the broker accepts. You see every time they open it.", "منفذ الوصول فقط، بعد قبول المخلّص. وترى كل مرة يفتحونه.")}</span></span>
+                      <span className="block text-[12.5px] text-muted">{tx("Only the customs post at the arrival port, once the broker accepts. You see every time they open it.", "المركز الجمركي في ميناء الوصول فقط، بعد قبول المخلّص. وترى كل مرة يفتحه.")}</span></span>
                   </label>
                 )}
                 {pick === "invite" && (
@@ -494,7 +494,7 @@ function Wizard() {
                 <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white p-4 text-[13.5px] leading-relaxed">
                   <input type="checkbox" checked={f.share && mandate.shareWithCustoms} disabled={!mandate.shareWithCustoms} onChange={(e) => set({ share: e.target.checked })} className="mt-1 size-4 accent-[#0e2a4f]" />
                   <span><span className="font-medium text-fg">{tx("Let customs see the file before the goods arrive", "اسمح للجمارك برؤية الملف قبل وصول البضاعة")}</span>
-                    <span className="block text-[12.5px] text-muted">{mandate.shareWithCustoms ? tx("Only the customs post at the arrival port. You see every time they open it.", "منفذ الوصول فقط، وترى كل مرة يفتحونه.") : tx("Turn on sharing in your broker appointment first.", "فعّل المشاركة في تفويض المخلّص أولاً.")}</span></span>
+                    <span className="block text-[12.5px] text-muted">{mandate.shareWithCustoms ? tx("Only the customs post at the arrival port. You see every time they open it.", "المركز الجمركي في ميناء الوصول فقط، وترى كل مرة يفتحه.") : tx("Turn on sharing in your broker appointment first.", "فعّل المشاركة في تفويض المخلّص أولاً.")}</span></span>
                 </label>
               )}
             </div>
@@ -504,7 +504,7 @@ function Wizard() {
               <div className="rounded-xl bg-ice-100/70 px-4 py-4">
                 <h3 className="text-[14px] font-semibold">{tx("What happens when you open it", "ما الذي يحدث عند فتح الملف")}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{supplierName ? tx(`${forBroker ? "The" : "Your"} supplier, ${supplierName}, gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}${supplierEmail ? ` at ${supplierEmail}` : ""}.`, `يصل مورّدك ${supplierName} طلب واحد بـ${fromSupplier} مستندات${supplierEmail ? ` على ${supplierEmail}` : ""}.`) : tx(`${forBroker ? "The" : "Your"} supplier gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}.`, `يصل مورّدك طلب واحد بـ${fromSupplier} مستندات.`)}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{supplierName ? tx(`${forBroker ? "The" : "Your"} supplier, ${supplierName}, gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}${supplierEmail ? ` at ${supplierEmail}` : ""}.`, `يصل مورّدك ${supplierName} طلب واحد فيه ${arDocs(fromSupplier)}${supplierEmail ? ` على ${supplierEmail}` : ""}.`) : tx(`${forBroker ? "The" : "Your"} supplier gets one request for ${fromSupplier} document${fromSupplier === 1 ? "" : "s"}.`, `يصل مورّدك طلب واحد فيه ${arDocs(fromSupplier)}.`)}</li>
                   {fwdName && mode && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{tx(`The forwarder, ${fwdName}, gets a request for ${fwdAsk(mode)}.`, `يصل وكيل الشحن ${fwdName} طلب ${fwdAsk(mode)}.`)}</li>}
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker ? tx(`${clientName}'s company papers come from their account; nothing to send for them.`, `أوراق شركة ${clientName} من حسابها، ولا حاجة لإرسالها.`) : tx(`Your company papers come from your account${mandate || signing ? ", and the broker's appointment fills itself" : ""}; nothing to send for them.`, `أوراق شركتك من حسابك${mandate || signing ? "، وتفويض المخلّص يكتمل تلقائياً" : ""}، ولا حاجة لإرسالها.`)}</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{forBroker
@@ -570,7 +570,7 @@ function Wizard() {
                     <ul className="divide-y divide-line">
                       {items.map((i) => (
                         <li key={i.key} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[12.5px]">
-                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? (mode === "air" ? tx("The airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : mode === "sea" && fwdName ? fwdName : tx("The carrier's shipping agent", "الوكيل الملاحي للناقل")) : f.forwarder && i.owner === draft.forwarder ? (fwdName || tx("Your forwarder", "وكيل الشحن")) : i.owner === me.org.id ? tx("You", "أنت") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلك")) : !st.orgs[i.owner] ? (supplierName || (forBroker ? tx("The supplier", "المورد") : tx("Your supplier", "المورد"))) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
+                          <span className="min-w-0"><span className="block truncate font-medium">{L(i.label)}</span><span className="block truncate text-[12px] text-muted">{L(MILESTONE[i.due].label)} · {agentRules.has(i.rule ?? "") ? (mode === "air" ? tx("The airline's cargo agent", "وكيل الشحن الجوي لشركة الطيران") : mode === "sea" && fwdName ? fwdName : tx("The carrier's shipping agent", "الوكيل الملاحي للناقل")) : f.forwarder && i.owner === draft.forwarder ? (fwdName || tx("Your forwarder", "وكيل شحنك")) : i.owner === me.org.id ? tx("You", "أنت") : (i.owner === importer || st.rules.find((r) => r.id === i.rule)?.owner === "importer") && forBroker ? (importer ? clientName : tx("Your client", "عميلك")) : !st.orgs[i.owner] ? (supplierName || (forBroker ? tx("The supplier", "المورد") : tx("Your supplier", "المورد"))) : <OrgLine org={st.orgs[i.owner]} />}</span></span>
                           {i.type === "MANDATE" && mandate && <span className="shrink-0 text-[12px] text-ok">{tx("Signed already", "موقّع مسبقاً")}</span>}
                         </li>
                       ))}

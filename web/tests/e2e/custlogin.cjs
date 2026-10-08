@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.waitForTimeout(process.env.BASE ? 3000 : 800);
     const txt = await p.locator("main").innerText();
     ok(/workspaces/.test(p.url()), `${lang} customs/1234 opens the chooser`);
-    ok(/Choose a customs post|اختر المنفذ/.test(txt), `${lang} chooser asks for a post`);
+    ok(/Choose a customs post|اختر المركز الجمركي/.test(txt), `${lang} chooser asks for a post`);
     ok(!/Trading company|شركة تجارية|Customs broker|مخلّص جمركي|Sila admin|إدارة صلة|Register your company|سجّل شركتك/.test(txt), `${lang} no other workspaces or register link`);
     await p.screenshot({ path: `${OUT}/${lang}-chooser.png`, fullPage: true });
     // pick Shuaiba and open
@@ -37,7 +37,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.getByRole("button", { name: /Account|الحساب/ }).click(); await p.waitForTimeout(300);
     const menu = await p.locator("body").innerText();
     ok(!/Switch workspace|تبديل المساحة/.test(menu), `${lang} account menu hides Switch workspace`);
-    ok(/Switch post|تبديل المنفذ/.test(menu), `${lang} account menu keeps Switch post`);
+    ok(/Switch post|تبديل المركز/.test(menu), `${lang} account menu keeps Switch post`);
     await p.screenshot({ path: `${OUT}/${lang}-menu.png` });
     // a customs file opens
     await p.goto(B + "/customs/pack/?id=SF-26-0377", { waitUntil: W }); await p.waitForTimeout(900);

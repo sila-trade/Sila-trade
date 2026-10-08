@@ -26,7 +26,7 @@ const OPTIONS: Option[] = [
   { ws: "broker", icon: BriefcaseBusiness, title: b("Customs broker", "مخلّص جمركي"),
     desc: b("Licensed brokerages. Client files that fill themselves, and a declaration sheet ready for MicroClear.", "مكاتب التخليص المرخّصة. ملفات عملاء تكتمل تلقائياً وورقة بيان جاهزة لمايكروكلير.") },
   { ws: "customs", icon: Landmark, title: b("Customs", "الجمارك"),
-    desc: b("Files sent before arrival, questions to brokers and the post's numbers, post by post.", "الملفات المرسلة قبل الوصول والأسئلة للمخلّصين وأرقام المركز، منفذاً بمنفذ.") },
+    desc: b("Files sent before arrival, questions to brokers and the post's numbers, post by post.", "الملفات المرسلة قبل الوصول والأسئلة للمخلّصين وأرقام المركز، مركزاً بمركز.") },
   { ws: "agency", icon: ClipboardCheck, title: b("Government agencies", "الجهات الحكومية"),
     desc: b("Food (PAFN) and KUCAS conformity (PAI). The shipments they approve, before arrival, with the certificates checked and their sampling or inspection planned ahead.", "الغذاء (هيئة الغذاء) ومطابقة KUCAS (هيئة الصناعة). الشحنات التي تعتمدها قبل وصولها، مع الشهادات مراجَعة وخطة العينات أو المعاينة مسبقاً.") },
   { ws: "admin", icon: ShieldCheck, title: b("Sila admin", "إدارة صلة"),
@@ -81,10 +81,10 @@ function Workspaces() {
 
       <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 sm:px-8">
         <div className="rise max-w-2xl">
-          <h1 className="title text-[24px] text-fg sm:text-[28px]">{customsOnly ? (lang === "ar" ? "اختر المنفذ" : "Choose a customs post") : lang === "ar" ? "اختر مساحة العمل" : "Choose a workspace"}</h1>
+          <h1 className="title text-[24px] text-fg sm:text-[28px]">{customsOnly ? (lang === "ar" ? "اختر المركز الجمركي" : "Choose a customs post") : lang === "ar" ? "اختر مساحة العمل" : "Choose a workspace"}</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
             {customsOnly
-              ? (lang === "ar" ? "تعمل الجمارك منفذاً بمنفذ: الملفات التي يرسلها التجار قبل الوصول، والأسئلة إلى المخلّصين، وأرقام المنفذ. ويغطي مكتب ما قبل الوصول كل المنافذ." : "Customs works post by post: the files traders send before arrival, questions to brokers, and the post's numbers. The pre-arrival desk covers every post.")
+              ? (lang === "ar" ? "تعمل الجمارك مركزاً بمركز: الملفات التي يرسلها التجار قبل الوصول، والأسئلة إلى المخلّصين، وأرقام المركز. ويغطي مكتب ما قبل الوصول كل المراكز." : "Customs works post by post: the files traders send before arrival, questions to brokers, and the post's numbers. The pre-arrival desk covers every post.")
               : lang === "ar" ? "كل مساحة عمل للشركة التي تسجّل الدخول. لا يحتاج المورد ووكيل الشحن والوكيل الملاحي إلى مساحة، بل يردّون على الطلبات برابط آمن." : "Each workspace belongs to the company that signs in. Suppliers, forwarders and shipping agents don't need one: they answer requests by secure link."}
           </p>
         </div>
@@ -97,7 +97,7 @@ function Workspaces() {
               <p className="mb-5 mt-1 text-[13px] leading-relaxed text-muted">{L(o.desc)}</p>
               {o.ws === "customs" && (
                 <div className="-mt-2 mb-3">
-                  <label htmlFor="ws-post" className={label}>{lang === "ar" ? "المنفذ" : "Post"}</label>
+                  <label htmlFor="ws-post" className={label}>{lang === "ar" ? "المركز الجمركي" : "Post"}</label>
                   <select id="ws-post" value={post} onChange={(e) => setPost(e.target.value)} className={field}>
                     {POST_HEADS.map((h) => <option key={h.person} value={h.person}>{h.post ? L(POSTS[h.post].name) : lang === "ar" ? "كل المنافذ (مكتب ما قبل الوصول)" : "Every post (pre-arrival desk)"}</option>)}
                   </select>

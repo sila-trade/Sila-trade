@@ -10,6 +10,7 @@ import { countriesBy } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { codeName, loadTariff, subscribeTariff, tariffVersion } from "@/lib/sila/tariff";
 import { addMeasure, liftMeasure } from "@/lib/sila/store";
+import { arFiles } from "@/lib/i18n";
 
 /**
  * The agency's precautionary measures (PAFN Resolution 6/2023 Art. 57–58), put in place in its own system and kept
@@ -45,7 +46,7 @@ export default function Measures() {
           <ul className="divide-y divide-line">
             {active.map((m) => {
               const on = covered(m.id);
-              return <MeasureRow key={m.id} m={m} st={me.st} action={<span className="flex shrink-0 flex-col items-end gap-1.5"><span className="text-[12px] text-muted">{tx(`${on.length} file${on.length === 1 ? "" : "s"}`, `${on.length} ملف`)}</span><button onClick={() => liftMeasure(me.actor, m.id)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px]")}>{tx("Lift", "رفع")}</button></span>} />;
+              return <MeasureRow key={m.id} m={m} st={me.st} action={<span className="flex shrink-0 flex-col items-end gap-1.5"><span className="text-[12px] text-muted">{tx(`${on.length} file${on.length === 1 ? "" : "s"}`, `${arFiles(on.length)}`)}</span><button onClick={() => liftMeasure(me.actor, m.id)} className={cx(btn.ghost, "px-2.5 py-1 text-[12.5px]")}>{tx("Lift", "رفع")}</button></span>} />;
             })}
           </ul>
         ) : <Empty icon="verify" title={tx("No measures in force", "لا إجراءات سارية")} />}

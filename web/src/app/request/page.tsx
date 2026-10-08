@@ -1,5 +1,6 @@
 "use client";
 import { OwnChecks } from "@/components/sila/kyb";
+import { VerifyCompany } from "@/components/sila/verify-company";
 import { AddDocument } from "@/components/sila/add-document";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -35,7 +36,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { bankSpace, viewFor } from "@/lib/sila/view";
 import { HOME, useSession } from "@/lib/auth";
 import { useT } from "@/components/i18n-provider";
-import { arDocs, tidy } from "@/lib/i18n";
+import { arDocs, tidy, arDocsOf } from "@/lib/i18n";
 import { DocHelp, TermHelp } from "@/components/sila/explain";
 
 /**
@@ -83,8 +84,8 @@ function Inner() {
 
   if (LIVE && !link.ready && !link.failed) return <Loading />;
   if (!req || !s || !org || !person) return frame(<Card><Empty icon="inbox" title={tx("This link is not valid", "هذا الرابط غير صالح")} sub={tx("It may have expired or already been used.", "ربما انتهت صلاحيته أو استُخدم.")} /></Card>);
-  if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتك معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصل مع صلة لإعادة تفعيله.`)} /></Card>);
-  if (s.cancelled) return frame(<Card><Empty icon="inbox" title={tx(`${L(st.orgs[s.importer].short)} cancelled this shipment`, `ألغت ${L(st.orgs[s.importer].short)} هذه الشحنة`)} sub={tx(`${L(s.cancelled.reason)}. Nothing more is needed from you for it.`, `${L(s.cancelled.reason)}. لا شيء مطلوب منك بعد الآن لهذه الشحنة.`)} /></Card>);
+  if (org.suspended) return frame(<Card><Empty icon="inbox" title={tx("Your company's account is suspended", "حساب شركتكم معلّق")} sub={tx(`${org.suspended.reason}. Contact Sila to reinstate it.`, `${org.suspended.reason}. تواصلوا مع صلة لإعادة تفعيله.`)} /></Card>);
+  if (s.cancelled) return frame(<Card><Empty icon="inbox" title={tx(`${L(st.orgs[s.importer].short)} cancelled this shipment`, `ألغت ${L(st.orgs[s.importer].short)} هذه الشحنة`)} sub={tx(`${L(s.cancelled.reason)}. Nothing more is needed from you for it.`, `${L(s.cancelled.reason)}. لا شيء مطلوب منكم بعد الآن لهذه الشحنة.`)} /></Card>);
   const me: Me = { ws: "trade", org, person, actor: { org: org.id, person: person.id }, admin: true, licensed: false, st };
   // a bank: the importer's exchange space with it, open until it closes
   const bank = org.kind === "bank";
@@ -117,7 +118,7 @@ function Inner() {
     if (isLater(it, s, now)) { const from = availableFrom(it, s); return ready + (from ? tx(`Usually from ${fmtDate(from, "en")}`, `عادةً من ${fmtDate(from, "ar")}`) : laterText(it, s, st, lang)); }
     const first = holds(it).find((x) => x.flag);
     if (first?.code === "charges_unpaid") return tx("Usually after your charges are paid", "عادةً بعد دفع رسومكم");
-    if (first?.code === "bill_not_handed_in") return tx("Usually after the bill of lading is handed in, surrendered or released by telex", "عادةً بعد تسليم بوليصة الشحن أو تسليم الإلكترونية أو الإفراج البرقي");
+    if (first?.code === "bill_not_handed_in") return tx("Usually after the bill of lading is handed in, surrendered or released by telex", "عادةً بعد تسليم أصل البوليصة أو إعادة البوليصة الإلكترونية أو الإفراج البرقي (تلكس)");
     return first ? L(first.reason) : "";
   };
 
@@ -135,8 +136,8 @@ function Inner() {
           {bank ? <>{tx(`The documents sent to you from the shipment file, and what you are asked to upload. Open until ${fmtDate(space!.until!, "en")}.`, `المستندات المرسلة إليكم من ملف الشحنة، وما يُطلب منكم رفعه. مفتوحة حتى ${fmtDate(space!.until!, "ar")}.`)}{(s.payment === "lc" || s.payment === "cad") && <TermHelp term={s.payment === "lc" ? "lc" : "collection"} className="ms-1" />}</>
             : issuing ? tx(`When the ship is due, upload your arrival notice; ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} sees your charges and the free days. Once they have paid and the bill of lading is ${blDoc?.ebl ? "surrendered" : "handed in"}, upload the delivery order. Both go straight into the shipment file.`, `عند قرب وصول السفينة ارفعوا إشعار الوصول، فيرى ${L(st.orgs[s.broker ?? s.importer]?.short ?? { en: "", ar: "" })} رسومكم والأيام المجانية. وبعد الدفع و${blDoc?.ebl ? "تسليم البوليصة الإلكترونية" : "تسليم أصل البوليصة"} ارفعوا إذن التسليم. يدخل كلاهما مباشرة إلى ملف الشحنة.`)
             : items.length === 1
-              ? tx(`${L(from?.short ?? { en: "", ar: "" })} asked for one document. Upload it here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} مستنداً واحداً. ارفعه هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج إلى تصحيح.`)
-              : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${items.length === 2 ? "مستندين" : arDocs(items.length)}. ارفع كل مستند هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبرك فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
+              ? tx(`${L(from?.short ?? { en: "", ar: "" })} asked for one document. Upload it here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} مستنداً واحداً. ارفعوه هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبركم فوراً إن احتاج إلى تصحيح.`)
+              : tx(`${L(from?.short ?? { en: "", ar: "" })} asked for ${items.length} documents. Upload each one here: Sila checks it against Kuwait's rules and the rest of the file, and tells you straight away if anything needs fixing, before you ship.`, `طلبت ${L(from?.short ?? { en: "", ar: "" })} ${arDocsOf(items.length, true)}. ارفعوا كل مستند هنا: تطابقه صلة مع القواعد الكويتية وبقية الملف وتخبركم فوراً إن احتاج شيء إلى تصحيح قبل الشحن.`)}
         </p>
       </div>
 
@@ -163,8 +164,10 @@ function Inner() {
         </Card>
       )}
       {org.id === s.exporter && <EblHeld s={s} me={me} />}
+      {/* Sila couldn't verify the company: what to correct comes before anything else */}
+      {org.kyb?.refused && <VerifyCompany me={me} className="mt-6" />}
       {(!bank || items.length > 0) && <Card className="mt-6">
-        <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : items.some((i) => i.addedBy === "credit") ? tx("What this shipment needs from you", "ما تحتاجه هذه الشحنة منك") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منك")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل منهما ملف الشحنة فور توقيعكم.") : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
+        <CardHeader title={bank ? tx("Asked of you", "المطلوب منكم") : issuing ? tx("For this shipment", "لهذه الشحنة") : items.some((i) => i.addedBy === "credit") ? tx("What this shipment needs from you", "ما تحتاجه هذه الشحنة منكم") : tx("What Kuwait needs from you", "ما تحتاجه الكويت منكم")} sub={left ? (issuing ? tx("Each goes into the shipment file as soon as you sign it.", "يدخل كل مستند ملف الشحنة فور توقيعكم.") : (fixes === left ? tx(`${fixes} to correct`, `${fixes} للتصحيح`) : fixes ? tx(`${left} of ${items.length} still to send, ${fixes} to correct`, `${left} من ${items.length} بانتظار الإرسال، منها ${fixes} للتصحيح`) : tx(`${left} of ${items.length} still to upload`, `${left} من ${items.length} بانتظار الرفع`))) : tx("All submitted", "قُدّمت كلها")}  action={<button onClick={() => setAdding(true)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}><Plus className="size-4" />{tx("Add a document", "إضافة مستند")}</button>} />
         <ul className="divide-y divide-line">
           {items.map((it) => {
             const rule = st.rules.find((r) => r.id === it.rule);
@@ -214,6 +217,7 @@ function Inner() {
       {/* anything else the party adds to the file itself: a pro-forma, a weight or analysis certificate, a covering letter */}
       <AddDocument s={s} me={me} open={adding} onClose={() => setAdding(false)} />
       <SentByYou s={s} me={me} />
+      {!org.kyb?.refused && <VerifyCompany me={me} className="mt-6" />}
       <ReleasedToYou s={s} me={me} />
       {org.id === s.exporter && <BankSetCard s={s} me={me} token={token} className="mt-6" />}
       <PartyMessages s={s} me={me} />
@@ -221,16 +225,16 @@ function Inner() {
 
       {!org.member && !bank && <Card className="mt-6 p-6">
         {claimed ? (
-          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابك في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتك قيد الإجراء.")}{LIVE && <> <a href={workspace} className="font-medium text-accent-text">{tx("Sign in to your workspace", "ادخل إلى مساحة عملك")}</a></>}</p></div></div>
+          <div className="flex items-start gap-3"><BadgeCheck className="size-6 text-sea-500" /><div><div className="text-[15px] font-semibold">{tx("Your Sila account is set up", "حسابكم في صلة جاهز")}</div><p className="mt-1 text-[12.5px] text-muted">{tx("Your company's verification is in progress.", "توثيق شركتكم قيد الإجراء.")}{LIVE && <> <a href={workspace} className="font-medium text-accent-text">{tx("Sign in to your workspace", "ادخلوا إلى مساحة عملكم")}</a></>}</p></div></div>
         ) : (
           <>
-            <h2 className="text-[15px] font-semibold">{tx("Verify your company (optional)", "وثّق شركتك (اختياري)")}</h2>
-            <p className="mt-1 text-[12.5px] text-muted">{tx("Once Sila verifies your company, your documents show as coming from a verified company.", "بعد أن توثّق صلة شركتك، تظهر مستنداتك صادرة عن شركة موثّقة.")}</p>
+            <h2 className="text-[15px] font-semibold">{tx("Work from an account (optional)", "اعملوا من حساب (اختياري)")}</h2>
+            <p className="mt-1 text-[12.5px] text-muted">{tx("Every shipment your buyers send you, in one place, instead of a link for each.", "كل شحنة يرسلها إليكم مشتروكم في مكان واحد، بدل رابط لكل منها.")}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div><label className={label}>{tx("Company", "الشركة")}</label><input readOnly aria-label={tx("Company", "الشركة")} value={L(org.name)} className={cx(field, "bg-surface-2")} /></div>
               <div><label className={label}>{tx("E-mail", "البريد")}</label><input readOnly aria-label={tx("E-mail", "البريد")} value={org.email} className={cx(field, "ltr bg-surface-2")} /></div>
-              <div><label className={label}>{tx("Your name", "اسمك")}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={tx("Your name", "اسمك")} className={field} /></div>
-              {LIVE && <div className="sm:col-span-3"><label className={label} htmlFor="claim-pw">{tx("Choose a password (12 characters or more)", "اختر كلمة مرور (12 حرفاً أو أكثر)")}</label><PasswordField id="claim-pw" auto="new-password" value={password} onChange={setPassword} /></div>}
+              <div><label className={label}>{tx("Your name", "اسمكم")}</label><input value={name} onChange={(e) => setName(e.target.value)} aria-label={tx("Your name", "اسمكم")} className={field} /></div>
+              {LIVE && <div className="sm:col-span-3"><label className={label} htmlFor="claim-pw">{tx("Choose a password (12 characters or more)", "اختاروا كلمة مرور (12 حرفاً أو أكثر)")}</label><PasswordField id="claim-pw" auto="new-password" value={password} onChange={setPassword} /></div>}
             </div>
             {LIVE && <div className="mt-3"><Problem text={claimProblem} /></div>}
             <button disabled={!name.trim() || (LIVE && password.length < 12)} onClick={async () => {
@@ -243,7 +247,7 @@ function Inner() {
           </>
         )}
       </Card>}
-      <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة؛ البريد حمل الرابط فقط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحقق من مستند")}</Link></p>
+      <p className="mt-6 text-center text-[12px] text-faint">{tx("This page opens only this request. Documents stay inside Sila; e-mail only carried the link.", "تفتح هذه الصفحة هذا الطلب فقط. تبقى المستندات داخل صلة، ولم يحمل البريد سوى الرابط.")} · <Link href="/verify/" className="text-accent-text">{tx("Verify a document", "تحققوا من مستند")}</Link></p>
       <SubmitModal key={key ?? "none"} s={s} itemKey={key} me={me} via={org.member ? "member" : "link"} onClose={() => setKey(null)} />
     </>,
   );
@@ -345,7 +349,7 @@ function DatesUpdate({ s, me, ship, arrive }: { s: Shipment; me: Me; ship: boole
           const shift = s.etd && s.eta && etd && eta === kwDay(s.eta) ? Math.round((new Date(etd).getTime() - new Date(kwDay(s.etd)).getTime()) / 86_400_000) : 0;
           const newEtd = etd ? onDay(s.etd, etd) : undefined, newEta = shift ? new Date(new Date(s.eta!).getTime() + shift * 86_400_000).toISOString() : eta ? onDay(s.eta, eta) : undefined;
           updateDates(me.actor, s.id, newEtd, newEta); setSaved(true);
-        }} className={btn.secondary}>{tx("Update", "حدّث")}</button>
+        }} className={btn.secondary}>{tx("Update", "حدّثوا")}</button>
       </div>
     </div>
   );
@@ -386,7 +390,7 @@ function BlAction({ s, token }: { s: Shipment; token: string }) {
   const tx = useTx();
   const state = s.bl?.state;
   if (state === "checking") return <span className="text-[12.5px] text-muted">{tx("With the shipper to check", "لدى الشاحن للمراجعة")}</span>;
-  return <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the bill of lading", "أصدر بوليصة الشحن") : state === "approved" ? tx("Issue it", "أصدرها") : state === "changes" ? tx("Make the change", "أجرِ التعديل") : tx("Continue", "تابع")}</Link>;
+  return <Link href={`/request/bl/?t=${token}`} className={cx(btn.primary, "px-3 py-1.5")}><FilePen className="size-4" />{!s.bl ? tx("Issue the bill of lading", "أصدروا بوليصة الشحن") : state === "approved" ? tx("Issue it", "أصدروها") : state === "changes" ? tx("Make the change", "أجروا التعديل") : tx("Continue", "تابعوا")}</Link>;
 }
 
 /** No forwarder: the supplier names the shipping line, which issues the bill of lading in Sila from its own link. */
@@ -399,18 +403,18 @@ function AskLine({ s, me }: { s: Shipment; me: Me }) {
   const ok = f.line !== "__new" || (!!f.name.trim() && /\S+@\S+\.\S+/.test(f.email));
   return (
     <div className="mt-2 rounded-lg bg-ice-50 px-3 py-2.5 text-[12.5px]">
-      <span className="text-muted">{tx("Ask the shipping line to issue it in Sila.", "اطلب من الخط الملاحي إصدارها في صلة.")}</span>
-      {!open ? <button onClick={() => setOpen(true)} className="ms-1 font-medium text-accent-text">{tx("Name the line", "سمِّ الخط")}</button> : (
+      <span className="text-muted">{tx("Ask the shipping line to issue it in Sila.", "اطلبوا من الخط الملاحي إصدارها في صلة.")}</span>
+      {!open ? <button onClick={() => setOpen(true)} className="ms-1 font-medium text-accent-text">{tx("Name the line", "سمّوا الخط")}</button> : (
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           <select aria-label={tx("Shipping line", "الخط الملاحي")} value={f.line} onChange={(e) => setF({ ...f, line: e.target.value })} className={field}>
             {lines.map((o) => <option key={o.id} value={o.id}>{L(o.short)}</option>)}
             <option value="__new">{tx("Another line", "خط آخر")}</option>
           </select>
           {f.line === "__new" && <><input aria-label={tx("Line's name", "اسم الخط")} placeholder={tx("Line's name", "اسم الخط")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /><input aria-label={tx("Documentation e-mail", "بريد المستندات")} placeholder="docs@line.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr sm:col-span-2")} /></>}
-          <button disabled={!ok} onClick={() => askLine(me.actor, s.id, f.line === "__new" ? { name: f.name, email: f.email, country: f.country } : f.line)} className={cx(btn.primary, "sm:col-span-2")}>{tx("Ask them to issue it in Sila", "اطلب منهم إصدارها في صلة")}</button>
+          <button disabled={!ok} onClick={() => askLine(me.actor, s.id, f.line === "__new" ? { name: f.name, email: f.email, country: f.country } : f.line)} className={cx(btn.primary, "sm:col-span-2")}>{tx("Ask them to issue it in Sila", "اطلبوا منه إصدارها في صلة")}</button>
         </div>
       )}
-      <div className="mt-1 text-faint">{tx("Or upload the paper bill the line gave you.", "أو ارفع البوليصة الورقية التي أعطاك إياها الخط.")}</div>
+      <div className="mt-1 text-faint">{tx("Or upload the paper bill the line gave you.", "أو ارفعوا البوليصة الورقية التي أعطاكم إياها الخط.")}</div>
     </div>
   );
 }
@@ -424,16 +428,16 @@ function DraftCheck({ s, me }: { s: Shipment; me: Me }) {
   const issuer = L(me.st.orgs[s.bl!.issuer]?.short ?? { en: "", ar: "" });
   return (
     <Card className="mt-6 border-sea-300">
-      <CardHeader title={tx("Check the draft bill of lading", "راجع مسودة بوليصة الشحن")} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجع الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
+      <CardHeader title={tx("Check the draft bill of lading", "راجعوا مسودة بوليصة الشحن")} sub={tidy(tx(`From ${issuer}. Check the names, the goods, the weights and the marks before it's issued.`, `من ${issuer}. راجعوا الأسماء والبضاعة والأوزان والعلامات قبل إصدارها.`))} />
       <div className="px-5 py-4"><BlPaper f={s.bl!} st={me.st} /></div>
       <div className="space-y-2 border-t border-line px-5 py-4">
         {change ? <>
           <label className={label} htmlFor="bl-change">{tx("What should change", "ما الذي يجب تعديله")}</label>
           <textarea id="bl-change" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
-          <div className="flex flex-wrap gap-2"><button disabled={!note.trim()} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{tx("Send to the issuer", "أرسل إلى المُصدِر")}</button><button onClick={() => setChange(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div>
+          <div className="flex flex-wrap gap-2"><button disabled={!note.trim()} onClick={() => answerBl(me.actor, s.id, false, note)} className={btn.primary}>{tx("Send to the issuer", "أرسلوا إلى المُصدِر")}</button><button onClick={() => setChange(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button></div>
         </> : <div className="flex flex-wrap gap-2">
-          <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{tx("Approve the draft", "اعتمد المسودة")}</button>
-          <button onClick={() => setChange(true)} className={btn.secondary}>{tx("Ask for a change", "اطلب تعديلاً")}</button>
+          <button onClick={() => answerBl(me.actor, s.id, true)} className={btn.primary}><CircleCheck className="size-4" />{tx("Approve the draft", "اعتمدوا المسودة")}</button>
+          <button onClick={() => setChange(true)} className={btn.secondary}>{tx("Ask for a change", "اطلبوا تعديلاً")}</button>
         </div>}
       </div>
     </Card>
@@ -453,18 +457,18 @@ function EblHeld({ s, me }: { s: Shipment; me: Me }) {
   const held = doc.ebl.holder === me.org.id && doc.ebl.state === "active";
   return (
     <Card className={cx("mt-6", held && "border-sea-300")}>
-      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديك البوليصة الإلكترونية لهذه الشحنة") : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")}
-        sub={held ? (s.payment === "open" || !s.payment ? tx(`Transfer it to ${buyer} once you've been paid: title passes the moment you sign.`, `انقلها إلى ${buyer} بعد أن يصلك الدفع: تنتقل الملكية لحظة توقيعك.`) : tx(`Transfer it to ${buyer}: title passes the moment you sign.`, `انقلها إلى ${buyer}: تنتقل الملكية لحظة توقيعك.`))
+      <CardHeader title={held ? tx("You hold the eBL for this shipment", "لديكم البوليصة الإلكترونية لهذه الشحنة") : tx("The eBL for this shipment", "البوليصة الإلكترونية لهذه الشحنة")}
+        sub={held ? (s.payment === "open" || !s.payment ? tx(`Transfer it to ${buyer} once you've been paid: title passes the moment you sign.`, `انقلوها إلى ${buyer} بعد أن يصلكم الدفع: تنتقل الملكية لحظة توقيعكم.`) : tx(`Transfer it to ${buyer}: title passes the moment you sign.`, `انقلوها إلى ${buyer}: تنتقل الملكية لحظة توقيعكم.`))
           : tx(`Transferred to ${L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}.`, `نُقلت إلى ${L(me.st.orgs[doc.ebl.holder]?.short ?? { en: "", ar: "" })}.`)} />
       {held && <div className="space-y-2 px-5 py-4">
         {!me.org.eblTerms && <label className="flex items-start gap-2.5 text-[12.5px] text-muted"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 accent-sea-500" />{tx("We accept Sila's eBL terms, for this and future bills of lading.", "نقبل شروط صلة للبوليصة الإلكترونية لهذه البوليصة وما يليها.")}</label>}
-        <button disabled={!terms || !eblReady(me.st, me.org.id)} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><ArrowRightLeft className="size-4" />{tx(`Transfer to ${buyer}`, `انقلها إلى ${buyer}`)}</button>
-        {!eblReady(me.st, me.org.id) && <p className="text-[12.5px] text-warn">{tx("Verify your company first (below).", "وثّق شركتك أولاً (أدناه).")}</p>}
+        <button disabled={!terms || !eblReady(me.st, me.org.id)} onClick={() => setSign(true)} className={cx(btn.primary, "w-full")}><ArrowRightLeft className="size-4" />{tx(`Transfer to ${buyer}`, `انقلوها إلى ${buyer}`)}</button>
+        {!eblReady(me.st, me.org.id) && <p className="text-[12.5px] text-warn">{tx("Verify your company first (below).", "وثّقوا شركتكم أولاً (أدناه).")}</p>}
       </div>}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         title={tx(`Endorse and transfer eBL ${doc.number} to ${buyer}`, `تظهير البوليصة ${doc.number} ونقلها إلى ${buyer}`)}
-        fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "أصدرها"), value: L(me.st.orgs[doc.ebl.carrier]?.name ?? { en: "", ar: "" }) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
-        confirmLabel={tx("Endorse and transfer", "ظهّر وانقل")}
+        fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Issued by", "أصدروها"), value: L(me.st.orgs[doc.ebl.carrier]?.name ?? { en: "", ar: "" }) }, { label: tx("Endorse to", "التظهير إلى"), value: L(me.st.orgs[s.importer].name) }, { label: tx("Shipment", "الشحنة"), value: s.id, mono: true }]}
+        confirmLabel={tx("Endorse and transfer", "ظهّروا وانقلوا")}
         onSigned={() => endorseEbl(me.actor, s.id, doc.id, terms)} />
     </Card>
   );

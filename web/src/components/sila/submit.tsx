@@ -87,7 +87,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
 
   return (
     <>
-      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read"} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "تصحيح وإعادة تقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
+      <Modal open={!sign} onClose={onClose} wide={LIVE && phase === "read"} title={<>{it.state === "needs_correction" ? tx("Fix and resubmit", "صحّح وأعد التقديم") : tx("Submit", "تقديم")} · {L(it.label)}</>}
         footer={phase === "read" ? <>
           {entryWrong && <span className="me-auto self-center text-[12px] text-muted">{entryWrong}</span>}
           <button onClick={onClose} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
@@ -108,7 +108,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
               <button onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-solid/60 px-6 py-8 text-center hover:border-sea-400">
                 <FileUp className="size-7 text-sea-500" strokeWidth={1.5} />
                 <span className="text-[13.5px] font-semibold">{tx("Choose the file", "اختر الملف")}</span>
-                <span className="text-[12px] text-muted">{tx("PDF or photo. Sila fingerprints it and checks it against the rest of the file.", "PDF أو صورة. تبصمه صلة وتطابقه مع بقية الملف.")}</span>
+                <span className="text-[12px] text-muted">{tx("PDF or photo. Sila fingerprints it and checks it against the rest of the file.", "PDF أو صورة. تأخذ صلة بصمته وتطابقه مع بقية الملف.")}</span>
               </button>
               <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
                 const f = e.target.files?.[0];

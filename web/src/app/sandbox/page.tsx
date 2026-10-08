@@ -131,7 +131,7 @@ function Sandbox() {
           <Tabs value={tab} onChange={setTab} label={tx("Workflow simulation", "محاكاة سير العمل")} items={[
             { value: "files", label: tx("Files", "الملفات"), count: files?.length },
             { value: "parties", label: tx("Parties", "الأطراف"), count: orgs?.length },
-            { value: "mail", label: tx("Mail Sila sent", "الرسائل المرسلة"), count: mail?.mails.length },
+            { value: "mail", label: tx("Mail Sila sent", "الرسائل التي أرسلتها صلة"), count: mail?.mails.length },
           ]} />
         </div>
         {tab === "files" ? (
@@ -241,7 +241,7 @@ function Mailbox({ mail }: { mail: { mails: SandboxMail[]; queued: number } | nu
   if (!mail) return <p className="mt-6 text-[13px] text-muted">{tx("Loading…", "جارٍ التحميل…")}</p>;
   return (
     <Card className="mt-6">
-      <CardHeader title={tx("Mail Sila sent", "الرسائل المرسلة")} count={mail.mails.length} sub={mail.queued ? tx(`${mail.queued} waiting to go out`, `${mail.queued} بانتظار الإرسال`) : undefined} />
+      <CardHeader title={tx("Mail Sila sent", "الرسائل التي أرسلتها صلة")} count={mail.mails.length} sub={mail.queued ? tx(`${mail.queued} waiting to go out`, `${mail.queued} بانتظار الإرسال`) : undefined} />
       <ul className="divide-y divide-line">
         {mail.mails.map((m) => (
           <li key={m.id} className="px-5 py-3">

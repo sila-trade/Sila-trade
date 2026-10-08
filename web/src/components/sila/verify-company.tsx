@@ -1,0 +1,124 @@
+"use client";
+import { useRef, useState } from "react";
+import { CircleAlert, FileUp, ShieldCheck, Sparkles } from "lucide-react";
+import { fmtDate } from "@/lib/format";
+import { LIVE } from "@/lib/mode";
+import { uploadFile } from "@/lib/live/state";
+import { COUNTRY } from "@/lib/sila/catalog";
+import { kybStatus } from "@/lib/sila/kyb";
+import type { Me } from "@/lib/sila/me";
+import { giveKyb } from "@/lib/sila/store";
+import { useT } from "../i18n-provider";
+import { SignDrawer } from "../sign-drawer";
+import { btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
+import { useTx } from "./bits";
+
+type File = { name: string; size?: number; sha256?: string; mime?: string };
+
+/**
+ * A foreign supplier verifies its company once, from its link or its workspace: its registry extract, who signs for
+ * it and the account its invoices are paid to. Sila's automatic checks read it at once (an account number that fails
+ * its own digits refuses it); Sila's reviewer makes the checks. Its buyers see its documents as from a verified
+ * company once Sila has.
+ */
+export function VerifyCompany({ me, className }: { me: Me; className?: string }) {
+  const { L } = useT();
+  const tx = useTx();
+  const o = me.org;
+  const k = o.kyb;
+  const [open, setOpen] = useState(false);
+  const [sign, setSign] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [f, setF] = useState({ registryNo: "", authority: "", issued: "", signatory: "", title: "", iban: "", bank: "" });
+  const input = useRef<HTMLInputElement>(null);
+  if (!k || kybStatus(o) === "verified") return null;
+  const set = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }));
+  const given = k.given;
+  const needsFile = !file && !given?.extract;
+  const ready = !needsFile && f.registryNo.trim() && f.authority.trim() && f.signatory.trim() && f.iban.trim();
+  const country = L(COUNTRY[o.country] ?? { en: o.country, ar: o.country });
+  const start = () => {
+    setF({ registryNo: given?.registryNo ?? "", authority: given?.authority ?? "", issued: given?.issued?.slice(0, 10) ?? "", signatory: given?.signatory ?? "", title: given?.title ?? "", iban: given?.iban ?? "", bank: given?.bank ?? "" });
+    setFile(null); setOpen(true);
+  };
+  const sub = k.refused ? tx("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.")
+    : given ? tx(`Given on ${fmtDate(given.at, "en")}. Sila is checking it; your buyers see your documents as from a verified company once it has.`, `قُدّم في ${fmtDate(given.at, "ar")}. تتحقق منه صلة، ويرى مشتروكم مستنداتكم صادرة عن شركة موثّقة بعد ذلك.`)
+      : tx(`Sila verifies every supplier once: your registry extract, who signs for the company and the account your invoices are paid to${k.asked ? `, by ${fmtDate(k.asked.due, "en")}` : ""}.`, `توثّق صلة كل مورد مرة واحدة: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم${k.asked ? `، قبل ${fmtDate(k.asked.due, "ar")}` : ""}.`);
+  return (
+    <>
+      <Card className={cx(className, k.refused && "border-bad/40")}>
+        <CardHeader title={tx("Verify your company", "وثّقوا شركتكم")} sub={sub}
+          action={(!given || k.refused) && <button onClick={start} className={cx(k.refused || !given ? btn.primary : btn.secondary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><ShieldCheck className="size-4" />{k.refused ? tx("Give it again", "قدّموه مجدداً") : tx("Give the details", "قدّموا البيانات")}</button>} />
+        {k.refused && (
+          <ul className="space-y-1.5 px-5 py-3 text-[12.5px] text-bad">
+            {k.refused.reasons.map((r, i) => <li key={i} className="flex items-start gap-2"><CircleAlert className="mt-0.5 size-4 shrink-0" />{L(r)}</li>)}
+          </ul>
+        )}
+        {given && !k.refused && (
+          <dl className="divide-y divide-line text-[12.5px]">
+            <div className="flex justify-between gap-4 px-5 py-2.5"><dt className="text-muted">{tx("Registry", "السجل")}</dt><dd className="text-end">{given.authority} · <span className="ltr font-mono">{given.registryNo}</span></dd></div>
+            <div className="flex justify-between gap-4 px-5 py-2.5"><dt className="text-muted">{tx("Signs for the company", "المفوض بالتوقيع")}</dt><dd className="text-end">{given.signatory}{given.title ? ` · ${given.title}` : ""}</dd></div>
+            <div className="flex justify-between gap-4 px-5 py-2.5"><dt className="text-muted">{tx("Account", "الحساب")}</dt><dd className="text-end"><span className="ltr font-mono">{given.iban}</span>{given.bank ? ` · ${given.bank}` : ""}</dd></div>
+          </dl>
+        )}
+      </Card>
+      <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={tx("Verify your company", "وثّقوا شركتكم")}
+        footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{tx("Review and sign", "راجعوا ووقّعوا")}</button></>}>
+        <div className="space-y-5 text-[13px]">
+          <fieldset>
+            <legend className="mb-2 font-medium">{tx("Your registry extract", "مستخرج السجل التجاري")}</legend>
+            <p className="mb-2 text-[12px] text-muted">{tx(`The extract from ${country}'s company registry, issued in the last six months.`, `المستخرج من سجل الشركات في ${country}، صادر خلال الأشهر الستة الماضية.`)}</p>
+            {file || given?.extract ? (
+              <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2.5"><span className="font-medium">{file?.name ?? tx("The extract you gave", "المستخرج الذي قدّمتموه")}</span><button onClick={() => input.current?.click()} className="text-[12.5px] font-medium text-accent-text">{tx("Another file", "ملف آخر")}</button></div>
+            ) : (
+              <div className="mb-3 flex flex-wrap gap-2">
+                <button onClick={() => input.current?.click()} className={btn.secondary}><FileUp className="size-4" />{tx("Choose the file", "اختاروا الملف")}</button>
+                {!LIVE && <button onClick={() => { setFile({ name: "Registry extract.pdf" }); set({ registryNo: f.registryNo || "1010" + o.id.length + "48821", authority: f.authority || tx(`Company registry, ${country}`, `سجل الشركات، ${country}`), issued: new Date().toISOString().slice(0, 10) }); }} className={btn.secondary}><Sparkles className="size-4" />{tx("Use an example document", "استخدموا مستنداً مثالاً")}</button>}
+              </div>
+            )}
+            {failed && <p role="alert" className="mb-2 text-[12.5px] text-bad">{tx("That file couldn't be uploaded. Use a PDF or a photo under 25 MB.", "تعذّر رفع الملف. استخدموا PDF أو صورة أقل من 25 ميغابايت.")}</p>}
+            <input ref={input} type="file" className="hidden" accept=".pdf,image/*" onChange={async (e) => {
+              const x = e.target.files?.[0];
+              if (!x) return;
+              if (!LIVE) { setFile({ name: x.name }); return; }
+              setFailed(false);
+              try { setFile(await uploadFile(x)); } catch { setFailed(true); }
+            }} />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div><label htmlFor="vc-no" className={label}>{tx("Registration number", "رقم التسجيل")}</label><input id="vc-no" value={f.registryNo} onChange={(e) => set({ registryNo: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="vc-auth" className={label}>{tx("Registry that keeps it", "الجهة التي تحفظ السجل")}</label><input id="vc-auth" value={f.authority} onChange={(e) => set({ authority: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-issued" className={label}>{tx("Issued on", "تاريخ الإصدار")}</label><input id="vc-issued" type="date" value={f.issued} onChange={(e) => set({ issued: e.target.value })} className={field} /></div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-2 font-medium">{tx("Who signs for the company", "المفوض بالتوقيع عن الشركة")}</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label htmlFor="vc-sig" className={label}>{tx("Name, as on the extract", "الاسم كما في المستخرج")}</label><input id="vc-sig" value={f.signatory} onChange={(e) => set({ signatory: e.target.value })} className={field} /></div>
+              <div><label htmlFor="vc-title" className={label}>{tx("Title", "المنصب")}</label><input id="vc-title" value={f.title} onChange={(e) => set({ title: e.target.value })} className={field} /></div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-2 font-medium">{tx("The account your invoices are paid to", "الحساب الذي تُدفع إليه فواتيركم")}</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><label htmlFor="vc-iban" className={label}>{tx("Account number (IBAN)", "رقم الحساب (IBAN)")}</label><input id="vc-iban" value={f.iban} onChange={(e) => set({ iban: e.target.value })} className={cx(field, "ltr")} /></div>
+              <div><label htmlFor="vc-bank" className={label}>{tx("Bank", "البنك")}</label><input id="vc-bank" value={f.bank} onChange={(e) => set({ bank: e.target.value })} className={field} /></div>
+            </div>
+          </fieldset>
+        </div>
+      </Modal>
+      <SignDrawer open={sign} onClose={() => setSign(false)} title={tx("Verify your company", "وثّقوا شركتكم")}
+        fields={[
+          { label: tx("Company", "الشركة"), value: L(o.name) },
+          { label: tx("Registry", "السجل"), value: `${f.authority} · ${f.registryNo}` },
+          { label: tx("Signs for it", "المفوض بالتوقيع"), value: f.title ? `${f.signatory}, ${f.title}` : f.signatory },
+          { label: tx("Account", "الحساب"), value: f.bank ? `${f.iban} · ${f.bank}` : f.iban },
+        ]}
+        onSigned={async () => {
+          const doc = file ? { name: file.name, size: file.size ?? 48_000, ...(file.sha256 ? { sha256: file.sha256, mime: file.mime } : {}) } : undefined;
+          await giveKyb(me.actor, { registryNo: f.registryNo.trim(), authority: f.authority.trim(), issued: f.issued ? new Date(f.issued).toISOString() : undefined, signatory: f.signatory.trim(), title: f.title.trim() || undefined, iban: f.iban.trim(), bank: f.bank.trim() || undefined }, doc);
+          setSign(false); setOpen(false);
+        }} />
+    </>
+  );
+}

@@ -1,4 +1,4 @@
-import type { Bi } from "../i18n";
+import { type Bi, arDaysOf } from "../i18n";
 import { DOC } from "./catalog";
 import { addDays, bankDocsFor, creditBank, docOf } from "./engine";
 import type { BankActKind, BankSet, Doc, DocType, Shipment, State } from "./types";
@@ -108,7 +108,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
     const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
     rows.push({ label: b("Documents called for", "المستندات المطلوبة"), ok: !gone.length,
       detail: gone.length ? b(`Not in this set: ${gone.map((t) => DOC[t].name.en).join(", ")}`, `ليست في هذه المجموعة: ${gone.map((t) => DOC[t].name.ar).join("، ")}`)
-        : k?.calls ? b(`All ${n} that ${k.ref} calls for`, `كل المستندات الـ${n} التي يطلبها ${k.ref}`) : b(`All ${n} usually called for`, `كل المستندات الـ${n} المطلوبة عادةً`), docs: [] });
+        : k?.calls ? b(`All ${n} that ${k.ref} calls for`, `كل المستندات التي يطلبها ${k.ref} (${n})`) : b(`All ${n} usually called for`, `كل المستندات المطلوبة عادةً (${n})`), docs: [] });
   }
   // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)
   const ic = inv?.currency?.trim().toUpperCase() || s.currency;
@@ -127,7 +127,7 @@ export function againstTerms(st: Pick<State, "docs">, s: Shipment, set?: { docs:
   if (lc && k && tr && presented) {
     const days = Math.floor((new Date(presented).getTime() - new Date(tr.date).getTime()) / 864e5);
     rows.push({ label: b("Within 21 days of shipment", "خلال 21 يوماً من الشحن"), ok: days <= 21,
-      detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; ${days} days later${days > 21 ? ", unless the credit allows longer" : ""}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${days} يوماً${days > 21 ? "، ما لم يسمح الاعتماد بمدة أطول" : ""}`), docs: [tr.id] });
+      detail: b(`${DOC[tr.type].short.en} dated ${day(tr.date)}; ${days} days later${days > 21 ? ", unless the credit allows longer" : ""}`, `${DOC[tr.type].short.ar} بتاريخ ${dayAr(tr.date)}؛ بعد ${arDaysOf(days)}${days > 21 ? "، ما لم يسمح الاعتماد بمدة أطول" : ""}`), docs: [tr.id] });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === "consignee");

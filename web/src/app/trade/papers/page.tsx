@@ -56,7 +56,7 @@ export default function Papers() {
                       {!fileless(p) && <button onClick={() => setView(p.doc)} aria-label={tx("View", "عرض")} title={tx("View", "عرض")} className={cx(btn.ghost, "px-2.5 py-1.5")}><Eye className="size-4" /></button>}
                       {fileless(p)
                         ? <button onClick={() => setAdding(p.type)} className={cx(btn.primary, "px-3 py-1.5")}><FileUp className="size-4" />{tx("Upload", "رفع")}</button>
-                        : <button onClick={() => setAdding(p.type)} className={cx(btn.secondary, "px-3 py-1.5")}><RefreshCcw className="size-4" />{tx("Upload renewed", "رفع المجدّدة")}</button>}
+                        : <button onClick={() => setAdding(p.type)} className={cx(btn.secondary, "px-3 py-1.5")}><RefreshCcw className="size-4" />{tx("Upload renewed", "ارفع النسخة المجدّدة")}</button>}
                     </div>
                   </li>
                 );

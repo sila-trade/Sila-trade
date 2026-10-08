@@ -75,7 +75,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
 
   const solid = !overlay || scrolled || open || mobile;
   const cta = s
-    ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحتك")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتح مساحة عملك")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+    ? <Link href={homeFor(s)} className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}><span className="sm:hidden">{tx("Workspace", "مساحة العمل")}</span><span className="max-sm:hidden">{tx("Open your workspace", "افتح مساحة عملك")}</span><ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
     : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:px-3")}>{tx("Talk to us", "تواصل معنا")}</Link>;
   return (
     <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/90 backdrop-blur-xl" : "bg-transparent")}>
@@ -468,7 +468,7 @@ export function SignInLink({ className, variant = "button" }: { className?: stri
   const tx = useTx();
   return (
     <Link href={s ? homeFor(s) : "/login/"} className={className}>
-      {s ? tx("Open your workspace", "افتح مساحة عملك") : variant === "text" ? tx("Already on Sila? Sign in", "تستخدم صلة؟ سجّل الدخول") : tx("Sign in", "تسجيل الدخول")}
+      {s ? tx("Open your workspace", "افتح مساحة عملك") : variant === "text" ? tx("Already on Sila? Sign in", "لديك حساب في صلة؟ سجّل الدخول") : tx("Sign in", "تسجيل الدخول")}
       {variant === "button" && <ArrowRight className="size-4 rtl:-scale-x-100" />}
     </Link>
   );

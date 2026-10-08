@@ -12,6 +12,7 @@ import { useMe } from "@/lib/sila/me";
 import { whenOf } from "@/lib/sila/process";
 import { approvePostRules, setPostConfig } from "@/lib/sila/store";
 import type { Layer, Rule } from "@/lib/sila/types";
+import { arDays, arN } from "@/lib/i18n";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms"];
 
@@ -64,7 +65,7 @@ export default function PostSettings() {
                   <li key={x}><button onClick={() => go(x)} className="flex w-full items-center gap-3 px-5 py-3 text-start hover:bg-surface-2">
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13.5px] font-semibold">{L(LAYER[x])}</span>
-                      <span className="block text-[12px] text-muted">{x === "baseline" ? tx(`${list.length} required by law at every post`, `${list.length} يفرضها القانون في كل المنافذ`) : tx(`${list.length - off} apply${off ? ` · ${off} off here` : ""}`, `${list.length - off} منطبقة${off ? ` · ${off} متوقفة هنا` : ""}`)}{waiting > 0 && <span className="font-medium text-warn"> · {tx(`${waiting} new, not signed yet`, `${waiting} جديدة لم توقّع`)}</span>}</span>
+                      <span className="block text-[12px] text-muted">{x === "baseline" ? tx(`${list.length} required by law at every post`, `${list.length} يفرضها القانون في كل المراكز`) : tx(`${list.length - off} apply${off ? ` · ${off} off here` : ""}`, `${list.length - off} منطبقة${off ? ` · ${off} متوقفة هنا` : ""}`)}{waiting > 0 && <span className="font-medium text-warn"> · {tx(`${waiting} new, not signed yet`, `${waiting} جديدة لم توقّع`)}</span>}</span>
                     </span>
                     <ChevronRight className="size-4 text-faint rtl:-scale-x-100" />
                   </button></li>
@@ -77,7 +78,7 @@ export default function PostSettings() {
               <CardHeader title={tx("Your signature", "توقيعك")} />
               <div className="space-y-3 px-5 py-4 text-[13px]">
                 {c.approved
-                  ? <p className="text-muted">{tx(`Signed by ${L(approver?.name ?? { en: "", ar: "" })} on ${fmtDate(c.approved.at, "en")}: ${signed} rules.`, `وقّعها ${L(approver?.name ?? { en: "", ar: "" })} في ${fmtDate(c.approved.at, "ar")}: ${signed} قاعدة.`)}{pending.length ? <span className="font-medium text-warn">{tx(` ${pending.length} new rule${pending.length === 1 ? "" : "s"} to sign.`, ` ${pending.length} قاعدة جديدة للتوقيع.`)}</span> : ""}</p>
+                  ? <p className="text-muted">{tx(`Signed by ${L(approver?.name ?? { en: "", ar: "" })} on ${fmtDate(c.approved.at, "en")}: ${signed} rules.`, `وقّعها ${L(approver?.name ?? { en: "", ar: "" })} في ${fmtDate(c.approved.at, "ar")}: ${arN(signed, ["قاعدة واحدة", "قاعدتان", "قواعد", "قاعدة"])}.`)}{pending.length ? <span className="font-medium text-warn">{tx(` ${pending.length} new rule${pending.length === 1 ? "" : "s"} to sign.`, ` ${arN(pending.length, ["قاعدة جديدة واحدة", "قاعدتان جديدتان", "قواعد جديدة", "قاعدة جديدة"])} للتوقيع.`)}</span> : ""}</p>
                   : <p className="text-muted">{tx("Not signed. All rules apply until you sign.", "لم توقَّع. تنطبق كل القواعد حتى توقّع.")}</p>}
                 {/* nothing new to sign: re-signing stays possible, but it isn't the thing to do */}
                 {!c.approved || pending.length
@@ -99,7 +100,7 @@ export default function PostSettings() {
         const list = rules.filter((r) => r.layer === layer);
         return (
           <Card key={layer} className="max-w-4xl">
-            <CardHeader title={L(LAYER[layer])} count={list.length} sub={layer === "baseline" ? tx("Required at every post", "مطلوبة في كل المنافذ") : undefined} />
+            <CardHeader title={L(LAYER[layer])} count={list.length} sub={layer === "baseline" ? tx("Required at every post", "مطلوبة في كل المراكز") : undefined} />
             <ul className="divide-y divide-line">
               {list.map((r) => (
                 <li key={r.id} className={cx("flex flex-wrap items-start gap-x-5 gap-y-2 px-5 py-3", !on(r) && "opacity-55")}>
@@ -117,7 +118,7 @@ export default function PostSettings() {
         );
       })}
       <SignDrawer open={sign} onClose={() => setSign(false)} tone="gov" title={tx(`Document rules for ${L(POSTS[post].name)}`, `قواعد المستندات لـ${L(POSTS[post].name)}`)}
-        fields={[{ label: tx("Post", "المركز"), value: L(POSTS[post].name) }, { label: tx("Transport", "النقل"), value: L(MODE[mode]) }, { label: tx("Rules that apply", "القواعد المنطبقة"), value: String(rules.filter(on).length) }, { label: tx("Notice", "الإشعار"), value: tx(`${c.notice} days`, `${c.notice} أيام`) }, { label: tx("Applies to", "تنطبق على"), value: tx("New files arriving here", "الملفات الجديدة الواصلة إلى هنا") }, { label: tx("Meaning", "المعنى"), value: tx("The documents Sila asks for on files to this post. Customs' own requirements and MicroClear are unchanged.", "المستندات التي تطلبها صلة في الملفات الواصلة إلى هذا المركز. متطلبات الجمارك ومايكروكلير كما هي.") }]}
+        fields={[{ label: tx("Post", "المركز"), value: L(POSTS[post].name) }, { label: tx("Transport", "النقل"), value: L(MODE[mode]) }, { label: tx("Rules that apply", "القواعد المنطبقة"), value: String(rules.filter(on).length) }, { label: tx("Notice", "الإشعار"), value: tx(`${c.notice} days`, `${arDays(c.notice)}`) }, { label: tx("Applies to", "تنطبق على"), value: tx("New files arriving here", "الملفات الجديدة الواصلة إلى هنا") }, { label: tx("Meaning", "المعنى"), value: tx("The documents Sila asks for on files to this post. Customs' own requirements and MicroClear are unchanged.", "المستندات التي تطلبها صلة في الملفات الواصلة إلى هذا المركز. متطلبات الجمارك ومايكروكلير كما هي.") }]}
         confirmLabel={tx("Sign the rules", "وقّع القواعد")} onSigned={() => approvePostRules(me.actor, post)} />
     </>
   );

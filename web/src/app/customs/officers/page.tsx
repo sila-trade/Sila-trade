@@ -8,6 +8,7 @@ import { POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { teamOf } from "@/lib/sila/roles";
 import { useT } from "@/components/i18n-provider";
+import { arN } from "@/lib/i18n";
 
 
 /** Officers and access, for the head: who may see what, and every view logged (Exec. Regs Arts 3–4). */
@@ -43,9 +44,9 @@ export default function Officers() {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
                   <span className="min-w-0 flex-1 basis-40 truncate font-medium">{L(p.name)}</span>
-                  <span className="text-muted">{tx(`${views} views`, `${views} اطلاع`)}</span>
-                  <span className="text-muted">{tx(`${reviews} reviews`, `${reviews} مراجعة`)}</span>
-                  <span className="text-muted">{tx(`${qs} questions`, `${qs} أسئلة`)}</span>
+                  <span className="text-muted">{tx(`${views} view${views === 1 ? "" : "s"}`, arN(views, ["اطلاع واحد", "اطلاعان", "اطلاعات", "اطلاعاً"]))}</span>
+                  <span className="text-muted">{tx(`${reviews} review${reviews === 1 ? "" : "s"}`, arN(reviews, ["مراجعة واحدة", "مراجعتان", "مراجعات", "مراجعة"]))}</span>
+                  <span className="text-muted">{tx(`${qs} question${qs === 1 ? "" : "s"}`, arN(qs, ["سؤال واحد", "سؤالان", "أسئلة", "سؤالاً"]))}</span>
                 </li>
               );
             })}

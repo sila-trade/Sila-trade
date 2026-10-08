@@ -55,6 +55,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const exp = st.orgs[s.exporter];
   const status = kybStatus(exp);
   if (exp?.suspended) out.push({ key: "unverified", level: "high", text: b(`${exp.short.en} is suspended on Sila`, `${exp.short.ar} معلّقة في صلة`) });
+  else if (exp?.kyb?.refused) out.push({ key: "unverified", level: "high", text: b(`Sila couldn't verify ${exp.short.en}: ${exp.kyb.refused.reasons.map((r) => r.en).join("; ")}`, `تعذّر على صلة توثيق ${exp.short.ar}: ${exp.kyb.refused.reasons.map((r) => r.ar).join("؛ ")}`) });
   else if (exp?.kyb && status === "hold") {
     const held = exp.kyb.checks.bank.state === "suspended" ? "bank" : exp.kyb.checks.signatory.state === "suspended" ? "signatory" : exp.kyb.checks.registry.state === "suspended" ? "registry" : undefined;
     const alert = exp.kyb.alerts.find((a) => a.state === "open" && a.kind !== "pattern");
@@ -95,11 +96,11 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
   const when = days < 0 ? b("the goods were due already", "وقد حلّ موعد وصول البضاعة") : days === 0 ? b("the goods arrive today", "والبضاعة تصل اليوم") : days === 1 ? b("the goods arrive tomorrow", "والبضاعة تصل غداً") : b(`the goods arrive in ${count(days).en}`, `والبضاعة تصل خلال ${count(days).ar}`);
   // (not when the agency has booked its inspection or sampling: the approval follows that, after arrival; nor an agency's
   // release, which it gives on the filed declaration, after arrival)
-  for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) out.push({ key: `approval-${it.type}`, level: "medium", text: b(`${it.label.en} not in yet; ${when.en}`, `${it.label.ar} لم تصل بعد، ${when.ar}`) });
+  for (const it of s.checklist) if (isApproval(it.type) && gateOf(it) === "declaration" && isOpen(it) && days <= 7 && !sidesFor(st, s, it).some((x) => x.side.booked)) out.push({ key: `approval-${it.type}`, level: "medium", text: b(`${it.label.en} not in yet; ${when.en}`, `لم يصل بعد: ${it.label.ar}، ${when.ar}`) });
   // less notice than the post asks for
   const want = st.posts?.[s.post]?.notice;
   const notice = s.eta ? Math.round((new Date(s.eta).getTime() - new Date(s.customs.sharedAt ?? s.createdAt).getTime()) / DAY) : Infinity;
-  if (want && s.customs.shared && notice < want) out.push({ key: "notice", level: "low", text: notice > 0 ? b(`Shared ${count(notice).en} before arrival; the post asks for ${count(want).en}`, `شورك قبل الوصول بـ${count(notice).ar}، ويطلب المركز ${count(want).ar}`) : b(`Shared on or after arrival; the post asks for ${count(want).en} before`, `شورك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل ${count(want).ar}`) });
+  if (want && s.customs.shared && notice < want) out.push({ key: "notice", level: "low", text: notice > 0 ? b(`Sent to customs ${count(notice).en} before arrival; the post asks for ${count(want).en}`, `أُرسل إلى الجمارك قبل الوصول بـ${count(notice).ar}، ويطلب المركز ${count(want).ar}`) : b(`Sent to customs on or after arrival; the post asks for ${count(want).en} before`, `أُرسل إلى الجمارك عند الوصول أو بعده، ويطلب المركز إشعاراً قبل ${count(want).ar}`) });
   return out.sort((a, c) => RANK[a.level] - RANK[c.level]);
 }
 

@@ -185,7 +185,7 @@ export function acceptedFor(group: Group, lines: Line[]): Bi[] {
     case "food": return [
       b("Health certificate from the exporting country", "شهادة صحية من بلد التصدير"),
       ...(lines.some((l) => halalGoods(l.hs)) ? [b("Halal certificate", "شهادة حلال")] : []),
-      b("Lab analysis certificate: helps, but PAFN may still sample", "شهادة تحليل مخبري: تساعد، وقد تسحب الهيئة عينة مع ذلك"),
+      b("Lab analysis certificate: helps, but PAFN may still sample", "شهادة تحليل مخبري: تساعد، وقد تسحب هيئة الغذاء عينة مع ذلك"),
     ];
   }
 }
@@ -235,12 +235,12 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
   const consignment = o.id !== "pai" || !all.length ? undefined : tir
     ? { onFile: { doc: "KTIR" as const, what: b(`Inspection report ${tir.number}`, `تقرير الفحص ${tir.number}`),
       ...(tir.body ?? tir.issuingBody ? { detail: b(tir.body ?? tir.issuingBody?.en ?? "", tir.body ?? tir.issuingBody?.ar ?? "") } : {}) } }
-    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: b("Without it, PAI inspects at the port", "ومن دونه تفحص الهيئة في المنفذ") } };
+    : { missing: { doc: "KTIR" as const, what: b("Inspection report for this shipment", "تقرير فحص لهذه الشحنة"), detail: b("Without it, PAI inspects at the port", "ومن دونه تفحص هيئة الصناعة في المنفذ") } };
   const groups = all.map(({ group, lines }): Standing => {
     const missing: Proof[] = [], onFile: Proof[] = [];
     const sampled = () => kucasClass(lines[0].hs) === "process"
-      ? b("No test needed. PAI often samples these.", "لا يلزم اختبار. تسحب الهيئة منها عينات كثيراً.")
-      : b("No test needed. PAI may take a random sample.", "لا يلزم اختبار. قد تسحب الهيئة عينة عشوائية.");
+      ? b("No test needed. PAI often samples these.", "لا يلزم اختبار. تسحب هيئة الصناعة منها عينات كثيراً.")
+      : b("No test needed. PAI may take a random sample.", "لا يلزم اختبار. قد تسحب هيئة الصناعة عينة عشوائية.");
     if (group.scheme === "gmark") {
       const g = docOf(st, s, "GTEC");
       const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(arrival);
@@ -260,12 +260,12 @@ export function standingOf(st: State, s: Shipment, o: Org): Conformity {
       const ter = tir?.ter;
       const until = ter ? yearsAfter(ter.tested, ter.cb ? 3 : 2) : undefined;
       if (ter && until && kwDay(until) >= kwDay(arrival)) onFile.push({ doc: "KTIR", what: b(`${ter.cb ? "CB certificate" : "Lab test report"} ${ter.number}`, `${ter.cb ? "شهادة CB" : "تقرير اختبار"} ${ter.number}`),
-        detail: b(`Valid to ${de(until)}`, `صالح حتى ${da(until)}`) });
+        detail: b(`Valid to ${de(until)}`, `ساري حتى ${da(until)}`) });
       else missing.push({ doc: "KTIR", what: group.scheme === "gcc" ? b("GCC certificate or lab test report", "شهادة خليجية أو تقرير اختبار") : b("Lab test report or CB certificate", "تقرير اختبار أو شهادة CB"),
         detail: ter ? b(`${ter.number} expired on ${de(until)}`, `${ter.number} انتهى في ${da(until)}`) : undefined });
       const ok = !missing.length;
       return { group, lines, missing, onFile, tests: ok ? "if-sampled" as const : "needed" as const,
-        testing: ok ? sampled() : b("Test needed: PAI tests a sample on arrival.", "يلزم اختبار: تختبر الهيئة عينة عند الوصول.") };
+        testing: ok ? sampled() : b("Test needed: PAI tests a sample on arrival.", "يلزم اختبار: تختبر هيئة الصناعة عينة عند الوصول.") };
     }
     // food: the documents are the proof; sampling by risk, PAFN's decision
     const hc = docOf(st, s, "HEALTH");

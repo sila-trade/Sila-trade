@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import type { Pool } from "pg";
 import type { Diligenced } from "@core/actions";
 import { DD_KINDS, domainOf, FREE_MAIL } from "@core/diligence";
-import type { DdCheck, Org } from "@core/types";
+import type { DdCheck, DdItem, Doc, DocType, Org } from "@core/types";
+import { DOC } from "@core/catalog";
+import { REAL_ORG } from "../core/world";
 import type { Config } from "../config";
 import { execute, type Caller } from "../core/execute";
 import type { Change } from "../http/bus";
@@ -10,7 +12,7 @@ import { get as httpGet, type Getter } from "../lib/get";
 import { lookUpLei, type LeiRecord } from "../registries/gleif";
 import { score, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
-import { domainAge, news, parents, peps, type Sources } from "./sources";
+import { domainAge, domainExists, news, parents, peps, RESERVED, type Sources } from "./sources";
 
 // Due diligence on every party, by one method (docs/adr/0021). When a party comes into play (a company registers, an
 // importer names a supplier, a forwarder, a line or agent, a bank), and every DILIGENCE_EVERY_DAYS after, Sila checks
@@ -28,22 +30,30 @@ export type DiligenceCtx = { everyDays: number; retryHours: number; src: Sources
 
 export function diligenceFrom(config: Config, get: Getter = httpGet, pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): DiligenceCtx | null {
   if (config.DILIGENCE !== "on") return null;
-  return { everyDays: config.DILIGENCE_EVERY_DAYS, retryHours: config.DILIGENCE_RETRY_HOURS, src: { get, pause, wikidata: config.WIKIDATA_SPARQL, gdelt: config.GDELT_DOC, rdap: config.RDAP_BASE, gleif: config.GLEIF_BASE } };
+  return { everyDays: config.DILIGENCE_EVERY_DAYS, retryHours: config.DILIGENCE_RETRY_HOURS, src: { get, pause, wikidata: config.WIKIDATA_SPARQL, gdelt: config.GDELT_DOC, rdap: config.RDAP_BASE, gleif: config.GLEIF_BASE, doh: config.DOH_BASE } };
 }
 
-type Party = { org: Org; people: { id: string; en: string; ar: string }[] };
+/** a party, the people who act for it, the papers it gave (the documents' ids), and whether it is of the real world */
+type Party = { org: Org; people: { id: string; en: string; ar: string }[]; papers: string[]; real: boolean };
 const leiOf = (o: Org) => /^LEI\s+([A-Z0-9]{18}[0-9]{2})$/.exec(o.kyb?.checks.registry.ref?.trim() ?? "")?.[1];
 /** what a run is made on: when it changes, the party is checked again */
-const inputOf = (p: Party) => createHash("sha256").update(JSON.stringify([p.org.name.en, p.org.name.ar, p.org.email, p.org.country, leiOf(p.org) ?? "", p.people.map((x) => [x.en, x.ar]).sort()])).digest("hex").slice(0, 32);
+const inputOf = (p: Party) => createHash("sha256").update(JSON.stringify([p.org.name.en, p.org.name.ar, p.org.email, p.org.country, leiOf(p.org) ?? "", p.people.map((x) => [x.en, x.ar]).sort(),
+  [...p.papers].sort(), p.org.kyb?.given?.at ?? "", p.org.ids ?? {}])).digest("hex").slice(0, 32);
 
 async function partiesDue(pool: Pool, ctx: DiligenceCtx, only?: string): Promise<Party[]> {
-  const orgs = (await pool.query<{ id: string; data: Org }>("select id, data from orgs where kind = any($1)" + (only ? " and id = $2" : ""), only ? [DD_KINDS, only] : [DD_KINDS])).rows;
+  // the real world, as the sandbox draws it (without a sandbox, every company is real but one the simulation made)
+  const sandboxed = (await pool.query<{ has: boolean }>("select to_regclass('sila_simulation') is not null as has")).rows[0]?.has;
+  const real = sandboxed ? REAL_ORG() : "(data->>'sim') is distinct from 'true'";
+  const orgs = (await pool.query<{ id: string; data: Org; real: boolean }>(`select id, data, ${real} as real from orgs where kind = any($1)` + (only ? " and id = $2" : ""), only ? [DD_KINDS, only] : [DD_KINDS])).rows;
+  // the papers each gave: its company papers, and the registry extract a supplier gave to verify it
+  const papers = (await pool.query<{ org: string; doc: string }>("select org, data->>'doc' as doc from papers where org = any($1)", [orgs.map((r) => r.id)])).rows;
   const people = (await pool.query<{ id: string; org: string; en: string | null; ar: string | null }>(
     `select p.id, p.org, p.data->'name'->>'en' as en, p.data->'name'->>'ar' as ar from people p join orgs o on o.id = p.org
      where o.kind = any($1) and p.data->>'left' is null`, [DD_KINDS])).rows;
   const runs = new Map((await pool.query<{ org: string; input: string; at: string; failed: string | null }>("select org, input, at, failed from diligence_runs")).rows.map((r) => [r.org, r]));
   const hours = (iso: string) => (Date.now() - Date.parse(iso)) / 3_600_000;
-  const all = orgs.map((r) => ({ org: { ...r.data, id: r.id }, people: people.filter((p) => p.org === r.id).map((p) => ({ id: p.id, en: p.en ?? "", ar: p.ar ?? "" })) }));
+  const all = orgs.map((r) => ({ org: { ...r.data, id: r.id }, real: !!r.real, people: people.filter((p) => p.org === r.id).map((p) => ({ id: p.id, en: p.en ?? "", ar: p.ar ?? "" })),
+    papers: [...papers.filter((x) => x.org === r.id && x.doc).map((x) => x.doc), ...(r.data.kyb?.given?.extract ? [r.data.kyb.given.extract] : [])] }));
   if (only) return all;
   return all.filter((p) => {
     const run = runs.get(p.org.id);
@@ -56,7 +66,7 @@ const failed = (key: DdCheck["key"], source: { en: string; ar: string }, e: unkn
 const span = (p: { start?: string; end?: string }) => (p.start || p.end ? ` (${(p.start ?? "").slice(0, 4)}–${(p.end ?? "").slice(0, 4)})` : "");
 
 const WIKIDATA = b("Wikidata: people holding or who held a public position", "ويكي بيانات: من يشغلون أو شغلوا منصباً عاماً");
-const GLEIF_SRC = b("Global LEI register (GLEIF)", "السجل العالمي لرموز الكيانات القانونية (GLEIF)");
+const GLEIF_SRC = b("Global LEI register (GLEIF)", "السجل العالمي لمعرّفات الكيانات القانونية (GLEIF)");
 const GLEIF_OWN = b("GLEIF's relationship records, the parents screened against the sanctions lists", "سجلات العلاقات لدى GLEIF، مع فحص الشركات الأم في قوائم العقوبات");
 const GDELT_SRC = b("GDELT's index of the world's news, the last three months", "فهرس GDELT للأخبار العالمية، آخر ثلاثة أشهر");
 const DOMAIN_SRC = b("The company's e-mail address; the domain's RDAP record", "بريد الشركة؛ سجل RDAP للنطاق");
@@ -105,7 +115,7 @@ async function registryCheck(ctx: DiligenceCtx, p: Party): Promise<{ check: Omit
 /** Who owns the company, as its LEI record reports: each parent screened against the sanctions lists, with its country. */
 async function ownershipCheck(ctx: DiligenceCtx, pool: Pool, record?: LeiRecord): Promise<Omit<DdCheck, "review">> {
   const at = new Date().toISOString();
-  if (!record) return { key: "ownership", state: "none", at, source: GLEIF_OWN, note: b("No ownership record without an LEI", "لا سجل ملكية دون رمز LEI") };
+  if (!record) return { key: "ownership", state: "none", at, source: GLEIF_OWN, note: b("No ownership record without an LEI", "لا سجل ملكية دون معرّف LEI") };
   try {
     const ps = await parents(ctx.src, record.lei);
     if (!ps.length) return { key: "ownership", state: "clear", at, source: GLEIF_OWN, note: b("No parent company reported to the register", "لم تُبلّغ السجل عن شركة أم") };
@@ -137,11 +147,49 @@ async function domainCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "
   const at = new Date().toISOString(), domain = domainOf(p.org.email);
   if (!domain) return { key: "domain", state: "none", at, source: DOMAIN_SRC, note: b("No e-mail address on record", "لا بريد مسجّل") };
   if (FREE_MAIL.has(domain)) return { key: "domain", state: "found", at, source: DOMAIN_SRC, freeMail: true, note: b(`Writes from ${domain}, a free mail service`, `تراسل من ${domain}، خدمة بريد مجانية`) };
+  // a real company's domain: one reserved for examples, or one not in the DNS, belongs to no company (the workflow
+  // simulation's made-up companies write from .example domains standing in for theirs)
+  if (p.real && RESERVED.test(domain)) return { key: "domain", state: "found", at, source: DOMAIN_SRC, reserved: true, note: b(`${domain} is reserved for examples: no company can hold it`, `${domain} محجوز للأمثلة: لا تملكه أي شركة`) };
+  if (p.real) {
+    try {
+      if (!await domainExists(ctx.src, domain)) return { key: "domain", state: "found", at, source: DOMAIN_SRC, exists: false, note: b(`${domain} doesn't exist in the DNS`, `${domain} غير موجود في نظام أسماء النطاقات`) };
+    } catch (e) { return failed("domain", DOMAIN_SRC, e); }
+  }
   try {
     const age = await domainAge(ctx.src, domain);
     if (age === undefined) return { key: "domain", state: "clear", at, source: DOMAIN_SRC, note: b(`${domain}: its registry publishes no registration date`, `${domain}: لا ينشر سجله تاريخ التسجيل`) };
     return { key: "domain", state: age < 183 ? "found" : "clear", at, source: DOMAIN_SRC, ageDays: age, note: b(`${domain}, registered ${age} days ago`, `${domain}، سُجّل قبل ${age} يوماً`) };
   } catch (e) { return failed("domain", DOMAIN_SRC, e); }
+}
+
+const PAPERS_SRC = b("The papers the company gave, against the files Sila holds", "الأوراق التي قدّمتها الشركة، مقابل الملفات التي تحفظها صلة");
+const DAY_MS = 86_400_000;
+
+/**
+ * The papers a party gave, each against the files Sila holds: one Sila made itself (its own PDFs, or another simulated
+ * company's papers) is no paper the issuer issued; one another company gave Sila first was not issued to this one; a
+ * registry extract issued more than six months ago is out of date. Fixed rules on what Sila already has, no source read
+ * (a paper's number and expiry against the registration are the registration review's: web/src/lib/sila/review.ts).
+ */
+async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review">> {
+  const at = new Date().toISOString(), o = p.org;
+  if (!p.papers.length) return { key: "papers", state: "none", at, source: PAPERS_SRC, note: b("No papers given yet", "لم تُقدَّم أوراق بعد") };
+  try {
+    const rows = (await pool.query<{ id: string; type: DocType; data: Doc; made: string | null; copied: boolean }>(
+      `select d.id, d.type, d.data, b.created_by as made,
+              exists (select 1 from docs x where x.blob = d.blob and x.id <> d.id and x.submitted_by is distinct from $2 and x.data->>'at' < d.data->>'at') as copied
+         from docs d left join blobs b on b.sha256 = d.blob where d.id = any($1)`, [p.papers, o.id])).rows;
+    const items: DdItem[] = [];
+    for (const r of rows) {
+      const d = r.data, name = DOC[r.type]?.name.en ?? r.type, label = `${name}${d.number ? ` ${d.number}` : ""}`;
+      if (r.made && (r.made === "sila" || (r.made.startsWith("simulation:") && r.made !== `simulation:${o.id}`))) items.push({ label, paper: r.type, finding: "made" });
+      if (r.copied) items.push({ label, paper: r.type, finding: "copied" });
+      if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, finding: "old", detail: d.date.slice(0, 10) });
+    }
+    return items.length
+      ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: b(`${items.length} thing${items.length === 1 ? "" : "s"} found on ${rows.length} paper${rows.length === 1 ? "" : "s"}`, `${items.length} من الملاحظات على ${rows.length} من الأوراق`), items }
+      : { key: "papers", state: "clear", at, source: PAPERS_SRC, note: b(`${rows.length} paper${rows.length === 1 ? "" : "s"}, each the company's own file`, `${rows.length} من الأوراق، كلٌّ منها ملف الشركة نفسها`) };
+  } catch (e) { return failed("papers", PAPERS_SRC, e); }
 }
 
 /** Every check on one party, then what they found through the rules. */
@@ -151,7 +199,8 @@ async function checkParty(pool: Pool, ctx: DiligenceCtx, p: Party, publish?: (c:
   const own = await ownershipCheck(ctx, pool, reg.record);
   const media = await mediaCheck(ctx, p);
   const dom = await domainCheck(ctx, p);
-  const checks = [pep, reg.check, own, media, dom];
+  const papers = await papersCheck(pool, p);
+  const checks = [pep, reg.check, own, media, dom, papers];
   const r: Diligenced = { checks };
   const key = `dd:${p.org.id}:${createHash("sha256").update(JSON.stringify(checks.map(({ at: _, ...c }) => c))).digest("hex").slice(0, 16)}`;
   const out = await execute(pool, SYSTEM, "diligenced", [p.org.id, r], key);

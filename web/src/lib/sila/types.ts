@@ -75,17 +75,29 @@ export type KybAlert = {
 /** the lists Sila screens against (docs/adr/0021) */
 export type SanctionList = "un" | "eu" | "ofac" | "uk" | "us";
 export type SanctionMatch = { list: SanctionList; ref: string; listed: string; score: number; countries?: string[]; programs?: string[] };
-/** `since`: verified and monitored since. */
-export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[] };
+/**
+ * `since`: verified and monitored since. `asked`: Sila asked the supplier, on its link, for what verifies it, by `due`.
+ * `given`: what the supplier gave. `refused`: Sila's automatic checks found it can't be verified, and why (a reviewer's
+ * checks made afterwards lift it).
+ */
+export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[] } };
+/** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, the account. */
+export type KybGiven = { at: string; extract?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 
 /**
  * The checks Sila's due diligence makes on every party automatically (docs/adr/0021), beside the sanctions screening:
  * politically exposed people among those who act for it, its record at the Global LEI register, who owns it, adverse
  * media, and its contact domain. Country risk and the bank account are read from what Sila already holds.
  */
-export type DdKey = "pep" | "registry" | "ownership" | "media" | "domain";
-/** One thing a check found, for the reviewer to compare: a name, what it says, and where to see it. */
-export type DdItem = { label: string; detail?: string; url?: string };
+export type DdKey = "pep" | "registry" | "ownership" | "media" | "domain" | "papers";
+/**
+ * What the papers check found on one paper, from the files Sila holds: a file Sila made itself, not one the issuer
+ * issued (`made`); a file another company gave Sila first (`copied`); a registry extract issued more than six months
+ * ago (`old`). (A paper's number and expiry against the registration are review.ts's.)
+ */
+export type PaperFinding = "made" | "copied" | "old";
+/** One thing a check found, for the reviewer to compare: a name, what it says, and where to see it (papers: which paper, what about it). */
+export type DdItem = { label: string; detail?: string; url?: string; paper?: DocType; finding?: PaperFinding };
 export type DdCheck = {
   key: DdKey;
   /** clear: nothing found; found: something for Sila's reviewer; none: the source holds nothing on the party; failed: the source couldn't be read */
@@ -99,8 +111,9 @@ export type DdCheck = {
   lei?: string; entity?: string; registration?: string;
   /** ownership: the parents' countries (ISO codes) */
   countries?: string[];
-  /** domain: the address is on a free mail service; how many days ago the domain was registered */
-  freeMail?: boolean; ageDays?: number;
+  /** domain: the address is on a free mail service; how many days ago the domain was registered; reserved for examples
+   * (example.com, .test), so no company holds it; doesn't exist in the DNS */
+  freeMail?: boolean; ageDays?: number; reserved?: boolean; exists?: boolean;
   /** Sila's reviewer on what was found: relevant (the same person, a real concern) or not */
   review?: { relevant: boolean; by: string; at: string; note: string };
 };
@@ -620,6 +633,8 @@ export type Verification = {
   /** what was checked; `doc`: the paper the company uploaded for it, to open beside the decision */
   evidence: { label: Bi; ok: boolean | null; note: Bi; doc?: string }[];
   note?: string;
+  /** refused by Sila's automatic checks, not a reviewer, for these reasons */
+  auto?: true; reasons?: Bi[];
   decidedAt?: string;
   decidedBy?: string;
 };

@@ -8,7 +8,7 @@ import { SOURCES } from "../regulation/sources";
 // uptime monitor (`GET /api/health?deep=1` answers 503 when something is stuck).
 
 export type Check = { name: string; ok: boolean; detail: string };
-export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; registryHours?: number };
+export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; registryHours?: number; diligenceDays?: number };
 
 const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - Date.parse(iso)) / 60_000) : null);
 const mins = (m: number | null) => (m === null ? "never" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
@@ -82,6 +82,27 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
       detail: `${rows.length} compan${rows.length === 1 ? "y" : "ies"} read again at the Global LEI register${oldest ? `, the longest ago ${mins(ago(oldest))}` : ""}`
         + (failing.length ? `; last read failed for ${failing.map((r) => `${r.org} (${r.error})`).join(", ")}` : "")
         + (late.length ? `; overdue: ${late.map((r) => r.org).join(", ")}` : "") });
+  }
+  // due diligence on every party: each checked within its interval, and the sources that couldn't be read last time
+  if (jobs.diligenceDays) {
+    const d = (await pool.query<{ parties: number; checked: number; late: number; last: string | null; failing: string[] | null }>(
+      `select (select count(*) from orgs where kind in ('trading', 'broker', 'carrier', 'bank'))::int as parties, count(r.org)::int as checked,
+              count(*) filter (where r.at < now() - make_interval(days => $1 * 2))::int as late, max(r.at) as last,
+              array_agg(distinct f) filter (where f is not null) as failing
+         from diligence_runs r left join lateral unnest(string_to_array(r.failed, ',')) f on true`, [jobs.diligenceDays])).rows[0];
+    const missing = d.parties - d.checked;
+    checks.push({ name: "diligence", ok: !d.late && missing <= 4 && !(d.failing ?? []).length,
+      detail: `${d.checked} of ${d.parties} parties checked (people in public office, the LEI register, ownership, the news, the e-mail domain, the papers); last run ${mins(ago(d.last))}`
+        + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : "") });
+  }
+  // verification: what waits for a reviewer, and what the automatic checks refused in the last 30 days
+  {
+    const v = (await pool.query<{ waiting: number; oldest: string | null; refused: number }>(
+      `select count(*) filter (where state = 'pending_review')::int as waiting, min(created_at) filter (where state = 'pending_review') as oldest,
+              count(*) filter (where state = 'rejected' and (data->>'auto')::boolean and (data->>'decidedAt')::timestamptz > now() - interval '30 days')::int as refused
+         from verifications`)).rows[0];
+    const old = ago(v.oldest) ?? 0;
+    checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}; ${v.refused} refused by the automatic checks in the last 30 days` });
   }
   // the tariff the rules check against: the active version, from which file and when it was retrieved
   // (KGAC and PAI change it a few times a year: a copy read more than four months ago is due a refresh)

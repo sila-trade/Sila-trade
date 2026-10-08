@@ -110,6 +110,8 @@ const Schema = z.object({
   WIKIDATA_SPARQL: z.string().url().default("https://query.wikidata.org/sparql"),
   GDELT_DOC: z.string().url().default("https://api.gdeltproject.org/api/v2/doc/doc"),
   RDAP_BASE: z.string().url().default("https://rdap.org"),
+  /** a DNS-over-HTTPS resolver's JSON API: whether a company's e-mail domain exists */
+  DOH_BASE: z.string().url().default("https://dns.google/resolve"),
   // a sandbox (ADR 0017): a deployment holding test data only, where Sila's admins can open any party's seat and read
   // every e-mail Sila sent. Never on a deployment that holds real companies' data.
   SANDBOX: z.enum(["off", "on"]).default("off"),

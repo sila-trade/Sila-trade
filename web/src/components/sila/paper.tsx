@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { fmtDate, fmtNum, short } from "@/lib/format";
-import type { Bi } from "@/lib/i18n";
+import { type Bi, arSteps } from "@/lib/i18n";
 import { COUNTRY, DOC, POSTS, readField } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { refusal } from "@/lib/sila/actions";
@@ -66,7 +66,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
   const elsewhere = !!doc.ebl?.dcsa?.td && ship?.bl?.doc !== doc.id;
   const n = (x: number) => fmtNum(x, lang);
   // packages and weights, each figure kept on one line when they wrap
-  const weights = (pk: number, net: number, gross: number) => [tx(`${n(pk)} packages`, `${n(pk)} طرد`), tx(`net ${n(net)} kg`, `الصافي ${n(net)} كغ`), tx(`gross ${n(gross)} kg`, `القائم ${n(gross)} كغ`)]
+  const weights = (pk: number, net: number, gross: number) => [tx(`${n(pk)} packages`, `الطرود ${n(pk)}`), tx(`net ${n(net)} kg`, `الصافي ${n(net)} كغ`), tx(`gross ${n(gross)} kg`, `القائم ${n(gross)} كغ`)]
     .map((x, i) => <span key={i} className="whitespace-nowrap">{i > 0 && "· "}{x}</span>);
 
   return (
@@ -109,7 +109,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           <Box label={tx("Number", "الرقم")}><span className="ltr font-mono">{doc.number}</span></Box>
           {doc.type === "INSCERT" || doc.type === "INSPOL"
             ? <Box label={tx("Sum insured", "مبلغ التأمين")}>{doc.total !== undefined ? <span className="ltr">{doc.currency} {n(doc.total)}</span> : "—"}</Box>
-            : <Box label={tx("Valid until", "صالح حتى")}>{doc.validUntil ? fmtDate(doc.validUntil, lang) : tx("No expiry", "غير محدد")}</Box>}
+            : <Box label={tx("Valid until", "صالح حتى")}>{doc.validUntil ? fmtDate(doc.validUntil, lang) : tx("No expiry", "دون انتهاء")}</Box>}
         </>}
       </div>
 
@@ -168,7 +168,7 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
           // the real product draws no seal or hand: it says who signed, and where
           <div className="text-[11.5px] leading-relaxed">
             {elsewhere
-              ? <><div>{tx(`Issued on ${L(doc.ebl!.platform)}`, `صدرت على ${L(doc.ebl!.platform)}`)}</div><div className="text-muted">{tx("Every signature on its way to Sila checked", "تُحقق من كل توقيع في طريقها إلى صلة")}</div></>
+              ? <><div>{tx(`Issued on ${L(doc.ebl!.platform)}`, `صدرت على ${L(doc.ebl!.platform)}`)}</div><div className="text-muted">{tx("Every signature on its way to Sila checked", "تُحُقّق من كل توقيع عليها في طريقها إلى صلة")}</div></>
               : <><div>{tx(`Signed and sent by ${L(signer?.name ?? { en: "—", ar: "—" })}`, `وقّعه وأرسله ${L(signer?.name ?? { en: "—", ar: "—" })}`)}</div><div className="text-muted">{L(st.orgs[doc.submittedBy]?.name ?? { en: "", ar: "" })} · {fmtDate(doc.at, lang, true)}</div></>}
           </div>
         ) : (
@@ -205,10 +205,10 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
     issued: (x: EblStep) => tx(`Issued by ${name(x.by)} to ${name(x.to)}`, `أصدرها ${name(x.by)} إلى ${name(x.to)}`),
     endorsed: (x: EblStep) => tx(`Endorsed by ${name(x.by)} to ${name(x.to)}`, `ظهّرها ${name(x.by)} إلى ${name(x.to)}`),
     surrendered: (x: EblStep) => x.platform
-      ? !x.code ? tx(`Surrendered for delivery by ${name(x.by)} to ${x.party ?? ""} on ${x.platform}`, `سلّمها ${name(x.by)} لاستلام البضاعة إلى ${x.party ?? ""} على ${x.platform}`)
-        : x.code === "RECE" || x.code === "DUPE" ? tx(`Surrender received by ${x.party ?? ""} on ${x.platform}`, `استلم ${x.party ?? ""} التسليم على ${x.platform}`)
+      ? !x.code ? tx(`Surrendered for delivery by ${name(x.by)} to ${x.party ?? ""} on ${x.platform}`, `سلّمها ${name(x.by)} إلى ${x.party ?? ""} على ${x.platform} لاستلام البضاعة`)
+        : x.code === "RECE" || x.code === "DUPE" ? tx(`Surrender received by ${x.party ?? ""} on ${x.platform}`, `استلم ${x.party ?? ""} البوليصة المُعادة على ${x.platform}`)
         : tx(`Surrender not taken by ${x.platform}: ${refusal(x.code).en}; back with ${name(x.to)}`, `لم تقبل ${x.platform} التسليم: ${refusal(x.code).ar}؛ عادت إلى ${name(x.to)}`)
-      : x.code === "SREQ" ? tx(`Surrender for delivery asked of ${name(x.to)}`, `طُلب من ${name(x.to)} تسلّمها لاستلام البضاعة`)
+      : x.code === "SREQ" ? tx(`Surrender for delivery asked of ${name(x.to)}`, `طُلب من ${name(x.to)} قبولها لاستلام البضاعة`)
       : x.code === "SURR" ? tx(`${name(x.by)} accepted the surrender`, `قبل ${name(x.by)} التسليم`)
       : x.code === "SREJ" ? tx(`${name(x.by)} refused the surrender${x.note ? `: ${x.note}` : ""}`, `رفض ${name(x.by)} التسليم${x.note ? `: ${x.note}` : ""}`)
       : tx(`Surrendered for delivery by ${name(x.by)} to ${name(x.to)}`, `سلّم ${name(x.by)} البوليصة إلى ${name(x.to)} لاستلام البضاعة`),
@@ -257,7 +257,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
             <span className="min-w-0"><span className="text-fg">{STEP[x.kind](x)}</span><span className="block text-[12px] text-faint">{fmtDate(x.at, lang, true)}</span>
               {x.history?.length ? (
                 <details className="mt-1">
-                  <summary className="cursor-pointer text-[12px] text-accent-text">{tx(`Before Sila: ${x.history.length} steps`, `قبل صلة: ${x.history.length} خطوات`)}</summary>
+                  <summary className="cursor-pointer text-[12px] text-accent-text">{tx(`Before Sila: ${x.history.length} steps`, `قبل صلة: ${arSteps(x.history.length)}`)}</summary>
                   <ol className="mt-1 space-y-1 text-[12px] text-muted">{x.history.map((h, j) => <li key={j}>{there(h)}<span className="text-faint"> · {fmtDate(h.at, lang, true)}</span></li>)}</ol>
                 </details>
               ) : null}
@@ -272,7 +272,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
             <button onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx(`Surrender for delivery to ${reach.name}`, `تسليم لاستلام البضاعة إلى ${reach.name}`)}</button>
             <p className="text-[12px] text-muted">{tx(`It goes to the carrier on ${reach.platform}, which decides and releases the goods through its agent.`, `تذهب إلى الناقل على ${reach.platform}، وهو يقرر ويُفرج عن البضاعة عبر وكيله.`)}</p>
           </> : <p className="text-[12px] text-muted">{tx(`Surrender and paper originals go through ${L(e.platform)}, where the carrier issued it.`, `يتم التسليم والأصول الورقية عبر ${L(e.platform)} حيث أصدرها الناقل.`)}</p>) : <>
-          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم مقابل الإفراج عن البضاعة")}</button>
+          <button disabled={!agent && !e.dcsa?.api} onClick={() => setAct("surrender")} className={cx(btn.primary, "w-full")}><PackageCheck className="size-4" />{tx("Surrender for delivery", "تسليم لاستلام البضاعة")}</button>
           <p className="text-[12px] text-muted">{e.dcsa?.api ? tx(`${name(e.carrier)} decides in its own system; its answer comes back to this file.`, `يقرر ${name(e.carrier)} في نظامه، ويعود ردّه إلى هذا الملف.`)
             : agent ? tx(`${name(agent)}, the carrier's agent in Kuwait, receives the eBL and issues the delivery order into this file.`, `يستلم ${name(agent)} وكيل الناقل في الكويت البوليصة ويصدر إذن التسليم في هذا الملف.`)
             : tx("Name the carrier's agent in Kuwait on this file first.", "أضف وكيل الناقل في الكويت إلى هذا الملف أولاً.")}</p>
@@ -291,7 +291,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
           title={act === "surrender" ? tx(`Surrender the eBL for ${ship.id} for delivery`, `تسليم البوليصة الإلكترونية للملف ${ship.id} لاستلام البضاعة`) : tx(`Switch the eBL for ${ship.id} to paper`, `تحويل البوليصة الإلكترونية للملف ${ship.id} إلى ورقية`)}
           fields={[{ label: tx("eBL", "البوليصة"), value: doc.number, mono: true }, { label: tx("Carrier", "الناقل"), value: reach ? `${reach.name} (${reach.platform})` : name(e.carrier) },
             ...(act === "surrender" && !reach && !e.dcsa?.api ? [{ label: tx("Surrender to", "التسليم إلى"), value: name(agent ?? "") }] : [])]}
-          confirmLabel={act === "surrender" ? tx("Surrender for delivery", "تسليم مقابل الإفراج") : tx("Ask for paper originals", "اطلب أصولاً ورقية")}
+          confirmLabel={act === "surrender" ? tx("Surrender for delivery", "تسليم لاستلام البضاعة") : tx("Ask for paper originals", "اطلب أصولاً ورقية")}
           onSigned={() => {
             if (reach) surrenderElsewhere(me.actor, ship.id, doc.id);
             else if (e.dcsa?.api) askSurrender(me.actor, ship.id, doc.id, act === "paper" ? "paper" : "delivery");
@@ -354,7 +354,7 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
     [tx("Signed by", "وقّعه"), person ? `${L(person.name)} · ${L(person.role)}` : doc.ebl ? tx(`Its parties, on ${L(doc.ebl.platform)}`, `أطرافها، على ${L(doc.ebl.platform)}`) : "—"],
     [tx("When", "متى"), fmtDate(doc.at, lang, true)],
     [tx("How it arrived", "طريقة الوصول"), doc.ebl ? tx(`Transferred as an eBL from ${L(doc.ebl.platform)}`, `نُقلت كبوليصة إلكترونية من ${L(doc.ebl.platform)}`) : doc.source === "papers" ? tx("From company papers", "من أوراق الشركة") : doc.source === "link" ? tx("Request link (sender not yet a member)", "رابط طلب (المرسل ليس عضواً بعد)") : tx("Inside Sila, from a verified account", "داخل صلة من حساب موثّق")],
-    [tx("Version", "الإصدار"), prev ? tx(`v${doc.version}, replaces v${prev.version}`, `الإصدار ${doc.version}، يحل محل ${prev.version}`) : `v${doc.version}`],
+    [tx("Version", "الإصدار"), prev ? tx(`v${doc.version}, replaces v${prev.version}`, `الإصدار ${doc.version}، يحل محل الإصدار ${prev.version}`) : `v${doc.version}`],
   ];
   return (
     <div className="fixed inset-0 z-50 flex">
@@ -384,11 +384,11 @@ export function DocModal({ docId, st, onClose, me }: { docId: string | null; st:
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {doc.file?.sha256 && <OpenFile sha256={doc.file.sha256} label={tx("Open the file", "افتح الملف")} />}
-            <Link href={`/verify/?fp=${doc.fingerprint}`} className={btn.secondary}><ShieldCheck className="size-4" />{tx("Verify publicly", "تحقق علني")}</Link>
+            <Link href={`/verify/?fp=${doc.fingerprint}`} className={btn.secondary}><ShieldCheck className="size-4" />{tx("Verify publicly", "تحقق عبر الصفحة العامة")}</Link>
             <button onClick={() => setPrinting((n) => n + 1)} className={btn.ghost}><FileDown className="size-4" />{tx("Download", "تنزيل")}</button>
           </div>
           {doc.lowConfidence && (
-            <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Waiting for ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} to confirm the ${readField(doc.lowConfidence.field).en} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `بانتظار تأكيد ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} ${readField(doc.lowConfidence.field).ar} (قُرئ "${doc.lowConfidence.read}" بثقة ${doc.lowConfidence.confidence}%).`)}</p>
+            <p className="mt-4 rounded-lg bg-info-soft px-3 py-2 text-[12px] text-info">{tx(`Waiting for ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} to confirm the ${readField(doc.lowConfidence.field).en} (read as "${doc.lowConfidence.read}", ${doc.lowConfidence.confidence}% sure).`, `بانتظار أن تؤكد ${L(st.orgs[doc.submittedBy]?.short ?? { en: "", ar: "" })} ${readField(doc.lowConfidence.field).ar} (قُرئ «${doc.lowConfidence.read}» بثقة ${doc.lowConfidence.confidence}%).`)}</p>
           )}
         </aside>
       </div>

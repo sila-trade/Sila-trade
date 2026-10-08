@@ -295,11 +295,11 @@ const out = [];
   // ---- the importer shares the file with customs; the head of the post sees it before the goods are cleared
   await imp.goto(`${B}/trade/shipment/?id=${fileId}#customs`); await imp.waitForTimeout(1800);
   // the appointment shares the importer's files with customs; otherwise it shares this one here
-  const share = imp.getByRole("button", { name: /^Send to customs$/ });
+  const share = imp.getByRole("switch", { name: "Customs sees this file before arrival" }).first();
   // one step: the documents in now that customs uses go with it
   let sharedHere = false;
-  if (await share.count()) { await share.click(); await imp.waitForTimeout(2300); sharedHere = true; }
-  ok(/Sent to customs/.test(await main(imp)), "the file is shared with customs, with the importer's consent");
+  if (await share.count() && (await share.getAttribute("aria-checked")) !== "true") { await share.click(); await imp.waitForTimeout(2300); sharedHere = true; }
+  ok((await share.getAttribute("aria-checked")) === "true", "the file is shared with customs, with the importer's consent");
   if (!sharedHere) await release([/^Customs/]);
   await head.goto(`${B}/customs/pack/?id=${fileId}`); await head.waitForTimeout(2200);
   const pack = await main(head);

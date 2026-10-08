@@ -1,0 +1,42 @@
+import type { Bi } from "../i18n";
+
+const b = (en: string, ar: string): Bi => ({ en, ar });
+
+// The sources Sila should be fed by that it can't read yet, each with what it would give and what connecting it takes
+// (an agreement with the body that keeps it, or a subscription). What it already reads is on the server's status
+// (ops/status.ts); this is the list worked down to make Sila industrial. Kuwait's registers have no public lookup.
+
+export type Pending = { name: Bi; gives: Bi; needs: Bi };
+
+export const PENDING: Pending[] = [
+  { name: b("Commercial registry (Ministry of Commerce and Industry)", "السجل التجاري (وزارة التجارة والصناعة)"),
+    gives: b("A Kuwaiti company's registration, activities, partners and signatories, confirmed at the source", "تسجيل الشركة الكويتية وأنشطتها وشركاؤها والمفوضون بالتوقيع، مؤكَّدة من المصدر"),
+    needs: b("A data agreement with the ministry: its registry has no public lookup", "اتفاقية بيانات مع الوزارة: لا يتيح السجل استعلاماً عاماً") },
+  { name: b("Kuwait Mobile ID (PACI)", "هويتي (الهيئة العامة للمعلومات المدنية)"),
+    gives: b("The identity of whoever signs for a company, confirmed by their civil ID, and signing with it", "هوية من يوقّع عن الشركة مؤكدة ببطاقته المدنية، والتوقيع بها"),
+    needs: b("Integration credentials from PACI, or a licensed provider already connected", "بيانات ربط من الهيئة، أو مزوّد مرخّص متصل بها") },
+  { name: b("Customs e-services (General Administration of Customs)", "الخدمات الإلكترونية للجمارك (الإدارة العامة للجمارك)"),
+    gives: b("Licensed customs brokers, importer codes, and each declaration's status from MicroClear", "المخلّصون المرخّصون، ورموز المستوردين، وحالة كل بيان من مايكروكلير"),
+    needs: b("An agreement with customs", "اتفاقية مع الجمارك") },
+  { name: b("Chamber of Commerce and Industry (KCCI)", "غرفة تجارة وصناعة الكويت"),
+    gives: b("Membership and authenticated signatures of Kuwaiti companies", "العضوية والتواقيع المصدّقة للشركات الكويتية"),
+    needs: b("An agreement with the chamber", "اتفاقية مع الغرفة") },
+  { name: b("Kuwait's national terrorism list (Ministry of Foreign Affairs)", "القائمة الوطنية للإرهاب (وزارة الخارجية)"),
+    gives: b("The names Kuwait lists under Security Council Resolution 1373, screened with the UN, EU, US and UK lists", "الأسماء المدرجة كويتياً بموجب قرار مجلس الأمن 1373، تُفحص مع قوائم الأمم المتحدة والاتحاد الأوروبي والولايات المتحدة والمملكة المتحدة"),
+    needs: b("A list in a stable published form; until then, entered from the committee's circulars", "قائمة منشورة بصيغة ثابتة؛ وحتى ذلك تُدخل من تعاميم اللجنة") },
+  { name: b("Approved conformity bodies and laboratories (PAI, PAFN)", "جهات المطابقة والمختبرات المعتمدة (الهيئة العامة للصناعة، هيئة الغذاء)"),
+    gives: b("Which inspection bodies, certificates and laboratories each agency accepts, kept current", "جهات الفحص والشهادات والمختبرات التي تقبلها كل جهة، محدّثة"),
+    needs: b("The agencies' published lists, or an agreement for their data", "القوائم المنشورة لدى الجهات، أو اتفاقية لبياناتها") },
+  { name: b("Company registries abroad", "سجلات الشركات في الخارج"),
+    gives: b("A foreign supplier's registration confirmed at its country's registry, beyond the LEI register", "تأكيد تسجيل المورد الأجنبي لدى سجل بلده، أبعد من سجل LEI"),
+    needs: b("A subscription to a company-data provider covering the suppliers' countries", "اشتراك لدى مزوّد بيانات شركات يغطي بلدان الموردين") },
+  { name: b("Politically exposed people and sanctions, commercial", "الأشخاص المعرّضون سياسياً والعقوبات، تجارياً"),
+    gives: b("Wider coverage than Wikidata's office holders and the public lists, with relatives and close associates", "تغطية أوسع من أصحاب المناصب في ويكي بيانات والقوائم العامة، مع الأقارب والمقرّبين"),
+    needs: b("A subscription", "اشتراك") },
+  { name: b("Account ownership with the banks", "ملكية الحسابات لدى البنوك"),
+    gives: b("That the account on a supplier's invoices is the supplier's own, confirmed by its bank", "أن الحساب في فواتير المورد ملك المورد، مؤكداً من بنكه"),
+    needs: b("Bank partnerships, or a payment network's account confirmation service", "شراكات مع البنوك، أو خدمة تأكيد الحسابات لدى شبكة مدفوعات") },
+  { name: b("Where the goods are (carriers and vessels)", "أين البضاعة (الناقلون والسفن)"),
+    gives: b("Sailings, arrivals and container events from the carriers, so dates move by themselves", "الإبحار والوصول وأحداث الحاويات من الناقلين، فتتحرك المواعيد وحدها"),
+    needs: b("The carriers' track-and-trace connections, or a vessel-position subscription", "روابط التتبع لدى الناقلين، أو اشتراك في مواقع السفن") },
+];

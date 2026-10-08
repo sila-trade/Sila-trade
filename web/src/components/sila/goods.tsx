@@ -50,7 +50,7 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         if (it?.held) {
           const imp = L(me.st.orgs[s.importer]?.short ?? { en: "the importer", ar: "المستورد" });
           return <Empty icon="documents" title={tx(`The invoice is with ${imp}`, `الفاتورة لدى ${imp}`)}
-            sub={tx(`Each line's code, duty and approvals show here once ${imp} releases it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن تفرج عنها ${imp} إليك.`)} />;
+            sub={tx(`Each line's code, duty and approvals show here once ${imp} sends it to you.`, `يظهر هنا رمز كل بند ورسومه وموافقاته بعد أن ترسلها ${imp} إليك.`)} />;
         }
         const who = L(me.st.orgs[it?.owner ?? s.exporter]?.short ?? { en: "the supplier", ar: "المورد" });
         return <Empty icon="documents" title={tx("Waiting for the supplier's invoice", "بانتظار فاتورة المورد")}
@@ -88,10 +88,10 @@ export function GoodsCard({ s, me }: { s: Shipment; me: Me }) {
         })}
       </ul>
       <div className="border-t border-line px-5 py-3.5 text-[12.5px]">
-        <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (سيف)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
+        <div className="flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Customs value (CIF)", "القيمة الجمركية (CIF)")}</span><span className="tabular-nums text-fg">{v.rated ? fmtFils(v.kwd, lang) : "—"}</span></div>
         <ul className="mt-1 space-y-0.5 text-muted">
           {v.invoice && <li className="flex items-baseline justify-between gap-3"><span className="min-w-0">{tx("Invoice", "الفاتورة")} · {v.invoice.currency} {fmtNum(v.invoice.amount, lang)}</span><span className="shrink-0 tabular-nums">{fmtFils(v.invoice.kwd, lang)}</span></li>}
-          <PartLine name={tx("Freight", "الشحن")} p={v.freight} rule={v.rule} kind="freight" />
+          <PartLine name={tx("Freight", "أجور الشحن")} p={v.freight} rule={v.rule} kind="freight" />
           <PartLine name={tx("Insurance", "التأمين")} p={v.insurance} rule={v.rule} kind="insurance" />
         </ul>
         <div className="mt-2.5 flex items-baseline justify-between gap-3"><span className="font-medium text-fg">{tx("Estimated duty", "الرسوم التقديرية")}</span><span className="font-semibold tabular-nums text-fg">{fmtFils(est.kwd, lang)}</span></div>

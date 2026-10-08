@@ -16,9 +16,9 @@ import { canAmend as mayAmend, canDate as mayDate, canReplace, canShare as maySh
 import type { Doc, DocType, Payment, Shipment } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
-import { termsIn } from "@/lib/i18n";
+import { termsIn, arN } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
-import { Badge, btn, Card, CardHeader, cx, field, label, Modal, More, TabBar } from "../ui";
+import { Badge, btn, Card, CardHeader, cx, field, label, Modal, More, Switch, TabBar } from "../ui";
 import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
@@ -119,27 +119,62 @@ export function CustomsCard({ s, me }: { s: Shipment; me: Me }) {
   const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o));
   return (
     <Card>
-      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{s.customs.shared ? tx("Sent to customs", "أُرسل إلى الجمارك") : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · {post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `يراجع ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
-      <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
+      {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
+      <CardHeader title={tx("Customs", "الجمارك")} sub={<>{canShare ? "" : <>{s.customs.shared ? tx("Sent to customs", "أُرسل إلى الجمارك") : tx("Not sent to customs", "لم يُرسل إلى الجمارك")} · </>}{post.pilot ? tx(`${L(post.name)} reviews files before arrival`, `تراجع جمارك ${L(post.name)} الملفات قبل الوصول`) : L(post.name)}</>} action={s.customs.shared ? <ShieldCheck className="size-5 text-sea-500" /> : <ShieldOff className="size-5 text-faint" />} />
+      <div className="space-y-2.5 px-5 py-4 text-[12.5px] empty:hidden">
         {s.customs.reviewed ? (
           <div className="flex items-start gap-2 rounded-xl bg-ok-soft px-3 py-2 text-ok"><Check className="mt-0.5 size-4 shrink-0" /><span>{tx("Reviewed before arrival by", "رُوجع قبل الوصول من")} {L(me.st.people[s.customs.reviewed.by]?.name ?? { en: "", ar: "" })} · {fmtDate(s.customs.reviewed.at, lang)}</span></div>
-        ) : s.customs.shared ? (
-          <p className="text-muted">{tx("Customs at the post sees this file before arrival, with the documents sent to it.", "تطّلع جمارك المنفذ على هذا الملف قبل الوصول، مع المستندات المرسلة إليها.")}</p>
+        ) : canShare ? null : s.customs.shared ? (
+          <p className="text-muted">{tx("Customs at the post sees this file before arrival, with the documents sent to it.", "يطّلع المركز الجمركي على هذا الملف قبل الوصول، مع المستندات المرسلة إليه.")}</p>
         ) : (
-          <p className="text-muted">{tx("Send it so the post can review it before arrival (with the importer's consent).", "أرسله ليراجعه المركز قبل الوصول (بموافقة المستورد).")}</p>
+          <p className="text-muted">{tx("The importer decides whether the post sees it before arrival.", "يقرّر المستورد إن كان المركز الجمركي يطّلع عليه قبل الوصول.")}</p>
         )}
-        {s.customs.shared && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${views} مرات، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
-        {s.customs.shared && agencies.length > 0 && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => o.short.en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => o.short.ar).join(" و")} لإفراج البضائع`)}</div>}
+        {s.customs.shared && <div className="text-muted">{tx("Viewed by customs", "اطّلاع الجمارك")}: {views ? tx(`${views} time${views > 1 ? "s" : ""}, last ${rel(s.customs.views[views - 1].at, lang)}`, `${arN(views, ["مرة واحدة", "مرتان", "مرات", "مرة"])}، آخرها ${rel(s.customs.views[views - 1].at, lang)}`) : tx("not yet", "ليس بعد")}</div>}
+        {s.customs.shared && agencies.length > 0 && !canShare && <div className="text-muted">{tx(`Also seen before arrival by ${agencies.map((o) => o.short.en).join(" and ")}, for ${agencies.length > 1 ? "their" : "its"} release of the goods`, `تطّلع عليه أيضاً قبل الوصول ${agencies.map((o) => o.short.ar).join(" و")} لإفراجها عن البضاعة`)}</div>}
         {s.customs.questions.length > 0 && <div className="text-muted">{tx("Questions", "الأسئلة")}: {s.customs.questions.filter((q) => q.state === "open").length} {tx("open", "مفتوحة")} / {s.customs.questions.length}</div>}
-        {canShare && (
-          <button onClick={() => { if (s.customs.shared || !share?.docs.length) setShared(me.actor, s.id, !s.customs.shared); else { releaseDocuments(me.actor, s.id, share.to, share.docs); if (!share.to.includes(CUSTOMS)) setShared(me.actor, s.id, true); } }} className={cx(s.customs.shared ? btn.ghost : btn.secondary, "mt-1 w-full")}>
-            {s.customs.shared ? <><ShieldOff className="size-4" />{tx("Withdraw from customs", "اسحبه من الجمارك")}</> : <><ShieldCheck className="size-4" />{tx("Send to customs", "أرسل إلى الجمارك")}</>}
-          </button>
-        )}
         {/* what goes with it: the documents in now that the post and the agencies use */}
         {share && share.docs.length > 0 && <p className="text-[12px] text-muted">{tx(`They see ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join(", ")}; documents that come in later follow as the file sends them.`, `يطّلعون على ${[...new Set(share.docs.map((d) => L(DOC[me.st.docs[d].type].name)))].join("، ")}، وتلحقها المستندات التي تصل لاحقاً.`)}</p>}
       </div>
+      <CustomsSwitch s={s} me={me} />
     </Card>
+  );
+}
+
+/**
+ * The importer's switch for customs seeing the file before arrival: on from the opening unless it chose otherwise, and
+ * off again in one place it can find, with what stopping means said before it does.
+ */
+export function CustomsSwitch({ s, me }: { s: Shipment; me: Me }) {
+  const { L } = useT();
+  const tx = useTx();
+  const [asking, setAsking] = useState(false);
+  if (!mayShare(me.st, me.actor, s)) return null;
+  const post = L(POSTS[s.post].name);
+  const agencies = Object.values(me.st.orgs).filter((o) => o.kind === "agency" && forAgency(me.st, s, o)).map((o) => L(o.short));
+  const who = agencies.length ? tx(`Customs at ${post} and ${agencies.join(" and ")}`, `جمارك ${post} و${agencies.join(" و")}`) : tx(`Customs at ${post}`, `جمارك ${post}`);
+  const turnOn = () => {
+    const share = govShare(me.st, s, me.org.id);
+    if (!share.docs.length) { setShared(me.actor, s.id, true); return; }
+    releaseDocuments(me.actor, s.id, share.to, share.docs);
+    if (!share.to.includes(CUSTOMS)) setShared(me.actor, s.id, true);
+  };
+  return (
+    <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-[12.5px]">
+      <div className="min-w-0">
+        <div className="font-medium text-fg">{tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")}</div>
+        <div className="text-muted">{s.customs.shared
+          ? tx(`${who} see it and the documents they use. Turn off to stop.`, `${who} تطّلع عليه وعلى المستندات التي تستخدمها. أوقفه لإنهاء ذلك.`)
+          : tx("Off: customs sees the goods only when the broker declares them in MicroClear.", "متوقف: لا ترى الجمارك البضاعة إلا عند تقديم المخلّص البيان في مايكروكلير.")}</div>
+      </div>
+      <Switch checked={s.customs.shared} onChange={(on) => (on ? turnOn() : setAsking(true))} label={tx("Customs sees this file before arrival", "تطّلع الجمارك على الملف قبل الوصول")} />
+      <Modal open={asking} onClose={() => setAsking(false)} title={tx("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟")}
+        footer={<>
+          <button onClick={() => setAsking(false)} className={btn.ghost}>{tx("Keep it on", "أبقِه مفعّلاً")}</button>
+          <button onClick={() => { setShared(me.actor, s.id, false); setAsking(false); }} className={btn.danger}>{tx("Stop", "أوقف")}</button>
+        </>}>
+        <p className="text-[13px] text-muted">{tx(`${who} stop seeing the file and its documents now, and can't review it before the goods arrive. You can turn it back on at any time.`, `يتوقف اطّلاع ${who} على الملف ومستنداته الآن، ولن تراجعه قبل وصول البضاعة. يمكنك إعادة تشغيله في أي وقت.`)}</p>
+      </Modal>
+    </div>
   );
 }
 
@@ -149,7 +184,7 @@ export function DeclarationCard({ s, me }: { s: Shipment; me: Me }) {
   const d = s.declaration;
   return (
     <Card>
-      <CardHeader title={tx("Declaration", "البيان الجمركي")} sub={<><span className="font-medium text-fg">{L(DECL_STATE[d.state].label)}</span> · {tx("Filed by the licensed broker in MicroClear", "يقدّمه المخلّص المرخّص في مايكروكلير")}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "البيان")}</Link> : undefined} />
+      <CardHeader title={tx("Declaration", "البيان الجمركي")} sub={<><span className="font-medium text-fg">{L(DECL_STATE[d.state].label)}</span> · {tx("Filed by the licensed broker in MicroClear", "يقدّمه المخلّص المرخّص في مايكروكلير")}</>} action={me.ws === "broker" ? <Link href={`/broker/declaration/?id=${s.id}`} className={cx(btn.secondary, "px-3 py-1.5")}><FileSignature className="size-4" />{tx("Sheet", "ورقة البيان")}</Link> : undefined} />
       <dl className="divide-y divide-line text-[12.5px]">
         {d.preparedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Prepared", "أعدّه")}</dt><dd>{L(me.st.people[d.preparedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
         {d.approvedBy && <div className="flex justify-between gap-3 px-5 py-2.5"><dt className="text-muted">{tx("Approved", "اعتمده")}</dt><dd>{L(me.st.people[d.approvedBy]?.name ?? { en: "", ar: "" })}</dd></div>}
@@ -189,7 +224,7 @@ export function RequestsCard({ s, me }: { s: Shipment; me: Me }) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
               {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
               <span>{r.sent ? tx(`E-mailed by Sila ${rel(r.sent, "en")}`, `أرسلته صلة بالبريد ${rel(r.sent, "ar")}`) : tx("Not e-mailed by Sila", "لم ترسله صلة بالبريد")}</span>
-              <Link href={`/request/?t=${r.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
+              <Link href={`/request/?t=${r.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{tx(`See what ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })} sees`, `اعرض ما يراه ${L(me.st.orgs[r.to]?.short ?? { en: "", ar: "" })}`)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
             </div>
             <More show={tx("Send it yourself", "أرسله بنفسك")} hide={tx("Hide", "إخفاء")}>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-1">
@@ -264,7 +299,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
     [tx("Bill of lading", "بوليصة الشحن"), sent("BL", "EBL") && mono(s.refs.bl)],
     [tx("Air waybill", "بوليصة الشحن الجوي"), sent("AWB") && mono(s.refs.awb)],
     [tx("Road consignment note", "سند النقل البري"), sent("CMR") && mono(s.refs.cmr)],
-    [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "إفراج برقي: لا حاجة إليها") : <>
+    [<>{tx("Originals", "الأصول")}<TermHelp term={s.originals?.how === "telex" ? "telex" : "originals"} className="ms-1" /></>, s.originals && (s.originals.how === "telex" ? tx("Telex release: none needed", "الإفراج البرقي (تلكس): لا حاجة إليه") : <>
       {`${s.originals.how === "bank" ? tx("Through the banks", "عبر البنوك") : tx("By courier", "بالبريد السريع")}${s.originals.ref ? ` · ${s.originals.ref}` : ""} · ${s.originals.receivedAt ? tx(`received ${fmtDate(s.originals.receivedAt, "en")}`, `استُلمت ${fmtDate(s.originals.receivedAt, "ar")}`) : tx("not received yet", "لم تُستلم بعد")}`}
       {/* the importer records them whenever they arrive, whatever else the file asks of it first */}
       {originalsDue && <button onClick={() => recordPort(me.actor, s.id, "received")} className="ms-2 font-medium text-accent-text hover:underline">{tx("Mark received", "سجّل الاستلام")}</button>}
@@ -287,6 +322,7 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
         <CardHeader title={tx("Who's on this file", "أطراف الملف")} />
         <div className="px-5 py-4"><Parties s={s} st={me.st} self={me.org.id} onParty={setParty} /></div>
         {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
+        {canAmend && <CustomsSwitch s={s} me={me} />}
         {!s.broker && me.org.id === s.importer && canAmend && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
             <span><span className="text-muted">{tx("Broker", "المخلّص")}</span> <span className="ms-3 text-fg">{awaited

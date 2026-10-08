@@ -11,6 +11,7 @@ import type { Shipment, Stage, State } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Card, cx, Empty, Tabs, Td, Th } from "../ui";
 import { Progress, ShipSide, StageBadge, rel, useTx } from "./bits";
+import { arN } from "@/lib/i18n";
 
 /**
  * The viewer's files finished more than 90 days ago: the state leaves them out until asked for, and this says how many
@@ -23,7 +24,7 @@ export function OlderFiles({ className }: { className?: string }) {
   if (!n) return null;
   return (
     <p className={cx("text-[12.5px] text-muted", className)}>
-      {tx(`${n} more ${n === 1 ? "file" : "files"} finished more than 90 days ago.`, `${n} ملفات أخرى أُنجزت قبل أكثر من 90 يوماً.`)}{" "}
+      {tx(`${n} more ${n === 1 ? "file" : "files"} finished more than 90 days ago.`, `أُنجز ${arN(n, ["ملف آخر", "ملفان آخران", "ملفات أخرى", "ملفاً آخر"])} قبل أكثر من 90 يوماً.`)}{" "}
       <button disabled={busy} onClick={() => { setBusy(true); void wantHistory().catch(() => {}).finally(() => { setBusy(false); setN(0); }); }} className="font-medium text-accent-text hover:underline">
         {busy ? tx("Loading…", "جارٍ التحميل…") : tx("Show them", "اعرضها")}
       </button>
@@ -64,7 +65,7 @@ export function ShipmentTable({ rows, st, href, self }: { rows: Shipment[]; st: 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px]">
               <thead className="border-b border-line"><tr>
-                <Th>{tx("File", "الملف")}</Th><Th>{tx("From", "من")}</Th><Th>{tx("To", "إلى")}</Th><Th>{tx("Checklist", "القائمة")}</Th><Th>{tx("Stage", "المرحلة")}</Th><Th>{tx("Arrival", "الوصول")}</Th>
+                <Th>{tx("File", "الملف")}</Th><Th>{tx("From", "من")}</Th><Th>{tx("To", "إلى")}</Th><Th>{tx("Checklist", "قائمة المستندات")}</Th><Th>{tx("Stage", "المرحلة")}</Th><Th>{tx("Arrival", "الوصول")}</Th>
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {filtered.map((s) => (

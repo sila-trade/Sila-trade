@@ -64,5 +64,5 @@ export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuatio
   const n = (x: number, d = 2) => x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const c = COUNTRY[l.origin] ?? b(l.origin, l.origin);
   return b(`${l.desc.en}: KWD ${n(v.declared)} ${v.per.en}, ${Math.round(v.ratio * 100)}% of the KWD ${n(v.benchmark)} on Kuwait's imports of this product from ${c.en} (UN Comtrade, ${v.years}, CIF). Duty at stake: about KWD ${n(v.stake, 0)}`,
-    `${l.desc.ar}: ${n(v.declared)} د.ك ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} د.ك في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${v.years}، سيف). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} د.ك`);
+    `${l.desc.ar}: ${n(v.declared)} د.ك ${v.per.ar}، أي ${Math.round(v.ratio * 100)}% من ${n(v.benchmark)} د.ك في واردات الكويت من هذا المنتج من ${c.ar} (UN Comtrade، ${v.years}، CIF). الرسوم المعرّضة للخطر: نحو ${n(v.stake, 0)} د.ك`);
 }

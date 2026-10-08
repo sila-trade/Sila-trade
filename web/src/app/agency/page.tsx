@@ -70,7 +70,7 @@ export default function AgencyHome() {
         <Stat label={tx("Arriving", "قادمة")} value={open.length} hint={tx(`${week} within 7 days`, `${week} خلال 7 أيام`)} />
         <Stat label={tx("Document problems", "مشكلات المستندات")} value={problems} tone={problems ? "bad" : "ok"} />
         <Stat label={tx("To plan", "للتخطيط")} value={toPlan.length} tone={toPlan.length ? "warn" : "ok"} />
-        <Stat label={tx("Planned", "مخططة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse request to decide`, `${releases.length} طلب مستودع للبت`) : undefined} />
+        <Stat label={tx("Planned", "مخططة")} value={booked.length} hint={releases.length ? tx(`${releases.length} warehouse request${releases.length === 1 ? "" : "s"} to decide`, `طلبات المستودع للبت: ${releases.length}`) : undefined} />
       </div>
 
       <div className="mt-6"><ToDo rows={todo.slice(0, 4)} more={{ n: todo.length - 4, href: "#arriving" }} /></div>

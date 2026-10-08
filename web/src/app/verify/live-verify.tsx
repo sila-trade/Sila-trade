@@ -125,7 +125,7 @@ export function LiveVerifyBox({ initial = "" }: { initial?: string }) {
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Company checked by Sila", "تحققت صلة من الشركة")}</dt><dd>{hit.sender.verified ? tx("Yes", "نعم") : tx("Not yet", "ليس بعد")}</dd></div>
               {hit.signer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Signed by", "الموقّع")}</dt><dd>{L(hit.signer)}</dd></div>}
               <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("When", "التاريخ")}</dt><dd>{fmtDate(hit.at, lang, true)}</dd></div>
-              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "تحمل البوليصة")}</dt><dd className="text-end">{hit.ebl.state === "active" ? L(hit.ebl.holder ?? { en: "—", ar: "—" }) : hit.ebl.state === "surrendered" ? tx(`Handed to ${hit.ebl.holder?.en ?? ""} for delivery`, `سُلّمت إلى ${hit.ebl.holder?.ar ?? ""} لاستلام البضاعة`) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? tx("On another eBL platform", "على منصة بوالص إلكترونية أخرى") : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
+              {hit.ebl && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Bill of lading held by", "حامل البوليصة")}</dt><dd className="text-end">{hit.ebl.state === "active" ? L(hit.ebl.holder ?? { en: "—", ar: "—" }) : hit.ebl.state === "surrendered" ? tx(`Handed to ${hit.ebl.holder?.en ?? ""} for delivery`, `سُلّمت إلى ${hit.ebl.holder?.ar ?? ""} لاستلام البضاعة`) : hit.ebl.state === "transferring" || hit.ebl.state === "elsewhere" ? tx("On another eBL platform", "على منصة بوالص إلكترونية أخرى") : tx("Switched to paper", "حُوّلت إلى ورقية")}</dd></div>}
               {hit.chain && <OnChainRow c={hit.chain} explorer={proof?.explorer ?? null} />}
               {hit.newer && <div className="flex justify-between gap-3 px-4 py-2.5"><dt className="text-muted">{tx("Newest version", "أحدث نسخة")}</dt><dd>{tx(`v${hit.newer.version}`, `الإصدار ${hit.newer.version}`)} · {fmtDate(hit.newer.at, lang)}</dd></div>}
             </dl>
@@ -216,7 +216,7 @@ function LiveMade({ res }: { res: Resp }) {
   return (
     <div className="rise">
       <div className="flex items-center gap-2 text-[13px] font-semibold text-ok"><ShieldCheck className="size-5" />{tx("Genuine and unchanged", "أصلي ولم يتغير")}</div>
-      <div className="title mt-3 text-[20px] text-fg">{p ? tx("Filing package", "حزمة البيان") : tx("Integrity brief", "التقرير الرقابي")}</div>
+      <div className="title mt-3 text-[20px] text-fg">{p ? tx("Filing package", "ملف التقديم") : tx("Integrity brief", "التقرير الرقابي")}</div>
       <div className="mt-1 text-[12px] text-muted">
         <span className="ltr font-mono">{p ? p.report : br!.id}</span>
         {br && <> · {L(POSTS[br.post]?.name ?? { en: br.post, ar: br.post })} · {monthName(br.month, lang)}</>}

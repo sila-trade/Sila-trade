@@ -81,7 +81,7 @@ fs.mkdirSync("cust", { recursive: true });
   s = await st();
   ok(s.posts.shuwaikh.notice === 25, "notice set to 25 days");
   await p.goto(base + "/customs/pack/?id=SF-26-0412"); await p.waitForTimeout(900);
-  ok(await p.getByText(/Shared \d+ days before arrival; the post asks for 25 days/).isVisible(), "a file shared with less notice shows a signal");
+  ok(await p.getByText(/Sent to customs \d+ days before arrival; the post asks for 25 days/).isVisible(), "a file shared with less notice shows a signal");
   await p.goto(base + "/customs/post/"); await p.waitForTimeout(800);
   await p.fill("#notice", "5"); await p.waitForTimeout(200);
   await p.getByRole("tab", { name: /Origin/ }).click(); await p.waitForTimeout(200);

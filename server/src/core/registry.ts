@@ -224,14 +224,19 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- due diligence on every party (docs/adr/0021): what the automatic checks found, and the reviewer's call on it
   diligenced: spec(t(id, z.object({
     checks: z.array(z.object({
-      key: z.enum(["pep", "registry", "ownership", "media", "domain"]), state: z.enum(["clear", "found", "none", "failed"]), at: iso,
+      key: z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), state: z.enum(["clear", "found", "none", "failed"]), at: iso,
       source: bi, note: bi,
-      items: z.array(z.object({ label: text(300), detail: text(500).optional(), url: z.string().url().max(500).optional() }).strict()).max(30).optional(),
+      items: z.array(z.object({ label: text(300), detail: text(500).optional(), url: z.string().url().max(500).optional(), paper: docType.optional(),
+        finding: z.enum(["made", "copied", "old"]).optional() }).strict()).max(30).optional(),
       lei: text(20).optional(), entity: text(40).optional(), registration: text(40).optional(),
       countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20).optional(), freeMail: z.boolean().optional(), ageDays: z.number().int().min(0).max(100_000).optional(),
-    }).strict()).max(5),
-  }).strict()), (a) => ({ orgs: [a[0] as string] }), { system: true }),
-  reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain"]), z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+      reserved: z.boolean().optional(), exists: z.boolean().optional(),
+    }).strict()).max(6),
+  }).strict()), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
+  reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
+  // a foreign supplier gives what verifies it (its registry extract, its signatory, its account), on its link or in its workspace
+  giveKyb: spec(t(z.object({ registryNo: text(80).optional(), authority: text(200).optional(), issued: iso.optional(), signatory: text(200).optional(), title: text(120).optional(),
+    iban: text(60).optional(), bank: text(200).optional() }).strict(), file.optional()), (_a, actor) => ({ orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { ws: ["trade"], link: true }),
   // ---- eBLs between platforms (DCSA PINT): the holder sends one away; the server records the answer and what arrives
   sendEblAway: spec(t(id, id, otherParty), (a) => ({ files: [a[0] as string], docs: [a[1] as string] }), { ws: ["trade", "broker"] }),
   attachEbl: spec(t(id, id), (a) => ({ docs: [a[0] as string], files: [a[1] as string] }), { ws: ["trade", "broker"] }),
@@ -272,7 +277,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   // ---- Sila's document rules as this release carries them, published by the server on start
   publishRules: spec(t(), () => ({}), { system: true }),
   // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila
-  remindDue: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released'", params: [] }] }), { system: true }),
+  remindDue: spec(t(), () => ({ filesWhere: [{ where: "not cancelled and decl_state <> 'released'", params: [] }], kybOrgs: true }), { system: true }),
   sendDigests: spec(t(), () => ({ digests: true }), { system: true }),
   // ---- the regulation watcher (ADR 0016): what it found at a source, and what Sila's reviewer made of it
   regulationChanged: spec(t(z.object({

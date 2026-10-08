@@ -10,6 +10,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { decideRegChange } from "@/lib/sila/store";
 import type { RegChange, State } from "@/lib/sila/types";
+import { arN } from "@/lib/i18n";
 
 // The regulation watcher on Sila's rules page (ADR 0016): what changed at the government sources the rules rest on,
 // for a reviewer to say what it means for Sila's rules; and the sources it reads, with how each last went.
@@ -42,7 +43,7 @@ export function RegChanges({ st }: { st: State }) {
                 <div className="mt-0.5 text-[12px] text-faint">{tx("Rules that cite it", "القواعد التي تستند إليه")}: {c.rules.join(", ")}</div>
                 {c.file ? <p className="mt-2 text-[12.5px]">{tx("Its document changed.", "تغيّر مستنده.")}</p> : (
                   <details className="mt-2 text-[12.5px]">
-                    <summary className="cursor-pointer text-accent-text">{lines(c) === 1 ? tx("1 line changed", "تغيّر سطر واحد") : tx(`${lines(c)} lines changed`, `تغيّر ${lines(c)} سطراً`)}</summary>
+                    <summary className="cursor-pointer text-accent-text">{lines(c) === 1 ? tx("1 line changed", "تغيّر سطر واحد") : tx(`${lines(c)} lines changed`, `تغيّر ${arN(lines(c), ["سطر واحد", "سطران", "أسطر", "سطراً"])}`)}</summary>
                     <ul className="mt-2 space-y-1">
                       {c.added.map((l, i) => <li key={`a${i}`} dir="auto" className="rounded bg-ok-soft px-2 py-1 text-start"><span className="font-semibold text-ok">+ </span>{l}</li>)}
                       {c.removed.map((l, i) => <li key={`r${i}`} dir="auto" className="rounded bg-bad-soft px-2 py-1 text-start"><span className="font-semibold text-bad">− </span>{l}</li>)}
@@ -92,7 +93,7 @@ export function RegSources({ st }: { st: State }) {
   // after reading them now, the server's answer; until then, as the state last had them
   const r = ran ?? st.regulation;
   const decided = (st.regChanges ?? []).filter((c) => c.state !== "open");
-  const every = r ? (r.every % 24 === 0 ? tx(r.every === 24 ? "every day" : r.every === 168 ? "every week" : `every ${r.every / 24} days`, r.every === 24 ? "كل يوم" : r.every === 168 ? "كل أسبوع" : `كل ${r.every / 24} أيام`) : tx(`every ${r.every} hours`, `كل ${r.every} ساعة`)) : "";
+  const every = r ? (r.every % 24 === 0 ? tx(r.every === 24 ? "every day" : r.every === 168 ? "every week" : `every ${r.every / 24} days`, r.every === 24 ? "كل يوم" : r.every === 168 ? "كل أسبوع" : `كل ${arN(r.every / 24, ["يوم", "يومين", "أيام", "يوماً"])}`) : tx(`every ${r.every} hours`, `كل ${arN(r.every, ["ساعة", "ساعتين", "ساعات", "ساعة"])}`)) : "";
   const run = () => { setBusy(true); setProblem(""); api<{ changed: string[]; failed: string[] } & NonNullable<State["regulation"]>>("POST", "/api/regulation/check", {}).then(setRan).catch((e: Error) => setProblem(e.message)).finally(() => setBusy(false)); };
   const name = (id: string) => st.people[id]?.name ? L(st.people[id].name) : "";
   return (

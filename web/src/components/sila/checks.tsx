@@ -83,7 +83,7 @@ export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView
           <li>
             <button onClick={() => setShowPassed(!showPassed)} aria-expanded={showPassed} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
               <ChevronDown className={cx("size-4 transition", showPassed && "rotate-180")} />
-              {showPassed ? tx("Hide the checks that passed", "إخفاء الفحوصات الناجحة") : tx(`Show the ${passed} that passed`, `عرض ${passed} ${passed === 1 ? "فحص ناجح" : "فحوصات ناجحة"}`)}
+              {showPassed ? tx("Hide the checks that passed", "إخفاء الفحوصات الناجحة") : tx(`Show the ${passed} that passed`, `عرض الفحوصات الناجحة (${passed})`)}
             </button>
           </li>
         )}

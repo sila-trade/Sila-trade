@@ -1,6 +1,6 @@
 import { fmtDate, kwDay } from "../format";
 import { clock } from "./env";
-import type { Bi } from "../i18n";
+import { type Bi, arN } from "../i18n";
 import { DAY, docOf, landIn, RELEASED_BY } from "./engine";
 import { GMARK_LIST2 } from "./catalog";
 import { lineOf } from "./tariff";
@@ -198,14 +198,14 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
   out.push({ key: "pl", doc: "PL", rule: res("15"), label: b("Packing list gives each item's batch and expiry", "قائمة التعبئة تذكر تشغيلة كل صنف وتاريخ انتهائه"),
     ...(!pl ? { state: "pending" as const, detail: waiting(b("Packing list", "قائمة التعبئة")) }
       : missing.length ? { state: "fail" as const, detail: b(`Missing for ${missing.map((l) => l.desc.en).join(", ")}`, `ناقصة لـ${missing.map((l) => l.desc.ar).join("، ")}`) }
-        : { state: "pass" as const, detail: b(`${food.length} item${food.length === 1 ? "" : "s"}: ${food.map((l) => l.batch).join(", ")}`, `${food.length} أصناف: ${food.map((l) => l.batch).join("، ")}`) }) });
+        : { state: "pass" as const, detail: b(`${food.length} item${food.length === 1 ? "" : "s"}: ${food.map((l) => l.batch).join(", ")}`, `${arN(food.length, ["صنف واحد", "صنفان", "أصناف", "صنفاً"])}: ${food.map((l) => l.batch).join("، ")}`) }) });
   // the health certificate covers the batches on the packing list
   const batches = food.map((l) => l.batch).filter(Boolean) as string[];
   const uncovered = hc?.covers?.batches ? batches.filter((x) => !hc.covers!.batches!.includes(x)) : [];
   out.push({ key: "hc-match", doc: "HEALTH", rule: res("19, 54"), label: b("Health certificate covers the goods and their batches", "الشهادة الصحية تشمل البضائع وتشغيلاتها"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
       : uncovered.length ? { state: "fail" as const, detail: b(`Batch ${uncovered.join(", ")} is not on it`, `التشغيلة ${uncovered.join("، ")} غير مذكورة فيها`) }
-        : { state: "pass" as const, detail: b(`${hc.number} · ${hc.covers?.packages ?? "all"} packages`, `${hc.number} · ${hc.covers?.packages ?? "كل"} طرد`) }) });
+        : { state: "pass" as const, detail: b(`${hc.number} · ${hc.covers?.packages ?? "all"} packages`, `${hc.number} · ${hc.covers?.packages == null ? "كل الطرود" : `الطرود ${hc.covers.packages}`}`) }) });
   // it can be verified with the authority that issued it
   out.push({ key: "hc-verify", doc: "HEALTH", rule: res("19.4, 54.3"), label: b("Health certificate can be verified with the issuing authority", "يمكن التحقق من الشهادة الصحية لدى الجهة المصدرة"),
     ...(!hc ? { state: "pending" as const, detail: waiting(b("Health certificate", "الشهادة الصحية")) }
@@ -233,7 +233,7 @@ function pafnChecks(st: State, s: Shipment): AgencyCheck[] {
     out.push({ key: "shelf", doc: "PL", fixed: false, rule: res("16, 31.8"), label: b("Shelf life left on arrival", "مدة الصلاحية المتبقية عند الوصول"),
       state: short.left <= 0 ? "fail" : short.left < 30 ? "warn" : "pass",
       detail: short.left <= 0 ? b(`${short.l.desc.en} expires before it arrives (${de(short.l.expires)})`, `${short.l.desc.ar} تنتهي صلاحيته قبل الوصول (${da(short.l.expires)})`)
-        : b(`${short.l.desc.en}: ${short.left} days left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${short.left} يوماً متبقية عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
+        : b(`${short.l.desc.en}: ${short.left} days left on arrival${dated.length > 1 ? "; the rest longer" : ""}`, `${short.l.desc.ar}: ${arN(short.left, ["يوم واحد متبقٍ", "يومان متبقيان", "أيام متبقية", "يوماً متبقياً"])} عند الوصول${dated.length > 1 ? "، والبقية أطول" : ""}`) });
   }
   // a precautionary measure on the goods: imports suspended, or every consignment sampled
   const ms = measuresFor(st, s, "pafn");
@@ -271,7 +271,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     ...(!r ? { state: "pending" as const, detail: waiting(name) }
       : r.gcc ? { state: "pass" as const, detail: b(`GCC conformity certificate ${r.gcc}: no technical evaluation needed`, `شهادة مطابقة خليجية ${r.gcc}: لا يلزم تقييم فني`) }
         : !r.ter ? { state: "fail" as const, detail: b("No technical evaluation report behind it", "لا يستند إلى تقرير تقييم فني") }
-          : valid ? { state: "pass" as const, detail: b(`${r.ter.number}, tested ${de(r.ter.tested)} (valid ${r.ter.cb ? 3 : 2} years)`, `${r.ter.number}، اختُبر ${da(r.ter.tested)} (ساري ${r.ter.cb ? 3 : 2} سنوات)`) }
+          : valid ? { state: "pass" as const, detail: b(`${r.ter.number}, tested ${de(r.ter.tested)} (valid ${r.ter.cb ? 3 : 2} years)`, `${r.ter.number}، اختُبر ${da(r.ter.tested)} (ساري ${r.ter.cb ? "3 سنوات" : "سنتين"})`) }
             : { state: "fail" as const, detail: b(`${r.ter.number}, tested ${de(r.ter.tested)}: expired before arrival`, `${r.ter.number}، اختُبر ${da(r.ter.tested)}: انتهى قبل الوصول`) }) });
   // List 2 of the Gulf low-voltage regulation: a notified body's type-examination certificate for the models, in force
   // when the goods land (GSO BD-142004-01 Art. 20, Annex 4; KUCAS: List 2 goods bear the GCC mark)

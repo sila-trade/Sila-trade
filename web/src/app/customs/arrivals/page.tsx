@@ -43,7 +43,7 @@ export default function Arrivals() {
   const rows = groups[tab];
   // by day of arrival, the ones to look at closely first within each day
   const days: { key: string; title: string; files: Shipment[] }[] = tab === "arrived" ? [{ key: "all", title: "", files: rows }] : [
-    { key: "past", title: tx("Due already", "مستحقة بالفعل"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) < 0) },
+    { key: "past", title: tx("Due already", "فات موعد وصولها"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) < 0) },
     { key: "today", title: tx("Today", "اليوم"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) === 0) },
     { key: "tomorrow", title: tx("Tomorrow", "غداً"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) === 1) },
     { key: "week", title: tx("This week", "هذا الأسبوع"), files: rows.filter((s) => !!s.eta && dayOffset(s.eta, now) > 1 && dayOffset(s.eta, now) <= 7) },
@@ -53,11 +53,11 @@ export default function Arrivals() {
 
   return (
     <>
-      <PageHeader title={many ? tx("Arrivals at every post", "الوصول في كل المنافذ") : tx(`Arrivals at ${L(POSTS[covered[0]].name)}`, `الوصول إلى ${L(POSTS[covered[0]].name)}`)}
-        sub={tx("Files sent before arrival, by arrival date, the most serious signals first.", "الملفات المرسلة قبل الوصول حسب تاريخ الوصول، والأهم أولاً.")}
+      <PageHeader title={many ? tx("Arrivals at every post", "الوصول إلى كل المراكز") : tx(`Arrivals at ${L(POSTS[covered[0]].name)}`, `الوصول إلى ${L(POSTS[covered[0]].name)}`)}
+        sub={tx("Files sent before arrival, by arrival date, the most serious signals first.", "الملفات المرسلة قبل الوصول حسب تاريخ الوصول، وأخطر المؤشرات أولاً.")}
         actions={many && (
-          <select aria-label={tx("Customs post", "المنفذ الجمركي")} value={sel} onChange={(e) => setSel(e.target.value)} className={cx(field, "w-auto")}>
-            <option value="all">{tx("All posts", "كل المنافذ")} ({sharedAt(st, covered).filter(isOpenForCustoms).length})</option>
+          <select aria-label={tx("Customs post", "المركز الجمركي")} value={sel} onChange={(e) => setSel(e.target.value)} className={cx(field, "w-auto")}>
+            <option value="all">{tx("All posts", "كل المراكز")} ({sharedAt(st, covered).filter(isOpenForCustoms).length})</option>
             {covered.map((p) => <option key={p} value={p}>{L(POSTS[p].name)} ({sharedAt(st, p).filter(isOpenForCustoms).length})</option>)}
           </select>
         )} />

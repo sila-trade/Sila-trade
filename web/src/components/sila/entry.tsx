@@ -241,14 +241,14 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           ? <div><label htmlFor="e-body" className={label}>{tx("Inspection body", "جهة الفحص")}<span className="text-bad"> *</span></label>
               <input id="e-body" list="e-bodies" value={value.body ?? ""} onChange={(e) => set({ body: e.target.value, issuingBody: e.target.value })} className={field} />
               <datalist id="e-bodies">{APPROVED_BODIES.map((x) => <option key={x} value={x} />)}</datalist></div>
-          : text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
-        {type === "GTEC" && text("verifyRef", tx("GCTS number (under its QR code)", "رقم نظام التتبع (أسفل رمز QR)"), { ltr: true })}
+          : text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "سارية حتى"))}</>}
+        {type === "GTEC" && text("verifyRef", tx("GCTS number (under its QR code)", "رقم GCTS (أسفل رمز QR)"), { ltr: true })}
         {type === "HEALTH" && <>{text("verifyRef", tx("Reference to verify it with the issuer", "المرجع للتحقق لدى الجهة المصدرة"), { ltr: true })}{date("produced", tx("Latest production date it covers", "آخر تاريخ إنتاج تشمله"))}</>}
         {type === "KTIR" && <>{date("inspectedAt", tx("Inspected on", "تاريخ الفحص"))}
           <div><label htmlFor="e-ter" className={label}>{tx("Technical evaluation report number", "رقم تقرير التقييم الفني")}{!value.gcc?.trim() && <span className="text-bad"> *</span>}</label><input id="e-ter" value={value.ter?.number ?? ""} onChange={(e) => set({ ter: { number: e.target.value, tested: value.ter?.tested ?? "" } })} className={cx(field, "ltr")} /></div>
           {!!value.ter?.number?.trim() && <div><label htmlFor="e-ter-tested" className={label}>{tx("Tested on", "تاريخ الاختبار")}</label><input id="e-ter-tested" type="date" value={value.ter?.tested?.slice(0, 10) ?? ""} onChange={(e) => set({ ter: { number: value.ter?.number ?? "", tested: e.target.value } })} className={field} /></div>}
           {!value.ter?.number?.trim() && text("gcc", tx("Or the GCC conformity certificate it rests on", "أو شهادة المطابقة الخليجية التي يستند إليها"), { ltr: true })}</>}
-        {PAPER.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "صالح حتى"))}</>}
+        {PAPER.includes(type) && <>{text("issuingBody", tx("Issued by", "الجهة المصدرة"))}{date("validUntil", tx("Valid until", "سارية حتى"))}</>}
         {CHARGES.includes(type) && <>
           {text("issuingBody", type === "FREIGHT" ? tx("Issued by (the forwarder or carrier)", "الجهة المصدرة (وكيل الشحن أو الناقل)") : tx("Insurer", "شركة التأمين"))}
           {currency(tx("Currency", "العملة"))}
@@ -273,7 +273,7 @@ function Fields({ type, value, onChange, s, st, doubt }: { type: DocType; value:
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label htmlFor="c-packages" className={label}>{tx("Packages", "الطرود")}</label><input id="c-packages" type="number" min={0} value={covers.packages ?? ""} onChange={(e) => setCovers({ packages: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
             <div><label htmlFor="c-net" className={label}>{tx("Net weight, kg", "الوزن الصافي، كغ")}</label><input id="c-net" type="number" min={0} step="any" value={covers.netKg ?? ""} onChange={(e) => setCovers({ netKg: e.target.value === "" ? undefined : Number(e.target.value) })} className={cx(field, "ltr")} /></div>
-            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "الدفعات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} /></div>
+            <div><label htmlFor="c-batches" className={label}>{tx("Batches", "التشغيلات")}</label><input id="c-batches" value={(covers.batches ?? []).join(", ")} onChange={(e) => setCovers({ batches: e.target.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="B-2401, B-2402" className={cx(field, "ltr")} /></div>
           </div>
         </div>
       )}
@@ -345,7 +345,7 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency }: { kind: 
                 {numIn(i, "packages", tx("Packages", "الطرود"), "1")}{numIn(i, "netKg", tx("Net kg", "الصافي كغ"))}{numIn(i, "grossKg", tx("Gross kg", "القائم كغ"))}
               </div>}
               {kind === "packing" && food(l.hs) && <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <div><label htmlFor={`l${i}-batch`} className={label}>{tx("Batch", "الدفعة")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr")} /></div>
+                <div><label htmlFor={`l${i}-batch`} className={label}>{tx("Batch", "التشغيلة")}</label><input id={`l${i}-batch`} value={l.batch ?? ""} onChange={(e) => put(i, { batch: e.target.value })} className={cx(field, "ltr")} /></div>
                 <div><label htmlFor={`l${i}-produced`} className={label}>{tx("Produced", "تاريخ الإنتاج")}</label><input id={`l${i}-produced`} type="date" value={(l.produced ?? "").slice(0, 10)} onChange={(e) => put(i, { produced: e.target.value })} className={cx(field, "ltr")} /></div>
                 <div><label htmlFor={`l${i}-expires`} className={label}>{tx("Expires", "تاريخ الانتهاء")}</label><input id={`l${i}-expires`} type="date" value={(l.expires ?? "").slice(0, 10)} onChange={(e) => put(i, { expires: e.target.value })} className={cx(field, "ltr")} /></div>
               </div>}

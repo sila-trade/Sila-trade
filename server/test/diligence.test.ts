@@ -3,10 +3,12 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import { countryRisk, iban, riskOf } from "@core/diligence";
 import type { Org, State } from "@core/types";
 import { buildApp } from "../src/app";
+import { storeBlob } from "../src/core/blobs";
+import { execute } from "../src/core/execute";
 import { loadConfig } from "../src/config";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
@@ -54,15 +56,17 @@ const sources: Getter = async (url) => {
     return ok(/agility/i.test(u.searchParams.get("query") ?? "") ? read("diligence/gdelt.json") : '{"articles":[]}');
   }
   if (u.host === "rdap.test") {
-    if (u.pathname.endsWith("/agility-new.example")) return ok(read("diligence/rdap.json").toString().replace("REGISTERED", new Date(Date.now() - 40.5 * 86_400_000).toISOString()), "application/rdap+json");
+    if (u.pathname.endsWith("/agility-new.com.kw")) return ok(read("diligence/rdap.json").toString().replace("REGISTERED", new Date(Date.now() - 40.5 * 86_400_000).toISOString()), "application/rdap+json");
     if (u.pathname.endsWith(".example")) return ok('{"events":[{"eventAction":"registration","eventDate":"2004-03-01T00:00:00Z"}]}', "application/rdap+json");
     return { status: 404, body: Buffer.from('{"errorCode":404}'), type: "application/rdap+json", url };
   }
+  // the DNS over HTTPS: every domain is there but the one made up for the test
+  if (u.host === "dns.test") return ok(/ghost/.test(u.searchParams.get("name") ?? "") ? '{"Status":3}' : '{"Status":0}', "application/dns-json");
   throw new Error(`no stand-in for ${url}`);
 };
 const config = loadConfig({
   ...process.env, SCREENING: "on", SANCTIONS_MIRROR: "http://mirror.test/lists", DILIGENCE: "on",
-  WIKIDATA_SPARQL: "https://wikidata.test/sparql", GDELT_DOC: "https://gdelt.test/api/v2/doc/doc", RDAP_BASE: "https://rdap.test", GLEIF_BASE: "https://gleif.test/api/v1",
+  WIKIDATA_SPARQL: "https://wikidata.test/sparql", GDELT_DOC: "https://gdelt.test/api/v2/doc/doc", RDAP_BASE: "https://rdap.test", GLEIF_BASE: "https://gleif.test/api/v1", DOH_BASE: "https://dns.test/resolve",
 });
 let ctx: DiligenceCtx;
 
@@ -111,7 +115,7 @@ describe("every party that comes into play", () => {
   beforeAll(async () => { await admin.login("mariam@sila.kw"); await imp.login("fatima@gulfhorizon.com.kw"); });
 
   it("is checked automatically: people, registry, ownership, news and domain, each with where the check was made", async () => {
-    const reg = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Agility Public Warehousing Company", cr: "CR-28925", city: "Kuwait City", email: "trade@agility-new.example", licence: "IL-2026-77" }, person: { name: "Khalid Al-Rashidi", role: "Director", email: "khalid@agility-new.example" }, password: "a-long-new-password-1" });
+    const reg = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Agility Public Warehousing Company", cr: "CR-28925", city: "Kuwait City", email: "trade@agility-new.com.kw", licence: "IL-2026-77" }, person: { name: "Khalid Al-Rashidi", role: "Director", email: "khalid@agility-new.com.kw" }, password: "a-long-new-password-1" });
     expect(reg.statusCode).toBe(201);
     const run = await diligenceDue(pool, ctx, quiet, undefined, 50);
     const st = await admin.state();
@@ -186,5 +190,91 @@ describe("every party that comes into play", () => {
     const kinds = (await pool.query<{ kind: string; n: number; done: number }>(
       "select o.kind, count(*)::int as n, count(d.org)::int as done from orgs o left join diligence_runs d on d.org = o.id group by o.kind")).rows;
     for (const k of kinds) expect(k.done).toBe(["trading", "broker", "carrier", "bank"].includes(k.kind) ? k.n : 0);
+  });
+});
+
+// Sila's automatic checks, acted on (docs/adr/0021): what can't be so refuses a company at once, with the reasons, and
+// what is only worth a look waits for the reviewer. Each fake as one would try it.
+describe("a company that can't be what it says", () => {
+  const admin = new Browser();
+  beforeAll(async () => { await admin.login("mariam@sila.kw"); });
+  const register = async (name: string, domain: string, cr: string) => {
+    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr, city: "Shuwaikh", email: `info@${domain}`, licence: `IL-${cr}` }, person: { name: "Nawaf Al-Sabti", role: "Manager", email: `nawaf@${domain}` }, password: "a-long-new-password-1" });
+    expect(r.statusCode).toBe(201);
+    return Object.values((await admin.state()).orgs).find((x) => x.name.en === name)!.id;
+  };
+  const verification = async (org: string) => (await admin.state()).verifications.find((v) => v.org === org && !v.person)!;
+  const pdf = async (seed: string, by: string) => {
+    const bytes = Buffer.from(`%PDF-1.4 ${seed}`);
+    const sha256 = require("node:crypto").createHash("sha256").update(bytes).digest("hex") as string;
+    await storeBlob(pool, sha256, bytes, "application/pdf", by);
+    return { name: `${seed}.pdf`, size: bytes.length, sha256, mime: "application/pdf" };
+  };
+
+  it("writing from a domain reserved for examples: refused by the automatic checks, with why; the reviewer may still overturn it", async () => {
+    const org = await register("Gulf Example Trading", "gulf-trading.example", "CR 600001");
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const v = await verification(org);
+    expect(v).toMatchObject({ state: "rejected", auto: true });
+    expect(v.reasons?.[0].en).toMatch(/gulf-trading\.example, a domain reserved for examples that no company can hold/);
+    const st = await admin.state();
+    expect(st.orgs[org].verified).toBe("unverified");
+    expect(st.audit.some((a) => a.who.en === "Sila's automatic checks" && /^Refused Gulf Example Trading/.test(a.what.en))).toBe(true);
+    // Sila's reviewer knows better: the refusal is theirs to overturn
+    expect((await admin.cmd("decideVerification", [v.id, true, "Known to us: its domain moved, the old one is still on its papers"])).json().changed).toBe(true);
+    expect((await admin.state()).orgs[org].verified).toBe("verified");
+  });
+
+  it("writing from a domain that doesn't exist: refused", async () => {
+    const org = await register("Ghost Trading Co.", "ghost-trading.com.kw", "CR 600002");
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    const v = await verification(org);
+    expect(v).toMatchObject({ state: "rejected", auto: true });
+    expect(v.reasons?.map((r) => r.en)).toEqual(["Its e-mail domain ghost-trading.com.kw doesn't exist"]);
+  });
+
+  it("giving another company's paper as its own: refused; the company that gave it first is not", async () => {
+    const first = await register("Al-Waha General Trading", "alwaha.com.kw", "CR 600003");
+    const copier = await register("Waha Copy Trading", "wahacopy.com.kw", "CR 600004");
+    const file = await pdf("alwaha-cr", "upload:test");
+    const sys = (org: string) => ({ kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } });
+    await execute(pool, sys(first), "addPaper", ["CR", file, { number: "CR 600003", issuingBody: "Ministry of Commerce and Industry" }], `t-cr-${first}`);
+    await execute(pool, sys(copier), "addPaper", ["CR", file, { number: "CR 600004", issuingBody: "Ministry of Commerce and Industry" }], `t-cr-${copier}`);
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    expect((await verification(copier))).toMatchObject({ state: "rejected", auto: true, reasons: [{ en: "Commercial registration: the same file another company gave Sila first" }] });
+    expect((await verification(first)).state).toBe("pending_review");
+    // corrected, it gives its own paper: a new verification waits for the reviewer
+    await execute(pool, sys(copier), "renewPaper", ["CR", await pdf("wahacopy-cr", "upload:test"), { number: "CR 600004" }], `t-cr2-${copier}`);
+    const again = (await admin.state()).verifications.filter((v) => v.org === copier && !v.person);
+    expect(again.map((v) => v.state).sort()).toEqual(["pending_review", "rejected"]);
+  });
+
+  it("a supplier gives what verifies it: an account number that fails its own digits refuses it at once; given right, the refusal lifts", async () => {
+    const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
+    const org = (await imp.cmd("inviteOrg", ["Riyadh Sands Trading", "SA", "sales.riyadhsands@gmail.com", "exporter"])).json().result as string;
+    const as = { kind: "system" as const, actor: { org, person: `p-${org}` } };
+    const extract = await pdf("riyadh-sands-cr", "upload:test");
+    const give = (iban: string, key: string) => execute(pool, as, "giveKyb", [{ registryNo: "1010998877", authority: "Ministry of Commerce, Saudi Arabia", signatory: "Faisal Al-Harbi", title: "General manager", iban, bank: "Al Rajhi Bank" }, extract], key);
+    await give("SA00 1234 5678 9012 3456 7890", "t-kyb-1");
+    let o = (await admin.state()).orgs[org];
+    expect(o.kyb?.refused?.reasons.map((r) => r.en)).toEqual(["The account number it gave, SA0012345678901234567890, isn't a valid IBAN"]);
+    expect(o.kyb?.checks.registry).toMatchObject({ state: "pending" });
+    await give("SA03 8000 0000 6080 1016 7519", "t-kyb-2");
+    o = (await admin.state()).orgs[org];
+    expect(o.kyb?.refused).toBeUndefined();
+    expect(o.kyb?.given).toMatchObject({ iban: "SA0380000000608010167519", signatory: "Faisal Al-Harbi" });
+  });
+
+  it("a supplier asked for what verifies it and giving nothing by the day: refused in the daily round", async () => {
+    const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
+    const org = (await imp.cmd("inviteOrg", ["Silent Exports Ltd", "AE", "info@silentexports.ae", "exporter"])).json().result as string;
+    await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-1");
+    expect((await admin.state()).orgs[org].kyb?.asked?.due).toBeTruthy();
+    // fifteen days on
+    setEnv({ now: () => Date.now() + 15 * 86_400_000 });
+    try { await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-2"); }
+    finally { installServerEnv(); }
+    const o = (await admin.state()).orgs[org];
+    expect(o.kyb?.refused?.reasons[0].en).toMatch(/^Gave nothing to verify it by .*, when Sila asked for it$/);
   });
 });

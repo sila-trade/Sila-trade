@@ -208,12 +208,12 @@ function Account({ me }: { me: Me }) {
           )}
           {!LIVE && me.ws === "customs" && (
             <div className="border-b border-line py-1">
-              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{tx("Switch post", "تبديل المنفذ")}</div>
+              <div className="px-4 pb-1 pt-2 text-[12px] font-medium text-faint">{tx("Switch post", "تبديل المركز")}</div>
               {PERSONAS.customs.map((x) => {
                 const p = me.st.people[x.person];
                 return (
                   <button key={x.person} onClick={() => { chooseWorkspace("customs", x.org, x.person); setOpen(false); router.push("/customs/"); }} className={row}>
-                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.post ? L(POSTS[p.post].name) : tx("Every post (pre-arrival desk)", "كل المنافذ (مكتب ما قبل الوصول)")}</span><span className="block truncate text-[12px] text-muted">{L(p.name)}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.post ? L(POSTS[p.post].name) : tx("Every post (pre-arrival desk)", "كل المراكز (مكتب ما قبل الوصول)")}</span><span className="block truncate text-[12px] text-muted">{L(p.name)}</span></span>
                     {p.post === me.person.post && <Check className="size-4 text-sea-500" />}
                   </button>
                 );
@@ -275,7 +275,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
     || (it.exact ? path === it.href : path === it.href || path.startsWith(it.href + "/") || (it.href !== `/${me.ws}` && path.startsWith(it.href)));
   const sub = me.ws === "trade" && me.org.profile ? { importer: me.org.verified === "verified" ? b("Importer · verified", "مستورد · موثّق") : b("Importer", "مستورد"), exporter: b("Exporter", "مصدّر"), forwarder: b("Forwarder", "وكيل شحن") }[me.org.profile]
     : me.ws === "broker" ? b(me.org.ids.brokerLicence ? `Broker licence ${me.org.ids.brokerLicence}` : "Licensed brokerage", me.org.ids.brokerLicence ? `رخصة تخليص ${me.org.ids.brokerLicence}` : "مكتب تخليص مرخّص")
-    : me.ws === "customs" ? (postsOf(me).length > 1 ? b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المنافذ") : b(`${POSTS[postsOf(me)[0]].name.en} customs`, `جمارك ${POSTS[postsOf(me)[0]].name.ar}`))
+    : me.ws === "customs" ? (postsOf(me).length > 1 ? b("Pre-arrival desk · all posts", "مكتب ما قبل الوصول · كل المراكز") : b(`${POSTS[postsOf(me)[0]].name.en} customs`, `جمارك ${POSTS[postsOf(me)[0]].name.ar}`))
     : me.ws === "agency" ? b(me.org.id === "pafn" ? "Food release" : "KUCAS conformity", me.org.id === "pafn" ? "إفراج الأغذية" : "مطابقة KUCAS")
     : b("Platform operator", "مشغّل المنصة");
 
@@ -383,8 +383,10 @@ function BeingVerified({ me }: { me: Me }) {
       <div className="rounded-2xl border border-line bg-white px-6 py-6">
         <ShieldCheck className="size-6 text-sea-600" />
         <h1 className="mt-3 text-[20px] font-semibold text-fg">{turned ? tx("Sila couldn't verify your company", "لم تتمكن صلة من توثيق شركتك") : tx("Sila is verifying your company", "تتحقق صلة من شركتك")}</h1>
+        {turned?.reasons?.length ? <ul className="mt-3 list-disc space-y-1 ps-5 text-[14px] text-bad">{turned.reasons.map((r, i) => <li key={i}>{lang === "ar" ? r.ar : r.en}</li>)}</ul> : null}
         <p className="mt-2 text-[14px] text-muted">{turned
-          ? tx(`${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}Correct your papers, or write to sila.team.kw@gmail.com.`, `${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}صحّح أوراقك، أو راسلنا على sila.team.kw@gmail.com.`)
+          ? turned.reasons?.length ? tx("Correct this and give your papers again, or write to sila.team.kw@gmail.com.", "صحّح ذلك وقدّم أوراقك مجدداً، أو راسلنا على sila.team.kw@gmail.com.")
+            : tx(`${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}Correct your papers, or write to sila.team.kw@gmail.com.`, `${turned.note ? `${turned.note.replace(/[.\s]+$/, "")}. ` : ""}صحّح أوراقك، أو راسلنا على sila.team.kw@gmail.com.`)
           : me.ws === "broker"
             ? tx("Sila checks your papers with their issuers. Your clients' appointments and shipments reach you once your brokerage is verified; we e-mail you when it is.", "تتحقق صلة من أوراقك لدى الجهات المصدرة. تصلك تفويضات عملائك وشحناتهم بعد توثيق مكتبك، ونبلغك بالبريد عند ذلك.")
             : tx("Sila checks your papers with their issuers. You open shipments and appoint your broker once your company is verified; we e-mail you when it is.", "تتحقق صلة من أوراقك لدى الجهات المصدرة. تفتح الشحنات وتفوّض مخلّصك بعد توثيق شركتك، ونبلغك بالبريد عند ذلك.")}</p>

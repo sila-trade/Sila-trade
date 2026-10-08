@@ -13,6 +13,7 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, Modal } from "../ui";
 import { useTx } from "./bits";
+import { arDocs } from "@/lib/i18n";
 
 const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed });
 
@@ -108,7 +109,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
         title={tx(`Present document set ${set.id} to ${bank}`, `تقديم مجموعة المستندات ${set.id} إلى ${bank}`)}
         fields={[
           { label: tx("Set", "المجموعة"), value: set.id, mono: true },
-          { label: tx("Documents", "المستندات"), value: tx(`${set.docs.length} documents`, `${set.docs.length} مستندات`) },
+          { label: tx("Documents", "المستندات"), value: tx(`${set.docs.length} documents`, `${arDocs(set.docs.length)}`) },
           { label: tx("Presented to", "يُقدَّم إلى"), value: bank },
           ...(through.trim() ? [{ label: tx("Through", "عبر"), value: through.trim() }] : []),
           { label: tx("Under", "بموجب"), value: s.payment === "lc" ? tx("Letter of credit", "اعتماد مستندي") : tx("Documentary collection", "تحصيل مستندي") },
@@ -198,7 +199,7 @@ export function PresentedToYou({ s, me, token }: { s: Shipment; me: Me; token: s
                 <FileStack className="size-4 shrink-0 text-faint" />
                 <span className="min-w-0 flex-1">
                   <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
-                  <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${x.docs.length} مستندات`)} · {setStanding(me, s, x, lang)}</span>
+                  <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${arDocs(x.docs.length)}`)} · {setStanding(me, s, x, lang)}</span>
                 </span>
                 {todo && <span className={cx(btn.primary, "shrink-0 px-2.5 py-1 text-[12.5px]")}>{tx("Record", "سجّل")}</span>}
               </Link>
@@ -239,7 +240,7 @@ export function GoodsAtBank({ s, me }: { s: Shipment; me: Me }) {
             title={tx(`Release the goods on ${s.id} to ${imp}`, `الإفراج عن البضاعة في ${s.id} إلى ${imp}`)}
             fields={[
               { label: tx("Shipment", "الشحنة"), value: s.id, mono: true },
-              { label: tx("Released to", "إلى"), value: imp },
+              { label: tx("Released to", "أُفرج عنها إلى"), value: imp },
               { label: tx("Your reference", "مرجعكم"), value: ref.trim(), mono: true },
             ]}
             confirmLabel={tx("Sign and release", "وقّع وأفرج")}

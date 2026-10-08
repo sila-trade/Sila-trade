@@ -1,5 +1,5 @@
 "use client";
-import { lowerFirst } from "@/lib/i18n";
+import { lowerFirst, arDocsOf, arN, arProblems } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { CalendarCheck, CheckCheck, ChevronDown, CircleCheck, CircleDashed, CircleX, Eye, FileText, ShieldBan, TriangleAlert, Warehouse } from "lucide-react";
@@ -57,7 +57,7 @@ export function AgencyRow({ s, st }: { s: Shipment; st: State }) {
   const released = releaseOf(s, me.org);
   const c = checkSummary(agencyChecks(st, s, me.org));
   const marks: React.ReactNode[] = [
-    open && c.fail > 0 && <Badge key="f" tone="bad">{tx(`${c.fail} document problem${c.fail === 1 ? "" : "s"}`, `${c.fail} مشكلة في المستندات`)}</Badge>,
+    open && c.fail > 0 && <Badge key="f" tone="bad">{tx(`${c.fail} document problem${c.fail === 1 ? "" : "s"}`, `${arProblems(c.fail)} في المستندات`)}</Badge>,
     status !== "verified" && <Badge key="e" tone={kybTone(status)}>{tx("Exporter", "المصدّر")}: {L(KYB_STATUS[status])}</Badge>,
     side?.release && !side.release.answer && <span key="w" className="font-medium text-mark">{tx("Warehouse request", "طلب انتظار في المستودع")}</span>,
     released ? <span key="r" className="text-ok">{tx("Released", "أُفرج عنها")}</span>
@@ -168,7 +168,7 @@ function checkWords(sum: ReturnType<typeof checkSummary>, tx: (en: string, ar: s
   const ok = sum.total - sum.fail - sum.warn - sum.pending;
   return [
     ok && tx(`${ok} agree`, `${ok} مطابقة`),
-    sum.fail && tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"}`, `${sum.fail} مشكلة`),
+    sum.fail && tx(`${sum.fail} problem${sum.fail === 1 ? "" : "s"}`, `${arProblems(sum.fail)}`),
     sum.warn && tx(`${sum.warn} to look at`, `${sum.warn} للنظر`),
     sum.pending && tx(`${sum.pending} to come`, `${sum.pending} قادمة`),
   ].filter(Boolean).join(" · ");
@@ -207,12 +207,12 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
   const status = final ? tx(`${L(outcomeName(me.org.id, final.kind)).split(":")[0]} on ${fmtDate(final.at, "en")} · ${final.ref}`, `${L(outcomeName(me.org.id, final.kind)).split(":")[0]} في ${fmtDate(final.at, "ar")} · ${final.ref}`)
     : !toDecide.length ? (o ? tx(`Re-test asked (${o.ref}). Record the outcome your system decides`, `طُلبت إعادة الفحص (${o.ref}). سجّل النتيجة التي يقررها نظامكم`) : tx("Declared and arrived. Record the outcome your system decides", "قُدّم البيان ووصلت البضاعة. سجّل النتيجة التي يقررها نظامكم"))
     : r && !r.answer ? tx("The importer asks to keep the goods in its warehouse", "يطلب المستورد إبقاء البضاعة في مستودعه")
-    : before && sum.fail ? tx(`${sum.fail} document problem${sum.fail === 1 ? "" : "s"}: ask for corrections before arrival`, `${sum.fail} مشكلة في المستندات: اطلب التصحيح قبل الوصول`)
+    : before && sum.fail ? tx(`${sum.fail} document problem${sum.fail === 1 ? "" : "s"}: ask for corrections before arrival`, `${arProblems(sum.fail)} في المستندات: اطلب التصحيح قبل الوصول`)
     : before && !side?.plan ? tx(`To plan before arrival on ${fmtDate(s.eta, "en")}`, `للتخطيط قبل الوصول في ${fmtDate(s.eta, "ar")}`)
-    : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${sum.pending} مستند`) : tx("Documents to sign off", "مستندات للمراجعة"))
+    : before && !side?.checked ? (sum.pending ? tx(`Waiting for ${sum.pending} document${sum.pending === 1 ? "" : "s"}`, `بانتظار ${arDocsOf(sum.pending)}`) : tx("Documents to sign off", "مستندات للمراجعة"))
     : tx(`Ready for arrival on ${fmtDate(s.eta, "en")}`, `جاهز للوصول في ${fmtDate(s.eta, "ar")}`);
 
-  const allChecks = <More show={tx(`Show all ${checks.length} checks`, `اعرض الفحوصات الـ${checks.length}`)} hide={tx("Hide the checks", "أخفِ الفحوصات")}><div className="my-2"><CheckRows s={s} me={me} checks={checks} before={before} /></div></More>;
+  const allChecks = <More show={tx(`Show all ${checks.length} checks`, `اعرض كل الفحوصات (${checks.length})`)} hide={tx("Hide the checks", "أخفِ الفحوصات")}><div className="my-2"><CheckRows s={s} me={me} checks={checks} before={before} /></div></More>;
   const steps: Step[] = [
     side?.checked ? {
       name: tx("Check the documents", "مراجعة المستندات"), done: tx("Documents checked", "رُوجعت المستندات"), state: "done",
@@ -222,10 +222,10 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       body: <>
         <p className="text-muted">{checkWords(sum, tx) || tx("No checks for these goods.", "لا فحوصات لهذه البضاعة.")}</p>
         {problems.length > 0 && <CheckRows s={s} me={me} checks={problems} before={before} />}
-        {waits.map(([what, n]) => <p key={what.en} className="flex items-center gap-2 text-muted"><CircleDashed className="size-4 shrink-0 text-faint" />{L(what)}{n > 1 ? tx(` (${n} checks)`, ` (${n} فحوصات)`) : ""}</p>)}
+        {waits.map(([what, n]) => <p key={what.en} className="flex items-center gap-2 text-muted"><CircleDashed className="size-4 shrink-0 text-faint" />{L(what)}{n > 1 ? tx(` (${n} checks)`, ` (${arN(n, ["فحص واحد", "فحصان", "فحوص", "فحصاً"])})`) : ""}</p>)}
         {fine.length > 0 && <div><More show={tx(`Show the ${fine.length} that agree`, `اعرض المطابقة (${fine.length})`)} hide={tx("Hide them", "أخفِها")}><div className="my-2"><CheckRows s={s} me={me} checks={fine} before={before} /></div></More></div>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <button disabled={sum.fail > 0 || sum.pending > 0} onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark documents checked", "علّم المستندات كمراجَعة")}</button>
+          <button disabled={sum.fail > 0 || sum.pending > 0} onClick={() => markAgencyChecked(me.actor, s.id)} className={cx(btn.primary, "w-full sm:w-auto")}><CheckCheck className="size-4" />{tx("Mark documents checked", "علّم المستندات مراجَعةً")}</button>
           {(sum.fail > 0 || sum.pending > 0) && <span className="text-muted">{sum.fail ? tx("Once the problems are corrected", "بعد تصحيح المشكلات") : tx("Once every document is in", "بعد وصول كل المستندات")}</span>}
         </div>
       </>,
@@ -234,7 +234,7 @@ export function AgencySteps({ s, me }: { s: Shipment; me: Me }) {
       meta: <><span className="block">{released ? tx("Not signed off here before your certificate was issued", "لم تُراجع هنا قبل إصدار شهادتكم") : tx("Not signed off before the declaration", "لم تُراجع قبل تقديم البيان")} · {checkWords(sum, tx)}</span>{allChecks}</>,
     },
     side?.plan && !editingPlan ? {
-      name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط"), state: "done",
+      name: tx("Plan on arrival", "الخطة عند الوصول"), done: tx("Planned", "خُطّط لها"), state: "done",
       meta: <>
         <span className="block font-medium text-fg">{L(pathName(me.org.id, side.plan.path))}</span>
         <span className="block">{side.booked && <>{tx("expected", "المتوقع")} {day(side.booked.on)} · {L(side.booked.place)} · </>}{who(side.plan.by)} · {tx("the importer and broker see it", "يراه المستورد والمخلّص")}</span>
@@ -616,7 +616,7 @@ export function SupplierRecord({ s, me }: { s: Shipment; me: Me }) {
   return (
     <div className="border-t border-line px-5 py-3 text-[12.5px]">
       {rs.length ? <>
-        <div className="font-medium text-bad">{tx(`Refused by you ${rs.length === 1 ? "once" : `${rs.length} times`} in the last 12 months`, `رفضتم شحناته ${rs.length} مرة خلال آخر 12 شهراً`)}</div>
+        <div className="font-medium text-bad">{tx(`Refused by you ${rs.length === 1 ? "once" : `${rs.length} times`} in the last 12 months`, `رفضتم شحناته ${arN(rs.length, ["مرة واحدة", "مرتين", "مرات", "مرة"])} خلال آخر 12 شهراً`)}</div>
         <ul className="mt-1 space-y-0.5 text-muted">
           {rs.map((r, i) => <li key={i}>{L(r.goods)} · {fmtDate(r.at, lang)} · {L(outcomeName(me.org.id, r.outcome))} · <span className="ltr whitespace-nowrap font-mono">{r.ref}</span></li>)}
         </ul>

@@ -60,7 +60,7 @@ export function TeamCard({ me }: { me: Me }) {
           <div className="grid gap-3 sm:grid-cols-3">
             <div><label className={label} htmlFor="tm-name">{tx("Full name", "الاسم الكامل")}</label><input id="tm-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} /></div>
             <div><label className={label} htmlFor="tm-email">{customs ? tx("Government e-mail", "البريد الحكومي") : tx("Work e-mail", "بريد العمل")}</label><input id="tm-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={cx(field, "ltr")} /></div>
-            <div><label className={label} htmlFor="tm-title">{tx("Job title, if you like", "المسمى الوظيفي، اختياري")}</label><input id="tm-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
+            <div><label className={label} htmlFor="tm-title">{tx("Job title, if you like", "المسمى الوظيفي (اختياري)")}</label><input id="tm-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} className={field} /></div>
           </div>
           {!customs && (
             <div className="grid gap-3 sm:grid-cols-2">

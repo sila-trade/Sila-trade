@@ -3,6 +3,7 @@ import { BadgeCheck, CircleAlert } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { useTx } from "@/components/sila/bits";
 import { OwnChecks } from "@/components/sila/kyb";
+import { VerifyCompany } from "@/components/sila/verify-company";
 import { useSilaPlatform } from "@/components/sila/send-elsewhere";
 import { TeamCard } from "@/components/sila/team";
 import { ContactLine } from "@/components/sila/change-email";
@@ -44,6 +45,7 @@ export default function Settings() {
         <TeamCard me={me} />
       </div>
       {/* a supplier abroad: Sila's checks on it, and changing the bank account on its invoices */}
+      {o.kyb && <VerifyCompany me={me} className="mt-6" />}
       {o.kyb && <OwnChecks me={me} />}
     </>
   );

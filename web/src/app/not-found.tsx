@@ -13,7 +13,7 @@ export default function NotFound() {
         title={tx("This page doesn't exist", "هذه الصفحة غير موجودة")}
         sub={tx("The link may be mistyped or out of date. Start from the home page, or go straight to one of these.", "ربما كُتب الرابط خطأً أو لم يعد صالحاً. ابدأ من الصفحة الرئيسية، أو انتقل مباشرة إلى إحدى هذه الصفحات.")}
         actions={<>
-          <Link href="/" className={btnLg.primary}>{tx("Go to the home page", "الصفحة الرئيسية")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+          <Link href="/" className={btnLg.primary}>{tx("Go to the home page", "انتقل إلى الصفحة الرئيسية")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
           <Link href="/contact/" className={btnLg.secondary}>{tx("Talk to us", "تواصل معنا")}</Link>
         </>} />
       <Section tone="white">

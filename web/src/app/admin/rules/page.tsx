@@ -11,6 +11,7 @@ import { whenOf } from "@/lib/sila/process";
 import { addRule, toggleRule } from "@/lib/sila/store";
 import { DOC_TYPES, type DocType, type Goods, type Layer, type Milestone, type Mode, type Rule } from "@/lib/sila/types";
 import { useT } from "@/components/i18n-provider";
+import { arFiles } from "@/lib/i18n";
 
 const LAYERS: Layer[] = ["baseline", "origin", "mode", "goods", "terms", "payment"];
 /** What each layer adds to a file's checklist. */
@@ -95,7 +96,7 @@ export default function Rules() {
                       })()}
                     </div>
                     <div className="w-56 text-[12px] text-muted"><div>{when(r)}</div><div className="text-faint">{ownerName(r.owner)} · {L(MILESTONE[r.due].label)}</div></div>
-                    <span className="w-16 text-[12.5px] tabular-nums text-muted">{tx(`${used(r.id)} file${used(r.id) === 1 ? "" : "s"}`, `${used(r.id)} ملفات`)}</span>
+                    <span className="w-16 text-[12.5px] tabular-nums text-muted">{tx(`${used(r.id)} file${used(r.id) === 1 ? "" : "s"}`, `${arFiles(used(r.id))}`)}</span>
                     <label className="flex cursor-pointer items-center gap-2 text-[12px] text-muted">
                       <input type="checkbox" checked={r.active} onChange={() => toggleRule(me.actor, r.id)} className="size-4 accent-[#0e2a4f]" />{r.active ? tx("On", "مفعّلة") : tx("Off", "متوقفة")}
                     </label>

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
 import { fmtDate, short as shortHash } from "@/lib/format";
-import { termsIn } from "@/lib/i18n";
+import { termsIn, arDocs } from "@/lib/i18n";
 import { bankCalls, bankSetDefault, bankSetDocs, creditCurrency, creditOf, notIn } from "@/lib/sila/bank";
 import { COUNTRY, DOC, POSTS } from "@/lib/sila/catalog";
 import { docOf } from "@/lib/sila/engine";
@@ -56,7 +56,7 @@ export function BankSetCard({ s, me, token, className }: { s: Shipment; me: Me; 
               <FileStack className="size-4 shrink-0 text-faint" />
               <span className="min-w-0 flex-1">
                 <span className="ltr block truncate text-start font-mono text-[12.5px] font-medium">{x.id}</span>
-                <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${x.docs.length} مستندات`)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {x.to ? setStanding(me, s, x, lang) : fmtDate(x.at, lang)}</span>
+                <span className="block truncate text-[12px] text-muted">{tx(`${x.docs.length} documents`, `${arDocs(x.docs.length)}`)} · {L(me.st.orgs[x.org]?.short ?? { en: "", ar: "" })} · {x.to ? setStanding(me, s, x, lang) : fmtDate(x.at, lang)}</span>
                 {/* the bank's own words with its latest decision: what was found, so the seller knows what to correct */}
                 {x.acts?.at(-1)?.note && <span className="mt-0.5 block text-[12px] text-fg">{x.acts.at(-1)!.note}</span>}
               </span>
@@ -203,7 +203,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
         <div className="min-w-0 max-w-2xl">
           <div className="mb-1 text-[13px] text-muted">{tx("Shipment file", "ملف الشحنة")} <span className="ltr font-mono text-[12.5px]">{s.id}</span></div>
           <h1 className="title text-[22px] text-fg sm:text-[26px]">{tx("Document set for the bank", "مجموعة مستندات للبنك")}</h1>
-          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${docs.length} مستندات، أعدّتها ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
+          <p className="mt-1.5 text-[13.5px] text-muted"><span className="ltr font-mono">{set.id}</span> · {tx(`${docs.length} documents, made ${fmtDate(set.at, "en")} by ${short(set.org)}.`, `${arDocs(docs.length)}، أعدّتها ${short(set.org)} في ${fmtDate(set.at, "ar")}.`)}</p>
           {failed && <p role="alert" className="mt-1 text-[13px] text-bad">{tx("The PDF couldn't be prepared. Try again in a moment.", "تعذّر تجهيز ملف PDF. حاول مجدداً بعد قليل.")}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -280,7 +280,7 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
           <p className="mt-4 border-t border-line pt-2.5 text-[10.5px] leading-relaxed text-muted">
             {tx(`Each document is signed in Sila by the company that sent it. Verify this set at sila.kw/verify with ${set.id}, or any document by its number or its PDF. `, `كل مستند موقّع في صلة من الشركة التي أرسلته. تحقق من هذه المجموعة على sila.kw/verify بالمرجع ${set.id}، أو من أي مستند برقمه أو بملف PDF. `)}
             {lc ? tx("Sila's check compares the documents with the credit's terms on the file; the bank examines the presentation. ", "يقارن فحص صلة المستندات بشروط الاعتماد المسجلة في الملف، ويفحص البنك المستندات المقدّمة. ")
-              : tx("The bank presents the documents as listed; Sila's check is for reference. ", "يقدّم البنك المستندات كما هي مذكورة، وفحص صلة للاطلاع. ")}
+              : tx("The bank presents the documents as listed; Sila's check is for reference. ", "يقدّم البنك المستندات كما هي مذكورة، وفحص صلة للاسترشاد. ")}
             {transport?.ebl ? tx("The bill of lading here is a copy: title passes only by transfer of the electronic bill in Sila.", "البوليصة هنا نسخة: تنتقل الملكية فقط بتحويل البوليصة الإلكترونية في صلة.")
               : transport && s.originals?.how !== "telex" ? tx("The bill of lading here is a copy: present the originals on paper where the credit calls for them.", "البوليصة هنا نسخة: قدّم الأصول الورقية حيث يطلبها الاعتماد.") : ""}
           </p>

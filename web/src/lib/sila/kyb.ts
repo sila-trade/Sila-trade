@@ -53,7 +53,7 @@ export function screenedOn(st: Pick<State, "screening">, o: Org, now: number): {
  * Where a company stands. `verified`: every check made and nothing open. `hold`: a check is suspended or monitoring
  * found something not yet looked at. `partial`: some checks still to make. `none`: not verified.
  */
-export type KybStatus = "verified" | "hold" | "partial" | "none";
+export type KybStatus = "verified" | "hold" | "partial" | "none" | "refused";
 
 /** Alerts that put verification on hold until a reviewer looks at them (a pattern across files is for review only). */
 const holds = (a: KybAlert) => a.state === "open" && a.kind !== "pattern";
@@ -61,6 +61,7 @@ const holds = (a: KybAlert) => a.state === "open" && a.kind !== "pattern";
 export function kybStatus(o?: Org): KybStatus {
   if (!o) return "none";
   if (o.suspended) return "hold";
+  if (o.kyb?.refused) return "refused";
   if (!o.kyb) return o.alerts?.some(holds) ? "hold" : o.verified === "verified" ? "verified" : "none";
   const states = KYB_KEYS.map((k) => o.kyb!.checks[k].state);
   if (states.includes("suspended") || o.kyb.alerts.some(holds)) return "hold";
@@ -73,8 +74,9 @@ export const KYB_STATUS: Record<KybStatus, Bi> = {
   hold: b("On hold", "معلّق"),
   partial: b("Partly verified", "موثّقة جزئياً"),
   none: b("Not verified", "غير موثّقة"),
+  refused: b("Couldn't be verified", "تعذّر توثيقها"),
 };
-export const kybTone = (s: KybStatus) => (s === "verified" ? "ok" : s === "hold" ? "bad" : s === "partial" ? "warn" : "neutral") as "ok" | "bad" | "warn" | "neutral";
+export const kybTone = (s: KybStatus) => (s === "verified" ? "ok" : s === "hold" || s === "refused" ? "bad" : s === "partial" ? "warn" : "neutral") as "ok" | "bad" | "warn" | "neutral";
 
 /** The open alerts that hold a company's verification, most recent first. */
 export const openAlerts = (o?: Org) => alertsOf(o).filter((a) => a.state === "open").sort((x, y) => y.at.localeCompare(x.at));

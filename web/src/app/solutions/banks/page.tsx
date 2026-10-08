@@ -10,7 +10,7 @@ export default function Banks() {
     <SolutionPage scene="credit"
       title={tx("Trade documents you can trust before you pay", "مستندات تجارية تثق بها قبل أن تدفع")}
       sub={tx("The importer sends you a credit's or a collection's documents as soon as they are signed: each from a verified sender, checked against the credit's terms, and impossible to alter unseen. Examination and payment stay with you.",
-        "يشارك المستورد معك مستندات الاعتماد أو التحصيل فور توقيعها: كلٌّ من مرسل موثّق، ومفحوص مقابل شروط الاعتماد، ولا يمكن تعديله دون أن يظهر ذلك. ويبقى الفحص والدفع لك.")}
+        "يرسل إليك المستورد مستندات الاعتماد أو التحصيل فور توقيعها: كلٌّ من مرسل موثّق، ومفحوص مقابل شروط الاعتماد، ولا يمكن تعديله دون أن يظهر ذلك. ويبقى الفحص والدفع لك.")}
       action={{ href: "/contact/#banks", label: tx("Talk to us", "تواصل معنا") }}
       compare={[
         [tx("Documents arrive by courier or as scans, days after shipment.", "تصل المستندات بالبريد السريع أو صوراً بعد الشحن بأيام."),

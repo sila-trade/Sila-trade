@@ -108,6 +108,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     benchmarks: config.BENCHMARKS === "on", fx: config.FX_RATES === "on", screeningHours: config.SCREENING_EVERY_HOURS,
     regulationHours: (regulation === undefined ? config.REGULATION_WATCH === "on" : !!regulation) ? config.REGULATION_WATCH_EVERY_HOURS : undefined,
     registryHours: config.REGISTRY_WATCH === "on" ? config.REGISTRY_WATCH_EVERY_HOURS : undefined,
+    diligenceDays: (diligence === undefined ? config.DILIGENCE === "on" : !!diligence) ? config.DILIGENCE_EVERY_DAYS : undefined,
   });
   verifyRoutes(app, pool);
   testRoutes(app, pool, config);

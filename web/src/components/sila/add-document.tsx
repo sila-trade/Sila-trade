@@ -72,7 +72,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
           <div className="space-y-6">
             {onSubmit && (
               <section>
-                <h3 className={heading}>{tx("Still needed from you", "مطلوب منك")}<span className="ms-1.5 font-normal tabular-nums text-faint">{owed.length}</span></h3>
+                <h3 className={heading}>{tx("Still needed from you", "ما زال مطلوباً منك")}<span className="ms-1.5 font-normal tabular-nums text-faint">{owed.length}</span></h3>
                 {owed.length ? (
                   <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
                     {owed.map((it) => (
@@ -138,7 +138,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace }: { s: Sh
               </div>
             ) : ready ? (
               <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[13px]">
-                <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(DOC[entry.type].name))}`, `${L(DOC[entry.type].name)} مثال`)}</span>
+                <span className="font-medium">{file?.name ?? tx(`Example ${lowerFirst(L(DOC[entry.type].name))}`, `${L(DOC[entry.type].name)} (مثال)`)}</span>
                 <span className="block text-[12px] text-muted">{tx("Ready to sign.", "جاهز للتوقيع.")}</span>
               </div>
             ) : (

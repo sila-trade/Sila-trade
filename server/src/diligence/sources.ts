@@ -6,7 +6,7 @@ import { score, words } from "../screening/match";
 // the source returns: Wikidata for politically exposed people, GLEIF for a company's parents, GDELT for adverse media
 // and RDAP for when a domain was registered. Each throws when its source can't be read, so the check says so.
 
-export type Sources = { get: Getter; wikidata: string; gdelt: string; rdap: string; gleif: string; pause: (ms: number) => Promise<void> };
+export type Sources = { get: Getter; wikidata: string; gdelt: string; rdap: string; gleif: string; doh?: string; pause: (ms: number) => Promise<void> };
 
 const json = async (get: Getter, url: string, accept = "application/json", maxBytes = 4 * 1024 * 1024) => {
   const r = await get(url, { accept, maxBytes, timeoutMs: 30_000 });
@@ -121,4 +121,24 @@ export async function domainAge(src: Sources, domain: string, now = Date.now()):
   const events = (JSON.parse(r.body).events ?? []) as { eventAction?: string; eventDate?: string }[];
   const reg = events.find((e) => e.eventAction === "registration")?.eventDate;
   return reg ? Math.max(0, Math.floor((now - Date.parse(reg)) / 86_400_000)) : undefined;
+}
+
+// ---------------------------------------------------------------- whether a domain exists (DNS over HTTPS)
+
+/** Domains reserved for examples and tests (RFC 2606, RFC 6761): no company can hold one. */
+export const RESERVED = /(^|\.)(example|test|invalid|localhost)$|(^|\.)example\.(com|net|org)$/i;
+
+/**
+ * Whether a domain is in the DNS at all, read over HTTPS from a public resolver (Google's JSON API): false when the
+ * resolver says it doesn't exist (NXDOMAIN), true when it answers for it. Throws when the resolver can't be read, so a
+ * resolver down never makes a company's domain look missing.
+ */
+export async function domainExists(src: Sources, domain: string): Promise<boolean> {
+  if (!src.doh) throw new Error("no DNS resolver configured");
+  const r = await json(src.get, `${src.doh}?name=${encodeURIComponent(domain)}&type=NS`, "application/dns-json", 256 * 1024);
+  if (r.status !== 200) throw new Error(`the DNS resolver answered ${r.status}`);
+  const status = (JSON.parse(r.body) as { Status?: number }).Status;
+  if (status === 3) return false;
+  if (status === 0) return true;
+  throw new Error(`the DNS resolver couldn't say (status ${status})`);
 }

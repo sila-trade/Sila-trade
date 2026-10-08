@@ -1,5 +1,5 @@
 "use client";
-import type { Bi } from "@/lib/i18n";
+import { type Bi, arDocsOf, arN } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
 import { isActionable, isOpen, stage } from "@/lib/sila/engine";
 import type { Shipment, State } from "@/lib/sila/types";
@@ -20,7 +20,7 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
   if (k === "problems") {
     const it = s.checklist.find((i) => i.state === "needs_correction");
     const who = it ? st.orgs[it.owner]?.short : undefined;
-    return { text: it ? b(`${DOC[it.type].short.en} to fix · ${who?.en ?? ""}`, `${DOC[it.type].short.ar} للتصحيح · ${who?.ar ?? ""}`) : b("A check failed", "تحقق غير ناجح"), tone: "bad" };
+    return { text: it ? b(`${DOC[it.type].short.en} to fix · ${who?.en ?? ""}`, `${DOC[it.type].short.ar} للتصحيح · ${who?.ar ?? ""}`) : b("A check failed", "فحص لم ينجح"), tone: "bad" };
   }
   const now = Date.now();
   const mine = s.checklist.filter((i) => i.owner === me && isActionable(i, s, now));
@@ -29,8 +29,8 @@ export function nextStep(s: Shipment, st: State, me: string): { text: Bi; tone: 
   const owners = [...new Set(others.map((i) => i.owner))];
   const first = st.orgs[owners[0]]?.short;
   const n = others.length, more = owners.length - 1;
-  const docsAr = n === 1 ? "مستند واحد" : n === 2 ? "مستندين" : n <= 10 ? `${n} مستندات` : `${n} مستنداً`;
-  const moreAr = more === 0 ? "" : more === 1 ? " وطرف آخر" : more === 2 ? " وطرفين آخرين" : ` و${more} أطراف أخرى`;
+  const docsAr = arDocsOf(n);
+  const moreAr = more === 0 ? "" : ` و${arN(more, ["طرف آخر", "طرفين آخرين", "أطراف أخرى", "طرفاً آخر"])}`;
   return {
     text: b(`Waiting for ${n} document${n === 1 ? "" : "s"} from ${first?.en ?? ""}${more ? ` and ${more} other${more === 1 ? "" : "s"}` : ""}`, `بانتظار ${docsAr} من ${first?.ar ?? ""}${moreAr}`),
     tone: "neutral",

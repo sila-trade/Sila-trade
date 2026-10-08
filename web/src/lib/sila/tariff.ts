@@ -1,4 +1,4 @@
-import { type Bi, lowerFirst } from "../i18n";
+import { type Bi, lowerFirst, arN } from "../i18n";
 import { GAFTA, GCC } from "./catalog";
 import { CORE } from "./tariff-core";
 import type { Line, Shipment } from "./types";
@@ -337,7 +337,7 @@ export function goodsName(kw: KwLine[]): Bi {
   const names = all.filter((n, i) => !all.some((m, j) => j !== i && m.en.length > n.en.length && m.en.toLowerCase().includes(n.en.toLowerCase())));
   if (names.length === 1) return names[0];
   if (names.length === 2) return { en: `${names[0].en} and ${lowerFirst(names[1].en)}`, ar: `${names[0].ar} و${names[1].ar}` };
-  return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar} و${names.length - 1} أصناف أخرى` };
+  return { en: `${names[0].en} and ${names.length - 1} more`, ar: `${names[0].ar} و${arN(names.length - 1, ["صنف آخر", "صنفان آخران", "أصناف أخرى", "صنفاً آخر"])}` };
 }
 
 /** PAI's conformity listing for a line, in words. */

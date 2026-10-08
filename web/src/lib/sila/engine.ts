@@ -3,7 +3,7 @@ import { clock, demoHash, digest, fabricating, newId } from "./env";
 import { COUNTRY, DOC, GCC, GOODS, incotermOf, originGroup, PAPER_TYPES, RULES } from "./catalog";
 import { agencyName, agencyRef, dutyLine, goodsName, hasRate, type KwLine, lineName, lineOf, tariffLines, tariffReady, toKwd } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Doc, DocType, Goods, ItemState, Line, Milestone, Payment, Request, Rule, Shipment, Stage, State } from "./types";
-import { lowerFirst } from "../i18n";
+import { lowerFirst, arDocs } from "../i18n";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -386,7 +386,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const detail = short.length
         ? b(`${short.map((l) => `${l.hs} (${l.hs.length} digits)`).join(", ")} on the invoice: Kuwait's tariff has 12-digit lines`, `${short.map((l) => `${l.hs} (${l.hs.length} أرقام)`).join("، ")} في الفاتورة: بنود التعرفة الكويتية من 12 رقماً`)
         : unknown.length
-          ? b(`${unknown.map((l) => l.hs).join(", ")} ${unknown.length === 1 ? "isn't a line" : "aren't lines"} in Kuwait's tariff`, `${unknown.map((l) => l.hs).join("، ")} ليس بنداً في التعرفة الكويتية`)
+          ? b(`${unknown.map((l) => l.hs).join(", ")} ${unknown.length === 1 ? "isn't a line" : "aren't lines"} in Kuwait's tariff`, `${unknown.map((l) => l.hs).join("، ")} ${unknown.length === 1 ? "ليس بنداً" : "ليست بنوداً"} في التعرفة الكويتية`)
           : banned.length
             ? b(`${banned.map((l) => l.hs).join(", ")}: import prohibited (${banned.flatMap((l) => lineOf(l.hs)!.prohibited).map((a) => agencyName(a).en).join(", ")})`, `${banned.map((l) => l.hs).join("، ")}: الاستيراد ممنوع (${banned.flatMap((l) => lineOf(l.hs)!.prohibited).map((a) => agencyName(a).ar).join("، ")})`)
             : tariffReady()
@@ -444,7 +444,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const diffs: { text: Bi; doc: string }[] = [];
       for (const d of ds) {
         const on = b(`the ${lowerFirst(DOC[d.type].name.en)}`, DOC[d.type].name.ar);
-        if (d.lines!.length !== s.lines.length) diffs.push({ doc: d.id, text: b(`The file declares ${s.lines.length} line${s.lines.length === 1 ? "" : "s"}; ${on.en} has ${d.lines!.length}`, `يصرّح الملف بـ${s.lines.length} بند، و${on.ar} فيها ${d.lines!.length}`) });
+        if (d.lines!.length !== s.lines.length) diffs.push({ doc: d.id, text: b(`The file declares ${s.lines.length} line${s.lines.length === 1 ? "" : "s"}; ${on.en} has ${d.lines!.length}`, `بنود الملف ${s.lines.length}، وبنود ${on.ar} ${d.lines!.length}`) });
         s.lines.forEach((l, i) => {
           const x = d.lines![i];
           if (!x) return;
@@ -479,6 +479,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const ds = s.checklist.filter((i) => i.doc).map((i) => st.docs[i.doc!]).filter(Boolean);
     const unverified = ds.filter((d) => st.orgs[d.submittedBy]?.verified !== "verified");
+    // a sender Sila's checks couldn't verify: its documents fail the check, with why
+    const refused = [...new Set(ds.map((d) => d.submittedBy))].map((o) => st.orgs[o]).filter((o) => !!o?.kyb?.refused);
+    if (refused.length) {
+      checks.push({ key: "issuer", label: b("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), state: "fail",
+        detail: b(refused.map((o) => `Sila couldn't verify ${o!.short.en}: ${o!.kyb!.refused!.reasons.map((r) => r.en).join("; ")}`).join(". "), refused.map((o) => `تعذّر على صلة توثيق ${o!.short.ar}: ${o!.kyb!.refused!.reasons.map((r) => r.ar).join("؛ ")}`).join(". ")),
+        docs: ds.filter((d) => refused.some((o) => o!.id === d.submittedBy)).map((d) => d.id) });
+      return checks;
+    }
     // each sender Sila hasn't verified yet, with how many of the documents are its own
     const senders = [...new Set(unverified.map((d) => d.submittedBy))].map((o) => ({ name: st.orgs[o]?.short ?? b(o, o), n: unverified.filter((d) => d.submittedBy === o).length }));
     const pending = b(senders.map((x) => `${x.name.en} (${x.n} document${x.n > 1 ? "s" : ""})`).join(", "),
@@ -486,7 +494,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     checks.push({ key: "issuer", label: b("Senders verified, documents signed", "المرسلون موثّقون والمستندات موقّعة"), state: !ds.length ? "pending" : unverified.length ? "warn" : "pass",
       detail: !ds.length ? b("No documents yet", "لا مستندات بعد")
         : unverified.length ? b(`Verification still pending for ${pending.en}`, `لم يكتمل بعد توثيق ${pending.ar}`)
-          : b(`${ds.length} documents, each signed by a verified company and unchanged since`, `${ds.length} مستندات، كل منها موقّع من شركة موثّقة ولم يتغير`), docs: ds.map((d) => d.id) });
+          : b(`${ds.length} documents, each signed by a verified company and unchanged since`, `${arDocs(ds.length)}، كل منها موقّع من شركة موثّقة ولم يتغير`), docs: ds.map((d) => d.id) });
   }
   return checks;
 }

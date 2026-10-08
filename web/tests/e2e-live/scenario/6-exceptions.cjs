@@ -71,9 +71,11 @@ stage("exceptions", async (k) => {
   // the order in doubt, the importer stops sharing the file with customs: the post no longer sees it
   const seenBefore = F.fileOf(await k.state(officer), id);
   await go(col, `/trade/shipment/?id=${id}#customs`, 2000);
-  const stop = col.getByRole("button", { name: "Withdraw from customs" });
+  const stop = col.getByRole("switch", { name: "Customs sees this file before arrival" });
   if (await stop.count()) {
-    await stop.first().click(); await col.waitForTimeout(1200);
+    // turning it off asks first, saying what stopping means
+    await stop.first().click(); await col.waitForTimeout(400);
+    await col.getByRole("dialog").getByRole("button", { name: "Stop", exact: true }).click(); await col.waitForTimeout(1200);
     const unshared = await until(col, (st) => F.fileOf(st, id)?.customs?.shared === false);
     ok(!!seenBefore && F.fileOf(unshared, id)?.customs?.shared === false, "the order in doubt, the importer stops sharing the file with customs, which saw it until then");
     ok(!F.fileOf(await k.state(officer), id), "and the post no longer sees it");

@@ -9,6 +9,7 @@ import { DocModal } from "@/components/sila/paper";
 import { DOC, readField } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { useT } from "@/components/i18n-provider";
+import { arDocs, arDocsOf, arN } from "@/lib/i18n";
 
 /**
  * Fields Sila read with low confidence, for Sila to see how its reading performs. The company that uploaded each
@@ -35,7 +36,7 @@ function Performance() {
   const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
   return (
     <>
-      <PageHeader title={tx("Reading documents", "قراءة المستندات")} sub={st?.on ? tx(`Reader ${st.reader}. A type is read onto senders' forms once ${pct(st.bar)} of fields agree over ${st.min} documents.`, `القارئ ${st.reader}. يُقرأ النوع في نماذج المرسلين بعد أن تتطابق ${pct(st.bar)} من الحقول على ${st.min} مستنداً.`) : undefined} />
+      <PageHeader title={tx("Reading documents", "قراءة المستندات")} sub={st?.on ? tx(`Reader ${st.reader}. A type is read onto senders' forms once ${pct(st.bar)} of fields agree over ${st.min} documents.`, `القارئ ${st.reader}. يُقرأ النوع في نماذج المرسلين بعد أن تتطابق ${pct(st.bar)} من الحقول على ${arDocsOf(st.min)}.`) : undefined} />
       {problem && <p role="alert" className="mb-3 text-[12.5px] text-bad">{problem}</p>}
       <Card>
         <CardHeader title={tx("By document type", "حسب نوع المستند")} count={st?.types.length} />
@@ -47,7 +48,7 @@ function Performance() {
                 <ScanText className="size-5 shrink-0 text-sea-500" strokeWidth={1.5} />
                 <div className="min-w-0 flex-1 basis-56">
                   <div className="text-[13.5px] font-semibold">{L(DOC[t.type]?.name ?? { en: t.type, ar: t.type })}</div>
-                  <div className="mt-0.5 text-[12px] text-muted">{tx(`${t.documents} documents · ${t.agreed} of ${t.total} fields as senders stated them`, `${t.documents} مستند · ${t.agreed} من ${t.total} حقلاً كما ذكرها المرسلون`)}</div>
+                  <div className="mt-0.5 text-[12px] text-muted">{tx(`${t.documents} documents · ${t.agreed} of ${t.total} fields as senders stated them`, `${arDocs(t.documents)} · ${t.agreed} من ${arN(t.total, ["حقل واحد", "حقلين", "حقول", "حقلاً"])} كما ذكرها المرسلون`)}</div>
                 </div>
                 {t.rate !== null && <span className="ltr text-[13px] font-semibold tabular-nums">{pct(t.rate)}</span>}
                 {t.mode === "prefill" ? <Badge tone="ok">{tx("On senders' forms", "في نماذج المرسلين")}</Badge> : null}
@@ -103,7 +104,7 @@ function Queue() {
           <ul className="divide-y divide-line text-[12.5px]">
             {done.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-2.5">
-                <span>{L(DOC[st.docs[r.doc].type].short)} · {L(readField(r.field))} · <span className="ltr font-mono">{r.value}</span>{r.state === "corrected" && <span className="text-muted"> ({tx("read as", "قُرئ")} <span className="ltr font-mono">{r.read}</span>)</span>}</span>
+                <span>{L(DOC[st.docs[r.doc].type].short)} · {L(readField(r.field))} · <span className="ltr font-mono">{r.value}</span>{r.state === "corrected" && <span className="text-muted"> ({tx("read as", "قُرئ على أنه")} <span className="ltr font-mono">{r.read}</span>)</span>}</span>
                 <span className="flex items-center gap-2"><OrgLine org={st.orgs[st.docs[r.doc].submittedBy]} className="text-muted" /><Badge tone={r.state === "corrected" ? "warn" : "ok"}>{r.state === "corrected" ? tx("Corrected", "صُحّح") : tx("Confirmed", "أُكّد")}</Badge></span>
               </li>
             ))}
