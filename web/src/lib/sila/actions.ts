@@ -7,7 +7,7 @@ import { placeCheck, placeOf } from "./places";
 import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
-import { KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
+import { KYB_KEYS, KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
 import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS, riskOf, verdict } from "./diligence";
 import { refusalOf, reviewed, reviewOf } from "./review";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, nextActs, presentBy } from "./bank";
@@ -2929,6 +2929,7 @@ function kybMade(st: State, o: Org) {
 function kybByRules(st: State, o: Org, r: Diligenced) {
   const k = o.kyb, g = k?.given;
   if (!k || !g) return;
+  const before = Object.fromEntries(KYB_KEYS.map((key) => [key, k.checks[key].source.en]));
   const open = (key: KybKey) => k.checks[key].state === "pending" || k.checks[key].state === "missing";
   const papers = o.dd?.checks.find((c) => c.key === "papers");
   const found = (f: PaperFinding) => !!papers?.items?.some((i) => i.paper === "EXTRACT" && i.finding === f);
@@ -2954,6 +2955,13 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
   }
   made.push(...bankByRules(st, o, r.letter), ...chamberByRules(st, o));
   if (made.length) kybChecked(st, o, made);
+  // what the rules newly ask of the supplier, told to it once, with its link (the chamber waits on a certificate, no ask)
+  const asks = (["registry", "signatory", "bank"] as const).filter((key) => (k.checks[key].state === "missing" || k.checks[key].state === "suspended") && !!k.checks[key].source.en);
+  if (asks.some((key) => k.checks[key].source.en !== before[key])) {
+    const file = lastFileOf(st, o.id);
+    notify(st, wsOf(st, o.id), o.id, b("What Sila needs to verify your company", "ما تحتاجه صلة لتوثيق شركتكم"), sentence(asks.map((key) => k.checks[key].source)),
+      file && byLink(st, o.id) ? fileHref("trade", file) : "/trade/settings/", { mail: "verification" });
+  }
 }
 
 /**

@@ -120,6 +120,13 @@ describe("a supplier's four checks, made by the rules", () => {
     expect(k.checks.registry).toMatchObject({ state: "missing", source: { en: "The registration number given, 91330212MA2H000006, isn't on the extract" } });
     expect(k.checks.signatory).toMatchObject({ state: "missing", source: { en: "Chen Wei isn't named on the extract: give an extract that names who signs for the company" } });
     expect(k.checks.bank).toMatchObject({ state: "missing", source: { en: "The account given, 6222021001123456789, isn't on the bank's letter" } });
+    // the supplier hears what to give, with its link, once for what is new
+    const told = () => st.mails.filter((m) => m.to === "ningbo" && /^What Sila needs to verify your company/.test(m.subject.en));
+    expect(told()).toHaveLength(1);
+    expect(told()[0]?.body?.en).toMatch(/^The registration number given, 91330212MA2H000006, isn't on the extract\. Chen Wei isn't named on the extract/);
+    expect(told()[0]?.token).toBeTruthy();
+    ran({ extract: { read: true, number: false, name: true, signatory: false }, letter: { read: true, account: false, name: true } });
+    expect(told()).toHaveLength(1);
     ran({ extract: { read: false }, letter: { read: false } });
     k = nb().kyb!;
     expect(k.checks.registry.source.en).toBe("Sila couldn't read the extract's text (a scan or a photo): give the PDF the registry issued");
