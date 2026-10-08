@@ -46,3 +46,6 @@ next-env.d.ts
 
 # end-to-end screenshots and files written by the live suite
 /tests/e2e-live/out/
+
+# film test screenshots (tests/e2e/film.cjs)
+/film/

@@ -38,11 +38,13 @@ export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView
   const passed = s.checks.filter((c) => c.state === "pass").length;
   // the documents a check compared open in place, under it
   const [open, setOpen] = useState<string | null>(null);
-  // what needs attention first (failed, to note, waiting); the checks that passed open on demand
-  const [showPassed, setShowPassed] = useState(false);
+  // only what needs attention is listed (failed, to note); the checks that passed or wait for documents open on demand,
+  // their count already in the line under the title
+  const [showAll, setShowAll] = useState(false);
   const RANK = { fail: 0, warn: 1, pending: 2, pass: 3 } as const;
   const ordered = [...s.checks].sort((a, b) => RANK[a.state] - RANK[b.state]);
-  const shown = showPassed ? ordered : ordered.filter((c) => c.state !== "pass");
+  const issues = fails + warns, rest = s.checks.length - issues;
+  const shown = showAll ? ordered : ordered.slice(0, issues);
   return (
     <Card>
       <div className="border-b border-line px-5 py-3.5">
@@ -79,11 +81,12 @@ export function Checks({ s, st, me }: { s: Shipment; st?: State; me?: Me; onView
             </li>
           );
         })}
-        {passed > 0 && (
+        {rest > 0 && (
           <li>
-            <button onClick={() => setShowPassed(!showPassed)} aria-expanded={showPassed} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
-              <ChevronDown className={cx("size-4 transition", showPassed && "rotate-180")} />
-              {showPassed ? tx("Hide the checks that passed", "إخفاء الفحوصات الناجحة") : tx(`Show the ${passed} that passed`, `عرض الفحوصات الناجحة (${passed})`)}
+            <button onClick={() => setShowAll(!showAll)} aria-expanded={showAll} className="flex w-full items-center gap-2 px-5 py-3 text-start text-[12.5px] font-medium text-accent-text hover:bg-surface-2">
+              <ChevronDown className={cx("size-4 transition", showAll && "rotate-180")} />
+              {showAll ? tx("Hide the other checks", "أخفِ الفحوصات الأخرى")
+                : issues ? tx(`Show the other ${rest}`, `اعرض الفحوصات الأخرى (${rest})`) : tx(`Show the ${rest} checks`, `اعرض الفحوصات (${rest})`)}
             </button>
           </li>
         )}

@@ -1,13 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { PORTRAIT, pick, SEA_REEL, type Reel, type Shape, watchStart } from "./hero-video";
+import { type FramePlayer, PORTRAIT, pick, playFrames, SEA_REEL, type Reel, type Shape, watchStart } from "./hero-video";
 import { cx } from "./ui";
 
-/** seconds of film, at its own speed, before the site slides up over it by itself */
-const INTRO = 1;
-/** whatever happens, the slide starts by now (a film still loading, a still): the site is never kept waiting */
-const CEILING = 1800;
 /** how long the site takes to slide up over the film */
 const SLIDE = 1200;
 /** how much of the slide before the header comes in */
@@ -17,14 +13,12 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 
 /**
  * The home page's opening, as a curtain. The sea film fills the first screen on its own (no header, no words over it)
- * and stays pinned while the site, a sheet of paper, slides up over it: by itself after INTRO seconds of film, or as
- * soon as the visitor scrolls, which is the same movement by hand; whatever the film does, the site is in view within
- * about three seconds. The film eases larger and darker as it is covered and pauses once it is; the header comes in
- * when the sheet has nearly arrived. A scroll, a touch or a key during the
- * slide hands the page back at once. Every browser gets the <video> first; if it is refused (iOS Low Power Mode refuses
- * any <video>), the same film plays as an animated image, the same way: INTRO seconds of it before the slide, larger and
- * darker as it is covered, stopped once it is. With reduced motion or data saver nothing moves by itself, and a link to
- * a section further down opens there.
+ * and plays for as long as the visitor watches it; the site, a sheet of paper, slides up over it on the visitor's first
+ * move (a scroll, a swipe, a key or a tap), the whole way in one movement. The film eases larger and darker as it is
+ * covered and pauses once it is; the header comes in when the sheet has nearly arrived. Every browser gets the <video>
+ * first; if it is refused (iOS Low Power Mode refuses any <video>), the film plays as its own frames on a canvas: the same
+ * frames at the same size and rate, looping in the same way. With reduced motion or data saver nothing moves by itself,
+ * and a link to a section further down opens there.
  */
 export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
   reel?: Reel;
@@ -39,50 +33,71 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
   const [covered, setCovered] = useState(false);
   const [cue, setCue] = useState(false);
   const [refusedVideo, setRefusedVideo] = useState(false);
-  /** the film as an image, when the browser refused the <video> */
-  const [image, setImage] = useState<string | null>(null);
   const film = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
-  const img = useRef<HTMLImageElement>(null);
-  /** the image film's INTRO seconds, counted from when it shows */
-  const intro = useRef(0);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const player = useRef<FramePlayer | null>(null);
   const tried = useRef(new Set<string>());
   /** reduced motion or data saver: nothing moves by itself */
   const calm = useRef(false);
-  /** the slide ran, or the visitor moved the page first: either way it doesn't start by itself again */
-  const done = useRef(false);
   const sliding = useRef<number | null>(null);
 
   const refused = useCallback(() => { vid.current?.pause(); setSrc(null); setRefusedVideo(true); }, []);
 
-  /** the site slides up over the film, unless the visitor is already on the move */
-  const slide = useCallback((byHand = false) => {
-    if ((done.current && !byHand) || !sheet.current) return;
-    done.current = true;
-    const from = window.scrollY, to = sheet.current.getBoundingClientRect().top + window.scrollY;
-    if (calm.current || to <= from) { window.scrollTo(0, to); return; }
+  /** where the sheet sits on the page: the film shows above it */
+  const sheetTop = () => (sheet.current ? sheet.current.getBoundingClientRect().top + window.scrollY : 0);
+
+  /** the site slides up over the film, the whole way, in one movement */
+  const slide = useCallback(() => {
+    if (!sheet.current || sliding.current !== null) return;
+    const from = window.scrollY, to = sheetTop();
+    if (to <= from) return;
+    if (calm.current) { window.scrollTo(0, to); return; }
     const t0 = performance.now();
-    const stop = () => { if (sliding.current !== null) cancelAnimationFrame(sliding.current); sliding.current = null; off(); };
-    const off = () => { removeEventListener("wheel", stop); removeEventListener("touchstart", stop); removeEventListener("keydown", stop); removeEventListener("mousedown", stop); };
-    addEventListener("wheel", stop, { passive: true }); addEventListener("touchstart", stop, { passive: true }); addEventListener("keydown", stop); addEventListener("mousedown", stop);
     const step = (now: number) => {
       const t = Math.min(1, (now - t0) / SLIDE);
       window.scrollTo(0, from + (to - from) * ease(t));
-      if (t < 1) sliding.current = requestAnimationFrame(step); else stop();
+      sliding.current = t < 1 ? requestAnimationFrame(step) : null;
     };
     sliding.current = requestAnimationFrame(step);
   }, []);
 
-  // the cut follows the screen's shape; reduced motion and data saver stay still; a deep link has moved already
+  // the cut follows the screen's shape; reduced motion and data saver stay still
   useEffect(() => {
     calm.current = matchMedia("(prefers-reduced-motion: reduce)").matches
       || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-    if (location.hash.length > 1 || window.scrollY > 0) done.current = true;
     const s = window.setTimeout(() => setShape(matchMedia(PORTRAIT).matches ? "phone" : "desk"), 0);
     const c = window.setTimeout(() => setCue(true), 1500);
-    const ceiling = window.setTimeout(() => { if (!calm.current && window.scrollY < 8) slide(); }, CEILING);
-    return () => { clearTimeout(s); clearTimeout(c); clearTimeout(ceiling); clearTimeout(intro.current); };
+    return () => { clearTimeout(s); clearTimeout(c); };
+  }, []);
+
+  // the visitor's first move while the film shows takes the site up over it: a scroll or swipe down, a key that moves
+  // the page down, a tap on the film; the gesture itself doesn't also scroll the page, and nothing interrupts the slide
+  useEffect(() => {
+    const onFilm = () => window.scrollY < sheetTop() - 4;
+    const take = (e: Event) => { if (e.cancelable) e.preventDefault(); slide(); };
+    const wheel = (e: WheelEvent) => {
+      if (sliding.current !== null) { if (e.cancelable) e.preventDefault(); return; }
+      if (e.deltaY > 0 && onFilm()) take(e);
+    };
+    let y0: number | null = null;
+    const touchStart = (e: TouchEvent) => { y0 = e.touches[0]?.clientY ?? null; };
+    const touchMove = (e: TouchEvent) => {
+      if (sliding.current !== null) { if (e.cancelable) e.preventDefault(); return; }
+      const y = e.touches[0]?.clientY;
+      if (y0 !== null && y !== undefined && y0 - y > 6 && onFilm()) take(e);
+    };
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable]")) return;
+      if (["ArrowDown", "PageDown", " ", "Spacebar"].includes(e.key) && onFilm()) take(e);
+    };
+    addEventListener("wheel", wheel, { passive: false });
+    addEventListener("touchstart", touchStart, { passive: true });
+    addEventListener("touchmove", touchMove, { passive: false });
+    addEventListener("keydown", key);
+    return () => { removeEventListener("wheel", wheel); removeEventListener("touchstart", touchStart); removeEventListener("touchmove", touchMove); removeEventListener("keydown", key); };
   }, [slide]);
 
   // the <video> first, everywhere (not for a still opening)
@@ -91,14 +106,21 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     pick(reel[shape]).then(setSrc);
   }, [shape, reel]);
 
-  // refused: the film as an animated image (if that fails too, the still stays)
+  // refused: the film's own frames on the canvas (where neither stream decodes, the still stays)
   useEffect(() => {
-    if (!refusedVideo || !shape) return;
-    const t = window.setTimeout(() => setImage(reel[shape].moving), 0);
-    return () => clearTimeout(t);
+    const cv = canvas.current;
+    if (!refusedVideo || !shape || !cv) return;
+    let live = true;
+    playFrames(cv, reel[shape]).then((pl) => {
+      if (!live) { pl?.stop(); return; }
+      if (!pl) return;
+      player.current = pl;
+      if (window.scrollY >= window.innerHeight) pl.pause();
+    });
+    return () => { live = false; player.current?.stop(); player.current = null; };
   }, [refusedVideo, shape, reel]);
 
-  // start the chosen file; if the browser won't play it, the film as an image
+  // start the chosen file; if the browser won't play it, the film's frames
   useEffect(() => {
     const v = vid.current;
     if (!v || !src) return;
@@ -108,14 +130,12 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     return watchStart(v, refused);
   }, [src, refused]);
 
-  // the film eases larger and darker as the sheet covers it, and pauses once it is covered; a scroll by the
-  // visitor before the slide means they're on their way: the slide won't start by itself
+  // the film eases larger and darker as the sheet covers it, and pauses once it is covered
   useEffect(() => {
     let frame = 0;
     const paint = () => {
       frame = 0;
       const p = Math.min(1, Math.max(0, window.scrollY / window.innerHeight));
-      if (window.scrollY > 8 && sliding.current === null) done.current = true;
       if (film.current && !calm.current) {
         film.current.style.transform = `scale(${1 + 0.06 * p})`;
         film.current.style.filter = `brightness(${1 - 0.3 * p})`;
@@ -125,8 +145,8 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
       setCovered(p >= HEADER_AT);
       const v = vid.current;
       if (v) { if (p >= 1 && !v.paused) v.pause(); else if (p < 1 && v.paused && v.currentTime > 0) v.play().catch(() => {}); }
-      // an image can't pause: it stops being drawn while covered, which stops its frames
-      if (img.current) img.current.style.visibility = p >= 1 ? "hidden" : "";
+      const pl = player.current;
+      if (pl) { if (p >= 1) pl.pause(); else pl.play(); }
     };
     const on = () => { if (!frame) frame = requestAnimationFrame(paint); };
     paint();
@@ -141,23 +161,15 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
     <div className="relative">
       {/* the film alone while it fills the screen: the header waits for the sheet */}
       {!covered && <style>{".site-header{opacity:0;visibility:hidden;transform:translateY(-12px);pointer-events:none}"}</style>}
-      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[#0d2a4d]">
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-[#0d2a4d]" onClick={() => slide()}>
         <div ref={film} aria-hidden className="absolute inset-0 origin-[50%_60%] will-change-transform">
           <picture>
             <source media={PORTRAIT} srcSet={reel.phone.poster} />
             <img src={reel.desk.poster} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />
           </picture>
-          {image && <img ref={img} src={image} alt="" onError={() => setImage(null)}
-            onLoad={(e) => {
-              // already covered: not drawn; otherwise INTRO seconds of it, then the slide, as the video does
-              e.currentTarget.style.visibility = window.scrollY >= window.innerHeight ? "hidden" : "";
-              clearTimeout(intro.current);
-              intro.current = window.setTimeout(() => { if (!calm.current && window.scrollY < 8) slide(); }, INTRO * 1000);
-            }}
-            className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
+          {refusedVideo && <canvas ref={canvas} className="film-frames absolute inset-0 h-full w-full object-cover" style={{ objectPosition: pos }} />}
           {src && (
             <video ref={vid} key={src} src={src} poster={c.poster} muted autoPlay loop playsInline preload="auto" disablePictureInPicture
-              onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= INTRO && !calm.current && window.scrollY < 8) slide(); }}
               onError={() => {
                 const other = src === c.h264 ? c.av1 : c.h264;
                 tried.current.add(src);
@@ -167,7 +179,7 @@ export function FilmCurtain({ reel = SEA_REEL, focus, label, children }: {
               style={{ objectPosition: pos }} />
           )}
         </div>
-        <button type="button" onClick={() => slide(true)} aria-label={label}
+        <button type="button" onClick={(e) => { e.stopPropagation(); slide(); }} aria-label={label}
           className={cx("absolute inset-x-0 bottom-7 mx-auto grid size-11 place-items-center rounded-full border border-white/40 bg-white/15 text-white backdrop-blur-sm transition duration-700 hover:bg-white/25",
             cue ? "opacity-100" : "translate-y-2 opacity-0")}>
           <ChevronDown className="size-5 motion-safe:animate-[nudge_2.4s_ease-in-out_infinite]" />
