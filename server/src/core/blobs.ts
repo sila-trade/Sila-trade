@@ -20,6 +20,7 @@ export async function storeBlob(pool: Pool, sha256: string, bytes: Buffer, mime:
     await client.query("BEGIN");
     const ins = await client.query("insert into blobs (sha256, size, mime, created_by) values ($1, $2, $3, $4) on conflict (sha256) do nothing", [sha256, bytes.length, mime, by]);
     if (ins.rowCount) for (let i = 0, seq = 0; i < bytes.length; i += CHUNK, seq++) await client.query("insert into blob_chunks (sha256, seq, bytes) values ($1, $2, $3)", [sha256, seq, bytes.subarray(i, i + CHUNK)]);
+    await client.query("insert into blob_uploads (sha256, by) values ($1, $2) on conflict do nothing", [sha256, by]);
     await client.query("COMMIT");
   } catch (e) { await client.query("ROLLBACK").catch(() => {}); throw e; } finally { client.release(); }
 }

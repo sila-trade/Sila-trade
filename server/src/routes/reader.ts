@@ -26,7 +26,7 @@ export function readerRoutes(app: FastifyInstance, pool: Pool, config: Config, r
     const b = z.object({ sha256: z.string().regex(/^[0-9a-f]{64}$/), type: z.enum(DOC_TYPES) }).strict().safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "sha256 and type");
     const uploader = w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`;
-    if (!(await pool.query("select 1 from blobs where sha256 = $1 and created_by = $2", [b.data.sha256, uploader])).rowCount) throw new HttpError(404, "not_found");
+    if (!(await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2 union all select 1 from blobs where sha256 = $1 and created_by = $2 limit 1", [b.data.sha256, uploader])).rowCount) throw new HttpError(404, "not_found");
     if (!(await hit(pool, LIMITS.read(uploader)))) throw new HttpError(429, "too_many_attempts");
     return forForm(pool, reader, b.data.sha256, b.data.type as DocType);
   });

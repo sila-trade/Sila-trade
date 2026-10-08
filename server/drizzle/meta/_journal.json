@@ -176,6 +176,13 @@
       "when": 1791282767410,
       "tag": "0024_chain_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1791422884193,
+      "tag": "0025_blob_uploads",
+      "breakpoints": true
     }
   ]
 }

@@ -130,6 +130,7 @@ async function keepReal(c: PoolClient): Promise<string[]> {
   await keep("readings", "doc in (select id from keep__docs)");
   await keep("blobs", "sha256 in (select blob from keep__docs where blob is not null) or sha256 in (select data->'file'->>'sha256' from keep__docs) or created_by in (select id from real_orgs) or created_by in (select id from keep__people)");
   await keep("blob_chunks", "sha256 in (select sha256 from keep__blobs)");
+  await keep("blob_uploads", "sha256 in (select sha256 from keep__blobs)");
   await keep("outbox", "(kind = 'mail' and ref in (select id from keep__mails)) or (kind = 'account' and lower(payload->>'to') in (select lower(email) from keep__people where email is not null))");
   return kept;
 }

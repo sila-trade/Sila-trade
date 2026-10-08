@@ -314,6 +314,18 @@ describe("a company that can't be what it says", () => {
     expect(lifted.orgs.ningbo.kyb?.given?.iban).toBe("6222021001123456789");
   });
 
+  it("another supplier gives the same extract file: it may upload and name the same bytes, and the checks refuse it as another company's", async () => {
+    const sup = new Browser(); sup.link = "izm-7f3k2";
+    const f = (await sup.call("POST", "/api/blobs", Buffer.from("%PDF-1.4 ningbo-extract"), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
+    const r = await sup.cmd("giveKyb", [{ registryNo: "MERSIS 0123456789012345", authority: "Izmir Chamber of Commerce, Trade Registry", signatory: "Mehmet Kaya", iban: "TR36 0001 0001 2345 6789 0123 45", bank: "Ziraat Bankasi, TCZBTR2A" },
+      { name: "extract.pdf", size: f.size, sha256: f.sha256, mime: "application/pdf" }]);
+    expect(r.statusCode).toBe(200);
+    expect((await admin.state()).orgs.izmir.kyb?.refused).toBeUndefined();
+    // the background checks find the file was another company's first
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    expect((await admin.state()).orgs.izmir.kyb?.refused?.reasons.map((x) => x.en)).toEqual([expect.stringMatching(/the same file another company gave Sila first$/)]);
+  });
+
   it("a supplier asked for what verifies it and giving nothing by the day: refused in the daily round", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Silent Exports Ltd", "AE", "info@silentexports.ae", "exporter"])).json().result as string;

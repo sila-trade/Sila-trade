@@ -61,7 +61,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (name === "submitDocument" || name === "addDocument" || name === "renewPaper" || name === "addPaper" || name === "giveKyb") {
       const f = args[name === "submitDocument" || name === "addDocument" ? 2 : 1] as { sha256?: string } | undefined;
       if (f?.sha256) {
-        const r = await pool.query("select 1 from blobs where sha256 = $1 and created_by = $2", [f.sha256, uploader(w)]);
+        const r = await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2 union all select 1 from blobs where sha256 = $1 and created_by = $2 limit 1", [f.sha256, uploader(w)]);
         if (!r.rowCount) throw new HttpError(422, "unknown_file");
       }
     }
@@ -135,6 +135,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
         // the same bytes uploaded again by someone else: they may now name it too
         await client.query("update blobs set created_by = $2 where sha256 = $1 and created_by is distinct from $2 and not exists (select 1 from docs where blob = $1)", [sha, uploader(w)]);
       }
+      // whoever uploads the same bytes again may name them too (the first uploader stays `created_by`)
+      await client.query("insert into blob_uploads (sha256, by) values ($1, $2) on conflict do nothing", [sha, uploader(w)]);
       await client.query("COMMIT");
     } catch (e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
     reply.code(201);

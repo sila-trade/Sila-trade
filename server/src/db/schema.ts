@@ -332,6 +332,12 @@ export const blobs = pgTable("blobs", {
   createdBy: text("created_by"),
   createdAt: created(),
 });
+/** Everyone who uploaded a file, the first (`blobs.created_by`) and any who uploaded the same bytes after: each may name it. */
+export const blobUploads = pgTable("blob_uploads", {
+  sha256: text("sha256").notNull(),
+  by: text("by").notNull(),
+  at: created(),
+}, (t) => [primaryKey({ columns: [t.sha256, t.by] })]);
 export const blobChunks = pgTable("blob_chunks", {
   sha256: text("sha256").notNull(),
   seq: integer("seq").notNull(),

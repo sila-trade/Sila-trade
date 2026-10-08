@@ -225,8 +225,8 @@ function withoutMatches(o: Org): Org {
  */
 export async function seesBlob(pool: Pool, v: Viewer, sha256: string, uploader: string): Promise<boolean> {
   const { rows } = await pool.query<{ id: string; shipment: string | null; by: string | null; data: Doc }>("select id, shipment, submitted_by as by, data from docs where blob = $1", [sha256]);
-  const created = await pool.query<{ created_by: string }>("select created_by from blobs where sha256 = $1", [sha256]);
-  if (created.rows[0]?.created_by === uploader) return true;
+  const mine = await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2 union all select 1 from blobs where sha256 = $1 and created_by = $2 limit 1", [sha256, uploader]);
+  if (mine.rowCount) return true;
   if (v.kind === "seat" && v.ws === "admin") return rows.length > 0;
   const org = (await pool.query<{ data: Org }>("select data from orgs where id = $1", [v.org])).rows[0]?.data;
   for (const r of rows) {
