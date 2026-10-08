@@ -4,11 +4,11 @@ import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
-// batches and anchors, the sanctions lists, the valuation benchmarks, the government sources and the registry watch. For Sila's admin (`GET /api/ops`) and for an
+// batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
 // uptime monitor (`GET /api/health?deep=1` answers 503 when something is stuck).
 
 export type Check = { name: string; ok: boolean; detail: string };
-export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; registryHours?: number; diligenceDays?: number };
+export type Jobs = { anchoring: boolean; screening: boolean; benchmarks: boolean; fx?: boolean; screeningHours: number; regulationHours?: number; diligenceDays?: number };
 
 const ago = (iso: string | null | undefined) => (iso ? Math.round((Date.now() - Date.parse(iso)) / 60_000) : null);
 const mins = (m: number | null) => (m === null ? "never" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
@@ -70,19 +70,6 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     }
     checks.push({ name: "regulation:review", ok: true, detail: `${open.n} change${open.n === 1 ? "" : "s"} waiting for a reviewer${open.oldest ? `, the oldest found ${mins(ago(open.oldest))}` : ""}` });
   }
-  // the registry watch: each company it reads, read again within twice its interval, the last read without an error
-  const registryHours = jobs.registryHours;
-  if (registryHours) {
-    const rows = (await pool.query<{ org: string; checked_at: string | null; error: string | null; error_at: string | null }>(
-      "select org, checked_at, error, error_at from registry_watch order by org")).rows;
-    const failing = rows.filter((r) => r.error_at && (!r.checked_at || Date.parse(r.error_at) > Date.parse(r.checked_at)));
-    const late = rows.filter((r) => !failing.includes(r) && (ago(r.checked_at) ?? Infinity) >= 2 * 60 * registryHours);
-    const oldest = rows.map((r) => r.checked_at).filter((x): x is string => !!x).sort()[0];
-    checks.push({ name: "registry:lei", ok: !failing.length && !late.length,
-      detail: `${rows.length} compan${rows.length === 1 ? "y" : "ies"} read again at the Global LEI register${oldest ? `, the longest ago ${mins(ago(oldest))}` : ""}`
-        + (failing.length ? `; last read failed for ${failing.map((r) => `${r.org} (${r.error})`).join(", ")}` : "")
-        + (late.length ? `; overdue: ${late.map((r) => r.org).join(", ")}` : "") });
-  }
   // due diligence on every party: each checked within its interval, and the sources that couldn't be read last time
   if (jobs.diligenceDays) {
     const d = (await pool.query<{ parties: number; checked: number; late: number; last: string | null; failing: string[] | null }>(
@@ -95,17 +82,12 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
       detail: `${d.checked} of ${d.parties} parties checked (people in public office, the LEI register, ownership, the e-mail domain, the papers); last run ${mins(ago(d.last))}`
         + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : "") });
   }
-  // verification: what waits for a reviewer, and what the automatic checks refused in the last 30 days
+  // verification: what waits for a reviewer
   {
-    const v = (await pool.query<{ waiting: number; oldest: string | null; refused: number }>(
-      `select count(*) filter (where state = 'pending_review')::int as waiting, min(created_at) filter (where state = 'pending_review') as oldest,
-              count(*) filter (where state = 'rejected' and (data->>'auto')::boolean and (data->>'decidedAt')::timestamptz > now() - interval '30 days')::int as refused
-         from verifications`)).rows[0];
-    // and the foreign suppliers they refused (from a link, or for giving nothing by the day)
-    const sup = (await pool.query<{ n: number }>(
-      "select count(*)::int as n from orgs where (data->'kyb'->'refused'->>'at')::timestamptz > now() - interval '30 days'")).rows[0].n;
+    const v = (await pool.query<{ waiting: number; oldest: string | null }>(
+      "select count(*)::int as waiting, min(created_at) as oldest from verifications where state = 'pending_review'")).rows[0];
     const old = ago(v.oldest) ?? 0;
-    checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}; ${v.refused + sup} refused by the automatic checks in the last 30 days${sup ? ` (${sup} of them foreign suppliers)` : ""}` });
+    checks.push({ name: "verification", ok: old < 2 * 1440, detail: `${v.waiting} waiting for a reviewer${v.oldest ? `, the oldest ${mins(old)}` : ""}` });
   }
   // the tariff the rules check against: the active version, from which file and when it was retrieved
   // (KGAC and PAI change it a few times a year: a copy read more than four months ago is due a refresh)

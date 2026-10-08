@@ -18,7 +18,7 @@ export function CheckMark({ c, className }: { c: KybCheck; className?: string })
   return c.state === "ok" ? <CircleCheck className={cx(cls, "text-ok")} /> : c.state === "suspended" ? <CirclePause className={cx(cls, "text-bad")} /> : <CircleDashed className={cx(cls, "text-faint")} />;
 }
 
-/** The four checks on a company, each with where it was made and when. */
+/** The three checks on a company, each with where it was made and when. */
 export function KybChecks({ o }: { o: Org }) {
   const { L, lang } = useT();
   if (!o.kyb) return null;
@@ -40,15 +40,15 @@ export function KybChecks({ o }: { o: Org }) {
   );
 }
 
-/** What monitoring found and nobody has looked at yet. `holds`: only what holds verification (patterns across files stay with Sila's reviewers; the file's own checks show them). */
-export function OpenAlerts({ o, holds }: { o: Org; holds?: boolean }) {
+/** What monitoring found and nobody has looked at yet. */
+export function OpenAlerts({ o }: { o: Org }) {
   const { L, lang } = useT();
-  const open = openAlerts(o).filter((a) => !holds || a.kind !== "pattern");
+  const open = openAlerts(o);
   if (!open.length) return null;
   return (
     <div className="space-y-2 px-5 pt-4">
       {open.map((a) => (
-        <div key={a.id} className={cx("flex items-start gap-2 rounded-lg px-3 py-2 text-[12.5px]", a.kind === "pattern" ? "bg-warn-soft text-warn" : "bg-bad-soft text-bad")}>
+        <div key={a.id} className="flex items-start gap-2 rounded-lg bg-bad-soft px-3 py-2 text-[12.5px] text-bad">
           <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
           <span><span className="font-semibold">{L(ALERT_KIND[a.kind])}</span> · {fmtDate(a.at, lang)}<span className="block text-fg">{L(a.text)}</span></span>
         </div>
@@ -57,7 +57,7 @@ export function OpenAlerts({ o, holds }: { o: Org; holds?: boolean }) {
   );
 }
 
-/** When the company was last screened and against which lists (and, where Sila watches it, that its registry is watched). */
+/** When the company was last screened and against which lists. */
 export function Monitoring({ o, className }: { o: Org; className?: string }) {
   const { L, lang } = useT();
   const tx = useTx();
@@ -65,14 +65,9 @@ export function Monitoring({ o, className }: { o: Org; className?: string }) {
   const me = useMe();
   if (!me) return null;
   const on = screenedOn(me.st, o, now);
-  // the demo's registry watch; the product's reads the company's record at the Global LEI register again, and says when
-  const watched = !me.st.screening && o.kyb?.since;
-  const reread = me.st.registryWatch?.orgs[o.id];
   return (
     <p className={cx("text-[12px] text-muted", className)}>
       {on ? <>{tx("Screened", "فُحص")} {fmtDate(on.at, lang, true)} {tx("against the", "مقابل")} {L(on.lists)}.</> : tx("Not screened against the sanctions lists yet.", "لم تُفحص مقابل قوائم العقوبات بعد.")}
-      {watched ? tx(" Registry watched daily.", " ويُراقب السجل يومياً.") : ""}
-      {reread ? <> {tx("Its record at the Global LEI register read again", "أُعيدت قراءة سجلها في سجل LEI العالمي في")} {fmtDate(reread, lang, true)}.</> : ""}
     </p>
   );
 }
@@ -98,7 +93,7 @@ export function Matches({ a }: { a: KybAlert }) {
 }
 
 /**
- * A file's exporter as Sila knows it: where it stands, what monitoring found, the four checks and when it was last
+ * A file's exporter as Sila knows it: where it stands, what monitoring found, the three checks and when it was last
  * screened. For customs and the agencies.
  */
 export function ExporterCard({ o, title, children }: { o?: Org; title?: React.ReactNode; children?: React.ReactNode }) {
@@ -107,11 +102,11 @@ export function ExporterCard({ o, title, children }: { o?: Org; title?: React.Re
   if (!o) return null;
   const status = kybStatus(o);
   // a verified exporter in one line, with the checks behind it on demand; anything less shows its checks straight away
-  const clear = status === "verified" && !openAlerts(o).some((a) => a.kind !== "pattern");
+  const clear = status === "verified" && !openAlerts(o).length;
   return (
     <Card>
       <CardHeader title={title ?? tx("Exporter", "المصدّر")} sub={<><span className="inline-flex items-center gap-1.5"><Flag cc={o.country} />{L(o.short)}</span>{o.activity && <span className="mt-0.5 block text-[12px] text-faint">{o.activity === "maker" ? tx("Makes the goods it sells", "تصنّع ما تبيعه") : tx("Trades goods made by others", "تتاجر في بضائع يصنعها غيرها")}</span>}</>} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
-      <OpenAlerts o={o} holds />
+      <OpenAlerts o={o} />
       {!o.kyb ? <p className="px-5 py-4 text-[12.5px] text-muted">{o.verified === "verified" ? tx("Verified by Sila.", "موثّقة لدى صلة.") : tx("Not verified yet.", "لم تُوثّق بعد.")}</p>
         : clear ? (
           <div className="px-5 py-3 text-[12.5px]">

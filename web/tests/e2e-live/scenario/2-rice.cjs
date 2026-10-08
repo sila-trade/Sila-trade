@@ -1,6 +1,6 @@
 // Stage 2, a food import by sea on open account, with an eBL: Al-Sanabel's logistics coordinator opens a file for
-// basmati rice from India. The supplier and its forwarder finish sign-up from their links and Sila verifies them (and
-// checks the supplier's registry and chamber). The supplier sends its documents; the importer sends the health
+// basmati rice from India. The supplier and its forwarder finish sign-up from their links and Sila verifies them (the
+// supplier from the checklist it gives, on record as the producer). The supplier sends its documents; the importer sends the health
 // certificate back once for its verification reference; PAFN asks for the residue analysis, checks the documents,
 // plans samples and agrees the goods may wait in the importer's warehouse; the forwarder issues an eBL to order that
 // the supplier endorses once paid and the importer surrenders for the delivery order; customs reviews it before
@@ -40,35 +40,16 @@ stage("rice", async (k) => {
   // ---------------------------------------------------------------- the supplier and the forwarder sign up from their links; Sila checks them
   const sp = await F.claim(o.supTok, f.supplier, { title: "Certificate of incorporation", number: f.supplier.reg, date: day(-2600), issuer: "Registrar of Companies, Delhi and Haryana", place: "Ministry of Corporate Affairs, India", activity: "milling and export of rice" });
   const fw = await F.claim(o.fwdTok, f.forwarder, { title: "Certificate of incorporation", number: f.forwarder.reg, date: day(-2200), issuer: "Registrar of Companies, Mumbai", place: "Ministry of Corporate Affairs, India", activity: "freight forwarding" });
+  // the supplier verifies its company once, from its workspace: its extract, who signs, the account its invoices are paid to
+  ok(await k.giveChecklist(sp, "/trade/settings/", k.PW, { registryNo: f.supplier.reg, authority: "Registrar of Companies, Delhi and Haryana", issued: day(-30),
+    signatory: f.supplier.contact, title: f.supplier.role, iban: "50200012345678", bank: "HDFC Bank, HDFCINBBDEL" }), `${f.supplier.name} gives its registry extract, signatory and account, signed`);
   await go(adm, "/admin/verifications/", 1500);
   await shot(adm, "rice-sila-verifications");
-  for (const name of [f.supplier.name, f.forwarder.name]) {
-    await go(adm, "/admin/verifications/", 1500);
-    const row = adm.locator("div").filter({ has: adm.getByText(name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
-    if (!(await row.count())) { ok(false, `Sila has no ${name} to verify: ${await seen(adm)}`); continue; }
-    await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300);
-    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
-  }
-  const ver = await until(col, (st) => [o.sup?.id, o.fwd?.id].every((x) => st.orgs[x]?.verified === "verified"));
-  ok([o.sup?.id, o.fwd?.id].every((x) => ver.orgs[x]?.verified === "verified"), "Sila verifies the supplier and the forwarder, signed");
-  // the supplier's continuous checks: its registry and its chamber, each with where it was made
-  const kyb = async (check, note, activity) => {
-    await go(adm, "/admin/monitoring/", 1500);
-    await adm.getByRole("tab", { name: /Parties/ }).click().catch(() => {}); await adm.waitForTimeout(600);
-    // the supplier's own card: the nearest block around its name that lists its checks
-    const card = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//li][1]");
-    const mark = card.locator("li").filter({ hasText: check }).getByRole("button", { name: "Mark checked" });
-    if (!(await mark.count())) return ok(false, `Sila can't mark the supplier's ${check.toLowerCase()} checked: ${await seen(adm, 40)}`);
-    await mark.first().click(); await adm.waitForTimeout(400);
-    await adm.getByLabel("Note").fill(note);
-    if (activity && (await adm.locator("#kyb-activity").count())) await adm.selectOption("#kyb-activity", activity);
-    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
-    const key = check === "Company registry" ? "registry" : check === "Chamber of commerce" ? "chamber" : check === "Signatory" ? "signatory" : "bank";
-    const made = await until(adm, (st) => Object.values(st.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok");
-    return ok(Object.values(made.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok", `Sila checks the supplier's ${check.toLowerCase()}, signed`);
-  };
-  await kyb("Company registry", `MCA21 master data, ${f.supplier.reg}: active, rice milling and export`, "maker");
-  await kyb("Chamber of commerce", "Federation of Indian Export Organisations: RCMC 0187/2023, valid");
+  // Sila's reviewer verifies both; the supplier's extract shows it mills the rice it sells
+  await k.verifyApp(adm, f.supplier.name, `MCA21 master data, ${f.supplier.reg}: active, rice milling and export`, "maker");
+  await k.verifyApp(adm, f.forwarder.name, `MCA21 master data, ${f.forwarder.reg}: active, freight forwarding`);
+  const ver = await until(col, (st) => [o.sup?.id, o.fwd?.id].every((x) => st.orgs[x]?.verified === "verified") && st.orgs[o.sup?.id]?.activity === "maker");
+  ok([o.sup?.id, o.fwd?.id].every((x) => ver.orgs[x]?.verified === "verified") && ver.orgs[o.sup?.id]?.activity === "maker", "Sila verifies the supplier, on record as the producer, and the forwarder, signed");
   await go(adm, "/admin/monitoring/", 1500); await shot(adm, "rice-sila-monitoring");
 
   // ---------------------------------------------------------------- the supplier's documents, printed and sent from its link

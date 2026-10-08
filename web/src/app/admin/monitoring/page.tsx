@@ -5,7 +5,7 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useTx } from "@/components/sila/bits";
 import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Stat, Tabs } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Stat, Tabs } from "@/components/ui";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
@@ -16,15 +16,14 @@ import { useMe } from "@/lib/sila/me";
 import { PENDING } from "@/lib/sila/connections";
 import { OpenFile } from "@/components/live/file";
 import { DocModal } from "@/components/sila/paper";
-import { decideAlert, makeCheck, reviewFinding } from "@/lib/sila/store";
-import type { DdKey, KybKey, SanctionList } from "@/lib/sila/types";
+import { decideAlert, reviewFinding } from "@/lib/sila/store";
+import type { DdKey, SanctionList } from "@/lib/sila/types";
 import { arN } from "@/lib/i18n";
 
 /**
- * Every party Sila deals with, watched all the time (docs/adr/0021): what monitoring and due diligence found (a registry
- * change, a possible sanctions match, a pattern across files, a possible politically
- * exposed person), for a reviewer to decide; and each party's risk, its checks and, for a foreign
- * company, the four checks made from its papers.
+ * Every party Sila deals with, watched all the time (docs/adr/0021): what monitoring and due diligence found (a possible
+ * sanctions match, a possible politically exposed person), for a reviewer to decide; and each party's risk, its checks
+ * and, for a foreign company, the three checks made from its papers.
  */
 export default function MonitoringPage() {
   const me = useMe();
@@ -33,13 +32,9 @@ export default function MonitoringPage() {
   const now = useNow();
   const [tab, setTab] = useState<"alerts" | "companies" | "lists" | "system">("alerts");
   const [decide, setDecide] = useState<{ org: string; alert: string; clear: boolean } | null>(null);
-  const [check, setCheck] = useState<{ org: string; key: KybKey } | null>(null);
   const [review, setReview] = useState<{ org: string; key: DdKey; relevant: boolean } | null>(null);
   const [note, setNote] = useState("");
-  const [ref, setRef] = useState("");
   const [view, setView] = useState<string | null>(null);
-  // what the registry says the company is registered to do
-  const [activity, setActivity] = useState<"" | "maker" | "trader">("");
   if (!me) return null;
   const st = me.st;
   // every party Sila checks, the riskiest first
@@ -55,13 +50,12 @@ export default function MonitoringPage() {
   const target = decide ? alerts.find((x) => x.a.id === decide.alert) : undefined;
   // confirming a match on a US export-control list records it; it suspends nothing
   const listing = !!decide && !decide.clear && !!target && usListsOnly(target.a);
-  const checkOrg = check ? st.orgs[check.org] : undefined;
   const reviewOrg = review ? st.orgs[review.org] : undefined;
-  const close = () => { setDecide(null); setCheck(null); setReview(null); setNote(""); setRef(""); setActivity(""); };
-  const save = () => { if (review) reviewFinding(me.actor, review.org, review.key, review.relevant, note.trim()); else if (check) makeCheck(me.actor, check.org, check.key, note.trim(), ref || undefined, check.key === "registry" && activity ? activity : undefined); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); };
+  const close = () => { setDecide(null); setReview(null); setNote(""); };
+  const save = () => { if (review) reviewFinding(me.actor, review.org, review.key, review.relevant, note.trim()); else if (decide) decideAlert(me.actor, decide.org, decide.alert, decide.clear, note.trim()); close(); };
   return (
     <>
-      <PageHeader title={tx("Monitoring", "المراقبة")} sub={tx("Every party: screened every day, checked when it comes into play and every month, watched for changes.", "كل طرف: فحص يومي، وتحقق عند دخوله وكل شهر، ومراقبة تغيّراته.")} />
+      <PageHeader title={tx("Monitoring", "المراقبة")} sub={tx("Every party: screened every day, checked when it comes into play and every month.", "كل طرف: فحص يومي، وتحقق عند دخوله وكل شهر.")} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <Stat label={tx("Parties checked", "الأطراف المفحوصة")} value={orgs.length} hint={tx(`${orgs.filter((o) => riskOf(o)!.risk === "high").length} high risk`, `${orgs.filter((o) => riskOf(o)!.risk === "high").length} عالية المخاطر`)} />
         <Stat label={tx("Open alerts", "تنبيهات مفتوحة")} value={open} hint={tx("to clear or confirm", "للإغلاق أو التأكيد")} tone={open ? "warn" : "ok"} />
@@ -92,7 +86,7 @@ export default function MonitoringPage() {
               ))}
               {alerts.map(({ o, a }) => (
                 <li key={a.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
-                  {a.state === "open" ? <CircleAlert className={cx("mt-0.5 size-4 shrink-0", a.kind === "pattern" ? "text-warn" : "text-bad")} /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />}
+                  {a.state === "open" ? <CircleAlert className="mt-0.5 size-4 shrink-0 text-bad" /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />}
                   <div className="min-w-0 flex-1 basis-72">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted"><span className="text-[13px] font-semibold text-fg"><OrgLine org={o} /></span><span>· {L(ALERT_KIND[a.kind])} · {fmtDate(a.at, lang, true)}</span></div>
                     <p className="mt-1 text-[13px]">{L(a.text)}</p>
@@ -102,9 +96,9 @@ export default function MonitoringPage() {
                   {a.state === "open" && (
                     <div className="flex gap-2">
                       <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: true }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Clear", "إغلاق")}</button>
-                      {a.kind !== "pattern" && (usListsOnly(a)
+                      {usListsOnly(a)
                         ? <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{tx("Confirm the listing", "تأكيد الإدراج")}</button>
-                        : <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{tx("Suspend company", "تعليق الشركة")}</button>)}
+                        : <button onClick={() => { setNote(""); setDecide({ org: o.id, alert: a.id, clear: false }); }} className={cx(btn.danger, "px-3 py-1.5 text-[12.5px]")}>{tx("Suspend company", "تعليق الشركة")}</button>}
                     </div>
                   )}
                 </li>
@@ -150,7 +144,6 @@ export default function MonitoringPage() {
                           <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px] font-medium">{L(KYB_NAME[k])}{c.at && <span className="text-[12px] font-normal text-faint">{fmtDate(c.at, lang)}</span>}</div>
                           <div className="text-[12px] text-muted">{L(c.source)}{c.ref && <span className="ltr font-mono text-faint"> · {c.ref}</span>}</div>
                         </div>
-                        {(c.state === "pending" || c.state === "missing") && <button onClick={() => { setNote(""); setCheck({ org: o.id, key: k }); }} className={cx(btn.secondary, "shrink-0 px-2.5 py-1 text-[12px]")}>{tx("Mark checked", "تأكيد الفحص")}</button>}
                       </li>
                     );
                   })}
@@ -162,21 +155,14 @@ export default function MonitoringPage() {
         </div>
       )}
 
-      <Modal open={!!decide || !!check || !!review} onClose={close}
-        title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : check ? tx(`${KYB_NAME[check.key].en}: ${checkOrg ? checkOrg.short.en : ""}`, `${KYB_NAME[check.key].ar}: ${checkOrg ? checkOrg.short.ar : ""}`) : decide?.clear ? tx(`Clear the alert: ${target ? target.o.short.en : ""}`, `إغلاق التنبيه: ${target ? target.o.short.ar : ""}`) : listing ? tx(`Confirm the listing: ${target!.o.short.en}`, `تأكيد الإدراج: ${target!.o.short.ar}`) : tx(`Suspend ${target ? target.o.short.en : "the company"}`, `تعليق ${target ? target.o.short.ar : "الشركة"}`)}
+      <Modal open={!!decide || !!review} onClose={close}
+        title={review ? tx(`${DD_NAME[review.key].en}: ${reviewOrg ? reviewOrg.short.en : ""}`, `${DD_NAME[review.key].ar}: ${reviewOrg ? reviewOrg.short.ar : ""}`) : decide?.clear ? tx(`Clear the alert: ${target ? target.o.short.en : ""}`, `إغلاق التنبيه: ${target ? target.o.short.ar : ""}`) : listing ? tx(`Confirm the listing: ${target!.o.short.en}`, `تأكيد الإدراج: ${target!.o.short.ar}`) : tx(`Suspend ${target ? target.o.short.en : "the company"}`, `تعليق ${target ? target.o.short.ar : "الشركة"}`)}
         footer={<><button onClick={close} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!note.trim()} onClick={save} className={decide && !decide.clear && !listing ? btn.danger : btn.primary}>{decide ? (decide.clear ? tx("Clear the alert", "إغلاق التنبيه") : listing ? tx("Confirm", "تأكيد") : tx("Suspend", "تعليق")) : tx("Save", "حفظ")}</button></>}>
-        <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Relevant: it counts in the party's risk, and enhanced diligence applies.", "ذات صلة: تُحتسب في مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not relevant: it no longer counts in the party's risk while the finding stays the same.", "ليست ذات صلة: لا تُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : check ? tx("Record where the check was made. It shows on every file the company is on.", "سجّل أين تم الفحص. يظهر في كل ملف للشركة.") : decide?.clear ? tx("The check it held stands again, and the files it is on show it.", "يعود الفحص المعلّق سارياً وتظهر ذلك ملفاتها.")
+        <p className="mb-3 text-[12.5px] text-muted">{review ? (review.relevant ? tx("Relevant: it counts in the party's risk, and enhanced diligence applies.", "ذات صلة: تُحتسب في مخاطر الطرف، وتنطبق العناية المعزّزة.") : tx("Not relevant: it no longer counts in the party's risk while the finding stays the same.", "ليست ذات صلة: لا تُحتسب في مخاطر الطرف ما دامت النتيجة نفسها.")) : decide?.clear ? tx("Not the listed party: the hold lifts, and the files it is on show it.", "ليست الجهة المدرجة: يُرفع الإيقاف، وتظهر ذلك ملفاتها.")
           : listing ? tx(`The same company, on ${usListsOf(target!.a).en}. It stays on its record and raises its risk; nothing is suspended, as US export controls don't bar importing into Kuwait. Its buyers are told on each file.`, `الشركة نفسها، مدرجة في ${usListsOf(target!.a).ar}. يبقى ذلك في سجلها ويرفع مخاطرها، ولا يُعلَّق شيء إذ لا تمنع ضوابط التصدير الأمريكية الاستيراد إلى الكويت. ويُبلَّغ مشتروها في كل ملف.`)
           : tx("Its people can't act on Sila, and every file it is on shows the suspension.", "لا يستطيع أفرادها العمل في صلة، وتظهر التعليق كل ملفاتها.")}</p>
-        {LIVE && check?.key === "registry" && checkOrg && <LeiLookup name={checkOrg.name.en} onUse={(n, r) => { setNote(n); setRef(r); }} />}
-        {check?.key === "registry" && <div className="mb-3"><label htmlFor="kyb-activity" className={label}>{tx("Registered to", "مسجّلة لـ")}</label>
-          <select id="kyb-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
-            <option value="">{tx("Not stated in the registry", "غير مذكور في السجل")}</option>
-            <option value="maker">{tx("Make goods (a producer)", "تصنيع البضائع (منتِج)")}</option>
-            <option value="trader">{tx("Trade goods", "تجارة البضائع")}</option>
-          </select></div>}
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={tx("Note", "ملاحظة")} className={field}
-          placeholder={review ? tx("e.g. A different person: date of birth and civil ID don't match", "مثال: شخص آخر: تاريخ الميلاد والرقم المدني لا يتطابقان") : check ? tx("e.g. Bank letter: account in the company's name", "مثال: خطاب بنكي: حساب باسم الشركة") : decide?.clear ? tx("e.g. Bank letter for the new account checked", "مثال: تم التحقق من خطاب البنك للحساب الجديد") : listing ? tx("e.g. Same name, address and registration number as the listed entry", "مثال: الاسم والعنوان ورقم التسجيل نفسها في القيد المدرج") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
+          placeholder={review ? tx("e.g. A different person: date of birth and civil ID don't match", "مثال: شخص آخر: تاريخ الميلاد والرقم المدني لا يتطابقان") : decide?.clear ? tx("e.g. A different company: registration, address and directors don't match", "مثال: شركة أخرى: التسجيل والعنوان والمديرون لا يتطابقون") : listing ? tx("e.g. Same name, address and registration number as the listed entry", "مثال: الاسم والعنوان ورقم التسجيل نفسها في القيد المدرج") : tx("Reason the company and its buyers will see", "السبب الذي ستراه الشركة ومشتروها")} />
       </Modal>
       <DocModal docId={view} st={me.st} onClose={() => setView(null)} />
     </>
@@ -295,44 +281,6 @@ function System() {
           ))}
         </ul>
       </Card>
-    </div>
-  );
-}
-
-type Lei = { lei: string; legalName: string; country: string; city: string; registeredAt?: { code: string; name?: string }; registeredAs?: string; status: string; registration: { status: string; updated?: string } };
-
-/** The registry check, from the Global LEI register: look the company up and use the record that is it. */
-function LeiLookup({ name, onUse }: { name: string; onUse: (note: string, ref: string) => void }) {
-  const tx = useTx();
-  const [q, setQ] = useState(name);
-  const [found, setFound] = useState<Lei[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  const look = () => { setBusy(true); setProblem(""); api<{ records: Lei[] }>("GET", `/api/registries/lei?q=${encodeURIComponent(q.trim())}`).then((r) => setFound(r.records)).catch((e: Error) => setProblem(e.message)).finally(() => setBusy(false)); };
-  const use = (r: Lei) => onUse(`${r.registeredAt?.name ?? "GLEIF"}: ${r.legalName}${r.registeredAs ? `, registered as ${r.registeredAs}` : ""}, ${r.city ? `${r.city}, ` : ""}${r.country}. LEI ${r.registration.status.toLowerCase()}${r.registration.updated ? `, updated ${r.registration.updated.slice(0, 10)}` : ""} (GLEIF)`, `LEI ${r.lei}`);
-  return (
-    <div className="mb-3 rounded-lg border border-line p-3">
-      <label htmlFor="lei-q" className={label}>{tx("Look it up in the Global LEI register", "ابحث عنها في السجل العالمي لمعرّفات الكيانات القانونية")}</label>
-      <div className="flex gap-2">
-        <input id="lei-q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") look(); }} className={field} placeholder={tx("Company name or LEI", "اسم الشركة أو المعرّف")} />
-        <button type="button" onClick={look} disabled={busy || q.trim().length < 3} className={cx(btn.secondary, "shrink-0")}>{busy ? tx("Looking…", "جارٍ البحث…") : tx("Look up", "ابحث")}</button>
-      </div>
-      {problem && <p role="alert" className="mt-2 text-[12px] text-bad">{problem}</p>}
-      {found && !found.length && <p className="mt-2 text-[12px] text-muted">{tx("No record in the register under that name.", "لا يوجد سجل بهذا الاسم.")}</p>}
-      {!!found?.length && (
-        <ul className="mt-2 divide-y divide-line">
-          {found.map((r) => (
-            <li key={r.lei} className="flex items-start gap-3 py-2">
-              <div className="min-w-0 flex-1 text-[12.5px]">
-                <div className="font-medium">{r.legalName}</div>
-                <div className="text-muted">{[r.registeredAt?.name, r.registeredAs, [r.city, r.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</div>
-                <div className="ltr font-mono text-[12px] text-faint">LEI {r.lei} · {r.status} · {r.registration.status}</div>
-              </div>
-              <button type="button" onClick={() => use(r)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1 text-[12px]")}>{tx("Use", "استخدم")}</button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

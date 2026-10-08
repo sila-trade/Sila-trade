@@ -149,14 +149,13 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.goto(base + "/trade/shipment/?id=SF-26-0412#customs"); await page.waitForTimeout(800);
   ok(/Customs at Shuwaikh Port and PAI see it and the documents they use/.test(await page.locator("body").innerText()), "importer: told PAI also sees the shared file, where it can turn that off");
 
-  // monitoring: Levante's pattern across files stays with Sila's reviewers; customs sees Levante verified
+  // monitoring: customs sees Levante verified; Sila's reviewers see what screening found
   await as("customs", "kgac", "p-fahad", "/customs/pack/?id=SF-26-0416");
   t = await text();
   ok(/Verified/.test(t) && !/changed the bank account/.test(t), "customs: Levante verified, no bank-account signal");
-  ok(!/Pattern across files/.test(t), "customs: patterns across files stay with Sila's reviewers");
   await as("admin", "sila", "p-mariam", "/admin/monitoring/");
   t = await text();
-  ok(/Invoice CL-2026-0871 sent on two files at different prices/.test(t) && /Possible match with a name on a sanctions list/.test(t), "admin: open and cleared alerts listed");
+  ok(/Possible match with a name on a sanctions list/.test(t) && /A different company: registration, address and directors don't match/.test(t), "admin: the cleared screening alert listed, with the reviewer's note");
 
   // a supplier changes its bank account: the account on its record from then, nothing held, no one alerted
   await page.goto(base + "/request/?t=t-0412"); await page.waitForTimeout(1000);
@@ -172,7 +171,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const badgeCount = await page.locator("nav a", { hasText: "Monitoring" }).innerText();
   // what waits for a reviewer: open alerts (on a foreign company's checks or on the company) and due diligence's findings
   const waiting = Object.values((await state()).orgs).reduce((n, o) => n + [...(o.kyb?.alerts ?? []), ...(o.alerts ?? [])].filter((a) => a.state === "open").length + (o.dd?.checks ?? []).filter((c) => c.state === "found" && !c.review).length, 0);
-  ok(waiting === 2 && new RegExp(`\\b${waiting}\\b`).test(badgeCount), `admin: Monitoring counts what waits for a reviewer (${badgeCount.replace(/\s+/g, " ")}; ${waiting})`);
+  ok(waiting === 1 && new RegExp(`\\b${waiting}\\b`).test(badgeCount), `admin: Monitoring counts what waits for a reviewer (${badgeCount.replace(/\s+/g, " ")}; ${waiting})`);
   // due diligence on every party: Jebel Ali's domain, registered last month, waits for the reviewer
   t = await text();
   ok(/Due diligence found|Contact domain/.test(t) && /jadist\.ae, registered 41 days ago/.test(t), "admin: due diligence's finding is listed with what it found");
@@ -182,15 +181,19 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   const jebel = (await state()).orgs.jebel;
   ok(jebel.dd.checks.find((c) => c.key === "domain").review?.relevant === false, "admin reviews it: not relevant, with the reason");
 
-  // a check still to make
   await page.getByRole("tab", { name: /Parties/ }).click(); await page.waitForTimeout(300);
   t = await text();
   ok(/Due diligence/.test(t) && /Low risk/.test(t) && /Standard diligence/.test(t), "admin: every party's due diligence, its risk and level");
-  const izmir = page.locator("div", { has: page.getByText("Izmir Steel Profiles", { exact: true }) }).filter({ has: page.getByRole("button", { name: "Mark checked" }) }).last();
-  await izmir.getByRole("button", { name: "Mark checked" }).first().click(); await page.waitForTimeout(300);
-  await page.getByRole("dialog").locator("textarea").fill("Signature circular checked against MERSIS");
-  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click(); await page.waitForTimeout(500);
-  ok((await state()).orgs.izmir.kyb.checks.signatory.state === "ok", "admin makes Izmir's signatory check");
+  ok(!(await page.getByRole("button", { name: "Mark checked" }).count()), "admin: no checks to mark by hand");
+
+  // a supplier's application: Sila's reviewer verifies it and records what its extract shows it does
+  await as("admin", "sila", "p-mariam", "/admin/verifications/");
+  await page.getByText("Izmir Steel Profiles", { exact: true }).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true }).click(); await page.waitForTimeout(300);
+  await page.selectOption("#v-activity", "maker");
+  await page.getByRole("dialog").locator("textarea").fill("Extract: steel profile mill, Izmir Chamber of Commerce record");
+  await page.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await page.waitForTimeout(500);
+  const iz = (await state()).orgs.izmir;
+  ok(iz.verified === "verified" && iz.activity === "maker", `admin verifies Izmir as the producer of its goods (${iz.verified}, ${iz.activity})`);
 
   // Arabic and the phone
   await page.evaluate(() => localStorage.setItem("lang", "ar"));

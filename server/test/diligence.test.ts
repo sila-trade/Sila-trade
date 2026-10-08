@@ -426,8 +426,6 @@ describe("a company that can't be what it says", () => {
     expect(o.kyb!.checks.registry).toMatchObject({ state: "ok", ref: "91330000733796106P" });
     expect(o.kyb!.checks.signatory).toMatchObject({ state: "ok", source: { en: "Zhou Lan, Legal representative: named on the registry extract" } });
     expect(o.kyb!.checks.bank).toMatchObject({ state: "ok", source: { en: "6222021009987654321 · HZCBCN2H: an account in China in the company's name, on its bank's letter" } });
-    // the chamber waits on a chamber's certificate of origin for one of its shipments
-    expect(o.kyb!.checks.chamber.state).toBe("missing");
     // the signatory it named was screened and looked up among public office holders, like the people on Sila
     expect(asked.some((u) => u.includes("wikidata.test") && decodeURIComponent(u).includes("Zhou Lan"))).toBe(true);
     expect((await pool.query("select 1 from screened where subject = $1", [`signatory:${org}`])).rowCount).toBe(1);

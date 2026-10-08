@@ -97,7 +97,6 @@ const CASES: [string, Caller, string, unknown[]][] = [
   ["agency adds a measure", seat("agency", "pafn", "p-dana"), "addMeasure", [{ ref: "PAFN-M-2026-031", hs: "0910", product: { en: "Turmeric", ar: "كركم" }, country: "IN", action: "test", hazard: { en: "Lead chromate", ar: "كرومات الرصاص" } }]],
   ["supplier confirms what Sila read", seat("trade", "hansa", "p-jonas"), "resolveReview", ["RV-0409-COO", "DE"]],
   ["Sila verifies a supplier", seat("admin", "sila", "p-mariam"), "decideVerification", ["KYB-0091", true, "Registry extract matches"]],
-  ["Sila clears a monitoring alert", seat("admin", "sila", "p-mariam"), "decideAlert", ["levante", "KA-CL-1", true, "Checked with the registry"]],
   ["supplier changes its bank account", seat("trade", "siam", "p-somchai"), "changeAccount", ["123-4-56789-0", "Kasikornbank, KASITHBK"]],
   ["importer messages its broker", seat("trade", "gulf", "p-fatima"), "sendMessage", ["mirqab", { en: "The invoice is in", ar: "وصلت الفاتورة" }, "SF-26-0412"]],
   ["broker reads it", seat("broker", "mirqab", "p-khalid"), "readMessages", ["gulf", "SF-26-0412"]],

@@ -210,9 +210,8 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   markRead: spec(t(z.enum(["trade", "broker", "customs", "agency", "admin"])), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
 
   // ---- Sila
-  decideVerification: spec(t(id, z.boolean(), text(1000).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true }), { ws: ["admin"] }),
+  decideVerification: spec(t(id, z.boolean(), text(1000).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true }), { ws: ["admin"] }),
   decideAlert: spec(t(id, id, z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { ws: ["admin"] }),
-  makeCheck: spec(t(id, z.enum(["registry", "signatory", "bank", "chamber"]), text(500), text(60).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // ---- sanctions screening: what the daily screening found on a company or its signatory
   screened: spec(t(id, z.object({
     person: id.optional(), signatory: z.boolean().optional(), name: text(300),
@@ -292,11 +291,6 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
     added: z.array(text(1000)).max(200), removed: z.array(text(1000)).max(200), more: z.number().int().min(0).optional(), file: z.literal(true).optional(),
   }).strict()), () => ({ orgs: ["sila"] }), { system: true }),
   decideRegChange: spec(t(id, z.enum(["no_change", "rules_changed"]), z.string().trim().min(1).max(2000), z.array(id).max(200).optional()), (a) => ({ regChanges: [a[0] as string] }), { ws: ["admin"] }),
-  // ---- the registry watch: what changed in a verified company's record at the Global LEI register
-  registryChanged: spec(t(id, z.object({
-    lei: z.string().regex(/^[A-Z0-9]{18}[0-9]{2}$/),
-    changes: z.array(z.object({ field: z.enum(["legalName", "address", "registeredAt", "registeredAs", "status", "lei"]), was: text(500), now: text(500) }).strict()).min(1).max(6),
-  }).strict()), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
 };
 
 /** Commands that change nothing anyone else needs to hear about at once. */

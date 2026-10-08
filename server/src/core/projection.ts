@@ -9,7 +9,6 @@ import { annotate, realSince, shared } from "./world";
 import { benchmarksFor } from "../reference/comtrade";
 import { regulationState } from "../regulation/watch";
 import { screeningState } from "../screening/screening";
-import { registryState } from "../registries/watch";
 import { latestRates } from "../reference/fx";
 import { COLL, emptyState } from "./rows";
 
@@ -196,8 +195,6 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   st.benchmarks = await benchmarksFor(q, [...keys]);
   // the sanctions lists as last checked, and when the companies in view were last screened against them
   st.screening = await screeningState(q, Object.keys(st.orgs));
-  // and when the registry watch last read each of them again at the Global LEI register
-  st.registryWatch = await registryState(q, Object.keys(st.orgs));
   // the Central Bank of Kuwait's rates the estimates convert with, so the browser's match the server's
   st.fx = await latestRates(q);
   // a document set is its maker's and the importer's side's, and the bank's it was presented to

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CircleX } from "lucide-react";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, More, PageHeader, Tabs } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Tabs } from "@/components/ui";
 import { OrgLine, useTx } from "@/components/sila/bits";
 import { fmtDate } from "@/lib/format";
 import { COUNTRY, PROFILE } from "@/lib/sila/catalog";
@@ -27,6 +27,8 @@ export default function Verifications() {
   const [tab, setTab] = useState<"pending" | "done">("pending");
   const [decide, setDecide] = useState<{ id: string; approve: boolean } | null>(null);
   const [note, setNote] = useState("");
+  // a foreign supplier: whether it makes the goods or only trades them (a duty-free GCC origin needs a producer)
+  const [activity, setActivity] = useState<"" | "maker" | "trader">("");
   const [view, setView] = useState<string | null>(null);
   if (!me) return null;
   const st = me.st;
@@ -39,7 +41,9 @@ export default function Verifications() {
   const list = st.verifications.filter((v) => (tab === "pending" ? queued(v) : v.state !== "pending_review"));
   const target = decide ? st.verifications.find((v) => v.id === decide.id) : undefined;
   // verifying what weighs high takes the reviewer's reason, on the record
-  const high = target && decide?.approve && target.state === "pending_review" ? reviewSummary(reviewOf(st, target)).high : 0;
+  const high = target && decide?.approve ? reviewSummary(reviewOf(st, target)).high : 0;
+  const supplier = !!target && decide?.approve && !!st.orgs[target.org]?.kyb && st.orgs[target.org].profile !== "forwarder";
+  const open = (id: string, approve: boolean) => { setNote(""); setActivity(st.orgs[st.verifications.find((v) => v.id === id)?.org ?? ""]?.activity ?? ""); setDecide({ id, approve }); };
   return (
     <>
       <PageHeader title={tx("Company verification", "توثيق الشركات")}
@@ -77,15 +81,8 @@ export default function Verifications() {
                 {inviter && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{tx("Invited by", "دعاه")} {L(st.orgs[inviter.from]?.short ?? { en: "", ar: "" })} · <span className="ltr font-mono">{inviter.shipment}</span></div>}
                 {v.state === "pending_review" ? (
                   <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
-                    <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: true }); }} className={btn.ok}>{v.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")}</button>
-                    <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: false }); }} className={btn.danger}>{tx("Reject", "رفض")}</button>
-                  </div>
-                ) : v.auto && v.decidedAt ? (
-                  // refused by Sila's automatic checks: why, in the words the company read, and the reviewer's to overturn
-                  <div className="border-t border-line px-5 py-3 text-[12.5px]">
-                    <div className="font-medium text-bad">{tx("Refused by the automatic checks", "رفضتها الفحوص الآلية")} · <span className="font-normal text-muted">{fmtDate(v.decidedAt, lang)}</span></div>
-                    <ul className="mt-1 list-disc ps-5 text-muted">{(v.reasons ?? []).map((r, i) => <li key={i}>{L(r)}</li>)}</ul>
-                    <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: true }); }} className={cx(btn.secondary, "mt-3 px-3 py-1.5 text-[12.5px]")}>{tx("Overturn and verify", "إلغاء الرفض والتوثيق")}</button>
+                    <button onClick={() => open(v.id, true)} className={btn.ok}>{v.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")}</button>
+                    <button onClick={() => open(v.id, false)} className={btn.danger}>{tx("Reject", "رفض")}</button>
                   </div>
                 ) : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{v.decidedBy ? L(st.people[v.decidedBy]?.name ?? { en: "", ar: "" }) : tx("Sila's automatic checks", "فحوص صلة الآلية")} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
               </Card>
@@ -95,10 +92,15 @@ export default function Verifications() {
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? tx("Confirm the licence", "اعتماد الرخصة") : tx("Don't confirm the licence", "عدم اعتماد الرخصة")) : decide?.approve ? tx("Verify company", "توثيق الشركة") : tx("Reject verification", "رفض التوثيق")}
-        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={(!decide?.approve || !!target?.auto || high > 0) && !note.trim()} onClick={() => { if (decide) decideVerification(me.actor, decide.id, decide.approve, note); setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")) : tx("Reject", "رفض")}</button></>}>
-        <p className="mb-3 text-[12.5px] text-muted">{target?.auto ? tx("Say why the automatic checks were wrong here; it stays on the record with your name.", "اذكر سبب خطأ الفحوص الآلية هنا، ويبقى في السجل باسمك.")
-          : high > 0 ? tx(`${high} ${high === 1 ? "finding weighs" : "findings weigh"} high. Say why you verify it; it stays on the record with your name.`, `${high === 1 ? "نتيجة واحدة ترجّح" : `${high} نتائج ترجّح`} عالياً. اذكر سبب التوثيق، ويبقى في السجل باسمك.`)
+        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={(!decide?.approve || high > 0) && !note.trim()} onClick={() => { if (decide) decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined); setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? tx("Confirm", "اعتماد") : tx("Verify", "توثيق")) : tx("Reject", "رفض")}</button></>}>
+        <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? tx(`${high} ${high === 1 ? "finding weighs" : "findings weigh"} high. Say why you verify it; it stays on the record with your name.`, `${high === 1 ? "نتيجة واحدة ترجّح" : `${high} نتائج ترجّح`} عالياً. اذكر سبب التوثيق، ويبقى في السجل باسمك.`)
           : target?.person ? (decide?.approve ? tx("They can approve declarations from now on.", "يمكنه اعتماد البيانات من الآن.") : tx("They keep working on files without approving declarations, and the company sees your reason.", "يواصل العمل على الملفات دون اعتماد البيانات، وترى الشركة السبب.")) : decide?.approve ? tx("Every document this company signs will show as coming from a verified company.", "ستظهر كل مستندات هذه الشركة صادرة عن شركة موثّقة.") : tx("The company sees your reason and can resubmit.", "ترى الشركة السبب ويمكنها إعادة التقديم.")}</p>
+        {supplier && <div className="mb-3"><label htmlFor="v-activity" className={label}>{tx("Its registry extract shows it", "يُظهر مستخرج سجلها أنها")}</label>
+          <select id="v-activity" value={activity} onChange={(e) => setActivity(e.target.value as typeof activity)} className={field}>
+            <option value="">{tx("Not stated", "غير مذكور")}</option>
+            <option value="maker">{tx("Makes the goods (a producer)", "تصنّع البضائع (منتِج)")}</option>
+            <option value="trader">{tx("Trades the goods", "تتاجر بالبضائع")}</option>
+          </select></div>}
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? tx("Note", "ملاحظة") : tx("Reason", "السبب")} className={field} placeholder={decide?.approve ? tx("Optional note", "ملاحظة اختيارية") : tx("Reason the company will see", "السبب الذي ستراه الشركة")} />
       </Modal>
     </>

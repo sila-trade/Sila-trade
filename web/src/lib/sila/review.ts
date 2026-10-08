@@ -149,13 +149,12 @@ function diligenceLines(o: Org): ReviewCheck[] {
 /**
  * A foreign supplier's application: the checklist it gave, each line as the rules read it (actions.ts kybByRules) and
  * what can't be so as given (diligence.ts givenProblems), its papers against the files Sila holds, the screening and the
- * due diligence. The chamber of commerce comes with the first certificate of origin a chamber issues for one of its
- * shipments: it waits, weighing nothing.
+ * due diligence.
  */
 function supplierLines(st: State, o: Org, now: number): ReviewCheck[] {
   const k = o.kyb!, out: ReviewCheck[] = [], given = givenProblems(o);
-  const doc = { registry: k.given?.extract, signatory: k.given?.extract, bank: k.given?.letter, chamber: undefined } as const;
-  for (const key of ["registry", "signatory", "bank", "chamber"] as const) {
+  const doc = { registry: k.given?.extract, signatory: k.given?.extract, bank: k.given?.letter } as const;
+  for (const key of ["registry", "signatory", "bank"] as const) {
     const c = k.checks[key], label = KYB_NAME[key], wrong = key === "registry" ? given.registry : key === "bank" ? given.bank : undefined;
     if (wrong) out.push(issue(key, label, "high", wrong, doc[key]));
     else if (c.state === "ok") out.push(pass(key, label, c.source, doc[key]));

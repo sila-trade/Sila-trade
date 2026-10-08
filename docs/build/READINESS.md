@@ -22,7 +22,6 @@ wakes.
 | Integrity briefs | The first daily round of each month | Each post's brief for the month just ended, from the files shared with it during the month: kept as a PDF with its fingerprint (in the ledger), the head told in Sila and in the day's e-mail |
 | Outbox | As written, and every 5 seconds | Sends e-mail, eBL transfers to other platforms, readings of uploads |
 | Sanctions screening | Lists daily | Screens new and renamed companies and signatories, and everyone when a list changes |
-| Registry watch | Daily per company | Re-reads each verified company's LEI record; a change holds its registry check and alerts Sila's reviewers |
 | Regulation watch | Weekly per source | Reads the 5 government sources the document rules rest on; a change goes to Sila's admin to review |
 | Exchange rates | Hourly check, daily fetch | The Central Bank of Kuwait's table, for duty estimates and value checks |
 | Valuation benchmarks | Every 10 minutes, a few at a time | UN Comtrade unit values for the goods and origins on files |

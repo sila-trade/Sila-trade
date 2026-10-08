@@ -1,7 +1,7 @@
 // Stage 4, food from a GCC country by road: PAFN first puts a precautionary measure on processed cheese from the UAE
 // (sample every consignment). Al-Sanabel's coordinator opens a file for UHT milk and processed cheese from Al Ain,
 // paid in advance, trucked by an overland carrier through the Nuwaiseeb border, and corrects the goods' description.
-// Sila checks the producer's registry and chamber, so the GCC certificate of origin makes the goods duty-free. The
+// The producer gives its checklist and Sila verifies it as the producer, so the GCC certificate of origin makes the goods duty-free. The
 // supplier sends its documents (the health certificate covering both batches), the carrier its CMR; the broker files
 // the land pre-clearance; PAFN sees the measure on the file, checks and plans its samples; the border post's head sees
 // the file; the broker declares it without duty; PAFN releases it from its lab; the truck is released and delivers.
@@ -55,26 +55,13 @@ stage("dairy", async (k) => {
   await go(col, `/trade/shipment/?id=${id}#documents`, 2000);
   ok(/Asked today/.test(await main(col)) || !(await col.getByRole("button", { name: "Remind" }).count()), "a party asked today isn't reminded the same day");
 
-  // ---------------------------------------------------------------- Sila checks the producer, for the GCC origin
-  const kyb = async (check, note, activity) => {
-    await go(adm, "/admin/monitoring/", 1500);
-    await adm.getByRole("tab", { name: /Parties/ }).click().catch(() => {}); await adm.waitForTimeout(600);
-    // the supplier's own card: the nearest block around its name that lists its checks
-    const card = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//li][1]");
-    const mark = card.locator("li").filter({ hasText: check }).getByRole("button", { name: "Mark checked" });
-    if (!(await mark.count())) return ok(false, `Sila can't mark the producer's ${check.toLowerCase()} checked: ${await seen(adm, 40)}`);
-    await mark.first().click(); await adm.waitForTimeout(400);
-    await adm.getByLabel("Note").fill(note);
-    if (activity && (await adm.locator("#kyb-activity").count())) await adm.selectOption("#kyb-activity", activity);
-    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
-    const key = check === "Company registry" ? "registry" : check === "Chamber of commerce" ? "chamber" : check === "Signatory" ? "signatory" : "bank";
-    const made = await until(adm, (st) => Object.values(st.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok");
-    return ok(Object.values(made.orgs).find((o) => o.name.en === f.supplier.name)?.kyb?.checks[key]?.state === "ok", `Sila checks the producer's ${check.toLowerCase()}, signed`);
-  };
-  await kyb("Company registry", `Abu Dhabi Department of Economic Development, licence ${f.supplier.reg}: dairy manufacturing, active`, "maker");
-  await kyb("Chamber of commerce", "Abu Dhabi Chamber, member 77-104418, in good standing");
+  // ---------------------------------------------------------------- the producer verifies its company, for the GCC origin
+  const sp0 = await k.page("rawdah-checklist"); sp0.link = o.supTok;
+  ok(await k.giveChecklist(sp0, `/request/?t=${o.supTok}`, f.supplier.contact, { registryNo: f.supplier.reg, authority: "Abu Dhabi Department of Economic Development", issued: day(-20),
+    signatory: f.supplier.contact, title: f.supplier.role, iban: "AE07 0331 2345 6789 0123 456", bank: "Mashreq Bank, BOMLAEAD" }), `${f.supplier.name} gives its licence, signatory and account from its link, signed`);
+  await k.verifyApp(adm, f.supplier.name, `Abu Dhabi Department of Economic Development, licence ${f.supplier.reg}: dairy manufacturing, active`, "maker");
   const producer = await until(col, (st) => st.orgs[o.sup?.id]?.activity === "maker");
-  ok(producer.orgs[o.sup?.id]?.activity === "maker", "the supplier is on record as the producer");
+  ok(producer.orgs[o.sup?.id]?.activity === "maker" && producer.orgs[o.sup?.id]?.verified === "verified", "Sila's reviewer verifies the supplier, on record as the producer");
 
   // ---------------------------------------------------------------- the producer's documents and the carrier's CMR
   const sp = await k.page("rawdah"); sp.link = o.supTok;

@@ -44,7 +44,7 @@ export function VerifyCompany({ me, className, onLink }: { me: Me; className?: s
   const ready = !needsFile && f.registryNo.trim() && f.authority.trim() && f.signatory.trim() && f.iban.trim();
   const country = L(COUNTRY[o.country] ?? { en: o.country, ar: o.country });
   // a check the rules couldn't make from what was given says what to give instead
-  const asked = !!given && KYB_KEYS.some((x) => k.checks[x].state === "missing" && x !== "chamber");
+  const asked = !!given && KYB_KEYS.some((x) => k.checks[x].state === "missing");
   const start = () => {
     setF({ registryNo: given?.registryNo ?? "", authority: given?.authority ?? "", issued: given?.issued?.slice(0, 10) ?? "", signatory: given?.signatory ?? "", title: given?.title ?? "", iban: given?.iban ?? "", bank: given?.bank ?? "" });
     setFile(null); setLetter(null); setOpen(true);

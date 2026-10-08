@@ -540,8 +540,8 @@ export const regSources = pgTable("reg_sources", {
 });
 
 /**
- * A verified company's record at the Global LEI register, as the registry watch last read it: what the next read is
- * compared with, and how the last read went. A read that fails keeps the last good record, with the error noted.
+ * A verified company's record at the Global LEI register, as the registry watch last read it. Sila no longer re-reads
+ * these records: nothing reads or writes the table, kept until a migration drops it.
  */
 export const registryWatch = pgTable("registry_watch", {
   org: text("org").primaryKey(),

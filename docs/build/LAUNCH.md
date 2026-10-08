@@ -23,7 +23,7 @@ Each of these is in the code and switched by configuration. Nothing to build; so
 | Reading uploads (AI) | Fills a document's fields for the sender to confirm | Built; off on the sandbox | Off until it runs in Kuwait or each customer consents (gate G2). The product works without it |
 | Always-on server | Mail, reminders, screening and jobs run while nobody is signed in | Sleeps after 15 idle minutes | Any paid always-on plan; moot once hosted in Kuwait (step 5) |
 
-Already live from public sources: sanctions screening, the LEI registry watch, the Central Bank of Kuwait's exchange
+Already live from public sources: sanctions screening, the Central Bank of Kuwait's exchange
 rates, UN Comtrade value benchmarks, the regulation watcher. KGAC's own sites answer only from inside Kuwait, so the
 watcher reads them once Sila is hosted there.
 

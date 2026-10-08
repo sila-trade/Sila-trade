@@ -8,7 +8,7 @@ const { parties, PW } = require("./parties.cjs");
 let t;
 (async () => {
   t = await start();
-  const { B, ok, page, main, signHere, until, day, openOnLink, send, release } = t;
+  const { B, ok, page, main, signHere, until, day, openOnLink, send, giveChecklist, verifyApp, release } = t;
   const { adm, brk, clerk, imp, col, desk, brokerOrg } = await parties(t);
 
   await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
@@ -35,27 +35,15 @@ let t;
   const sup = orgNamed("Al-Jazeera Steel"), fwd = orgNamed("Dammam Overland");
   const tok = (org) => opened.requests.find((r) => r.shipment === fileId && r.to === org?.id)?.token;
 
-  // Sila's reviewer checks the supplier in its registry (registered to make goods) and with its chamber, signed
-  const kyb = async (check, note, activity) => {
-    await adm.goto("about:blank"); await adm.goto(`${B}/admin/monitoring/`); await adm.waitForTimeout(1500);
-    await adm.getByRole("tab", { name: /Parties/ }).click(); await adm.waitForTimeout(600);
-    const card = adm.locator("main > div, main section, main [class*=card]").filter({ hasText: "Al-Jazeera Steel" }).filter({ hasText: check }).last();
-    const row = card.locator("li").filter({ hasText: check });
-    const mark = row.getByRole("button", { name: "Mark checked" });
-    if (!(await mark.count())) return ok(false, `the reviewer can't mark ${check.toLowerCase()} checked: ${(await main(adm)).split("\n").slice(0, 40).join(" / ")}`);
-    await mark.first().click(); await adm.waitForTimeout(400);
-    await adm.getByLabel("Note").fill(note);
-    if (activity) await adm.selectOption("#kyb-activity", activity);
-    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
-    return ok(true, `Sila's reviewer checks the supplier's ${check.toLowerCase()}, signed`);
-  };
-  await kyb("Company registry", "Ministry of Commerce, Saudi Arabia: CR 2050118870, registered to manufacture metal furniture", "maker");
-  await kyb("Chamber of commerce", "Asharqia Chamber: member 118870, in good standing");
-  const kybd = await until(col, (st) => st.orgs[sup.id]?.activity === "maker" && st.orgs[sup.id]?.kyb?.checks.chamber.state === "ok");
-  ok(kybd.orgs[sup.id]?.activity === "maker" && kybd.orgs[sup.id]?.kyb?.checks.chamber.state === "ok", "the supplier is on record as a producer, its chamber confirmed");
+  // the supplier verifies its company once from its link; Sila's reviewer verifies it, its extract showing it makes the goods
+  const sp = await page("supplier"); sp.link = tok(sup);
+  ok(await giveChecklist(sp, `/request/?t=${tok(sup)}`, "Faisal Al-Qahtani", { registryNo: "2050118870", authority: "Ministry of Commerce, Saudi Arabia", issued: day(-40),
+    signatory: "Faisal Al-Qahtani", title: "General manager", iban: "SA03 8000 0000 6080 1016 7519", bank: "Al Rajhi Bank, RJHISARI" }), "the supplier gives its registry extract, signatory and account from its link, signed");
+  await verifyApp(adm, "Al-Jazeera Steel Furniture Factory", "Extract: CR 2050118870, manufacture of metal office furniture", "maker");
+  const kybd = await until(col, (st) => st.orgs[sup.id]?.verified === "verified" && st.orgs[sup.id]?.activity === "maker");
+  ok(kybd.orgs[sup.id]?.verified === "verified" && kybd.orgs[sup.id]?.activity === "maker", "Sila's reviewer verifies the supplier, on record as the producer");
 
   // the supplier's documents: a GCC certificate of origin makes the goods duty-free
-  const sp = await page("supplier"); sp.link = tok(sup);
   const docOnLink = async (who, token, signer, name, fill) => {
     if (!(await openOnLink(who, token, name))) return ok(false, `the link has no ${name.toLowerCase()} to upload: ${(await main(who)).split("\n").slice(0, 30).join(" / ")}`);
     await fill();

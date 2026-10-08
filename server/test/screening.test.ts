@@ -172,8 +172,8 @@ describe("screening on Sila", () => {
   it("a supplier the importer adds is monitored: a possible match holds it until a reviewer decides, and is raised once", async () => {
     const org = (await imp.cmd("inviteOrg", ["Mahan Air", "IR", "cargo@mahan.example", "exporter"])).json().result as string;
     let o = (await admin.state()).orgs[org];
-    // its four checks wait for Sila to make them
-    expect(Object.values(o.kyb!.checks).map((c) => c.state)).toEqual(["missing", "missing", "missing", "missing"]);
+    // its three checks wait for what it gives
+    expect(Object.values(o.kyb!.checks).map((c) => c.state)).toEqual(["missing", "missing", "missing"]);
     expect((await screenDue(pool, quiet)).raised).toBe(1);
     o = (await admin.state()).orgs[org];
     const alert = o.kyb!.alerts[0];
@@ -224,16 +224,6 @@ describe("screening on Sila", () => {
     expect(own.alerts?.[0].matches).toBeUndefined();
     const reg = new Browser(); await reg.login("fatima@gulfhorizon.com.kw");
     expect(JSON.stringify(await reg.state())).not.toMatch(/SDN-6365|BIN LADIN/);
-  });
-
-  it("the registry check: the reviewer looks the company up in the Global LEI register and records the record", async () => {
-    const r = (await admin.call("GET", "/api/registries/lei?q=agility%20public%20warehousing")).json();
-    expect(r.records[0]).toMatchObject({ lei: "549300C16Q6C2NMAI063", legalName: "AGILITY PUBLIC WAREHOUSING COMPANY KPSC", country: "KW", registeredAt: { code: "RA000420", name: "Kuwait Chamber of Commerce and Industry (KCCI)" }, registeredAs: "28925", status: "ACTIVE", registration: { status: "ISSUED" } });
-    expect((await admin.call("GET", "/api/registries/lei?q=nobody%20by%20this%20name")).json()).toEqual({ records: [] });
-    expect((await imp.call("GET", "/api/registries/lei?q=agility")).statusCode).toBe(403);
-    const org = Object.values((await admin.state()).orgs).find((o) => o.name.en === "Mahan Air")!.id;
-    expect((await admin.cmd("makeCheck", [org, "registry", "Kuwait Chamber of Commerce and Industry (KCCI): registered as 28925 (GLEIF)", "LEI 549300C16Q6C2NMAI063"])).json().changed).toBe(true);
-    expect((await admin.state()).orgs[org].kyb!.checks.registry).toMatchObject({ state: "ok", ref: "LEI 549300C16Q6C2NMAI063" });
   });
 
   it("keeps the last good list when a download is cut off, and shows Sila's admin why", async () => {

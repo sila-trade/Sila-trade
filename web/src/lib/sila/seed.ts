@@ -228,59 +228,46 @@ const MANDATES: { importer: string; broker: string; share: boolean; from: number
 ];
 
 /**
- * How Sila knows each foreign supplier (research/18 §6): its four checks with where each was made, and what monitoring
+ * How Sila knows each foreign supplier (research/18 §6): its three checks with where each was made, and what monitoring
  * has found since. Days are relative to the seed.
  */
 type C = [KybCheck["state"], number | undefined, Bi, string?];
-type KybDef = { since?: number; checks: Record<KybKey, C>; alerts?: { id: string; day: number; hour?: number; kind: KybAlert["kind"]; check?: KybKey; text: Bi; cleared?: { day: number; note: string } }[] };
+type KybDef = { since?: number; checks: Record<KybKey, C>; alerts?: { id: string; day: number; hour?: number; kind: KybAlert["kind"]; text: Bi; cleared?: { day: number; note: string } }[] };
 const letter = b("Bank letter: account in the company's name", "خطاب بنكي: حساب باسم الشركة");
 const KYB: Record<string, KybDef> = {
   ningbo: { since: -198, checks: {
     registry: ["ok", -200, b("National enterprise credit register, China", "السجل الوطني لائتمان المؤسسات، الصين"), "USCC 91330206MA2H7K4Q1X"],
     signatory: ["ok", -200, b("Chen Wei, legal representative on the registry extract", "تشن وي، الممثل القانوني في مستخرج السجل")],
-    bank: ["ok", -199, b("Bank letter: Bank of Ningbo, account in the company's name", "خطاب بنكي: بنك نينغبو، حساب باسم الشركة")],
-    chamber: ["ok", -198, b("CCPIT Ningbo: certificate of origin numbers confirmed", "مجلس الصين لتعزيز التجارة الدولية في نينغبو: أُكّدت أرقام شهادات المنشأ")] },
- },
+    bank: ["ok", -199, b("Bank letter: Bank of Ningbo, account in the company's name", "خطاب بنكي: بنك نينغبو، حساب باسم الشركة")] } },
   mumbai: { since: -147, checks: {
     registry: ["ok", -150, b("Ministry of Corporate Affairs, India, with the exporter's DGFT code", "وزارة شؤون الشركات في الهند، مع رمز المصدّر لدى المديرية العامة للتجارة الخارجية"), "IEC 0312004417"],
     signatory: ["ok", -150, b("Priya Sharma, by board resolution", "بريا شارما، بقرار من مجلس الإدارة")],
-    bank: ["ok", -148, b("Test transfer confirmed: HDFC Bank, Navi Mumbai", "تأكيد تحويل اختباري: بنك HDFC، نافي مومباي")],
-    chamber: ["ok", -147, b("Bombay Chamber of Commerce and Industry: certificates confirmed", "غرفة تجارة وصناعة بومباي: أُكّدت الشهادات")] },
+    bank: ["ok", -148, b("Test transfer confirmed: HDFC Bank, Navi Mumbai", "تأكيد تحويل اختباري: بنك HDFC، نافي مومباي")] },
     alerts: [{ id: "KA-MS-1", day: -20, hour: 6, kind: "sanctions", text: b("Possible match with a name on a sanctions list", "تطابق محتمل مع اسم في قائمة عقوبات"), cleared: { day: -20, note: "A different company: registration, address and directors don't match." } }] },
   izmir: { checks: {
     registry: ["ok", -5, b("MERSIS central registry, Türkiye", "نظام السجل المركزي MERSIS، تركيا"), "MERSIS 0481052733600015"],
     signatory: ["pending", -5, b("Signature circular uploaded; to be checked", "رُفع تعميم التوقيع؛ للتحقق")],
-    bank: ["missing", undefined, b("Not given yet", "لم يُقدَّم بعد")],
-    chamber: ["missing", undefined, b("Izmir Chamber of Commerce: not checked yet", "غرفة تجارة إزمير: لم يُتحقق بعد")] } },
+    bank: ["missing", undefined, b("Not given yet", "لم يُقدَّم بعد")] } },
   najd: { since: -297, checks: {
     registry: ["ok", -300, b("Ministry of Commerce, Saudi Arabia: commercial registration", "وزارة التجارة السعودية: السجل التجاري"), "CR 1010458821"],
     signatory: ["ok", -300, b("Abdulrahman Al-Qahtani, authorised in the registration", "عبدالرحمن القحطاني، مفوض في السجل")],
-    bank: ["ok", -298, letter],
-    chamber: ["ok", -297, b("Riyadh Chamber: certificates of origin confirmed", "غرفة الرياض: أُكّدت شهادات المنشأ")] } },
+    bank: ["ok", -298, letter] } },
   jebel: { since: -257, checks: {
     registry: ["ok", -260, b("Jebel Ali Free Zone Authority: trading licence", "سلطة المنطقة الحرة بجبل علي: رخصة تجارية"), "JAFZA 184402"],
     signatory: ["ok", -260, b("Rashid Khan, by power of attorney", "راشد خان، بوكالة")],
-    bank: ["ok", -258, letter],
-    chamber: ["ok", -257, b("Dubai Chambers: certificates of origin confirmed", "غرف دبي: أُكّدت شهادات المنشأ")] } },
+    bank: ["ok", -258, letter] } },
   hansa: { since: -218, checks: {
     registry: ["ok", -220, b("Commercial register, Hamburg", "السجل التجاري، هامبورغ"), "HRB 118204"],
     signatory: ["ok", -220, b("Jonas Weber, authorised signatory on the register", "يوناس فيبر، مفوض بالتوقيع في السجل")],
-    bank: ["ok", -219, letter],
-    chamber: ["ok", -218, b("Hamburg Chamber of Commerce: certificates confirmed", "غرفة تجارة هامبورغ: أُكّدت الشهادات")] } },
+    bank: ["ok", -219, letter] } },
   siam: { since: -39, checks: {
     registry: ["ok", -12, b("Department of Business Development, Thailand", "إدارة تنمية الأعمال، تايلاند"), "0215558003317"],
     signatory: ["ok", -40, b("Somchai Prasert, authorised director on the registry extract", "سومتشاي براسيرت، مدير مفوض في مستخرج السجل")],
-    bank: ["ok", -39, letter],
-    chamber: ["ok", -39, b("Thai Chamber of Commerce: certificates confirmed", "غرفة التجارة التايلاندية: أُكّدت الشهادات")] },
-    alerts: [{ id: "KA-ST-1", day: -13, hour: 6, kind: "registry", check: "registry", text: b("Registered address changed at the registry", "تغيّر العنوان المسجّل في السجل"), cleared: { day: -12, note: "The new address matches the factory on its certificates of origin." } }] },
+    bank: ["ok", -39, letter] } },
   levante: { since: -118, checks: {
     registry: ["ok", -120, b("Registro Mercantil, Castellón", "السجل التجاري، كاستيون"), "B12448017"],
     signatory: ["ok", -120, b("Elena Ruiz, by power of attorney on the register", "إيلينا رويث، بوكالة مقيدة في السجل")],
-    bank: ["ok", -119, letter],
-    chamber: ["ok", -118, b("Castellón Chamber of Commerce: certificates confirmed", "غرفة تجارة كاستيون: أُكّدت الشهادات")] },
-    alerts: [
-      { id: "KA-CL-1", day: -18, hour: 11, kind: "pattern", text: b("Invoice CL-2026-0871 sent on two files at different prices (SF-26-0353 at EUR 8.40 a square metre, SF-26-0416 at EUR 6.10)", "الفاتورة CL-2026-0871 أُرسلت في ملفين بسعرين مختلفين (SF-26-0353 بسعر 8.40 يورو للمتر المربع، وSF-26-0416 بسعر 6.10 يورو)") },
-    ] },
+    bank: ["ok", -119, letter] } },
 };
 
 const signer = (org: string) => PEOPLE.find((p) => p.org === org && p.admin)?.id ?? PEOPLE.find((p) => p.org === org)!.id;
@@ -302,7 +289,7 @@ export function seed(nowIso = new Date().toISOString()): State {
   for (const p of PEOPLE) st.people[p.id] = { ...p };
   for (const [org, k] of Object.entries(KYB)) {
     const checks = Object.fromEntries(Object.entries(k.checks).map(([key, [state, day, source, ref]]) => [key, { state, source, ...(day !== undefined ? { at: at(day, 10) } : {}), ...(ref ? { ref } : {}) }])) as Record<KybKey, KybCheck>;
-    const alerts: KybAlert[] = (k.alerts ?? []).map((a) => ({ id: a.id, at: at(a.day, a.hour ?? 9), kind: a.kind, check: a.check, text: a.text, state: a.cleared ? "cleared" : "open",
+    const alerts: KybAlert[] = (k.alerts ?? []).map((a) => ({ id: a.id, at: at(a.day, a.hour ?? 9), kind: a.kind, text: a.text, state: a.cleared ? "cleared" : "open",
       ...(a.cleared ? { decided: { by: "p-mariam", at: at(a.cleared.day, 15), note: a.cleared.note } } : {}) }));
     st.orgs[org].kyb = { checks, alerts, ...(k.since !== undefined ? { since: at(k.since, 10) } : {}) };
   }

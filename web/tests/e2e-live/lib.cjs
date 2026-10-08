@@ -178,6 +178,38 @@ async function start() {
     return true;
   };
   /**
+   * A foreign supplier verifies its company once, from its link or its workspace's settings (`where`): its registry
+   * extract, who signs for it, and the account its invoices are paid to with its bank's letter, signed (`secret`: the
+   * name typed on a link, the password in a seat).
+   */
+  const giveChecklist = async (p, where, secret, d) => {
+    await p.goto("about:blank"); await p.goto(`${B}${where}`); await p.waitForTimeout(1800);
+    const give = p.getByRole("button", { name: "Give the details" });
+    if (!(await give.count())) return ok(false, `${d.signatory}'s company isn't asked for its details: ${(await main(p)).split("\n").slice(0, 30).join(" / ")}`);
+    await give.first().click(); await p.waitForTimeout(400);
+    const dlg = p.getByRole("dialog");
+    await dlg.locator("input[type=file]").nth(0).setInputFiles(d.extract ?? file(`extract-${d.registryNo}.pdf`)); await p.waitForTimeout(1500);
+    await p.fill("#vc-no", d.registryNo); await p.fill("#vc-auth", d.authority); await p.fill("#vc-issued", d.issued);
+    await p.fill("#vc-sig", d.signatory); await p.fill("#vc-title", d.title);
+    await p.fill("#vc-iban", d.iban); await p.fill("#vc-bank", d.bank);
+    await dlg.locator("input[type=file]").nth(1).setInputFiles(d.letter ?? file(`letter-${d.registryNo}.pdf`)); await p.waitForTimeout(1500);
+    return send(p, secret, "the company's details", /^Review and sign$/);
+  };
+  /**
+   * Sila's reviewer verifies a company's application from the queue, with a note (a finding that weighs high takes
+   * one); a supplier with what its registry extract shows it does (`activity`: maker or trader).
+   */
+  const verifyApp = async (adm, name, note, activity) => {
+    await adm.goto("about:blank"); await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+    const v = adm.getByText(name, { exact: true }).first().locator("xpath=ancestor::*[.//button[normalize-space()='Verify']][1]").getByRole("button", { name: "Verify", exact: true });
+    if (!(await v.count())) return ok(false, `Sila has no ${name} to verify: ${(await main(adm)).split("\n").slice(0, 30).join(" / ")}`);
+    await v.click(); await adm.waitForTimeout(300);
+    if (activity) await adm.selectOption("#v-activity", activity);
+    await adm.getByRole("dialog").locator("textarea").fill(note);
+    await adm.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click(); await adm.waitForTimeout(1200);
+    return true;
+  };
+  /**
    * The importer sends what came in on (docs/adr/0014): Documents, "Send documents", then Send; each document goes to
    * the parties that use it. Nothing waiting: nothing to send.
    */
@@ -239,7 +271,7 @@ async function start() {
     console.log(out.join("\n"));
     await browser.close();
   };
-  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
+  return { B, OUT, out, ok, errs, browser, page, file, main, keycloak, signHere, state, until, mailTo, local, signIn, accept, register, papers, openOnLink, send, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl };
 }
 
 module.exports = { start, B, OUT, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, setDates: setDatesImpl, dotted };

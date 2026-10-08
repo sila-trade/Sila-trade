@@ -58,7 +58,7 @@ Needs Node 22, PostgreSQL 16 and Docker (for Keycloak).
    - anchoring on a local chain: in `contracts/`, `npm ci && npx hardhat node`, then
      `node scripts/local-anchor.mjs http://127.0.0.1:8545 ../anchor.env` and copy its four lines into `server/.env`;
    - eBLs with other platforms: `npm run dcsa -- new-key ../dcsa.pem`, then `DCSA_PLATFORM` and `DCSA_SIGNING_KEY`;
-   - the outside feeds: `SCREENING`, `DILIGENCE`, `BENCHMARKS`, `FX_RATES`, `REGULATION_WATCH`, `REGISTRY_WATCH` set to `on`.
+   - the outside feeds: `SCREENING`, `DILIGENCE`, `BENCHMARKS`, `FX_RATES`, `REGULATION_WATCH` set to `on`.
 
 **The demo** needs none of this: in `web/`, `npm run dev`. Its sign-in takes `NEXT_PUBLIC_DEMO_HASH`, the SHA-256 (hex)
 of `username:password`, at build time.
@@ -79,7 +79,6 @@ What reaches outside Sila, and what happens when it can't be reached:
 | `BENCHMARKS=on` | UN Comtrade's public data (`COMTRADE_BASE`) for the products and origins on files | Every 10 minutes, a few at a time; each refreshed twice a year | Tried again later; the valuation check has no benchmark for that line |
 | `FX_RATES=on` | The Central Bank of Kuwait's daily table, through `FX_BASE` | Checked hourly, fetched daily | The last table stays in use (before the first, round figures); a currency the table lacks gets no estimate |
 | `REGULATION_WATCH=on` | The government pages the document rules rest on (`server/src/regulation/sources.ts`), or `REGULATION_MIRROR` | Each weekly (`REGULATION_WATCH_EVERY_HOURS`) | Shown unreachable; a change goes to Sila's admin to review, never straight into the rules |
-| `REGISTRY_WATCH=on` | Each verified company's record at the Global LEI register (`GLEIF_BASE`), where its registry check rests on its LEI | Daily (`REGISTRY_WATCH_EVERY_HOURS`); a failed read again after 6 hours | The last good record is kept; a change raises an alert to Sila's reviewers and holds the registry check |
 | `READER_PROVIDER=claude` | The model reading uploads into fields (`ANTHROPIC_BASE_URL`; in production an in-country gateway) | Per upload | The sender fills the form; nothing waits on it |
 | `DCSA_PLATFORM` + `DCSA_SIGNING_KEY` | Other eBL platforms and carriers registered with `npm run dcsa` | Per transfer, retried | The transfer waits and is retried (`npm run dcsa -- retry <doc>`) |
 | `ANCHOR_*` | The public chain SilaAnchor is deployed on | Every `ANCHOR_INTERVAL_SECONDS` | Batches wait for their anchor; documents still verify against the ledger |
@@ -104,7 +103,6 @@ tariff file when it changed, and publishes the document rules this release carri
 | Valuation benchmarks | Every 10 minutes |
 | Exchange rates | Every hour (fetched once a day) |
 | Regulation watch | Every 10 minutes (each source when due) |
-| Registry watch | Every 10 minutes (each company when due) |
 | Ledger: waiting events into a Merkle batch | Every `LEDGER_BATCH_SECONDS` |
 | Ledger: each batch's root onto the chain | Every `ANCHOR_INTERVAL_SECONDS` |
 | The daily round: each post's integrity brief for the month just ended (the first round of the month, kept as a PDF, the head told), then whoever owes a document due within two days or overdue is reminded, then everyone working in Sila gets the day's e-mail (unless they turned it off) | Once a day from 07:00 Kuwait time, checked every 10 minutes |
@@ -122,7 +120,7 @@ day's jobs while nobody is in (`server/src/ops/idle.ts`).
 
 - `GET /api/health`: the server answers and reaches its database.
 - `GET /api/health/jobs`: 503 with the names of whatever is stuck (an uptime monitor asks this): the outbox, the ledger's
-  batches and anchors, each sanctions list, the exchange rates, each government source, the registry watch, the tariff's
+  batches and anchors, each sanctions list, the exchange rates, each government source, the tariff's
   age, document rules that differ from the release.
 - `GET /api/ops`, signed in as Sila's admin: each of those checks with its detail.
 - The log (JSON, `LOG_LEVEL`) says at start which parts are on, and each job's outcome.

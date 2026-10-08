@@ -3,17 +3,16 @@ import type { KybAlert, KybKey, Org, SanctionMatch, State } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-// A foreign company's verification, kept up to date all the time (research/18 §6): four checks, each with where it
-// was made; a sanctions screening every morning; and its registry watched for changes. The account its invoices are
-// paid to is its own to change: where and how its buyers pay is between them and their banks.
+// A foreign company's verification (research/18 §6): three checks from what it gave (its registry, its signatory, its
+// bank account), each with where it was made, and a sanctions screening every morning; Sila's reviewer verifies it. The
+// account its invoices are paid to is its own to change: where and how its buyers pay is between them and their banks.
 
-export const KYB_KEYS: KybKey[] = ["registry", "signatory", "bank", "chamber"];
+export const KYB_KEYS: KybKey[] = ["registry", "signatory", "bank"];
 
 export const KYB_NAME: Record<KybKey, Bi> = {
   registry: b("Company registry", "السجل التجاري"),
   signatory: b("Signatory", "المفوض بالتوقيع"),
   bank: b("Bank account", "الحساب المصرفي"),
-  chamber: b("Chamber of commerce", "غرفة التجارة"),
 };
 
 export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {
@@ -21,7 +20,6 @@ export const ALERT_KIND: Record<KybAlert["kind"], Bi> = {
   bank: b("New bank account", "حساب مصرفي جديد"),
   signer: b("New signer", "مفوض جديد بالتوقيع"),
   sanctions: b("Sanctions screening", "فحص قوائم العقوبات"),
-  pattern: b("Pattern across files", "نمط عبر الملفات"),
 };
 
 /** The lists every company is screened against each morning. */
@@ -82,9 +80,8 @@ export function screenedOn(st: Pick<State, "screening">, o: Org, now: number): {
  */
 export type KybStatus = "verified" | "hold" | "review" | "none" | "refused";
 
-/** Alerts that put verification on hold until a reviewer looks at them (a pattern across files is for review only; a bank
- * account or signer changed is no longer tracked). */
-const holds = (a: KybAlert) => a.state === "open" && (a.kind === "sanctions" || a.kind === "registry");
+/** What puts verification on hold until a reviewer looks at it: a possible sanctions match. */
+const holds = (a: KybAlert) => a.state === "open" && a.kind === "sanctions";
 
 export function kybStatus(o?: Org): KybStatus {
   if (!o) return "none";
@@ -93,7 +90,7 @@ export function kybStatus(o?: Org): KybStatus {
   if (o.kyb?.refused?.by) return "refused";
   if (!o.kyb) return o.alerts?.some(holds) ? "hold" : o.verified === "verified" ? "verified" : "none";
   const states = KYB_KEYS.map((k) => o.kyb!.checks[k].state);
-  if (o.kyb.checks.registry.state === "suspended" || o.kyb.alerts.some(holds)) return "hold";
+  if (o.kyb.alerts.some(holds)) return "hold";
   if (o.kyb.since) return "verified";
   return o.kyb.given || states.some((x) => x !== "missing") ? "review" : "none";
 }
@@ -123,10 +120,9 @@ export function lastScreening(now: number) {
 /** Monitoring covers foreign companies on Sila: exporters, whether they signed up or answer by link. */
 export const monitored = (o: Org) => !!o.kyb;
 
-/** The four checks of a foreign company Sila hasn't checked yet (a supplier the importer just added). */
+/** The three checks of a foreign company Sila hasn't checked yet (a supplier the importer just added). */
 export const UNCHECKED = (): Record<KybKey, { state: "missing"; source: Bi }> => ({
   registry: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
   signatory: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
   bank: { state: "missing", source: b("Not given yet", "لم يُقدَّم بعد") },
-  chamber: { state: "missing", source: b("Not checked yet", "لم يُتحقق بعد") },
 });

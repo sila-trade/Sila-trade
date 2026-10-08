@@ -67,9 +67,6 @@ services:
       # 24 reads them daily); KGAC's own sites answer only from Kuwait. Off on the free plan.
       - key: REGULATION_WATCH
         value: "off"
-      # the registry watch: verified companies' records at the Global LEI register, read again daily
-      - key: REGISTRY_WATCH
-        value: "on"
       # the public chain (ADR 0009, 0022), as a plug-in: every delivery and eBL title move is recorded from now on with
       # the companies' and people's keys (all from CHAIN_KEY_SEED, which Render generates once), and published when a
       # chain is connected: CHAIN_NETWORK (polygon, as CargoX; or base; their test networks polygon-amoy, base-sepolia),

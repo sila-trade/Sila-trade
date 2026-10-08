@@ -221,7 +221,6 @@ export const RULES: { refuse: Bi[]; confirm: Bi[]; review: Bi[] } = {
     b("Registry: the number a supplier gave is held by an active record at the Global LEI register under its name, or is a valid VAT number at the EU's VAT register (VIES) under its name, or is printed on the registry extract it gave with its name", "السجل: الرقم الذي قدّمه المورد يحمله سجل نشط في السجل العالمي لمعرّفات LEI باسمه، أو رقم ضريبي صالح في سجل ضريبة القيمة المضافة الأوروبي (VIES) باسمه، أو مطبوع في مستخرج السجل الذي قدّمه مع اسمه"),
     b("Signatory: the person it gave is named on its registry extract and screened against the sanctions lists", "المفوض بالتوقيع: الشخص الذي قدّمه مذكور في مستخرج سجلها ومفحوص في قوائم العقوبات"),
     b("Bank account: the IBAN passes its check digits, or the account number comes with its bank's SWIFT code; the account and the company's name are on its bank's letter", "الحساب المصرفي: يجتاز الآيبان أرقام التحقق، أو يأتي رقم الحساب مع رمز سويفت البنك؛ والحساب واسم الشركة في خطاب بنكها"),
-    b("Chamber of commerce: a certificate of origin a chamber in its country issued for one of its shipments, its number printed on the file", "غرفة التجارة: شهادة منشأ أصدرتها غرفة في بلدها لإحدى شحناتها، ورقمها مطبوع في الملف"),
     b("A Kuwaiti company's paper: its own file, the number it registered printed in its text, in date", "ورقة شركة كويتية: ملفها نفسه، والرقم الذي سجّلته مطبوع في نصها، وسارية"),
   ],
   review: [

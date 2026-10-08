@@ -20,7 +20,6 @@ import { chainFrom, chainRound, recordRound, recordsFrom } from "./chain/chain";
 import { buildBatch } from "./ledger/batch";
 import { ensureGenesis } from "./ledger/genesis";
 import { checkSources, regulationFrom, watchingEvery } from "./regulation/watch";
-import { registryFrom, watchRegistry } from "./registries/watch";
 import { diligenceDue, diligenceFrom } from "./diligence/diligence";
 import { execute, type Caller } from "./core/execute";
 import { makeBriefs } from "./ops/briefs";
@@ -188,19 +187,6 @@ if (config.ROLE !== "web") {
     finally { watching = false; }
   };
   const watches = regulation ? setInterval(() => { if (awake()) void watch(); }, 600_000) : undefined;
-  // the registry watch: verified companies' records at the Global LEI register, each read again when due (a day apart)
-  const registry = registryFrom(config);
-  let rereading = false;
-  const reread = async () => {
-    if (!registry || rereading) return;
-    rereading = true;
-    try {
-      const r = await watchRegistry(pool, registry, log, false, (c) => bus.publish(c));
-      if (r.changed.length || r.failed.length || r.first.length) log.info(r, "registry watch");
-    } catch (e) { log.error({ err: (e as Error).message }, "registry watch"); }
-    finally { rereading = false; }
-  };
-  const rereads = registry ? setInterval(() => { if (awake()) void reread(); }, 600_000) : undefined;
   // Sila's daily round, from 07:00 in Kuwait: each post's integrity brief for the month just ended (once, the first
   // round of the month), the day's reminders on open files, then the day's e-mail to the people working in Sila (which
   // tells a head their brief is in). Each runs once a day (its command's key carries the date, a brief's its month), and
@@ -234,7 +220,7 @@ if (config.ROLE !== "web") {
   const windows = config.IDLE_AFTER_MINUTES ? setInterval(() => {
     if (!windowOpens() || awake()) return;
     wakeFor(15 * 60_000);
-    void round(); void screen(); void diligenceRun(); void rate(); void value(); void watch(); void reread(); void work();
+    void round(); void screen(); void diligenceRun(); void rate(); void value(); void watch(); void work();
   }, 60_000) : undefined;
   // the evidence ledger: waiting events into a Merkle batch every few minutes
   const batchNow = () => void buildBatch(pool).then((b) => b && log.info({ batch: b.n, size: b.size, root: b.root }, "ledger batch")).catch((e) => log.error({ err: (e as Error).message }, "ledger batch"));
@@ -268,16 +254,14 @@ if (config.ROLE !== "web") {
   if (fx) log.info({ from: new URL(fx.base).host }, "exchange rates on");
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
-  if (registry) log.info({ every: `${registry.everyHours} h`, from: new URL(registry.base).host }, "registry watch on");
   if (diligence) log.info({ every: `${diligence.everyDays} d`, from: [diligence.src.wikidata, diligence.src.gleif, diligence.src.rdap].map((u) => new URL(u).host) }, "due diligence on");
-  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); clearInterval(rounds); clearInterval(windows); });
+  process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rounds); clearInterval(windows); });
   void work();
   void transfers();
   void screen();
   void value();
   void rate();
   void watch();
-  void reread();
 }
 
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, async () => {

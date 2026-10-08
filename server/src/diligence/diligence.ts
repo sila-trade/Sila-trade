@@ -60,7 +60,7 @@ export function diligenceFrom(config: Config, raw: Getter = httpGet, pause = (ms
 type Party = { org: Org; people: { id: string; en: string; ar: string }[]; papers: string[]; real: boolean };
 const leiOf = (o: Org) => /^LEI\s+([A-Z0-9]{18}[0-9]{2})$/.exec(o.kyb?.checks.registry.ref?.trim() ?? "")?.[1];
 /** the checks' own version: a change to what they read or how makes every party due once */
-const CHECKS_VERSION = "5";
+const CHECKS_VERSION = "6";
 /** what a run is made on: when it changes, the party is checked again */
 const inputOf = (p: Party) => createHash("sha256").update(JSON.stringify([CHECKS_VERSION, p.org.name.en, p.org.name.ar, p.org.email, p.org.country, leiOf(p.org) ?? "", p.people.map((x) => [x.en, x.ar]).sort(),
   [...p.papers].sort(), p.org.kyb?.given?.at ?? "", p.org.ids ?? {}])).digest("hex").slice(0, 32);
@@ -70,13 +70,8 @@ async function partiesDue(pool: Pool, ctx: DiligenceCtx, only?: string): Promise
   const sandboxed = (await pool.query<{ has: boolean }>("select to_regclass('sila_simulation') is not null as has")).rows[0]?.has;
   const real = sandboxed ? REAL_ORG() : "(data->>'sim') is distinct from 'true'";
   const orgs = (await pool.query<{ id: string; data: Org; real: boolean }>(`select id, data, ${real} as real from orgs where kind = any($1)` + (only ? " and id = $2" : ""), only ? [DD_KINDS, only] : [DD_KINDS])).rows;
-  // the papers each gave: its company papers, the registry extract a supplier gave to verify it, and the last three
-  // certificates of origin a supplier gave on its shipments (a chamber's makes its chamber of commerce check)
-  const papers = [
-    ...(await pool.query<{ org: string; doc: string }>("select org, data->>'doc' as doc from papers where org = any($1)", [orgs.map((r) => r.id)])).rows,
-    ...(await pool.query<{ org: string; doc: string }>(`select org, doc from (select submitted_by as org, id as doc, row_number() over (partition by submitted_by order by data->>'at' desc) as n
-       from docs where type = 'COO' and submitted_by = any($1)) x where n <= 3`, [orgs.map((r) => r.id)])).rows,
-  ];
+  // the papers each gave: its company papers, and the registry extract a supplier gave to verify it
+  const papers = (await pool.query<{ org: string; doc: string }>("select org, data->>'doc' as doc from papers where org = any($1)", [orgs.map((r) => r.id)])).rows;
   const people = (await pool.query<{ id: string; org: string; en: string | null; ar: string | null }>(
     `select p.id, p.org, p.data->'name'->>'en' as en, p.data->'name'->>'ar' as ar from people p join orgs o on o.id = p.org
      where o.kind = any($1) and p.data->>'left' is null`, [DD_KINDS])).rows;

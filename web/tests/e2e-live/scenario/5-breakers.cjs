@@ -1,7 +1,7 @@
 // Stage 5, regulated goods by air, opened by the broker for its client: Ras Salmiya opens a file for Al-Fanar
 // (circuit breakers and LED floodlights from Cologne), cash against documents through Sharq Commercial Bank, the
 // forwarder's house air waybill. The supplier signs up from its link and Sila verifies it; it changes the bank account
-// on its invoices with its bank's letter, which holds that check until Sila reads the letter. The airport's officer asks the exporter for its
+// on its invoices in its settings, on its record from then. The airport's officer asks the exporter for its
 // export declaration, which Sila compares with the invoice. PAI checks the conformity documents and plans clearance on
 // the inspection report; Al-Fanar shares the documents with its bank by link, which presents them outside Sila; the broker collects the
 // delivery order at the cargo terminal, declares, the client pays the duty; PAI gives its certificate on the
@@ -36,45 +36,24 @@ stage("breakers", async (k) => {
 
   // ---------------------------------------------------------------- the supplier signs up, is verified, and changes its bank account
   const sp = await F.claim(o.supTok, f.supplier, { title: "Handelsregisterauszug (commercial register extract)", number: f.supplier.reg, date: day(-30), issuer: "Amtsgericht Köln, Handelsregister B", place: "Cologne, Germany", activity: "manufacture of electrical installation equipment" });
-  await go(adm, "/admin/verifications/", 1500);
-  const row = adm.locator("div").filter({ has: adm.getByText(f.supplier.name, { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify" }) }).last();
-  if (await row.count()) { await row.getByRole("button", { name: "Verify" }).click(); await adm.waitForTimeout(300); await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200); }
-  else ok(false, `Sila has no ${f.supplier.name} to verify: ${await seen(adm)}`);
-  await until(fan, (st) => st.orgs[o.sup?.id]?.verified === "verified");
-  for (const [check, note] of [["Company registry", `Handelsregister Köln ${f.supplier.reg}: GmbH, active, electrical installation equipment`], ["Signatory", "Katrin Vogel, Prokuristin, entered in the register 2021"], ["Bank account", "Sparkasse KölnBonn confirms DE44 3705 0198 0012 8841 77 is held by Rheinwerk Elektrotechnik GmbH"], ["Chamber of commerce", "IHK Köln member 4471882"]]) {
-    await go(adm, "/admin/monitoring/", 1500);
-    await adm.getByRole("tab", { name: /Parties/ }).click().catch(() => {}); await adm.waitForTimeout(600);
-    // the supplier's own card: the nearest block around its name that lists its checks
-    const card = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//li][1]");
-    const mark = card.locator("li").filter({ hasText: check }).getByRole("button", { name: "Mark checked" });
-    if (!(await mark.count())) { ok(false, `Sila can't mark the supplier's ${check.toLowerCase()} checked: ${await seen(adm, 30)}`); continue; }
-    await mark.first().click(); await adm.waitForTimeout(400);
-    await adm.getByLabel("Note").fill(note);
-    if (check === "Company registry" && (await adm.locator("#kyb-activity").count())) await adm.selectOption("#kyb-activity", "maker");
-    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
-  }
-  const checked = await until(fan, (st) => ["registry", "signatory", "bank", "chamber"].every((x) => st.orgs[o.sup?.id]?.kyb?.checks?.[x]?.state === "ok"));
-  ok(["registry", "signatory", "bank", "chamber"].every((x) => checked.orgs[o.sup?.id]?.kyb?.checks?.[x]?.state === "ok"), "Sila checks the supplier's registry, signatory, bank account and chamber, each signed with where it was checked");
-  // the supplier changes the bank account on its invoices, signed in to its workspace (a request link can't), with its
-  // bank's letter: the check holds until Sila confirms the new account
+  ok(await k.giveChecklist(sp, "/trade/settings/", k.PW, { registryNo: f.supplier.reg, authority: "Amtsgericht Köln, Handelsregister B", issued: day(-30),
+    signatory: f.supplier.contact, title: f.supplier.role, iban: "DE20 3705 0198 0012 8841 77", bank: "Sparkasse KölnBonn, COLSDE33" }), `${f.supplier.name} gives its register extract, signatory and account, signed`);
+  await k.verifyApp(adm, f.supplier.name, `Handelsregister Köln ${f.supplier.reg}: GmbH, active, manufacture of electrical installation equipment`, "maker");
+  const ver = await until(fan, (st) => st.orgs[o.sup?.id]?.verified === "verified" && st.orgs[o.sup?.id]?.activity === "maker");
+  ok(ver.orgs[o.sup?.id]?.verified === "verified" && ver.orgs[o.sup?.id]?.activity === "maker", "Sila's reviewer verifies the supplier, on record as the producer");
+  // the supplier changes the bank account on its invoices, signed in to its workspace (a request link can't): on its
+  // record from then, nothing held, no one alerted
   await go(sp, `/request/?t=${o.supTok}`);
-  ok(/To change the bank account on your invoices, sign in to your workspace/.test(await main(sp)), "the supplier's link shows Sila's checks on it; changing the bank account takes signing in");
+  ok(/To change the bank account on your invoices, sign in to your workspace/.test(await main(sp)), "the supplier's link: changing the bank account takes signing in");
   await go(sp, "/trade/settings/", 1800);
   const changeAcct = sp.getByRole("button", { name: /Change the bank account on your invoices/ });
   if (await changeAcct.count()) {
     await changeAcct.first().click(); await sp.waitForTimeout(300);
-    await sp.getByLabel("Bank and SWIFT code").fill("Commerzbank AG, Cologne, COBADEFFXXX"); await sp.getByLabel("IBAN or account number").fill("DE91 3704 0044 0532 0130 00");
-    // the bank's letter: the new account in the company's name, which Sila reads to lift the hold
-    await sp.setInputFiles("#kyb-letter", await k.pdf("breakers-bank-letter.pdf", C.certificate(null, { title: "Account confirmation", number: "CBK-26-118204", date: day(-1), issuer: "Commerzbank AG, Cologne", issuerColor: "#ffcc00",
-      extra: [["Account holder", f.supplier.name], ["IBAN", "DE91 3704 0044 0532 0130 00"], ["SWIFT", "COBADEFFXXX"]], text: "We confirm that the account above is held with us in the name of the account holder shown." })));
+    await sp.getByLabel("Bank and SWIFT code").fill("Commerzbank AG, Cologne, COBADEFFXXX"); await sp.getByLabel("IBAN or account number").fill("DE89 3704 0044 0532 0130 00");
     await sp.getByRole("button", { name: "Change the account" }).last().click(); await sp.waitForTimeout(1200);
-    const changed = await until(fan, (st) => (st.orgs[o.sup?.id]?.kyb?.alerts ?? []).some((a) => a.kind === "bank"));
-    ok((changed.orgs[o.sup?.id]?.kyb?.alerts ?? []).some((a) => a.kind === "bank"), "the supplier changes its bank account: the check holds, and its buyer sees it changed, until Sila confirms the account");
-    // Sila reads the new account and the company's name on the bank's letter: the hold lifts by itself
-    const lifted = await until(fan, (st) => st.orgs[o.sup?.id]?.kyb?.checks?.bank?.state === "ok");
-    const bankNow = lifted.orgs[o.sup?.id]?.kyb;
-    ok(bankNow?.checks?.bank?.state === "ok" && (bankNow?.alerts ?? []).every((a) => a.state !== "open"), `Sila confirms the new account from the bank's letter and lifts the hold (${bankNow?.checks?.bank?.source?.en})`);
-    await shot(fan, "breakers-bank-change-confirmed");
+    const changed = await until(fan, (st) => st.orgs[o.sup?.id]?.kyb?.given?.iban === "DE89370400440532013000");
+    const kb = changed.orgs[o.sup?.id]?.kyb;
+    ok(kb?.given?.iban === "DE89370400440532013000" && kb?.checks?.bank?.state === "ok" && !(kb?.alerts ?? []).some((a) => a.state === "open"), "the supplier changes its bank account: on its record from then, nothing held, no alert");
   } else ok(false, `the supplier can't change its bank account: ${await seen(sp, 40)}`);
 
   // ---------------------------------------------------------------- the supplier's documents and the forwarder's air waybill

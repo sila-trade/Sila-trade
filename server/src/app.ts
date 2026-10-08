@@ -21,7 +21,6 @@ import { signRoutes } from "./routes/sign";
 import { readerRoutes } from "./routes/reader";
 import { readerFrom, type ReaderCtx } from "./reader/reader";
 import { opsRoutes } from "./routes/ops";
-import { registryRoutes } from "./routes/registries";
 import { screeningRoutes } from "./routes/screening";
 import { screeningFrom, type ScreeningCtx } from "./screening/screening";
 import { regulationRoutes } from "./routes/regulation";
@@ -99,7 +98,6 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   signRoutes(app, pool, config);
   readerRoutes(app, pool, config, reader === undefined ? readerFrom(config) : reader);
   screeningRoutes(app, pool, config, bus, screening === undefined ? screeningFrom(config) : screening, diligence === undefined ? diligenceFrom(config) : diligence);
-  registryRoutes(app, pool, config, screening?.get);
   regulationRoutes(app, pool, config, bus, regulation === undefined ? regulationFrom(config) : regulation);
   sandboxRoutes(app, pool, config, bus);
   opsRoutes(app, pool, config, {
@@ -107,7 +105,6 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     screening: screening === undefined ? config.SCREENING === "on" : !!screening,
     benchmarks: config.BENCHMARKS === "on", fx: config.FX_RATES === "on", screeningHours: config.SCREENING_EVERY_HOURS,
     regulationHours: (regulation === undefined ? config.REGULATION_WATCH === "on" : !!regulation) ? config.REGULATION_WATCH_EVERY_HOURS : undefined,
-    registryHours: config.REGISTRY_WATCH === "on" ? config.REGISTRY_WATCH_EVERY_HOURS : undefined,
     diligenceDays: (diligence === undefined ? config.DILIGENCE === "on" : !!diligence) ? config.DILIGENCE_EVERY_DAYS : undefined,
   });
   verifyRoutes(app, pool);

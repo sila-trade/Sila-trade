@@ -10,11 +10,10 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { readText } from "../src/diligence/extract";
 import { vatOf } from "../src/registries/vies";
 
-// A foreign supplier's four checks made by fixed rules: the registry from the extract's own text (or the EU's VAT
-// register), the signatory named on the extract, the bank account by its digits and its bank's letter, the chamber of
-// commerce from a chamber's certificate of origin. What the rules can't make says why, with its weight (high: it can't
-// be right as given; medium: a look), and the supplier hears what would settle it. The checklist it gave is its
-// application: Sila's reviewer decides it, and a changed bank account holds until the reviewer confirms the new one.
+// A foreign supplier's three checks made by fixed rules: the registry from the extract's own text (or the EU's VAT
+// register), the signatory named on the extract, the bank account by its digits and its bank's letter. What the rules
+// can't make says why, with its weight (high: it can't be right as given; medium: a look), and the supplier hears what
+// would settle it. The checklist it gave is its application: Sila's reviewer decides it.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const chen = { org: "ningbo", person: "p-chen" };
@@ -26,7 +25,7 @@ let st: State;
 const nb = () => st.orgs.ningbo;
 /** what the papers check found: each paper the company's own, these read with their number printed */
 const papers = (read: string[], items: DdCheck["items"] = []): DdCheck => ({ key: "papers", state: items.length ? "found" : "clear", at: AT, source: { en: "", ar: "" }, note: { en: "", ar: "" }, read, ...(items.length ? { items } : {}) });
-const ran = (r: Partial<Diligenced>, read: string[] = []) => COMMANDS.diligenced(st, null, "ningbo", { checks: [papers(read)], ...r });
+const ran = (r: Partial<Diligenced>) => COMMANDS.diligenced(st, null, "ningbo", { checks: [papers([])], ...r });
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => {
@@ -71,37 +70,24 @@ describe("the registers' and the banks' own forms", () => {
   });
 });
 
-describe("a supplier's four checks, made by the rules", () => {
-  /** a certificate of origin from a chamber, given by Ningbo on its file, not yet read */
-  const coo = () => {
-    const s = st.shipments.find((x) => x.id === "SF-26-0412")!, it = s.checklist.find((i) => i.type === "COO")!;
-    const id = "DOC-COO-T1";
-    st.docs[id] = { id, type: "COO", number: "CCPIT-NB-26-118204", shipment: s.id, issuer: "ningbo", submittedBy: "ningbo", person: "p-chen", at: AT, version: 1, fingerprint: "f", source: "link", date: AT,
-      issuingBody: { en: "China Council for the Promotion of International Trade, Ningbo", ar: "مجلس الصين لتعزيز التجارة الدولية، نينغبو" }, issuedIn: "CN", file: pdf("coo.pdf") };
-    Object.assign(it, { doc: id, state: "checked" });
-    return id;
-  };
-
-  it("given: the bank waits for its letter to be read, the chamber for a chamber's certificate", () => {
+describe("a supplier's three checks, made by the rules", () => {
+  it("given: the bank waits for its letter to be read", () => {
     COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
     const k = nb().kyb!;
     expect(k.given).toMatchObject({ iban: "6222021001123456789", letter: expect.any(String), extract: expect.any(String) });
     expect(st.docs[k.given!.letter!]).toMatchObject({ type: "BANKREF", number: "6222021001123456789", issuingBody: { en: "Bank of Ningbo, BKNBCN2N" } });
     expect(k.checks.bank).toMatchObject({ state: "pending" });
-    expect(k.checks.chamber).toMatchObject({ state: "missing", source: { en: "Made from the first certificate of origin a chamber of commerce in China issues for one of its shipments" } });
   });
 
-  it("read: the registry and the signatory from the extract, the account from the bank's letter, the chamber from its certificate; Sila's reviewer verifies it, and it is told", () => {
+  it("read: the registry and the signatory from the extract, the account from the bank's letter; Sila's reviewer verifies it, and it is told", () => {
     COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
     // its application, complete as given: Sila's checks run on it
     expect(application()).toMatchObject({ ready: expect.any(String) });
-    const cert = coo();
-    ran({ extract: { read: true, number: true, name: true, signatory: true }, letter: { read: true, account: true, name: true } }, [cert]);
+    ran({ extract: { read: true, number: true, name: true, signatory: true }, letter: { read: true, account: true, name: true } });
     const k = nb().kyb!;
     expect(k.checks.registry).toMatchObject({ state: "ok", ref: "91330212MA2H000006", source: { en: expect.stringMatching(/^Ningbo Administration for Market Regulation, no\. 91330212MA2H000006: printed on the extract issued .*, under the company's name$/) } });
     expect(k.checks.signatory).toMatchObject({ state: "ok", source: { en: "Chen Wei, Legal representative: named on the registry extract" } });
     expect(k.checks.bank).toMatchObject({ state: "ok", source: { en: "6222021001123456789 · BKNBCN2N: an account in China in the company's name, on its bank's letter" } });
-    expect(k.checks.chamber).toMatchObject({ state: "ok", ref: "CCPIT-NB-26-118204" });
     expect(st.audit.some((a) => a.who.en === "Sila's automatic checks" && /^Checked Ningbo Everbright Lighting by the fixed rules: /.test(a.what.en))).toBe(true);
     // every check passed, and nothing is decided by them: the reviewers hear the results are in
     expect(kybStatus(nb())).toBe("review");
@@ -109,21 +95,13 @@ describe("a supplier's four checks, made by the rules", () => {
     expect(application()!.checked).toBeTruthy();
     expect(st.notices.some((n) => n.ws === "admin" && /^Ready to review: Ningbo Everbright/.test(n.title.en) && /^Sila's checks are in: /.test(n.body.en))).toBe(true);
     expect(reviewSummary(reviewOf(st, application()!))).toMatchObject({ high: 0, medium: 0 });
-    COMMANDS.decideVerification(st, mariam, application()!.id, true, "");
+    COMMANDS.decideVerification(st, mariam, application()!.id, true, "", "maker");
     expect(kybStatus(nb())).toBe("verified");
+    // what its extract shows it does, as the reviewer read it
+    expect(nb().activity).toBe("maker");
     expect(nb().kyb!.since).toBeTruthy();
     // a supplier on links hears it by e-mail, with its link
     expect(st.mails.some((m) => m.to === "ningbo" && /^Your company is verified on Sila/.test(m.subject.en) && m.kind === "verification")).toBe(true);
-  });
-
-  it("a certificate not read, or from a body that isn't a chamber: the chamber waits", () => {
-    COMMANDS.giveKyb(st, chen, given, pdf("extract.pdf"), pdf("letter.pdf"));
-    const cert = coo();
-    ran({ extract: { read: true, number: true, name: true, signatory: true } });
-    expect(nb().kyb!.checks.chamber.state).toBe("missing");
-    st.docs[cert].issuingBody = { en: "Ningbo Customs", ar: "جمارك نينغبو" };
-    ran({ extract: { read: true, number: true, name: true, signatory: true } }, [cert]);
-    expect(nb().kyb!.checks.chamber.state).toBe("missing");
   });
 
   it("what the extract doesn't carry weighs on the application, and the supplier hears what would settle it", () => {

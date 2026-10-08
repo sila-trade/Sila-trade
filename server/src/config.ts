@@ -95,11 +95,7 @@ const Schema = z.object({
   REGULATION_WATCH: z.enum(["off", "on"]).default("off"),
   REGULATION_WATCH_EVERY_HOURS: z.coerce.number().min(1).max(24 * 31).default(168),
   REGULATION_MIRROR: z.string().url().optional(),
-  // the registry watch: each verified company whose registry check rests on its record at the Global LEI register,
-  // read there again every REGISTRY_WATCH_EVERY_HOURS (a day); a change goes to Sila's reviewers as an alert
-  REGISTRY_WATCH: z.enum(["off", "on"]).default("off"),
-  REGISTRY_WATCH_EVERY_HOURS: z.coerce.number().min(1).max(24 * 31).default(24),
-  /** GLEIF's API (the reviewers' look-up and the watch), or a stand-in in tests */
+  /** GLEIF's API (the due diligence's look-up), or a stand-in in tests */
   GLEIF_BASE: z.string().url().default("https://api.gleif.org/api/v1"),
   /** the EU's VAT register (VIES), the European Commission's REST service */
   VIES_BASE: z.string().url().default("https://ec.europa.eu/taxation_customs/vies/rest-api"),

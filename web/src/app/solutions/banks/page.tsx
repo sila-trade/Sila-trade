@@ -20,7 +20,7 @@ export default function Banks() {
         [tx("The same invoice can be presented more than once.", "قد تُقدَّم الفاتورة نفسها أكثر من مرة."),
           tx("Sila flags an invoice number already used on another shipment file.", "تنبّه صلة إلى رقم فاتورة استُخدم في ملف شحنة آخر.")],
         [tx("Checks on the beneficiary rest on what the applicant provides.", "يعتمد التحقق من المستفيد على ما يقدّمه طالب الاعتماد."),
-          tx("Each supplier is verified at its registry, signatory, bank account and chamber, and screened against sanctions lists every day.", "يُتحقق من كل مورد في سجله ومفوضه وحسابه المصرفي وغرفته، ويُفحص يومياً مقابل قوائم العقوبات.")],
+          tx("Each supplier is verified at its registry, signatory and bank account, and screened against sanctions lists every day.", "يُتحقق من كل مورد في سجله ومفوضه وحسابه المصرفي، ويُفحص يومياً مقابل قوائم العقوبات.")],
         [tx("Discrepancies are found at examination.", "تُكتشف الاختلافات عند الفحص."),
           tx("Each document is checked against the credit's terms as it arrives, before presentation.", "يُفحص كل مستند مقابل شروط الاعتماد فور وصوله، قبل التقديم.")],
       ]}

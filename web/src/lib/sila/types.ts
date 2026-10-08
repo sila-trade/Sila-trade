@@ -55,22 +55,21 @@ export type Org = {
 };
 
 /**
- * The four things Sila checks about a foreign company: that it exists in its country's registry, that the person signing
- * may sign for it, that the bank account on its invoices is its own, and that its chamber of commerce knows it. Each
- * check keeps where it was made. `suspended`: something changed and the check holds until it is made again.
+ * The three things Sila checks about a foreign company from what it gave: that it exists in its country's registry,
+ * that the person signing may sign for it, and that the bank account on its invoices is its own. Each check keeps where
+ * it was made.
  */
-export type KybKey = "registry" | "signatory" | "bank" | "chamber";
+export type KybKey = "registry" | "signatory" | "bank";
 /** `severity`: what a check that didn't pass found, for Sila's reviewer (high: can't be right as given; medium: look at it). */
 export type KybCheck = { state: "ok" | "pending" | "suspended" | "missing"; at?: string; source: Bi; ref?: string; severity?: Severity };
 /** How much a finding weighs for Sila's reviewer: high, it can't be right as given; medium, it needs a look. */
 export type Severity = "high" | "medium";
 /**
- * What monitoring found: a change at the registry, a possible match on a sanctions list (`bank` and `signer`: a change
- * Sila tracked before; no longer),
- * or a pattern across its files. Open until a Sila reviewer clears it or confirms the problem.
+ * What monitoring found: a possible match on a sanctions list. Open until a Sila reviewer clears it or confirms it.
+ * (`registry`, `bank` and `signer`: changes Sila watched before, kept on the record; it watches them no longer.)
  */
 export type KybAlert = {
-  id: string; at: string; kind: "registry" | "bank" | "signer" | "sanctions" | "pattern"; text: Bi; check?: KybKey;
+  id: string; at: string; kind: "registry" | "bank" | "signer" | "sanctions"; text: Bi;
   state: "open" | "cleared" | "confirmed"; decided?: { by: string; at: string; note: string };
   /** a sanctions screening's possible matches, closest first, for the reviewer to compare */
   matches?: SanctionMatch[];
@@ -735,8 +734,6 @@ export type State = {
   benchmarks?: Record<string, { usdKg: number; usdUnit?: number; unit?: "item" | "m2"; years: string }>;
   /** the sanctions lists as last checked, and when each company the viewer sees was last screened against them */
   screening?: { lists: { id: SanctionList; published: string; checked?: string }[]; orgs: Record<string, string> };
-  /** the registry watch: when each company in view was last read again at the Global LEI register (only those it watches) */
-  registryWatch?: { orgs: Record<string, string> };
   /** document sets made for banks, on request from a file */
   bankSets?: BankSet[];
   /** a broker's view (the real product): the shipments an appointment it hasn't answered yet was signed for */
