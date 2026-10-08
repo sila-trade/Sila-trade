@@ -17,8 +17,8 @@ import { PortPicker } from "./place-picker";
 import { TermHelp } from "./explain";
 
 // Live mode: the sender states what the document says (docs/adr/0007). The form starts from what the file already
-// states (the goods, the parties, the ports); the document's own number and date are always the sender's. A reader
-// that clears the bar for a type fills the same form later, and the sender still confirms it.
+// states (the goods, the parties, the ports). Sila's reader fills the same form from the file's own text (by fixed
+// rules on the server), and the sender confirms every field.
 
 const { commercial: COMMERCIAL, packing: PACKING, sea: SEA, air: AIR, road: ROAD, certificate: CERTIFICATE, paper: PAPER, coversGoods: COVERS_GOODS, charges: CHARGES } = DOC_GROUPS as Record<string, DocType[]>;
 const TRANSPORT = [...SEA, ...AIR, ...ROAD];

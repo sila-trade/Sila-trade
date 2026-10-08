@@ -170,7 +170,8 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   await page.goto(base + "/request/?t=t-0412"); await page.waitForTimeout(1000);
   ok(/Your company on Sila/.test(await page.locator("body").innerText()), "Ningbo's link shows its company checks");
   await page.getByRole("button", { name: "Change the bank account on your invoices" }).click();
-  await page.getByLabel("Bank").fill("Bank of Hangzhou"); await page.getByLabel("IBAN or account number").fill("CN61 1234 5678 9012");
+  await page.getByLabel("Bank and SWIFT code").fill("Bank of Hangzhou, HZCBCN2H"); await page.getByLabel("IBAN or account number").fill("6222 0210 0112 3456 789");
+  await page.setInputFiles("#kyb-letter", { name: "bank-letter.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 bank letter") });
   await page.getByRole("button", { name: "Change the account" }).click(); await page.waitForTimeout(600);
   const nb = (await state()).orgs.ningbo;
   ok(nb.kyb.checks.bank.state === "suspended" && nb.kyb.alerts[0].state === "open" && nb.kyb.alerts[0].kind === "bank", "the bank check holds and an alert opens");

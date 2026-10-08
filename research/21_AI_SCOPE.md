@@ -2,6 +2,8 @@
 
 AI has one job in Sila: reading an uploaded document into fields. Everything else stays fixed rules, so that a check gives the same answer every time and can be explained by the rule and the source it cites.
 
+**Current setting (October 2026): no AI at all.** Sila reads uploads with its own reader, by fixed rules on the PDF's own text, on its server (`server/src/reader/rules.ts`): a field is the value printed beside or under its label, a goods line is a row of the table under its headings, and a value with its own check (a container's check digit, an air waybill's, a date, a currency code, an Incoterms rule, a line's quantity times price) is sure only when it passes. A scan carries no text and is typed by the sender. The model reader below stays off unless configured; the same measurement applies to both. The supplier checks read registry extracts and bank letters the same way (`server/src/diligence/extract.ts`).
+
 ## 1. What AI does
 
 **Read a document into fields**, the same fields a sender would otherwise type.

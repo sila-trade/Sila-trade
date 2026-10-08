@@ -82,7 +82,7 @@ export type SanctionMatch = { list: SanctionList; ref: string; listed: string; s
  */
 export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; told?: string[]; importers?: string[] } };
 /** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, the account. */
-export type KybGiven = { at: string; extract?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
+export type KybGiven = { at: string; extract?: string; letter?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 
 /**
  * The checks Sila's due diligence makes on every party automatically (docs/adr/0021), beside the sanctions screening:
@@ -115,6 +115,8 @@ export type DdCheck = {
   /** domain: the address is on a free mail service; how many days ago the domain was registered; reserved for examples
    * (example.com, .test), so no company holds it; doesn't exist in the DNS */
   freeMail?: boolean; ageDays?: number; reserved?: boolean; exists?: boolean;
+  /** papers: the papers (their documents' ids) whose number is printed in the file's own text, as Sila read it */
+  read?: string[];
   /** Sila's reviewer on what was found: relevant (the same person, a real concern) or not */
   review?: { relevant: boolean; by: string; at: string; note: string };
 };
@@ -164,7 +166,7 @@ export const DOC_TYPES = [
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA",
   // company papers
-  "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT",
+  "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF",
   // customs and port
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "TIR", "ATA", "GATE",
   // general

@@ -71,7 +71,8 @@ const Schema = z.object({
   DCSA_PLATFORM: z.string().regex(/^[A-Z0-9]{1,4}$/, "DCSA_PLATFORM is the code DCSA registered (up to 4 letters or digits)").optional(),
   DCSA_SIGNING_KEY: z.string().min(1).optional(),
   DCSA_SIGNING_ALG: z.enum(["RS256", "PS256", "ES256"]).default("RS256"),
-  /** reading uploads into fields (research/21, ADR 0012): off, or Claude through Anthropic's API or an in-country gateway */
+  /** reading uploads into fields (research/21, ADR 0012): Sila's own rules on the PDF's text always; a model (Claude,
+   * through Anthropic's API or an in-country gateway) only when set to "claude" with a key */
   READER_PROVIDER: z.enum(["off", "claude"]).default("off"),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
   /** the model's endpoint; production points it at the in-country gateway so documents stay in Kuwait */
@@ -100,15 +101,16 @@ const Schema = z.object({
   REGISTRY_WATCH_EVERY_HOURS: z.coerce.number().min(1).max(24 * 31).default(24),
   /** GLEIF's API (the reviewers' look-up and the watch), or a stand-in in tests */
   GLEIF_BASE: z.string().url().default("https://api.gleif.org/api/v1"),
+  /** the EU's VAT register (VIES), the European Commission's REST service */
+  VIES_BASE: z.string().url().default("https://ec.europa.eu/taxation_customs/vies/rest-api"),
   // due diligence on every party (docs/adr/0021): politically exposed people (Wikidata), the registry and ownership
-  // (GLEIF), adverse media (GDELT) and the contact domain (RDAP), when a party comes into play and every
+  // (GLEIF), the contact domain (RDAP, DNS) and the papers, the moment a party comes into play or changes and every
   // DILIGENCE_EVERY_DAYS; a source that can't be read is tried again after DILIGENCE_RETRY_HOURS
   DILIGENCE: z.enum(["off", "on"]).default("off"),
   DILIGENCE_EVERY_DAYS: z.coerce.number().min(1).max(365).default(30),
-  DILIGENCE_RETRY_HOURS: z.coerce.number().min(1).max(168).default(6),
-  /** Wikidata's query service, GDELT's news API and the RDAP bootstrap, or stand-ins in tests */
+  DILIGENCE_RETRY_HOURS: z.coerce.number().min(1).max(168).default(1),
+  /** Wikidata's query service and the RDAP bootstrap, or stand-ins in tests */
   WIKIDATA_SPARQL: z.string().url().default("https://query.wikidata.org/sparql"),
-  GDELT_DOC: z.string().url().default("https://api.gdeltproject.org/api/v2/doc/doc"),
   RDAP_BASE: z.string().url().default("https://rdap.org"),
   /** a DNS-over-HTTPS resolver's JSON API: whether a company's e-mail domain exists */
   DOH_BASE: z.string().url().default("https://dns.google/resolve"),

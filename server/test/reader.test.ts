@@ -30,7 +30,7 @@ const stub = (async (url: string, init: RequestInit) => {
   const type = /This is an? (.+?)\./.exec(body.messages[0].content[1].text)?.[1] ?? "";
   return new Response(JSON.stringify({ model: "claude-test", content: [{ type: "tool_use", id: "t1", name: "record_fields", input: answer(type) }], usage: { input_tokens: 1200, output_tokens: 300 } }), { status: 200 });
 }) as unknown as typeof fetch;
-const reader: ReaderCtx = { cfg: { apiKey: "test-key", model: "claude-test", baseUrl: "https://model.example", version: "v1" }, id: "claude:claude-test:v1", bar: 0.9, min: 2, checkBelow: 0.9, fetcher: stub };
+const reader: ReaderCtx = { engine: "claude", cfg: { apiKey: "test-key", model: "claude-test", baseUrl: "https://model.example", version: "v1" }, id: "claude:claude-test:v1", bar: 0.9, min: 2, checkBelow: 0.9, fetcher: stub };
 
 beforeAll(async () => {
   resetEnv();

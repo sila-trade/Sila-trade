@@ -103,7 +103,7 @@ export function reviewOf(st: State, v: Verification, today = new Date().toISOStr
       ? { key: "dd", label: b("Due diligence", "العناية الواجبة"), state: "look", note: b(`Found something on ${names(open, "en")}`, `وُجد ما يستحق النظر في: ${names(open, "ar")}`) }
       : failed.length
         ? { key: "dd", label: b("Due diligence", "العناية الواجبة"), state: "waiting", note: b(`${names(failed, "en")} couldn't be read; tried again shortly`, `تعذّرت قراءة ${names(failed, "ar")}، وتُعاد قريباً`) }
-        : { key: "dd", label: b("Due diligence", "العناية الواجبة"), state: "pass", note: b("Nothing found on public office holders, the LEI register, ownership, the news or its e-mail domain", "لا شيء في أصحاب المناصب العامة وسجل LEI والملكية والأخبار ونطاق البريد") });
+        : { key: "dd", label: b("Due diligence", "العناية الواجبة"), state: "pass", note: b("Nothing found on public office holders, the LEI register, ownership or its e-mail domain", "لا شيء في أصحاب المناصب العامة وسجل LEI والملكية ونطاق البريد") });
   }
   return out;
 }

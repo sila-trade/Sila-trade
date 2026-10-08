@@ -200,7 +200,7 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(60).nullable().optional() }).strict()), () => ({})),
   removeMember: spec(t(id), () => ({})),
   joined: spec(t(), () => ({})),
-  changeDetails: spec(t(z.enum(["bank", "signer"]), text(500)), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
+  changeDetails: spec(t(z.enum(["bank", "signer"]), text(500), file.optional()), (_a, actor) => ({ filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] })),
 
   // ---- messages and notices
   sendMessage: spec(t(id, bi, id.optional(), docType.optional()), (a, actor) => a[2]
@@ -215,11 +215,11 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
   makeCheck: spec(t(id, z.enum(["registry", "signatory", "bank", "chamber"]), text(500), text(60).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // ---- sanctions screening: what the daily screening found on a company or its signatory
   screened: spec(t(id, z.object({
-    person: id.optional(), name: text(300),
+    person: id.optional(), signatory: z.boolean().optional(), name: text(300),
     matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac", "uk", "us"]), ref: text(60), listed: text(300), score: z.number().min(0).max(1), countries: z.array(text(80)).max(20).optional(), programs: z.array(text(80)).max(20).optional() }).strict()).max(50),
   }).strict()), (a) => {
     const r = a[1] as { person?: string };
-    return { orgs: [a[0] as string], verificationsOf: [a[0] as string], people: r.person ? [r.person] : [], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] };
+    return { orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], people: r.person ? [r.person] : [], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] };
   }, { system: true }),
   suspendOrg: spec(t(id, text(500).nullable()), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // ---- due diligence on every party (docs/adr/0021): what the automatic checks found, and the reviewer's call on it
@@ -231,13 +231,16 @@ export const REGISTRY: Partial<Record<CommandName, Spec>> = {
         finding: z.enum(["made", "copied", "old"]).optional() }).strict()).max(30).optional(),
       lei: text(20).optional(), entity: text(40).optional(), registration: text(40).optional(), registeredAs: text(80).optional(),
       countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(20).optional(), freeMail: z.boolean().optional(), ageDays: z.number().int().min(0).max(100_000).optional(),
-      reserved: z.boolean().optional(), exists: z.boolean().optional(),
+      reserved: z.boolean().optional(), exists: z.boolean().optional(), read: z.array(id).max(30).optional(),
     }).strict()).max(6),
+    extract: z.object({ read: z.boolean(), number: z.boolean().optional(), name: z.boolean().optional(), signatory: z.boolean().optional() }).strict().optional(),
+    letter: z.object({ read: z.boolean(), account: z.boolean().optional(), name: z.boolean().optional() }).strict().optional(),
+    vat: z.object({ number: text(20), valid: z.boolean(), name: text(300).optional(), fits: z.boolean().optional() }).strict().optional(),
   }).strict()), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),
   reviewFinding: spec(t(id, z.enum(["pep", "registry", "ownership", "media", "domain", "papers"]), z.boolean(), text(1000)), (a) => ({ orgs: [a[0] as string] }), { ws: ["admin"] }),
   // a foreign supplier gives what verifies it (its registry extract, its signatory, its account), on its link or in its workspace
   giveKyb: spec(t(z.object({ registryNo: text(80).optional(), authority: text(200).optional(), issued: iso.optional(), signatory: text(200).optional(), title: text(120).optional(),
-    iban: text(60).optional(), bank: text(200).optional() }).strict(), file.optional()),
+    iban: text(60).optional(), bank: text(200).optional() }).strict(), file.optional(), file.optional()),
     // from a link it changes only the link's file; Sila carries the outcome to the company's other files (kybCarried)
     (_a, actor, link) => (link ? { orgs: [actor.org], files: [link] } : { orgs: [actor.org], filesWhere: [{ where: "$1 = any(parties)", params: [actor.org] }] }), { ws: ["trade"], link: true }),
   kybCarried: spec(t(id), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] }), { system: true }),

@@ -58,9 +58,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key, signature? }");
     const { name, args } = parseArgs((req.params as { name: string }).name, b.data.args, w.caller);
     // an uploaded file named in a command must be one this caller uploaded
-    if (name === "submitDocument" || name === "addDocument" || name === "renewPaper" || name === "addPaper" || name === "giveKyb") {
-      const f = args[name === "submitDocument" || name === "addDocument" ? 2 : 1] as { sha256?: string } | undefined;
-      if (f?.sha256) {
+    if (name === "submitDocument" || name === "addDocument" || name === "renewPaper" || name === "addPaper" || name === "giveKyb" || name === "changeDetails") {
+      // the file's place among the arguments (a supplier's verification carries its bank's letter too)
+      const at = name === "submitDocument" || name === "addDocument" || name === "changeDetails" ? [2] : name === "giveKyb" ? [1, 2] : [1];
+      for (const f of at.map((i) => args[i] as { sha256?: string } | undefined)) if (f?.sha256) {
         const r = await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2 union all select 1 from blobs where sha256 = $1 and created_by = $2 limit 1", [f.sha256, uploader(w)]);
         if (!r.rowCount) throw new HttpError(422, "unknown_file");
       }
@@ -86,6 +87,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       if (carried.changed) bus.publish({ orgs: carried.orgs, shipments: carried.shipments });
     }
     if (out.mails.length || (["sendEblAway", "surrenderElsewhere", "askSurrender"].includes(name) && out.changed)) bus.wakeMailer();
+    // what changed may be a party Sila checks (named, invited, its papers or details given): its checks run now
+    if (out.changed && !out.replay) bus.wakeChecks();
     return { result: out.result, changed: out.changed, replay: !!out.replay };
   });
 

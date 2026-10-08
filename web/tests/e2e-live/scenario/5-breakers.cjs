@@ -1,7 +1,7 @@
 // Stage 5, regulated goods by air, opened by the broker for its client: Ras Salmiya opens a file for Al-Fanar
 // (circuit breakers and LED floodlights from Cologne), cash against documents through Sharq Commercial Bank, the
 // forwarder's house air waybill. The supplier signs up from its link and Sila verifies it; it changes the bank account
-// on its invoices, which holds that check until Sila clears the alert. The airport's officer asks the exporter for its
+// on its invoices with its bank's letter, which holds that check until Sila reads the letter. The airport's officer asks the exporter for its
 // export declaration, which Sila compares with the invoice. PAI checks the conformity documents and plans clearance on
 // the inspection report; Al-Fanar shares the documents with its bank by link, which presents them outside Sila; the broker collects the
 // delivery order at the cargo terminal, declares, the client pays the duty; PAI gives its certificate on the
@@ -55,32 +55,26 @@ stage("breakers", async (k) => {
   }
   const checked = await until(fan, (st) => ["registry", "signatory", "bank", "chamber"].every((x) => st.orgs[o.sup?.id]?.kyb?.checks?.[x]?.state === "ok"));
   ok(["registry", "signatory", "bank", "chamber"].every((x) => checked.orgs[o.sup?.id]?.kyb?.checks?.[x]?.state === "ok"), "Sila checks the supplier's registry, signatory, bank account and chamber, each signed with where it was checked");
-  // the supplier changes the bank account on its invoices, signed in to its workspace (a request link can't): the check
-  // holds until Sila confirms the new account
+  // the supplier changes the bank account on its invoices, signed in to its workspace (a request link can't), with its
+  // bank's letter: the check holds until Sila confirms the new account
   await go(sp, `/request/?t=${o.supTok}`);
   ok(/To change the bank account on your invoices, sign in to your workspace/.test(await main(sp)), "the supplier's link shows Sila's checks on it; changing the bank account takes signing in");
   await go(sp, "/trade/settings/", 1800);
   const changeAcct = sp.getByRole("button", { name: /Change the bank account on your invoices/ });
   if (await changeAcct.count()) {
     await changeAcct.first().click(); await sp.waitForTimeout(300);
-    await sp.getByLabel("Bank").fill("Commerzbank AG, Cologne"); await sp.getByLabel("IBAN or account number").fill("DE91 3704 0044 0532 0130 00");
+    await sp.getByLabel("Bank and SWIFT code").fill("Commerzbank AG, Cologne, COBADEFFXXX"); await sp.getByLabel("IBAN or account number").fill("DE91 3704 0044 0532 0130 00");
+    // the bank's letter: the new account in the company's name, which Sila reads to lift the hold
+    await sp.setInputFiles("#kyb-letter", await k.pdf("breakers-bank-letter.pdf", C.certificate(null, { title: "Account confirmation", number: "CBK-26-118204", date: day(-1), issuer: "Commerzbank AG, Cologne", issuerColor: "#ffcc00",
+      extra: [["Account holder", f.supplier.name], ["IBAN", "DE91 3704 0044 0532 0130 00"], ["SWIFT", "COBADEFFXXX"]], text: "We confirm that the account above is held with us in the name of the account holder shown." })));
     await sp.getByRole("button", { name: "Change the account" }).last().click(); await sp.waitForTimeout(1200);
-    const held = await until(fan, (st) => st.orgs[o.sup?.id]?.kyb?.checks?.bank?.state === "suspended");
-    ok(held.orgs[o.sup?.id]?.kyb?.checks?.bank?.state === "suspended" && (held.orgs[o.sup?.id]?.kyb?.alerts ?? []).some((a) => a.state === "open"), `the supplier changes its bank account: the check is held, Sila has an alert, and the buyer sees it changed (${held.orgs[o.sup?.id]?.kyb?.checks?.bank?.state})`);
-    await go(fan, "/trade/partners/", 2000);
-    ok(/Changed the bank account on its invoices/.test(await main(fan)), "Al-Fanar sees the warning by its supplier: don't pay the new account until Sila confirms it");
-    await shot(fan, "breakers-buyer-sees-bank-change");
-    await go(adm, "/admin/monitoring/", 1500);
-    await adm.getByRole("tab", { name: /^Alerts/ }).click().catch(() => {}); await adm.waitForTimeout(600);
-    await shot(adm, "breakers-sila-alert");
-    const alert = adm.getByText(f.supplier.name, { exact: true }).first().locator("xpath=ancestor::*[.//button[starts-with(normalize-space(.),'Clear')]][1]").getByRole("button", { name: /^Clear/ });
-    if (await alert.count()) {
-      await alert.first().click(); await adm.waitForTimeout(400);
-      const note = adm.getByLabel("Note"); if (await note.count()) await note.fill("Called Rheinwerk's finance desk (number from the register, not the e-mail): the move to Commerzbank is genuine; Commerzbank confirms the holder.");
-      await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
-      const cleared = await until(fan, (st) => (st.orgs[o.sup?.id]?.kyb?.alerts ?? []).every((a) => a.state !== "open"));
-      ok((cleared.orgs[o.sup?.id]?.kyb?.alerts ?? []).every((a) => a.state !== "open"), "Sila confirms the new account with the supplier and clears the alert, signed");
-    } else ok(false, `Sila has no alert to clear: ${await seen(adm, 40)}`);
+    const changed = await until(fan, (st) => (st.orgs[o.sup?.id]?.kyb?.alerts ?? []).some((a) => a.kind === "bank"));
+    ok((changed.orgs[o.sup?.id]?.kyb?.alerts ?? []).some((a) => a.kind === "bank"), "the supplier changes its bank account: the check holds, and its buyer sees it changed, until Sila confirms the account");
+    // Sila reads the new account and the company's name on the bank's letter: the hold lifts by itself
+    const lifted = await until(fan, (st) => st.orgs[o.sup?.id]?.kyb?.checks?.bank?.state === "ok");
+    const bankNow = lifted.orgs[o.sup?.id]?.kyb;
+    ok(bankNow?.checks?.bank?.state === "ok" && (bankNow?.alerts ?? []).every((a) => a.state !== "open"), `Sila confirms the new account from the bank's letter and lifts the hold (${bankNow?.checks?.bank?.source?.en})`);
+    await shot(fan, "breakers-bank-change-confirmed");
   } else ok(false, `the supplier can't change its bank account: ${await seen(sp, 40)}`);
 
   // ---------------------------------------------------------------- the supplier's documents and the forwarder's air waybill

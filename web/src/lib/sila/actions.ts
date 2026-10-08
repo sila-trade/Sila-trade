@@ -1,6 +1,6 @@
 import { fmtDate, kwDay } from "../format";
 import { type Bi, owns, lowerFirst, arDaysOf, arDocs, arDocsOf, arFiles, arN } from "../i18n";
-import { DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
+import { COUNTRY, DOC, FROM_ABROAD, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, readField, RULES } from "./catalog";
 import { addDays, addEvent, containerList, isClosed, blComplete, blDraft, buildChecklist, DAY, docOf, dueAt, fromFiling, goodsOf, isOpen, ownerOf, RELEASED_BY, partiesOf, postRule, readDocument, recheck, reterms, retariff, rulesAt, stage, standInLines, uid, creditBank } from "./engine";
 import { agencyName, codeName, goodsName, type KwLine, tariffLines, tariffReady } from "./tariff";
 import { placeCheck, placeOf } from "./places";
@@ -8,8 +8,8 @@ import { clock, digest, fabricating, fileRef, newToken, nowIso } from "./env";
 import { agencyOf } from "./process";
 import { agencyFiles, bookingKind, forAgency, isRefusal, measuresFor, measureText, outcomeName, pathName } from "./agency";
 import { KYB_NAME, SANCTION_LIST, UNCHECKED, usListsOf, usListsOnly } from "./kyb";
-import { checked as ddChecked, DD_NAME, findingKey, KYB_DAYS, verdict } from "./diligence";
-import { refusalOf } from "./review";
+import { accountOf, accountProblem, checked as ddChecked, DD_NAME, findingKey, KYB_DAYS, riskOf, verdict } from "./diligence";
+import { refusalOf, reviewed, reviewOf } from "./review";
 import { actName, againstTerms, BANK_DOCS, bankSetDocs, creditAsks, creditOf, nextActs, presentBy } from "./bank";
 import { kwBank } from "./banks";
 import { type BriefFigures, monthName } from "./brief";
@@ -19,7 +19,7 @@ import { flag, need, needNone, type Blocker } from "./refuse";
 import { agencySees, isLive, canAddOrg, canReplace, canSetDistribution, canAddPersonAt, canChangeEmail, canAnswerAppointment, canKeepPapers, canSetContact, canSetOwnEmail, canMakeBankSet, papersMissing, canReturn, canReviewRegulation, canSendEblAway, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canPresentSet, canActOnSet, canReleaseGoods, canReplyQuestion, awaitsVerification, registersPapers } from "./policy";
 import { bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease } from "./view";
 import type { MailKind } from "./mail";
-import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Ws } from "./types";
+import type { AgencyPath, BankActKind, BlForm, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, EblElsewhere, EblStep, Goods, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws } from "./types";
 
 // Every change Sila makes, as a pure function of the state: `(st, actor, ...args)`. Each checks who may act (policy.ts)
 // and what has to happen first (procedure.ts) before it changes anything, and refuses with the reason when it can't
@@ -2754,11 +2754,19 @@ export function makeCheck(st: State, a: Actor, org: string, key: KybKey, source:
  * A company changes what Sila checked: a new bank account or signer. The check holds until Sila makes it again, and
  * Sila's reviewers get an alert. Files the company is on show the change straight away.
  */
-export function changeDetails(st: State, a: Actor, kind: "bank" | "signer", detail: string) {
+export function changeDetails(st: State, a: Actor, kind: "bank" | "signer", detail: string, letterFile?: DocFile) {
   const o = st.orgs[a.org];
   need(o?.kyb, "not_monitored", "Sila checks the bank account and signer of foreign suppliers; this company has none on record", "تتحقق صلة من الحساب المصرفي والمفوض بالتوقيع للموردين الأجانب، ولا يوجد لهذه الشركة سجل منها");
   need(detail.trim(), "no_detail", "Give the new details", "أدخل التفاصيل الجديدة");
   const key: KybKey = kind === "bank" ? "bank" : "signatory";
+  if (kind === "bank") {
+    // "bank and SWIFT code, account": the new account by the same rules at once, its bank's letter kept to confirm it
+    const cut = detail.lastIndexOf(","), bank = cut > 0 ? detail.slice(0, cut).trim() : "", acct = (cut > 0 ? detail.slice(cut + 1) : detail).replace(/\s+/g, "").toUpperCase();
+    const bad = accountProblem(acct, o.country) ?? accountOf(acct, bank).problem;
+    need(!bad, "account_bank", bad?.en ?? "", bad?.ar ?? "");
+    const letter = letterFile ? bankLetter(st, a, o, acct, bank, letterFile) : undefined;
+    o.kyb.given = { ...(o.kyb.given ?? { at: now() }), iban: acct, bank: bank || undefined, letter };
+  }
   o.kyb.checks[key] = { ...o.kyb.checks[key], state: "suspended", at: now(), source: { en: detail, ar: detail } };
   o.kyb.alerts.unshift({ id: uid("KA"), at: now(), kind, check: key, state: "open",
     text: kind === "bank" ? b("Changed the bank account on its invoices", "غيّرت الحساب المصرفي في فواتيرها") : b("Added a new signer", "أضافت مفوضاً جديداً بالتوقيع") });
@@ -2767,8 +2775,17 @@ export function changeDetails(st: State, a: Actor, kind: "bank" | "signer", deta
   audit(st, a, wsOf(st, a.org), b(`Changed its ${kind === "bank" ? "bank account" : "signer"}`, `غيّر ${kind === "bank" ? "الحساب المصرفي" : "المفوض بالتوقيع"}`));
 }
 
+/** The letter from a supplier's bank, kept as a document of the company's, for the bank account check to read. */
+function bankLetter(st: State, a: Actor, o: Org, account: string, bank: string | undefined, file: DocFile) {
+  const id = uid("DOC");
+  st.docs[id] = { id, type: "BANKREF", number: account.replace(/\s+/g, "").toUpperCase(), issuer: o.id, submittedBy: o.id, person: a.person, at: now(), version: 1, fingerprint: file.sha256 ?? digest(id),
+    source: byLink(st, o.id) ? "link" : "member", date: now(), ...(bank?.trim() ? { issuingBody: { en: bank.trim(), ar: bank.trim() } } : {}), holder: o.id, file };
+  return id;
+}
+
 /** What one screening of a company or its signatory against the sanctions lists found (sent by the server). */
-export type Screened = { person?: string; name: string; matches: SanctionMatch[] };
+/** `person`: one who acts for the company on Sila; `signatory`: the person a supplier named as signing for it. */
+export type Screened = { person?: string; signatory?: boolean; name: string; matches: SanctionMatch[] };
 const SCREENING = b("Sanctions lists", "قوائم العقوبات");
 /** a new verification's sanctions line until the screening has run, so the reviewer sees it hasn't */
 function NOT_SCREENED() { return { label: SCREENING, ok: null, note: b("Not screened yet", "لم تُفحص بعد") }; }
@@ -2786,7 +2803,7 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
   const pending = st.verifications.find((v) => v.org === org && !v.person && v.state === "pending_review");
   const top = ms[0];
   const more = ms.length > 1 ? b(`, and ${ms.length - 1} more`, `، و${ms.length - 1} غيرها`) : b("", "");
-  const who = r.person ? st.people[r.person]?.name ?? b(r.name, r.name) : undefined;
+  const who = r.person ? st.people[r.person]?.name ?? b(r.name, r.name) : r.signatory ? b(r.name, r.name) : undefined;
   const text = !top ? b("No match on the lists", "لا تطابق في القوائم")
     : who ? b(`${who.en}, who signs for the company, may be ${top.listed} on the ${SANCTION_LIST[top.list].en} (${top.ref})${more.en}`, `${who.ar}، المفوض بالتوقيع عن الشركة، قد يكون ${top.listed} في ${SANCTION_LIST[top.list].ar} (${top.ref})${more.ar}`)
       : b(`Possible match with ${top.listed} on the ${SANCTION_LIST[top.list].en} (${top.ref})${more.en}`, `تطابق محتمل مع ${top.listed} في ${SANCTION_LIST[top.list].ar} (${top.ref})${more.ar}`);
@@ -2796,6 +2813,8 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
     else if (top) { line.note = line.ok === false ? b(`${line.note.en}. ${text.en}`, `${line.note.ar}. ${text.ar}`) : text; line.ok = false; }
     else if (line.ok === null) { line.ok = true; line.note = text; }
     if (top) notify(st, "admin", "sila", b(`Possible sanctions match: ${o.short.en}`, `تطابق محتمل في قوائم العقوبات: ${o.short.ar}`), text, "/admin/verifications/");
+    // the screening was the line still waiting: the rules read the registration again
+    else actOnVerdict(st, o);
     return;
   }
   if (!top) return;
@@ -2831,8 +2850,18 @@ export function registryChanged(st: State, _a: Actor | null, org: string, r: Reg
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
+/**
+ * What Sila read on the registry extract a supplier gave, by fixed rules on the PDF's own text (the server's
+ * diligence/extract.ts): whether it carries text to read, and whether the registration number it gave, its name and the
+ * person it named as signing for it are printed on it.
+ */
+export type ExtractRead = { read: boolean; number?: boolean; name?: boolean; signatory?: boolean };
+/** What Sila read on the letter from a supplier's bank, the same way: whether the account it gave and its name are printed on it. */
+export type LetterRead = { read: boolean; account?: boolean; name?: boolean };
+/** The EU's VAT register (VIES) on the number a supplier in the EU gave: valid or not, the name it holds, and whether that is the company's. */
+export type VatRead = { number: string; valid: boolean; name?: string; fits?: boolean };
 /** What one run of Sila's due diligence checks found on a party (sent by the server, docs/adr/0021). */
-export type Diligenced = { checks: Omit<DdCheck, "review">[] };
+export type Diligenced = { checks: Omit<DdCheck, "review">[]; extract?: ExtractRead; letter?: LetterRead; vat?: VatRead };
 
 /**
  * Sila's due diligence ran on a party: what each check found replaces what it found before. A finding exactly like one
@@ -2849,6 +2878,7 @@ export function diligenced(st: State, _a: Actor | null, org: string, r: Diligenc
   const fresh = checks.filter((c) => c.state === "found" && !c.review && findingKey(c) !== (was.get(c.key) ? findingKey(was.get(c.key)!) : ""));
   o.dd = { at: now(), checks };
   registryConfirmed(st, o);
+  kybByRules(st, o, r);
   actOnVerdict(st, o);
   if (fresh.length) {
     const list = (lang: "en" | "ar") => fresh.map((c) => DD_NAME[c.key][lang].toLowerCase()).join(lang === "ar" ? "، " : ", ");
@@ -2874,11 +2904,118 @@ function registryConfirmed(st: State, o: Org) {
   for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
-/** Every check made: the supplier is verified from now, and what the automatic checks refused is settled by them. */
+/** Every check made: the supplier is verified from now (and told so), and what the automatic checks refused is settled by them. */
 function kybMade(st: State, o: Org) {
   if (!o.kyb || !Object.values(o.kyb.checks).every((c) => c.state === "ok")) return;
-  if (!o.kyb.since) o.kyb.since = now();
+  if (!o.kyb.since) {
+    o.kyb.since = now();
+    const file = lastFileOf(st, o.id);
+    // a supplier that signed up: its registration is verified with it
+    const pending = st.verifications.find((v) => v.org === o.id && !v.person && v.state === "pending_review");
+    if (pending) verifiedByRules(st, pending, o);
+    else notify(st, wsOf(st, o.id), o.id, b("Your company is verified on Sila", "وُثّقت شركتكم في صلة"), b("Every buyer now sees your documents as from a verified company.", "يرى كل المشترين الآن مستنداتكم صادرة عن شركة موثّقة."),
+      file && byLink(st, o.id) ? fileHref("trade", file) : "/trade/settings/", { mail: "verification" });
+  }
   if (o.kyb.refused) { delete o.kyb.refused; for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s); }
+}
+
+/**
+ * The checks on a foreign supplier that fixed rules make by themselves, from what Sila read when it gave what verifies
+ * it: the registry, from the Global LEI register (registryConfirmed), the EU's VAT register, or the registry extract it
+ * gave when the extract's own text carries the number it gave and its name; the signatory, when the extract names the
+ * person it gave; the bank account and the chamber of commerce (bankByRules, chamberByRules). What the rules can't make
+ * waits on the supplier, saying what to give. A check on hold (a change, the registry watch) stays as it is.
+ */
+function kybByRules(st: State, o: Org, r: Diligenced) {
+  const k = o.kyb, g = k?.given;
+  if (!k || !g) return;
+  const open = (key: KybKey) => k.checks[key].state === "pending" || k.checks[key].state === "missing";
+  const papers = o.dd?.checks.find((c) => c.key === "papers");
+  const found = (f: PaperFinding) => !!papers?.items?.some((i) => i.paper === "EXTRACT" && i.finding === f);
+  const doc = g.extract ? st.docs[g.extract] : undefined, x = r.extract;
+  const made: KybKey[] = [];
+  const make = (key: KybKey, source: Bi, ref?: string) => { k.checks[key] = { state: "ok", at: now(), source, ...(ref ? { ref } : {}) }; made.push(key); };
+  const ask = (key: KybKey, source: Bi) => { if (k.checks[key].state !== "missing" || k.checks[key].source.en !== source.en) k.checks[key] = { state: "missing", at: now(), source }; };
+  // a file Sila made, or another company's, refuses the supplier (verdict); nothing is made from it
+  const usable = !found("made") && !found("copied");
+  const unread = b("Sila couldn't read the extract's text (a scan or a photo): give the PDF the registry issued", "تعذّر على صلة قراءة نص المستخرج (صورة أو مسح ضوئي): قدّموا ملف PDF الذي أصدره السجل");
+  if (open("registry")) {
+    if (r.vat?.valid && r.vat.fits) make("registry", b(`EU VAT register (VIES): ${r.vat.number}, valid, ${r.vat.name}`, `سجل ضريبة القيمة المضافة الأوروبي (VIES): ${r.vat.number}، صالح، ${r.vat.name}`), `VAT ${r.vat.number}`);
+    else if (x?.read && x.number && x.name && usable && !found("old"))
+      make("registry", b(`${g.authority}, no. ${g.registryNo}: printed on the extract issued ${fmtDate(doc?.date ?? g.at, "en")}, under the company's name`, `${g.authority}، رقم ${g.registryNo}: مطبوع في المستخرج الصادر ${fmtDate(doc?.date ?? g.at, "ar")} باسم الشركة`), g.registryNo);
+    else if (x && !x.read) ask("registry", unread);
+    else if (x && !x.number) ask("registry", b(`The registration number given, ${g.registryNo}, isn't on the extract`, `رقم التسجيل المقدَّم، ${g.registryNo}، غير موجود في المستخرج`));
+    else if (x && !x.name) ask("registry", b(`The extract doesn't name ${o.name.en}`, `لا يذكر المستخرج اسم ${o.name.ar}`));
+    else if (x && found("old")) ask("registry", b("The extract was issued more than six months ago: give a recent one", "صدر المستخرج قبل أكثر من ستة أشهر: قدّموا مستخرجاً حديثاً"));
+  }
+  if (open("signatory") && x && usable) {
+    if (x.read && x.signatory) make("signatory", b(`${g.signatory}${g.title ? `, ${g.title}` : ""}: named on the registry extract`, `${g.signatory}${g.title ? `، ${g.title}` : ""}: مذكور في مستخرج السجل`));
+    else ask("signatory", x.read ? b(`${g.signatory} isn't named on the extract: give an extract that names who signs for the company`, `${g.signatory} غير مذكور في المستخرج: قدّموا مستخرجاً يذكر المفوض بالتوقيع عن الشركة`) : unread);
+  }
+  made.push(...bankByRules(st, o, r.letter), ...chamberByRules(st, o));
+  if (made.length) kybChecked(st, o, made);
+}
+
+/**
+ * The account a supplier's invoices are paid to, by fixed rules: it passes its own check digits (or, where banks don't
+ * use IBANs, comes with its bank's SWIFT code, the two naming one country), and the letter its bank gave carries the
+ * account and the company's name, read from the letter's own text (and the letter is the company's own file: the
+ * papers check). A changed account stays on hold until its letter does; the hold then lifts by the same rule. An
+ * account that fails its digits refuses the supplier (verdict). Returns the check if it made it.
+ */
+function bankByRules(st: State, o: Org, letter?: LetterRead): KybKey[] {
+  const k = o.kyb, g = k?.given, c0 = k?.checks.bank;
+  const held = c0?.state === "suspended" && !!k?.alerts.some((x) => x.kind === "bank" && x.state === "open");
+  if (!k || !g?.iban || !c0 || (c0.state !== "pending" && c0.state !== "missing" && !held)) return [];
+  if (accountProblem(g.iban, o.country)) return [];
+  // what to give: a held account stays held, saying so
+  const ask = (source: Bi) => { if (c0.source.en !== source.en) k.checks.bank = { ...c0, state: held ? "suspended" : "missing", at: now(), source }; return []; };
+  const at = accountOf(g.iban, g.bank);
+  if (at.problem || !at.country) return ask(at.problem ?? b("", ""));
+  if (!g.letter) return ask(b("Give the letter from your bank that confirms the account is in the company's name", "قدّموا خطاب البنك الذي يؤكد أن الحساب باسم الشركة"));
+  if (!letter) return [];
+  const papers = o.dd?.checks.find((x) => x.key === "papers");
+  if (papers?.items?.some((i) => i.paper === "BANKREF" && (i.finding === "made" || i.finding === "copied"))) return [];
+  if (!letter.read) return ask(b("Sila couldn't read the bank's letter (a scan or a photo): give the PDF the bank issued", "تعذّر على صلة قراءة خطاب البنك (صورة أو مسح ضوئي): قدّموا ملف PDF الذي أصدره البنك"));
+  if (!letter.account) return ask(b(`The account given, ${g.iban}, isn't on the bank's letter`, `الحساب المقدَّم، ${g.iban}، غير موجود في خطاب البنك`));
+  if (!letter.name) return ask(b(`The bank's letter doesn't name ${o.name.en}`, `لا يذكر خطاب البنك اسم ${o.name.ar}`));
+  const c = COUNTRY[at.country] ?? b(at.country, at.country);
+  k.checks.bank = { state: "ok", at: now(), ref: g.iban, source: b(`${g.iban}${at.bic ? ` · ${at.bic}` : ""}: an account in ${c.en} in the company's name, on its bank's letter`, `${g.iban}${at.bic ? ` · ${at.bic}` : ""}: حساب في ${c.ar} باسم الشركة، في خطاب بنكها`) };
+  // a changed account confirmed: the hold lifts, on the record
+  if (held) for (const x of k.alerts) if (x.kind === "bank" && x.state === "open") Object.assign(x, { state: "cleared", decided: { by: "", at: now(), note: k.checks.bank.source.en } });
+  return ["bank"];
+}
+
+/** Bodies that are chambers of commerce, by their own names (CCPIT is China's: its chamber of international commerce). */
+const CHAMBER = /chamber|kammer|odas[ıi]|camera di commercio|chambre|c[áa]mara|kamer|izba|komora|ccpit|ccoic|council for the promotion of international trade|غرفة|商会|贸促会/i;
+/**
+ * The chamber of commerce check, by fixed rules: a certificate of origin a chamber in the supplier's country issued,
+ * given by the supplier on one of its shipments, not sent back, its number printed on the file itself as Sila read it
+ * and the file its own (the papers check). Until then it waits on that certificate.
+ */
+function chamberByRules(st: State, o: Org): KybKey[] {
+  const k = o.kyb;
+  if (!k || (k.checks.chamber.state !== "pending" && k.checks.chamber.state !== "missing")) return [];
+  const papers = o.dd?.checks.find((c) => c.key === "papers"), read = new Set(papers?.read ?? []);
+  const flagged = (d: Doc) => !!papers?.items?.some((i) => i.paper === "COO" && !!i.finding && i.finding !== "old" && i.label.endsWith(` ${d.number}`));
+  for (const s of st.shipments.filter((x) => x.exporter === o.id)) for (const it of s.checklist) {
+    const d = it.type === "COO" && it.doc ? st.docs[it.doc] : undefined;
+    if (!d || d.submittedBy !== o.id || it.state === "needs_correction" || !CHAMBER.test(d.issuingBody?.en ?? "") || (d.issuedIn && d.issuedIn !== o.country) || !read.has(d.id) || flagged(d)) continue;
+    k.checks.chamber = { state: "ok", at: now(), ref: d.number, source: b(`${d.issuingBody!.en}: certificate of origin ${d.number} for ${s.id}`, `${d.issuingBody!.ar}: شهادة المنشأ ${d.number} للشحنة ${s.id}`) };
+    return ["chamber"];
+  }
+  const c = COUNTRY[o.country] ?? b(o.country, o.country);
+  const waits = b(`Made from the first certificate of origin a chamber of commerce in ${c.en} issues for one of its shipments`, `يُستوفى من أول شهادة منشأ تصدرها غرفة تجارة في ${c.ar} لإحدى شحناتها`);
+  if (k.checks.chamber.source.en !== waits.en) k.checks.chamber = { state: "missing", at: now(), source: waits };
+  return [];
+}
+
+/** What the rules made, on the record; the supplier verified once every check is, and its files checked again. */
+function kybChecked(st: State, o: Org, made: KybKey[]) {
+  const list = (l: "en" | "ar") => made.map((key) => (l === "en" ? KYB_NAME[key].en.toLowerCase() : KYB_NAME[key].ar)).join(l === "ar" ? "، " : ", ");
+  st.audit.unshift({ at: now(), who: AUTO, what: b(`Checked ${o.short.en} by the fixed rules: ${list("en")}`, `تحققت القواعد الثابتة من ${o.short.ar}: ${list("ar")}`), ws: "admin", org: "sila", id: uid("AU") });
+  kybMade(st, o);
+  for (const s of st.shipments) if (partiesOf(s).includes(o.id)) recheck(st, s);
 }
 
 /**
@@ -2916,6 +3053,7 @@ function actOnVerdict(st: State, o: Org) {
   const pending = st.verifications.find((v) => v.org === o.id && !v.person && v.state === "pending_review");
   // a registration under review: everything its review failed too (a paper's number, its expiry, a registration taken)
   const fail = pending ? refusalOf(st, pending) : failed;
+  if (pending && !fail.length && passesWhole(st, pending, o)) verifiedByRules(st, pending, o);
   if (pending && fail.length) {
     Object.assign(pending, { state: "rejected", auto: true, reasons: fail, decidedAt: now(), note: sentence(fail).en });
     o.verified = "unverified";
@@ -2931,6 +3069,27 @@ function actOnVerdict(st: State, o: Org) {
   else return;
   if (!!was === !!o.kyb.refused && (!was || sentence(was.reasons).en === sentence(fail).en)) return carryKyb(st, o);
   kybRefusalTold(st, o, !!o.kyb.refused);
+}
+
+/**
+ * A Kuwaiti company's registration the fixed rules pass whole: every line of its review passes (its papers as
+ * registered and in date, no other company on Sila holding them, screened, nothing found that a reviewer must weigh),
+ * each paper's number is printed in the paper's own text as Sila read it, and nothing puts it at high risk.
+ */
+function passesWhole(st: State, v: Verification, o: Org) {
+  if (!reviewed(st, v)) return false;
+  const lines = reviewOf(st, v, now());
+  const read = new Set(o.dd?.checks.find((c) => c.key === "papers")?.read ?? []);
+  return lines.every((c) => c.state === "pass" || (c.key === "dd" && c.state === "look")) && lines.every((c) => !c.doc || read.has(c.doc)) && riskOf(o)?.risk !== "high";
+}
+
+/** Sila verifies a registration its fixed rules pass whole, without waiting for a reviewer. */
+function verifiedByRules(st: State, v: Verification, o: Org) {
+  Object.assign(v, { state: "verified", decidedAt: now(), note: "" });
+  delete v.decidedBy;
+  settled(st, v, true, "");
+  st.audit.unshift({ at: now(), who: AUTO, what: o.kyb ? b(`Verified ${o.short.en}: its registry, signatory, bank account and chamber checked`, `وثّقت ${o.short.ar}: تحقق من سجلها والمفوض وحسابها المصرفي وغرفتها`)
+    : b(`Verified ${o.short.en}: every line of its review passed`, `وثّقت ${o.short.ar}: اجتازت كل بنود مراجعتها`), ws: "admin", org: "sila", id: uid("AU") });
 }
 
 /** Nothing given by the day Sila asked for it. */
@@ -2988,26 +3147,32 @@ export function kybCarried(st: State, _a: Actor | null, org: string) {
  * its invoices are paid to. Each of the four checks waits for Sila with where it stands; the automatic checks run on what
  * it gave, and Sila's reviewer makes the checks.
  */
-export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract">, file?: DocFile) {
+export function giveKyb(st: State, a: Actor, g: Omit<KybGiven, "at" | "extract" | "letter">, file?: DocFile, letterFile?: DocFile) {
   const o = st.orgs[a.org];
   need(o?.kyb, "not_monitored", "Sila verifies foreign suppliers this way; your company has nothing to give", "توثّق صلة الموردين الأجانب بهذه الطريقة، ولا شيء على شركتكم تقديمه");
   need(!!file || !!o.kyb.given?.extract, "no_extract", "Upload your company's registry extract", "ارفعوا مستخرج السجل التجاري لشركتكم");
   need(g.registryNo?.trim() && g.authority?.trim(), "no_registry", "Give the registration number and the registry that keeps it", "أدخلوا رقم التسجيل والجهة التي تحفظ السجل");
   need(g.signatory?.trim(), "no_signatory", "Name the person who signs for the company", "اذكروا اسم المفوض بالتوقيع عن الشركة");
   need(g.iban?.trim(), "no_account", "Give the account your invoices are paid to", "أدخلوا الحساب الذي تُدفع إليه فواتيركم");
+  // an account that isn't an IBAN comes with its bank's SWIFT code, and the two name the same country
+  const held = accountOf(g.iban!, g.bank);
+  need(!held.problem, "account_bank", held.problem?.en ?? "", held.problem?.ar ?? "");
   let extract = o.kyb.given?.extract;
   if (file) {
     extract = uid("DOC");
     st.docs[extract] = { id: extract, type: "EXTRACT", number: g.registryNo!.trim(), issuer: o.id, submittedBy: o.id, person: a.person, at: now(), version: 1, fingerprint: file.sha256 ?? digest(extract), source: byLink(st, o.id) ? "link" : "member", date: g.issued || now(), issuingBody: { en: g.authority!.trim(), ar: g.authority!.trim() }, holder: o.id, file };
   }
-  const given: KybGiven = { at: now(), extract, registryNo: g.registryNo!.trim(), authority: g.authority!.trim(), issued: g.issued || undefined, signatory: g.signatory!.trim(), title: g.title?.trim() || undefined, iban: g.iban!.replace(/\s+/g, "").toUpperCase(), bank: g.bank?.trim() || undefined };
+  const letter = letterFile ? bankLetter(st, a, o, g.iban!, g.bank, letterFile) : o.kyb.given?.letter;
+  const given: KybGiven = { at: now(), extract, ...(letter ? { letter } : {}), registryNo: g.registryNo!.trim(), authority: g.authority!.trim(), issued: g.issued || undefined, signatory: g.signatory!.trim(), title: g.title?.trim() || undefined, iban: g.iban!.replace(/\s+/g, "").toUpperCase(), bank: g.bank?.trim() || undefined };
   o.kyb.given = given;
   const waiting = (en: string, ar: string): KybCheck => ({ state: "pending", at: now(), source: b(en, ar) });
   if (o.kyb.checks.registry.state !== "ok") o.kyb.checks.registry = waiting(`${given.authority}, no. ${given.registryNo}: given by the company, to be checked`, `${given.authority}، رقم ${given.registryNo}: قدّمته الشركة، للتحقق`);
   if (o.kyb.checks.signatory.state !== "ok") o.kyb.checks.signatory = waiting(`${given.signatory}${given.title ? `, ${given.title}` : ""}: to be checked against the extract`, `${given.signatory}${given.title ? `، ${given.title}` : ""}: للتحقق مقابل المستخرج`);
-  if (o.kyb.checks.bank.state !== "ok") o.kyb.checks.bank = waiting(`${given.iban}${given.bank ? ` (${given.bank})` : ""}`, `${given.iban}${given.bank ? ` (${given.bank})` : ""}`);
-  notify(st, "admin", "sila", b(`${o.short.en} gave what verifies it`, `قدّمت ${o.short.ar} ما يوثّقها`), b("Its registry extract, signatory and bank account, to check", "مستخرج سجلها والمفوض وحسابها المصرفي، للتحقق"), "/admin/monitoring/");
-  // what it gave, read again by the fixed rules: an account number that fails its own digits refuses it at once
+  if (o.kyb.checks.bank.state !== "ok") o.kyb.checks.bank = waiting(`${given.iban}${given.bank ? ` (${given.bank})` : ""}: to be checked against the bank's letter`, `${given.iban}${given.bank ? ` (${given.bank})` : ""}: للتحقق مقابل خطاب البنك`);
+  // what the rules make at once (the account, the chamber); the registry and the signatory follow when the server has
+  // read the extract (diligenced). An account number that fails its own digits refuses it at once.
+  const made = [...bankByRules(st, o), ...chamberByRules(st, o)];
+  if (made.length) kybChecked(st, o, made);
   actOnVerdict(st, o);
   audit(st, a, wsOf(st, a.org), b("Gave what verifies the company", "قدّم ما يوثّق الشركة"));
 }
@@ -3058,11 +3223,17 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
     audit(st, a, "admin", b(`${approve ? "Confirmed" : "Did not confirm"} ${p.name.en}'s licence (${st.orgs[v.org]?.short.en})`, `${approve ? "أكّد" : "لم يؤكد"} رخصة ${p.name.ar} (${st.orgs[v.org]?.short.ar})`));
     return;
   }
+  settled(st, v, approve, note);
+  const o = st.orgs[v.org];
+  audit(st, a, "admin", b(`${approve ? "Verified" : "Rejected"} ${o?.short.en}`, `${approve ? "وثّق" : "رفض"} ${o?.short.ar}`));
+}
+
+/** A company's verification decided: where it stands, its files checked again, and the company told. */
+function settled(st: State, v: Verification, approve: boolean, note: string) {
   const o = st.orgs[v.org];
   if (o) { o.verified = approve ? "verified" : "unverified"; if (approve) o.member = true; }
   for (const s of st.shipments) if (partiesOf(s).includes(v.org)) recheck(st, s);
   if (o) notify(st, wsOf(st, v.org), v.org, approve ? b("Your company is verified", "تم توثيق شركتكم") : b("Verification not approved", "لم يُعتمد التوثيق"), approve ? (o.profile === "exporter" ? b("Every Kuwaiti buyer now sees your documents as verified", "يرى كل المشترين في الكويت مستنداتكم موثّقة") : b("Your documents and files now show your company as verified.", "تظهر شركتكم الآن موثّقة في مستنداتكم وملفاتكم.")) : b(note || "See the reviewer's note", note || "راجع ملاحظة المراجِع"), wsOf(st, v.org) === "broker" ? "/broker/team/" : "/trade/settings/", { mail: "verification" });
-  audit(st, a, "admin", b(`${approve ? "Verified" : "Rejected"} ${o?.short.en}`, `${approve ? "وثّق" : "رفض"} ${o?.short.ar}`));
 }
 
 /**

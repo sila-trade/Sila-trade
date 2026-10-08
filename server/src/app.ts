@@ -84,7 +84,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   app.addHook("onRequest", async (req) => { if (req.url.startsWith("/api/") && !req.url.startsWith("/api/health")) touch(); });
   // a request to Sila wakes Keycloak too, on a host that sleeps when idle, before anyone presses "Sign in"
   if (keycloakOn(config)) app.addHook("onRequest", async () => { wakeIdp(config); });
-  authRoutes(app, pool, config);
+  authRoutes(app, pool, config, bus);
   // a Sila session lives as long as the Keycloak session it came from (docs/adr/0015)
   checkSessionsWith(keycloakOn(config) ? idpCheck(pool, config) : null);
   // Keycloak's back channel posts a form: only these routes read one, so a form posted anywhere else is still refused

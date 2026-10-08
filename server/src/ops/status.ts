@@ -92,7 +92,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
          from diligence_runs r left join lateral unnest(string_to_array(r.failed, ',')) f on true`, [jobs.diligenceDays])).rows[0];
     const missing = d.parties - d.checked;
     checks.push({ name: "diligence", ok: !d.late && missing <= 4 && !(d.failing ?? []).length,
-      detail: `${d.checked} of ${d.parties} parties checked (people in public office, the LEI register, ownership, the news, the e-mail domain, the papers); last run ${mins(ago(d.last))}`
+      detail: `${d.checked} of ${d.parties} parties checked (people in public office, the LEI register, ownership, the e-mail domain, the papers); last run ${mins(ago(d.last))}`
         + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : "") });
   }
   // verification: what waits for a reviewer, and what the automatic checks refused in the last 30 days

@@ -23,7 +23,7 @@ import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge, rel, useNow, useTx } from "./bits";
 import { addDays, DAY, docOf, invoiceCurrency, isOpen, originClaim, partiesOf } from "@/lib/sila/engine";
-import { dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
+import { approvalsOf, dutyEstimate, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { GoodsPicker } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
 import { BankSpaceCard } from "./bank-space";
@@ -288,10 +288,12 @@ function Facts({ s, me }: { s: Shipment; me: Me }) {
   const next = planFor(s, me, now, { L, lang, tx }).primary;
   const originalsDue = me.org.id === s.importer && !!s.originals && s.originals.how !== "telex" && !s.originals.receivedAt && !refusals(portBlockers(me.st, s, me.actor, "received")).length
     && !(next?.kind === "port" && next.step === "received");
+  const approvals = approvalsOf([...new Set(s.lines.map((l) => l.hs))]);
   const rows: [React.ReactNode, React.ReactNode][] = ([
     [tx("Ships", "الشحن"), s.etd ? fmtDate(s.etd, lang) : tx("With the booking", "مع الحجز")],
     [tx("Arrives", "الوصول"), `${s.eta ? fmtDate(s.eta, lang) : tx("With the booking", "مع الحجز")} · ${L(POSTS[s.post].name)}`],
-    [tx("Goods", "البضاعة"), L(GOODS[s.category].name)],
+    // the agencies whose approval the goods need, by their tariff lines (the kind of goods until the tariff is in)
+    [tx("Approvals", "الموافقات"), approvals ? (approvals.length ? approvals.map(L).join(" · ") : tx("None needed", "لا تحتاج إلى موافقات")) : L(GOODS[s.category].name)],
     [<>{tx("Terms", "شرط التسليم")}<IncotermHelp terms={s.incoterm} className="ms-1" /></>, termsIn(s.incoterm, lang)],
     [<>{tx("Payment", "الدفع")}{pay && <Explain title={pay.name} body={[pay.hint, ...(s.payment === "lc" ? [TERM.lc.body] : s.payment === "cad" ? [TERM.collection.body] : [])]} className="ms-1" />}</>, pay && L(pay.name)],
     [tx("Letter of credit", "الاعتماد المستندي"), credit && <><span className="ltr font-mono">{credit.ref}</span>{credit.bank ? ` · ${L(credit.bank)}` : ""}{credit.expiry && <span className="block text-muted">{tx(`Expires ${fmtDate(credit.expiry, "en")}`, `ينتهي ${fmtDate(credit.expiry, "ar")}`)}</span>}</>],

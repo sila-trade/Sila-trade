@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/format";
 import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, missingChecks, openAlerts, SANCTION_LIST, screenedOn } from "@/lib/sila/kyb";
 import { useMe, type Me } from "@/lib/sila/me";
 import { changeDetails } from "@/lib/sila/store";
+import { uploadFile } from "@/lib/live/state";
 import type { KybAlert, KybCheck, Org } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, Flag, label, More } from "../ui";
@@ -140,9 +141,10 @@ export function SupplierLine({ o }: { o: Org }) {
 }
 
 /**
- * For a supplier: how Sila knows its company, and changing the bank account on its invoices, which holds that check
- * until Sila makes it again (its buyers see the change straight away). The change is made signed in to its workspace,
- * never from a request link: whoever holds a link must not be able to redirect a buyer's payments.
+ * For a supplier: how Sila knows its company, and changing the bank account on its invoices, with its bank's letter:
+ * the check holds (its buyers see the change straight away) until Sila's fixed rules read the new account and the
+ * company's name on the letter. The change is made signed in to its workspace, never from a request link: whoever
+ * holds a link must not be able to redirect a buyer's payments.
  */
 export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
   const { L } = useT();
@@ -151,6 +153,8 @@ export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
   const [open, setOpen] = useState(false);
   const [bank, setBank] = useState("");
   const [iban, setIban] = useState("");
+  const [letter, setLetter] = useState<{ name: string; size?: number; sha256?: string; mime?: string } | null>(null);
+  const [failed, setFailed] = useState(false);
   const o = me.org;
   if (!o.kyb) return null;
   const status = kybStatus(o);
@@ -167,9 +171,20 @@ export function OwnChecks({ me, onLink }: { me: Me; onLink?: boolean }) {
                 <div><label htmlFor="kyb-bank" className={label}>{tx("Bank and SWIFT code", "البنك ورمز السويفت")}</label><input id="kyb-bank" value={bank} onChange={(e) => setBank(e.target.value)} className={field} /></div>
                 <div><label htmlFor="kyb-iban" className={label}>{tx("IBAN or account number", "رقم الآيبان أو رقم الحساب")}</label><input id="kyb-iban" value={iban} onChange={(e) => setIban(e.target.value)} className={cx(field, "ltr")} /></div>
               </div>
-              <p className="text-[12px] text-muted">{ta("Your buyers see the change at once, and Sila checks the new account with your bank before it shows as verified.", "يرى مشتروكم التغيير فوراً، وتتحقق صلة من الحساب الجديد لدى بنككم قبل أن يظهر موثّقاً.", "يرى مشتروك التغيير فوراً، وتتحقق صلة من الحساب الجديد لدى بنكك قبل أن يظهر موثّقاً.")}</p>
+              <div>
+                <label htmlFor="kyb-letter" className={label}>{tx("Letter from your bank, confirming the account is in the company's name", "خطاب من البنك يؤكد أن الحساب باسم الشركة")}</label>
+                <input id="kyb-letter" type="file" accept=".pdf,image/*" className="block text-[12.5px]" onChange={async (e) => {
+                  const x = e.target.files?.[0];
+                  if (!x) return;
+                  if (!LIVE) { setLetter({ name: x.name }); return; }
+                  setFailed(false);
+                  try { setLetter(await uploadFile(x)); } catch { setFailed(true); }
+                }} />
+                {failed && <p role="alert" className="mt-1 text-[12px] text-bad">{tx("That file couldn't be uploaded. Use a PDF or a photo under 25 MB.", "تعذّر رفع الملف. استخدم PDF أو صورة أقل من 25 ميغابايت.")}</p>}
+              </div>
+              <p className="text-[12px] text-muted">{ta("Your buyers see the change at once. Sila confirms the new account from your bank's letter.", "يرى مشتروكم التغيير فوراً، وتؤكد صلة الحساب الجديد من خطاب بنككم.", "يرى مشتروك التغيير فوراً، وتؤكد صلة الحساب الجديد من خطاب بنكك.")}</p>
               <div className="flex flex-wrap gap-2">
-                <button disabled={!bank.trim() || !iban.trim()} onClick={() => { changeDetails(me.actor, "bank", `${bank.trim()}, ${iban.trim()}`); setOpen(false); }} className={btn.primary}>{ta("Change the account", "غيّروا الحساب", "غيّر الحساب")}</button>
+                <button disabled={!bank.trim() || !iban.trim() || !letter} onClick={() => { changeDetails(me.actor, "bank", `${bank.trim()}, ${iban.trim()}`, { name: letter!.name, size: letter!.size ?? 48_000, ...(letter!.sha256 ? { sha256: letter!.sha256, mime: letter!.mime } : {}) }); setOpen(false); }} className={btn.primary}>{ta("Change the account", "غيّروا الحساب", "غيّر الحساب")}</button>
                 <button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button>
               </div>
             </div>

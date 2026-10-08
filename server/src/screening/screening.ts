@@ -107,7 +107,7 @@ async function replace(pool: Pool, id: ListId, url: string, published: string, s
 // ---------------------------------------------------------------- screening
 
 /** Who is screened: every company that trades on Sila (and its carriers and banks), and the people who sign for them. */
-type Subject = { subject: string; org: string; person?: string; kind: "company" | "person"; names: string[] };
+type Subject = { subject: string; org: string; person?: string; signatory?: boolean; kind: "company" | "person"; names: string[] };
 const SCREENED_KINDS = ["trading", "broker", "carrier", "bank"];
 
 async function subjects(pool: Pool): Promise<Subject[]> {
@@ -116,9 +116,12 @@ async function subjects(pool: Pool): Promise<Subject[]> {
   const people = await pool.query<{ id: string; org: string; en: string | null; ar: string | null }>(
     `select p.id, p.org, p.data->'name'->>'en' as en, p.data->'name'->>'ar' as ar from people p join orgs o on o.id = p.org
      where o.kind = any($1) and coalesce((p.data->>'admin')::boolean, false) and p.data->>'left' is null`, [SCREENED_KINDS]);
+  // the person a supplier named as signing for it, who isn't on Sila
+  const sigs = await pool.query<{ id: string; sig: string }>("select id, data->'kyb'->'given'->>'signatory' as sig from orgs where kind = any($1) and data->'kyb'->'given'->>'signatory' is not null", [SCREENED_KINDS]);
   return [
     ...orgs.rows.map((r) => ({ subject: `org:${r.id}`, org: r.id, kind: "company" as const, names: two(r.en, r.ar) })),
     ...people.rows.map((r) => ({ subject: `person:${r.id}`, org: r.org, person: r.id, kind: "person" as const, names: two(r.en, r.ar) })),
+    ...sigs.rows.map((r) => ({ subject: `signatory:${r.id}`, org: r.id, signatory: true, kind: "person" as const, names: two(r.sig, null) })),
   ].filter((s) => s.names.length);
 }
 
@@ -190,7 +193,7 @@ export async function screenDue(pool: Pool, log: Log, publish?: (c: Change) => v
     const fresh = hits.filter((h) => !had.has(`${h.list}:${h.ref}`));
     if (fresh.length || (s.kind === "company" && needLine.has(s.org))) {
       const key = `screen:${s.subject}:${version}:${createHash("sha256").update(fresh.map((h) => `${h.list}:${h.ref}`).join(",")).digest("hex").slice(0, 16)}`;
-      const out = await execute(pool, SYSTEM, "screened", [s.org, { ...(s.person ? { person: s.person } : {}), name: s.names[0].slice(0, 300), matches: fresh.slice(0, 50).map(toMatch) }], key);
+      const out = await execute(pool, SYSTEM, "screened", [s.org, { ...(s.person ? { person: s.person } : {}), ...(s.signatory ? { signatory: true } : {}), name: s.names[0].slice(0, 300), matches: fresh.slice(0, 50).map(toMatch) }], key);
       if (out.changed) publish?.({ orgs: [...out.orgs, "sila"], shipments: out.shipments });
       for (const h of fresh) await pool.query("insert into sanction_hits (subject, list, ref, org, name, listed, score) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [s.subject, h.list, h.ref, s.org, s.names[0], h.listed, h.score]);
       if (fresh.length) { raised++; log.info({ subject: s.subject, matches: fresh.length, closest: `${fresh[0].list}:${fresh[0].ref}` }, "possible sanctions match"); }

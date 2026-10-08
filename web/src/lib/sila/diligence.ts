@@ -5,10 +5,12 @@ import type { DdCheck, DdKey, Org, PaperFinding } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-// Due diligence on every party, by one method (docs/adr/0021). The server makes the checks automatically when a party
-// comes into play and every 30 days after; these are the fixed rules that turn what they found, and what Sila already
-// holds (the sanctions alerts, the country, the bank account), into one risk and one level of diligence. Nothing here
-// decides anything about a party: Sila's reviewer does, and marks each finding relevant or not.
+// Due diligence on every party, by one method (docs/adr/0021). The server makes the checks automatically the moment a
+// party comes into play or changes, and every 30 days after; these are the fixed rules that turn what they found, and
+// what Sila already holds (the sanctions alerts, the country, the bank account), into one risk and one level of
+// diligence, and into what refuses a party at once (`verdict`). The checks the rules make by themselves are in
+// actions.ts (kybByRules, verifiedByRules); a possible match on a list, or a person who may be politically exposed, is
+// for Sila's reviewer, who marks it relevant or not.
 
 /** The parties Sila checks: everyone that trades, carries, finances or clears. Government bodies and Sila are not. */
 export const DD_KINDS: Org["kind"][] = ["trading", "broker", "carrier", "bank"];
@@ -134,6 +136,31 @@ export function accountProblem(given: string, country: string): Bi | undefined {
   return undefined;
 }
 
+/**
+ * A bank's SWIFT code (BIC, ISO 9362) in what a supplier wrote beside its account: eight or eleven characters, written in
+ * capitals, its fifth and sixth a country's code ("ICBKCNBJ", "ISBKTRISXXX"); the last one written, when there are two.
+ */
+export function bicOf(text?: string): { bic: string; country: string } | undefined {
+  const all = [...(text ?? "").matchAll(/(?<![A-Za-z0-9])([A-Z]{4}([A-Z]{2})[A-Z0-9]{2}(?:[A-Z0-9]{3})?)(?![A-Za-z0-9])/g)].filter((m) => !!COUNTRY[m[2]]);
+  const m = all[all.length - 1];
+  return m ? { bic: m[1], country: m[2] } : undefined;
+}
+
+/**
+ * Where the account a supplier gave is held, by fixed rules: an IBAN's own country, else its bank's SWIFT code's. A
+ * problem when the two disagree, or when an account that isn't an IBAN comes without its bank's SWIFT code.
+ */
+export function accountOf(given: string, bank: string | undefined): { country?: string; bic?: string; problem?: Bi } {
+  const s = given.replace(/[\s-]/g, "").toUpperCase(), form = /^[A-Z]{2}\d{2}/.test(s), a = form ? iban(s) : undefined, c = bicOf(bank);
+  // an IBAN that fails its own digits: accountProblem says so
+  if (form && !a?.valid) return {};
+  if (a && c && c.country !== a.country)
+    return { country: a.country, bic: c.bic, problem: b(`The SWIFT code ${c.bic} is a bank in ${countryName(c.country).en}; the IBAN is an account in ${countryName(a.country).en}`, `رمز السويفت ${c.bic} لبنك في ${countryName(c.country).ar}، والآيبان لحساب في ${countryName(a.country).ar}`) };
+  if (a) return { country: a.country, ...(c ? { bic: c.bic } : {}) };
+  if (!c) return { problem: b("Give the bank's SWIFT code beside an account number that isn't an IBAN", "أدخلوا رمز سويفت البنك بجانب رقم حساب ليس رقم آيبان") };
+  return { country: c.country, bic: c.bic };
+}
+
 /** Free mail services: a company that writes from one is a risk factor (a front company's mark). */
 export const FREE_MAIL = new Set(("gmail.com googlemail.com yahoo.com yahoo.co.uk ymail.com hotmail.com outlook.com live.com msn.com aol.com icloud.com me.com "
   + "mail.com gmx.com gmx.de gmx.net web.de proton.me protonmail.com zoho.com yandex.com yandex.ru mail.ru inbox.ru bk.ru list.ru rambler.ru "
@@ -181,16 +208,21 @@ export const RULES: { refuse: Bi[]; confirm: Bi[]; review: Bi[] } = {
     b("Papers Sila made, or the same file another company gave first", "أوراق صنعتها صلة، أو الملف نفسه الذي قدّمته شركة أخرى أولاً"),
     b("A registration number not in its register's form (Saudi Arabia, China, the UK)", "رقم تسجيل ليس بصيغة سجله (السعودية، الصين، المملكة المتحدة)"),
     b("An account number that fails its check digits, or is SWIFT's example IBAN", "رقم حساب لا تصح أرقام تحققه، أو هو رقم الآيبان المثال لدى سويفت"),
+    b("A bank account in a country under a comprehensive embargo", "حساب مصرفي في بلد تحت حظر شامل"),
     b("A match on the UN, EU, UK or US SDN sanctions lists that Sila's reviewer confirmed", "تطابق في قوائم عقوبات الأمم المتحدة أو الاتحاد الأوروبي أو المملكة المتحدة أو قائمة SDN الأمريكية أكّده مراجع صلة"),
     b(`A supplier that gives nothing to verify it within ${KYB_DAYS} days of being asked`, `مورد لا يقدّم ما يوثّقه خلال ${KYB_DAYS} يوماً من طلبه`),
   ],
   confirm: [
-    b("A supplier's registration number held by an active record at the Global LEI register, under its name: its registry check is made", "رقم تسجيل المورد يحمله سجل نشط في السجل العالمي لمعرّفات LEI باسمه: يُستوفى فحص سجله"),
+    b("Registry: the number a supplier gave is held by an active record at the Global LEI register under its name, or is a valid VAT number at the EU's VAT register (VIES) under its name, or is printed on the registry extract it gave with its name", "السجل: الرقم الذي قدّمه المورد يحمله سجل نشط في السجل العالمي لمعرّفات LEI باسمه، أو رقم ضريبي صالح في سجل ضريبة القيمة المضافة الأوروبي (VIES) باسمه، أو مطبوع في مستخرج السجل الذي قدّمه مع اسمه"),
+    b("Signatory: the person it gave is named on its registry extract and screened against the sanctions lists", "المفوض بالتوقيع: الشخص الذي قدّمه مذكور في مستخرج سجلها ومفحوص في قوائم العقوبات"),
+    b("Bank account: the IBAN passes its check digits, or the account number comes with its bank's SWIFT code; the account's country and the SWIFT code's agree", "الحساب المصرفي: يجتاز الآيبان أرقام التحقق، أو يأتي رقم الحساب مع رمز سويفت البنك؛ ويتفق بلد الحساب وبلد رمز السويفت"),
+    b("Chamber of commerce: a certificate of origin a chamber in its country issued for one of its shipments, its number printed on the file", "غرفة التجارة: شهادة منشأ أصدرتها غرفة في بلدها لإحدى شحناتها، ورقمها مطبوع في الملف"),
+    b("A Kuwaiti company's registration whose review passes every line, with each paper's number printed on the paper itself, and nothing at high risk: verified", "تسجيل شركة كويتية تجتاز مراجعته كل البنود، ورقم كل ورقة مطبوع في الورقة نفسها، ولا شيء عالي المخاطر: توثَّق"),
   ],
   review: [
     b("A free mail service, or a domain registered in the last six months", "خدمة بريد مجانية، أو نطاق سُجّل في الأشهر الستة الأخيرة"),
     b("An LEI record under the registration number given but another name, or under its name but another number", "سجل LEI برقم التسجيل المقدَّم لكن باسم آخر، أو باسمها لكن برقم آخر"),
-    b("A politically exposed person, or news naming it with a financial-crime term", "شخص معرّض سياسياً، أو أخبار تذكرها مع عبارة جريمة مالية"),
+    b("A politically exposed person acting for it", "شخص معرّض سياسياً يعمل لديها"),
     b("A match on a US export-control or investment list (Entity List, CMIC list): confirmed, it raises the risk and refuses nothing, as these lists don't bar importing into Kuwait", "تطابق في قائمة أمريكية لضوابط التصدير أو الاستثمار (قائمة الكيانات، قائمة CMIC): إذا تأكّد يرفع المخاطر ولا يرفض شيئاً، إذ لا تمنع هذه القوائم الاستيراد إلى الكويت"),
     b("A country on FATF's lists or under embargo", "بلد على قوائم مجموعة العمل المالي أو تحت حظر"),
     b("A registry extract older than six months", "مستخرج سجل أقدم من ستة أشهر"),
@@ -213,6 +245,9 @@ export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
   if (reg) fail.push(reg);
   const acct = o.kyb?.given?.iban ? accountProblem(o.kyb.given.iban, o.country) : undefined;
   if (acct) fail.push(acct);
+  // an account in a country under a comprehensive embargo: no buyer in Kuwait may pay into it
+  const held = o.kyb?.given?.iban && !acct ? accountOf(o.kyb.given.iban, o.kyb.given.bank).country : undefined;
+  if (held && countryRisk(held) === "embargo") fail.push(b(`The bank account is in ${countryName(held).en}, ${RISK_TEXT.embargo.en}`, `الحساب المصرفي في ${countryName(held).ar}، ${RISK_TEXT.embargo.ar}`));
   if (alertsOf(o).some((a) => a.kind === "sanctions" && a.state === "confirmed" && !usListsOnly(a))) fail.push(b("A sanctions match Sila's reviewer confirmed", "تطابق في قائمة عقوبات أكّده مراجع صلة"));
   const said = new Set(fail.map((x) => x.en));
   for (const x of riskOf(o)?.factors ?? []) if (!said.has(x.text.en)) { said.add(x.text.en); review.push(x.text); }
@@ -292,10 +327,6 @@ export function riskOf(o?: Org): { risk: Risk; level: DdLevel; factors: Factor[]
     const r = countryRisk(c);
     if (r) f.push({ risk: r === "monitored" ? "medium" : "high", on: "ownership", text: b(`A parent company is in ${countryName(c).en}, ${RISK_TEXT[r].en}`, `شركة أم في ${countryName(c).ar}، ${RISK_TEXT[r].ar}`) });
   }
-  // adverse media
-  const media = check(o, "media");
-  if (open(media)) f.push({ risk: "medium", on: "media", text: b("News reports mention it with financial-crime terms, not yet reviewed", "تذكرها تقارير إخبارية مع عبارات جرائم مالية، لم تُراجع بعد") });
-  else if (relevant(media)) f.push({ risk: "high", on: "media", text: b("Adverse media Sila's reviewer found relevant", "أخبار سلبية وجدها مراجع صلة ذات صلة") });
   // the contact domain
   const dom = check(o, "domain");
   if (dismissed(dom)) { /* the reviewer looked: not a concern */ }

@@ -10,7 +10,8 @@ type Sub = { viewer: Viewer; send: (e: Change) => void };
 export class Bus {
   private subs = new Set<Sub>();
   private mailer: (() => void) | null = null;
-  private notify: ((e: Change | { mail: true }) => Promise<void>) | null = null;
+  private checker: (() => void) | null = null;
+  private notify: ((e: Change | { mail: true } | { checks: true }) => Promise<void>) | null = null;
   private listening: { release: (destroy?: boolean) => void } | null = null;
   private stopped = false;
 
@@ -26,7 +27,10 @@ export class Bus {
       const client = await pool.connect();
       this.listening = client;
       client.on("notification", (m) => {
-        try { const e = JSON.parse(m.payload ?? "{}") as Change | { mail: true }; if ("mail" in e) this.mailer?.(); else this.deliver(e); } catch { /* not ours */ }
+        try {
+          const e = JSON.parse(m.payload ?? "{}") as Change | { mail: true } | { checks: true };
+          if ("mail" in e) this.mailer?.(); else if ("checks" in e) this.checker?.(); else this.deliver(e);
+        } catch { /* not ours */ }
       });
       client.on("error", (e) => {
         log?.warn({ err: e.message }, "change bus: the listening connection dropped; reopening");
@@ -76,6 +80,16 @@ export class Bus {
       return;
     }
     this.mailer?.();
+  }
+  /** A company came into play or changed: its screening and due diligence run now, wherever the checks run. */
+  onChecks(f: () => void) { this.checker = f; }
+  wakeChecks() {
+    if (this.notify) {
+      this.notify({ checks: true }).catch(() => this.checker?.());
+      if (!this.listening) this.checker?.();
+      return;
+    }
+    this.checker?.();
   }
   get size() { return this.subs.size; }
 }

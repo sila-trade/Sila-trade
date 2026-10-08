@@ -3,10 +3,10 @@ import { leiRecord, type LeiRecord } from "../registries/gleif";
 import { score, words } from "../screening/match";
 
 // The free, public sources Sila's due diligence reads (docs/adr/0021), one function each, every one a fixed rule on what
-// the source returns: Wikidata for politically exposed people, GLEIF for a company's parents, GDELT for adverse media
-// and RDAP for when a domain was registered. Each throws when its source can't be read, so the check says so.
+// the source returns: Wikidata for politically exposed people, GLEIF for a company's parents, RDAP for when a domain
+// was registered and DNS for whether it exists. Each throws when its source can't be read, so the check says so.
 
-export type Sources = { get: Getter; wikidata: string; gdelt: string; rdap: string; gleif: string; doh?: string; pause: (ms: number) => Promise<void> };
+export type Sources = { get: Getter; wikidata: string; rdap: string; gleif: string; vies?: string; doh?: string; pause: (ms: number) => Promise<void> };
 
 const json = async (get: Getter, url: string, accept = "application/json", maxBytes = 4 * 1024 * 1024) => {
   const r = await get(url, { accept, maxBytes, timeoutMs: 30_000 });
@@ -80,31 +80,6 @@ export async function parents(src: Sources, lei: string): Promise<LeiRecord[]> {
     if (data?.type === "lei-records") { const p = leiRecord(data); if (p.lei !== lei) out.set(p.lei, p); }
   }
   return [...out.values()];
-}
-
-// ---------------------------------------------------------------- adverse media (GDELT)
-
-export type Article = { title: string; url: string; date: string; domain: string };
-/** The financial-crime terms a news report has to carry beside the company's name. */
-const TERMS = `(sanctions OR "money laundering" OR fraud OR smuggling OR bribery OR corruption OR counterfeit OR terrorism OR embezzlement)`;
-let lastNews = 0;
-
-/**
- * News reports from the last three months that name the company with a financial-crime term (GDELT's index of the
- * world's news, every language it translates). Undefined when the name is too plain to search on (one short or common
- * word): a search on it would find everyone. GDELT asks for one request every five seconds.
- */
-export async function news(src: Sources, name: string): Promise<Article[] | undefined> {
-  const w = words(name);
-  if (!w.length || (w.length === 1 && w[0].length < 6)) return undefined;
-  const wait = lastNews + 5_500 - Date.now();
-  if (wait > 0) await src.pause(wait);
-  lastNews = Date.now();
-  const query = `"${w.join(" ")}" ${TERMS}`;
-  const r = await json(src.get, `${src.gdelt}?query=${encodeURIComponent(query)}&mode=artlist&format=json&maxrecords=10&timespan=3months&sort=datedesc`);
-  if (r.status !== 200 || !r.body.trim().startsWith("{")) throw new Error(`GDELT answered ${r.status}${r.body.trim().startsWith("{") ? "" : `: ${r.body.slice(0, 80)}`}`);
-  const articles = (JSON.parse(r.body).articles ?? []) as { title?: string; url?: string; seendate?: string; domain?: string }[];
-  return articles.filter((a) => a.url).map((a) => ({ title: (a.title ?? "").slice(0, 280), url: a.url!, date: (a.seendate ?? "").slice(0, 8), domain: a.domain ?? "" }));
 }
 
 // ---------------------------------------------------------------- the contact domain (RDAP)

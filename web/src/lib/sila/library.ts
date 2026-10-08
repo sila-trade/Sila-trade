@@ -233,6 +233,9 @@ export const LIBRARY: LibraryEntry[] = [
   E("EXTRACT", "company", "signed", b("Trade-registry extract (foreign)", "مستخرج السجل التجاري (أجنبي)"), b("Registry extract", "مستخرج السجل"),
     b("A foreign supplier's registration in its home registry.", "قيد المورد الأجنبي في سجل بلده."),
     b("Verification of foreign suppliers.", "توثيق الموردين الأجانب.")),
+  E("BANKREF", "company", "signed", b("Bank account letter", "خطاب الحساب المصرفي"), b("Bank letter", "خطاب البنك"),
+    b("A letter from a supplier's bank: the account its invoices are paid to, in the company's name.", "خطاب من بنك المورد: الحساب الذي تُدفع إليه فواتيره، باسم الشركة."),
+    b("Verification of foreign suppliers.", "توثيق الموردين الأجانب.")),
 
   // customs and port
   E("DECL", "customs", "signed", b("Customs declaration", "البيان الجمركي"), b("Declaration", "البيان"),

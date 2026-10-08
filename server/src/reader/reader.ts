@@ -7,25 +7,30 @@ import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { readWithClaude, Unreadable, type ReaderConfig } from "./claude";
 import { compare, prefill, type Reading } from "./fields";
+import { readWithRules, RULES_VERSION } from "./rules";
 
-// The reader in Sila (research/21, docs/adr/0012). Every document a sender states from an uploaded file is read in the
-// background and compared, field by field, with what the sender stated and signed: that is how the reader is measured.
-// A document type is read onto the sender's form only once Sila turns it on, and Sila can turn it on only after the
-// readings of that type agree with what senders state often enough, over enough documents. Either way the sender
-// confirms every field; one read with low confidence is marked for them to check. Readings are kept by the file's
-// fingerprint and the reader's version, so a file is read once.
+// The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text by fixed rules on its server
+// (reader/rules.ts: no model, nothing leaves it) onto the sender's form for every type, unless Sila sets a type back to
+// the background. A model reader (Claude, through an in-country gateway) is off unless configured, and reads onto the
+// form only a type whose readings have agreed with what senders state often enough, over enough documents. Every
+// document a sender states from an uploaded file is read in the background and compared, field by field, with what the
+// sender stated and signed: that is how either reader is measured. The sender confirms every field; one read with low
+// confidence is marked for them to check. Readings are kept by the file's fingerprint and the reader's version, so a
+// file is read once.
 
 /** The version of the fields and the instructions: a change makes a new reader, measured from scratch. */
 export const FIELDS_VERSION = "v1";
-export type ReaderCtx = { cfg: ReaderConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
+export type ReaderCtx = { engine: "rules" | "claude"; cfg?: ReaderConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
 
-export function readerFrom(c: Config): ReaderCtx | null {
-  if (c.READER_PROVIDER !== "claude" || !c.ANTHROPIC_API_KEY) return null;
-  return {
-    cfg: { apiKey: c.ANTHROPIC_API_KEY, model: c.READER_MODEL, baseUrl: c.ANTHROPIC_BASE_URL, version: FIELDS_VERSION },
+export function readerFrom(c: Config): ReaderCtx {
+  if (c.READER_PROVIDER === "claude" && c.ANTHROPIC_API_KEY) return {
+    engine: "claude", cfg: { apiKey: c.ANTHROPIC_API_KEY, model: c.READER_MODEL, baseUrl: c.ANTHROPIC_BASE_URL, version: FIELDS_VERSION },
     id: `claude:${c.READER_MODEL}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW,
   };
+  return { engine: "rules", id: `rules:${RULES_VERSION}:${FIELDS_VERSION}`, bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
 }
+/** Where a type's readings go unless Sila chose: Sila's own reader onto the form, a model's to the background. */
+const byDefault = (r: ReaderCtx) => (r.engine === "rules" ? "prefill" : "shadow");
 
 type Row = { id: string; reading: Reading | null; error: string | null };
 
@@ -38,8 +43,8 @@ export async function readFile(pool: Pool, r: ReaderCtx, sha256: string, type: D
   const bytes = Buffer.concat((await pool.query<{ bytes: Buffer }>("select bytes from blob_chunks where sha256 = $1 order by seq", [sha256])).rows.map((x) => x.bytes));
   const id = randomUUID();
   try {
-    const read = await readWithClaude(r.cfg, type, bytes, meta.mime, r.fetcher);
-    await pool.query("insert into readings (id, sha256, type, reader, reading, ms, tokens) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [id, sha256, type, r.id, read.reading, read.ms, read.tokens ?? null]);
+    const read = r.engine === "claude" ? await readWithClaude(r.cfg!, type, bytes, meta.mime, r.fetcher) : await readWithRules(type, bytes);
+    await pool.query("insert into readings (id, sha256, type, reader, reading, ms, tokens) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing", [id, sha256, type, r.id, read.reading, read.ms, ("tokens" in read && read.tokens) || null]);
   } catch (e) {
     // a file the reader can't take is kept as such (and not tried again); anything else is tried again later
     if (!(e instanceof Unreadable)) throw e;
@@ -74,7 +79,7 @@ export async function stats(pool: Pool, r: ReaderCtx | null): Promise<{ on: bool
   const types = [...new Set([...rows.map((x) => x.type), ...modes.keys()])].sort().map((type) => {
     const s = rows.find((x) => x.type === type) ?? { documents: 0, agreed: 0, total: 0 };
     const rate = s.total ? s.agreed / s.total : null;
-    return { type, mode: modes.get(type) ?? "shadow", documents: s.documents, agreed: s.agreed, total: s.total, rate, cleared: rate !== null && rate >= bar && s.documents >= min };
+    return { type, mode: modes.get(type) ?? (r ? byDefault(r) : "shadow"), documents: s.documents, agreed: s.agreed, total: s.total, rate, cleared: rate !== null && rate >= bar && s.documents >= min };
   });
   return { on: !!r, reader: r?.id ?? null, bar, min, types };
 }
@@ -82,7 +87,8 @@ export async function stats(pool: Pool, r: ReaderCtx | null): Promise<{ on: bool
 /** Sila turns reading onto the form on (only for a type that cleared the bar) or back to the background. */
 export async function setMode(pool: Pool, r: ReaderCtx | null, type: DocType, mode: "shadow" | "prefill", by: string) {
   if (!entryKind(type)) throw new HttpError(422, "nothing_to_read");
-  if (mode === "prefill") {
+  // a model reads onto forms only a type it has cleared the bar on; Sila's own rules read every type unless set back
+  if (mode === "prefill" && r?.engine !== "rules") {
     const t = (await stats(pool, r)).types.find((x) => x.type === type);
     if (!r || !t?.cleared) throw new HttpError(409, "not_cleared", "this type hasn't cleared the bar yet");
   }
@@ -92,7 +98,7 @@ export async function setMode(pool: Pool, r: ReaderCtx | null, type: DocType, mo
 /** For the sender's form: the file read as this type when the type is read onto the form; nothing otherwise. */
 export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, type: DocType) {
   if (!r || !entryKind(type)) return { mode: "off" as const };
-  const mode = (await pool.query<{ mode: string }>("select mode from reader_types where type = $1", [type])).rows[0]?.mode ?? "shadow";
+  const mode = (await pool.query<{ mode: string }>("select mode from reader_types where type = $1", [type])).rows[0]?.mode ?? byDefault(r);
   if (mode !== "prefill") return { mode: "shadow" as const };
   const row = await readFile(pool, r, sha256, type);
   if (!row.reading) return { mode: "prefill" as const, unreadable: true };

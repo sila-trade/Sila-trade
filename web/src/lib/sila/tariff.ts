@@ -356,6 +356,26 @@ export function agencyRef(id: number): Bi {
   return { en, ar: n.ar };
 }
 
+/** The short name an agency goes by on a file: PAI's departments are one approval, KUCAS; PAFN and PAAF by their initials. */
+function agencyShort(id: number): Bi {
+  if ([5, 51, 52, 53].includes(id)) return { en: "PAI (KUCAS)", ar: "الهيئة العامة للصناعة (KUCAS)" };
+  if (id === 2) return { en: "PAFN", ar: "هيئة الغذاء والتغذية" };
+  if (id === 1) return { en: "PAAF", ar: "هيئة الزراعة والثروة السمكية" };
+  const n = agencyName(id);
+  return { en: n.en.replace(/^PAAF\b/, "PAAF"), ar: n.ar.split(/\s+[–-]\s+/)[0] };
+}
+
+/**
+ * The approvals a file's goods need, by the agencies Kuwait's tariff names for their lines, each once; undefined while
+ * the tariff isn't loaded or a code isn't in it.
+ */
+export function approvalsOf(codes: string[]): Bi[] | undefined {
+  const kw = tariffLines(codes.map((hs) => ({ hs })));
+  if (!kw) return undefined;
+  const names = kw.flatMap((l) => l.agencies.map(agencyShort));
+  return [...new Map(names.map((n) => [n.en, n])).values()];
+}
+
 /** An agency by KGAC's number, in both languages. */
 export function agencyName(id: number): Bi {
   const a = (full?.d ?? CORE).agencies[String(id)];

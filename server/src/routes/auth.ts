@@ -12,6 +12,7 @@ import { sandboxOn, silaAdminSeat } from "../auth/sandbox";
 import { COOKIE, csrfFor, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { createAuthToken, peekAuthToken, useAuthToken } from "../auth/tokens";
 import type { Config } from "../config";
+import type { Bus } from "../http/bus";
 import { execute, HttpError, parseArgs, type Caller } from "../core/execute";
 import { tx } from "../db/q";
 import { sendError, wsOfKind } from "../http/caller";
@@ -27,7 +28,7 @@ const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(1).max(200);
 const lang = z.enum(["en", "ar"]).optional();
 
-export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
+export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus?: Bus) {
   const ipOf = (req: FastifyRequest) => req.ip;
   const userByEmail = async (e: string) => (await pool.query<User>("select * from users where lower(email) = lower($1)", [e])).rows[0];
   const userById = async (id: string) => (await pool.query<User>("select * from users where id = $1", [id])).rows[0];
@@ -83,6 +84,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config) {
       const out = await execute(pool, system, parsed.name, parsed.args, `register:${userId}`, { publicUrl: config.PUBLIC_URL });
       const made = out.result as { org: string; person: string };
       await pool.query("update people set user_id = $1 where id = $2", [userId, made.person]);
+      // a new company: its screening and due diligence start now
+      bus?.wakeChecks();
       if (b.invite) await useAuthToken(pool, "client-invite", b.invite);
       const token = await createAuthToken(pool, "verify", { userId, email: b.person.email });
       await queueMail(pool, b.person.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: b.person.name }, b.lang ?? "en");

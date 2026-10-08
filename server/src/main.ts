@@ -60,7 +60,7 @@ await installRates(pool);
 const bus = new Bus();
 // eBLs between platforms (DCSA PINT), when Sila has its platform code and signing key
 const dcsa = await dcsaFrom(config, (c) => bus.publish(c));
-// reading uploads into fields, when a reader is configured (research/21)
+// reading uploads into fields: Sila's own rules, or a model when one is configured (research/21)
 const reader = readerFrom(config);
 // sanctions screening, when it is on: the lists fetched daily, everyone screened against them
 const screening = screeningFrom(config);
@@ -109,29 +109,45 @@ if (config.ROLE !== "web") {
     finally { reading = false; }
   };
   // the sanctions lists when they are due, then whoever is due to be screened (new, renamed, or the lists changed)
-  let screeningNow = false;
+  let screeningNow = false, screenAgain = false;
   const screen = async () => {
-    if (!screening || screeningNow) return;
+    if (!screening) return;
+    if (screeningNow) { screenAgain = true; return; }
     screeningNow = true;
     try {
-      await refreshLists(pool, screening, log, false, (c) => bus.publish(c));
-      const r = await screenDue(pool, log, (c) => bus.publish(c));
-      if (r.screened) log.info(r, "screening");
+      do {
+        screenAgain = false;
+        await refreshLists(pool, screening, log, false, (c) => bus.publish(c));
+        const r = await screenDue(pool, log, (c) => bus.publish(c));
+        if (r.screened) log.info(r, "screening");
+      } while (screenAgain && !stopping);
       releaseIndex();
     } catch (e) { log.error({ err: (e as Error).message }, "screening"); }
     finally { screeningNow = false; }
   };
   const screens = screening ? setInterval(() => { if (awake()) void screen(); }, 120_000) : undefined;
-  // due diligence on every party (docs/adr/0021): those due (new, changed, or a month on), a few at a time
-  let diligent = false;
+  // due diligence on every party (docs/adr/0021): those due (new, changed, or a month on), a few at a time, until none
+  // is left; a wake while it runs runs it again after
+  let diligent = false, diligenceAgain = false;
   const diligenceRun = async () => {
-    if (!diligence || diligent) return;
+    if (!diligence) return;
+    if (diligent) { diligenceAgain = true; return; }
     diligent = true;
-    try { await diligenceDue(pool, diligence, log, (c) => bus.publish(c)); }
-    catch (e) { log.error({ err: (e as Error).message }, "due diligence"); }
+    try {
+      do {
+        diligenceAgain = false;
+        while (!stopping && (await diligenceDue(pool, diligence, log, (c) => bus.publish(c))).checked.length > 0);
+      } while (diligenceAgain && !stopping);
+    } catch (e) { log.error({ err: (e as Error).message }, "due diligence"); }
     finally { diligent = false; }
   };
   const diligences = diligence ? setInterval(() => { if (awake()) void diligenceRun(); }, 120_000) : undefined;
+  // a company came into play or changed: screened and checked now, not at the next round (a burst of changes runs once)
+  let checksSoon: ReturnType<typeof setTimeout> | null = null;
+  bus.onChecks(() => {
+    if (checksSoon) return;
+    checksSoon = setTimeout(() => { checksSoon = null; void screen().then(() => diligenceRun()); }, 300);
+  });
   // valuation benchmarks for the products and origins on files, a few at a time (Comtrade's public rate limit)
   const comtrade = config.BENCHMARKS === "on" ? benchmarksFrom(config.COMTRADE_BASE) : null;
   let valuing = false;
@@ -247,13 +263,13 @@ if (config.ROLE !== "web") {
   if (chain) log.info({ documents: chain.documents, titles: chain.titles ?? null, every: `${config.CHAIN_INTERVAL_SECONDS} s` }, "deliveries on chain on");
   else if (records) log.info({ network: config.CHAIN_NETWORK ?? null, every: `${config.CHAIN_INTERVAL_SECONDS} s` }, "chain records kept, to publish once a chain is connected");
   if (dcsa) log.info({ platform: dcsa.platform, kid: dcsa.signer.kid }, "eBL interop on");
-  if (reader) log.info({ reader: reader.id, endpoint: new URL(reader.cfg.baseUrl).host }, "reader on");
+  log.info({ reader: reader.id, ...(reader.cfg ? { endpoint: new URL(reader.cfg.baseUrl).host } : {}) }, "reader on");
   if (comtrade) log.info({ from: new URL(comtrade.base).host }, "valuation benchmarks on");
   if (fx) log.info({ from: new URL(fx.base).host }, "exchange rates on");
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
   if (registry) log.info({ every: `${registry.everyHours} h`, from: new URL(registry.base).host }, "registry watch on");
-  if (diligence) log.info({ every: `${diligence.everyDays} d`, from: [diligence.src.wikidata, diligence.src.gleif, diligence.src.gdelt, diligence.src.rdap].map((u) => new URL(u).host) }, "due diligence on");
+  if (diligence) log.info({ every: `${diligence.everyDays} d`, from: [diligence.src.wikidata, diligence.src.gleif, diligence.src.rdap].map((u) => new URL(u).host) }, "due diligence on");
   process.once("beforeExit", () => { clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(watches); clearInterval(rereads); clearInterval(rounds); clearInterval(windows); });
   void work();
   void transfers();

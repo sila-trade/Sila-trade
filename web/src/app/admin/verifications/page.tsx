@@ -64,7 +64,7 @@ export default function Verifications() {
                     <ul className="mt-1 list-disc ps-5 text-muted">{(v.reasons ?? []).map((r, i) => <li key={i}>{L(r)}</li>)}</ul>
                     <button onClick={() => { setNote(""); setDecide({ id: v.id, approve: true }); }} className={cx(btn.secondary, "mt-3 px-3 py-1.5 text-[12.5px]")}>{tx("Overturn and verify", "إلغاء الرفض والتوثيق")}</button>
                   </div>
-                ) : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{L(st.people[v.decidedBy ?? ""]?.name ?? { en: "", ar: "" })} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
+                ) : v.decidedAt && <div className="border-t border-line px-5 py-3 text-[12px] text-muted">{v.decidedBy ? L(st.people[v.decidedBy]?.name ?? { en: "", ar: "" }) : tx("Sila's automatic checks", "فحوص صلة الآلية")} · {fmtDate(v.decidedAt, lang)}{v.note ? ` · ${v.note}` : ""}</div>}
               </Card>
             );
           })}
