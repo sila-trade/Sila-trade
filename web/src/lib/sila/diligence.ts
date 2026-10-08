@@ -8,9 +8,10 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 // Due diligence on every party, by one method (docs/adr/0021). The server makes the checks automatically the moment a
 // party comes into play or changes, and every 30 days after; these are the fixed rules that turn what they found, and
 // what Sila already holds (the sanctions alerts, the country, the bank account), into one risk and one level of
-// diligence, and into what refuses a party at once (`verdict`). The checks the rules make by themselves are in
-// actions.ts (kybByRules, verifiedByRules); a possible match on a list, or a person who may be politically exposed, is
-// for Sila's reviewer, who marks it relevant or not.
+// diligence, and into what can't be right as given (`verdict`). The checks the rules make by themselves are in
+// actions.ts (kybByRules); what every check found, with its weight, is on the party's application (review.ts), and
+// Sila's reviewer decides it. A possible match on a list, or a person who may be politically exposed, is marked
+// relevant or not by the reviewer.
 
 /** The parties Sila checks: everyone that trades, carries, finances or clears. Government bodies and Sila are not. */
 export const DD_KINDS: Org["kind"][] = ["trading", "broker", "carrier", "bank"];
@@ -201,38 +202,43 @@ const domainFail = (o: Org, c: DdCheck): Bi => {
 /** Days a foreign supplier has to give what verifies it, once Sila asks. */
 export const KYB_DAYS = 14;
 
-/** The fixed rules, as Sila's admin reads them: what refuses a party at once, and what waits for Sila's reviewer. */
+/**
+ * The fixed rules, as Sila's admin reads them: what weighs high on an application (it can't be right as given), what
+ * passes a check by itself, and what weighs medium (it needs a look). None of them decides: Sila's reviewer decides
+ * every application, with what they found beside it.
+ */
 export const RULES: { refuse: Bi[]; confirm: Bi[]; review: Bi[] } = {
   refuse: [
     b("An e-mail domain reserved for examples, or one that doesn't exist", "نطاق بريد محجوز للأمثلة، أو غير موجود"),
     b("Papers Sila made, or the same file another company gave first", "أوراق صنعتها صلة، أو الملف نفسه الذي قدّمته شركة أخرى أولاً"),
-    b("A registration number not in its register's form (Saudi Arabia, China, the UK)", "رقم تسجيل ليس بصيغة سجله (السعودية، الصين، المملكة المتحدة)"),
-    b("An account number that fails its check digits, or is SWIFT's example IBAN", "رقم حساب لا تصح أرقام تحققه، أو هو رقم الآيبان المثال لدى سويفت"),
+    b("A paper whose number isn't the one registered, or one out of date; a registration or licence another company on Sila holds", "ورقة رقمها غير المسجّل، أو منتهية؛ أو سجل أو رخصة تحملها شركة أخرى في صلة"),
+    b("A registration number not in its register's form (Saudi Arabia, China, the UK), or not on the registry extract given", "رقم تسجيل ليس بصيغة سجله (السعودية، الصين، المملكة المتحدة)، أو غير موجود في المستخرج المقدَّم"),
+    b("An account number that fails its check digits, is SWIFT's example IBAN, or isn't on the bank's letter; a SWIFT code in another country than the IBAN", "رقم حساب لا تصح أرقام تحققه، أو هو رقم الآيبان المثال لدى سويفت، أو غير موجود في خطاب البنك؛ أو رمز سويفت في بلد غير بلد الآيبان"),
     b("A bank account in a country under a comprehensive embargo", "حساب مصرفي في بلد تحت حظر شامل"),
-    b("A match on the UN, EU, UK or US SDN sanctions lists that Sila's reviewer confirmed", "تطابق في قوائم عقوبات الأمم المتحدة أو الاتحاد الأوروبي أو المملكة المتحدة أو قائمة SDN الأمريكية أكّده مراجع صلة"),
-    b(`A supplier that gives nothing to verify it within ${KYB_DAYS} days of being asked`, `مورد لا يقدّم ما يوثّقه خلال ${KYB_DAYS} يوماً من طلبه`),
+    b("A possible match on the UN, EU, UK or US SDN sanctions lists, or a politically exposed person acting for it", "تطابق محتمل في قوائم عقوبات الأمم المتحدة أو الاتحاد الأوروبي أو المملكة المتحدة أو قائمة SDN الأمريكية، أو شخص معرّض سياسياً يعمل لديها"),
   ],
   confirm: [
     b("Registry: the number a supplier gave is held by an active record at the Global LEI register under its name, or is a valid VAT number at the EU's VAT register (VIES) under its name, or is printed on the registry extract it gave with its name", "السجل: الرقم الذي قدّمه المورد يحمله سجل نشط في السجل العالمي لمعرّفات LEI باسمه، أو رقم ضريبي صالح في سجل ضريبة القيمة المضافة الأوروبي (VIES) باسمه، أو مطبوع في مستخرج السجل الذي قدّمه مع اسمه"),
     b("Signatory: the person it gave is named on its registry extract and screened against the sanctions lists", "المفوض بالتوقيع: الشخص الذي قدّمه مذكور في مستخرج سجلها ومفحوص في قوائم العقوبات"),
-    b("Bank account: the IBAN passes its check digits, or the account number comes with its bank's SWIFT code; the account's country and the SWIFT code's agree", "الحساب المصرفي: يجتاز الآيبان أرقام التحقق، أو يأتي رقم الحساب مع رمز سويفت البنك؛ ويتفق بلد الحساب وبلد رمز السويفت"),
+    b("Bank account: the IBAN passes its check digits, or the account number comes with its bank's SWIFT code; the account and the company's name are on its bank's letter", "الحساب المصرفي: يجتاز الآيبان أرقام التحقق، أو يأتي رقم الحساب مع رمز سويفت البنك؛ والحساب واسم الشركة في خطاب بنكها"),
     b("Chamber of commerce: a certificate of origin a chamber in its country issued for one of its shipments, its number printed on the file", "غرفة التجارة: شهادة منشأ أصدرتها غرفة في بلدها لإحدى شحناتها، ورقمها مطبوع في الملف"),
-    b("A Kuwaiti company's registration whose review passes every line, with each paper's number printed on the paper itself, and nothing at high risk: verified", "تسجيل شركة كويتية تجتاز مراجعته كل البنود، ورقم كل ورقة مطبوع في الورقة نفسها، ولا شيء عالي المخاطر: توثَّق"),
+    b("A Kuwaiti company's paper: its own file, the number it registered printed in its text, in date", "ورقة شركة كويتية: ملفها نفسه، والرقم الذي سجّلته مطبوع في نصها، وسارية"),
   ],
   review: [
+    b("A scan or a photo Sila can't read, or a file whose text doesn't carry the number: compared by eye", "صورة أو مسح ضوئي لا تقرؤه صلة، أو ملف لا يحمل نصه الرقم: يُقارن بالنظر"),
     b("A free mail service, or a domain registered in the last six months", "خدمة بريد مجانية، أو نطاق سُجّل في الأشهر الستة الأخيرة"),
     b("An LEI record under the registration number given but another name, or under its name but another number", "سجل LEI برقم التسجيل المقدَّم لكن باسم آخر، أو باسمها لكن برقم آخر"),
-    b("A politically exposed person acting for it", "شخص معرّض سياسياً يعمل لديها"),
-    b("A match on a US export-control or investment list (Entity List, CMIC list): confirmed, it raises the risk and refuses nothing, as these lists don't bar importing into Kuwait", "تطابق في قائمة أمريكية لضوابط التصدير أو الاستثمار (قائمة الكيانات، قائمة CMIC): إذا تأكّد يرفع المخاطر ولا يرفض شيئاً، إذ لا تمنع هذه القوائم الاستيراد إلى الكويت"),
-    b("A country on FATF's lists or under embargo", "بلد على قوائم مجموعة العمل المالي أو تحت حظر"),
-    b("A registry extract older than six months", "مستخرج سجل أقدم من ستة أشهر"),
-    b("A bank account changed after it was confirmed", "حساب مصرفي تغيّر بعد تأكيده"),
+    b("A match on a US export-control or investment list (Entity List, CMIC list): it doesn't bar importing into Kuwait", "تطابق في قائمة أمريكية لضوابط التصدير أو الاستثمار (قائمة الكيانات، قائمة CMIC): لا تمنع الاستيراد إلى الكويت"),
+    b("A country on FATF's lists", "بلد على قوائم مجموعة العمل المالي"),
+    b("A registry extract older than six months; a signatory the extract doesn't name; no bank letter", "مستخرج سجل أقدم من ستة أشهر؛ أو مفوض لا يذكره المستخرج؛ أو لا خطاب بنكي"),
+    b("A bank account changed after it was confirmed (held until Sila's reviewer confirms the new one)", "حساب مصرفي تغيّر بعد تأكيده (معلّق حتى يؤكد مراجع صلة الجديد)"),
   ],
 };
 /**
  * Where Sila's automatic checks leave a party, by fixed rules: what can't be so (`fail`: a domain no company can hold or
  * that doesn't exist, papers Sila made or another company's, a registration number not in its register's form, an
- * account number that fails its own digits or is SWIFT's example, a sanctions match a reviewer confirmed), which refuses it without waiting for anyone; and what a reviewer looks at (`review`).
+ * account number that fails its own digits or is SWIFT's example, a sanctions match a reviewer confirmed), which weighs
+ * high for Sila's reviewer; and what the reviewer looks at (`review`). Neither decides anything.
  */
 export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
   const fail: Bi[] = [], review: Bi[] = [];
@@ -241,17 +247,29 @@ export function verdict(o?: Org): { fail: Bi[]; review: Bi[] } {
   if (dom && !dismissed(dom) && (dom.reserved || dom.exists === false)) fail.push(domainFail(o, dom));
   const papers = check(o, "papers");
   if (!dismissed(papers)) for (const it of papers?.items ?? []) if (it.finding && it.paper && PAPER_FINDING[it.finding].fail) fail.push(paperText(it.paper, it.finding, it.detail));
-  const reg = o.kyb?.given?.registryNo ? registryProblem(o.kyb.given.registryNo, o.country) : undefined;
-  if (reg) fail.push(reg);
-  const acct = o.kyb?.given?.iban ? accountProblem(o.kyb.given.iban, o.country) : undefined;
-  if (acct) fail.push(acct);
-  // an account in a country under a comprehensive embargo: no buyer in Kuwait may pay into it
-  const held = o.kyb?.given?.iban && !acct ? accountOf(o.kyb.given.iban, o.kyb.given.bank).country : undefined;
-  if (held && countryRisk(held) === "embargo") fail.push(b(`The bank account is in ${countryName(held).en}, ${RISK_TEXT.embargo.en}`, `الحساب المصرفي في ${countryName(held).ar}، ${RISK_TEXT.embargo.ar}`));
+  const given = givenProblems(o);
+  if (given.registry) fail.push(given.registry);
+  if (given.bank) fail.push(given.bank);
   if (alertsOf(o).some((a) => a.kind === "sanctions" && a.state === "confirmed" && !usListsOnly(a))) fail.push(b("A sanctions match Sila's reviewer confirmed", "تطابق في قائمة عقوبات أكّده مراجع صلة"));
   const said = new Set(fail.map((x) => x.en));
   for (const x of riskOf(o)?.factors ?? []) if (!said.has(x.text.en)) { said.add(x.text.en); review.push(x.text); }
   return { fail, review };
+}
+
+/**
+ * What can't be so in what a supplier gave, by the line it is about: a registration number not in its register's form;
+ * an account number that fails its own digits or is SWIFT's example, a SWIFT code of a bank in another country than
+ * the IBAN's, or an account in a country under a comprehensive embargo (no buyer in Kuwait may pay into it).
+ */
+export function givenProblems(o: Org): { registry?: Bi; bank?: Bi } {
+  const g = o.kyb?.given;
+  const registry = g?.registryNo ? registryProblem(g.registryNo, o.country) : undefined;
+  const acct = g?.iban ? accountProblem(g.iban, o.country) : undefined;
+  const at = g?.iban && !acct ? accountOf(g.iban, g.bank) : undefined;
+  const embargo = at?.country && countryRisk(at.country) === "embargo"
+    ? b(`The bank account is in ${countryName(at.country).en}, ${RISK_TEXT.embargo.en}`, `الحساب المصرفي في ${countryName(at.country).ar}، ${RISK_TEXT.embargo.ar}`) : undefined;
+  const bank = acct ?? at?.problem ?? embargo;
+  return { ...(registry ? { registry } : {}), ...(bank ? { bank } : {}) };
 }
 
 /** What an LEI record that isn't kept up says: the company no longer active, its LEI lapsed (not renewed) or retired. */

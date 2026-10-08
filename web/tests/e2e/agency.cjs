@@ -34,7 +34,7 @@ const srv = http.createServer((req, res) => { let f = path.join(ROOT, decodeURIC
   // the goods are named by their tariff line
   ok(/Inspection · \d+ \w+ 20\d\d/.test(t) && /pneumatic tires/i.test(t), "PAI's booked inspection on the tyres is listed");
   ok(/1 document problem/.test(t) && /To plan/.test(t), "rows show document problems and what's still to plan");
-  ok(/On hold/.test(t) && /Partly verified/.test(t), "exporter status shows on the rows (Levante on hold, Izmir partly verified)");
+  ok(/On hold/.test(t) && /Being verified/.test(t), "exporter status shows on the rows (Levante on hold, Izmir being verified)");
 
   // the LED lamps: no inspection report yet, so the documents can't be signed off; plan an inspection and book it
   await page.goto(base + "/agency/file/?id=SF-26-0412"); await page.waitForTimeout(900);

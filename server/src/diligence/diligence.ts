@@ -60,7 +60,7 @@ export function diligenceFrom(config: Config, raw: Getter = httpGet, pause = (ms
 type Party = { org: Org; people: { id: string; en: string; ar: string }[]; papers: string[]; real: boolean };
 const leiOf = (o: Org) => /^LEI\s+([A-Z0-9]{18}[0-9]{2})$/.exec(o.kyb?.checks.registry.ref?.trim() ?? "")?.[1];
 /** the checks' own version: a change to what they read or how makes every party due once */
-const CHECKS_VERSION = "3";
+const CHECKS_VERSION = "4";
 /** what a run is made on: when it changes, the party is checked again */
 const inputOf = (p: Party) => createHash("sha256").update(JSON.stringify([CHECKS_VERSION, p.org.name.en, p.org.name.ar, p.org.email, p.org.country, leiOf(p.org) ?? "", p.people.map((x) => [x.en, x.ar]).sort(),
   [...p.papers].sort(), p.org.kyb?.given?.at ?? "", p.org.ids ?? {}])).digest("hex").slice(0, 32);
@@ -222,13 +222,14 @@ async function domainCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "
 const PAPERS_SRC = b("The papers the company gave, against the files Sila holds", "الأوراق التي قدّمتها الشركة، مقابل الملفات التي تحفظها صلة");
 /** Arabic-Indic and Persian digits as Latin ones, then a number as printed: the same whatever its spaces, dashes, dots and case. */
 const printed = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0)).replace(/[\s\-–./]/g, "").toUpperCase();
-/** Whether a paper's number, as the company gave it, is printed in the PDF's own text (a scan has none to read). */
-async function numberPrinted(pool: Pool, blob: string | null, number?: string) {
+/** Whether a paper's number, as the company gave it, is printed in the PDF's own text; "scan" when the file carries no text to read. */
+async function numberPrinted(pool: Pool, blob: string | null, number?: string): Promise<boolean | "scan"> {
   const no = printed(number ?? "");
-  if (!blob || no.length < 4) return false;
+  if (!blob) return false;
   const file = await readBlob(pool, blob);
   const t = file ? await pdfText(file.bytes) : null;
-  return !!t && hasText(t) && printed(t.text).includes(no);
+  if (!t || !hasText(t)) return "scan";
+  return no.length >= 4 && printed(t.text).includes(no);
 }
 const DAY_MS = 86_400_000;
 
@@ -246,10 +247,11 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
       `select d.id, d.type, d.data, d.blob, b.created_by as made,
               exists (select 1 from docs x where x.blob = d.blob and x.id <> d.id and x.submitted_by is distinct from $2 and x.data->>'at' < d.data->>'at') as copied
          from docs d left join blobs b on b.sha256 = d.blob where d.id = any($1)`, [p.papers, o.id])).rows;
-    const items: DdItem[] = [], read = new Set<string>();
+    const items: DdItem[] = [], read = new Set<string>(), scans = new Set<string>();
     for (const r of rows) {
       const d = r.data, name = DOC[r.type]?.name.en ?? r.type, label = `${name}${d.number ? ` ${d.number}` : ""}`;
-      if (await numberPrinted(pool, r.blob, d.number)) read.add(r.id);
+      const n = await numberPrinted(pool, r.blob, d.number);
+      if (n === "scan") scans.add(r.id); else if (n) read.add(r.id);
       if (r.made && (r.made === "sila" || (r.made.startsWith("simulation:") && r.made !== `simulation:${o.id}`))) items.push({ label, paper: r.type, finding: "made" });
       if (r.copied) items.push({ label, paper: r.type, finding: "copied" });
       if (r.type === "EXTRACT" && d.date && Date.now() - Date.parse(d.date) > 183 * DAY_MS) items.push({ label, paper: r.type, finding: "old", detail: d.date.slice(0, 10) });
@@ -257,7 +259,7 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
     const out: Omit<DdCheck, "review"> = items.length
       ? { key: "papers", state: "found", at, source: PAPERS_SRC, note: b(`${items.length} thing${items.length === 1 ? "" : "s"} found on ${rows.length} paper${rows.length === 1 ? "" : "s"}`, `${arN(items.length, ["ملاحظة واحدة", "ملاحظتان", "ملاحظات", "ملاحظة"])} على ${arN(rows.length, ["ورقة واحدة", "ورقتين", "أوراق", "ورقة"])}`), items }
       : { key: "papers", state: "clear", at, source: PAPERS_SRC, note: b(`${rows.length} paper${rows.length === 1 ? "" : "s"}, each the company's own file`, `${arN(rows.length, ["ورقة واحدة", "ورقتان", "أوراق", "ورقة"])}، كلٌّ منها ملف الشركة نفسها`) };
-    return read.size ? { ...out, read: [...read] } : out;
+    return { ...out, ...(read.size ? { read: [...read] } : {}), ...(scans.size ? { scans: [...scans] } : {}) };
   } catch (e) { return failed("papers", PAPERS_SRC, e); }
 }
 

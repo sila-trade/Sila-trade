@@ -18,9 +18,9 @@ type File = { name: string; size?: number; sha256?: string; mime?: string };
 
 /**
  * A foreign supplier verifies its company once, from its link or its workspace: its registry extract, who signs for
- * it and the account its invoices are paid to. Sila's fixed rules make the checks from it at once (actions.ts
- * kybByRules), each saying where it was made, or what to give when it can't be; an account number that fails its own
- * digits refuses it. Its buyers see its documents as from a verified company once every check is made.
+ * it and the account its invoices are paid to, with its bank's letter. Sila's fixed rules check it at once (actions.ts
+ * kybByRules), each check saying where it was made, or what would settle it; Sila's reviewer decides the application.
+ * Its buyers see its documents as from a verified company once the reviewer verifies it.
  */
 export function VerifyCompany({ me, className, onLink }: { me: Me; className?: string; onLink?: boolean }) {
   const { L } = useT();
@@ -49,20 +49,22 @@ export function VerifyCompany({ me, className, onLink }: { me: Me; className?: s
     setF({ registryNo: given?.registryNo ?? "", authority: given?.authority ?? "", issued: given?.issued?.slice(0, 10) ?? "", signatory: given?.signatory ?? "", title: given?.title ?? "", iban: given?.iban ?? "", bank: given?.bank ?? "" });
     setFile(null); setLetter(null); setOpen(true);
   };
-  const sub = k.refused ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتك. صحّح ما يلي وقدّمه مجدداً.")
-    : given ? tx(`Given on ${fmtDate(given.at, "en")}.`, `قُدّم في ${fmtDate(given.at, "ar")}.`)
+  // given again since the reviewer rejected it: under review again
+  const again = !!k.refused && !!given && given.at > k.refused.at;
+  const sub = k.refused && !again ? ta("Sila couldn't verify your company. Correct what is below and give it again.", "تعذّر على صلة توثيق شركتكم. صحّحوا ما يلي وقدّموه مجدداً.", "تعذّر على صلة توثيق شركتك. صحّح ما يلي وقدّمه مجدداً.")
+    : given ? tx(`Given on ${fmtDate(given.at, "en")}. Sila is reviewing it.`, `قُدّم في ${fmtDate(given.at, "ar")}. تراجعه صلة.`)
       : tx(`Sila verifies every supplier once: your registry extract, who signs for the company and the account your invoices are paid to${k.asked ? `, by ${fmtDate(k.asked.due, "en")}` : ""}.`, `توثّق صلة كل مورد مرة واحدة: مستخرج سجلكم التجاري والمفوض بالتوقيع والحساب الذي تُدفع إليه فواتيركم${k.asked ? `، قبل ${fmtDate(k.asked.due, "ar")}` : ""}.`);
   return (
     <>
-      <Card className={cx(className, k.refused && "border-bad/40")}>
+      <Card className={cx(className, k.refused && !again && "border-bad/40")}>
         <CardHeader title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتك")} sub={sub}
-          action={(!given || k.refused || asked) && <button onClick={start} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><ShieldCheck className="size-4" />{given ? ta("Give it again", "قدّموه مجدداً", "قدّمه مجدداً") : ta("Give the details", "قدّموا البيانات", "قدّم البيانات")}</button>} />
-        {k.refused && (
+          action={(!given || (k.refused && !again) || asked) && <button onClick={start} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><ShieldCheck className="size-4" />{given ? ta("Give it again", "قدّموه مجدداً", "قدّمه مجدداً") : ta("Give the details", "قدّموا البيانات", "قدّم البيانات")}</button>} />
+        {k.refused && !again && (
           <ul className="space-y-1.5 px-5 py-3 text-[12.5px] text-bad">
             {k.refused.reasons.map((r, i) => <li key={i} className="flex items-start gap-2"><CircleAlert className="mt-0.5 size-4 shrink-0" />{L(r)}</li>)}
           </ul>
         )}
-        {given && !k.refused && <div className="py-1.5"><KybChecks o={o} /></div>}
+        {given && (!k.refused || again) && <div className="py-1.5"><KybChecks o={o} /></div>}
       </Card>
       <Modal open={open && !sign} onClose={() => setOpen(false)} wide title={ta("Verify your company", "وثّقوا شركتكم", "وثّق شركتك")}
         footer={<><button onClick={() => setOpen(false)} className={btn.ghost}>{tx("Cancel", "إلغاء")}</button><button disabled={!ready} onClick={() => setSign(true)} className={btn.primary}>{ta("Review and sign", "راجعوا ووقّعوا", "راجع ووقّع")}</button></>}>

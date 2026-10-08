@@ -60,7 +60,10 @@ export type Org = {
  * check keeps where it was made. `suspended`: something changed and the check holds until it is made again.
  */
 export type KybKey = "registry" | "signatory" | "bank" | "chamber";
-export type KybCheck = { state: "ok" | "pending" | "suspended" | "missing"; at?: string; source: Bi; ref?: string };
+/** `severity`: what a check that didn't pass found, for Sila's reviewer (high: can't be right as given; medium: look at it). */
+export type KybCheck = { state: "ok" | "pending" | "suspended" | "missing"; at?: string; source: Bi; ref?: string; severity?: Severity };
+/** How much a finding weighs for Sila's reviewer: high, it can't be right as given; medium, it needs a look. */
+export type Severity = "high" | "medium";
 /**
  * What monitoring found: a change at the registry, a new bank account or signer, a possible match on a sanctions list,
  * or a pattern across its files. Open until a Sila reviewer clears it or confirms the problem.
@@ -76,11 +79,11 @@ export type KybAlert = {
 export type SanctionList = "un" | "eu" | "ofac" | "uk" | "us";
 export type SanctionMatch = { list: SanctionList; ref: string; listed: string; score: number; countries?: string[]; programs?: string[] };
 /**
- * `since`: verified and monitored since. `asked`: Sila asked the supplier, on its link, for what verifies it, by `due`.
- * `given`: what the supplier gave. `refused`: Sila's automatic checks found it can't be verified, and why (a reviewer's
- * checks made afterwards lift it).
+ * `since`: verified (by Sila's reviewer, on its application) and monitored since. `asked`: Sila asked the supplier, on
+ * its link, for what verifies it, by `due` (`lapsed`: the day passed with nothing given, and Sila's reviewers were told).
+ * `given`: what the supplier gave. `refused`: Sila's reviewer rejected its application, and why (it gives again).
  */
-export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; told?: string[]; importers?: string[] } };
+export type Kyb = { checks: Record<KybKey, KybCheck>; since?: string; alerts: KybAlert[]; asked?: { at: string; due: string; lapsed?: string }; given?: KybGiven; refused?: { at: string; reasons: Bi[]; by?: string; told?: string[]; importers?: string[] } };
 /** What a foreign supplier gives Sila to verify it: its registry extract (a document) and what it states, who signs, the account. */
 export type KybGiven = { at: string; extract?: string; letter?: string; registryNo?: string; authority?: string; issued?: string; signatory?: string; title?: string; iban?: string; bank?: string };
 
@@ -115,8 +118,9 @@ export type DdCheck = {
   /** domain: the address is on a free mail service; how many days ago the domain was registered; reserved for examples
    * (example.com, .test), so no company holds it; doesn't exist in the DNS */
   freeMail?: boolean; ageDays?: number; reserved?: boolean; exists?: boolean;
-  /** papers: the papers (their documents' ids) whose number is printed in the file's own text, as Sila read it */
-  read?: string[];
+  /** papers: the papers (their documents' ids) whose number is printed in the file's own text, as Sila read it; and
+   * those that carry no text to read (a scan or a photo) */
+  read?: string[]; scans?: string[];
   /** Sila's reviewer on what was found: relevant (the same person, a real concern) or not */
   review?: { relevant: boolean; by: string; at: string; note: string };
 };
@@ -636,8 +640,13 @@ export type Verification = {
   /** what was checked; `doc`: the paper the company uploaded for it, to open beside the decision */
   evidence: { label: Bi; ok: boolean | null; note: Bi; doc?: string }[];
   note?: string;
-  /** refused by Sila's automatic checks, not a reviewer, for these reasons */
+  /** refused by Sila's automatic checks, not a reviewer, for these reasons (before Sila's reviewer decided every application) */
   auto?: true; reasons?: Bi[];
+  /**
+   * The application is complete (a Kuwaiti company's papers all given, a supplier's checklist given) and Sila's checks
+   * run on it from then; `checked`: their results came in, and Sila's reviewers were told it is ready to decide.
+   */
+  ready?: string; checked?: string;
   decidedAt?: string;
   decidedBy?: string;
 };

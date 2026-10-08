@@ -121,15 +121,16 @@ export default function MonitoringPage() {
             return (
               <Card key={o.id}>
                 <CardHeader title={<OrgLine org={o} />} sub={`${L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}${o.kyb?.since ? ` · ${tx("verified since", "موثّقة منذ")} ${fmtDate(o.kyb.since, lang)}` : ""}`} action={<Badge tone={kybTone(status)}>{L(KYB_STATUS[status])}</Badge>} />
-                {/* what Sila's automatic checks refused, and what it asked the supplier for */}
+                {/* why Sila's reviewer rejected it, and what it was asked for */}
                 {o.kyb?.refused ? (
                   <div className="border-b border-line bg-bad-soft/60 px-5 py-3 text-[12.5px] text-bad">
-                    <div className="font-medium">{tx(`Refused by the automatic checks, ${fmtDate(o.kyb.refused.at, "en")}`, `رفضتها الفحوص الآلية، ${fmtDate(o.kyb.refused.at, "ar")}`)}</div>
+                    <div className="font-medium">{tx(`Rejected, ${fmtDate(o.kyb.refused.at, "en")}`, `رُفضت، ${fmtDate(o.kyb.refused.at, "ar")}`)}</div>
                     <ul className="mt-1 list-disc ps-5">{o.kyb.refused.reasons.map((r, i) => <li key={i}>{L(r)}</li>)}</ul>
-                    <div className="mt-1 text-muted">{tx("Making every check below lifts it.", "إجراء كل الفحوص أدناه يرفعه.")}</div>
                   </div>
                 ) : o.kyb?.asked && !o.kyb.given && status !== "verified" ? (
-                  <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-muted">{tx(`Asked for its registry extract, signatory and account on ${fmtDate(o.kyb.asked.at, "en")}; due ${fmtDate(o.kyb.asked.due, "en")}`, `طُلب منها مستخرج السجل والمفوض والحساب في ${fmtDate(o.kyb.asked.at, "ar")}؛ قبل ${fmtDate(o.kyb.asked.due, "ar")}`)}</div>
+                  <div className={cx("border-b border-line px-5 py-2.5 text-[12.5px]", o.kyb.asked.lapsed ? "text-bad" : "text-muted")}>{o.kyb.asked.lapsed
+                    ? tx(`Gave nothing to verify it: asked on ${fmtDate(o.kyb.asked.at, "en")}, due ${fmtDate(o.kyb.asked.due, "en")}`, `لم تقدّم ما يوثّقها: طُلب منها في ${fmtDate(o.kyb.asked.at, "ar")}، والموعد ${fmtDate(o.kyb.asked.due, "ar")}`)
+                    : tx(`Asked for its registry extract, signatory and account on ${fmtDate(o.kyb.asked.at, "en")}; due ${fmtDate(o.kyb.asked.due, "en")}`, `طُلب منها مستخرج السجل والمفوض والحساب في ${fmtDate(o.kyb.asked.at, "ar")}؛ قبل ${fmtDate(o.kyb.asked.due, "ar")}`)}</div>
                 ) : null}
                 {o.kyb?.given?.extract && me.st.docs[o.kyb.given.extract] && (
                   <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5 text-[12.5px]">
@@ -274,8 +275,8 @@ function System() {
         })}
       </Card>
       <Card>
-        <CardHeader title={tx("The rules the checks apply", "القواعد التي تطبّقها الفحوص")} sub={tx("Fixed rules on what each party gives and what the sources say", "قواعد ثابتة على ما يقدّمه كل طرف وما تقوله المصادر")} />
-        {([["Refuses the party at once", "ترفض الطرف فوراً", RULES.refuse], ["Makes a check without a reviewer", "تستوفي فحصاً دون مراجع", RULES.confirm], ["Goes to Sila's reviewer", "تُحال إلى مراجع صلة", RULES.review]] as const).map(([en, ar, list]) => (
+        <CardHeader title={tx("The rules the checks apply", "القواعد التي تطبّقها الفحوص")} sub={tx("Fixed rules on what each party gives and what the sources say. They weigh what they find; Sila's reviewer decides every application.", "قواعد ثابتة على ما يقدّمه كل طرف وما تقوله المصادر. تزن ما تجده، ويبتّ مراجع صلة في كل طلب.")} />
+        {([["High: can't be right as given", "عالية: لا يصح كما قُدّم", RULES.refuse], ["Passes a check", "تجتاز فحصاً", RULES.confirm], ["Medium: needs a look", "متوسطة: تحتاج نظرة", RULES.review]] as const).map(([en, ar, list]) => (
           <div key={en} className="border-b border-line last:border-b-0">
             <h3 className="bg-surface-2 px-5 py-2 text-[12.5px] font-semibold text-muted">{tx(en, ar)}</h3>
             <ul className="divide-y divide-line">{list.map((r) => <li key={r.en} className="px-5 py-2.5 text-[13px]">{L(r)}</li>)}</ul>

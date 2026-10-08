@@ -389,14 +389,14 @@ export function seed(nowIso = new Date().toISOString()): State {
   st.mails.sort((x, y) => y.at.localeCompare(x.at));
 
   st.verifications = [
-    { id: "KYB-0091", org: "izmir", at: at(-2, 16), state: "pending_review",
+    { id: "KYB-0091", org: "izmir", at: at(-2, 16), state: "pending_review", ready: at(-2, 16), checked: at(-2, 16),
       evidence: [
         { label: b("Trade registry extract (Izmir Chamber of Commerce)", "مستخرج السجل التجاري (غرفة تجارة إزمير)"), ok: true, note: b("Name, address and registry number match", "الاسم والعنوان ورقم السجل متطابقة") },
         { label: b("Tax number", "الرقم الضريبي"), ok: true, note: b("Active, Izmir Tax Office", "فعّال، مكتب ضرائب إزمير") },
         { label: b("Authorised signatory", "المفوض بالتوقيع"), ok: null, note: b("Signature circular uploaded; check that Emre Yılmaz is listed", "تعميم التوقيعات مرفوع؛ تحقق من ورود اسم أمره يلماز") },
         { label: b("Vouched for by a Kuwaiti party", "تزكية من طرف كويتي"), ok: true, note: b("Invited by Al-Mirqab Brokerage for Sahara Building Materials", "دعته المرقاب للتخليص لصالح الصحراء لمواد البناء") },
       ] },
-    { id: "KYB-0090", org: "fanar", at: at(-1, 10), state: "pending_review",
+    { id: "KYB-0090", org: "fanar", at: at(-1, 10), state: "pending_review", ready: at(-1, 10), checked: at(-1, 10),
       evidence: [
         { label: b("Broker licence on KGAC's licensed-broker list", "رخصة المخلّص في قائمة الجمارك"), ok: true, note: b("Licence 2417, valid to 2027", "الرخصة 2417 سارية حتى 2027") },
         { label: b("Commercial registration", "السجل التجاري"), ok: true, note: b("CR 501933, active", "السجل 501933 فعّال") },

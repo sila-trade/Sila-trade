@@ -4,7 +4,7 @@ import { LIVE } from "@/lib/mode";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, CircleDashed, CirclePause } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, missingChecks, openAlerts, SANCTION_LIST, screenedOn } from "@/lib/sila/kyb";
+import { ALERT_KIND, KYB_KEYS, KYB_NAME, KYB_STATUS, kybStatus, kybTone, openAlerts, SANCTION_LIST, screenedOn } from "@/lib/sila/kyb";
 import { useMe, type Me } from "@/lib/sila/me";
 import { changeDetails } from "@/lib/sila/store";
 import { uploadFile } from "@/lib/live/state";
@@ -116,7 +116,7 @@ export function ExporterCard({ o, title, children }: { o?: Org; title?: React.Re
       {!o.kyb ? <p className="px-5 py-4 text-[12.5px] text-muted">{o.verified === "verified" ? tx("Verified by Sila.", "موثّقة لدى صلة.") : tx("Not verified yet.", "لم تُوثّق بعد.")}</p>
         : clear ? (
           <div className="px-5 py-3 text-[12.5px]">
-            <p className="text-muted">{tx("Registry, signatory, bank account and chamber checked · screened daily", "السجل والمفوض بالتوقيع والحساب المصرفي والغرفة: تم التحقق · تُفحص يومياً")}</p>
+            <p className="text-muted">{o.kyb.since ? tx(`Verified by Sila on ${fmtDate(o.kyb.since, "en")} · screened daily`, `وثّقتها صلة في ${fmtDate(o.kyb.since, "ar")} · تُفحص يومياً`) : tx("Verified by Sila · screened daily", "وثّقتها صلة · تُفحص يومياً")}</p>
             <More show={tx("Show the checks", "اعرض عمليات التحقق")} hide={tx("Hide the checks", "أخفِ عمليات التحقق")} className="mt-1"><div className="-mx-5 mt-2 border-y border-line py-1"><KybChecks o={o} /></div><Monitoring o={o} className="my-2" /></More>
           </div>
         ) : <><div className="py-1.5"><KybChecks o={o} /></div><Monitoring o={o} className="border-t border-line px-5 py-3" /></>}
@@ -135,9 +135,9 @@ export function SupplierLine({ o }: { o: Org }) {
   if (status === "hold" && bank.state === "suspended")
     return <p className="mt-1 text-[12px] font-medium text-bad">{tx(`Changed the bank account on its invoices on ${fmtDate(bank.at ?? "", "en")}. Don't pay the new account until Sila confirms it's theirs.`, `غيّرت الحساب المصرفي في فواتيرها في ${fmtDate(bank.at ?? "", "ar")}. لا تدفع إلى الحساب الجديد حتى تؤكد صلة أنه حسابها.`)}</p>;
   if (status === "hold") return <p className="mt-1 text-[12px] font-medium text-bad">{L(openAlerts(o)[0]?.text ?? KYB_STATUS.hold)}</p>;
-  if (status === "verified") return <p className="mt-1 text-[12px] text-muted">{tx("Registry, signatory, bank account and chamber checked", "السجل والمفوض بالتوقيع والحساب المصرفي والغرفة: تم التحقق")} · {tx("screened daily", "تُفحص يومياً")}</p>;
-  const m = missingChecks(o);
-  return <p className="mt-1 text-[12px] text-warn">{m ? tx(`Still to check: ${m.en}`, `بانتظار التحقق: ${m.ar}`) : L(KYB_STATUS[status])}</p>;
+  if (status === "verified") return <p className="mt-1 text-[12px] text-muted">{tx("Verified by Sila", "وثّقتها صلة")} · {tx("screened daily", "تُفحص يومياً")}</p>;
+  if (status === "refused") return <p className="mt-1 text-[12px] font-medium text-bad">{tx("Sila couldn't verify it", "تعذّر على صلة توثيقها")}: {o.kyb.refused?.reasons.map((r) => L(r)).join("; ")}</p>;
+  return <p className="mt-1 text-[12px] text-warn">{status === "review" ? tx("Sila is verifying it", "تتحقق صلة منها") : tx("Hasn't given what verifies it yet", "لم تقدّم ما يوثّقها بعد")}</p>;
 }
 
 /**

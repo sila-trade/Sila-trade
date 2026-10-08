@@ -4,7 +4,7 @@ import { DAY, docOf, exportGaps, gateOf, invoiceCurrency, isOpen, originClaim } 
 import { isApproval } from "./process";
 import { toKwd } from "./tariff";
 import type { Shipment, State } from "./types";
-import { KYB_NAME, kybStatus, missingChecks } from "./kyb";
+import { KYB_NAME, kybStatus } from "./kyb";
 import { measuresFor, measureText, sidesFor } from "./agency";
 import { LOOK_CLOSELY, valuationOf, valuationText, WORTH_A_CHECK } from "./valuation";
 
@@ -64,8 +64,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
       : held ? b(`${exp.short.en}: ${KYB_NAME[held].en.toLowerCase()} changed and is being checked again`, `${exp.short.ar}: تغيّر ${KYB_NAME[held].ar} ويُعاد التحقق منه`)
         : b(`${exp.short.en}: ${alert ? alert.text.en.charAt(0).toLowerCase() + alert.text.en.slice(1) : "verification on hold"}`, `${exp.short.ar}: ${alert ? alert.text.ar : "التوثيق معلّق"}`) });
   } else if (exp?.kyb && status !== "verified") {
-    const m = missingChecks(exp);
-    out.push({ key: "unverified", level: "medium", text: m ? b(`${exp.short.en}: ${m.en} not verified yet`, `${exp.short.ar}: لم يُتحقق بعد من ${m.ar}`) : b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
+    out.push({ key: "unverified", level: "medium", text: status === "review" ? b(`${exp.short.en}: Sila is verifying the company`, `${exp.short.ar}: تتحقق صلة من الشركة`) : b(`${exp.short.en} hasn't given what verifies it yet`, `${exp.short.ar} لم تقدّم ما يوثّقها بعد`) });
   } else if (exp && !exp.kyb && exp.verified !== "verified") out.push({ key: "unverified", level: "medium", text: b(`${exp.short.en}: company verification pending`, `${exp.short.ar}: توثيق الشركة قيد الإجراء`) });
   // the invoice's values against Kuwait's imports of the same product from the same country: the duty at stake
   // (not for a product the export declaration already prices: that is the stronger evidence)

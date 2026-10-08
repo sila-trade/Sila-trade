@@ -1,56 +1,77 @@
 import { fmtDate } from "../format";
 import { type Bi, lowerFirst } from "../i18n";
 import { DOC } from "./catalog";
-import { DD_NAME, paperNote, verdict } from "./diligence";
-import { alertsOf } from "./kyb";
-import type { DocType, Org, State, Verification } from "./types";
+import { checked as ddChecked, DD_NAME, givenProblems, paperNote, riskOf } from "./diligence";
+import { alertsOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
+import type { DocType, Org, Severity, State, Verification } from "./types";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-// Sila's review of a Kuwaiti company's registration, made by fixed rules on what Sila holds, every time it changes: the
-// papers the company uploaded against what it registered, whether another company on Sila already holds the same
-// numbers, the sanctions screening and the due diligence the server runs on every new party. Sila's reviewer reads the
-// results and decides; nothing here decides. KGAC's list of licensed brokers is inside its e-services and MOCI's
-// commercial registry has no public lookup, so neither is checked here: the review says so.
+// Sila's checks on an application to be verified, for Sila's reviewer, who decides it: a Kuwaiti company's
+// registration (the papers it uploaded against what it registered, whether another company on Sila holds the same
+// numbers, the sanctions screening, the due diligence) or a foreign supplier's (the checklist it gave, read by the
+// rules, the screening and the due diligence). Each line passed, found something, with how much it weighs (high: it
+// can't be right as given; medium: it needs a look), or is still coming in. Nothing here decides: every application
+// waits for the reviewer. KGAC's list of licensed brokers is inside its e-services and MOCI's commercial registry has
+// no public lookup, so neither is checked here: the review says so.
 
-export type ReviewState = "pass" | "fail" | "look" | "waiting";
-export type ReviewCheck = { key: string; label: Bi; state: ReviewState; note: Bi; doc?: string };
+export type ReviewState = "pass" | "issue" | "waiting";
+export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity?: Severity; note: Bi; doc?: string };
 
 /** A number as written on a paper and as registered: the same, whatever the spaces, dashes and case. */
 const norm = (x?: string) => (x ?? "").replace(/[\s\-–./]/g, "").toUpperCase();
 const sameNumber = (a?: string, c?: string) => !!norm(a) && norm(a) === norm(c);
 const dayOf = (iso: string) => iso.slice(0, 10);
+const pass = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "pass", note, ...(doc ? { doc } : {}) });
+const issue = (key: string, label: Bi, severity: Severity, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "issue", severity, note, ...(doc ? { doc } : {}) });
+const waiting = (key: string, label: Bi, note: Bi, doc?: string): ReviewCheck => ({ key, label, state: "waiting", note, ...(doc ? { doc } : {}) });
 
-/** The registrations this review is for: a Kuwaiti trading company's or brokerage's own (not a person's licence, not a foreign supplier). */
+/** The registrations Sila reviews line by line: a Kuwaiti trading company's or brokerage's own (not a person's licence, not a foreign supplier). */
 export const reviewed = (st: Pick<State, "orgs">, v: Verification) => {
   const o = st.orgs[v.org];
   return !v.person && !!o && o.country === "KW" && (o.kind === "broker" || o.kind === "trading");
 };
+/** A foreign supplier's application: the checklist it gave, checked by the rules. */
+export const supplierApplication = (st: Pick<State, "orgs">, v: Verification) => !v.person && !!st.orgs[v.org]?.kyb;
 
+/** Every line of an application's checks: a Kuwaiti company's registration or a foreign supplier's checklist. */
 export function reviewOf(st: State, v: Verification, today = new Date().toISOString()): ReviewCheck[] {
   const o = st.orgs[v.org];
-  if (!o) return [];
+  if (!o || v.person) return [];
+  if (o.kyb) return supplierLines(st, o, Date.parse(today));
+  if (!reviewed(st, v)) return [];
+  return [...registrationLines(st, o, today), sanctionsLine(st, o, v, Date.parse(today)), ...diligenceLines(o)];
+}
+
+/** A Kuwaiti company's papers against what it registered, its licensed broker, and whether it is on Sila already. */
+function registrationLines(st: State, o: Org, today: string): ReviewCheck[] {
   const out: ReviewCheck[] = [];
   const paper = (type: DocType) => st.papers.find((p) => p.org === o.id && p.type === type);
+  const papers = o.dd?.checks.find((c) => c.key === "papers");
+  const read = new Set(papers?.read ?? []), scans = new Set(papers?.scans ?? []);
 
-  // a paper against what the company registered: uploaded (the number typed at registration is no paper), its number the
-  // one given, in date
+  // a paper against what the company registered: uploaded (the number typed at registration is no paper), the company's
+  // own file, its number the one given and printed in its text, in date
   const papered = (type: DocType, registered: string | undefined, key: string) => {
     const found = paper(type), name = DOC[type].name;
     const p = found && st.docs[found.doc]?.file ? found : undefined;
-    if (!p) return out.push({ key, label: name, state: "waiting", note: registered ? b(`${registered} registered; the paper isn't uploaded yet`, `${registered} مسجّل؛ لم تُرفع الورقة بعد`) : b("Not uploaded yet", "لم تُرفع بعد") });
+    if (!p) return out.push(waiting(key, name, registered ? b(`${registered} registered; the paper isn't uploaded yet`, `${registered} مسجّل؛ لم تُرفع الورقة بعد`) : b("Not uploaded yet", "لم تُرفع بعد")));
     const d = st.docs[p.doc];
-    // what the files Sila holds say about it: one Sila made itself, or another company gave first
-    const file = o.dd?.checks.find((c) => c.key === "papers" && !c.review)?.items?.find((i) => i.paper === type && (i.finding === "made" || i.finding === "copied"));
-    if (file?.finding) return out.push({ key, label: name, state: "fail", doc: p.doc, note: paperNote(file.finding) });
+    // what the files Sila holds say about it: one Sila made itself, or another company gave first (unless the reviewer
+    // found that not relevant)
+    const file = papers && !(papers.review && !papers.review.relevant) ? papers.items?.find((i) => i.paper === type && (i.finding === "made" || i.finding === "copied")) : undefined;
+    if (file?.finding) return out.push(issue(key, name, "high", paperNote(file.finding), p.doc));
     if (registered && !sameNumber(p.number, registered))
-      return out.push({ key, label: name, state: "fail", doc: p.doc, note: b(`The paper says ${p.number}; the company registered ${registered}`, `الرقم في الورقة ${p.number}، والشركة سجّلت ${registered}`) });
+      return out.push(issue(key, name, "high", b(`The paper says ${p.number}; the company registered ${registered}`, `الرقم في الورقة ${p.number}، والشركة سجّلت ${registered}`), p.doc));
     if (p.validUntil && dayOf(p.validUntil) < dayOf(today))
-      return out.push({ key, label: name, state: "fail", doc: p.doc, note: b(`Expired on ${fmtDate(p.validUntil, "en")}`, `انتهت في ${fmtDate(p.validUntil, "ar")}`) });
+      return out.push(issue(key, name, "high", b(`Expired on ${fmtDate(p.validUntil, "en")}`, `انتهت في ${fmtDate(p.validUntil, "ar")}`), p.doc));
+    // its number in the file's own text, as Sila read it: a scan carries none; a file whose text doesn't carry it is compared by eye
+    if (papers && scans.has(p.doc)) return out.push(issue(key, name, "medium", b(`A scan or a photo: Sila couldn't read ${p.number} on it. Compare it by eye`, `صورة أو مسح ضوئي: تعذّر على صلة قراءة ${p.number} فيها. قارنوه بالنظر`), p.doc));
+    if (papers && !read.has(p.doc)) return out.push(issue(key, name, "medium", b(`Sila didn't find ${p.number} in the file's text. Compare it by eye`, `لم تجد صلة ${p.number} في نص الملف. قارنوه بالنظر`), p.doc));
     const by = d?.issuingBody?.en ? ` · ${d.issuingBody.en}` : "", byAr = d?.issuingBody?.ar ? ` · ${d.issuingBody.ar}` : "";
-    out.push({ key, label: name, state: "pass", doc: p.doc, note: p.validUntil
+    out.push(pass(key, name, p.validUntil
       ? b(`${p.number}, as registered; valid until ${fmtDate(p.validUntil, "en")}${by}`, `${p.number} كما سُجّل؛ سارية حتى ${fmtDate(p.validUntil, "ar")}${byAr}`)
-      : b(`${p.number}, as registered${by}`, `${p.number} كما سُجّل${byAr}`) });
+      : b(`${p.number}, as registered${by}`, `${p.number} كما سُجّل${byAr}`), p.doc));
   };
   papered("CR", o.ids.cr, "cr");
   if (o.kind === "trading") papered("IL", o.ids.importLicence, "il");
@@ -63,79 +84,112 @@ export function reviewOf(st: State, v: Verification, today = new Date().toISOStr
     const lic = o.ids.brokerLicence, holder = Object.values(st.people).find((p) => p.org === o.id && !p.left && !!p.licence);
     const label = b("Licensed broker", "المخلّص المرخّص");
     out.push(!lic
-      ? { key: "licence", label, state: "fail", note: b("No licence number registered", "لم يُسجَّل رقم رخصة") }
+      ? issue("licence", label, "high", b("No licence number registered", "لم يُسجَّل رقم رخصة"))
       : holder && sameNumber(holder.licence, lic)
-        ? { key: "licence", label, state: "pass", note: b(`${lic}, held by ${holder.name.en}, the licensed broker who registered`, `${lic}، يحملها ${holder.name.ar}، المخلّص المرخّص الذي سجّل`) }
-        : { key: "licence", label, state: "fail", note: b(`${lic} registered, but no one at the brokerage holds it`, `${lic} مسجّلة، ولا يحملها أحد في المكتب`) });
+        ? pass("licence", label, b(`${lic}, held by ${holder.name.en}, the licensed broker who registered`, `${lic}، يحملها ${holder.name.ar}، المخلّص المرخّص الذي سجّل`))
+        : issue("licence", label, "high", b(`${lic} registered, but no one at the brokerage holds it`, `${lic} مسجّلة، ولا يحملها أحد في المكتب`)));
   }
 
   // the same registration or licence already on Sila, under another company (of its own world: docs/adr/0017)
   const others = Object.values(st.orgs).filter((x) => x.id !== o.id && x.member && !!x.sim === !!o.sim);
   const twin = (pick: (x: Org) => string | undefined, mine?: string) => (mine ? others.find((x) => sameNumber(pick(x), mine)) : undefined);
   const dupCr = twin((x) => x.ids.cr, o.ids.cr), dupLic = o.kind === "broker" ? twin((x) => x.ids.brokerLicence, o.ids.brokerLicence) : undefined;
+  const unique = b("Not on Sila already", "غير مسجّلة في صلة من قبل");
   out.push(dupCr || dupLic
-    ? { key: "unique", label: b("Not on Sila already", "غير مسجّلة في صلة من قبل"), state: "fail", note: dupCr
+    ? issue("unique", unique, "high", dupCr
       ? b(`Commercial registration ${o.ids.cr} is ${dupCr.name.en}'s on Sila`, `السجل التجاري ${o.ids.cr} لـ${dupCr.name.ar} في صلة`)
-      : b(`Licence ${o.ids.brokerLicence} is ${dupLic!.name.en}'s on Sila`, `الرخصة ${o.ids.brokerLicence} لـ${dupLic!.name.ar} في صلة`) }
-    : { key: "unique", label: b("Not on Sila already", "غير مسجّلة في صلة من قبل"), state: "pass", note: b("No other company on Sila holds its registration or licence", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها") });
-
-  // sanctions screening of the company and the people who act for it: what it found goes on the registration's line
-  const line = v.evidence.find((e) => e.label.en === "Sanctions lists");
-  const hit = alertsOf(o).find((a) => a.kind === "sanctions" && a.state === "open");
-  const screened = st.screening?.orgs[o.id];
-  const sanctions = b("Sanctions lists", "قوائم العقوبات");
-  out.push(line?.ok === false || hit
-    ? { key: "sanctions", label: sanctions, state: "look", note: line?.ok === false ? line.note : hit!.text }
-    : line?.ok === true || screened
-      ? { key: "sanctions", label: sanctions, state: "pass", note: screened
-        ? b(`No match for the company or its people on the UN, EU, US and UK lists, ${fmtDate(screened, "en")}`, `لا تطابق للشركة أو موظفيها في قوائم الأمم المتحدة والاتحاد الأوروبي والولايات المتحدة والمملكة المتحدة، ${fmtDate(screened, "ar")}`)
-        : b("No match for the company or its people on the UN, EU, US and UK lists", "لا تطابق للشركة أو موظفيها في قوائم الأمم المتحدة والاتحاد الأوروبي والولايات المتحدة والمملكة المتحدة") }
-      : { key: "sanctions", label: sanctions, state: "waiting", note: b("Screening runs within minutes of registration", "يجري الفحص خلال دقائق من التسجيل") });
-
-  // the due diligence: what each check found, until the reviewer has marked it
-  const dd = o.dd;
-  if (!dd) out.push({ key: "dd", label: b("Due diligence", "العناية الواجبة"), state: "waiting", note: b("Runs within minutes of registration", "تجري خلال دقائق من التسجيل") });
-  else {
-    const open = dd.checks.filter((c) => c.state === "found" && (!c.review || c.review.relevant));
-    const failed = dd.checks.filter((c) => c.state === "failed");
-    const names = (cs: typeof dd.checks, l: "en" | "ar") => cs.map((c) => DD_NAME[c.key][l]).join(l === "ar" ? "، " : ", ");
-    out.push(open.length
-      ? { key: "dd", label: b("Due diligence", "العناية الواجبة"), state: "look", note: b(`Found something on ${names(open, "en")}`, `وُجد ما يستحق النظر في: ${names(open, "ar")}`) }
-      : failed.length
-        ? { key: "dd", label: b("Due diligence", "العناية الواجبة"), state: "waiting", note: b(`${names(failed, "en")} couldn't be read; tried again shortly`, `تعذّرت قراءة ${names(failed, "ar")}، وتُعاد قريباً`) }
-        : { key: "dd", label: b("Due diligence", "العناية الواجبة"), state: "pass", note: b("Nothing found on public office holders, the LEI register, ownership or its e-mail domain", "لا شيء في أصحاب المناصب العامة وسجل LEI والملكية ونطاق البريد") });
-  }
+      : b(`Licence ${o.ids.brokerLicence} is ${dupLic!.name.en}'s on Sila`, `الرخصة ${o.ids.brokerLicence} لـ${dupLic!.name.ar} في صلة`))
+    : pass("unique", unique, b("No other company on Sila holds its registration or licence", "لا تحمل شركة أخرى في صلة سجلها أو رخصتها")));
   return out;
 }
 
-/** What the reviewer reads first: how many passed, and what is left for them. */
+const SANCTIONS = b("Sanctions lists", "قوائم العقوبات");
+
+/**
+ * The sanctions screening of the company and the people who act for it (a supplier's signatory too): a possible match
+ * weighs high until the reviewer compares it (a US export-control list only: medium, as it doesn't bar importing into
+ * Kuwait); nothing found passes, with when.
+ */
+function sanctionsLine(st: State, o: Org, v: Verification | undefined, now: number): ReviewCheck {
+  const hits = alertsOf(o).filter((a) => a.kind === "sanctions" && a.state !== "cleared");
+  const hit = hits.find((a) => !usListsOnly(a)) ?? hits[0];
+  if (hit) return issue("sanctions", SANCTIONS, usListsOnly(hit) ? "medium" : "high", hit.state === "confirmed" ? b(`${hit.text.en} (confirmed by Sila's reviewer)`, `${hit.text.ar} (أكّده مراجع صلة)`) : hit.text);
+  // a registration's own line, from its screening
+  const line = v?.evidence.find((e) => e.label.en === SANCTIONS.en);
+  if (line?.ok === false) return issue("sanctions", SANCTIONS, "high", line.note);
+  // the server's screening (the demo screens its own suppliers every morning; a registration waits for its own line)
+  const on = st.screening || !v ? screenedOn(st, o, now) : undefined;
+  if (line?.ok === true || on) return pass("sanctions", SANCTIONS, on
+    ? b(`No match for the company or its people on the ${on.lists.en}, ${fmtDate(on.at, "en")}`, `لا تطابق للشركة أو موظفيها في ${on.lists.ar}، ${fmtDate(on.at, "ar")}`)
+    : b("No match for the company or its people on the UN, EU, US and UK lists", "لا تطابق للشركة أو موظفيها في قوائم الأمم المتحدة والاتحاد الأوروبي والولايات المتحدة والمملكة المتحدة"));
+  return waiting("sanctions", SANCTIONS, b("Screening runs within minutes", "يجري الفحص خلال دقائق"));
+}
+
+const DD = b("Due diligence", "العناية الواجبة");
+/**
+ * What the due diligence found, each on its own line with its weight (diligence.ts riskOf): politically exposed people,
+ * the LEI register, ownership, the e-mail domain, the country and the bank account. The sanctions and the papers have
+ * their own lines. Nothing found passes; a source that couldn't be read waits for its retry.
+ */
+function diligenceLines(o: Org): ReviewCheck[] {
+  if (!ddChecked(o)) return [];
+  const dd = o.dd;
+  if (!dd) return [waiting("dd", DD, b("Runs within minutes", "تجري خلال دقائق"))];
+  const label = (on: string) => (on === "country" ? b("Country", "البلد") : on === "bank" ? KYB_NAME.bank : DD_NAME[on as keyof typeof DD_NAME]);
+  const out: ReviewCheck[] = (riskOf(o)?.factors ?? []).filter((f) => f.on !== "lists" && f.on !== "papers").map((f, i) => issue(`dd-${f.on}-${i}`, label(f.on), f.risk, f.text));
+  const failed = dd.checks.filter((c) => c.state === "failed");
+  if (failed.length) {
+    const names = (l: "en" | "ar") => failed.map((c) => DD_NAME[c.key][l]).join(l === "ar" ? "، " : ", ");
+    out.push(waiting("dd-retry", DD, b(`${names("en")} couldn't be read; tried again shortly`, `تعذّرت قراءة ${names("ar")}، وتُعاد قريباً`)));
+  }
+  if (!out.length) out.push(pass("dd", DD, b("Nothing found on public office holders, the LEI register, ownership or the e-mail domain", "لا شيء في أصحاب المناصب العامة وسجل LEI والملكية ونطاق البريد")));
+  return out;
+}
+
+/**
+ * A foreign supplier's application: the checklist it gave, each line as the rules read it (actions.ts kybByRules) and
+ * what can't be so as given (diligence.ts givenProblems), its papers against the files Sila holds, the screening and the
+ * due diligence. The chamber of commerce comes with the first certificate of origin a chamber issues for one of its
+ * shipments: it waits, weighing nothing.
+ */
+function supplierLines(st: State, o: Org, now: number): ReviewCheck[] {
+  const k = o.kyb!, out: ReviewCheck[] = [], given = givenProblems(o);
+  const doc = { registry: k.given?.extract, signatory: k.given?.extract, bank: k.given?.letter, chamber: undefined } as const;
+  for (const key of ["registry", "signatory", "bank", "chamber"] as const) {
+    const c = k.checks[key], label = KYB_NAME[key], wrong = key === "registry" ? given.registry : key === "bank" ? given.bank : undefined;
+    if (wrong) out.push(issue(key, label, "high", wrong, doc[key]));
+    else if (c.state === "ok") out.push(pass(key, label, c.source, doc[key]));
+    else if (c.state === "suspended") out.push(issue(key, label, "high", c.source, doc[key]));
+    else if (c.severity) out.push(issue(key, label, c.severity, c.source, doc[key]));
+    else out.push(waiting(key, label, c.source, doc[key]));
+  }
+  // its papers (the extract and the bank's letter) against the files Sila holds
+  const papers = o.dd?.checks.find((c) => c.key === "papers");
+  if (papers && !(papers.review && !papers.review.relevant)) for (const it of papers.items ?? []) if (it.finding && it.paper) {
+    const bare = (x: string) => x.replace(/\s*\([^)]*\)/g, ""), n = DOC[it.paper]?.name ?? b(it.paper, it.paper), name = b(bare(n.en), bare(n.ar));
+    out.push(issue(`paper-${it.paper}-${it.finding}`, b("Company papers", "أوراق الشركة"), it.finding === "old" ? "medium" : "high",
+      b(`${name.en}: ${lowerFirst(paperNote(it.finding).en)}`, `${name.ar}: ${paperNote(it.finding).ar}`), it.paper === "EXTRACT" ? k.given?.extract : it.paper === "BANKREF" ? k.given?.letter : undefined));
+  }
+  out.push(sanctionsLine(st, o, undefined, now));
+  for (const x of diligenceLines(o)) if (!out.some((y) => y.note.en === x.note.en)) out.push(x);
+  return out;
+}
+
+/** What the reviewer reads first: how many weigh high, medium, passed, and what is still coming in. */
 export function reviewSummary(checks: ReviewCheck[]) {
   return {
+    high: checks.filter((c) => c.state === "issue" && c.severity === "high").length,
+    medium: checks.filter((c) => c.state === "issue" && c.severity === "medium").length,
     pass: checks.filter((c) => c.state === "pass").length,
-    fail: checks.filter((c) => c.state === "fail").length,
-    look: checks.filter((c) => c.state === "look").length,
     waiting: checks.filter((c) => c.state === "waiting").length,
   };
 }
+
+/** The lines in the order the reviewer reads them: high, medium, still coming in, then what passed. */
+export const ORDER = (c: ReviewCheck) => (c.state === "issue" ? (c.severity === "high" ? 0 : 1) : c.state === "waiting" ? 2 : 3);
 
 /** The registers Sila can't query: said once, under the results. */
 export const UNREACHABLE: Bi = b(
   "Not checked against the official registers: MOCI's commercial registry has no public lookup, and KGAC's list of licensed brokers is inside its e-services.",
   "لم يُطابَق مع السجلات الرسمية: لا يتيح السجل التجاري لوزارة التجارة استعلاماً عاماً، وقائمة المخلّصين المرخّصين لدى الجمارك داخل خدماتها الإلكترونية.",
 );
-
-/**
- * Why Sila's automatic checks refuse a registration at once, if they do: what can't be so for any party (diligence.ts
- * `verdict`: a domain no company holds, an account number failing its own digits, a confirmed sanctions match), and for
- * a Kuwaiti company's registration what its review failed (a paper Sila made or another company's, a number other than
- * the one registered, a paper out of date, a registration another company holds). Each reason said as the company reads
- * it; nothing that only needs a look is among them.
- */
-export function refusalOf(st: State, v: Verification): Bi[] {
-  const o = st.orgs[v.org];
-  if (!o || v.person) return [];
-  // a Kuwaiti registration's papers are on its review's lines, each with the paper's name
-  const out = verdict(o).fail.filter((r) => !reviewed(st, v) || !/^The .* given (is a file Sila made|is the same file another company gave)/.test(r.en));
-  if (reviewed(st, v)) for (const c of reviewOf(st, v)) if (c.state === "fail") out.push(b(`${c.label.en}: ${lowerFirst(c.note.en)}`, `${c.label.ar}: ${c.note.ar}`));
-  return out.filter((r, i) => out.findIndex((x) => x.en === r.en) === i);
-}

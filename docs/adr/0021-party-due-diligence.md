@@ -59,6 +59,13 @@ risk factor.
 not, relevant or not, and signs it; the risk follows from what is left. Counterparties see the party's verification
 status (verified, on hold, not verified), never its risk rating or findings.
 
+**Applications.** A party's application reaches Sila's reviewer once it is complete (a Kuwaiti company's papers all
+given, a foreign supplier's checklist), and the checks run on it then: the reviewers hear it is ready once the results
+are in. Each finding is weighed high (it can't be right as given: another company's file, a number other than the one
+registered, an account failing its own digits, a possible sanctions match) or medium (it needs a look: a scan Sila
+can't read, a free mail service, a lapsed LEI record). Nothing verifies or refuses a party by itself; verifying one with
+a high finding takes the reviewer's reason, on the record.
+
 ## Consequences
 
 - One method, on every party, from day one, at no cost. A paid provider (World-Check, Dow Jones, LexisNexis,

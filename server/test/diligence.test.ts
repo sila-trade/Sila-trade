@@ -5,7 +5,8 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { resetEnv, setEnv } from "@core/env";
 import { accountProblem, countryRisk, iban, registryProblem, riskOf } from "@core/diligence";
-import type { Org, State } from "@core/types";
+import { reviewOf, reviewSummary } from "@core/review";
+import type { Org, State, Verification } from "@core/types";
 import { buildApp } from "../src/app";
 import { storeBlob } from "../src/core/blobs";
 import { execute } from "../src/core/execute";
@@ -223,8 +224,9 @@ describe("every party that comes into play", () => {
   });
 });
 
-// Sila's automatic checks, acted on (docs/adr/0021): what can't be so refuses a company at once, with the reasons, and
-// what is only worth a look waits for the reviewer. Each fake as one would try it.
+// Sila's automatic checks on an application (docs/adr/0021): what can't be so weighs high, with why, and what is only
+// worth a look weighs medium; nothing refuses or verifies a company by itself: Sila's reviewer decides every
+// application with the results beside it. Each fake as one would try it.
 describe("a company that can't be what it says", () => {
   const admin = new Browser();
   beforeAll(async () => { await admin.login("mariam@sila.kw"); });
@@ -233,7 +235,9 @@ describe("a company that can't be what it says", () => {
     expect(r.statusCode).toBe(201);
     return Object.values((await admin.state()).orgs).find((x) => x.name.en === name)!.id;
   };
-  const verification = async (org: string) => (await admin.state()).verifications.find((v) => v.org === org && !v.person)!;
+  const verification = async (org: string) => (await admin.state()).verifications.find((v) => v.org === org && !v.person && v.state === "pending_review") ?? (await admin.state()).verifications.find((v) => v.org === org && !v.person)!;
+  /** the application's lines that weigh, as [key, severity, what it says] */
+  const weighs = (st: State, v: Verification) => reviewOf(st, v).filter((c) => c.state === "issue").map((c) => [c.key, c.severity, c.note.en]);
   const pdf = async (seed: string, by: string) => {
     const bytes = Buffer.from(`%PDF-1.4 ${seed}`);
     const sha256 = require("node:crypto").createHash("sha256").update(bytes).digest("hex") as string;
@@ -241,29 +245,29 @@ describe("a company that can't be what it says", () => {
     return { name: `${seed}.pdf`, size: bytes.length, sha256, mime: "application/pdf" };
   };
 
-  it("writing from a domain reserved for examples: refused by the automatic checks, with why; the reviewer may still overturn it", async () => {
+  it("writing from a domain reserved for examples: weighs high, with why; the reviewer decides, with a reason to verify it", async () => {
     const org = await register("Gulf Example Trading", "gulf-trading.example", "CR 600001");
     await diligenceDue(pool, ctx, quiet, undefined, 50);
-    const v = await verification(org);
-    expect(v).toMatchObject({ state: "rejected", auto: true });
-    expect(v.reasons?.[0].en).toMatch(/gulf-trading\.example, a domain reserved for examples that no company can hold/);
-    const st = await admin.state();
-    expect(st.orgs[org].verified).toBe("unverified");
-    expect(st.audit.some((a) => a.who.en === "Sila's automatic checks" && /^Refused Gulf Example Trading/.test(a.what.en))).toBe(true);
-    // Sila's reviewer knows better: the refusal is theirs to overturn
+    const st = await admin.state(), v = await verification(org);
+    expect(v).toMatchObject({ state: "pending_review" });
+    expect(v.auto).toBeUndefined();
+    expect(weighs(st, v)).toEqual(expect.arrayContaining([[expect.stringMatching(/^dd-domain/), "high", expect.stringMatching(/gulf-trading\.example, a domain reserved for examples that no company can hold/)]]));
+    expect(st.orgs[org].verified).toBe("pending");
+    // what weighs high takes the reviewer's reason to verify it
+    expect((await admin.cmd("decideVerification", [v.id, true, ""])).json().refused).toBe("no_reason");
     expect((await admin.cmd("decideVerification", [v.id, true, "Known to us: its domain moved, the old one is still on its papers"])).json().changed).toBe(true);
     expect((await admin.state()).orgs[org].verified).toBe("verified");
   });
 
-  it("writing from a domain that doesn't exist: refused", async () => {
+  it("writing from a domain that doesn't exist: weighs high", async () => {
     const org = await register("Ghost Trading Co.", "ghost-trading.com.kw", "CR 600002");
     await diligenceDue(pool, ctx, quiet, undefined, 50);
-    const v = await verification(org);
-    expect(v).toMatchObject({ state: "rejected", auto: true });
-    expect(v.reasons?.map((r) => r.en)).toEqual(["The e-mail domain ghost-trading.com.kw doesn't exist"]);
+    const st = await admin.state(), v = await verification(org);
+    expect(v.state).toBe("pending_review");
+    expect(weighs(st, v).filter(([, sev]) => sev === "high").map(([, , note]) => note)).toEqual(["The e-mail domain ghost-trading.com.kw doesn't exist"]);
   });
 
-  it("giving another company's paper as its own: refused; the company that gave it first is not", async () => {
+  it("giving another company's paper as its own: weighs high on that paper; the company that gave it first is clear of it", async () => {
     const first = await register("Al-Waha General Trading", "alwaha.com.kw", "CR 600003");
     const copier = await register("Waha Copy Trading", "wahacopy.com.kw", "CR 600004");
     const file = await pdf("alwaha-cr", "upload:test");
@@ -271,28 +275,33 @@ describe("a company that can't be what it says", () => {
     await execute(pool, sys(first), "addPaper", ["CR", file, { number: "CR 600003", issuingBody: "Ministry of Commerce and Industry" }], `t-cr-${first}`);
     await execute(pool, sys(copier), "addPaper", ["CR", file, { number: "CR 600004", issuingBody: "Ministry of Commerce and Industry" }], `t-cr-${copier}`);
     await diligenceDue(pool, ctx, quiet, undefined, 50);
-    expect((await verification(copier))).toMatchObject({ state: "rejected", auto: true, reasons: [{ en: "Commercial registration: the same file another company gave Sila first" }] });
-    expect((await verification(first)).state).toBe("pending_review");
-    // corrected, it gives its own paper: a new verification waits for the reviewer
+    let st = await admin.state();
+    expect(weighs(st, await verification(copier)).find(([key]) => key === "cr")).toEqual(["cr", "high", "The same file another company gave Sila first"]);
+    expect((await verification(copier)).state).toBe("pending_review");
+    expect(weighs(st, await verification(first)).find(([key]) => key === "cr")?.[1]).not.toBe("high");
+    // corrected, it gives its own paper: the same application, the finding gone
     await execute(pool, sys(copier), "renewPaper", ["CR", await pdf("wahacopy-cr", "upload:test"), { number: "CR 600004" }], `t-cr2-${copier}`);
-    const again = (await admin.state()).verifications.filter((v) => v.org === copier && !v.person);
-    expect(again.map((v) => v.state).sort()).toEqual(["pending_review", "rejected"]);
+    await diligenceDue(pool, ctx, quiet, undefined, 50);
+    st = await admin.state();
+    expect(st.verifications.filter((v) => v.org === copier && !v.person).map((v) => v.state)).toEqual(["pending_review"]);
+    expect(weighs(st, await verification(copier)).find(([key]) => key === "cr")?.[1]).not.toBe("high");
   });
 
-  it("a supplier gives what verifies it: an account number that fails its own digits refuses it at once; given right, the refusal lifts", async () => {
+  it("a supplier gives what verifies it: an account number that fails its own digits weighs high on its application; given right, it is gone", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Riyadh Sands Trading", "SA", "sales.riyadhsands@gmail.com", "exporter"])).json().result as string;
     const as = { kind: "system" as const, actor: { org, person: `p-${org}` } };
     const extract = await pdf("riyadh-sands-cr", "upload:test");
     const give = (iban: string, key: string) => execute(pool, as, "giveKyb", [{ registryNo: "1010998877", authority: "Ministry of Commerce, Saudi Arabia", signatory: "Faisal Al-Harbi", title: "General manager", iban, bank: "Al Rajhi Bank" }, extract], key);
     await give("SA00 1234 5678 9012 3456 7890", "t-kyb-1");
-    let o = (await admin.state()).orgs[org];
-    expect(o.kyb?.refused?.reasons.map((r) => r.en)).toEqual(["The account number given, SA0012345678901234567890, isn't a valid IBAN"]);
+    let st = await admin.state(), o = st.orgs[org];
+    expect(o.kyb?.refused).toBeUndefined();
+    expect(weighs(st, await verification(org)).find(([key]) => key === "bank")).toEqual(["bank", "high", "The account number given, SA0012345678901234567890, isn't a valid IBAN"]);
     expect(o.kyb?.checks.registry).toMatchObject({ state: "pending" });
     await give("SA35 1000 0000 1234 5678 9012", "t-kyb-2");
-    o = (await admin.state()).orgs[org];
-    expect(o.kyb?.refused).toBeUndefined();
+    st = await admin.state(); o = st.orgs[org];
     expect(o.kyb?.given).toMatchObject({ iban: "SA3510000000123456789012", signatory: "Faisal Al-Harbi" });
+    expect(weighs(st, await verification(org)).find(([key]) => key === "bank")?.[1]).not.toBe("high");
   });
 
   it("the register confirms what a supplier gave: its number held by an active LEI record under its name makes the registry check", async () => {
@@ -338,7 +347,7 @@ describe("a company that can't be what it says", () => {
     expect((await admin.state()).orgs[org].dd!.checks.find((c) => c.key === "registry")).toMatchObject({ state: "clear", lei: "789000748KTQCUMJ0R25", registeredAs: "54957" });
   });
 
-  it("a supplier on two files gives what verifies it from its link on one: refused at once, and Sila carries it to the other", async () => {
+  it("a supplier on two files gives what verifies it from its link on one: nothing refused by itself; the reviewer's rejection is carried to both files, once each", async () => {
     const sup = new Browser(); sup.link = "t-0412";
     const upload = async (seed: string) => (await sup.call("POST", "/api/blobs", Buffer.from(`%PDF-1.4 ${seed}`), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
     // China's banks use no IBAN: an account number there is the bank's own; one written as an IBAN must pass its digits
@@ -349,9 +358,13 @@ describe("a company that can't be what it says", () => {
     const f = await upload("ningbo-extract");
     const r = await sup.cmd("giveKyb", [given, { name: "extract.pdf", size: f.size, sha256: f.sha256, mime: "application/pdf" }]);
     expect(r.statusCode).toBe(200);
-    const st = await admin.state();
-    expect(st.orgs.ningbo.kyb?.refused?.reasons.map((x) => x.en)).toEqual(["The account number given, GB00BARC20000012345678, isn't a valid IBAN"]);
-    // both of its files say so, once each: the link's own, and the one Sila carried it to
+    let st = await admin.state();
+    expect(st.orgs.ningbo.kyb?.refused).toBeUndefined();
+    const v = (await verification("ningbo"))!;
+    expect(weighs(st, v).find(([key]) => key === "bank")).toEqual(["bank", "high", "The account number given, GB00BARC20000012345678, isn't a valid IBAN"]);
+    // the reviewer rejects it: both of its files say so, once each: the link's own, and the one Sila carried it to
+    expect((await admin.cmd("decideVerification", [v.id, false, "The account number given isn't a valid IBAN"])).json().changed).toBe(true);
+    st = await admin.state();
     for (const id of ["SF-26-0412", "SF-26-0361"]) {
       const said = st.shipments.find((s) => s.id === id)!.events.filter((e) => /^Sila couldn't verify Ningbo Everbright Lighting/.test(e.action.en));
       expect(said, id).toHaveLength(1);
@@ -364,23 +377,28 @@ describe("a company that can't be what it says", () => {
     await diligenceDue(pool, ctx, quiet, undefined, 50);
     const again = await admin.state();
     for (const id of ["SF-26-0412", "SF-26-0361"]) expect(again.shipments.find((s) => s.id === id)!.events.filter((e) => /^Sila couldn't verify Ningbo/.test(e.action.en))).toHaveLength(1);
-    // corrected to its Chinese account (the bank's number, its SWIFT code beside it): the refusal lifts on both files
+    // corrected to its Chinese account (the bank's number, its SWIFT code beside it): a new application; verified by the reviewer, the rejection lifts
     expect((await sup.cmd("giveKyb", [{ ...given, iban: "6222 0210 0112 3456 789", bank: "Bank of Ningbo, BKNBCN2N" }])).statusCode).toBe(200);
+    const next = (await verification("ningbo"))!;
+    expect(next.id).not.toBe(v.id);
+    expect(next.state).toBe("pending_review");
+    expect((await admin.cmd("decideVerification", [next.id, true, "Account corrected; the bank's letter follows"])).json().changed).toBe(true);
     const lifted = await admin.state();
     expect(lifted.orgs.ningbo.kyb?.refused).toBeUndefined();
     expect(lifted.orgs.ningbo.kyb?.given?.iban).toBe("6222021001123456789");
   });
 
-  it("another supplier gives the same extract file: it may upload and name the same bytes, and the checks refuse it as another company's", async () => {
+  it("another supplier gives the same extract file: it may upload and name the same bytes, and the checks weigh it high as another company's", async () => {
     const sup = new Browser(); sup.link = "izm-7f3k2";
     const f = (await sup.call("POST", "/api/blobs", Buffer.from("%PDF-1.4 ningbo-extract"), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
     const r = await sup.cmd("giveKyb", [{ registryNo: "MERSIS 0123456789012345", authority: "Izmir Chamber of Commerce, Trade Registry", signatory: "Mehmet Kaya", iban: "TR36 0001 0001 2345 6789 0123 45", bank: "Ziraat Bankasi, TCZBTR2A" },
       { name: "extract.pdf", size: f.size, sha256: f.sha256, mime: "application/pdf" }]);
     expect(r.statusCode).toBe(200);
-    expect((await admin.state()).orgs.izmir.kyb?.refused).toBeUndefined();
     // the background checks find the file was another company's first
     await diligenceDue(pool, ctx, quiet, undefined, 50);
-    expect((await admin.state()).orgs.izmir.kyb?.refused?.reasons.map((x) => x.en)).toEqual([expect.stringMatching(/the same file another company gave Sila first$/)]);
+    const st = await admin.state();
+    expect(st.orgs.izmir.kyb?.refused).toBeUndefined();
+    expect(weighs(st, await verification("izmir")).find(([key]) => key === "paper-EXTRACT-copied")).toEqual(["paper-EXTRACT-copied", "high", expect.stringMatching(/the same file another company gave Sila first$/)]);
   });
 
   /** a PDF with these lines as its own text, kept as a company uploaded it */
@@ -394,7 +412,7 @@ describe("a company that can't be what it says", () => {
     return { name: `${seed}.pdf`, size: bytes.length, sha256, mime: "application/pdf" };
   };
 
-  it("a supplier's extract and bank letter read on Sila's server: registry, signatory and account made by the rules, no reviewer", async () => {
+  it("a supplier's extract and bank letter read on Sila's server: registry, signatory and account made by the rules; the application waits for the reviewer, nothing weighing", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Hangzhou Bright Optics Co., Ltd.", "CN", "export@brightoptics.cn", "exporter"])).json().result as string;
     const extract = await textPdf("bright-extract", ["Zhejiang Administration for Market Regulation", "Business licence", "Unified social credit code: 91330000733796106P",
@@ -413,9 +431,12 @@ describe("a company that can't be what it says", () => {
     // the signatory it named was screened and looked up among public office holders, like the people on Sila
     expect(asked.some((u) => u.includes("wikidata.test") && decodeURIComponent(u).includes("Zhou Lan"))).toBe(true);
     expect((await pool.query("select 1 from screened where subject = $1", [`signatory:${org}`])).rowCount).toBe(1);
+    const st = await admin.state(), v = await verification(org);
+    expect(v).toMatchObject({ state: "pending_review", ready: expect.any(String), checked: expect.any(String) });
+    expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0 });
   });
 
-  it("a Kuwaiti company whose papers carry the numbers it registered, with nothing found: verified by the rules", async () => {
+  it("a Kuwaiti company whose papers carry the numbers it registered, with nothing found: its application reaches the reviewer once its checks are in", async () => {
     const org = await register("Al-Rawabi General Trading", "alrawabi.com.kw", "CR 600011");
     const sys = { kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } };
     const paper = async (type: string, number: string, issuer: string) =>
@@ -423,17 +444,23 @@ describe("a company that can't be what it says", () => {
     await paper("CR", "CR 600011", "Ministry of Commerce and Industry");
     await paper("IL", "IL-CR 600011", "Ministry of Commerce and Industry");
     await paper("SIG", "SIG-77120", "Kuwait Chamber of Commerce and Industry");
+    // not complete yet: nothing for the reviewer
+    expect((await verification(org)).ready).toBeUndefined();
     await paper("KCCI", "KCCI-88412", "Kuwait Chamber of Commerce and Industry");
+    expect((await verification(org)).ready).toBeTruthy();
     await screenDue(pool, quiet);
     await diligenceDue(pool, ctx, quiet, undefined, 50);
     const st = await admin.state(), v = st.verifications.find((x) => x.org === org && !x.person)!;
-    expect(v).toMatchObject({ state: "verified" });
-    expect(v.decidedBy).toBeUndefined();
-    expect(st.orgs[org].verified).toBe("verified");
-    expect(st.audit.some((a) => a.who.en === "Sila's automatic checks" && a.what.en === "Verified Al-Rawabi General Trading: every line of its review passed")).toBe(true);
+    // the checks are in, every line passed, and the reviewer decides it
+    expect(v).toMatchObject({ state: "pending_review", checked: expect.any(String) });
+    expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0, waiting: 0 });
+    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Ready to review: Al-Rawabi General Trading").map((n) => n.body.en)).toEqual(["Sila's checks are in: nothing found."]);
+    expect(st.orgs[org].verified).toBe("pending");
+    expect((await admin.cmd("decideVerification", [v.id, true, ""])).json().changed).toBe(true);
+    expect((await admin.state()).orgs[org].verified).toBe("verified");
   });
 
-  it("a Kuwaiti company whose paper carries no text to read: its registration waits for Sila's reviewer", async () => {
+  it("a Kuwaiti company whose paper carries no text to read: that paper weighs medium, to compare by eye", async () => {
     const org = await register("Al-Nakheel Trading", "alnakheel.com.kw", "CR 600012");
     const sys = { kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } };
     await execute(pool, sys, "addPaper", ["CR", await pdf("nakheel-cr-scan", "upload:test"), { number: "CR 600012", issuingBody: "Ministry of Commerce and Industry" }], "t-nakheel-cr");
@@ -441,10 +468,12 @@ describe("a company that can't be what it says", () => {
       await execute(pool, sys, "addPaper", [type, await textPdf(`nakheel-${type}`, ["Al-Nakheel Trading", `No. ${number}`]), { number, issuingBody: "Ministry of Commerce and Industry" }], `t-nakheel-${type}`);
     await screenDue(pool, quiet);
     await diligenceDue(pool, ctx, quiet, undefined, 50);
-    expect((await verification(org)).state).toBe("pending_review");
+    const st = await admin.state(), v = await verification(org);
+    expect(v.state).toBe("pending_review");
+    expect(weighs(st, v).find(([key]) => key === "cr")).toEqual(["cr", "medium", "A scan or a photo: Sila couldn't read CR 600012 on it. Compare it by eye"]);
   });
 
-  it("a supplier asked for what verifies it and giving nothing by the day: refused in the daily round", async () => {
+  it("a supplier asked for what verifies it and giving nothing by the day: Sila's reviewers hear it once; nothing is refused", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.com.kw");
     const org = (await imp.cmd("inviteOrg", ["Silent Exports Ltd", "AE", "info@silentexports.ae", "exporter"])).json().result as string;
     await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-1");
@@ -453,7 +482,9 @@ describe("a company that can't be what it says", () => {
     setEnv({ now: () => Date.now() + 15 * 86_400_000 });
     try { await execute(pool, { kind: "system", actor: { org: "sila", person: "system" } }, "remindDue", [], "t-round-2"); }
     finally { installServerEnv(); }
-    const o = (await admin.state()).orgs[org];
-    expect(o.kyb?.refused?.reasons[0].en).toMatch(/^Gave nothing to verify it by .*, when Sila asked for it$/);
+    const st = await admin.state(), o = st.orgs[org];
+    expect(o.kyb?.refused).toBeUndefined();
+    expect(o.kyb?.asked?.lapsed).toBeTruthy();
+    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Gave nothing to verify it: Silent Exports Ltd")).toHaveLength(1);
   });
 });
